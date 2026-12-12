@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueParityPredicate;
+import com.github.laxika.magicalvibes.model.filter.PlayerIdPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenParityPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenSpellColorPredicate;
@@ -1890,13 +1891,20 @@ public class SubjectResolutionService {
      * creature's controller" (Brand of Ill Omen): the player whose battlefield holds the permanent the source is
      * attached to, nobody while it is attached to nothing or to a player; {@code ownerOf(source())}, "its owner"
      * (Xantcha): the owner of the source's card, an in-game ownership change included; {@code activePlayer()}, the
-     * player whose turn it is; and {@code except(players, excluded)} over any of these forms ("except during its
-     * controller's turn", Defense Grid).
+     * player whose turn it is; {@code except(players, excluded)} over any of these forms ("except during its
+     * controller's turn", Defense Grid); and the players a resolution fixed as it floated the rule
+     * ({@code player(id)}, {@code allOf} over those: "the top card of their library", Xanathar, Guild Kingpin).
      *
      * @throws UnsupportedOperationException for any other subject
      */
     public static boolean namesPlayer(GameData gameData, Permanent source, UUID controllerId, UUID playerId,
                                       PlayerSubject players) {
+        if (players instanceof PlayerSubject.Matching(PlayerSubject among, PlayerIdPredicate(UUID fixedId))) {
+            return fixedId.equals(playerId) && namesPlayer(gameData, source, controllerId, playerId, among);
+        }
+        if (players instanceof PlayerSubject.AllOf(List<PlayerSubject> parts)) {
+            return parts.stream().anyMatch(part -> namesPlayer(gameData, source, controllerId, playerId, part));
+        }
         if (players instanceof PlayerSubject.ActivePlayer) {
             return playerId != null && playerId.equals(gameData.activePlayerId);
         }

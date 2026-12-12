@@ -687,7 +687,7 @@ public class GameViewProjectionFactory {
                             ((RevealTopCardGrantFreePlayUntilEndOfTurnEffect) fe.effect()).cardId()))) {
                 revealedPlayerIds.add(pid);
             }
-            if (castingPermissionService.hasLibraryTopPermission(data, viewerId, pid)
+            if (!pid.equals(viewerId) && castingPermissionService.mayPlayFromLibraryOf(data, viewerId, pid)
                     && deck != null && !deck.isEmpty()) {
                 revealedPlayerIds.add(pid);
             }
@@ -715,8 +715,9 @@ public class GameViewProjectionFactory {
                     continue;
                 } else if (pid.equals(viewerId) &&
                         (effect instanceof LookAtTopCardOfOwnLibraryEffect
-                                || effect instanceof AllowCastFromTopOfLibraryEffect)) {
-                    // Private: only visible to the controller
+                                || effect instanceof AllowCastFromTopOfLibraryEffect own
+                                && SubjectResolutionService.namesPlayer(data, perm, pid, pid, own.libraryOwners()))) {
+                    // Private: only visible to the controller; a permission over other libraries shows those above
                     revealedPlayerIds.add(pid);
                 }
             }
@@ -1359,7 +1360,7 @@ public class GameViewProjectionFactory {
             }
             if (!canAfford && (castingPermissionService.canSpendManaAsAnyColorToCastFromBattlefield(
                     gameData, playerId, topCard)
-                    || castingPermissionService.hasLibraryTopPermissionForCard(gameData, playerId, topCard))) {
+                    || castingPermissionService.spendsManaAsThoughAnyColorFromLibraryTop(gameData, playerId, topCard))) {
                 ManaPool anyColorPool = new ManaPool(cardPool);
                 anyColorPool.setAllManaSpendableAsAnyColor(true);
                 canAfford = cost.canPay(anyColorPool, additionalCost);

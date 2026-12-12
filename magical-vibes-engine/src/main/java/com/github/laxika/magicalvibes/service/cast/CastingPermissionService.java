@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayFaceUpCardsFromExileThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantControllerLibraryTopPermissionForTargetPlayerUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantFlashToCardTypeThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantFlashToSpellsThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCreatureToHandAndOwnerCantCastSameNameUntilNextTurnEffect;
@@ -46,7 +45,6 @@ import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromTopOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayFromAmongExiledCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.AllowPlayFromAnyLibraryTopEffect;
 import com.github.laxika.magicalvibes.model.effect.CantCastAdditionalNonartifactSpellsEffect;
 import com.github.laxika.magicalvibes.model.effect.CantCastSpellTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.CantCastSpellsWithSameNameAsExiledCardEffect;
@@ -75,6 +73,8 @@ import com.github.laxika.magicalvibes.model.effect.OpponentsCantCastSpellsIfAtta
 import com.github.laxika.magicalvibes.model.effect.OpponentsCantCastSpellsMatchingPredicateEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayLandsFromGraveyardPermission;
 import com.github.laxika.magicalvibes.model.effect.PlayLandsFromTopOfLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PlayLandOrCastSpellFromTopOfLibraryOncePerTurnEffect;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
@@ -1085,7 +1085,7 @@ public class CastingPermissionService {
     }
 
     private boolean hasTopLibraryFlashGrant(GameData gameData, UUID playerId, Card card) {
-        if (card.hasType(CardType.LAND) || !ownLibraryTopPermissionCovers(gameData, playerId, card)) return false;
+        if (card.hasType(CardType.LAND)) return false;
         for (LibraryTopGrant grant : libraryTopGrants(gameData, playerId)) {
             if (grant.effect() instanceof AllowCastFromTopOfLibraryEffect allow
                     && allow.grantsFlash()
@@ -1521,12 +1521,11 @@ public class CastingPermissionService {
                 restriction -> restriction.isZoneBound() && restriction.stopsLandsFrom(Zone.GRAVEYARD));
     }
 
+    /** Whether the player may play lands from the top of their own library, which then shows them its top card. */
     public boolean canPlayLandsFromTopOfLibrary(GameData gameData, UUID playerId) {
-        if (hasAnyLibraryTopPermission(gameData, playerId)) {
-            return true;
-        }
         for (LibraryTopGrant grant : libraryTopGrants(gameData, playerId)) {
             if (grant.effect() instanceof PlayLandsFromTopOfLibraryEffect
+                    && coversLibraryOf(gameData, playerId, grant, playerId)
                     || grant.effect() instanceof PlayLandOrCastSpellFromTopOfLibraryOncePerTurnEffect
                     && !gameData.oncePerTurnLibraryPlayPermissionsUsedThisTurn.contains(grant.sourceId())) {
                 return true;
@@ -1605,19 +1604,18 @@ public class CastingPermissionService {
         if (libraryOwnerId == null) {
             return false;
         }
-        boolean permission = libraryOwnerId.equals(playerId)
-                ? hasAnyLibraryTopPermission(gameData, playerId)
-                    || hasMatchingLandTopLibraryPermission(gameData, playerId, card)
-                    || hasMatchingOncePerTurnTopLibraryPermission(gameData, playerId, card)
-                    || hasLibraryTopCardFreePlayPermission(gameData, playerId, card)
-                : hasAnyLibraryTopPermission(gameData, playerId)
-                    || hasLibraryTopPermission(gameData, playerId, libraryOwnerId);
+        boolean permission = hasMatchingLandTopLibraryPermission(gameData, playerId, card, libraryOwnerId)
+                || libraryOwnerId.equals(playerId)
+                    && (hasMatchingOncePerTurnTopLibraryPermission(gameData, playerId, card)
+                    || hasLibraryTopCardFreePlayPermission(gameData, playerId, card));
         return permission && canPlayLandNow(gameData, playerId, card);
     }
 
-    private boolean hasMatchingLandTopLibraryPermission(GameData gameData, UUID playerId, Card card) {
+    private boolean hasMatchingLandTopLibraryPermission(GameData gameData, UUID playerId, Card card,
+                                                        UUID libraryOwnerId) {
         for (LibraryTopGrant grant : libraryTopGrants(gameData, playerId)) {
             if (grant.effect() instanceof PlayLandsFromTopOfLibraryEffect permission
+                    && coversLibraryOf(gameData, playerId, grant, libraryOwnerId)
                     && predicateEvaluationService.matchesCardPredicate(
                     card, permission.filter(), grant.sourceCardId(), gameData, playerId)) {
                 return true;
@@ -1627,12 +1625,25 @@ public class CastingPermissionService {
     }
 
     /**
-     * A permission to play from the top of the player's own library that the player has: a static ability of a
-     * face-up permanent they control whose abilities work ({@code source}), or a floating copy a resolution gave them
-     * ({@code source} {@code null}; "until end of turn, you may play cards from the top of your library" is
+     * A permission to play from the top of a library that the player has: a static ability of a face-up permanent they
+     * control whose abilities work ({@code source}), a static ability of a face-up plane while they are the planar
+     * controller (CR 311.4, 901.6), or a floating copy a resolution gave them ({@code source} {@code null} for both;
+     * "until end of turn, you may play cards from the top of your library" is
      * {@link com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect} over the permission records).
+     * Which libraries it opens is its {@link #libraryOwners()}.
      */
     private record LibraryTopGrant(Permanent source, CardEffect effect) {
+
+        /** Whose libraries the permission opens: a once-each-turn shared permission opens only its holder's. */
+        PlayerSubject libraryOwners() {
+            if (effect instanceof AllowCastFromTopOfLibraryEffect allow) {
+                return allow.libraryOwners();
+            }
+            if (effect instanceof PlayLandsFromTopOfLibraryEffect lands) {
+                return lands.libraryOwners();
+            }
+            return Subjects.you();
+        }
 
         UUID sourceId() {
             return source == null ? null : source.getId();
@@ -1645,14 +1656,24 @@ public class CastingPermissionService {
 
     /**
      * The player's {@link AllowCastFromTopOfLibraryEffect}, {@link PlayLandsFromTopOfLibraryEffect} and
-     * {@link PlayLandOrCastSpellFromTopOfLibraryOncePerTurnEffect} permissions, the floating copies first, then the
-     * static abilities of their permanents with each condition applied.
+     * {@link PlayLandOrCastSpellFromTopOfLibraryOncePerTurnEffect} permissions, the floating copies first, then those
+     * of the face-up planes they control, then the static abilities of their permanents with each condition applied.
      */
     private List<LibraryTopGrant> libraryTopGrants(GameData gameData, UUID playerId) {
         List<LibraryTopGrant> grants = new ArrayList<>();
         for (FloatingContinuousEffect fe : gameData.floatingEffectsOnPlayer(playerId,
                 AllowCastFromTopOfLibraryEffect.class, PlayLandsFromTopOfLibraryEffect.class)) {
             grants.add(new LibraryTopGrant(null, fe.effect()));
+        }
+        if (gameData.planechase != null && Objects.equals(gameData.planechase.controllerId, playerId)) {
+            for (var planar : gameData.planechase.faceUp) {
+                for (CardEffect effect : planar.getCard().getStaticEffects()) {
+                    if (effect instanceof AllowCastFromTopOfLibraryEffect
+                            || effect instanceof PlayLandsFromTopOfLibraryEffect) {
+                        grants.add(new LibraryTopGrant(null, effect));
+                    }
+                }
+            }
         }
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         if (battlefield == null) return grants;
@@ -2292,13 +2313,14 @@ public class CastingPermissionService {
     }
 
     /**
-     * Returns the set of card types that the player can cast from the top of their library,
-     * based on AllowCastFromTopOfLibraryEffect on their permanents.
+     * Returns the set of card types that the player can cast from the top of their own library,
+     * based on the {@link AllowCastFromTopOfLibraryEffect} permissions covering it.
      */
     public Set<CardType> getCastableTypesFromTopOfLibrary(GameData gameData, UUID playerId) {
         Set<CardType> castableTypes = new HashSet<>();
         for (LibraryTopGrant grant : libraryTopGrants(gameData, playerId)) {
             if (grant.effect() instanceof AllowCastFromTopOfLibraryEffect allow
+                    && coversLibraryOf(gameData, playerId, grant, playerId)
                     && !isOncePerTurnCastPermissionUsed(gameData, grant, allow)) {
                 castableTypes.addAll(allow.castableTypes());
             }
@@ -2353,13 +2375,20 @@ public class CastingPermissionService {
                                 ConditionContext.forCasting(playerId)));
     }
 
-    /** Returns whether the caster may use the specified opponent's current library top. */
-    public boolean hasLibraryTopPermission(GameData gameData, UUID castingPlayerId, UUID libraryOwnerId) {
-        return gameData.floatingEffectsOnPlayer(castingPlayerId,
-                        GrantControllerLibraryTopPermissionForTargetPlayerUntilEndOfTurnEffect.class).stream()
-                .anyMatch(fe -> libraryOwnerId.equals(
-                        ((GrantControllerLibraryTopPermissionForTargetPlayerUntilEndOfTurnEffect) fe.effect())
-                                .libraryOwnerId()));
+    /**
+     * Whether a permission to play lands or cast spells from the top of a library that {@code playerId} has opens
+     * {@code libraryOwnerId}'s library: a permission over another player's library also shows its holder that
+     * library's top card ("you may look at the top card of their library any time", Xanathar, Guild Kingpin).
+     */
+    public boolean mayPlayFromLibraryOf(GameData gameData, UUID playerId, UUID libraryOwnerId) {
+        for (LibraryTopGrant grant : libraryTopGrants(gameData, playerId)) {
+            if ((grant.effect() instanceof AllowCastFromTopOfLibraryEffect
+                    || grant.effect() instanceof PlayLandsFromTopOfLibraryEffect)
+                    && coversLibraryOf(gameData, playerId, grant, libraryOwnerId)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -2372,22 +2401,22 @@ public class CastingPermissionService {
     }
 
     /**
-     * Returns every nonempty library whose top card the player may play from: each library a temporary grant opens
-     * to them, then every player's library while they control a plane letting them play from the top of any player's
-     * library (Windriddle Palaces), and their own library. Each permission covers only the library it names: see
-     * {@link #ownLibraryTopPermissionCovers}.
+     * Returns every nonempty library whose top card the player may play from: the libraries each of their permissions
+     * opens, in the order of {@link #libraryTopGrants} (a resolution's grant over a target opponent's library first,
+     * then every player's library while they control a plane letting them play from the top of any player's library,
+     * Windriddle Palaces), and their own library. Each permission covers only the libraries its
+     * {@code libraryOwners} names.
      */
     public List<UUID> findLibraryTopOwners(GameData gameData, UUID playerId) {
         Set<UUID> owners = new LinkedHashSet<>();
-        for (UUID libraryOwnerId : gameData.orderedPlayerIds) {
-            if (!playerId.equals(libraryOwnerId) && hasLibraryTopPermission(gameData, playerId, libraryOwnerId)
-                    && hasNonemptyLibrary(gameData, libraryOwnerId)) {
-                owners.add(libraryOwnerId);
+        for (LibraryTopGrant grant : libraryTopGrants(gameData, playerId)) {
+            if (!(grant.effect() instanceof AllowCastFromTopOfLibraryEffect)
+                    && !(grant.effect() instanceof PlayLandsFromTopOfLibraryEffect)) {
+                continue;
             }
-        }
-        if (hasAnyLibraryTopPermission(gameData, playerId)) {
             for (UUID libraryOwnerId : gameData.orderedPlayerIds) {
-                if (hasNonemptyLibrary(gameData, libraryOwnerId)) {
+                if (coversLibraryOf(gameData, playerId, grant, libraryOwnerId)
+                        && hasNonemptyLibrary(gameData, libraryOwnerId)) {
                     owners.add(libraryOwnerId);
                 }
             }
@@ -2413,10 +2442,9 @@ public class CastingPermissionService {
     }
 
     /**
-     * Returns whether a permission to play from the top of the player's own library (Future Sight, Courser of
-     * Kruphix, Bolas's Citadel, a "you may play cards from the top of your library this turn" effect) may cover
-     * {@code card}: not when the card is the top card of another player's library, which only a grant on that
-     * library or a permission covering any player's library opens (Xanathar, Guild Kingpin).
+     * Returns whether a permission that only ever opens its holder's own library (a once-each-turn shared land-or-spell
+     * permission, the plot permission) may cover {@code card}: not when the card is the top card of another player's
+     * library.
      */
     private boolean ownLibraryTopPermissionCovers(GameData gameData, UUID playerId, Card card) {
         for (UUID libraryOwnerId : gameData.orderedPlayerIds) {
@@ -2436,23 +2464,48 @@ public class CastingPermissionService {
         return deck != null && !deck.isEmpty();
     }
 
-    private boolean hasAnyLibraryTopPermission(GameData gameData, UUID playerId) {
-        if (gameData.planechase == null || !Objects.equals(gameData.planechase.controllerId, playerId)) {
-            return false;
-        }
-        return gameData.planechase.faceUp.stream()
-                .flatMap(planar -> planar.getCard().getStaticEffects().stream())
-                .anyMatch(AllowPlayFromAnyLibraryTopEffect.class::isInstance);
-    }
-
-    public boolean hasLibraryTopPermissionForCard(GameData gameData, UUID castingPlayerId, Card card) {
-        for (FloatingContinuousEffect fe : gameData.floatingEffectsOnPlayer(castingPlayerId,
-                GrantControllerLibraryTopPermissionForTargetPlayerUntilEndOfTurnEffect.class)) {
-            UUID libraryOwnerId =
-                    ((GrantControllerLibraryTopPermissionForTargetPlayerUntilEndOfTurnEffect) fe.effect())
-                            .libraryOwnerId();
+    /** The owner of the library whose top card is {@code card}, or {@code null} when it is on top of none. */
+    private static UUID libraryTopOwnerOf(GameData gameData, Card card) {
+        for (UUID libraryOwnerId : gameData.orderedPlayerIds) {
             List<Card> deck = gameData.playerDecks.get(libraryOwnerId);
             if (deck != null && !deck.isEmpty() && deck.getFirst().getId().equals(card.getId())) {
+                return libraryOwnerId;
+            }
+        }
+        return null;
+    }
+
+    /** Whether {@code grant}, held by {@code playerId}, opens {@code libraryOwnerId}'s library, judged now. */
+    private static boolean coversLibraryOf(GameData gameData, UUID playerId, LibraryTopGrant grant,
+                                           UUID libraryOwnerId) {
+        return SubjectResolutionService.namesPlayer(gameData, grant.source(), playerId, libraryOwnerId,
+                grant.libraryOwners());
+    }
+
+    /**
+     * Whether {@code grant} covers {@code card}: the library whose top card it is, or, for a card on top of no library
+     * (a check about a card's characteristics alone), the holder's own.
+     */
+    private static boolean coversCard(GameData gameData, UUID playerId, LibraryTopGrant grant, Card card) {
+        UUID libraryOwnerId = libraryTopOwnerOf(gameData, card);
+        return coversLibraryOf(gameData, playerId, grant, libraryOwnerId == null ? playerId : libraryOwnerId);
+    }
+
+    /**
+     * Whether a spell cast from {@code card}, on top of a library, may be paid for with mana spent as though it were
+     * mana of any color: a permission with {@link AllowCastFromTopOfLibraryEffect#withManaAsThoughAnyColor()} lets the
+     * player cast it ("to cast spells this way", Xanathar, Guild Kingpin). It changes only how the cost is paid
+     * (CR 609.4b): a {C} symbol still takes colorless mana (CR 107.4c).
+     */
+    public boolean spendsManaAsThoughAnyColorFromLibraryTop(GameData gameData, UUID playerId, Card card) {
+        if (card.hasType(CardType.LAND) || libraryTopOwnerOf(gameData, card) == null) {
+            return false;
+        }
+        for (LibraryTopGrant grant : libraryTopGrants(gameData, playerId)) {
+            if (grant.effect() instanceof AllowCastFromTopOfLibraryEffect allow
+                    && allow.manaAsThoughAnyColor()
+                    && matchesTopLibraryPermission(gameData, playerId, grant, card, allow)
+                    && !isOncePerTurnCastPermissionUsed(gameData, grant, allow)) {
                 return true;
             }
         }
@@ -2549,9 +2602,6 @@ public class CastingPermissionService {
         if (!card.hasType(CardType.LAND) && hasLibraryTopCardFreePlayPermission(gameData, playerId, card)) {
             return true;
         }
-        if (!card.hasType(CardType.LAND) && hasLibraryTopPermissionForCard(gameData, playerId, card)) {
-            return true;
-        }
         return canCastFromTopOfLibraryNormally(gameData, playerId, card, xValue)
                 || canCastFromTopOfLibraryByPayingLifeEqualToManaValue(gameData, playerId, card);
     }
@@ -2562,7 +2612,7 @@ public class CastingPermissionService {
      */
     public boolean canCastFromTopOfLibraryByPayingLifeEqualToManaValue(
             GameData gameData, UUID playerId, Card card) {
-        if (card.hasType(CardType.LAND) || !ownLibraryTopPermissionCovers(gameData, playerId, card)) return false;
+        if (card.hasType(CardType.LAND)) return false;
         for (LibraryTopGrant grant : libraryTopGrants(gameData, playerId)) {
             if (grant.effect() instanceof AllowCastFromTopOfLibraryEffect allow
                     && allow.paysLifeEqualToManaValue()
@@ -2581,7 +2631,6 @@ public class CastingPermissionService {
 
     private boolean canCastFromTopOfLibraryNormally(GameData gameData, UUID playerId, Card card, Integer xValue) {
         return hasSourceCardTopLibraryCastPermission(gameData, playerId, card)
-                || hasAnyLibraryTopPermission(gameData, playerId)
                 || findTopLibraryCastPermissionSourceInternal(gameData, playerId, card, xValue) != null;
     }
 
@@ -2627,12 +2676,14 @@ public class CastingPermissionService {
 
     private TopLibraryCastPermissionSource findTopLibraryCastPermissionSourceInternal(
             GameData gameData, UUID playerId, Card card, Integer xValue) {
-        if (card.hasType(CardType.LAND) || !ownLibraryTopPermissionCovers(gameData, playerId, card)) return null;
+        if (card.hasType(CardType.LAND)) return null;
+        boolean onOwnLibrary = ownLibraryTopPermissionCovers(gameData, playerId, card);
         TopLibraryCastPermissionSource oncePerTurnFallback = null;
         TopLibraryCastPermissionSource sharedLandAndCastFallback = null;
         TopLibraryCastPermissionSource unlimitedFallback = null;
         for (LibraryTopGrant grant : libraryTopGrants(gameData, playerId)) {
             if (grant.effect() instanceof PlayLandOrCastSpellFromTopOfLibraryOncePerTurnEffect permission
+                    && onOwnLibrary
                     && !gameData.oncePerTurnLibraryPlayPermissionsUsedThisTurn.contains(grant.sourceId())
                     && predicateEvaluationService.matchesCardPredicate(
                     card, permission.filter(), grant.sourceCardId(), gameData, playerId)) {
@@ -2684,7 +2735,7 @@ public class CastingPermissionService {
      */
     public OptionalInt findAdditionalCounterCostFromTopOfLibrary(GameData gameData, UUID playerId,
                                                                   Card card) {
-        if (card.hasType(CardType.LAND) || !ownLibraryTopPermissionCovers(gameData, playerId, card)) {
+        if (card.hasType(CardType.LAND)) {
             return OptionalInt.empty();
         }
         OptionalInt lowestCounterCost = OptionalInt.empty();
@@ -2733,10 +2784,7 @@ public class CastingPermissionService {
 
     /** Returns the additional casting costs imposed by the selected top-library permission. */
     public List<CastingCost> findTopLibraryAdditionalCosts(GameData gameData, UUID playerId, Card card) {
-        if (card.hasType(CardType.LAND)
-                || !ownLibraryTopPermissionCovers(gameData, playerId, card)
-                || hasAnyLibraryTopPermission(gameData, playerId)
-                || hasLibraryTopPermissionForCard(gameData, playerId, card)) {
+        if (card.hasType(CardType.LAND)) {
             return List.of();
         }
         for (LibraryTopGrant grant : libraryTopGrants(gameData, playerId)) {
@@ -2772,6 +2820,9 @@ public class CastingPermissionService {
         Integer filterXValue = xValue != null ? xValue
                 : gameData.manaCostOf(card) != null && gameData.manaCostOf(card).getXSymbolCount() > 0
                 ? UNCHOSEN_X_FOR_PERMISSION_CHECK : null;
+        if (!coversCard(gameData, playerId, grant, card)) {
+            return false;
+        }
         return permission.matches(gameData, card)
                 || (card.getType() != CardType.LAND && permission.filter() != null
                 && predicateEvaluationService.matchesCardPredicate(
@@ -2783,7 +2834,7 @@ public class CastingPermissionService {
      * Vizier of the Menagerie etc.: returns true if the player controls a permanent that lets them
      * spend mana of any type to cast spells sharing one of this card's types (e.g. creature spells). Xanathar's
      * library-top grant lets mana be spent only as though it were mana of any color
-     * ({@link #hasLibraryTopPermissionForCard}), so it is not one of these (CR 107.4c).
+     * ({@link #spendsManaAsThoughAnyColorFromLibraryTop}), so it is not one of these (CR 107.4c).
      */
     public boolean canSpendAnyManaTypeToCast(GameData gameData, UUID playerId, Card card) {
         if (canSpendAnyManaTypeFromCard(card)) {

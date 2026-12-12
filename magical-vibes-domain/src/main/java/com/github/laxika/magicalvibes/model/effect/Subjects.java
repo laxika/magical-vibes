@@ -1265,7 +1265,8 @@ public final class Subjects {
     /**
      * The player {@code playerId}, fixed by engine code that builds a step about a player an earlier part of the
      * resolution decided (Endure's "that permanent's controller", Erestor of the Council's opponents who voted
-     * differently); nobody once that player has left the game. A card names its players with the other subjects.
+     * differently), or that fixes a floated rule's player as it begins ({@link PlayersFixedWhenFloatedEffect}); nobody
+     * once that player has left the game. A card names its players with the other subjects.
      */
     public static PlayerSubject player(UUID playerId) {
         return matching(eachPlayer(), new PlayerIdPredicate(Objects.requireNonNull(playerId, "playerId")));

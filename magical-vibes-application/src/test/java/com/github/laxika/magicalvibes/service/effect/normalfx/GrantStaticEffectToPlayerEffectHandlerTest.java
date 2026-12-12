@@ -1,0 +1,114 @@
+package com.github.laxika.magicalvibes.service.effect.normalfx;
+
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.effect.AllowCastFromTopOfLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class GrantStaticEffectToPlayerEffectHandlerTest {
+
+    @Mock
+    private SubjectResolutionService subjectResolutionService;
+    @Mock
+    private GameQueryService gameQueryService;
+    @Mock
+    private AmountEvaluationService amountEvaluationService;
+    @Mock
+    private PredicateEvaluationService predicateEvaluationService;
+    @Mock
+    private GameLogService gameLogService;
+
+    private GrantStaticEffectToPlayerEffectHandler handler;
+    private GameData gd;
+    private UUID playerId;
+    private UUID opponentId;
+
+    @BeforeEach
+    void setUp() {
+        playerId = UUID.randomUUID();
+        opponentId = UUID.randomUUID();
+        gd = new GameData(UUID.randomUUID(), "test", playerId, "Player1");
+        gd.orderedPlayerIds.addAll(List.of(playerId, opponentId));
+        gd.playerIds.addAll(List.of(playerId, opponentId));
+        handler = new GrantStaticEffectToPlayerEffectHandler(subjectResolutionService, gameQueryService,
+                amountEvaluationService, predicateEvaluationService, gameLogService);
+    }
+
+    @Test
+    @DisplayName("A floated rule's target player is fixed to the player it names as the effect begins")
+    void fixesTargetPlayerAsTheEffectBegins() {
+        PlayerSubject target = Subjects.targetPlayerDeclaredElsewhere();
+        var grant = GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                AllowCastFromTopOfLibraryEffect.anySpell().fromLibrariesOf(target));
+        StackEntry entry = entry(grant);
+        when(subjectResolutionService.players(gd, entry, grant, target)).thenReturn(List.of(opponentId));
+        when(subjectResolutionService.players(gd, entry, grant, Subjects.you())).thenReturn(List.of(playerId));
+
+        handler.resolve(gd, entry, grant);
+
+        assertThat(gd.floatingEffectsOnPlayer(playerId, AllowCastFromTopOfLibraryEffect.class))
+                .singleElement()
+                .extracting(fe -> ((AllowCastFromTopOfLibraryEffect) fe.effect()).libraryOwners())
+                .isEqualTo(Subjects.player(opponentId));
+    }
+
+    @Test
+    @DisplayName("A subject that needs no stack entry is kept as written")
+    void keepsStaticSubjects() {
+        var grant = GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                AllowCastFromTopOfLibraryEffect.anySpell().fromLibrariesOf(Subjects.eachPlayer()));
+        StackEntry entry = entry(grant);
+        when(subjectResolutionService.players(gd, entry, grant, Subjects.you())).thenReturn(List.of(playerId));
+
+        handler.resolve(gd, entry, grant);
+
+        assertThat(gd.floatingEffectsOnPlayer(playerId, AllowCastFromTopOfLibraryEffect.class))
+                .singleElement()
+                .extracting(fe -> ((AllowCastFromTopOfLibraryEffect) fe.effect()).libraryOwners())
+                .isEqualTo(Subjects.eachPlayer());
+    }
+
+    @Test
+    @DisplayName("A rule whose target player names nobody floats nothing")
+    void floatsNothingWhenTheSubjectNamesNobody() {
+        PlayerSubject target = Subjects.targetPlayerDeclaredElsewhere();
+        var grant = GrantStaticEffectToPlayerEffect.untilEndOfTurn(
+                AllowCastFromTopOfLibraryEffect.anySpell().fromLibrariesOf(target));
+        StackEntry entry = entry(grant);
+        when(subjectResolutionService.players(gd, entry, grant, target)).thenReturn(List.of());
+
+        handler.resolve(gd, entry, grant);
+
+        assertThat(gd.floatingEffectsOnPlayer(playerId, AllowCastFromTopOfLibraryEffect.class)).isEmpty();
+    }
+
+    private StackEntry entry(GrantStaticEffectToPlayerEffect effect) {
+        Card source = new Card();
+        source.setName("Source");
+        return new StackEntry(StackEntryType.SORCERY_SPELL, source, playerId, "Source",
+                new ArrayList<>(List.of(effect)), 0);
+    }
+}

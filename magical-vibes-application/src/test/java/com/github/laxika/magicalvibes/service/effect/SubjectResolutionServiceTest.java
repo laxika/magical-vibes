@@ -773,6 +773,36 @@ class SubjectResolutionServiceTest extends BaseCardTest {
     }
 
     @Nested
+    @DisplayName("namesPlayer(gameData, source, controller, player, player(id) / allOf(...))")
+    class StaticFixedPlayers {
+
+        @Test
+        @DisplayName("player(id) names that player only, whoever controls the ability")
+        void fixedPlayer() {
+            PlayerSubject fixed = Subjects.player(player2.getId());
+
+            assertThat(SubjectResolutionService.namesPlayer(gd, null, player1.getId(), player2.getId(), fixed))
+                    .isTrue();
+            assertThat(SubjectResolutionService.namesPlayer(gd, null, player1.getId(), player1.getId(), fixed))
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("allOf over fixed players names each of them")
+        void unionOfFixedPlayers() {
+            PlayerSubject both = Subjects.allOf(Subjects.player(player1.getId()), Subjects.player(player2.getId()));
+            PlayerSubject one = Subjects.allOf(Subjects.player(player2.getId()), Subjects.player(player2.getId()));
+
+            assertThat(SubjectResolutionService.namesPlayer(gd, null, player2.getId(), player1.getId(), both))
+                    .isTrue();
+            assertThat(SubjectResolutionService.namesPlayer(gd, null, player2.getId(), player2.getId(), both))
+                    .isTrue();
+            assertThat(SubjectResolutionService.namesPlayer(gd, null, player2.getId(), player1.getId(), one))
+                    .isFalse();
+        }
+    }
+
+    @Nested
     @DisplayName("attached()")
     class Attached {
 

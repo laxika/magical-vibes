@@ -9,8 +9,10 @@ import com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreature
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 
 /**
  * Static marker effect: "You may cast [types] from the top of your library."
@@ -27,13 +29,31 @@ import java.util.Set;
  * mana cost. The permission is a static ability of a permanent, or a floating copy a resolution gave a player until end
  * of turn ({@link GrantStaticEffectToPlayerEffect}): "until end of turn, you may play cards from the top of your
  * library" is that grant over this record and {@link PlayLandsFromTopOfLibraryEffect}.
+ *
+ * <p>{@code libraryOwners} names whose libraries it opens, judged for the permission's holder as it is checked: your
+ * own by default ({@link #fromLibrariesOf}), {@code eachPlayer()} for "you may cast spells from the top of any
+ * player's library" (Windriddle Palaces, read from a face-up plane as its planar controller's, CR 901.6), a target
+ * player fixed as a resolution floats it ({@link PlayersFixedWhenFloatedEffect}; Xanathar, Guild Kingpin). With
+ * {@code manaAsThoughAnyColor} the holder "may spend mana as though it were mana of any color to cast spells this
+ * way": only a spell cast through this permission, and only how the cost is paid (CR 609.4b), so a {C} symbol still
+ * takes colorless mana (CR 107.4c).
  */
 public record AllowCastFromTopOfLibraryEffect(Set<CardType> castableTypes, boolean castableColorless,
                                               CardPredicate filter, boolean oncePerTurn,
                                               List<CastingCost> additionalCosts, int enterWithCounterCount,
                                               boolean grantsFlash, Set<Keyword> grantedKeywords,
-                                              AlternativeSpellCost alternativeCost)
-        implements CardEffect {
+                                              AlternativeSpellCost alternativeCost, PlayerSubject libraryOwners,
+                                              boolean manaAsThoughAnyColor)
+        implements PlayersFixedWhenFloatedEffect {
+
+    public AllowCastFromTopOfLibraryEffect(Set<CardType> castableTypes, boolean castableColorless,
+                                           CardPredicate filter, boolean oncePerTurn,
+                                           List<CastingCost> additionalCosts, int enterWithCounterCount,
+                                           boolean grantsFlash, Set<Keyword> grantedKeywords,
+                                           AlternativeSpellCost alternativeCost) {
+        this(castableTypes, castableColorless, filter, oncePerTurn, additionalCosts, enterWithCounterCount,
+                grantsFlash, grantedKeywords, alternativeCost, Subjects.you(), false);
+    }
 
     /** Every card type a spell can have: "you may cast spells from the top of your library". */
     public static final Set<CardType> SPELL_TYPES = Set.of(CardType.CREATURE, CardType.ENCHANTMENT, CardType.SORCERY,
@@ -60,7 +80,26 @@ public record AllowCastFromTopOfLibraryEffect(Set<CardType> castableTypes, boole
     public AllowCastFromTopOfLibraryEffect payingLifeEqualToManaValue() {
         return new AllowCastFromTopOfLibraryEffect(castableTypes, castableColorless, filter, oncePerTurn,
                 additionalCosts, enterWithCounterCount, grantsFlash, grantedKeywords,
-                new PayLifeEqualToSpellManaValueCost());
+                new PayLifeEqualToSpellManaValueCost(), libraryOwners, manaAsThoughAnyColor);
+    }
+
+    /** This permission over the top of the libraries {@code owners} names rather than your own. */
+    public AllowCastFromTopOfLibraryEffect fromLibrariesOf(PlayerSubject owners) {
+        return new AllowCastFromTopOfLibraryEffect(castableTypes, castableColorless, filter, oncePerTurn,
+                additionalCosts, enterWithCounterCount, grantsFlash, grantedKeywords, alternativeCost, owners,
+                manaAsThoughAnyColor);
+    }
+
+    /** This permission with "you may spend mana as though it were mana of any color to cast spells this way". */
+    public AllowCastFromTopOfLibraryEffect withManaAsThoughAnyColor() {
+        return new AllowCastFromTopOfLibraryEffect(castableTypes, castableColorless, filter, oncePerTurn,
+                additionalCosts, enterWithCounterCount, grantsFlash, grantedKeywords, alternativeCost, libraryOwners,
+                true);
+    }
+
+    @Override
+    public CardEffect withPlayersFixed(UnaryOperator<PlayerSubject> fix) {
+        return fromLibrariesOf(fix.apply(libraryOwners));
     }
 
     /** Whether a spell cast this way is paid with life equal to its mana value rather than its mana cost. */
@@ -97,6 +136,10 @@ public record AllowCastFromTopOfLibraryEffect(Set<CardType> castableTypes, boole
     public AllowCastFromTopOfLibraryEffect {
         additionalCosts = additionalCosts == null ? List.of() : List.copyOf(additionalCosts);
         grantedKeywords = grantedKeywords == null ? Set.of() : Set.copyOf(grantedKeywords);
+        Objects.requireNonNull(libraryOwners, "libraryOwners");
+        if (libraryOwners.declaresTarget()) {
+            throw new IllegalArgumentException("A library-top permission declares no target: " + libraryOwners);
+        }
         if (alternativeCost != null && !(alternativeCost instanceof PayLifeEqualToSpellManaValueCost)) {
             throw new IllegalArgumentException("No library-top cast pays " + alternativeCost);
         }

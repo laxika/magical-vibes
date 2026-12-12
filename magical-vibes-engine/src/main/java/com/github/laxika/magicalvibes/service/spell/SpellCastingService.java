@@ -13992,8 +13992,7 @@ public class SpellCastingService {
                 .canCastFromTopOfLibraryByPayingLifeEqualToManaValue(gameData, playerId, card);
         boolean canCastNormallyFromLibraryTop = castingPermissionService
                 .canCastFromTopOfLibraryNormally(gameData, playerId, card);
-        if (castFaceDown && !canCastNormallyFromLibraryTop
-                && !castingPermissionService.hasLibraryTopPermissionForCard(gameData, playerId, card)) {
+        if (castFaceDown && !canCastNormallyFromLibraryTop) {
             throw new IllegalStateException("No permission to cast the top card for its face-down cost");
         }
         if (canUseManaValueLifeAlternative && !canCastNormallyFromLibraryTop
@@ -14243,7 +14242,7 @@ public class SpellCastingService {
             phyrexianManaPaidWithLife = paySpellManaCostFromNonHandZone(
                     gameData, playerId, card, effectiveXValue, Zone.LIBRARY, List.of(),
                     // Xanathar: "spend mana as though it were mana of any color", so not on {C} (CR 107.4c).
-                    castingPermissionService.hasLibraryTopPermission(gameData, playerId, libraryOwnerId)
+                    castingPermissionService.spendsManaAsThoughAnyColorFromLibraryTop(gameData, playerId, card)
                             ? AnyManaSpending.AS_THOUGH_ANY_COLOR : AnyManaSpending.NONE,
                     castFaceDown ? "{3}" : !additionalLibraryManaCost.isEmpty()
                             ? gameData.baseManaCostOf(card) + additionalLibraryManaCost : null, castFaceDown, null);

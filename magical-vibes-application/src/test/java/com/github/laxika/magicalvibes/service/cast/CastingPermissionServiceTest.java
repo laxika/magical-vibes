@@ -1523,4 +1523,99 @@ class CastingPermissionServiceTest {
             assertThat(svc.exilePlayPermissionAdmits(gd, player2Id, card.getId(), adventure, true)).isFalse();
         }
     }
+
+    @Nested
+    @DisplayName("Library-top permissions over other players' libraries")
+    class LibraryTopOwners {
+
+        private Card topOf(UUID libraryOwnerId, CardType type) {
+            Card card = new Card();
+            card.setType(type);
+            gd.playerDecks.put(libraryOwnerId, new ArrayList<>(List.of(card)));
+            return card;
+        }
+
+        private void floatOnPlayer1(com.github.laxika.magicalvibes.model.effect.CardEffect permission) {
+            gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1Id, permission, player1Id,
+                    Duration.UNTIL_END_OF_TURN));
+        }
+
+        @Test
+        @DisplayName("A permission over your own library doesn't reach the top card of another player's library")
+        void ownLibraryPermissionDoesNotReachAnotherLibrary() {
+            Card source = new Card();
+            source.addStaticEffect(AllowCastFromTopOfLibraryEffect.anySpell());
+            gd.playerBattlefields.get(player1Id).add(new Permanent(source));
+            Card own = topOf(player1Id, CardType.INSTANT);
+            Card theirs = topOf(player2Id, CardType.INSTANT);
+
+            assertThat(svc.canCastFromTopOfLibrary(gd, player1Id, own)).isTrue();
+            assertThat(svc.canCastFromTopOfLibrary(gd, player1Id, theirs)).isFalse();
+            assertThat(svc.findLibraryTopOwners(gd, player1Id)).containsExactly(player1Id);
+        }
+
+        @Test
+        @DisplayName("A permission over one player's library opens only that library, lands and spells alike")
+        void namedLibraryOnly() {
+            floatOnPlayer1(AllowCastFromTopOfLibraryEffect.anySpell().fromLibrariesOf(Subjects.player(player2Id)));
+            floatOnPlayer1(new PlayLandsFromTopOfLibraryEffect().fromLibrariesOf(Subjects.player(player2Id)));
+            when(gameQueryService.getMaxLandsThisTurn(gd, player1Id)).thenReturn(1);
+            Card own = topOf(player1Id, CardType.INSTANT);
+            Card theirLand = topOf(player2Id, CardType.LAND);
+            when(predicateEvaluationService.matchesCardPredicate(theirLand, null, null, gd, player1Id))
+                    .thenReturn(true);
+
+            assertThat(svc.canPlayLandFromTopOfLibrary(gd, player1Id, theirLand)).isTrue();
+            assertThat(svc.canCastFromTopOfLibrary(gd, player1Id, own)).isFalse();
+            assertThat(svc.canPlayLandsFromTopOfLibrary(gd, player1Id)).isFalse();
+            assertThat(svc.mayPlayFromLibraryOf(gd, player1Id, player2Id)).isTrue();
+            assertThat(svc.mayPlayFromLibraryOf(gd, player1Id, player1Id)).isFalse();
+            assertThat(svc.findLibraryTopOwners(gd, player1Id)).containsExactly(player2Id, player1Id);
+
+            Card theirSpell = topOf(player2Id, CardType.SORCERY);
+
+            assertThat(svc.canCastFromTopOfLibrary(gd, player1Id, theirSpell)).isTrue();
+            assertThat(svc.canCastFromTopOfLibrary(gd, player2Id, theirSpell)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A face-up plane's permission over every library is the planar controller's alone")
+        void planePermissionIsThePlanarControllers() {
+            Card planeCard = new Card();
+            planeCard.addStaticEffect(AllowCastFromTopOfLibraryEffect.anySpell().fromLibrariesOf(Subjects.eachPlayer()));
+            planeCard.addStaticEffect(new PlayLandsFromTopOfLibraryEffect().fromLibrariesOf(Subjects.eachPlayer()));
+            gd.planechase = new PlanechaseState();
+            gd.planechase.controllerId = player1Id;
+            gd.planechase.faceUp.add(new PlanarObject(planeCard, gd.nextTimestamp()));
+            Card own = topOf(player1Id, CardType.CREATURE);
+            Card theirs = topOf(player2Id, CardType.CREATURE);
+
+            assertThat(svc.canCastFromTopOfLibrary(gd, player1Id, own)).isTrue();
+            assertThat(svc.canCastFromTopOfLibrary(gd, player1Id, theirs)).isTrue();
+            assertThat(svc.canPlayLandsFromTopOfLibrary(gd, player1Id)).isTrue();
+            assertThat(svc.findLibraryTopOwners(gd, player1Id)).containsExactly(player1Id, player2Id);
+            assertThat(svc.canCastFromTopOfLibrary(gd, player2Id, own)).isFalse();
+            assertThat(svc.canCastFromTopOfLibrary(gd, player2Id, theirs)).isFalse();
+            assertThat(svc.findLibraryTopOwners(gd, player2Id)).containsExactly(player2Id);
+        }
+
+        @Test
+        @DisplayName("Mana as though any color is spent only on a spell the permission lets the player cast")
+        void anyColorSpendingOnlyThisWay() {
+            floatOnPlayer1(AllowCastFromTopOfLibraryEffect.anySpell().fromLibrariesOf(Subjects.player(player2Id))
+                    .withManaAsThoughAnyColor());
+            Card source = new Card();
+            source.addStaticEffect(AllowCastFromTopOfLibraryEffect.anySpell());
+            gd.playerBattlefields.get(player1Id).add(new Permanent(source));
+            Card own = topOf(player1Id, CardType.CREATURE);
+            Card theirs = topOf(player2Id, CardType.CREATURE);
+            Card inHand = new Card();
+            inHand.setType(CardType.CREATURE);
+
+            assertThat(svc.spendsManaAsThoughAnyColorFromLibraryTop(gd, player1Id, theirs)).isTrue();
+            assertThat(svc.spendsManaAsThoughAnyColorFromLibraryTop(gd, player1Id, own)).isFalse();
+            assertThat(svc.spendsManaAsThoughAnyColorFromLibraryTop(gd, player1Id, inHand)).isFalse();
+            assertThat(svc.spendsManaAsThoughAnyColorFromLibraryTop(gd, player2Id, theirs)).isFalse();
+        }
+    }
 }

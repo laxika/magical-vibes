@@ -89,6 +89,7 @@ class XanatharGuildKingpinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The chosen opponent can't cast from their own library either")
     void chosenOpponentCannotCastFromTheirLibrary() {
         resolveUpkeepTrigger(new Shock());
         harness.addToBattlefield(player2, new FutureSight());
@@ -100,6 +101,7 @@ class XanatharGuildKingpinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The opponent's top card can be cast face down")
     void canCastOpponentsTopCardFaceDown() {
         VoidmageProdigy prodigy = new VoidmageProdigy();
         resolveUpkeepTrigger(prodigy);
@@ -118,6 +120,7 @@ class XanatharGuildKingpinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Colored mana can't pay a {C} symbol of a spell cast this way")
     void coloredManaCannotPayExplicitColorlessCosts() {
         KozilekTheGreatDistortion kozilek = new KozilekTheGreatDistortion();
         resolveUpkeepTrigger(kozilek);
@@ -131,6 +134,7 @@ class XanatharGuildKingpinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The controller alone sees the opponent's top card, castable or not")
     void topCardIsVisiblePrivatelyEvenWithoutEnoughMana() {
         GrizzlyBears bears = new GrizzlyBears();
         resolveUpkeepTrigger(bears);
@@ -146,6 +150,7 @@ class XanatharGuildKingpinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Successive top cards can be cast and stay owned by the opponent")
     void canCastSuccessiveTopCardsAndSpellsKeepTheirOwner() {
         Shock first = new Shock();
         Shock second = new Shock();
@@ -163,6 +168,7 @@ class XanatharGuildKingpinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature from the opponent's library still needs sorcery timing")
     void cannotCastCreatureDuringUpkeep() {
         GrizzlyBears bears = new GrizzlyBears();
         resolveUpkeepTrigger(bears);
@@ -176,6 +182,7 @@ class XanatharGuildKingpinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The permission doesn't waive the mana cost")
     void permissionDoesNotWaiveManaCost() {
         GrizzlyBears bears = new GrizzlyBears();
         resolveUpkeepTrigger(bears);
@@ -189,6 +196,7 @@ class XanatharGuildKingpinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land from the opponent's library uses the normal land play")
     void cannotPlayASecondLandFromOpponentsLibrary() {
         Forest first = new Forest();
         Forest second = new Forest();
@@ -205,6 +213,7 @@ class XanatharGuildKingpinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The permissions and the spell lock end at end of turn")
     void permissionsAndSpellLockExpireAtEndOfTurn() {
         Shock topCard = new Shock();
         resolveUpkeepTrigger(topCard);
@@ -229,6 +238,7 @@ class XanatharGuildKingpinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The opponent may cast spells before the ability resolves")
     void opponentCanRespondBeforeUpkeepAbilityResolves() {
         harness.setLibrary(player2, List.of(new Forest()));
         harness.addToBattlefield(player1, new XanatharGuildKingpin());
@@ -251,6 +261,7 @@ class XanatharGuildKingpinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The resolved permission lasts after Xanathar leaves the battlefield")
     void resolvedPermissionSurvivesXanatharLeavingBattlefield() {
         resolveUpkeepTrigger(new Shock());
         harness.setHand(player1, List.of(new Boomerang()));
@@ -270,6 +281,7 @@ class XanatharGuildKingpinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land played this way still belongs to its library's owner")
     void playedLandStillBelongsToItsLibraryOwner() {
         Forest forest = new Forest();
         forest.setOwnerId(player2.getId());
@@ -354,6 +366,7 @@ class XanatharGuildKingpinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't trigger during an opponent's upkeep")
     void doesNotTriggerDuringOpponentsUpkeep() {
         harness.addToBattlefield(player1, new XanatharGuildKingpin());
         gd.turnNumber = 2;
@@ -390,5 +403,36 @@ class XanatharGuildKingpinTest extends BaseCardTest {
             var playable = mapper.readTree(message).get("playableLibraryTopCards");
             return playable != null && playable.toString().contains(kozilek.getId().toString());
         });
+    }
+
+    @Test
+    @DisplayName("The grant doesn't open the controller's own library")
+    void grantDoesNotOpenOwnLibrary() {
+        GrizzlyBears ownBears = new GrizzlyBears();
+        resolveUpkeepTrigger(new Shock());
+        harness.setLibrary(player1, List.of(ownBears));
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        assertThatThrownBy(() -> harness.castFromLibraryTopOf(player1, player1))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(ownBears);
+    }
+
+    @Test
+    @DisplayName("Mana as though any color pays only for spells cast from the opponent's library")
+    void anyColorManaOnlyForSpellsCastThisWay() {
+        GrizzlyBears ownBears = new GrizzlyBears();
+        harness.addToBattlefield(player1, new FutureSight());
+        resolveUpkeepTrigger(new Shock());
+        harness.setLibrary(player1, List.of(ownBears));
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        assertThatThrownBy(() -> harness.castFromLibraryTopOf(player1, player1))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(ownBears);
     }
 }

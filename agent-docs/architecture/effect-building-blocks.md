@@ -751,7 +751,10 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `GrantEscapeToGraveyardCardsEffect` reaches only the matching cards in that player's graveyard as it begins (CR 611.2c; run PO). Floated rules include the damage doublers and
   plus-N, `SkipDrawStepEffect`, `PlayWithHandsRevealedEffect`, `MayPayLifeForColorlessManaEffect` (Channel, entry 16 C101), `ProtectionFromPlayersEffect`, `IgnoreOpponentHexproofEffect`,
   `PlayerHasProtectionEffect`, `EnterPermanentsOfTypesTappedEffect`, `ReplaceDamageAboveThresholdEffect`, the library-top permissions
-  (`CastingPermissionService.libraryTopGrants`).
+  (`CastingPermissionService.libraryTopGrants`). A floated `PlayersFixedWhenFloatedEffect` (the library-top permissions'
+  `fromLibrariesOf(owners)`) has each player subject that reads the entry fixed to `Subjects.player(id)` as it begins: "you may play
+  the top card of their library" over a target opponent (Xanathar); `SubjectResolutionService.namesPlayer` judges `player(id)` and
+  `allOf` of them.
 - Next-spell riders: `GrantFlashToNextMatchingSpellEffect`, `GrantFreeCastForNextMatchingSpellEffect`, `EmpowerNextCreatureSpellThisTurnEffect`,
   `GrantAbilityToNextSpellThisTurnEffect`, judged by `DurationClock.waitsForSpell`.
 - Perpetual verbs over card subjects, each with one store keyed by the physical card id: `PerpetuallyGrantAbilitiesEffect`

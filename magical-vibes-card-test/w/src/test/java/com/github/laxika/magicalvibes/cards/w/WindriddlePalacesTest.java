@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -36,6 +37,7 @@ class WindriddlePalacesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Every player sees the top card of each library")
     void revealsBothLibrariesToAllPlayers() {
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
@@ -54,6 +56,7 @@ class WindriddlePalacesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The planar controller casts a spell from the top of another player's library")
     void castsFromAnotherPlayersLibraryUsingNormalMana() {
         harness.setLibrary(player1, List.of());
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
@@ -67,6 +70,7 @@ class WindriddlePalacesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The chaos ability is one stack object")
     void chaosAbilityIsOneStackObject() {
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
@@ -77,6 +81,7 @@ class WindriddlePalacesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chaos makes each player mill a card")
     void chaosMakesEachPlayerMillOne() {
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
@@ -89,6 +94,7 @@ class WindriddlePalacesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Both libraries' top cards are offered, each tagged with its owner")
     void offersBothPlayersTopCardsWhenBothLibrariesAreNonempty() {
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
@@ -109,6 +115,7 @@ class WindriddlePalacesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The planar controller casts from the library the request names")
     void castsTheChosenOpponentsTopCardWhenBothLibrariesAreNonempty() {
         Forest forest = new Forest();
         harness.setLibrary(player1, List.of(forest));
@@ -125,6 +132,7 @@ class WindriddlePalacesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land played from another player's library stays owned by that player")
     void landPlayedFromOpponentsLibraryStaysOwnedByThatPlayer() {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         harness.setLibrary(player2, List.of(new Forest()));
@@ -137,6 +145,7 @@ class WindriddlePalacesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A library the player can't play from can't be named")
     void cannotNameALibraryWhoseTopCardIsNotOpenToThePlayer() {
         GrizzlyBears bears = new GrizzlyBears();
         harness.setLibrary(player1, List.of(new Forest()));
@@ -151,6 +160,7 @@ class WindriddlePalacesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land played from another player's library uses the normal land play")
     void playsOpponentsLandAndUsesNormalLandAllowance() {
         Forest first = new Forest();
         Forest second = new Forest();
@@ -168,6 +178,7 @@ class WindriddlePalacesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The planar controller casts from their own library too")
     void castsOwnTopCardWhenOpponentsLibraryIsEmpty() {
         GrizzlyBears bears = new GrizzlyBears();
         harness.setLibrary(player1, List.of(bears));
@@ -182,6 +193,7 @@ class WindriddlePalacesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land from a library top can't be played outside a main phase")
     void landCannotBePlayedOutsideMainPhase() {
         Forest forest = new Forest();
         harness.setLibrary(player1, List.of());
@@ -195,6 +207,7 @@ class WindriddlePalacesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The next card of a library is revealed once the top card is cast")
     void newlyExposedTopCardIsRevealedToBothPlayers() {
         harness.setLibrary(player1, List.of());
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new Forest()));
@@ -216,6 +229,7 @@ class WindriddlePalacesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature from a library top still needs sorcery timing and its mana")
     void creatureCastingStillRequiresMainPhaseAndEnoughMana() {
         GrizzlyBears bears = new GrizzlyBears();
         harness.setLibrary(player1, List.of());
@@ -234,6 +248,7 @@ class WindriddlePalacesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The permission ends once the plane is no longer face up")
     void leavingPlaneRemovesLibraryCastingPermission() {
         GrizzlyBears bears = new GrizzlyBears();
         harness.setLibrary(player1, List.of(bears));
@@ -248,6 +263,7 @@ class WindriddlePalacesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chaos mills only the top card and skips an empty library")
     void chaosMillsOnlyTopCardAndHandlesEmptyLibrary() {
         Forest top = new Forest();
         GrizzlyBears next = new GrizzlyBears();
@@ -260,5 +276,35 @@ class WindriddlePalacesTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(top);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(next);
+    }
+
+    @Test
+    @DisplayName("Only the planar controller may play from the top of the libraries")
+    void onlyThePlanarControllerMayPlayFromLibraries() {
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(bears));
+        harness.setLibrary(player2, List.of(new Forest()));
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.addMana(player2, ManaColor.GREEN, 1);
+
+        assertThatThrownBy(() -> harness.castFromLibraryTopOf(player2, player1))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(bears);
+    }
+
+    @Test
+    @DisplayName("A spell from another player's library still needs mana of its colors")
+    void spellFromAnotherLibraryNeedsItsColors() {
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setLibrary(player1, List.of());
+        harness.setLibrary(player2, List.of(bears));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        assertThatThrownBy(() -> harness.castFromLibraryTopOf(player1, player2))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(bears);
     }
 }

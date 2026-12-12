@@ -19,9 +19,11 @@ A casting path asks `isSpellCastingAllowed` (suspend: `isPlayerPreventedFromCast
 Owner: `CastingPermissionService`.
 Why: resolution casts skipped Rule of Law, Grand Abolisher and Teferi, Time Raveler; each flow refused alone ends as its decline does.
 
-### A library-top permission covers its own library
-An own-library permission never authorizes another library's top card; a request naming a library (`libraryOwnerId`) must name an open one.
-Owner: `CastingPermissionService` (`findLibraryTopOwners`, `resolveLibraryTopOwner`).
+### A library-top permission covers only the libraries it names
+Each permission opens the libraries its `libraryOwners` names (your own by default; `fromLibrariesOf(owners)` otherwise, judged per
+grant in `matchesTopLibraryPermission`), and its riders (additional costs, life instead of mana, any-colour spending) apply only to
+cards on those libraries; a request naming a library (`libraryOwnerId`) must name an open one.
+Owner: `CastingPermissionService` (`libraryTopGrants`, `findLibraryTopOwners`, `resolveLibraryTopOwner`).
 Why: Future Sight must not play an opponent's card.
 
 ### Library-top Adventure and face-down casts (CR 716.3a, 716.3d)

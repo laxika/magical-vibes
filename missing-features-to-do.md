@@ -39,7 +39,7 @@ agent-docs/ARCHITECTURE.md first.
 ## 105. As-enters choices and some static abilities have no shared record
 
 **Status:** open, the as-enters player choice landed 2026-12-12 (`ChoosePlayerOnEnterEffect`: `player()`, `players(n)`, `opponent()`, `secretOpponent()`, read through `AsEntersPlayerChoiceSupport`; ledger step `entry 49 1`), then "you may have it enter tapped; if you do, [effect]" (`MayHaveItEnterTappedEffect.ifYouDo`, asked by `PreEntryChoiceSupport` before entry; ledger step `entry 49 2`), then the Aura copy pair (`ChoosePermanentOnEnterEffect`
-asked for Auras too, its copy an Aura's `AsThisBecomesAttachedEffect` over `Subjects.chosenPermanent()`; ledger step `entry 49 3`), then a prevention granted as a quoted ability (`GrantEffectEffect(PreventDamageToRecipientsEffect.to(Subjects.source()), ...)`, read by `DamagePreventionService.staticPreventionHolders` through `GameQueryService.grantedStaticEffects`; ledger step `entry 49 4`), then a static player restriction over `enchantedPlayer()` that excepts loyalty abilities (`OpponentsCantCastOrActivateDuringYourTurnEffect.activating(Subjects.enchantedPlayer(), PlayerRestriction.activatingNonManaNonLoyaltyAbilities())`, read by `GameQueryService.nonManaAbilityLockRefusal`; ledger step `entry 49 5`) ·
+asked for Auras too, its copy an Aura's `AsThisBecomesAttachedEffect` over `Subjects.chosenPermanent()`; ledger step `entry 49 3`), then a prevention granted as a quoted ability (`GrantEffectEffect(PreventDamageToRecipientsEffect.to(Subjects.source()), ...)`, read by `DamagePreventionService.staticPreventionHolders` through `GameQueryService.grantedStaticEffects`; ledger step `entry 49 4`), then a static player restriction over `enchantedPlayer()` that excepts loyalty abilities (`OpponentsCantCastOrActivateDuringYourTurnEffect.activating(Subjects.enchantedPlayer(), PlayerRestriction.activatingNonManaNonLoyaltyAbilities())`, read by `GameQueryService.nonManaAbilityLockRefusal`; ledger step `entry 49 5`), then playing from the top of another player's library (`AllowCastFromTopOfLibraryEffect` / `PlayLandsFromTopOfLibraryEffect` `.fromLibrariesOf(owners)`, read per grant by `CastingPermissionService.libraryTopGrants` with a face-up plane's for the planar controller, `.withManaAsThoughAnyColor()`, a floated target fixed by `PlayersFixedWhenFloatedEffect`; ledger step `entry 49 6`) ·
 **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
 
 **Failing tests:**
@@ -51,19 +51,17 @@ applies as long as its source has it, unlike a resolved effect's locked set (CR 
 
 - a shared as-enters replacement for "you may return a permanent; if you do, it enters with counters" (Rescuer Sphinx, which also
   waits for refactors-to-do.md entry 39's pre-entry choice);
-- static homes for: playing from the top of another player's library (a library-owner option
-  on `AllowCastFromTopOfLibraryEffect` / `PlayLandsFromTopOfLibraryEffect`, for the plane's "each player" and a floated "target
-  player" with any-colour spending); a count-gated animation (Starfield of Nyx, its own `LayerSystemService` and
+- static homes for: a count-gated animation (Starfield of Nyx, its own `LayerSystemService` and
   `GameQueryService` cases); protection from non-[subtype] creatures that also covers creature spells (Harbinger of Spring, Spare
   from Evil; `ProtectionFromPermanentsMatchingEffect` judges battlefield permanents only).
 
 **Why it's large.** The as-enters records are read by `AsEntersInteractionService`, the put-onto-battlefield support and cleanup;
-the statics by the layer system and `GameQueryService`. Refactors-to-do.md entry 49 lists the 5 records left to fold once they exist.
+the statics by the layer system and `GameQueryService`. Refactors-to-do.md entry 49 lists the 3 records left to fold once they exist.
 
 **Prompt to start it:**
 
 ```
-Do missing-features-to-do.md entry 105's next home: the static homes one at a time, starting with the library-top owner option (Rescuer
+Do missing-features-to-do.md entry 105's next home: the static homes one at a time, starting with Starfield of Nyx's count-gated animation (Rescuer
 Sphinx waits for refactors-to-do.md entry 39). Read AGENTS.md, agent-docs/ARCHITECTURE.md
 and the topic file it names for the area first. Verify CR numbers with get_rule. Fold the records in refactors-to-do.md entry 49
 each home unblocks. Run only the touched test classes by FQCN. Don't commit.
