@@ -74,7 +74,6 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DivisionMode;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.effect.DestroyAllPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PhaseOutEffect;
@@ -1140,10 +1139,6 @@ public class SpellEvaluator {
                 && each.recipient() == DealDamageEffect.Recipient.EACH_TARGET) {
             int damage = estimateDamageAmount(gameData, card, each.damage(), aiPlayerId);
             return evaluateDamageToEachTarget(gameData, card, each, damage, oppBattlefield, opponentId, aiPlayerId);
-        }
-        if (effect instanceof DestroyAllPermanentsEffect wipe) {
-            return evaluateDestroyAllValue(gameData, wipe.filter(), aiPlayerId, opponentId,
-                    aiBattlefield, oppBattlefield);
         }
         if (effect instanceof DestroyTargetPermanentEffect wipe && wipe.sweepsBoard()) {
             return evaluateDestroyAllValue(gameData, wipe.setFilter(), aiPlayerId, opponentId,

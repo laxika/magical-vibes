@@ -623,15 +623,6 @@ public class StackEntry {
      * ability with no source permanent.
      */
     @Setter private UUID counteredAbilitySourceId;
-    /**
-     * The per-permanent player payload behind this entry — one entry per permanent involved in the
-     * event, holding that permanent's controller. Stamped by
-     * {@code DestroyAllPermanentsEffectHandler} onto a rider entry with the controller of every
-     * permanent actually destroyed, so "for each permanent destroyed this way, … that permanent's
-     * controller …" riders can act once per permanent rather than once per player (Stench of Evil).
-     * Duplicates are meaningful: a player who lost three lands appears three times.
-     */
-    @Setter private List<UUID> eventPlayerIds = List.of();
     /** Card ids of the permanents actually destroyed by the event that produced this entry. */
     @Setter private List<UUID> eventCardIds = List.of();
     private final Map<UUID, Long> eventCardGraveyardEntryVersions = new HashMap<>();
@@ -1838,7 +1829,6 @@ public class StackEntry {
         this.graveyardTargetMaxManaValue = source.graveyardTargetMaxManaValue;
         this.linkedExiledCardId = source.linkedExiledCardId;
         this.triggeringPermanentLastKnownCard = source.triggeringPermanentLastKnownCard;
-        this.eventPlayerIds = source.eventPlayerIds.isEmpty() ? List.of() : new ArrayList<>(source.eventPlayerIds);
         this.eventCardIds = source.eventCardIds.isEmpty() ? List.of() : new ArrayList<>(source.eventCardIds);
         this.eventCardGraveyardEntryVersions.clear();
         this.eventCardGraveyardEntryVersions.putAll(source.eventCardGraveyardEntryVersions);

@@ -3322,11 +3322,6 @@ public class SubjectResolutionService {
                 if (permanent != null && predicateEvaluationService.matchesPermanentPredicate(permanent,
                         thisWay.permanentFilter(), filterContext)) {
                     UUID controllerId = controllerOf(ctx, permanentId);
-                    if (controllerId == null) {
-                        controllerId = ctx.entry().getResolutionResults().departureOf(permanentId)
-                                .map(DepartureResult::lastKnownControllerId)
-                                .orElse(null);
-                    }
                     if (controllerId != null) {
                         controllers.add(controllerId);
                     }
@@ -3416,6 +3411,12 @@ public class SubjectResolutionService {
             return current;
         }
         UUID lastKnown = ctx.entry().lastKnownPermanentController(permanentId);
+        if (lastKnown == null) {
+            // Removed by an earlier step of this resolution: the controller it had as it left (CR 608.2h).
+            lastKnown = ctx.entry().getResolutionResults().departureOf(permanentId)
+                    .map(DepartureResult::lastKnownControllerId)
+                    .orElse(null);
+        }
         if (lastKnown == null && permanentId.equals(ctx.entry().getTriggeringPermanentId())) {
             lastKnown = ctx.entry().getTriggeringPermanentControllerId();
         }

@@ -66,6 +66,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -112,9 +113,11 @@ import org.springframework.stereotype.Component;
  *
      * <p>"For each [object] … unless" ({@link UnlessPaysEffect#forEach}): the objects are found once and asked about one
  * at a time in the APNAP order of their payers ({@link UnlessAnswer#remainingObjects}), each by its own payers (its
- * controller or owner, or every player the subject names); an object that left before its turn is skipped. After the
- * last answer the objects nobody paid for are recorded as the entry's {@code CHOOSE} step and {@code ifNotPaid},
- * which acts on them, resolves once (CR 608.2c, 101.4). Cards ({@link UnlessPaysEffect#forEachCard}) the same way,
+ * controller or owner, or every player the subject names); an object that left before its turn is skipped, but one an
+ * earlier step of the resolution removed ("for each land destroyed this way") is asked about as it last existed, its
+ * payer its last controller or owner (CR 608.2h). After the last answer the objects nobody paid for are recorded as the
+ * entry's {@code CHOOSE} step, how many of them each player was asked about as its amount by player
+ * ({@code AmountThisWay.notPaidFor()}), and {@code ifNotPaid}, which acts on them, resolves once (CR 608.2c, 101.4). Cards ({@link UnlessPaysEffect#forEachCard}) the same way,
  * in the subject's order, a card that left the zone it was found in skipped (CR 400.7), the unpaid ones recorded
  * where they are.
  *
@@ -368,10 +371,11 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             // The branch acts once on every object nobody paid for, together (CR 608.2c, 101.4).
             List<UUID> unpaid = state.unpaidObjectIds();
             entry.recordStep(StepKind.CHOOSE, unpaid.isEmpty() ? StepOutcome.NONE
-                    : unless.forEachCard() != null ? unpaidCards(gameData, entry, unless, unpaid)
+                    : (unless.forEachCard() != null ? unpaidCards(gameData, entry, unless, unpaid)
                     : StepOutcome.ofObjects(unpaid, unpaid.stream()
                             .map(id -> subjectResolutionService.controllerOf(gameData, entry, unless, id))
-                            .filter(java.util.Objects::nonNull).distinct().toList()));
+                            .filter(java.util.Objects::nonNull).distinct().toList()))
+                    .withAmountByPlayer(notPaidForByPlayer(gameData, entry, unless, unpaid)));
             entry.clearUnlessAnswer(index);
             return unpaid.isEmpty() ? Step.NOTHING : Step.NOT_PAID;
         }
@@ -445,9 +449,25 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
+     * How many of the {@code unpaid} objects each player was asked about: each object counted for its payers
+     * ({@code AmountThisWay.notPaidFor()}: "the unpaid lands that player controlled").
+     */
+    private java.util.Map<UUID, Integer> notPaidForByPlayer(GameData gameData, StackEntry entry, UnlessPaysEffect unless,
+                                                            List<UUID> unpaid) {
+        java.util.Map<UUID, Integer> byPlayer = new java.util.LinkedHashMap<>();
+        for (UUID objectId : unpaid) {
+            for (UUID payer : objectPayers(gameData, entry, unless, objectId)) {
+                byPlayer.merge(payer, 1, Integer::sum);
+            }
+        }
+        return byPlayer;
+    }
+
+    /**
      * The objects "for each [object] … unless" asks about, found once (CR 608.2h): those of {@code unless.forEach()} on
-     * the battlefield, in the APNAP order of the player who answers for them (CR 101.4): their controller, or their
-     * owner for "its owner", in the order the subject names them within one player's.
+     * the battlefield, and those an earlier step of the resolution removed, as they last existed ("for each land
+     * destroyed this way"), in the APNAP order of the player who answers for them (CR 101.4): their controller, or
+     * their owner for "its owner", in the order the subject names them within one player's.
      */
     private List<UUID> objectsToAskAbout(GameData gameData, StackEntry entry, UnlessPaysEffect unless) {
         if (unless.forEachCard() != null) {
@@ -459,7 +479,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         List<UUID> objects = new ArrayList<>(subjectResolutionService.permanentIds(gameData, entry, unless,
                 unless.forEach()).stream()
                 .distinct()
-                .filter(id -> gameQueryService.findPermanentById(gameData, id) != null)
+                .filter(id -> !objectGone(gameData, entry, unless, id))
                 .toList());
         boolean byOwner = unless.payer() instanceof PlayerSubject.OwnerOf && unless.payerReadPerObject();
         objects.sort(Comparator.comparingInt(id -> {
@@ -478,15 +498,17 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * Whether the object asked about left before its turn came: a permanent no longer on the battlefield, a card no
-     * longer where the subject found it (CR 400.7); nothing is done to it (CR 608.2h).
+     * Whether the object asked about left before its turn came: a permanent no longer on the battlefield that no earlier
+     * step of the resolution removed (one that did is asked about as it last existed), a card no longer where the
+     * subject found it (CR 400.7); nothing is done to it (CR 608.2h).
      */
     private boolean objectGone(GameData gameData, StackEntry entry, UnlessPaysEffect unless, UUID objectId) {
         if (unless.forEachCard() != null) {
             return cardsToAskAbout(gameData, entry, unless).stream()
                     .noneMatch(located -> located.card().getId().equals(objectId));
         }
-        return gameQueryService.findPermanentById(gameData, objectId) == null;
+        return gameQueryService.findPermanentById(gameData, objectId) == null
+                && !entry.getResolutionResults().removedThisResolution(objectId);
     }
 
     /**
@@ -513,8 +535,9 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * The players asked to pay for {@code objectId}: its controller or owner as it is now ({@code controllerOf} /
-     * {@code ownerOf} the objects, CR 608.2h), else every player the payer subject names, in APNAP order.
+     * The players asked to pay for {@code objectId}: its controller or owner as it is now, or as it last existed once
+     * it left ({@code controllerOf} / {@code ownerOf} the objects, CR 608.2h), else every player the payer subject
+     * names, in APNAP order.
      */
     private List<UUID> objectPayers(GameData gameData, StackEntry entry, UnlessPaysEffect unless, UUID objectId) {
         if (!unless.payerReadPerObject()) {
@@ -556,6 +579,9 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                     .orElse(GameText.empty());
         }
         Permanent object = gameQueryService.findPermanentById(gameData, objectId);
+        if (object == null) {
+            object = ConditionEvaluationService.lastKnownPermanent(gameData, objectId);
+        }
         return object == null ? GameText.empty()
                 : GameText.builder().text(" for ").ref(FaceDownVisibility.ref(gameData, object)).build();
     }

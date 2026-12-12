@@ -488,11 +488,9 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 How to fold, and where the history is: entry 47's opening paragraph.
 
-**Problem.** 8 records read objects that left, as they last existed, in ways no subject or step does yet (missing-features
-entry 106):
+**Problem.** 5 records read objects that left, as they last existed, in ways no subject or step does yet (missing-features
+entry 106). Stench of Evil's three folded (ledger step `entry 50 1`); each record below still needs its part:
 
-- `DestroyAllPermanentsEffect`, `DamageEachDestroyedPermanentControllerUnlessPaysEffect` and the engine-built
-  `EachPlayerTakesDamageUnlessPaysEffect` (Stench of Evil): destroy, ask about each destroyed land, sum the unpaid per player.
 - `ReturnSourceCardFromGraveyardToBattlefieldEffect`: Bail Out's returned permanent as the dealer, falling back to the creature
   as it last existed; Runeblade Raiser's perpetual loss of a printed triggered ability (no verb removes a printed one;
   `RemovePerpetualTriggeredAbilityEffect` removes grants). Fold onto `PutCardsOntoBattlefieldEffect(sourceObjectCard())`.

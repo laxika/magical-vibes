@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.CardDrawingEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageDealingEffect;
-import com.github.laxika.magicalvibes.model.effect.DestroyAllPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedCreatureCantAttackOrBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.KeywordGrantingEffect;
@@ -286,13 +285,6 @@ public class BoardEvaluator {
         FilterContext filterContext = FilterContext.of(gameData)
                 .withSourceControllerId(entry.getControllerId());
 
-        if (effect instanceof DestroyAllPermanentsEffect wipe) {
-            if (gameQueryService.hasKeyword(gameData, perm, Keyword.INDESTRUCTIBLE)) {
-                return false;
-            }
-            return wipe.filter() == null
-                    || predicateEvaluationService.matchesPermanentPredicate(perm, wipe.filter(), filterContext);
-        }
         // "Destroy all creatures [target player controls]": the target player's permanents only.
         if (effect instanceof DestroyTargetPermanentEffect wipe && wipe.sweepsBoard()) {
             if (wipe.subject().declaresPlayerTarget() && !controllerId.equals(entry.getTargetId())) {

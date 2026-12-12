@@ -778,6 +778,42 @@ class UnlessPaysEffectHandlerTest {
     }
 
     @Test
+    @DisplayName("For each object: one an earlier step removed is asked about as it last existed, and each player's unpaid count is recorded")
+    void forEachAsksAboutAnObjectAnEarlierStepRemoved() {
+        gd.playerIdToName.put(player1Id, "Player1");
+        gd.playerIdToName.put(player2Id, "Player2");
+        gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 1);
+        gd.playerManaPools.put(player2Id, new ManaPool());
+        gd.playerManaPools.get(player2Id).add(ManaColor.GREEN, 1);
+        Permanent bears = permanentNamed("Grizzly Bears");
+        Permanent elves = permanentNamed("Llanowar Elves");
+        StackEntry[] holder = new StackEntry[1];
+        UnlessPaysEffect effect = forEachCreature(holder, bears, elves);
+        StackEntry entry = holder[0];
+        entry.recordStep(com.github.laxika.magicalvibes.model.StepKind.DESTROY,
+                com.github.laxika.magicalvibes.model.StepOutcome.ofObjects(List.of(elves.getId()), List.of(player2Id)));
+        when(gameQueryService.findPermanentById(gd, elves.getId())).thenReturn(null);
+
+        assertThat(handler.nextStep(gd, entry, effect, 0)).isEqualTo(UnlessPaysEffectHandler.Step.ASK);
+        handler.resolve(gd, entry, effect);
+        handler.answer(gd, new Player(player1Id, "Player1"), false, gd.pendingMayAbilities.removeFirst(), effect);
+
+        assertThat(handler.nextStep(gd, entry, effect, 0)).isEqualTo(UnlessPaysEffectHandler.Step.ASK);
+        handler.resolve(gd, entry, effect);
+        PendingMayAbility second = gd.pendingMayAbilities.removeFirst();
+        assertThat(second.controllerId()).isEqualTo(player2Id);
+        assertThat(second.targetCardId()).isEqualTo(elves.getId());
+        handler.answer(gd, new Player(player2Id, "Player2"), false, second, effect);
+
+        assertThat(handler.nextStep(gd, entry, effect, 0)).isEqualTo(UnlessPaysEffectHandler.Step.NOT_PAID);
+        com.github.laxika.magicalvibes.model.StepOutcome chosen = entry.getResolutionResults()
+                .outcome(com.github.laxika.magicalvibes.model.StepKind.CHOOSE);
+        assertThat(chosen.objectIds()).containsExactly(bears.getId(), elves.getId());
+        assertThat(chosen.amountByPlayer()).containsOnly(
+                java.util.Map.entry(player1Id, 1), java.util.Map.entry(player2Id, 1));
+    }
+
+    @Test
     @DisplayName("For each card: each card is asked about by name, and the unpaid ones are recorded where they are")
     void forEachCardAsksAboutEachCardThenRecordsTheUnpaidCardsWhereTheyAre() {
         gd.playerIdToName.put(player1Id, "Player1");

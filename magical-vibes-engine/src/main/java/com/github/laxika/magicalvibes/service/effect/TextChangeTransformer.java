@@ -30,7 +30,6 @@ import com.github.laxika.magicalvibes.model.effect.AllColorWordsBecomeChosenColo
 import com.github.laxika.magicalvibes.model.effect.AllLandsAreCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChangeColorTextEffect;
-import com.github.laxika.magicalvibes.model.effect.DestroyAllPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
@@ -405,12 +404,6 @@ public final class TextChangeTransformer {
                 yield subject == exile.subject() ? exile
                         : new ExileTargetPermanentEffect(exile.tokenForController(), exile.targetFilter(), subject,
                         exile.outsideGame(), exile.sourceLink(), exile.exiledFaceDown());
-            }
-            case DestroyAllPermanentsEffect destroy -> {
-                PermanentPredicate filter = apply(destroy.filter(), substitution);
-                CardEffect thenEffect = apply(destroy.thenEffect(), substitution);
-                yield filter == destroy.filter() && thenEffect == destroy.thenEffect() ? destroy
-                        : new DestroyAllPermanentsEffect(filter, thenEffect);
             }
             case ChangeColorTextEffect change -> {
                 CardSubtype excluded = replaceSubtype(change.excludedReplacementCreatureType(), substitution);

@@ -1021,19 +1021,6 @@ public class GameData {
             new ConcurrentHashMap<>();
     public final List<PendingMayAbility> pendingMayAbilities = new ObservedMayAbilityList();
     public PendingGemstoneCavernsChoice pendingGemstoneCavernsChoice;
-    /**
-     * EachPlayerTakesDamageUnlessPays: players still to be offered the pay-or-take-damage prompt
-     * after the one currently deciding (APNAP remainder). Cleared when the queue drains.
-     */
-    public final List<UUID> eachPlayerDamageUnlessPaysRemaining = new ArrayList<>();
-    /**
-     * Players (one entry per declined prompt) who declined to pay in the current pay-or-take-damage
-     * queue; their damage is dealt together once every prompt has been answered.
-     */
-    public final List<UUID> eachPlayerDamageUnlessPaysDeclined = new ArrayList<>();
-
-    /** True when declined damage is held until every prompt is answered (payers derived with repeats). */
-    public boolean eachPlayerDamageUnlessPaysBatched;
     /** Progress state for Whirlwind Denial's opponent-by-opponent pay-or-counter sequence. */
     public final WhirlwindDenialState whirlwindDenial = new WhirlwindDenialState();
 
@@ -11114,9 +11101,6 @@ public class GameData {
         this.pendingMayAbilities.stream().map(PendingMayAbility::deepCopyEntryRequests)
                 .forEach(copy.pendingMayAbilities::add);
         copy.pendingGemstoneCavernsChoice = this.pendingGemstoneCavernsChoice;
-        copy.eachPlayerDamageUnlessPaysRemaining.addAll(this.eachPlayerDamageUnlessPaysRemaining);
-        copy.eachPlayerDamageUnlessPaysDeclined.addAll(this.eachPlayerDamageUnlessPaysDeclined);
-        copy.eachPlayerDamageUnlessPaysBatched = this.eachPlayerDamageUnlessPaysBatched;
         copy.whirlwindDenial.copyFrom(this.whirlwindDenial);
         copy.pendingCardDraws.addAll(this.pendingCardDraws);
         copy.pendingReplacementCardDraws.addAll(this.pendingReplacementCardDraws);

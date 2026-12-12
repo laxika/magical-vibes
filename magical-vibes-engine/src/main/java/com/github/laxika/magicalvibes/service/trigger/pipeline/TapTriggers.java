@@ -834,10 +834,7 @@ public class TapTriggers {
                 TriggerRecord untapped = tappedRecord(perm, untappedPermanent, untappedControllerId, null);
                 abilities.put(gameData, ability, perm.getCard(), perm, ownerId,
                         ConditionContext.forPermanent(perm, ownerId)
-                                .withTriggeringPermanentId(untappedPermanent.getId()), entry -> {
-                            untapped.stamp(entry);
-                            entry.setEventPlayerIds(List.of(untappedControllerId));
-                        });
+                                .withTriggeringPermanentId(untappedPermanent.getId()), untapped::stamp);
             }
         });
     }

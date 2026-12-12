@@ -38,6 +38,7 @@ class StenchOfEvilTest extends BaseCardTest {
     void decliningDealsOneDamagePerLand() {
         harness.addToBattlefield(player2, new SnowCoveredPlains());
         harness.addToBattlefield(player2, new SnowCoveredPlains());
+        harness.addToBattlefield(player2, new SnowCoveredForest());
         int life2 = gd.playerLifeTotals.get(player2.getId());
         castStenchOfEvil();
 
@@ -53,6 +54,7 @@ class StenchOfEvilTest extends BaseCardTest {
     void payingOnceAvoidsOnlyThatLandsDamage() {
         harness.addToBattlefield(player2, new SnowCoveredPlains());
         harness.addToBattlefield(player2, new SnowCoveredPlains());
+        harness.addToBattlefield(player2, new SnowCoveredForest());
         int life2 = gd.playerLifeTotals.get(player2.getId());
         castStenchOfEvil();
 
@@ -70,6 +72,8 @@ class StenchOfEvilTest extends BaseCardTest {
     void casterIsNotSpared() {
         Permanent ownPlains = harness.addToBattlefieldAndReturn(player1, new SnowCoveredPlains());
         Permanent opponentPlains = harness.addToBattlefieldAndReturn(player2, new SnowCoveredPlains());
+        harness.addToBattlefield(player1, new SnowCoveredForest());
+        harness.addToBattlefield(player2, new SnowCoveredForest());
         int life1 = gd.playerLifeTotals.get(player1.getId());
         int life2 = gd.playerLifeTotals.get(player2.getId());
         castStenchOfEvil();
@@ -117,6 +121,7 @@ class StenchOfEvilTest extends BaseCardTest {
     void damageCanBePrevented() {
         harness.setLife(player2, 20);
         harness.addToBattlefield(player2, new CircleOfProtectionBlack());
+        harness.addToBattlefield(player2, new SnowCoveredForest());
         harness.addToBattlefield(player2, new SnowCoveredPlains());
         StenchOfEvil stench = new StenchOfEvil();
         harness.forceActivePlayer(player2);
@@ -177,6 +182,7 @@ class StenchOfEvilTest extends BaseCardTest {
     void onePreventionShieldCoversAllDestroyedLandsDamage() {
         harness.setLife(player2, 20);
         harness.addToBattlefield(player2, new CircleOfProtectionBlack());
+        harness.addToBattlefield(player2, new SnowCoveredForest());
         harness.addToBattlefield(player2, new SnowCoveredPlains());
         harness.addToBattlefield(player2, new SnowCoveredPlains());
         StenchOfEvil stench = new StenchOfEvil();
@@ -192,6 +198,44 @@ class StenchOfEvilTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player2, false);
 
         harness.assertLife(player2, 20);
+        assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("A player with no way left to pay takes the damage for each of their lands without being asked")
+    void playerWhoCannotPayIsNotAsked() {
+        harness.addToBattlefield(player2, new SnowCoveredPlains());
+        harness.addToBattlefield(player2, new SnowCoveredPlains());
+        harness.setLife(player2, 20);
+        castStenchOfEvil();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertLife(player2, 18);
+        assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Each player is asked only about the Plains they controlled and is dealt damage only for theirs")
+    void eachControllerAnswersForTheirOwnLands() {
+        harness.addToBattlefield(player1, new SnowCoveredPlains());
+        harness.addToBattlefield(player1, new SnowCoveredForest());
+        harness.addToBattlefield(player2, new SnowCoveredPlains());
+        harness.addToBattlefield(player2, new SnowCoveredPlains());
+        harness.addToBattlefield(player2, new SnowCoveredForest());
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        castStenchOfEvil();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        harness.handleMayAbilityChosen(player1, false);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        harness.handleMayAbilityChosen(player2, false);
+        harness.handleMayAbilityChosen(player2, false);
+
+        harness.assertLife(player1, 19);
+        harness.assertLife(player2, 18);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

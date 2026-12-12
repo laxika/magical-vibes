@@ -523,7 +523,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerJudge;
-import com.github.laxika.magicalvibes.model.effect.DestroyAllPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
@@ -2845,9 +2844,6 @@ public class ConditionEvaluationService {
                 return false;
             }
             return controlsMatchingLand(gameData, controllerId, destroyAll.setFilter(), targetSpellContext);
-        }
-        if (effect instanceof DestroyAllPermanentsEffect destroyAll) {
-            return controlsMatchingLand(gameData, controllerId, destroyAll.filter(), targetSpellContext);
         }
         if (effect instanceof PlayerDestroysPermanentsEffect playerDestroys) {
             UUID affectedPlayerId = playerDestroys.player() instanceof PlayerSubject.You

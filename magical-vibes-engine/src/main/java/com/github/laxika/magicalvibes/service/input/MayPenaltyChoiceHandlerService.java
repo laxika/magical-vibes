@@ -4,16 +4,13 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerTakesDamageUnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentMayReturnExiledCardOrDrawEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -31,34 +28,6 @@ public class MayPenaltyChoiceHandlerService {
     private final DrawService drawService;
     private final GameLogService gameLogService;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.PlayerInteractionSupport playerInteractionSupport;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerTakesDamageUnlessPaysEffectHandler eachPlayerTakesDamageUnlessPaysEffectHandler;
-    private final ResolutionCostPaymentService resolutionCostPaymentService;
-
-    /**
-     * Lim-Dûl's Hex: each player independently may pay {@code manaCost} or take damage. Accepting
-     * spends the mana; declining (or accepting without enough mana) damages that player. Either
-     * way, the next remaining player is then offered the same choice (APNAP).
-     */
-    public void handleEachPlayerTakesDamageUnlessPaysChoice(GameData gameData, Player player,
-            boolean accepted, PendingMayAbility ability, EachPlayerTakesDamageUnlessPaysEffect effect) {
-        UUID targetPlayerId = ability.controllerId();
-        boolean paid = false;
-        if (accepted) {
-            // The prompt carries the effect's controller as its target (EachPlayerTakesDamageUnlessPaysEffectHandler).
-            if (resolutionCostPaymentService.payManaFromPool(gameData, targetPlayerId,
-                    new ManaCost(effect.manaCost()), ability.targetCardId())) {
-                paid = true;
-                gameLogService.append(gameData, GameLog.textCardText(
-                        player.getUsername() + " pays " + effect.manaCost() + ". (", ability.sourceCard(), ")"));
-                log.info("Game {} - {} pays {} to avoid damage ({})", gameData.id, player.getUsername(),
-                        effect.manaCost(), ability.sourceCard().getName());
-            }
-        }
-
-        eachPlayerTakesDamageUnlessPaysEffectHandler.afterPlayerDecision(
-                gameData, ability, effect, targetPlayerId, paid);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
 
     /**
      * Asks {@code opponentId} whether to let {@code effect}'s controller put {@code exiledCard} into their hand ("any

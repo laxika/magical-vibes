@@ -1300,6 +1300,20 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("controllerOf names who controlled each permanent a destroy step destroyed, from its departure")
+        void controllersOfDestroyedPermanentsFromTheirDepartures() {
+            UUID destroyedId = UUID.randomUUID();
+            StackEntry entry = entry(player1, null, null);
+            entry.recordStep(StepKind.DESTROY, StepOutcome.ofObjects(List.of(destroyedId), List.of(player2.getId())));
+            entry.recordDestroyDepartures(List.of(new com.github.laxika.magicalvibes.model.DepartureResult(destroyedId,
+                    Zone.GRAVEYARD, player2.getId(), null, null, null, true, false, player2.getId())));
+
+            assertThat(players(entry, controllerOf(departedThisWay(StepKind.DESTROY))))
+                    .containsExactly(player2.getId());
+            assertThat(subjects.controllerOf(gd, entry, EFFECT, destroyedId)).isEqualTo(player2.getId());
+        }
+
+        @Test
         @DisplayName("Is only for a step that moves permanents off the battlefield, and declares no target")
         void onlyRemovalSteps() {
             assertThat(departedThisWay(StepKind.RETURN).declaresTarget()).isFalse();
