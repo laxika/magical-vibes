@@ -4864,9 +4864,18 @@ public class GameQueryService {
 
     /** Returns the current power of a non-battlefield card, including temporary graveyard changes. */
     public Integer getEffectiveCardPower(GameData gameData, Card card) {
+        return getEffectiveCardPower(gameData, card, null);
+    }
+
+    /**
+     * Returns the current power of a non-battlefield card as seen by {@code holderId}, the player whose hand, library,
+     * graveyard, exile or spell it is (a spell's controller). A characteristic-defining power reads that player's
+     * permanents; a {@code null} holder falls back to the card's owner.
+     */
+    public Integer getEffectiveCardPower(GameData gameData, Card card, UUID holderId) {
         GameData.GraveyardCardAnimation animation = activeGraveyardCardAnimation(gameData, card);
         if (animation == null) {
-            return characteristicPowerToughness(gameData, card, true);
+            return characteristicPowerToughness(gameData, card, true, holderId);
         }
         return animation.power();
     }

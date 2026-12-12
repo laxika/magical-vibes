@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -50,6 +51,21 @@ class TomakulPhoenixTest extends BaseCardTest {
                 .anyMatch(permanent -> permanent.getCard().getId().equals(phoenix.getId()));
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .noneMatch(card -> card.getId().equals(phoenix.getId()));
+    }
+
+    @Test
+    @DisplayName("The return cost reads its perpetually raised power in the graveyard")
+    void returnCostReadsPerpetuallyRaisedPower() {
+        TomakulPhoenix phoenix = new TomakulPhoenix();
+        harness.setGraveyard(player1, List.of(phoenix));
+        gd.perpetualCardPowerToughnessModifiers.put(phoenix.getId(), new CardPowerToughnessModifier(2, 2));
+
+        advanceToCombat(player1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.passBothPriorities();
+
+        assertThat(gd.pendingMayAbilities.getFirst().manaCost()).isEqualTo("{4}{R}");
     }
 
     @Test

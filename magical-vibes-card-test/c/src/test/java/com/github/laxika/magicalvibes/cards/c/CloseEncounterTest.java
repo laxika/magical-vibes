@@ -3,12 +3,14 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.e.ExaltedSunborn;
 import com.github.laxika.magicalvibes.cards.f.FungalColossus;
 import com.github.laxika.magicalvibes.cards.n.NebulaDragon;
+import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -72,6 +74,26 @@ class CloseEncounterTest extends BaseCardTest {
         castCloseEncounter(warpedCreature.getId(), target.getId());
 
         assertThat(target.getMarkedDamage()).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("A chosen warped creature card in exile deals its perpetually raised power")
+    void chosenWarpedCardDealsItsPerpetuallyRaisedPower() {
+        ExaltedSunborn warpedCreature = new ExaltedSunborn();
+        harness.setHand(player1, List.of(warpedCreature));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.passBothPriorities();
+        harness.withAutoStop(TurnStep.END_STEP, () -> harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP));
+        harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
+        assertThat(gd.findExiledCard(warpedCreature.getId())).isNotNull();
+        gd.perpetualCardPowerToughnessModifiers.put(warpedCreature.getId(), new CardPowerToughnessModifier(2, 0));
+        Permanent target = addTargetCreature();
+
+        castCloseEncounter(warpedCreature.getId(), target.getId());
+
+        assertThat(target.getMarkedDamage()).isEqualTo(6);
     }
 
     @Test

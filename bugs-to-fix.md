@@ -173,21 +173,6 @@ offer of a split card first pays the increases on a `{0}` copy of the whole card
 `SplitCardCastSupport` pays the chosen half's increases again as the half is cast (CR 709.3a), so every increase is paid twice.
 The `taxPayment` block should be skipped for a split card, as it already is for one cast for generic mana.
 
-## 15. "The power of the card" off the battlefield ignores perpetual changes
-
-**Status:** open · **Found:** 2026-12-12, folding Selfless Exorcist (ledger step `entry 50 3`): reading
-`AmountEvaluationService.sourceCardPower`
-
-**Failing tests:**
-- None yet. Add to `SelflessExorcistTest`: a creature card in a graveyard whose power was perpetually raised (e.g. by a
-  `perpetualCardPowerToughnessModifiers` boost) deals damage equal to its boosted power when Selfless Exorcist exiles it.
-
-**What the rules require.** A card's power off the battlefield is its current power, and a perpetual change is part of the card
-in every zone. `sourceCardPower` (used by `SourceCardPower` when it isn't reading an exiled cost card) returns only a
-characteristic-defining power or the printed power; it ignores `perpetualCardBasePowerToughness` and
-`perpetualCardPowerToughnessModifiers`, which `GameQueryService.getEffectiveCardPower` includes. The exiled-cost branch beside it
-already reads `getEffectiveCardPower`. Scavenge-style and Exorcist-style "its power" amounts read the printed power instead.
-
 ## 16. A triggering spell that left the stack is read as it was when the ability triggered
 
 **Status:** open · **Found:** 2026-12-12, folding The Myriad Pools (ledger step `entry 50 5`): reading
@@ -272,3 +257,18 @@ draw doubler, a skip, a look-at-the-top replacement, the exile-style ones and an
 against it. The same gap was there for Shared Fate's inline path. Suspected fix: collect every replacement that applies to the
 draw into one option list before applying any (the way `beginDrawReplacementSourceChoice` already takes mixed sources), and
 answer each kind in `resolveChosenDrawReplacementSource`. Sure of the rule; the list of kinds is from reading the method.
+
+## 22. Essence Backlash reads a countered spell's power from the card in its graveyard
+
+**Status:** open · **Found:** 2026-12-12, fixing entry 15 (perpetual power off the battlefield): reading
+`AmountEvaluationService.targetSpellPower`
+
+**Failing tests:**
+- None yet. Add to `EssenceBacklashTest`: with an effect that makes graveyard cards lose all abilities on the battlefield,
+  countering a creature spell whose power is characteristic-defining deals damage equal to its power on the stack.
+
+**What the rules require.** CR 608.2h: once the countered spell has left the stack, "that spell's power" is its last known
+information, the spell as it last existed on the stack. `targetSpellPower` reads the countered spell's last-known card through
+`GameQueryService.getEffectiveCardPower`, which applies graveyard-zone effects (graveyard animations, graveyard cards losing
+their abilities and so their characteristic-defining power) as if the card were judged where it is now. Sure of the code path,
+not reproduced.

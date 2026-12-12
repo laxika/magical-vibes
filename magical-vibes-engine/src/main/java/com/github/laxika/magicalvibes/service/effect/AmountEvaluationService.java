@@ -303,7 +303,6 @@ import com.github.laxika.magicalvibes.model.amount.UntappedLandsAtTurnStart;
 import com.github.laxika.magicalvibes.model.amount.WebSlingingReturnedCreatureManaValue;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CountAsNamedCardForSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewAndSaddlePowerModifierEffect;
 import com.github.laxika.magicalvibes.model.effect.UseToughnessForStationEffect;
@@ -1728,8 +1727,7 @@ public class AmountEvaluationService {
                     ? 0 : Math.max(0, entry.getChosenPermanentPowerAtLastKnown());
         }
         Card chosenCard = entry.getChosenObjectCard();
-        return chosenCard == null || chosenCard.getPower() == null
-                ? 0 : Math.max(0, chosenCard.getPower());
+        return chosenCard == null ? 0 : cardPowerFor(gameData, chosenCard, null);
     }
 
     private int revealedCostCardPower(GameData gameData, AmountContext ctx) {
@@ -2134,48 +2132,22 @@ public class AmountEvaluationService {
         if (ctx.targetPermanentId() == null) return 0;
         for (StackEntry se : gameData.stack) {
             if (se.isIdentifiedBy(ctx.targetPermanentId())) {
-                return characteristicPowerForController(gameData, se.getCard(), se.getControllerId());
+                return cardPowerFor(gameData, se.getCard(), se.getControllerId());
             }
         }
         StackEntry resolving = ctx.stackEntry();
         Card lastKnown = resolving == null ? null : resolving.lastKnownPermanentCard(ctx.targetPermanentId());
         if (lastKnown == null) return 0;
-        return characteristicPowerForController(gameData, lastKnown, resolving.getCounteredSpellControllerId());
-    }
-
-    /** A card's power with its characteristic-defining P/T evaluated for the given controller, in any zone (CR 604.3). */
-    public int characteristicPowerForController(GameData gameData, Card card, UUID controllerId) {
-        return Math.max(0, rawCharacteristicPowerForController(gameData, card, controllerId));
+        return cardPowerFor(gameData, lastKnown, resolving.getCounteredSpellControllerId());
     }
 
     /**
-     * A card's unclamped power with its characteristic-defining P/T evaluated for the given controller,
-     * in any zone (CR 604.3). Negative values are kept for callers that copy the number as a characteristic.
+     * A card's current power off the battlefield, clamped at 0: its characteristic-defining power evaluated for
+     * {@code holderId} (CR 604.3) and its perpetual changes, which stay with the card in every zone.
      */
-    public int rawCharacteristicPowerForController(GameData gameData, Card card, UUID controllerId) {
-        for (var effect : card.getStaticEffects()) {
-            if (effect instanceof SetPowerToughnessToAmountEffect cda) {
-                return evaluate(gameData, cda.power(),
-                        AmountContext.forStaticEffect(new Permanent(card), controllerId));
-            }
-        }
-        Integer power = card.getPower();
-        return power == null ? 0 : power;
-    }
-
-    /**
-     * A card's unclamped toughness with its characteristic-defining P/T evaluated for the given controller,
-     * in any zone (CR 604.3).
-     */
-    public int rawCharacteristicToughnessForController(GameData gameData, Card card, UUID controllerId) {
-        for (var effect : card.getStaticEffects()) {
-            if (effect instanceof SetPowerToughnessToAmountEffect cda) {
-                return evaluate(gameData, cda.toughness(),
-                        AmountContext.forStaticEffect(new Permanent(card), controllerId));
-            }
-        }
-        Integer toughness = card.getToughness();
-        return toughness == null ? 0 : toughness;
+    private int cardPowerFor(GameData gameData, Card card, UUID holderId) {
+        Integer power = gameQueryService.getEffectiveCardPower(gameData, card, holderId);
+        return power == null ? 0 : Math.max(0, power);
     }
 
     /**
@@ -3266,12 +3238,7 @@ public class AmountEvaluationService {
         if (sourceCard == null) {
             return 0;
         }
-        for (var effect : sourceCard.getStaticEffects()) {
-            if (effect instanceof SetPowerToughnessToAmountEffect cda) {
-                return Math.max(0, evaluate(gameData, cda.power(), ctx));
-            }
-        }
-        return sourceCard.getPower() == null ? 0 : Math.max(0, sourceCard.getPower());
+        return cardPowerFor(gameData, sourceCard, ctx.controllerId());
     }
 
     private boolean matchesGraveyardCountFilter(GameData gameData, Card card, CardPredicate filter,

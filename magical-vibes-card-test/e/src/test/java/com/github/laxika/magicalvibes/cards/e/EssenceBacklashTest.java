@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.cards.p.Progenitus;
 import com.github.laxika.magicalvibes.cards.s.SpellbreakerBehemoth;
 import com.github.laxika.magicalvibes.cards.w.WayfaringTemple;
+import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -45,6 +46,23 @@ class EssenceBacklashTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @DisplayName("Deals damage equal to the creature spell's perpetually raised power")
+    void damagesByPerpetuallyRaisedPower() {
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(bears));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        gd.perpetualCardPowerToughnessModifiers.put(bears.getId(), new CardPowerToughnessModifier(3, 0));
+        prepareBacklash();
+
+        harness.castCreature(player1, 0);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, bears.getId());
+
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        harness.assertLife(player1, 15);
     }
 
     @Test
