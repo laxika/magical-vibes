@@ -73,7 +73,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.times;
@@ -534,6 +536,31 @@ class GameActionAvailabilityServiceTest {
             }
 
             assertThat(gd.playerHands.get(player1Id)).isSameAs(hand).containsExactly(first, second);
+        }
+
+        @Test
+        @DisplayName("Judges a modal double-faced card's back face under the card's identity")
+        void judgesTheBackFaceUnderTheCardsIdentity() {
+            Card front = simpleCreature("Front Face", "{5}{W}");
+            Card back = new Card();
+            back.setName("Back Face");
+            back.setType(CardType.SORCERY);
+            back.setManaCost("{6}{B}");
+            front.setBackFaceCard(back);
+            front.setModalDoubleFaced(true);
+            com.github.laxika.magicalvibes.model.GrantedAlternateCast redCost =
+                    new com.github.laxika.magicalvibes.model.GrantedAlternateCast(
+                            new com.github.laxika.magicalvibes.model.AlternateHandCast(List.of(
+                                    new com.github.laxika.magicalvibes.model.ManaCastingCost("{R}"))), false);
+            lenient().when(gameQueryService.handAlternativeCosts(eq(gd), eq(player1Id),
+                    argThat(card -> card != null && card.getName().equals("Back Face")
+                            && card.getId().equals(front.getId())), isNull()))
+                    .thenReturn(List.of(com.github.laxika.magicalvibes.model.HandAlternativeCost.perpetual(0, redCost)));
+
+            ManaPool pool = new ManaPool();
+            pool.add(com.github.laxika.magicalvibes.model.ManaColor.RED);
+
+            assertThat(svc.isCardPlayable(gd, player1Id, front, pool, 0)).isTrue();
         }
     }
 

@@ -3976,9 +3976,10 @@ public class SpellCastingService {
         if (announcedAlternativeCostId != null) {
             forceAlternateCost = true;
         }
+        // Only the face being cast is evaluated for how it can be cast (CR 712.8c).
+        Card handCastFace = fromGraveyard ? null : modalDoubleFacedCastFace(handEarly.get(cardIndex), effectiveXValue);
         HandAlternativeCost chosenAlternativeCost = fromGraveyard ? null
-                : chooseHandAlternativeCost(gameData, playerId,
-                        modalDoubleFacedCastFace(handEarly.get(cardIndex), effectiveXValue), effectiveXValue,
+                : chooseHandAlternativeCost(gameData, playerId, handCastFace, effectiveXValue,
                         announcedAlternativeCostId, forceAlternateCost, discardHandCardIndex,
                         alternativeCostDiscardHandCardIndex,
                         !alternateCostSacrificePermanentIds.isEmpty() && !hasCostReduction);
@@ -4024,20 +4025,20 @@ public class SpellCastingService {
         boolean usingGrantedDiscardAlternativeCost =
                 chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_DISCARD;
         if (usingGrantedDiscardAlternativeCost && effectiveXValue != 0
-                && gameData.baseManaCostOf(handEarly.get(cardIndex)) != null
-                && gameData.baseManaCostOf(handEarly.get(cardIndex)).contains("X")) {
+                && gameData.baseManaCostOf(handCastFace) != null
+                && gameData.baseManaCostOf(handCastFace).contains("X")) {
             throw new IllegalStateException("X must be zero when discarding instead of paying the mana cost");
         }
         CollectEvidenceCost collectEvidenceAlternativeCost = !fromGraveyard && !payingUnprintedAlternativeCost
                 && exileGraveyardCardIndices != null
                 && !exileGraveyardCardIndices.isEmpty()
                 ? castingCostService.findCollectEvidenceAlternativeCostFromBattlefield(
-                        gameData, playerId, handEarly.get(cardIndex))
+                        gameData, playerId, handCastFace)
                 : null;
         boolean usingCollectEvidenceAlternativeCost = collectEvidenceAlternativeCost != null;
         if (usingCollectEvidenceAlternativeCost && effectiveXValue != 0
-                && gameData.baseManaCostOf(handEarly.get(cardIndex)) != null
-                && gameData.baseManaCostOf(handEarly.get(cardIndex)).contains("X")) {
+                && gameData.baseManaCostOf(handCastFace) != null
+                && gameData.baseManaCostOf(handCastFace).contains("X")) {
             throw new IllegalStateException("X must be zero when collecting evidence instead of paying the mana cost");
         }
         Integer alternateDiscardHandCardIndex = hasDiscardHandAlternateCost
@@ -4051,10 +4052,10 @@ public class SpellCastingService {
                 && !usingGrantedAlternateCast && !usingGrantedFreerunning
                 && !usingGrantedDiscardAlternativeCost
                 && !usingCollectEvidenceAlternativeCost
-                && handEarly.get(cardIndex).getCastingOption(AlternateHandCast.class).isEmpty()
-                && !gameData.hasGrantedCardAbility(handEarly.get(cardIndex).getId(), GrantedCardAbilityEffect.Ability.WARP)
+                && handCastFace.getCastingOption(AlternateHandCast.class).isEmpty()
+                && !gameData.hasGrantedCardAbility(handCastFace.getId(), GrantedCardAbilityEffect.Ability.WARP)
                 && castingCostService.findAffordableAlternativeCostSelection(gameData, playerId,
-                        handEarly.get(cardIndex), gameData.playerManaPools.get(playerId), 0,
+                        handCastFace, gameData.playerManaPools.get(playerId), 0,
                         castSourceZone) != null;
         boolean usingAlternateCost = usingBestowCost
                 || forceAlternateCost && !choosingBattlefieldAlternativeCost
@@ -4577,13 +4578,17 @@ public class SpellCastingService {
         }
         boolean castModalBackFace = castingTransformedAlternateCost
                 || (selectingModalBackFace && !playingModalBackLand && modeEncoding == 1);
-        // A permanent's discard is judged against the colors of the face being cast (CR 712.8c).
-        Card discardAlternativeCostFace = usingGrantedDiscardAlternativeCost && castModalBackFace
-                && card.getBackFaceCard() != null ? card.createRuntimeCopyWithFace(card.getBackFaceCard()) : card;
+        // The face being cast, under the card's identity: a permanent's alternative cost and the cost changes paid with
+        // it are judged by that face alone (CR 712.8c).
+        Card castFace = castModalBackFace && card.getBackFaceCard() != null
+                ? card.createRuntimeCopyWithFace(card.getBackFaceCard()) : card;
         // A mode that brought its own total cost (a split card's half, or its fuse mode) was never
         // the cost the playability pre-check cleared — that check only needs *some* mode to be
-        // affordable — so the mode actually chosen has to be paid for here.
-        if (!usingAlternateCost && selectedModeManaCost != null) {
+        // affordable — so the mode actually chosen has to be paid for here, unless a permanent lets the
+        // face being cast be paid for another way (CR 118.9), which is validated below.
+        if (!usingAlternateCost && selectedModeManaCost != null
+                && castingCostService.findAffordableAlternativeCostSelection(gameData, playerId, castFace,
+                        gameData.playerManaPools.get(playerId), 0, castSourceZone) == null) {
             ManaPool modePool = new ManaPool(gameData.playerManaPools.get(playerId));
             if (card.hasType(CardType.ENCHANTMENT)) {
                 modePool.promoteEnchantmentOrRoomUnlockOrTurnFaceUpMana();
@@ -4821,7 +4826,7 @@ public class SpellCastingService {
             if (usingBestowCost) {
                 // Bestow's mana cost and required Aura target are validated below.
             } else if (usingGrantedDiscardAlternativeCost) {
-                castingCostService.validateDiscardAlternativeCost(gameData, playerId, discardAlternativeCostFace,
+                castingCostService.validateDiscardAlternativeCost(gameData, playerId, castFace,
                         alternativeCostDiscardHandCardIndex, handCostIndex);
             } else if (usingCollectEvidenceAlternativeCost) {
                 additionalSpellCostService.validateCollectEvidenceCost(
@@ -5067,8 +5072,8 @@ public class SpellCastingService {
         // A non-mana alternative cost a permanent offers still pays the spell's cost increases and escalate's mana
         // (CR 118.9d).
         if (usingGrantedDiscardAlternativeCost || usingCollectEvidenceAlternativeCost) {
-            payFreeCastManaPortion(gameData, playerId, card, 0,
-                    castingCostService.getCastCostModifier(gameData, playerId, card)
+            payFreeCastManaPortion(gameData, playerId, castFace, 0,
+                    castingCostService.getCastCostModifier(gameData, playerId, castFace)
                             + targetingTax + (hasXCost ? 0 : perTargetCost),
                     perTargetManaCost + escalateManaSuffix, false);
         }
@@ -5152,11 +5157,11 @@ public class SpellCastingService {
                     boolean forcedBattlefieldAlternative = forceAlternateCost && !usingWarpAlternativeCost
                             && !usingBestowCost && !usingGrantedProwl && !usingGrantedBlitz
                             && !usingGrantedAlternateCast && !usingGrantedFreerunning
-                            && card.getCastingOption(AlternateHandCast.class).isEmpty();
+                            && castFace.getCastingOption(AlternateHandCast.class).isEmpty();
                     if (!normalCostPayable || forcedBattlefieldAlternative) {
                         CastingCostService.AlternativeCostSelection alternativeCost =
                                 castingCostService.findAffordableAlternativeCostSelection(
-                                        gameData, playerId, card, pool, additionalCost, castSourceZone);
+                                        gameData, playerId, castFace, pool, additionalCost, castSourceZone);
                         if (alternativeCost == null && forcedBattlefieldAlternative) {
                             throw new IllegalStateException("Cannot pay the alternative cost");
                         }
@@ -6128,15 +6133,15 @@ public class SpellCastingService {
                 if (usingBestowCost) {
                     payBestowCastingCost(gameData, player, card, targetingTax, escalateManaSuffix);
                 } else if (usingGrantedDiscardAlternativeCost) {
-                    payFreeCastManaPortion(gameData, playerId, card, 0,
-                            castingCostService.getCastCostModifier(gameData, playerId, card)
+                    payFreeCastManaPortion(gameData, playerId, castFace, 0,
+                            castingCostService.getCastCostModifier(gameData, playerId, castFace)
                                     + targetingTax + (hasXCost ? 0 : perTargetCost),
                             perTargetManaCost + escalateManaSuffix, true);
-                    payGrantedDiscardAlternativeCost(gameData, player, discardAlternativeCostFace,
+                    payGrantedDiscardAlternativeCost(gameData, player, castFace,
                     alternativeCostDiscardHandCardIndex, handCostIndex);
                 } else if (usingCollectEvidenceAlternativeCost) {
-                    payFreeCastManaPortion(gameData, playerId, card, 0,
-                            castingCostService.getCastCostModifier(gameData, playerId, card)
+                    payFreeCastManaPortion(gameData, playerId, castFace, 0,
+                            castingCostService.getCastCostModifier(gameData, playerId, castFace)
                                     + targetingTax + (hasXCost ? 0 : perTargetCost),
                             perTargetManaCost + escalateManaSuffix, true);
                     payCollectEvidenceCost(gameData, player, card, collectEvidenceAlternativeCost,
@@ -6541,15 +6546,15 @@ public class SpellCastingService {
                 if (usingBestowCost) {
                     payBestowCastingCost(gameData, player, card, targetingTax, escalateManaSuffix);
                 } else if (usingGrantedDiscardAlternativeCost) {
-                    payFreeCastManaPortion(gameData, playerId, card, 0,
-                            castingCostService.getCastCostModifier(gameData, playerId, card)
+                    payFreeCastManaPortion(gameData, playerId, castFace, 0,
+                            castingCostService.getCastCostModifier(gameData, playerId, castFace)
                                     + targetingTax + (hasXCost ? 0 : perTargetCost),
                             perTargetManaCost + escalateManaSuffix, true);
-                    payGrantedDiscardAlternativeCost(gameData, player, discardAlternativeCostFace,
+                    payGrantedDiscardAlternativeCost(gameData, player, castFace,
                     alternativeCostDiscardHandCardIndex, handCostIndex);
                 } else if (usingCollectEvidenceAlternativeCost) {
-                    payFreeCastManaPortion(gameData, playerId, card, 0,
-                            castingCostService.getCastCostModifier(gameData, playerId, card)
+                    payFreeCastManaPortion(gameData, playerId, castFace, 0,
+                            castingCostService.getCastCostModifier(gameData, playerId, castFace)
                                     + targetingTax + (hasXCost ? 0 : perTargetCost),
                             perTargetManaCost + escalateManaSuffix, true);
                     payCollectEvidenceCost(gameData, player, card, collectEvidenceAlternativeCost,

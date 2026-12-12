@@ -1,13 +1,19 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.cards.c.ConspiracyUnraveler;
 import com.github.laxika.magicalvibes.cards.d.DailyBugleReporters;
 import com.github.laxika.magicalvibes.cards.d.DreamHalls;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HenzieToolboxTorre;
 import com.github.laxika.magicalvibes.cards.p.PeterParker;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SteelGolem;
 import com.github.laxika.magicalvibes.cards.t.TeachByExample;
+import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
+import com.github.laxika.magicalvibes.model.AlternateHandCast;
+import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
+import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.model.AlternativeCostView;
@@ -348,6 +354,92 @@ class ExtusOriqOverlordTest extends BaseCardTest {
 
             assertThat(handView(0).alternativeCosts()).extracting(AlternativeCostView::id)
                     .containsExactly(HandAlternativeCost.Source.GRANTED_WEB_SLINGING.id());
+        }
+
+        @Test
+        @CardUsed({SteelGolem.class})
+        @DisplayName("A perpetual alternative cost on the card is offered for its back face when only that face can be cast")
+        void perpetualAlternativeCostIsOfferedForTheBackFace() {
+            harness.addToBattlefield(player1, new SteelGolem());
+            setUpPerpetualRedCost();
+
+            assertThat(harness.getGameActionAvailabilityService()
+                    .getPlayableCardIndices(gd, player1.getId())).contains(0);
+        }
+
+        @Test
+        @CardUsed({SteelGolem.class})
+        @DisplayName("A perpetual alternative cost on the card casts its back face")
+        void perpetualAlternativeCostCastsTheBackFace() {
+            harness.addToBattlefield(player1, new SteelGolem());
+            GrantedAlternateCast redCost = setUpPerpetualRedCost();
+
+            castBackFaceFor(HandAlternativeCost.perpetual(0, redCost).id(), List.of());
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Awaken the Blood Avatar");
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @CardUsed({DreamHalls.class, ThaliaGuardianOfThraben.class})
+        @DisplayName("Dream Halls' discard for the sorcery back face still pays Thalia's noncreature tax")
+        void dreamHallsBackFacePaysTheNoncreatureTax() {
+            harness.addToBattlefield(player1, new DreamHalls());
+            harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+            harness.setHand(player1, List.of(new ExtusOriqOverlord(), new Shock()));
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+            harness.ensurePriority(player1);
+
+            harness.playCardWithAlternativeCostDiscard(player1, 0, 1, null, false, null, null, 1);
+
+            assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Awaken the Blood Avatar");
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @CardUsed({DreamHalls.class, ThaliaGuardianOfThraben.class})
+        @DisplayName("Dream Halls' discard can't cast the sorcery back face without the mana for Thalia's tax")
+        void dreamHallsBackFaceCannotSkipTheNoncreatureTax() {
+            harness.addToBattlefield(player1, new DreamHalls());
+            harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+            harness.setHand(player1, List.of(new ExtusOriqOverlord(), new Shock()));
+            harness.ensurePriority(player1);
+
+            assertThatThrownBy(() -> harness.playCardWithAlternativeCostDiscard(
+                    player1, 0, 1, null, false, null, null, 1))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.stack).isEmpty();
+            harness.assertInHand(player1, "Shock");
+        }
+
+        @Test
+        @CardUsed({ConspiracyUnraveler.class, ThaliaGuardianOfThraben.class})
+        @DisplayName("Collecting evidence for the sorcery back face still pays Thalia's noncreature tax")
+        void collectEvidenceBackFacePaysTheNoncreatureTax() {
+            harness.addToBattlefield(player1, new ConspiracyUnraveler());
+            harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+            harness.setGraveyard(player1, List.of(new ConspiracyUnraveler(), new ConspiracyUnraveler()));
+            harness.setHand(player1, List.of(new ExtusOriqOverlord()));
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+            harness.ensurePriority(player1);
+
+            gs.playCard(gd, player1, 0, 1, null, null, List.of(), List.of(), false, null, null, null,
+                    List.of(0, 1));
+
+            assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Awaken the Blood Avatar");
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+            assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        }
+
+        private GrantedAlternateCast setUpPerpetualRedCost() {
+            ExtusOriqOverlord extus = new ExtusOriqOverlord();
+            harness.setHand(player1, List.of(extus));
+            GrantedAlternateCast redCost = new GrantedAlternateCast(
+                    new AlternateHandCast(List.of(new ManaCastingCost("{R}"))), false);
+            gd.perpetualAlternateCasts.put(extus.getId(), List.of(redCost));
+            harness.addMana(player1, ManaColor.RED, 1);
+            return redCost;
         }
 
         private Permanent setUpWebSlinging() {

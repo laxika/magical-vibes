@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.cards.d.DemonOfFatesDesign;
 import com.github.laxika.magicalvibes.cards.g.GrizzledOutrider;
 import com.github.laxika.magicalvibes.cards.h.HalvarGodOfBattle;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredForest;
@@ -15,6 +16,8 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -232,5 +235,39 @@ class EsikaGodOfTheTreeTest extends BaseCardTest {
             harness.passUntil(TurnStep.UPKEEP);
             harness.passBothPriorities();
         });
+    }
+
+    @Nested
+    @DisplayName("A permanent's alternative cost is judged by the face being cast")
+    class BattlefieldAlternativeCostByFace {
+
+        @Test
+        @CardUsed({DemonOfFatesDesign.class})
+        @DisplayName("Demon of Fate's Design's life payment casts the enchantment back face")
+        void demonCastsTheEnchantmentBackFace() {
+            harness.addToBattlefield(player1, new DemonOfFatesDesign());
+            harness.setHand(player1, List.of(new EsikaGodOfTheTree()));
+            harness.ensurePriority(player1);
+
+            gs.playCardWithAlternateCost(gd, player1, 0, 1, null, null, List.of());
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("The Prismatic Bridge");
+            harness.assertLife(player1, 15);
+        }
+
+        @Test
+        @CardUsed({DemonOfFatesDesign.class})
+        @DisplayName("Demon of Fate's Design's life payment can't cast the creature front face")
+        void demonCannotCastTheCreatureFrontFace() {
+            harness.addToBattlefield(player1, new DemonOfFatesDesign());
+            harness.setHand(player1, List.of(new EsikaGodOfTheTree()));
+            harness.ensurePriority(player1);
+
+            assertThatThrownBy(() -> gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of()))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.stack).isEmpty();
+            harness.assertLife(player1, 20);
+        }
     }
 }

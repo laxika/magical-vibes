@@ -560,10 +560,12 @@ public class GameActionAvailabilityService {
     private boolean isCardPlayable(GameData gameData, UUID playerId, Card card, ManaPool pool,
                                    int extraConvokeMana, int additionalGenericCost, SpellPlayabilityContext ctx) {
         if (card.isModalDoubleFaced() && card.getBackFaceCard() != null) {
+            // The back face is judged under the card's identity, so what the card perpetually has applies to it too
+            // (CR 712.8c).
             return isCardPlayableForFace(gameData, playerId, card, pool, extraConvokeMana,
                     additionalGenericCost, ctx, false)
-                    || isCardPlayableForFace(gameData, playerId, card.getBackFaceCard(), pool,
-                    extraConvokeMana, additionalGenericCost, ctx, false);
+                    || isCardPlayableForFace(gameData, playerId, card.createRuntimeCopyWithFace(card.getBackFaceCard()),
+                    pool, extraConvokeMana, additionalGenericCost, ctx, false);
         }
         return isCardPlayableForFace(gameData, playerId, card, pool, extraConvokeMana,
                 additionalGenericCost, ctx, false);
