@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromOpponentCreaturesUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.ProtectionFromNonSubtypeCreaturesEffect;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -114,7 +113,6 @@ public class GrantProtectionSharedByOwnCreaturesUntilEndOfTurnEffectHandler impl
                 addProtectionAbility(gameData, creature, withChosenValues(protection, creature),
                         protectionColors, protectionEffects);
             } else if (grantedEffect instanceof ProtectionFromPermanentsMatchingEffect
-                    || grantedEffect instanceof ProtectionFromNonSubtypeCreaturesEffect
                     || grantedEffect instanceof GrantProtectionFromOpponentCreaturesUntilEndOfTurnEffect) {
                 protectionEffects.add(grantedEffect);
             }

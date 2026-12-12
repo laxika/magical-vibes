@@ -15,6 +15,8 @@ import com.github.laxika.magicalvibes.cards.t.TrueNameNemesis;
 import com.github.laxika.magicalvibes.cards.w.WeatherseedFaeries;
 import com.github.laxika.magicalvibes.cards.g.GrayOgre;
 import com.github.laxika.magicalvibes.cards.h.HaktosTheUnscarred;
+import com.github.laxika.magicalvibes.cards.h.HarbingerOfSpring;
+import com.github.laxika.magicalvibes.cards.k.KamiOfFalseHope;
 import com.github.laxika.magicalvibes.cards.i.IsamaruHoundOfKonda;
 import com.github.laxika.magicalvibes.cards.l.LavabrinkVenturer;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
@@ -41,7 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         DimirHouseGuard.class, Sewerdreg.class, ReaverTitan.class, GiverOfRunes.class, GrizzlyBears.class,
         Memnite.class, TrueNameNemesis.class, TsaboTavoc.class, IsamaruHoundOfKonda.class, LavabrinkVenturer.class,
         LlanowarElves.class, GrayOgre.class, HaktosTheUnscarred.class, EmptyShrineKannushi.class,
-        VoiceOfAll.class})
+        VoiceOfAll.class, HarbingerOfSpring.class, KamiOfFalseHope.class})
 class ConcertedEffortTest extends BaseCardTest {
 
     private void resolveUpkeepTrigger(Player activePlayer) {
@@ -271,6 +273,21 @@ class ConcertedEffortTest extends BaseCardTest {
 
         assertThat(gqs.hasProtectionFromSource(gd, recruit, isamaru)).isTrue();
         assertThat(gqs.hasProtectionFromSource(gd, recruit, bears)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Shares Harbinger of Spring's protection from non-Spirit creatures")
+    void sharesProtectionFromNonSpiritCreatures() {
+        harness.addToBattlefield(player1, new ConcertedEffort());
+        harness.addToBattlefield(player1, new HarbingerOfSpring());
+        Permanent recruit = harness.addToBattlefieldAndReturn(player1, new BorosRecruit());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent kami = harness.addToBattlefieldAndReturn(player2, new KamiOfFalseHope());
+
+        resolveUpkeepTrigger(player1);
+
+        assertThat(gqs.hasProtectionFromSource(gd, recruit, bears)).isTrue();
+        assertThat(gqs.hasProtectionFromSource(gd, recruit, kami)).isFalse();
     }
 
     @Test

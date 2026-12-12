@@ -1,10 +1,15 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.c.CryptRats;
 import com.github.laxika.magicalvibes.cards.f.FrostOgre;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KamiOfFalseHope;
 import com.github.laxika.magicalvibes.cards.k.KamiOfTheHonoredDead;
 import com.github.laxika.magicalvibes.cards.l.Lifespinner;
 import com.github.laxika.magicalvibes.cards.t.TorrentOfStone;
+import com.github.laxika.magicalvibes.cards.t.TwinshotSniper;
+import com.github.laxika.magicalvibes.cards.u.UlamogTheInfiniteGyre;
+import com.github.laxika.magicalvibes.cards.w.WoodlandChangeling;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -21,7 +26,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({HarbingerOfSpring.class, FrostOgre.class, KamiOfFalseHope.class,
-        KamiOfTheHonoredDead.class, Lifespinner.class, TorrentOfStone.class})
+        KamiOfTheHonoredDead.class, Lifespinner.class, TorrentOfStone.class, CryptRats.class,
+        GrizzlyBears.class, TwinshotSniper.class, UlamogTheInfiniteGyre.class, WoodlandChangeling.class})
 class HarbingerOfSpringTest extends BaseCardTest {
 
     private void killHarbinger() {
@@ -83,6 +89,64 @@ class HarbingerOfSpringTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Harbinger of Spring");
         harness.assertInGraveyard(player2, "Kami of False Hope");
+    }
+
+    @Test
+    @DisplayName("A changeling is a Spirit, so it can block Harbinger of Spring")
+    void changelingCanBlock() {
+        addCreatureReady(player1, new HarbingerOfSpring());
+        Permanent blocker = addCreatureReady(player2, new WoodlandChangeling());
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+
+        assertThat(blocker.isBlocking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Damage a non-Spirit creature's ability deals to each creature is prevented")
+    void nonSpiritAbilityDamageIsPrevented() {
+        Permanent harbinger = harness.addToBattlefieldAndReturn(player2, new HarbingerOfSpring());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.addToBattlefield(player1, new CryptRats());
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.activateAbility(player1, 0, 2, null);
+        harness.passBothPriorities();
+
+        assertThat(harbinger.getMarkedDamage()).isZero();
+        harness.assertOnBattlefield(player2, "Harbinger of Spring");
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A non-Spirit creature card's ability from the hand can't target it")
+    void nonSpiritCardAbilityOffTheBattlefieldCannotTarget() {
+        Permanent harbinger = harness.addToBattlefieldAndReturn(player2, new HarbingerOfSpring());
+        harness.setHand(player1, List.of(new TwinshotSniper()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.activateHandAbility(player1, 0, harbinger.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("protection");
+        harness.assertInHand(player1, "Twinshot Sniper");
+    }
+
+    @Test
+    @DisplayName("A non-Spirit creature spell's cast trigger can't target it")
+    void nonSpiritCreatureSpellCannotTarget() {
+        Permanent harbinger = harness.addToBattlefieldAndReturn(player2, new HarbingerOfSpring());
+        harness.setHand(player1, List.of(new UlamogTheInfiniteGyre()));
+        harness.addMana(player1, ManaColor.COLORLESS, 11);
+
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        harness.castCreature(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .contains(bears.getId())
+                .doesNotContain(harbinger.getId());
     }
 
     @Test

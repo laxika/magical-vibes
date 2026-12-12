@@ -16,7 +16,14 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.CantHaveCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
-import com.github.laxika.magicalvibes.model.effect.ProtectionFromNonSubtypeCreaturesEffect;
+import com.github.laxika.magicalvibes.model.CardSupertype;
+import com.github.laxika.magicalvibes.model.effect.ProtectionFromPermanentsMatchingEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.model.GrantedAbilityView;
@@ -115,12 +122,31 @@ class GrantedAbilityViewFactoryTest {
         Permanent permanent = permanent("Creature");
 
         List<GrantedAbilityView> views = publicViews(gameData, permanent,
-                bonus(Set.of(), List.of(new ProtectionFromNonSubtypeCreaturesEffect(CardSubtype.HUMAN))),
+                bonus(Set.of(), List.of(new ProtectionFromPermanentsMatchingEffect(new PermanentAllOfPredicate(List.of(
+                        new PermanentIsCreaturePredicate(),
+                        new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.HUMAN))))))),
                 List.of(), true);
 
         assertThat(views).containsExactly(
                 new GrantedAbilityView("Protection from non-Human creatures", null),
                 new GrantedAbilityView("Can't be blocked", null));
+    }
+
+    @Test
+    @DisplayName("Names a granted protection from a quality of supertypes and creature types, and skips any other")
+    void formatsMatchingPermanentProtectionQualities() {
+        List<CardEffect> effects = List.of(
+                new ProtectionFromPermanentsMatchingEffect(new PermanentAllOfPredicate(List.of(
+                        new PermanentIsCreaturePredicate(), new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY)))),
+                new ProtectionFromPermanentsMatchingEffect(new PermanentHasSupertypePredicate(CardSupertype.SNOW)),
+                new ProtectionFromPermanentsMatchingEffect(new PermanentHasCountersPredicate(CounterType.CORRUPTION)));
+
+        List<GrantedAbilityView> views = publicViews(gameData, permanent("Creature"),
+                bonus(Set.of(), effects), List.of(), false);
+
+        assertThat(views).containsExactly(
+                new GrantedAbilityView("Protection from legendary creatures", null),
+                new GrantedAbilityView("Protection from snow", null));
     }
 
     @Test

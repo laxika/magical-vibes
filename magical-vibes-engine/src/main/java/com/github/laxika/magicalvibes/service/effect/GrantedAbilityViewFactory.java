@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.service.effect;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromPlayersEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromOpponentCreaturesUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.ProtectionFromNonSubtypeCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.ProtectionFromPermanentsMatchingEffect;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -20,6 +20,12 @@ import com.github.laxika.magicalvibes.model.effect.ProtectionGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetColorMode;
 import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetingSourceKind;
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.model.GrantedAbilityView;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -190,8 +196,7 @@ public class GrantedAbilityViewFactory {
                     "Can't have +1/+1 counters put on it";
             case CantBeSacrificedEffect ignored -> "Can't be sacrificed";
             case CantBecomeSuspectedEffect ignored -> "Can't become suspected";
-            case ProtectionFromNonSubtypeCreaturesEffect protection ->
-                    "Protection from non-" + formatSubtype(protection.subtype()) + " creatures";
+            case ProtectionFromPermanentsMatchingEffect protection -> formatPermanentQuality(protection.predicate());
             case GrantProtectionFromOpponentCreaturesUntilEndOfTurnEffect ignored ->
                     "Protection from creatures your opponents control";
             default -> null;
@@ -311,6 +316,38 @@ public class GrantedAbilityViewFactory {
         }
         return String.join(", ", words.subList(0, words.size() - 1))
                 + ", and " + words.getLast();
+    }
+
+    /**
+     * "Protection from [quality]" for a quality of supertypes, or of creatures with subtype and supertype words
+     * ("non-Human creatures", "legendary creatures"); {@code null} for any other quality, which has no text here.
+     */
+    private String formatPermanentQuality(PermanentPredicate quality) {
+        if (quality instanceof PermanentHasSupertypePredicate supertype) {
+            return "Protection from " + supertype.supertype().name().toLowerCase(Locale.ROOT);
+        }
+        if (!(quality instanceof PermanentAllOfPredicate allOf)
+                || allOf.predicates().stream().filter(PermanentIsCreaturePredicate.class::isInstance).count() != 1) {
+            return null;
+        }
+        List<String> words = new ArrayList<>();
+        for (PermanentPredicate part : allOf.predicates()) {
+            if (part instanceof PermanentIsCreaturePredicate) {
+                continue;
+            }
+            String word = switch (part) {
+                case PermanentHasSupertypePredicate p -> p.supertype().name().toLowerCase(Locale.ROOT);
+                case PermanentHasSubtypePredicate p -> formatSubtype(p.subtype());
+                case PermanentNotPredicate(PermanentHasSubtypePredicate p) -> "non-" + formatSubtype(p.subtype());
+                default -> null;
+            };
+            if (word == null) {
+                return null;
+            }
+            words.add(word);
+        }
+        words.add("creatures");
+        return "Protection from " + String.join(" ", words);
     }
 
     private String formatSubtype(CardSubtype subtype) {

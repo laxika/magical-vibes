@@ -3,8 +3,10 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.c.CaptainSisay;
 import com.github.laxika.magicalvibes.cards.k.KavuTitan;
 import com.github.laxika.magicalvibes.cards.k.KeldonNecropolis;
+import com.github.laxika.magicalvibes.cards.u.UlamogTheInfiniteGyre;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -17,7 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({TsaboTavoc.class, CaptainSisay.class, KavuTitan.class, KeldonNecropolis.class})
+@CardUsed({TsaboTavoc.class, CaptainSisay.class, KavuTitan.class, KeldonNecropolis.class,
+        UlamogTheInfiniteGyre.class})
 class TsaboTavocTest extends BaseCardTest {
 
     @Test
@@ -129,6 +132,21 @@ class TsaboTavocTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Captain Sisay");
         harness.assertInGraveyard(player1, "Captain Sisay");
+    }
+
+    @Test
+    @DisplayName("A legendary creature spell's cast trigger can't target Tsabo Tavoc")
+    void legendaryCreatureSpellCannotTarget() {
+        Permanent tsabo = harness.addToBattlefieldAndReturn(player2, new TsaboTavoc());
+        Permanent kavuTitan = harness.addToBattlefieldAndReturn(player2, new KavuTitan());
+        harness.setHand(player1, List.of(new UlamogTheInfiniteGyre()));
+        harness.addMana(player1, ManaColor.COLORLESS, 11);
+
+        harness.castCreature(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .contains(kavuTitan.getId())
+                .doesNotContain(tsabo.getId());
     }
 
     private void addBlackMana() {

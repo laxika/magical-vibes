@@ -512,7 +512,7 @@ from creatures your opponents control until end of turn" are floating effects on
 `GrantKeywordEffect` and `RemoveKeywordEffect` (`Subjects.target()`), `ProtectionFromColorsEffect(colors,
 Subjects.target())`, and `GrantEffectEffect(protection, Subjects.target())` for `ProtectionFromCardTypesEffect`,
 `ProtectionFromMulticoloredEffect.colorless()`, `ProtectionFromPlayersEffect` (players fixed as it resolves),
-`ProtectionFromNonSubtypeCreaturesEffect` and `GrantProtectionFromOpponentCreaturesUntilEndOfTurnEffect` (its
+`ProtectionFromPermanentsMatchingEffect` and `GrantProtectionFromOpponentCreaturesUntilEndOfTurnEffect` (its
 "opponents" are read at each check). A "loses all abilities" or "loses all protection" removes only the grants older
 than it; `CharacteristicState.removeAllProtection` drops the protection abilities granted so far and marks the
 permanent's own printed protection removed (`isPrintedProtectionRemoved`; the printed abilities precede every effect,

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.p.PreyUpon;
 import com.github.laxika.magicalvibes.cards.r.RecklessWaif;
 import com.github.laxika.magicalvibes.cards.r.RottingFensnake;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
+import com.github.laxika.magicalvibes.cards.t.TwinshotSniper;
 import com.github.laxika.magicalvibes.cards.w.WalkingCorpse;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -29,7 +30,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({SpareFromEvil.class, DoomedTraveler.class, WalkingCorpse.class, RottingFensnake.class,
         RecklessWaif.class, OliviaVoldaren.class, AvacynianPriest.class,
-        Geistflame.class, PreyUpon.class, TurnToFrog.class})
+        Geistflame.class, PreyUpon.class, TurnToFrog.class, TwinshotSniper.class})
 class SpareFromEvilTest extends BaseCardTest {
 
     @Test
@@ -135,6 +136,7 @@ class SpareFromEvilTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creatures that enter after it resolves don't gain protection")
     void creaturesEnteringAfterResolutionDoNotGainProtection() {
         Permanent original = harness.addToBattlefieldAndReturn(player1, new WalkingCorpse());
         castSpareFromEvil();
@@ -146,6 +148,7 @@ class SpareFromEvilTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creatures that enter before it resolves gain protection")
     void creaturesEnteringBeforeResolutionGainProtection() {
         harness.setHand(player1, List.of(new SpareFromEvil()));
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -159,6 +162,7 @@ class SpareFromEvilTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Human with other creature types can still block a protected attacker")
     void humanWithOtherCreatureTypesCanStillBlock() {
         Permanent attacker = addCreatureReady(player1, new DoomedTraveler());
         Permanent blocker = addCreatureReady(player2, new RecklessWaif());
@@ -171,6 +175,7 @@ class SpareFromEvilTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A non-Human creature's ability can't target a protected creature")
     void nonHumanCreatureAbilityCannotTargetProtectedCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new WalkingCorpse());
         harness.addToBattlefield(player2, new OliviaVoldaren());
@@ -183,6 +188,7 @@ class SpareFromEvilTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Protection makes a pending non-Human creature ability's target illegal")
     void protectionMakesPendingNonHumanCreatureAbilityTargetIllegal() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new WalkingCorpse());
         Permanent olivia = harness.addToBattlefieldAndReturn(player2, new OliviaVoldaren());
@@ -203,6 +209,22 @@ class SpareFromEvilTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A non-Human creature card's ability from the hand can't target a protected creature")
+    void nonHumanCardAbilityOffTheBattlefieldCannotTarget() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new WalkingCorpse());
+        castSpareFromEvil();
+        harness.setHand(player2, List.of(new TwinshotSniper()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.activateHandAbility(player2, 0, target.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("protection");
+        harness.assertInHand(player2, "Twinshot Sniper");
+    }
+
+    @Test
+    @DisplayName("A Human creature's ability can still target a protected creature")
     void humanCreatureAbilityCanStillTargetProtectedCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new WalkingCorpse());
         addCreatureReady(player2, new AvacynianPriest());
@@ -216,6 +238,7 @@ class SpareFromEvilTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An instant can still target and damage a protected creature")
     void instantCanStillTargetAndDamageProtectedCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new WalkingCorpse());
         castSpareFromEvil();
@@ -229,6 +252,7 @@ class SpareFromEvilTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Fight damage from a non-Human creature is prevented")
     void fightDamageFromNonHumanCreatureIsPrevented() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new WalkingCorpse());
         Permanent snake = harness.addToBattlefieldAndReturn(player2, new RottingFensnake());
@@ -246,6 +270,7 @@ class SpareFromEvilTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Resolves with no creatures to protect")
     void resolvesWithNoCreatures() {
         castSpareFromEvil();
 
@@ -254,6 +279,7 @@ class SpareFromEvilTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A later ability removal takes the granted protection away")
     void laterAbilityRemovalRemovesGrantedProtection() {
         Permanent attacker = addCreatureReady(player1, new DoomedTraveler());
         Permanent blocker = addCreatureReady(player2, new WalkingCorpse());
@@ -270,6 +296,7 @@ class SpareFromEvilTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Protection granted after an ability removal still applies")
     void protectionGrantedAfterAbilityRemovalStillApplies() {
         Permanent attacker = addCreatureReady(player1, new DoomedTraveler());
         Permanent blocker = addCreatureReady(player2, new WalkingCorpse());
@@ -286,6 +313,7 @@ class SpareFromEvilTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage from a Human is not prevented")
     void combatDamageFromHumanIsNotPrevented() {
         Permanent attacker = addCreatureReady(player1, new WalkingCorpse());
         addCreatureReady(player2, new DoomedTraveler());

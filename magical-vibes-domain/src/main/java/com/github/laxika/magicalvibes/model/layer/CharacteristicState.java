@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromOpponentCreaturesUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.ProtectionFromNonSubtypeCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromPermanentsMatchingEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionGrantingEffect;
 import lombok.Getter;
@@ -426,7 +425,6 @@ public class CharacteristicState {
     private static boolean isProtectionAbility(CardEffect effect) {
         return effect instanceof ProtectionGrantingEffect
                 || effect instanceof ProtectionFromPermanentsMatchingEffect
-                || effect instanceof ProtectionFromNonSubtypeCreaturesEffect
                 || effect instanceof GrantProtectionFromOpponentCreaturesUntilEndOfTurnEffect;
     }
 

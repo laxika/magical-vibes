@@ -247,7 +247,6 @@ import com.github.laxika.magicalvibes.model.effect.ProliferateReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromPlayersEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionGrantingEffect;
-import com.github.laxika.magicalvibes.model.effect.ProtectionFromNonSubtypeCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.ProwlGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.RainOfGoreEffect;
 import com.github.laxika.magicalvibes.model.effect.RadiationLifeGainReplacementEffect;
@@ -287,7 +286,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsColorlessPredicate
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.layer.CharacteristicState;
@@ -8917,7 +8915,7 @@ public class GameQueryService {
                 && !hasLostPrintedProtection(gameData, target)) {
             return true;
         }
-        if (hasProtectionFromSourceSupertypes(gameData, target, sourceCard)) {
+        if (hasProtectionFromMatchingSource(gameData, target, sourceCard)) {
             return true;
         }
         return computeStaticBonus(gameData, target).grantedEffects().stream()
@@ -8927,20 +8925,6 @@ public class GameQueryService {
                         || protection.protectionFromCardTypes().contains(sourceCard.getType())
                         || sourceCard.getAdditionalTypes().stream()
                                 .anyMatch(protection.protectionFromCardTypes()::contains));
-    }
-
-    private boolean hasProtectionFromSourceSupertypes(GameData gameData, Permanent target, Card sourceCard) {
-        Set<CardSupertype> supertypes = sourceCard == null ? null : gameData.supertypesOf(sourceCard);
-        if (supertypes == null || supertypes.isEmpty()) {
-            return false;
-        }
-        List<CardEffect> effects = new ArrayList<>(computeStaticBonus(gameData, target).grantedEffects());
-        if (!target.isFaceDown() && !hasLostPrintedProtection(gameData, target)) {
-            effects.addAll(target.getCard().getStaticEffects());
-        }
-        return effects.stream().anyMatch(effect -> effect instanceof ProtectionFromPermanentsMatchingEffect protection
-                && protection.predicate() instanceof PermanentHasSupertypePredicate supertype
-                && supertypes.contains(supertype.supertype()));
     }
 
     public boolean hasProtectionFromMulticolored(GameData gameData, Permanent target, Card sourceCard) {
@@ -9178,64 +9162,6 @@ public class GameQueryService {
     }
 
     /**
-     * Returns {@code true} if the target permanent has protection from non-[subtype] creatures
-     * and the source permanent is a creature that lacks that subtype.
-     */
-    private boolean hasProtectionFromNonSubtypeCreatures(GameData gameData, Permanent target, Permanent source) {
-        if (target == null) {
-            return false;
-        }
-        Set<CardSubtype> protectedFrom = getNonSubtypeCreatureProtection(gameData, target);
-        if (protectedFrom.isEmpty()) return false;
-        if (!isCreature(gameData, source)) return false;
-        for (CardSubtype subtype : protectedFrom) {
-            if (!permanentHasSubtype(source, subtype)
-                    && !(isCreatureSubtype(subtype) && hasKeyword(gameData, source, Keyword.CHANGELING))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Returns {@code true} if the target permanent has protection from non-[subtype] creatures
-     * and the source card (on the stack) is a creature card that lacks that subtype.
-     */
-    private boolean hasProtectionFromNonSubtypeCreatures(GameData gameData, Permanent target, Card sourceCard) {
-        if (target == null) {
-            return false;
-        }
-        Set<CardSubtype> protectedFrom = getNonSubtypeCreatureProtection(gameData, target);
-        if (protectedFrom.isEmpty()) return false;
-        if (sourceCard.getType() != CardType.CREATURE
-                && !sourceCard.getAdditionalTypes().contains(CardType.CREATURE)) return false;
-        for (CardSubtype subtype : protectedFrom) {
-            if (!sourceCard.getSubtypes().contains(subtype)
-                    && !(isCreatureSubtype(subtype) && sourceCard.hasKeyword(Keyword.CHANGELING))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private Set<CardSubtype> getNonSubtypeCreatureProtection(GameData gameData, Permanent target) {
-        Set<CardSubtype> protectedFrom = EnumSet.noneOf(CardSubtype.class);
-        if (!computeStaticBonus(gameData, target).losesAllAbilities() && !hasLostPrintedProtection(gameData, target)) {
-            for (CardEffect effect : target.getCard().getStaticEffects()) {
-                if (effect instanceof ProtectionFromNonSubtypeCreaturesEffect protection) {
-                    protectedFrom.add(protection.subtype());
-                }
-            }
-        }
-        for (CardEffect effect : computeStaticBonus(gameData, target).grantedEffects()) {
-            if (effect instanceof ProtectionFromNonSubtypeCreaturesEffect protection) {
-                protectedFrom.add(protection.subtype());
-            }
-        }
-        return protectedFrom;
-    }
-
-    /**
      * Returns {@code true} if the target permanent has protection from a mana-value threshold
      * and the source's mana value meets it (e.g. Mistmeadow Skulk or Reaver Titan).
      */
@@ -9330,7 +9256,7 @@ public class GameQueryService {
 
     /**
      * Returns {@code true} if the target permanent has protection from the source permanent,
-     * checking color-based, card-type-based, subtype-based, and non-subtype-creature protection.
+     * checking color-based, card-type-based, subtype-based, and matching-permanent protection.
      */
     public boolean hasProtectionFromSource(GameData gameData, Permanent target, Permanent source) {
         return hasProtectionFromSource(gameData, target, source, getEffectiveColors(gameData, source));
@@ -9378,29 +9304,67 @@ public class GameQueryService {
                 || hasProtectionFromSourceCardTypes(gameData, target, source)
                 || hasProtectionFromSourceSubtypes(gameData, target, source)
                 || hasProtectionFromModifiedCreatures(gameData, target, source)
-                || hasProtectionFromNonSubtypeCreatures(gameData, target, source)
                 || hasProtectionFromSourceManaValue(gameData, target, source.getCard())
                 || hasProtectionFromMatchingPermanent(gameData, target, source);
     }
 
     /**
-     * Protection from permanents matching a predicate (Ronom Hulk, Tsabo Tavoc): the target's own ability, unless it
-     * lost it, and one an effect granted it that the layers left it (Concerted Effort).
+     * Protection from permanents matching a predicate (Ronom Hulk, Tsabo Tavoc, Harbinger of Spring) against a source
+     * on the battlefield, judged as it is now.
      */
     private boolean hasProtectionFromMatchingPermanent(GameData gameData, Permanent target, Permanent source) {
         if (source == null) {
             return false;
         }
+        FilterContext context = FilterContext.of(gameData)
+                .withSourceControllerId(findPermanentController(gameData, target.getId()));
+        return matchingPermanentProtections(gameData, target).stream().anyMatch(protection ->
+                predicateEvaluationService.matchesPermanentPredicate(source, protection.predicate(), context));
+    }
+
+    /**
+     * Protection from permanents matching a predicate against a source given as its card: the permanent it is, when it
+     * is on the battlefield; otherwise (a spell, the card an ability comes from in a hand or graveyard) the card as it
+     * is now, for a quality of card types, subtypes and supertypes only (CR 702.16a,
+     * {@link ProtectionFromPermanentsMatchingEffect#offBattlefieldQuality()}).
+     */
+    private boolean hasProtectionFromMatchingSource(GameData gameData, Permanent target, Card sourceCard) {
+        if (target == null || sourceCard == null) {
+            return false;
+        }
+        Permanent onBattlefield = findPermanentByCardId(gameData, sourceCard.getId());
+        if (onBattlefield != null) {
+            return hasProtectionFromMatchingPermanent(gameData, target, onBattlefield);
+        }
+        for (ProtectionFromPermanentsMatchingEffect protection : matchingPermanentProtections(gameData, target)) {
+            CardPredicate quality = protection.offBattlefieldQuality();
+            if (quality != null && predicateEvaluationService.matchesCardPredicate(
+                    sourceCard, quality, null, gameData, sourceCard.getOwnerId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The target's protections from permanents matching a predicate: its own, unless it lost them, and those an effect
+     * granted it that the layers left it (Spare from Evil, Concerted Effort).
+     */
+    private List<ProtectionFromPermanentsMatchingEffect> matchingPermanentProtections(GameData gameData,
+                                                                                     Permanent target) {
         List<CardEffect> effects = new ArrayList<>(computeStaticBonus(gameData, target).grantedEffects());
         if (!target.isFaceDown() && !gameData.losesAllAbilitiesByEffect(target)
                 && !computeStaticBonus(gameData, target).losesAllAbilities()
                 && !hasLostPrintedProtection(gameData, target)) {
             effects.addAll(getActiveStaticEffects(gameData, target));
         }
-        FilterContext context = FilterContext.of(gameData)
-                .withSourceControllerId(findPermanentController(gameData, target.getId()));
-        return effects.stream().anyMatch(effect -> effect instanceof ProtectionFromPermanentsMatchingEffect protection
-                && predicateEvaluationService.matchesPermanentPredicate(source, protection.predicate(), context));
+        List<ProtectionFromPermanentsMatchingEffect> protections = new ArrayList<>();
+        for (CardEffect effect : effects) {
+            if (effect instanceof ProtectionFromPermanentsMatchingEffect protection) {
+                protections.add(protection);
+            }
+        }
+        return protections;
     }
 
     private boolean hasProtectionFromModifiedCreatures(GameData gameData, Permanent target, Permanent source) {
@@ -9445,7 +9409,7 @@ public class GameQueryService {
     /**
      * Returns {@code true} if the target permanent has protection from the source card
      * (a spell on the stack), checking color-based, card-type-based, subtype-based,
-     * and non-subtype-creature protection.
+     * and matching-permanent protection.
      */
     /**
      * Damage-path variant of {@link #hasProtectionFromSource(GameData, Permanent, Permanent)}: the
@@ -9487,9 +9451,7 @@ public class GameQueryService {
                 && hasProtectionFromColoredSpells(gameData, target))
                 || hasProtectionFromSourceCardTypes(gameData, target, sourceCard)
                 || hasProtectionFromSourceSubtypes(gameData, target, sourceCard)
-                || hasProtectionFromNonSubtypeCreatures(gameData, target, sourceCard)
-                || hasProtectionFromSourceManaValue(gameData, target, sourceCard)
-                || hasProtectionFromMatchingPermanent(gameData, target, findPermanentByCardId(gameData, sourceCard.getId()));
+                || hasProtectionFromSourceManaValue(gameData, target, sourceCard);
     }
 
     public boolean hasProtectionFromSource(GameData gameData, Permanent target, Card sourceCard) {
@@ -9518,9 +9480,7 @@ public class GameQueryService {
                 || hasProtectionFromColoredSpellSource(gameData, target, sourceCard)
                 || hasProtectionFromSourceCardTypes(gameData, target, sourceCard)
                 || hasProtectionFromSourceSubtypes(gameData, target, sourceCard)
-                || hasProtectionFromNonSubtypeCreatures(gameData, target, sourceCard)
-                || hasProtectionFromSourceManaValue(gameData, target, sourceCard)
-                || hasProtectionFromMatchingPermanent(gameData, target, findPermanentByCardId(gameData, sourceCard.getId()));
+                || hasProtectionFromSourceManaValue(gameData, target, sourceCard);
     }
 
     public boolean hasProtectionFromColoredSpellSource(GameData gameData, Permanent target, Card sourceCard) {

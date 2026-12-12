@@ -35,6 +35,7 @@ import com.github.laxika.magicalvibes.model.effect.AttachedPermanentRestrictionE
 import com.github.laxika.magicalvibes.model.effect.CantBeChosenEffect;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.AlternativeCostForSpellsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSharesColorWithSpellPredicate;
@@ -107,6 +108,10 @@ import com.github.laxika.magicalvibes.model.effect.ProtectionFromPlayersEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromEverythingEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromManaValueEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.model.effect.ProtectionFromPermanentsMatchingEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentToughnessGreaterThanPowerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -2341,6 +2346,79 @@ class GameQueryServiceTest {
 
             assertThat(gqs.hasProtectionFromSource(gd, target, addPermanent(player2Id, evenSourceCard))).isTrue();
             assertThat(gqs.hasProtectionFromSource(gd, target, addPermanent(player2Id, oddSourceCard))).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("Protection from permanents matching a quality")
+    class ProtectionFromPermanentsMatching {
+
+        private final PermanentPredicate nonSpiritCreatures = new PermanentAllOfPredicate(List.of(
+                new PermanentIsCreaturePredicate(),
+                new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.SPIRIT))));
+
+        private Permanent protectedFrom(PermanentPredicate quality) {
+            return addPermanent(player1Id, createCreatureWithStaticEffect("Harbinger", 2, 1, CardColor.GREEN,
+                    new ProtectionFromPermanentsMatchingEffect(quality)));
+        }
+
+        @Test
+        @DisplayName("Covers a non-Spirit creature on the battlefield, not a Spirit or a changeling")
+        void judgesPermanentSourcesByTheirTypes() {
+            Permanent target = protectedFrom(nonSpiritCreatures);
+
+            assertThat(gqs.hasProtectionFromSource(gd, target, addPermanent(player2Id,
+                    createCreatureWithSubtypes("Ogre", 2, 2, CardColor.RED, List.of(CardSubtype.OGRE))))).isTrue();
+            assertThat(gqs.hasProtectionFromSource(gd, target, addPermanent(player2Id,
+                    createCreatureWithSubtypes("Kami", 1, 1, CardColor.GREEN, List.of(CardSubtype.SPIRIT))))).isFalse();
+            assertThat(gqs.hasProtectionFromSource(gd, target,
+                    addPermanent(player2Id, createChangelingCreature("Changeling")))).isFalse();
+            assertThat(gqs.hasProtectionFromSource(gd, target, addPermanent(player2Id, createArtifact("Relic"))))
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("Covers a non-Spirit creature card off the battlefield, not a Spirit, a changeling or a noncreature card")
+        void judgesSourcesOffTheBattlefieldByTheirTypes() {
+            Permanent target = protectedFrom(nonSpiritCreatures);
+            Card ogre = createCreatureWithSubtypes("Ogre", 2, 2, CardColor.RED, List.of(CardSubtype.OGRE));
+            Card kami = createCreatureWithSubtypes("Kami", 1, 1, CardColor.GREEN, List.of(CardSubtype.SPIRIT));
+            Card changeling = createChangelingCreature("Changeling");
+            Card relic = createArtifact("Relic");
+
+            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, ogre)).isTrue();
+            assertThat(gqs.hasProtectionFromSource(gd, target, ogre)).isTrue();
+            assertThat(gqs.hasProtectionFromDamageSource(gd, target, ogre)).isTrue();
+            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, kami)).isFalse();
+            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, changeling)).isFalse();
+            assertThat(gqs.hasProtectionFromDamageSource(gd, target, changeling)).isFalse();
+            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, relic)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Covers a legendary creature card off the battlefield under protection from legendary creatures")
+        void judgesSupertypeQualitiesOffTheBattlefield() {
+            Permanent target = protectedFrom(new PermanentAllOfPredicate(List.of(
+                    new PermanentIsCreaturePredicate(), new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY))));
+            Card legend = createCreature("Legend", 2, 2, CardColor.BLACK);
+            legend.setSupertypes(Set.of(CardSupertype.LEGENDARY));
+
+            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, legend)).isTrue();
+            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, createCreature("Grunt", 2, 2, CardColor.BLACK)))
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("Judges a source card on the battlefield as its permanent, and a quality other than types on permanents only")
+        void judgesOtherQualitiesOnPermanentsOnly() {
+            Permanent target = protectedFrom(new PermanentAllOfPredicate(List.of(
+                    new PermanentIsCreaturePredicate(), new PermanentIsTappedPredicate())));
+            Permanent tapped = addPermanent(player2Id, createCreature("Tapped", 2, 2, CardColor.RED));
+            tapped.tap();
+
+            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, tapped.getCard())).isTrue();
+            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, createCreature("Spell", 2, 2, CardColor.RED)))
+                    .isFalse();
         }
     }
 

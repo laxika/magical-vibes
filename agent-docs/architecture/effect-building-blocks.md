@@ -897,7 +897,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `becomes(...)` setting the type, CR 205.1a; any duration via `.lasting(...)`; "perpetually becomes" is
   `PerpetuallyGrantCardCharacteristicsEffect.to(cardsOf(target()))`).
 - Protection and hexproof: `ProtectionFromColorsEffect.ColorSet` + `GameQueryService.protectionColors`, `ProtectionFromManaValueEffect`,
-  `ProtectionFromMulticoloredEffect`, `ProtectionFromPermanentsMatchingEffect`, `PlayerHasProtectionEffect` +
+  `ProtectionFromMulticoloredEffect`, `ProtectionFromPermanentsMatchingEffect` (a quality of only types also covers spells and cards
+  off the battlefield, CR 702.16a), `PlayerHasProtectionEffect` +
   `GameQueryService.playerProtectionFrom` (CR 702.16k), `GrantControllerAndPermanentsHexproofFromColorsEffect`, `IgnoreOpponentHexproofEffect`.
 - Mana: `ReplaceLandManaWithColorEffect` (`GameQueryService.landManaColorReplacements`), `AddManaOfTypeProducedByTappedPermanentEffect`,
   `AwardPersistentManaEffect`, `AwardAnyColorManaEffect(DynamicAmount)`, `AwardManaToActivePlayerEffect.to`, `ArtifactManaSpentToCast`.

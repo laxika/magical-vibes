@@ -485,11 +485,11 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 ## 49. Fold the as-enters and static records once they have shared homes
 
-**Status:** open, blocked on missing-features-to-do.md entry 105 · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
+**Status:** open, its last record blocked on missing-features-to-do.md entry 105's last item (and entry 39) · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
 
 How to fold, and where the history is: entry 47's opening paragraph.
 
-**Problem.** 2 records are as-enters replacements or statics that no shared record expresses (missing-features entry 105). The
+**Problem.** 1 record is an as-enters replacement that no shared record expresses (missing-features entry 105). The
 as-enters player choices folded onto `ChoosePlayerOnEnterEffect` on 2026-12-12 (ledger step `entry 49 1`), Mariposa Military
 Base's enter-tapped choice onto `MayHaveItEnterTappedEffect` (ledger step `entry 49 2`), Metamorphic Alteration's choice and
 copy onto `ChoosePermanentOnEnterEffect` and an Aura's `AsThisBecomesAttachedEffect` (ledger step `entry 49 3`), Caduceus's
@@ -498,16 +498,17 @@ Overwhelming Splendor's ability lock onto `OpponentsCantCastOrActivateDuringYour
 PlayerRestriction.activatingNonManaNonLoyaltyAbilities())` (ledger step `entry 49 5`), Windriddle Palaces' and Xanathar's
 library-top permissions onto `AllowCastFromTopOfLibraryEffect` / `PlayLandsFromTopOfLibraryEffect` `.fromLibrariesOf(owners)`
 (`eachPlayer()` from a plane; a floated `targetPlayerDeclaredElsewhere()` fixed as it begins, with `.withManaAsThoughAnyColor()`;
-ledger step `entry 49 6`), and Starfield of Nyx's count-gated animation onto `ConditionalEffect(ControlsPermanentCount(5,
+ledger step `entry 49 6`), Starfield of Nyx's count-gated animation onto `ConditionalEffect(ControlsPermanentCount(5,
 enchantment), AnimateNoncreatureArtifactsEffect.nonAuraEnchantments(Subjects.otherPermanentsYouControl()))` (ledger step
-`entry 49 7`).
+`entry 49 7`), and Harbinger of Spring's and Spare from Evil's protection from non-[subtype] creatures onto
+`ProtectionFromPermanentsMatchingEffect(PermanentAllOfPredicate(creature, PermanentNotPredicate(PermanentHasSubtypePredicate(subtype))))`,
+whose quality of only types also covers spells and cards off the battlefield (ledger step `entry 49 8`).
 
 - `MayReturnPermanentToHandAndEnterWithCountersEffect` (Rescuer Sphinx): asked after entry today; also waits for entry 39.
-- `ProtectionFromNonSubtypeCreaturesEffect` (Harbinger of Spring, Spare from Evil): protection that covers creature spells too.
 
-**Why it matters.** Each is a reader path of its own in the as-enters services, the layer system or `GameQueryService`.
+**Why it matters.** It is a reader path of its own in the as-enters services.
 
-**Proposed direction.** Build each home of missing-features entry 105, then fold these onto it.
+**Proposed direction.** Build the last home of missing-features entry 105, then fold it onto that.
 
 **Prompt to start it:**
 
