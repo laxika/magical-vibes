@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.w.WildGrowth;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -25,7 +26,9 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
@@ -267,6 +270,101 @@ class DealDamageEffectTest extends BaseCardTest {
         void cardDealerRefusesARider() {
             assertThatThrownBy(() -> DealDamageEffect.toAnyTarget(2).unpreventable()
                     .dealtBy(Subjects.cardsThisWay(StepKind.EXILE)))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("Damage divided as a player chooses among a set, as it resolves")
+    class DividedAmongASet {
+
+        /** Player 1's creatures. */
+        private final PermanentSubject yourCreatures =
+                Subjects.controlledBy(Subjects.you(), new PermanentIsCreaturePredicate());
+
+        /** "Target creature deals damage equal to its power divided as its controller chooses among [your creatures]". */
+        private DealDamageEffect targetDividesItsPower() {
+            return DealDamageEffect.toEach(yourCreatures, new SourcePower()).dealtBy(Subjects.target())
+                    .dividedAsChosenBy(Subjects.controllerOf(Subjects.target()));
+        }
+
+        @Test
+        @DisplayName("The target's controller is asked about each permanent in turn, the last one getting the rest")
+        void controllerDividesAmongTheSet() {
+            Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+
+            resolveDealtBy(giant, giant.getId(), targetDividesItsPower(),
+                    new GainLifeEffect(new AmountThisWay(StepKind.DEAL_DAMAGE)));
+            PendingInteraction.XValueChoice division =
+                    gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
+            harness.handleXValueChosen(player2, 1);
+
+            assertThat(division.playerId()).isEqualTo(player2.getId());
+            assertThat(division.divisionRecipientId()).isEqualTo(first.getId());
+            assertThat(division.maxValue()).isEqualTo(3);
+            assertThat(first.getMarkedDamage()).isEqualTo(1);
+            assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(second);
+            // The step's 3 damage, read after the division.
+            assertThat(gd.getLife(player1.getId())).isEqualTo(23);
+            assertThat(gd.pendingETBDamageAssignments).isEmpty();
+            assertThat(gd.pendingDividedDamageTargetId).isNull();
+        }
+
+        @Test
+        @DisplayName("A permanent given all of it leaves none for the rest, who aren't asked")
+        void allOnOneLeavesNoneForTheRest() {
+            Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent third = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+
+            resolveDealtBy(giant, giant.getId(), targetDividesItsPower());
+            harness.handleXValueChosen(player2, 3);
+
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(first).contains(second, third);
+            assertThat(second.getMarkedDamage()).isZero();
+            assertThat(third.getMarkedDamage()).isZero();
+        }
+
+        @Test
+        @DisplayName("The only permanent of the set is dealt all of it unasked")
+        void onlyPermanentGetsAllUnasked() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+
+            resolveDealtBy(giant, giant.getId(), targetDividesItsPower());
+
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(bears);
+        }
+
+        @Test
+        @DisplayName("An amount of 0 deals no damage and asks nothing")
+        void zeroAmountAsksNothing() {
+            Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+
+            resolveDealtBy(giant, giant.getId(), DealDamageEffect.toEach(yourCreatures, new Fixed(0))
+                    .dealtBy(Subjects.target()).dividedAsChosenBy(Subjects.controllerOf(Subjects.target())));
+
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            assertThat(first.getMarkedDamage()).isZero();
+        }
+
+        @Test
+        @DisplayName("A division is made among the permanents of a set by one dealer only")
+        void divisionRefusesOtherShapes() {
+            assertThatThrownBy(() -> DealDamageEffect.toAnyTarget(3).dividedAsChosenBy(Subjects.you()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> DealDamageEffect.toEach(yourCreatures, 3).dealtBy(yourCreatures)
+                    .dividedAsChosenBy(Subjects.you()))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> DealDamageEffect.toEach(yourCreatures, 3).andTo(Subjects.eachPlayer())
+                    .dividedAsChosenBy(Subjects.you()))
                     .isInstanceOf(IllegalArgumentException.class);
         }
     }

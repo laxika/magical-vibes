@@ -83,6 +83,7 @@ import java.util.UUID;
  *       or last existed, dealing the damage.</li>
  *   <li><b>Other dealers</b>: permanents that deal the damage themselves ({@link #damageByDealers}), or cards
  *       outside the battlefield ({@link #damageByCards}).</li>
+ *   <li><b>A division as it resolves</b> among a set's permanents: see {@link #damageDivided}.</li>
  * </ul>
  */
 @Component
@@ -107,6 +108,10 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
         // The damage this step deals is added to its result as each damage event is dealt (DamageSupport).
         entry.recordStep(StepKind.DEAL_DAMAGE, StepOutcome.NONE);
         DealDamageEffect e = (DealDamageEffect) effect;
+        if (e.divisionChooser() != null) {
+            damageDivided(gameData, entry, e);
+            return;
+        }
         if (e.dealers() != null) {
             damageByDealers(gameData, entry, e);
             return;
@@ -539,6 +544,108 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
             entry.addToStep(StepKind.DEAL_DAMAGE, dealing.getResolutionResults().outcome(StepKind.DEAL_DAMAGE));
         }
         gameOutcomeService.checkWinCondition(gameData);
+    }
+
+    /**
+     * "[Dealer] deals [amount] damage divided as [chooser] chooses among any number of [the set]"
+     * ({@link DealDamageEffect#dividedAsChosenBy}). The dealer is a target permanent as it is, nothing once it has left
+     * (CR 608.2b) unless an earlier step of this resolution removed it, then as it last existed (CR 608.2h); else the
+     * source or the triggering permanent, as it is or last existed. The amount is read against the dealer as this step
+     * applies (0 deals nothing, CR 120.8). The candidates are the set's permanents that can be dealt damage (CR 120.1)
+     * and can be chosen ({@link GameQueryService#cantBeChosen}). The chooser, read as it is or as it last was ("its
+     * controller", CR 608.2h), divides the amount among any number of them as the effect resolves (CR 608.2d): asked
+     * about each candidate in turn, 0 to what is left, the last candidate, or the only one, getting the rest unasked.
+     * The answers are staged in {@code GameData.pendingETBDamageAssignments}, the step running again after each answer
+     * before it changes anything. Then the dealer deals each its share in one damage event, through its own entry so
+     * the damage has its characteristics (CR 120.3, {@link DamageSupport#entryDealtByPermanent}).
+     */
+    private void damageDivided(GameData gameData, StackEntry entry, DealDamageEffect e) {
+        Map<UUID, Integer> divided = takeDivisionSoFar(gameData);
+        Permanent dealer;
+        StackEntry dealing;
+        if (e.dealers() != null) {
+            UUID dealerId = subjectResolutionService.permanentIds(gameData, entry, e, e.dealers()).stream()
+                    .findFirst().orElse(null);
+            dealer = dealerId == null ? null : leftThisResolution(entry, dealerId)
+                    ? damageSupport.dealerAsItIsOrWas(gameData, entry, dealerId)
+                    : gameQueryService.findPermanentById(gameData, dealerId);
+            UUID controllerId = dealer == null ? null : damageSupport.dealerControllerId(gameData, entry, dealer);
+            dealing = controllerId == null ? null
+                    : damageSupport.entryDealtByPermanent(gameData, entry, dealer, controllerId);
+        } else {
+            dealing = e.damageSource() == DamageSource.TRIGGERING_PERMANENT
+                    ? damageSupport.entryDealtByTriggeringPermanent(gameData, entry) : entry;
+            dealer = dealing == null ? null : dealerOf(gameData, dealing);
+        }
+        if (dealing == null) {
+            return;
+        }
+        int total = amountEvaluationService.evaluate(gameData, e.damage(), AmountContext.forStackEntry(entry, dealer));
+        List<Permanent> recipients = subjectResolutionService.permanents(gameData, entry, e, e.subject()).stream()
+                .filter(permanent -> damageSupport.isAnyTargetDamageRecipient(gameData, permanent))
+                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
+                .toList();
+        UUID chooserId = subjectResolutionService.players(gameData, entry, e, e.divisionChooser()).stream()
+                .findFirst().orElse(null);
+        if (total <= 0 || recipients.isEmpty() || chooserId == null) {
+            return;
+        }
+        Map<UUID, Integer> shares = new LinkedHashMap<>();
+        int left = total;
+        for (int i = 0; i < recipients.size(); i++) {
+            UUID recipientId = recipients.get(i).getId();
+            int share = i == recipients.size() - 1 || left == 0 ? left
+                    : Math.min(left, divided.getOrDefault(recipientId, -1));
+            if (share < 0) {
+                gameData.pendingETBDamageAssignments = divided;
+                gameData.pendingDividedDamageTargetId = recipientId;
+                playerInputService.beginResolutionDivisionChoice(gameData, chooserId, recipientId, left,
+                        divisionPrompt(gameData, entry, dealer, recipients.get(i), left),
+                        GameText.of(FaceDownVisibility.ref(gameData, entry)));
+                return;
+            }
+            shares.put(recipientId, share);
+            left -= share;
+        }
+        boolean previousUnpreventable = gameData.unpreventableDamageInProgress;
+        gameData.unpreventableDamageInProgress = previousUnpreventable
+                || e.dealers() != null && gameQueryService.damageCantBePreventedFromSource(gameData, dealer);
+        try {
+            damageSupport.damageFilteredCreatures(gameData, dealing, permanent -> shares.get(permanent.getId()),
+                    recipients, permanent -> shares.get(permanent.getId()) > 0, false, false);
+        } finally {
+            gameData.unpreventableDamageInProgress = previousUnpreventable;
+        }
+        if (dealing != entry) {
+            entry.addToStep(StepKind.DEAL_DAMAGE, dealing.getResolutionResults().outcome(StepKind.DEAL_DAMAGE));
+        }
+        gameOutcomeService.checkWinCondition(gameData);
+    }
+
+    /**
+     * The shares of a division answered so far, the answer just given included, cleared from {@code GameData}: a
+     * division asked again stages them again.
+     */
+    private static Map<UUID, Integer> takeDivisionSoFar(GameData gameData) {
+        Map<UUID, Integer> divided = new LinkedHashMap<>(gameData.pendingETBDamageAssignments);
+        UUID answered = gameData.pendingDividedDamageTargetId;
+        if (answered != null && gameData.chosenXValue != null) {
+            divided.put(answered, gameData.chosenXValue);
+        }
+        gameData.chosenXValue = null;
+        gameData.pendingDividedDamageTargetId = null;
+        gameData.pendingETBDamageAssignments = Map.of();
+        return divided;
+    }
+
+    /** "[Dealer] — Choose how much of the N damage left to divide [recipient] is dealt." */
+    private static GameText divisionPrompt(GameData gameData, StackEntry entry, Permanent dealer, Permanent recipient,
+                                           int left) {
+        GameText.Builder prompt = GameText.builder();
+        prompt = dealer != null ? prompt.ref(FaceDownVisibility.ref(gameData, dealer))
+                : prompt.ref(FaceDownVisibility.ref(gameData, entry));
+        return prompt.text(" — Choose how much of the " + left + " damage left to divide ")
+                .ref(FaceDownVisibility.ref(gameData, recipient)).text(" is dealt.").build();
     }
 
     /**

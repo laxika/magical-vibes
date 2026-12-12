@@ -36,40 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 107. Damage doublers, redirects, damage triggers and divisions lack source and recipient scopes
-
-**Status:** open · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
-
-**Failing tests:**
-- None yet; each record handles its own case today.
-
-**What the rules require.** A resolved "damage ... this turn" doubler modifies the rules of the game, not an object's abilities
-(CR 611.2c), so it can't end when the permanent loses its abilities; a static redirection lasts as long as its source has it
-(CR 604.2); a division of damage is announced as the spell or ability is put on the stack (CR 601.2d). The floating doubler with a
-source set and a recipient scope landed on 2026-12-12 (`MultiplyDamageFromSourcesEffect`: Blind Fury, Overblaze and Jeska folded,
-refactors entry 51 run 1), then the static redirection keyed by a spell quality
-(`SourceKeyedRedirectShield.ofSpellDamageToYou`: Harsh Judgment folded, run 2), then a dealt-damage trigger's source
-filter on abilities that aren't delayed, with a spell-source form (`withDamageSourceFilter` / `withDamageSourceSpellFilter`
-judged by `DamageTriggers.abilitiesMatchingDamageSource`: Tephraderm folded, run 3), then a division
-`StackedDividedDamageTriggerService` finds behind a `MayEffect` / `UnlessPaysEffect` / `ConditionalEffect` / `SequenceEffect`
-step (`DealDividedDamageEffect.chosenAmongAnyNumberOfAnyTargetsEtb`: Kuldotha Flamefiend folded, run 4). What's missing:
-
-- a division prompt a damage step takes for damage dealt back (Master of the Wild Hunt; its Javadoc still says the damage
-  back is divided evenly).
-
-**Why it's large.** The division prompt touches the damage steps. Refactors-to-do.md entry 51 lists the record that folds
-once it exists.
-
-**Prompt to start it:**
-
-```
-Do the last part of missing-features-to-do.md entry 107: the division prompt a damage step takes for damage dealt back
-(Master of the Wild Hunt). Read AGENTS.md, agent-docs/ARCHITECTURE.md, the damage topic file it names and
-agent-docs/architecture/effect-building-blocks.md (grep it) first. Verify every CR number with get_rule; check the card's
-rulings with get_rulings. Then fold the record in refactors-to-do.md entry 51 that it unblocks. Run only the touched test
-classes by FQCN. Don't commit.
-```
-
 ## 108. Mana abilities don't resolve through steps, and the potential-mana model can't see colour-reading mana
 
 **Status:** open · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)

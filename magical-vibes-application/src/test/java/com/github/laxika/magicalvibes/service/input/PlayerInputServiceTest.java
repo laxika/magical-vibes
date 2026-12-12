@@ -127,6 +127,16 @@ class PlayerInputServiceTest {
                 cardChoiceHandlerService));
         registry.register(new com.github.laxika.magicalvibes.service.interaction.PermanentChoiceInteractionHandler(
                 mock(PermanentChoiceHandlerService.class)));
+        registry.register(new com.github.laxika.magicalvibes.service.interaction.XValueChoiceInteractionHandler(
+                mock(InputCompletionService.class),
+                mock(com.github.laxika.magicalvibes.service.ability.AbilityActivationService.class),
+                mock(org.springframework.beans.factory.ObjectProvider.class),
+                mock(org.springframework.beans.factory.ObjectProvider.class),
+                mock(org.springframework.beans.factory.ObjectProvider.class),
+                mock(org.springframework.beans.factory.ObjectProvider.class),
+                mock(org.springframework.beans.factory.ObjectProvider.class),
+                mock(org.springframework.beans.factory.ObjectProvider.class),
+                mock(org.springframework.beans.factory.ObjectProvider.class)));
         svc = new PlayerInputService(registry);
         ReflectionTestUtils.setField(svc, "gameQueryService", gameQueryService);
         promptProjections = new InteractionPromptProjectionRegistry(cardViewFactory);
@@ -691,6 +701,22 @@ class PlayerInputServiceTest {
                             null, targets, Map.of(), 5, 0));
             assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).prompt().renderPublic())
                     .isEqualTo("Choose how much damage to prevent for this target.");
+        }
+
+        @Test
+        @DisplayName("A division as an effect resolves asks the chooser for 0 to what is left, naming the permanent")
+        void resolutionDivisionAsksForNoneToWhatIsLeft() {
+            UUID recipientId = UUID.randomUUID();
+
+            svc.beginResolutionDivisionChoice(gd, PLAYER2_ID, recipientId, 4,
+                    GameText.plain("Choose a share."), GameText.plain("Source"));
+
+            PendingInteraction.XValueChoice choice = gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
+            assertThat(choice.playerId()).isEqualTo(PLAYER2_ID);
+            assertThat(choice.minValue()).isZero();
+            assertThat(choice.maxValue()).isEqualTo(4);
+            assertThat(choice.divisionRecipientId()).isEqualTo(recipientId);
+            assertThat(choice.manaPayment()).isFalse();
         }
     }
 

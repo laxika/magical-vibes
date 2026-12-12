@@ -67,7 +67,6 @@ import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.effect.entryfx.UpgradeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CipherSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSelfAndReturnUnderOpponentControlEffectHandler;
@@ -88,7 +87,6 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -178,8 +176,6 @@ public class PermanentChoiceBattlefieldHandlerService {
     private final CreatureControlService creatureControlService;
 
     private final PopulateSupport populateSupport;
-
-    private final DamageSupport damageSupport;
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.DamageSourceChoiceSupport damageSourceChoiceSupport;
 
@@ -1656,46 +1652,6 @@ public class PermanentChoiceBattlefieldHandlerService {
 
         // Aura placements are begun by normalfx handlers mid-resolution (including Warp World,
         // whose own entry is parked while the choices run) — the epilogue resumes the parked entry.
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /**
-     * Pack hunt: one point of the dividing creature's damage goes to the chosen creature. Once every
-     * point is assigned, the dividing creature deals all of it at once.
-     */
-    public void handlePackHuntDamageAssignment(GameData gameData, UUID permanentId,
-                                               PermanentChoiceContext.PackHuntDamageAssignment context) {
-        if (!context.hunterIds().contains(permanentId)) {
-            throw new IllegalStateException("Chosen creature is not one of the creatures tapped for the hunt");
-        }
-        Map<UUID, Integer> assigned = new java.util.LinkedHashMap<>(context.assigned());
-        assigned.merge(permanentId, 1, Integer::sum);
-        int remaining = context.remaining() - 1;
-
-        if (remaining > 0) {
-            gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.PackHuntDamageAssignment(
-                    context.sourceCard(), context.controllerId(), context.damageSourceId(),
-                    context.choosingPlayerId(), context.hunterIds(), assigned, remaining));
-            playerInputService.beginPermanentChoice(gameData, context.choosingPlayerId(), context.hunterIds(),
-                    "Choose a creature to be dealt 1 damage (" + remaining + " left to assign).");
-            return;
-        }
-
-        StackEntry entry = gameData.pendingEffectResolutionEntry;
-        if (entry == null) {
-            entry = new StackEntry(context.sourceCard(), context.controllerId());
-        }
-        Permanent damageSource = gameQueryService.findPermanentById(gameData, context.damageSourceId());
-        if (damageSource != null) {
-            for (Map.Entry<UUID, Integer> share : assigned.entrySet()) {
-                Permanent hunter = gameQueryService.findPermanentById(gameData, share.getKey());
-                if (hunter == null) {
-                    continue;
-                }
-                damageSupport.dealCreatureDamage(gameData, entry, hunter, share.getValue(), damageSource);
-            }
-        }
-
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 }

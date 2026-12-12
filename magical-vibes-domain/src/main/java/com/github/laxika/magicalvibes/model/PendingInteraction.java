@@ -244,19 +244,21 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * {@code manaPayment} marks prompts whose X is charged from the mana pool — those open
      * the CR 605.3a window so the player may tap mana sources while the prompt is up.
      * {@code lifePayment} marks "pay any amount of life" prompts, whose number is life the player pays
-     * ({@link #lifePayment(UUID, int, String, String)}). The prompt and the card name are {@link GameText}, rendered
-     * for the player they are sent to, so a face-down object they name is named only to a player who may look at it
-     * (CR 708.5, 708.6).
+     * ({@link #lifePayment(UUID, int, String, String)}). {@code divisionRecipientId} names the permanent the number is
+     * for in a division made as an effect resolves ({@link #forResolutionDivision}). The prompt and the card name are
+     * {@link GameText}, rendered for the player they are sent to, so a face-down object they name is named only to a
+     * player who may look at it (CR 708.5, 708.6).
      */
     record XValueChoice(UUID playerId, int minValue, int maxValue, GameText prompt, GameText cardName,
                         boolean manaPayment, String manaCost, PendingMayAbility graveyardCastAbility,
-                        ChoiceContext.CounterDistributionAssignment distribution, boolean lifePayment)
+                        ChoiceContext.CounterDistributionAssignment distribution, boolean lifePayment,
+                        UUID divisionRecipientId)
             implements PendingInteraction {
 
         public XValueChoice(UUID playerId, int minValue, int maxValue, GameText prompt, GameText cardName,
                             boolean manaPayment, String manaCost, PendingMayAbility graveyardCastAbility) {
             this(playerId, minValue, maxValue, prompt, cardName, manaPayment, manaCost, graveyardCastAbility, null,
-                    false);
+                    false, null);
         }
 
         public XValueChoice(UUID playerId, int minValue, int maxValue, String prompt, String cardName,
@@ -278,7 +280,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         /** "Pay any amount of life" (CR 119.4): a number from 0 to {@code maxValue}, the life the player pays. */
         public static XValueChoice lifePayment(UUID playerId, int maxValue, String prompt, String cardName) {
             return new XValueChoice(playerId, 0, maxValue, plainText(prompt), plainText(cardName), false, null,
-                    null, null, true);
+                    null, null, true, null);
         }
 
         /**
@@ -289,7 +291,17 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                                    String cardName,
                                                    ChoiceContext.CounterDistributionAssignment distribution) {
             return new XValueChoice(playerId, minValue, maxValue, plainText(prompt), plainText(cardName), false,
-                    null, null, distribution, false);
+                    null, null, distribution, false, null);
+        }
+
+        /**
+         * How much of a division made as an effect resolves (CR 608.2d) the permanent {@code recipientId} gets: 0 to
+         * {@code remaining}, 0 leaving it out of the division.
+         */
+        public static XValueChoice forResolutionDivision(UUID playerId, int remaining, GameText prompt,
+                                                         GameText cardName, UUID recipientId) {
+            return new XValueChoice(playerId, 0, remaining, prompt, cardName, false, null, null, null, false,
+                    java.util.Objects.requireNonNull(recipientId, "recipientId"));
         }
 
         /** Non-mana number pick (discard counts, life payments, bids). */

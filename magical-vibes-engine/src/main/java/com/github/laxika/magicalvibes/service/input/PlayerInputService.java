@@ -759,6 +759,17 @@ public class PlayerInputService {
                 playerId, null, null, context, options, prompt));
     }
 
+    /**
+     * Asks {@code playerId} how much of a division made as an effect resolves (CR 608.2d) the permanent
+     * {@code recipientId} gets: 0 to {@code remaining}, 0 leaving it out of the division. The effect that asks is run
+     * again with the answer ({@code GameData.chosenXValue}).
+     */
+    public void beginResolutionDivisionChoice(GameData gameData, UUID playerId, UUID recipientId, int remaining,
+                                              GameText prompt, GameText cardName) {
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.XValueChoice.forResolutionDivision(
+                playerId, remaining, prompt, cardName, recipientId));
+    }
+
     public void beginCounterDistributionAssignmentChoice(
             GameData gameData, UUID playerId, ChoiceContext.CounterDistributionAssignment context) {
         int assigned = context.assignments().values().stream().mapToInt(Integer::intValue).sum();

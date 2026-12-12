@@ -238,8 +238,6 @@ they count, auto-pick or prompt. These still count it:
   `GameViewProjectionFactory.canPayWaterbendFromExile` (the cast itself now agrees with the cost).
 - Convoke, ordinary and madness (`MayCastHandlerService` `madnessConvokeCandidates`): a lone Glimpse opens a
   decline-only prompt instead of the cannot-pay branch.
-- `PackHuntEffectHandler` (Master of the Wild Hunt, "divided as its controller chooses among"): the `tappedHunters.size() == 1`
-  shortcut counts unfiltered.
 - `CreateTokenCopyOfTargetPermanentEffectHandler`, target subject: with no targets and the filtered group down to one, it
   falls back to `targetIds()`, not the group.
 - Target choices: valid-target computation (`ValidTargetService`, `TargetLegalityService`, `TriggerTargetCollector`,
@@ -254,7 +252,7 @@ in the shared target legality.
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 41: make the remaining cost validators, playable hints, convoke, Pack Hunt, Tariff and the
+Do refactors-to-do.md entry 41: make the remaining cost validators, playable hints, convoke, Tariff and the
 token-copy target fallback drop permanents that can't be chosen (GameQueryService.cantBeChosen / choosablePermanentIds),
 and decide whether target legality should ask it too. Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Pin each with a
 Glimpse, the Unthinkable (playtest) test in GlimpseTheUnthinkablePlaytestTest. Run only the touched test classes by FQCN.
@@ -426,7 +424,7 @@ then hold only Llanowar Elves. Run only the touched test classes by FQCN. Don't 
 
 **Status:** open, each record blocked on the piece its line names (none is a to-do entry yet) · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
 
-Entries 47 and 51 to 55 are what is left of entry 16 at step C124 (its last version: `git show 63bad900f3f:refactors-to-do.md`; what
+Entries 47 and 52 to 55 are what is left of entry 16 at step C124 (its last version: `git show 63bad900f3f:refactors-to-do.md`; what
 the effect cleanup built is in `agent-docs/architecture/effect-building-blocks.md`). Each line is a record whose latest verdict in
 `scripts/effect-audit-ledger.csv` is `blocked-*`; read its full note there before starting it. A fold rewrites the cards, deletes
 the record and its handler, adds a ledger row (step name `entry <N> <run>`), updates agent-docs and lowers
@@ -480,37 +478,6 @@ agent-docs/architecture/effect-building-blocks.md first; read each record and ha
 scripts/effect-audit-ledger.csv. Check Oracle text with get_card and rulings with get_rulings, verify CR numbers with get_rule.
 Rewrite the cards, delete the records and handlers, add a ledger row per class, update agent-docs, lower EffectCountRatchetTest.
 Run the test classes of every card that used a deleted class (python3 -I scripts/effect-inventory.py --tests-for). Don't commit.
-```
-
-## 51. Fold the damage doubler, redirect, trigger and division records once they take scopes
-
-**Status:** open, blocked on missing-features-to-do.md entry 107 · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
-
-How to fold, and where the history is: entry 47's opening paragraph.
-
-**Problem.** 1 record (missing-features entry 107). The floating doublers folded on 2026-12-12 onto
-`MultiplyDamageFromSourcesEffect` (Blind Fury, Overblaze, Jeska; ledger step `entry 51 1`), Harsh Judgment onto a static
-`SourceKeyedRedirectShield.ofSpellDamageToYou` (ledger step `entry 51 2`), Tephraderm onto two `dealtDamage()` triggers
-with `withDamageSourceFilter` / `withDamageSourceSpellFilter` (ledger step `entry 51 3`), and Kuldotha Flamefiend onto a
-`DealDividedDamageEffect` behind its sacrifice, announced through the nested steps (ledger step `entry 51 4`); the record
-below still waits for its part of entry 107:
-
-- `PackHuntEffect` (Master of the Wild Hunt): the TAP step exists; left: the divided damage back.
-
-**Why it matters.** The division is a handler of its own.
-
-**Proposed direction.** Build the rest of missing-features entry 107, then fold these onto the shared redirect, trigger and
-damage steps.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 51 for the records whose part (missing-features-to-do.md entry 107) has landed: fold them onto the
-shared damage pieces. Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/effect-building-blocks.md first;
-read each record and handler to the end and its ledger note in scripts/effect-audit-ledger.csv. Check Oracle text with get_card
-and rulings with get_rulings, verify CR numbers with get_rule. Rewrite the cards, delete the records and handlers, add a ledger
-row per class, update agent-docs, lower EffectCountRatchetTest. Run the test classes of every card that used a deleted class
-(python3 -I scripts/effect-inventory.py --tests-for). Don't commit.
 ```
 
 ## 52. Fold the mana-ability records once mana abilities run steps

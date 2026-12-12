@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.ai.interaction;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import lombok.extern.slf4j.Slf4j;
 
@@ -13,7 +14,9 @@ import lombok.extern.slf4j.Slf4j;
  * a full mana cost, that cost determines the maximum legal X so fixed colored components
  * are reserved. The decision engine floats spare mana before dispatching here
  * ({@code AiDecisionEngine.handleXValueChoice}). A life payment ("pay any amount of life") is
- * capped at half the AI's life, rounded down, so it never pays the life it needs to stay alive.
+ * capped at half the AI's life, rounded down, so it never pays the life it needs to stay alive. A share of a division
+ * made as an effect resolves gives an opponent's permanent the damage it needs to be destroyed, so the rest can reach
+ * the next one, and the AI's own permanent as little as it may.
  */
 @Slf4j
 class XValueChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.XValueChoice> {
@@ -29,6 +32,12 @@ class XValueChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction
             return;
         }
 
+        if (interaction.divisionRecipientId() != null) {
+            int share = divisionShare(interaction, ctx);
+            log.info("AI: Dividing {} to {} in game {}", share, interaction.divisionRecipientId(), ctx.gameId());
+            ctx.gameActions().answerInteraction(new InteractionAnswer.NumberChosen(share));
+            return;
+        }
         int chosenValue = interaction.maxValue() == Integer.MAX_VALUE
                 ? interaction.minValue() : interaction.maxValue();
         if (interaction.lifePayment()) {
@@ -49,5 +58,21 @@ class XValueChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction
         }
         log.info("AI: Choosing X={} for {} in game {}", chosenValue, interaction.cardName(), ctx.gameId());
         ctx.gameActions().answerInteraction(new InteractionAnswer.NumberChosen(chosenValue));
+    }
+
+    /**
+     * The recipient's share of a division: the least for a permanent the AI controls or one that is gone; for another
+     * player's creature the damage left before it is destroyed (its toughness less its marked damage, at least 1).
+     */
+    private static int divisionShare(PendingInteraction.XValueChoice interaction, AiInteractionContext ctx) {
+        Permanent recipient = ctx.gameQueryService().findPermanentById(ctx.gameData(), interaction.divisionRecipientId());
+        if (recipient == null || !ctx.gameQueryService().isCreature(ctx.gameData(), recipient)
+                || ctx.aiPlayerId().equals(ctx.gameQueryService().findPermanentController(ctx.gameData(),
+                recipient.getId()))) {
+            return interaction.minValue();
+        }
+        int lethal = Math.max(1, ctx.gameQueryService().getEffectiveToughness(ctx.gameData(), recipient)
+                - recipient.getMarkedDamage());
+        return Math.max(interaction.minValue(), Math.min(interaction.maxValue(), lethal));
     }
 }

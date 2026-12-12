@@ -443,19 +443,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             String sourceCardName
     ) implements PermanentChoiceContext {}
 
-    /** Pack hunt (Master of the Wild Hunt): the controller of the creature that is dividing its damage
-     *  assigns that damage one point at a time among {@code hunterIds}; {@code assigned} holds the
-     *  points handed out so far and {@code remaining} the points still to assign. */
-    record PackHuntDamageAssignment(Card sourceCard, UUID controllerId, UUID damageSourceId,
-                                    UUID choosingPlayerId, List<UUID> hunterIds,
-                                    Map<UUID, Integer> assigned, int remaining)
-            implements PermanentChoiceContext {
-        public PackHuntDamageAssignment {
-            hunterIds = List.copyOf(hunterIds);
-            assigned = Map.copyOf(assigned);
-        }
-    }
-
     /** Cannibalize: the spell's controller picks which target to exile; the other gets two +1/+1 counters. */
     record CannibalizeChoice(Card sourceCard, UUID controllerId,
                              UUID firstPermanentId, UUID secondPermanentId) implements PermanentChoiceContext {}

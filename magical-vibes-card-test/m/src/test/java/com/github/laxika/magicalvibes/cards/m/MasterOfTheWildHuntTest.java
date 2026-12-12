@@ -1,12 +1,15 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.b.BorosReckoner;
 import com.github.laxika.magicalvibes.cards.c.CrawWurm;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
+import com.github.laxika.magicalvibes.cards.v.VampireNighthawk;
 import com.github.laxika.magicalvibes.cards.w.WallOfFrost;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -18,7 +21,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({MasterOfTheWildHunt.class, RuneclawBear.class, CrawWurm.class, WallOfFrost.class})
+@CardUsed({MasterOfTheWildHunt.class, RuneclawBear.class, CrawWurm.class, WallOfFrost.class, BorosReckoner.class,
+        VampireNighthawk.class})
 class MasterOfTheWildHuntTest extends BaseCardTest {
 
     @Test
@@ -67,13 +71,14 @@ class MasterOfTheWildHuntTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities(); // resolve ability
-        harness.handlePermanentChosen(player2, wolf1.getId());
-        harness.handlePermanentChosen(player2, wolf2.getId());
+        harness.handleXValueChosen(player2, 1);
 
         // Two 2/2 wolves deal 4 total damage to the 2/2 — lethal
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .noneMatch(p -> p.getId().equals(target.getId()));
         harness.assertInGraveyard(player2, "Runeclaw Bear");
+        assertThat(wolf1.getMarkedDamage()).isEqualTo(1);
+        assertThat(wolf2.getMarkedDamage()).isEqualTo(1);
     }
 
     @Test
@@ -242,23 +247,28 @@ class MasterOfTheWildHuntTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("The target controller must choose how to distribute return damage")
+    @DisplayName("The target's controller divides its damage as the ability resolves, asked about each Wolf in turn")
     void targetControllerChoosesReturnDamage() {
         addReadyMaster(player1);
-        addReadyWolf(player1);
+        Permanent wolf1 = addReadyWolf(player1);
         addReadyWolf(player1);
         Permanent target = addCreatureReady(player2, new RuneclawBear());
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.isAwaitingInput())
-                .as("The target controller can put both damage on one Wolf instead of splitting it")
-                .isTrue();
+        PendingInteraction.XValueChoice division =
+                gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
+        assertThat(division).isNotNull();
+        assertThat(division.playerId()).isEqualTo(player2.getId());
+        assertThat(division.divisionRecipientId()).isEqualTo(wolf1.getId());
+        assertThat(division.minValue()).isZero();
+        assertThat(division.maxValue()).isEqualTo(2);
+        assertThat(target.getMarkedDamage()).as("the Wolves' damage is dealt before the division").isEqualTo(4);
     }
 
     @Test
-    @DisplayName("The target controller can put all return damage on a single Wolf")
+    @DisplayName("The target's controller can put all its damage on one Wolf and none on the others")
     void targetControllerCanPutAllDamageOnOneWolf() {
         addReadyMaster(player1);
         Permanent wolf1 = addReadyWolf(player1);
@@ -267,13 +277,85 @@ class MasterOfTheWildHuntTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player2, wolf1.getId());
-        harness.handlePermanentChosen(player2, wolf1.getId());
+        harness.handleXValueChosen(player2, 2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(wolf1);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(wolf2);
         assertThat(wolf2.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("A Wolf given none of the damage leaves the rest to the last Wolf, which isn't asked")
+    void lastWolfGetsTheRestUnasked() {
+        addReadyMaster(player1);
+        Permanent wolf1 = addReadyWolf(player1);
+        Permanent wolf2 = addReadyWolf(player1);
+        Permanent target = addCreatureReady(player2, new CrawWurm());
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+        harness.handleXValueChosen(player2, 0);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(wolf1.getMarkedDamage()).isZero();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(wolf1).doesNotContain(wolf2);
+    }
+
+    @Test
+    @DisplayName("Only Wolves tapped this way are dealt damage back; an already-tapped Wolf isn't offered")
+    void onlyWolvesTappedThisWayAreDealtDamageBack() {
+        addReadyMaster(player1);
+        Permanent untapped = addReadyWolf(player1);
+        Permanent alreadyTapped = addReadyWolf(player1);
+        alreadyTapped.tap();
+        Permanent target = addCreatureReady(player2, new CrawWurm());
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).as("one Wolf to divide among is no choice").isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(untapped).contains(alreadyTapped);
+        assertThat(alreadyTapped.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("The Wolves deal their damage at once: a dealt-damage trigger triggers once for all of it")
+    void wolvesDealDamageAtOnce() {
+        addReadyMaster(player1);
+        addReadyWolf(player1);
+        Permanent wolf2 = addReadyWolf(player1);
+        Permanent reckoner = addCreatureReady(player2, new BorosReckoner());
+        harness.setLife(player1, 20);
+
+        harness.activateAbility(player1, 0, null, reckoner.getId());
+        harness.passBothPriorities();
+        harness.handleXValueChosen(player2, 0);
+        harness.handlePermanentChosen(player2, player1.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 16);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(wolf2);
+    }
+
+    @Test
+    @DisplayName("The damage dealt back is the target's: its deathtouch destroys and its lifelink gains life")
+    void damageBackHasTheTargetsCharacteristics() {
+        addReadyMaster(player1);
+        Permanent wolf1 = addReadyWolf(player1);
+        Permanent wolf2 = addReadyWolf(player1);
+        Permanent nighthawk = addCreatureReady(player2, new VampireNighthawk());
+        harness.setLife(player2, 20);
+
+        harness.activateAbility(player1, 0, null, nighthawk.getId());
+        harness.passBothPriorities();
+        harness.handleXValueChosen(player2, 1);
+
+        harness.assertLife(player2, 22);
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(wolf1, wolf2);
+        harness.assertInGraveyard(player2, "Vampire Nighthawk");
     }
 
     @Test

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
 import com.github.laxika.magicalvibes.cards.a.AuntieOolCursewretch;
 import com.github.laxika.magicalvibes.cards.b.BoneSplinters;
 import com.github.laxika.magicalvibes.cards.c.CouncilsJudgment;
+import com.github.laxika.magicalvibes.cards.c.CrawWurm;
 import com.github.laxika.magicalvibes.cards.c.Curfew;
 import com.github.laxika.magicalvibes.cards.d.DesecrationDemon;
 import com.github.laxika.magicalvibes.cards.d.DiabolicEdict;
@@ -21,6 +22,7 @@ import com.github.laxika.magicalvibes.cards.h.HumbleDefector;
 import com.github.laxika.magicalvibes.cards.i.ImperialEdict;
 import com.github.laxika.magicalvibes.cards.i.InnocentBlood;
 import com.github.laxika.magicalvibes.cards.k.KillingWave;
+import com.github.laxika.magicalvibes.cards.m.MasterOfTheWildHunt;
 import com.github.laxika.magicalvibes.cards.n.Nevermore;
 import com.github.laxika.magicalvibes.cards.n.NulltreadGargantuan;
 import com.github.laxika.magicalvibes.cards.p.PathOfPeace;
@@ -41,6 +43,7 @@ import com.github.laxika.magicalvibes.cards.t.TurfWar;
 import com.github.laxika.magicalvibes.cards.v.Vault11VotersDilemma;
 import com.github.laxika.magicalvibes.cards.w.WildUnraveling;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -72,7 +75,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         Shock.class, ScarscaleRitual.class, SoulImmolation.class, GristleGlutton.class, HatchetBully.class,
         WildUnraveling.class, ThelonsChant.class, Swamp.class, CouncilsJudgment.class, TrapTheTrespassers.class,
         HumbleDefector.class, Vault11VotersDilemma.class, Expropriate.class, RedHerringPlaytest.class,
-        PatternMatcher.class, FinalShowdown.class, KillingWave.class})
+        PatternMatcher.class, FinalShowdown.class, KillingWave.class, MasterOfTheWildHunt.class, CrawWurm.class})
 class GlimpseTheUnthinkablePlaytestTest extends BaseCardTest {
 
     @Test
@@ -288,6 +291,26 @@ class GlimpseTheUnthinkablePlaytestTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(2);
         harness.assertOnBattlefield(player1, "Glimpse, the Unthinkable");
         harness.assertInGraveyard(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A Wolf Glimpse can't be chosen among the Wolves Master of the Wild Hunt's target divides its damage among")
+    void masterOfTheWildHuntDivisionCannotChooseGlimpse() {
+        addCreatureReady(player1, new MasterOfTheWildHunt());
+        Permanent glimpse = addCreatureReady(player1, new GlimpseTheUnthinkablePlaytest());
+        grantSubtypeUntilEndOfTurn(glimpse, CardSubtype.WOLF, false);
+        Permanent wolf = addCreatureReady(player1, new GrizzlyBears());
+        grantSubtypeUntilEndOfTurn(wolf, CardSubtype.WOLF, false);
+        Permanent wurm = addCreatureReady(player2, new CrawWurm());
+
+        harness.activateAbility(player1, 0, null, wurm.getId());
+        harness.passBothPriorities();
+
+        assertThat(glimpse.isTapped()).isTrue();
+        assertThat(gd.interaction.isAwaitingInput()).as("the one Wolf that can be chosen gets all of it").isFalse();
+        assertThat(glimpse.getMarkedDamage()).isZero();
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        harness.assertInGraveyard(player2, "Craw Wurm");
     }
 
     @Test

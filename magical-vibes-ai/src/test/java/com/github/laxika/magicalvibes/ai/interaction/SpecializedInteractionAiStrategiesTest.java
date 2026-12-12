@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.effect.BidLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -420,6 +421,42 @@ class SpecializedInteractionAiStrategiesTest {
                 context);
 
         assertThat(capturedAnswer()).isEqualTo(new InteractionAnswer.NumberChosen(7));
+    }
+
+    @Test
+    @DisplayName("A division share gives an opponent's creature the damage left before it is destroyed")
+    void divisionShareDestroysAnOpponentsCreature() throws Exception {
+        Permanent wolf = divisionRecipient(UUID.randomUUID(), 3, 1);
+
+        new XValueChoiceAiStrategy().answer(PendingInteraction.XValueChoice.forResolutionDivision(
+                aiPlayerId, 5, GameText.plain("Choose a share."), GameText.plain("Source"), wolf.getId()), context);
+
+        assertThat(capturedAnswer()).isEqualTo(new InteractionAnswer.NumberChosen(2));
+    }
+
+    @Test
+    @DisplayName("A division share gives the AI's own creature as little as it may")
+    void divisionShareSparesTheAisOwnCreature() throws Exception {
+        Permanent wolf = divisionRecipient(aiPlayerId, 2, 0);
+
+        new XValueChoiceAiStrategy().answer(PendingInteraction.XValueChoice.forResolutionDivision(
+                aiPlayerId, 5, GameText.plain("Choose a share."), GameText.plain("Source"), wolf.getId()), context);
+
+        assertThat(capturedAnswer()).isEqualTo(new InteractionAnswer.NumberChosen(0));
+    }
+
+    /** A creature controlled by {@code controllerId} with {@code toughness} and {@code damage} marked on it. */
+    private Permanent divisionRecipient(UUID controllerId, int toughness, int damage) {
+        Card card = new Card();
+        card.setType(CardType.CREATURE);
+        Permanent creature = new Permanent(card);
+        creature.setMarkedDamage(damage);
+        GameQueryService queries = context.gameQueryService();
+        when(queries.findPermanentById(gameData, creature.getId())).thenReturn(creature);
+        when(queries.isCreature(gameData, creature)).thenReturn(true);
+        when(queries.findPermanentController(gameData, creature.getId())).thenReturn(controllerId);
+        when(queries.getEffectiveToughness(gameData, creature)).thenReturn(toughness);
+        return creature;
     }
 
     @Test

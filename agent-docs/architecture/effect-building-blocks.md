@@ -267,7 +267,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `PutCounterOnOpponentCreatureCost`; the engine-internal `PlayersLoseLifeEffect`; and three records fixed in place under the
   owner's "it" decision (`ConjureCardIntoGraveyardThenDoubleAndShuffleEffect`, `PerpetuallyBoostTriggeringCardByPowerEffect`,
   `PerpetuallyGainKeywordsOfTriggeringCreatureEffect`). The records still waiting for a part are refactors-to-do.md entries 47
-  and 51 to 55.
+  and 52 to 55.
 
 ## Shared pieces (reuse before adding)
 
@@ -321,7 +321,12 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   entry 16 P11: `eachToItself(set, amount)` (each dealer of a non-target set to itself only, at once; entry 16 C124
   `eachToAttachedCreature(set, amount)`: each to the creature it is attached to), a target dealer to the
   triggering permanent (`to(triggering(), n).dealtBy(target())`), and "each deals damage equal to its toughness to the other" as
-  `SequenceEffect.simultaneous` of two group bites with `SourceToughness` (one damage event). Run X: the
+  `SequenceEffect.simultaneous` of two group bites with `SourceToughness` (one damage event). The set rider
+  `dividedAsChosenBy(PlayerSubject chooser)` ("that creature deals damage equal to its power divided as its controller chooses
+  among any number of those Wolves", `toEach(thisWay(TAP), SourcePower).dealtBy(target())`, Master of the Wild Hunt): the
+  chooser divides as it resolves (CR 608.2d), asked about each permanent in turn through `XValueChoice.forResolutionDivision`
+  (the answers staged in `GameData.pendingETBDamageAssignments`, the step run again before it changes anything), the last
+  getting the rest, one damage event; one dealer only. Run X: the
   rider `excessToControllerInstead()` / `excessToControllerInsteadIfDealerHasTrample()` (one target creature; excess worked out before the
   damage, dealt to the controller in the same event, the event value; CR 120.4a); `excessDealtToCreatures()` makes the event value the
   excess dealt to the creatures the damage reached, redirects included, not the target's ("if excess damage was dealt to a creature this

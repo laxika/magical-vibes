@@ -1141,7 +1141,10 @@ public class GameData {
      */
     public StackEntry resolvedMayTargetingEntry;
     public Integer chosenXValue;
-    /** Target awaiting a resolution-time damage-allocation answer for a divided damage effect. */
+    /**
+     * The target or permanent awaiting its answer in a resolution-time division staged in
+     * {@link #pendingETBDamageAssignments}.
+     */
     public UUID pendingDividedDamageTargetId;
     public PendingAbilityCounterCostActivation pendingAbilityCounterCostActivation;
     /**
@@ -3658,7 +3661,8 @@ public class GameData {
 
     /**
      * Scratch of the resolution-time divisions a handler asks for one target at a time (the counters of
-     * {@code DistributeCountersAmongControlledCreaturesEffect}, a restricted {@code DealDividedDamageEffect} resolving with targets but no division). A triggered ability's
+     * {@code DistributeCountersAmongControlledCreaturesEffect}, a restricted {@code DealDividedDamageEffect} resolving with targets but no division,
+     * a {@code DealDamageEffect} divided as a player chooses among a set). A triggered ability's
      * division is never staged here: it is announced as the ability is put on the stack (CR 603.3d) and kept on its
      * entry.
      */

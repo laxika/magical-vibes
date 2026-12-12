@@ -493,8 +493,6 @@ public class PermanentChoiceHandlerService {
             battlefieldHandler.handleAttachTargetAuraToAnotherPermanentOfSameType(gameData, permanentId, attachAura);
         } else if (context instanceof PermanentChoiceContext.LegendRule legendRule) {
             battlefieldHandler.handleLegendRule(gameData, playerId, permanentId, legendRule);
-        } else if (context instanceof PermanentChoiceContext.PackHuntDamageAssignment packHunt) {
-            battlefieldHandler.handlePackHuntDamageAssignment(gameData, permanentId, packHunt);
         } else if (context instanceof PermanentChoiceContext.CannibalizeChoice cannibalize) {
             battlefieldHandler.handleCannibalizeChoice(gameData, permanentId, cannibalize);
         } else if (context instanceof PermanentChoiceContext.PutCounterOnEitherTarget counterChoice) {
