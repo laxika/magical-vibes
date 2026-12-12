@@ -96,6 +96,7 @@ import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibraryRevealSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
@@ -227,7 +228,7 @@ public class LibraryChoiceHandlerService
     private com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService additionalSpellCostService;
 
     @Autowired @Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport exileFreeCastSupport;
+    private ExileFreeCastSupport exileFreeCastSupport;
 
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService conditionEvaluationService;
@@ -1196,7 +1197,8 @@ public class LibraryChoiceHandlerService
                 gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                         sourceCard,
                         playerId,
-                        List.of(new MayCastExiledCardWithoutPayingManaCostOrPutIntoHandEffect(maxManaValue)),
+                        List.of(new MayCastExiledCardWithoutPayingManaCostOrPutIntoHandEffect(
+                                maxManaValue, filterCardTypes)),
                         GameText.builder()
                                 .text("Cast ")
                                 .ref(FaceDownVisibility.ref(gameData, chosenCard))
@@ -4769,21 +4771,18 @@ public class LibraryChoiceHandlerService
     }
 
     /**
-     * Whether a searched card may be cast under a "spell with mana value N or less" limit. Only the
-     * half of a split card being cast is checked (CR 709.3a), so its cheapest half counts.
+     * Whether a searched card may be cast under a "spell with mana value N or less" limit, and a type limit when
+     * {@code castableTypes} names one ("an instant spell"). Only the half of a split card being cast is checked
+     * (CR 709.3a), so its cheapest half counts; any other card is judged by each face it may be cast as, an Adventure
+     * or a modal double-faced card's back face included (CR 712.8c, 716.3a).
      */
     private boolean canCastSearchedFace(GameData gameData, Card card, Set<CardType> castableTypes, Integer maxManaValue) {
         if (maxManaValue == null) return false;
-        if (!card.hasType(CardType.LAND) && gameData.smallestSpellManaValueOf(card) <= maxManaValue
-                && (castableTypes == null || castableTypes.isEmpty()
-                || castableTypes.contains(card.getType())
-                || card.getAdditionalTypes().stream().anyMatch(castableTypes::contains))) return true;
-        Card adventure = card.getBackFaceCard();
-        return card.getCastingOption(com.github.laxika.magicalvibes.model.AdventureCast.class).isPresent()
-                && adventure != null && adventure.getManaValue() <= maxManaValue
-                && (castableTypes == null || castableTypes.isEmpty()
-                || castableTypes.contains(adventure.getType())
-                || adventure.getAdditionalTypes().stream().anyMatch(castableTypes::contains));
+        if (SplitCardCastSupport.isSplitCard(card)) {
+            return gameData.smallestSpellManaValueOf(card) <= maxManaValue
+                    && ExileFreeCastSupport.hasCastableType(card, castableTypes);
+        }
+        return !ExileFreeCastSupport.spellFaces(gameData, card, maxManaValue, castableTypes).isEmpty();
     }
 
     private void handleExileFaceDownAndMayCastOrPutIntoHandChoice(
@@ -4815,7 +4814,8 @@ public class LibraryChoiceHandlerService
                 gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                         sourceCard,
                         player.getId(),
-                        List.of(new MayCastExiledCardWithoutPayingManaCostOrPutIntoHandEffect(maxManaValue)),
+                        List.of(new MayCastExiledCardWithoutPayingManaCostOrPutIntoHandEffect(
+                                maxManaValue, castableTypes)),
                         GameText.builder()
                                 .text("Cast ")
                                 .ref(FaceDownVisibility.ref(gameData, chosenCard))

@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileNormalCostCopySupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
@@ -127,6 +128,13 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
                         " has no half that can be cast and the copy ceases to exist."));
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             }
+            return;
+        }
+        if (effect.withoutPayingManaCost() && effect.alternativeManaCost() == null
+                && ExileFreeCastSupport.castsModalBackFaceWithoutMode(copy)) {
+            // The caster chooses the face a copy of a modal double-faced card is cast as (CR 712.8b): the free-cast
+            // queue offers both.
+            queueWithRider(gameData, player, ability, effect, copy);
             return;
         }
         if (effect.withoutPayingManaCost()) {

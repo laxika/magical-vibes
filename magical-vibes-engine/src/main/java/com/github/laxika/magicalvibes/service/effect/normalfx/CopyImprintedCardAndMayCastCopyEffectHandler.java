@@ -111,7 +111,7 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
         }
 
         for (Card imprintedCard : imprintedCards.reversed()) {
-            Card copy = copySupport.createCopyCard(imprintedCard);
+            Card copy = copySupport.createCardCopyToCast(imprintedCard);
             exileService.exileCard(gameData, controllerId, copy);
             gameData.castCopyCreationZones.put(copy.getId(), Zone.EXILE);
 
@@ -220,7 +220,7 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
      * total cost wherever it is cast from (CR 601.2f).
      */
     private Card createCopy(Card card, CopyImprintedCardAndMayCastCopyEffect copyEffect) {
-        Card copy = copySupport.createCopyCard(card);
+        Card copy = copySupport.createCardCopyToCast(card);
         if (copyEffect.castCostReduction() > 0) {
             copy.addStaticEffect(new ReduceOwnCastCostEffect(new Fixed(copyEffect.castCostReduction())));
         }

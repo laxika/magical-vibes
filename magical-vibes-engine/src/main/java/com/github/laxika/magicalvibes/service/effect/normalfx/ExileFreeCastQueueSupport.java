@@ -362,21 +362,17 @@ public class ExileFreeCastQueueSupport {
         }
         boolean backFaceOnly = modalBackFace(card) != null && gameData.pendingFreeCastAdventureIds.contains(cardId);
         boolean frontFaceOnly = gameData.pendingFreeCastFrontFaceIds.remove(cardId);
-        // A modal double-faced card whose spell chooses its face as a mode is cast as its back face through that mode.
-        boolean asAdventure = !asCopy && gameData.pendingFreeCastAdventureIds.remove(cardId)
+        // A modal double-faced card whose spell chooses its face as a mode is cast as its back face through that mode;
+        // a copy of one may be cast as its back face too (CR 712.8b).
+        boolean asAdventure = gameData.pendingFreeCastAdventureIds.remove(cardId)
                 && card.getBackFaceCard() != null
-                && (card.getCastingOption(AdventureCast.class).isPresent()
+                && (!asCopy && card.getCastingOption(AdventureCast.class).isPresent()
                 || ExileFreeCastSupport.castsModalBackFaceWithoutMode(card));
-        Card cardToCast;
-        if (asAdventure) {
-            cardToCast = card.createRuntimeCopyWithFace(card.getBackFaceCard());
+        Card face = asAdventure ? card.createRuntimeCopyWithFace(card.getBackFaceCard()) : card;
+        Card cardToCast = asCopy && !face.hasType(CardType.INSTANT) && !face.hasType(CardType.SORCERY)
+                ? copySupport.createTokenCopyCard(face) : face;
+        if (asAdventure && cardToCast == face) {
             cardToCast.freeze();
-        } else {
-            cardToCast = asCopy
-                    && !card.hasType(CardType.INSTANT)
-                    && !card.hasType(CardType.SORCERY)
-                    ? copySupport.createTokenCopyCard(card)
-                    : card;
         }
         StackEntryType spellType = exileCastTargetSupport.mapCardTypeToSpellType(cardToCast);
         List<CardEffect> spellEffects = new ArrayList<>(cardToCast.getCastingCostsAndSpellEffects());
@@ -1854,7 +1850,6 @@ public class ExileFreeCastQueueSupport {
         ExiledCardEntry exiled = gameData.findExiledCard(cardId);
         boolean eitherModalFace = exiled != null && ExileFreeCastSupport.castsModalBackFaceWithoutMode(exiled.card())
                 && !exiled.card().hasType(CardType.LAND)
-                && !gameData.pendingFreeCastAsCopyIds.contains(cardId)
                 && !gameData.pendingFreeCastAdventureIds.contains(cardId)
                 && !gameData.pendingFreeCastFrontFaceIds.contains(cardId);
         if (!gameData.pendingFreeCastEitherFaceIds.remove(cardId) && !eitherModalFace || exiled == null) {

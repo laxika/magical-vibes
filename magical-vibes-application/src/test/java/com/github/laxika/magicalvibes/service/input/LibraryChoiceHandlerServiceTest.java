@@ -279,6 +279,68 @@ class LibraryChoiceHandlerServiceTest {
         assertThat(parked.getResolutionResults().outcome(StepKind.EXILE).objectIds()).containsExactly(chosen.getId());
     }
 
+    @Nested
+    @DisplayName("A face-down exile that may cast an instant with mana value 2 or less")
+    class ExileFaceDownAndMayCastInstant {
+
+        @Test
+        @DisplayName("A creature card whose modal double-faced back face is such an instant is offered for that face")
+        void modalDoubleFacedInstantBackFaceIsOffered() {
+            Card card = modalDoubleFaced(face("Creature", CardType.CREATURE, "{1}{R}"),
+                    face("Instant", CardType.INSTANT, "{W}{W}"));
+
+            chooseForFaceDownExileAndMayCastInstant(card);
+
+            assertThat(gd.pendingMayAbilities).singleElement().satisfies(offer -> assertThat(offer.effects())
+                    .containsExactly(new com.github.laxika.magicalvibes.model.effect
+                            .MayCastExiledCardWithoutPayingManaCostOrPutIntoHandEffect(2, Set.of(CardType.INSTANT))));
+            assertThat(gd.playerHands.get(player1Id)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A modal double-faced card with no instant face goes into the hand")
+        void modalDoubleFacedCardWithoutInstantFaceGoesToHand() {
+            Card card = modalDoubleFaced(face("Creature", CardType.CREATURE, "{B}"),
+                    face("Other creature", CardType.CREATURE, "{G}"));
+
+            chooseForFaceDownExileAndMayCastInstant(card);
+
+            assertThat(gd.pendingMayAbilities).isEmpty();
+            assertThat(gd.playerHands.get(player1Id)).containsExactly(card);
+        }
+
+        private static Card face(String name, CardType type, String manaCost) {
+            Card card = createCard(name, type);
+            card.setManaCost(manaCost);
+            return card;
+        }
+
+        private static Card modalDoubleFaced(Card front, Card back) {
+            front.setBackFaceCard(back);
+            front.setModalDoubleFaced(true);
+            return front;
+        }
+
+        private void chooseForFaceDownExileAndMayCastInstant(Card chosen) {
+            doAnswer(inv -> {
+                gd.addToExile(player1Id, chosen);
+                return null;
+            }).when(exileService).exileCardFaceDown(gd, player1Id, chosen, null);
+            gd.interaction.beginInteraction(new PendingInteraction.LibrarySearch(
+                    LibrarySearchParams.builder(player1Id, List.of(chosen))
+                            .sourceCards(new ArrayList<>(List.of(chosen)))
+                            .reorderRemainingToBottom(true)
+                            .shuffleAfterSelection(false)
+                            .destination(LibrarySearchDestination.EXILE_FACE_DOWN_AND_MAY_CAST_OR_PUT_INTO_HAND)
+                            .filterCardTypes(Set.of(CardType.INSTANT))
+                            .mayCastManaValueAtMost(2)
+                            .build(),
+                    "Choose one", false));
+
+            service.handleLibraryCardChosen(gd, player1, 0);
+        }
+    }
+
     @Test
     void simultaneousCloakingUsesFaceDownEntryAndTriggers() {
         Card creature = createCard("Creature", CardType.CREATURE);

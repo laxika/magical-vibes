@@ -170,7 +170,7 @@ public class ExileFreeCastSupport {
         java.util.Map<String, Integer> faces = exiled == null
                 || !exiled.card().getCastingOption(AdventureCast.class).isPresent()
                 && !castsModalBackFaceWithoutMode(exiled.card())
-                ? java.util.Map.of() : spellFaces(gameData, exiled.card(), Integer.MAX_VALUE);
+                ? java.util.Map.of() : spellFaces(gameData, exiled.card(), Integer.MAX_VALUE, null);
         if (faces.size() > 1) {
             // An adventurer card may be cast as either face (CR 716.3), and so may a modal double-faced card whose
             // faces are both spells (CR 712.8b): the caster picks the face.
@@ -190,31 +190,39 @@ public class ExileFreeCastSupport {
      * Whether {@code card} is a modal double-faced card whose back face is a spell and whose spell has no mode
      * choosing its face, so a cast picks that face before anything else (CR 712.8b).
      */
-    static boolean castsModalBackFaceWithoutMode(Card card) {
+    public static boolean castsModalBackFaceWithoutMode(Card card) {
         return card.isModalDoubleFaced() && card.getBackFaceCard() != null
                 && !card.getBackFaceCard().hasType(CardType.LAND)
                 && card.getSpellEffects().stream().noneMatch(ChooseOneEffect::isCastersModal);
     }
 
     /**
-     * The spell faces of {@code card} a cast may choose whose mana value is at most {@code maxManaValue}, each judged
-     * alone (CR 712.8c, 716.3a), keyed by their labels: the card unless it is a land, an adventurer card's Adventure
-     * and a modal double-faced card's nonland back face. A modal double-faced card whose spell chooses its face as a
-     * mode names that mode for its front face, so the cast doesn't offer the other face again.
+     * The spell faces of {@code card} a cast may choose whose mana value is at most {@code maxManaValue} and that have
+     * one of {@code castableTypes} (any type when null or empty), each judged alone (CR 712.8c, 716.3a), keyed by
+     * their labels: the card unless it is a land, an adventurer card's Adventure and a modal double-faced card's
+     * nonland back face. A modal double-faced card whose spell chooses its face as a mode names that mode for its
+     * front face, so the cast doesn't offer the other face again.
      */
-    private static java.util.Map<String, Integer> spellFaces(GameData gameData, Card card, int maxManaValue) {
+    public static java.util.Map<String, Integer> spellFaces(GameData gameData, Card card, int maxManaValue,
+                                                            java.util.Set<CardType> castableTypes) {
         java.util.Map<String, Integer> faces = new java.util.LinkedHashMap<>();
         Card back = card.getBackFaceCard();
         boolean modalBackFace = card.isModalDoubleFaced() && back != null && !back.hasType(CardType.LAND);
-        if (!card.hasType(CardType.LAND) && gameData.manaValueOf(card) <= maxManaValue) {
+        if (!card.hasType(CardType.LAND) && gameData.manaValueOf(card) <= maxManaValue
+                && hasCastableType(card, castableTypes)) {
             faces.put("Cast " + card.getName(),
                     modalBackFace && !castsModalBackFaceWithoutMode(card) ? FACE_MODE_OFFSET : 0);
         }
         if ((modalBackFace || back != null && card.getCastingOption(AdventureCast.class).isPresent())
-                && gameData.manaValueOf(back) <= maxManaValue) {
+                && gameData.manaValueOf(back) <= maxManaValue && hasCastableType(back, castableTypes)) {
             faces.put("Cast " + back.getName(), 1);
         }
         return faces;
+    }
+
+    /** Whether {@code face} has one of {@code castableTypes}; any face does when they are null or empty. */
+    public static boolean hasCastableType(Card face, java.util.Set<CardType> castableTypes) {
+        return castableTypes == null || castableTypes.isEmpty() || castableTypes.stream().anyMatch(face::hasType);
     }
 
     /**
@@ -234,6 +242,17 @@ public class ExileFreeCastSupport {
     /** As above, cast for {@code baseGenericCost} generic mana rather than its mana cost (CR 118.9); 0 for free. */
     public void castWithManaValueLimit(GameData gameData, Player player, UUID exileCardId, Integer maxManaValue,
                                        boolean returnToHandIfUnable, int baseGenericCost) {
+        castWithManaValueLimit(gameData, player, exileCardId, maxManaValue, null, returnToHandIfUnable,
+                baseGenericCost);
+    }
+
+    /**
+     * As above, offering only the faces that have one of {@code castableTypes} (any face when null or empty): "if it's
+     * an instant spell" judges the spell the face becomes (CR 712.8c, 716.3a).
+     */
+    public void castWithManaValueLimit(GameData gameData, Player player, UUID exileCardId, Integer maxManaValue,
+                                       java.util.Set<CardType> castableTypes, boolean returnToHandIfUnable,
+                                       int baseGenericCost) {
         ExiledCardEntry exiled = gameData.findExiledCard(exileCardId);
         if (exiled == null || maxManaValue == null) {
             castFromExile(gameData, player, exileCardId, false, returnToHandIfUnable, false, true, baseGenericCost);
@@ -244,7 +263,7 @@ public class ExileFreeCastSupport {
             castSplitCard(gameData, player, card, true, true, maxManaValue, baseGenericCost);
             return;
         }
-        java.util.Map<String, Integer> faces = spellFaces(gameData, card, maxManaValue);
+        java.util.Map<String, Integer> faces = spellFaces(gameData, card, maxManaValue, castableTypes);
         if (faces.isEmpty()) {
             if (returnToHandIfUnable) returnExiledCardToHand(gameData, exileCardId);
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);

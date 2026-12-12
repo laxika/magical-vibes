@@ -24,20 +24,6 @@ id, and the cast validation near the payment reads the front face's cost. The cl
 face, from one list merged across faces (`CardView.alternativeCosts`), so it can offer a cost the chosen face can't use; fixing
 that needs each cost tagged with its face in the view and the face choice moved first.
 
-## 38. A searched or copied modal double-faced card misses its back face in a mana-value-limited free cast
-
-**Status:** open · **Found:** 2026-12-12, fixing entry 34 (exile free casts of back faces): reading
-`LibraryChoiceHandlerService.canCastSearchedFace` and `ExileFreeCastSupport.castWithManaValueLimit`
-
-**Failing tests:**
-- None yet. Add to `BeseechTheMirrorTest`: an MDFC whose front face is over the limit and whose back face is within it is
-  offered as its back face. Add a queue test: a free-cast copy of an MDFC can be cast as its back face.
-
-**What the rules require.** CR 712.8b and 712.8c: a player casting a modal double-faced card, or a copy of one, chooses the face,
-and only that face is evaluated. `canCastSearchedFace` (Beseech the Mirror) checks the front face's mana value and an Adventure
-but not an MDFC's back face; `castWithManaValueLimit` doesn't check the face's card types against `castableTypes`; and the
-free-cast queue casts a copy of an MDFC only as its front face. Read from the code, not reproduced.
-
 ## 39. A simultaneous step that pauses splits its rules-event batch, and a resumed creation loses its earlier tokens
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 35 (tokens visible during a pause): reading `SimultaneousEventBatch`
@@ -86,3 +72,19 @@ triggers. The fix is to carry the alternative cost (mana, X, life) in `HandCastS
 chosen, as `FreeCastCostIncreaseSupport.payOrDefer` and `askAfterTargets` already do for cost increases. Also, the cascade
 adventurer path calls `castWithManaValueLimit` with `returnToHandIfUnable` set, so a failed or declined hit goes to the hand
 instead of the bottom of the library (CR 702.85a). Reproduced for Bonfire of the Damned while fixing entry 37, test dropped.
+
+## 42. Other card copies of a modal double-faced card can't be cast as its back face
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 38 (searched and copied MDFC faces): reading `CopySupport.createCopyCard`
+and its callers
+
+**Failing tests:**
+- None yet. Add to the test of one of Teach by Example's card-copy cast, `CreateRandomCardCopyAndMayCastEffectHandler`, Discord
+  or The Heron Moon: a copy of a modal double-faced card can be cast as its back face. Add one for a free copy cast with an
+  `alternativeManaCost` (Shiko-style) choosing the back face.
+
+**What the rules require.** CR 712.8b: a player casting a copy of a modal double-faced card chooses which face to cast. These
+effects build their copies with `CopySupport.createCopyCard`, which drops the back face, instead of the new
+`createCardCopyToCast`; a free copy cast with an `alternativeManaCost` can't pick the back face; and `castSplitCard` under a
+mana-value limit doesn't check `castableTypes` (no wrong cast known, because the whole card's type is checked when offered).
+Read from the code, not reproduced.

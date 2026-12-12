@@ -77,3 +77,8 @@ Why: a named-card effect must find a split card by one half.
 A copy keeps the halves and the combined mana value.
 Owner: `CopySupport.createCopyCard`.
 Why: its halves are copiable values.
+
+### A copy of a modal double-faced card to be cast keeps both faces (CR 712.8b)
+A copy of a card that an effect casts (Shiko, Paragon of the Way; Baron Helmut Zemo) is made with `CopySupport.createCardCopyToCast`, which keeps a modal double-faced card's back face; the free-cast queue then offers either face.
+Owner: `CopySupport.createCardCopyToCast`, `ExileFreeCastQueueSupport`.
+Why: the player casting a copy of a modal double-faced card chooses the face it is cast as.

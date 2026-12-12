@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.f.FerociousWerefox;
 import com.github.laxika.magicalvibes.cards.f.Fling;
 import com.github.laxika.magicalvibes.cards.m.Mintstrosity;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.j.Jadzi;
 import com.github.laxika.magicalvibes.cards.h.HamletGlutton;
 import com.github.laxika.magicalvibes.cards.u.UpTheBeanstalk;
 import com.github.laxika.magicalvibes.cards.v.ValentinDeanOfTheVein;
@@ -287,6 +288,26 @@ class BeseechTheMirrorTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(chosen.getId())
                 && entry.getCard().getName().equals("Valki, God of Lies"));
+    }
+
+    @Test
+    @CardUsed({Jadzi.class})
+    @DisplayName("A bargained search may cast a modal double-faced card's back face when only that face has mana value 4 or less")
+    void bargainedModalDoubleFacedCardIsCastAsItsCheapBackFace() {
+        // Jadzi, Oracle of Arcavios is mana value 8; Journey to the Oracle is 4.
+        Card chosen = new Jadzi();
+        Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new CandyTrail());
+        prepare(chosen);
+
+        castBargained(sacrifice);
+        resolveAndChoose();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(chosen.getId())
+                && entry.getCard().getName().equals("Journey to the Oracle"));
+        assertThat(gd.findExiledCard(chosen.getId())).isNull();
     }
 
     private void prepare(Card libraryCard) {

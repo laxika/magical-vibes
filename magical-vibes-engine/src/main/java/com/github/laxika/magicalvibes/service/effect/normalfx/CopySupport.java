@@ -478,6 +478,19 @@ public class CopySupport {
     }
 
     /**
+     * A copy of the card {@code original} to be cast (CR 707.12): {@link #createCopyCard(Card)}, keeping a modal
+     * double-faced card's back face, as its caster chooses the face the copy is cast as (CR 712.8b).
+     */
+    public Card createCardCopyToCast(Card original) {
+        Card copy = createCopyCard(original, false);
+        if (original.isModalDoubleFaced() && original.getBackFaceCard() != null) {
+            copy.setBackFaceCard(original.getBackFaceCard());
+            copy.setModalDoubleFaced(true);
+        }
+        return copy;
+    }
+
+    /**
      * A new card with the copiable values of {@code spell}. Those of a face-down spell are only the characteristics
      * listed for it (CR 707.2, 708.2), so the copy is a nameless 2/2, with ward {2} for disguise (CR 702.168a).
      */

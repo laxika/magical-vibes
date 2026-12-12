@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
+import com.github.laxika.magicalvibes.cards.v.ValentinDeanOfTheVein;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -10,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -201,6 +203,38 @@ class BaronHelmutZemoTest extends BaseCardTest {
         assertThat(zemo.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(3);
         assertThat(gd.getCardsExiledByPermanent(zemo.getId())).containsExactlyElementsOf(graveyard);
+    }
+
+    @Test
+    @CardUsed(ValentinDeanOfTheVein.class)
+    @DisplayName("A copy of a modal double-faced card may be cast as its back face")
+    void copyOfModalDoubleFacedCardMayBeCastAsItsBackFace() {
+        Permanent zemo = addCreatureReady(player1, new BaronHelmutZemo());
+        zemo.setAttackedThisTurn(true);
+        List<Card> graveyard = new ArrayList<>(IntStream.range(0, 5)
+                .mapToObj(ignored -> (Card) new BaronHelmutZemo()).toList());
+        graveyard.add(new ValentinDeanOfTheVein());
+        harness.setGraveyard(player1, graveyard);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleMultipleCardsChosen(player1, graveyard.stream().map(Card::getId).toList());
+        harness.passBothPriorities();
+        PendingInteraction.ImprovisationCapstoneCastChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        UUID valentinCopy = choice.validCardIds().stream()
+                .filter(id -> gd.findExiledCard(id).card().getName().equals("Valentin, Dean of the Vein"))
+                .findFirst().orElseThrow();
+        harness.handleMultipleCardsChosen(player1, List.of(valentinCopy));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Cast Valentin, Dean of the Vein", "Cast Lisette, Dean of the Root");
+        harness.handleListChoice(player1, "Cast Lisette, Dean of the Root");
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard().getName().equals("Lisette, Dean of the Root")
+                        && permanent.getCard().isToken());
+        harness.assertNotOnBattlefield(player1, "Valentin, Dean of the Vein");
     }
 
     @Test

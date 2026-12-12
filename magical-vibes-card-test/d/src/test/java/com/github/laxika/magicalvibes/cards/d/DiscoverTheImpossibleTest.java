@@ -2,9 +2,11 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.b.BrazenBorrower;
 import com.github.laxika.magicalvibes.cards.f.FireIce;
+import com.github.laxika.magicalvibes.cards.f.FlamescrollCelebrant;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.cards.p.PlanarIncision;
+import com.github.laxika.magicalvibes.cards.r.RimrockKnight;
 import com.github.laxika.magicalvibes.cards.w.WearTear;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -199,6 +201,42 @@ class DiscoverTheImpossibleTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(wearTear);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @CardUsed(RimrockKnight.class)
+    @DisplayName("An adventurer card is cast only as its instant Adventure, not as its creature, though both have mana value 2 or less")
+    void adventurerCardIsCastOnlyAsItsInstantAdventure() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Card knight = new RimrockKnight();
+        castDiscoverTheImpossible(List.of(knight));
+
+        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+
+        // Rimrock Knight is a creature with mana value 2; Boulder Rush an instant with mana value 1.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+        harness.handlePermanentChosen(player1, bears.getId());
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(knight.getId())
+                && entry.getCard().getName().equals("Boulder Rush"));
+    }
+
+    @Test
+    @CardUsed(FlamescrollCelebrant.class)
+    @DisplayName("A modal double-faced card is cast as its instant back face when its front face is a creature")
+    void modalDoubleFacedCardIsCastAsItsInstantBackFace() {
+        Card celebrant = new FlamescrollCelebrant();
+        castDiscoverTheImpossible(List.of(celebrant));
+
+        harness.handleCardChosen(player1, 0);
+
+        // Flamescroll Celebrant is a creature with mana value 2; Revel in Silence an instant with mana value 2.
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Revel in Silence");
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(celebrant);
     }
 
     @Test

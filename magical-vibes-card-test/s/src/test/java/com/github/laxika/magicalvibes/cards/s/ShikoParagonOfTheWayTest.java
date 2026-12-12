@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.v.ValentinDeanOfTheVein;
 import com.github.laxika.magicalvibes.cards.v.ViridianShaman;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -53,6 +54,29 @@ class ShikoParagonOfTheWayTest extends BaseCardTest {
                         && permanent.getCard().isToken());
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getId().equals(target.getId()));
+    }
+
+    @Test
+    @CardUsed(ValentinDeanOfTheVein.class)
+    @DisplayName("A copy of a modal double-faced card may be cast as its back face")
+    void copyOfModalDoubleFacedCardMayBeCastAsItsBackFace() {
+        ValentinDeanOfTheVein target = new ValentinDeanOfTheVein();
+        harness.setGraveyard(player1, List.of(target));
+        harness.castFromHand(player1, new ShikoParagonOfTheWay(), "{2}{U}{R}{W}");
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Cast Valentin, Dean of the Vein", "Cast Lisette, Dean of the Root");
+        harness.handleListChoice(player1, "Cast Lisette, Dean of the Root");
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard().getName().equals("Lisette, Dean of the Root")
+                        && permanent.getCard().isToken());
+        harness.assertNotOnBattlefield(player1, "Valentin, Dean of the Vein");
     }
 
     @Test
