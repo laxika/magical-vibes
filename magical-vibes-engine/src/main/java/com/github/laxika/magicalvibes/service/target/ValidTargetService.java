@@ -246,14 +246,16 @@ public class ValidTargetService {
 
         int positionIndex = alreadySelectedIds != null ? alreadySelectedIds.size() : 0;
         if (isMultiTarget && positionIndex < targetFilters.size()
-                && targetFilters.get(positionIndex) instanceof PermanentPredicateTargetFilter) {
+                && (targetFilters.get(positionIndex) instanceof PermanentPredicateTargetFilter
+                || targetFilters.get(positionIndex) instanceof AnyTargetPredicateTargetFilter)) {
             allowedTargets = new java.util.HashSet<>(allowedTargets);
             allowedTargets.add(TargetType.PERMANENT);
         }
         // A prepared modal spell (its modes already chosen) still lists its modal among its card
-        // effects, so a slot declared as a player target only shows up through its filter.
+        // effects, so a slot declared as a player target (alone or among "any target" choices, as
+        // "target opponent or planeswalker") only shows up through its filter.
         if (isMultiTarget && positionIndex < targetFilters.size()
-                && targetFilters.get(positionIndex) instanceof PlayerPredicateTargetFilter) {
+                && TargetLegalityService.targetFilterAllowsPlayer(targetFilters.get(positionIndex))) {
             allowedTargets = new java.util.HashSet<>(allowedTargets);
             allowedTargets.add(TargetType.PLAYER);
         }

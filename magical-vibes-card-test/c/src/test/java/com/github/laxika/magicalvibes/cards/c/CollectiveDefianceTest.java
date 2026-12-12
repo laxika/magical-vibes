@@ -260,4 +260,33 @@ class CollectiveDefianceTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
     }
+
+    @Test
+    @CardUsed({BloodbraidElf.class, Mountain.class})
+    @DisplayName("Cast by cascade, the opponent mode is offered after the creature mode and both deal their damage")
+    void cascadeCastOffersOpponentModeAfterCreatureMode() {
+        harness.addToBattlefield(player1, new Mountain());
+        GrizzlyBears bigBear = new GrizzlyBears();
+        bigBear.setPower(5);
+        bigBear.setToughness(5);
+        Permanent bears = addCreatureReady(player2, bigBear);
+        harness.setLibrary(player1, List.of(new CollectiveDefiance()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.handleListChoice(player1, "Collective Defiance deals 4 damage to target creature");
+        harness.handleListChoice(player1, "Collective Defiance deals 3 damage to target opponent or planeswalker");
+        assertThat(harness.promptText(player1)).startsWith("Pay {1} for the modes chosen");
+        harness.tapPermanent(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(bears.getMarkedDamage()).isEqualTo(4);
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);
+    }
 }
