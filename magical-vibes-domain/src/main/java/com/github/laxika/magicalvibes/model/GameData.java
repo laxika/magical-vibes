@@ -573,7 +573,11 @@ public class GameData {
     public final Set<UUID> perpetualAnyColorManaForCastCardIds = ConcurrentHashMap.newKeySet();
     /** Cards that perpetually exile themselves instead of dying, keyed by card identity. */
     public final Set<UUID> perpetualExileInsteadOfDyingCardIds = ConcurrentHashMap.newKeySet();
-    /** Perpetually removed printed triggered abilities keyed by the affected card's identity. */
+    /**
+     * Perpetually removed printed triggered abilities keyed by the affected card's identity: the effects of each lost
+     * ability, which the trigger index drops from the card's printed ones in every zone. Change it through
+     * {@link #removePrintedTriggeredAbilitiesIf}.
+     */
     public final Map<UUID, Set<CardEffect>> perpetuallyRemovedTriggeredAbilities = new ConcurrentHashMap<>();
     /**
      * Perpetually granted abilities of every kind (triggered, static, activated) keyed by the affected card's identity,
@@ -11928,6 +11932,29 @@ public class GameData {
                             || AbilityEffects.effectsOf(ability).stream().noneMatch(filter))
                     .toList();
             return kept.isEmpty() ? null : kept;
+        });
+    }
+
+    /**
+     * The card {@code card} perpetually loses its printed triggered abilities that have {@code trigger} and an effect
+     * that matches {@code filter} ("it perpetually loses this ability" of its own ability): their effects join the
+     * card's {@link #perpetuallyRemovedTriggeredAbilities}, so the ability no longer triggers in any zone. Its perpetual
+     * grants are {@link #removePerpetualAbilitiesIf}'s.
+     */
+    public void removePrintedTriggeredAbilitiesIf(Card card, Trigger trigger, Predicate<CardEffect> filter) {
+        Set<CardEffect> lost = new HashSet<>();
+        for (TriggeredAbility ability : card.getTriggeredAbilities()) {
+            if (ability.hasTrigger(trigger) && AbilityEffects.effectsOf(ability).stream().anyMatch(filter)) {
+                lost.addAll(AbilityEffects.effectsOf(ability));
+            }
+        }
+        if (lost.isEmpty()) {
+            return;
+        }
+        perpetuallyRemovedTriggeredAbilities.merge(card.getId(), Set.copyOf(lost), (existing, added) -> {
+            Set<CardEffect> merged = new HashSet<>(existing);
+            merged.addAll(added);
+            return Set.copyOf(merged);
         });
     }
 

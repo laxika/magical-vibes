@@ -426,7 +426,7 @@ then hold only Llanowar Elves. Run only the touched test classes by FQCN. Don't 
 
 **Status:** open, each record blocked on the piece its line names (none is a to-do entry yet) · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
 
-Entries 47 and 50 to 55 are what is left of entry 16 at step C124 (its last version: `git show 63bad900f3f:refactors-to-do.md`; what
+Entries 47 and 51 to 55 are what is left of entry 16 at step C124 (its last version: `git show 63bad900f3f:refactors-to-do.md`; what
 the effect cleanup built is in `agent-docs/architecture/effect-building-blocks.md`). Each line is a record whose latest verdict in
 `scripts/effect-audit-ledger.csv` is `blocked-*`; read its full note there before starting it. A fold rewrites the cards, deletes
 the record and its handler, adds a ledger row (step name `entry <N> <run>`), updates agent-docs and lowers
@@ -476,35 +476,6 @@ placer (Human-Time Lord Meta-Crisis folded, ledger step `entry 47 7`); each reco
 ```
 Do refactors-to-do.md entry 47: build the piece one record's line names, then fold that record onto it,
 RepeatEffect.forEachPlayer and the existing choice steps. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
-agent-docs/architecture/effect-building-blocks.md first; read each record and handler to the end and its ledger note in
-scripts/effect-audit-ledger.csv. Check Oracle text with get_card and rulings with get_rulings, verify CR numbers with get_rule.
-Rewrite the cards, delete the records and handlers, add a ledger row per class, update agent-docs, lower EffectCountRatchetTest.
-Run the test classes of every card that used a deleted class (python3 -I scripts/effect-inventory.py --tests-for). Don't commit.
-```
-
-## 50. Fold the departed-object records once steps loop over them
-
-**Status:** open, blocked on missing-features-to-do.md entry 106 · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
-
-How to fold, and where the history is: entry 47's opening paragraph.
-
-**Problem.** 1 record reads objects that left, as they last existed, in ways no subject or step does yet (missing-features
-entry 106). Stench of Evil's three folded (ledger step `entry 50 1`), Murderous Spoils' one (`entry 50 2`), Selfless Exorcist's
-one (`entry 50 3`), Mana Echoes' one (`entry 50 4`), The Myriad Pools' one (`entry 50 5`); the record below still needs its part:
-
-- `ReturnSourceCardFromGraveyardToBattlefieldEffect`: Bail Out's returned permanent as the dealer, falling back to the creature
-  as it last existed; Runeblade Raiser's perpetual loss of a printed triggered ability (no verb removes a printed one;
-  `RemovePerpetualTriggeredAbilityEffect` removes grants). Fold onto `PutCardsOntoBattlefieldEffect(sourceObjectCard())`.
-
-**Why it matters.** Each handler keeps its own last-known snapshot logic beside the shared one.
-
-**Proposed direction.** Build missing-features entry 106, then fold these onto the shared verbs and subjects.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 50 for the records whose part (missing-features-to-do.md entry 106) has landed: fold them onto the
-shared verbs and subjects. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
 agent-docs/architecture/effect-building-blocks.md first; read each record and handler to the end and its ledger note in
 scripts/effect-audit-ledger.csv. Check Oracle text with get_card and rulings with get_rulings, verify CR numbers with get_rule.
 Rewrite the cards, delete the records and handlers, add a ledger row per class, update agent-docs, lower EffectCountRatchetTest.

@@ -20,7 +20,7 @@ targets, whether a static ability may use it.
 - `PermanentSubject`: `source()`, `target([group])`, `attached()`, `triggering()`, `controlledBy(players, filter)` and its named
   sets, `allOf(...)`, `except(...)`, `otherPermanentsSharing(...)`, `searched()`, `targetSpell()`, and the step-result variants
   (`thisWay(kind)`, `createdThisResolution()`, `createdByEffectThisResolution()`, `returnedThisResolution()`,
-  `exiledThisResolution()`).
+  `returnedThisResolutionOrSource()`, `exiledThisResolution()`).
 - `PlayerSubject`: `you()`, `targetPlayer([group])`, `targetPlayerDeclaredElsewhere([group])`, `eachPlayer()`, `eachOpponent()`,
   `opponentsOf(...)`, `controllerOf(p)`, `ownerOf(p)`, the event players (`triggeringPlayer()`, `activePlayer()`, `defendingPlayer()`,
   `enchantedPlayer()`, `chosenPlayer()`), `playersThisWay(kind)`, `playersDealtDamageThisResolution()`, and gift's
@@ -266,7 +266,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `PutCounterOnOpponentCreatureCost`; the engine-internal `PlayersLoseLifeEffect`; and three records fixed in place under the
   owner's "it" decision (`ConjureCardIntoGraveyardThenDoubleAndShuffleEffect`, `PerpetuallyBoostTriggeringCardByPowerEffect`,
   `PerpetuallyGainKeywordsOfTriggeringCreatureEffect`). The records still waiting for a part are refactors-to-do.md entries 47
-  and 50 to 55.
+  and 51 to 55.
 
 ## Shared pieces (reuse before adding)
 
@@ -766,7 +766,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   / `PerpetualCardCastCostSupport`, `PerpetuallyBoostCardEffect.toCards`, `PerpetuallyGrantAlternateCastEffect` (`perpetualAlternateCasts`),
   `PerpetuallyGrantAnyColorManaToCastEffect`, `PerpetuallyGrantOffspringEffect` (a kicker read through `GameData.kickerOf`, or a
   one-payment `RepeatableAdditionalManaCost` once the card has one), `GameData.grantPerpetualKeywords`; `GrantGraveyardAbilityToCardsEffect` (`PerCard`, scavenge
-  included), `GrantSupertypeEffect` (`(T, attached())` for "enchanted permanent is"). "This card perpetually gets" is
+  included), `GrantSupertypeEffect` (`(T, attached())` for "enchanted permanent is"). "It perpetually loses this ability" is
+  `RemovePerpetualTriggeredAbilityEffect` (a grant of the source object; `printedAbilityOf(cards, …)` a printed one, written to
+  `GameData.perpetuallyRemovedTriggeredAbilities`, which `TriggerIndex` reads). "This card perpetually gets" is
   `PerpetuallyBoostCardEffect(this, …)` or `.toCards(sourceObjectCard(), …)`, a layer-7c modifier in every zone (run PO). "This creature
   perpetually gains [keyword]" is `PerpetuallyGrantKeywordsToTriggeringCardEffect.toCards(sourceObjectCard(), …)`, "this card perpetually
   gains "[static ability]"" `PerpetuallyGrantAbilitiesEffect(sourceObjectCard(), List.of(StaticAbility.of(…)))` (the entry path
@@ -778,7 +780,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 
 - Player damage is `DealDamageEffect.to(PlayerSubject, …)` (run Damage P; Typhoon's "equal to the number of [X] that player controls" is
   `eachEvaluatedFor(PermanentCount(filter, CONTROLLER), eachOpponent())`); another permanent dealing damage is the rider
-  `DealDamageEffect.dealtBy(dealers)` (`bite`, `targetCreatureToItself`, `toEachOther`; run Damage R); fight is `FightEffect.fightsTarget(fighter)` (`FightSupport.fight`; fighter `source()`, `triggeringOrSource()`, `attachedCreature()`, `returnedThisResolution()`);
+  `DealDamageEffect.dealtBy(dealers)` (`bite`, `targetCreatureToItself`, `toEachOther`; run Damage R; "it deals" after "return it"
+  `dealtBy(returnedThisResolutionOrSource())`, the returned permanent else the source as it last existed); fight is `FightEffect.fightsTarget(fighter)` (`FightSupport.fight`; fighter `source()`, `triggeringOrSource()`, `attachedCreature()`, `returnedThisResolution()`);
   "each of them fights a different one of those" is `EachFightsADifferentOneEffect(fighters, opponents)` (the controller pairs
   them, every fight at once through `FightSupport.fightTogether`: Ezuri's Predation).
 - `PreventDamageToRecipientsEffect` (static prevention: `to(...)`, `toYou()`, `toYouAnd(...)`, `toEveryone()`, `fromSpells()`,

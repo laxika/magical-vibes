@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.d.DoomBlade;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MomentOfHeroism;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BailOut.class, DoomBlade.class, Forest.class, GrizzlyBears.class, MomentOfHeroism.class})
+@CardUsed({BailOut.class, DoomBlade.class, Forest.class, GrafdiggersCage.class, GrizzlyBears.class, MomentOfHeroism.class})
 class BailOutTest extends BaseCardTest {
 
     @Test
@@ -171,6 +172,29 @@ class BailOutTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertLife(player1, 20);
+        harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("When it can't return, the creature as it last existed deals the damage, with its lifelink")
+    void creatureAsItLastExistedDealsDamageWhenItCannotReturn() {
+        harness.addToBattlefieldAndReturn(player2, new GrafdiggersCage());
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new MomentOfHeroism()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castAndResolveInstant(player1, 0, creature.getId());
+        castNormally(creature);
+        destroy(player2, creature);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        harness.assertLife(player1, 21);
         harness.assertLife(player2, 19);
     }
 

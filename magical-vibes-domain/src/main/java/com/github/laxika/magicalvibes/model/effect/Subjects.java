@@ -52,6 +52,8 @@ public final class Subjects {
     private static final PermanentSubject RETURNED = new PermanentSubject.Returned();
     private static final PermanentSubject GRANTER = new PermanentSubject.Granter(null);
     private static final PermanentSubject RETURNED_THIS_RESOLUTION = new PermanentSubject.ReturnedThisResolution();
+    private static final PermanentSubject RETURNED_THIS_RESOLUTION_OR_SOURCE =
+            new PermanentSubject.ReturnedThisResolutionOrSource();
     private static final PermanentSubject EXILED_THIS_RESOLUTION = new PermanentSubject.ExiledThisResolution();
     private static final PermanentSubject TRIGGERING_ATTACKERS = new PermanentSubject.TriggeringAttackers(null);
     private static final PermanentSubject TRIGGERING_SPELL_TARGETS = new PermanentSubject.TriggeringSpellTargets();
@@ -250,6 +252,14 @@ public final class Subjects {
     /** Every permanent an earlier step of the same resolution returned to the battlefield ("exile them again"). */
     public static PermanentSubject returnedThisResolution() {
         return RETURNED_THIS_RESOLUTION;
+    }
+
+    /**
+     * "It" after "return it to the battlefield" of a dies trigger: the permanent an earlier step of the same resolution
+     * returned, else the source as it last existed (Bail Out's "It deals 1 damage to each opponent").
+     */
+    public static PermanentSubject returnedThisResolutionOrSource() {
+        return RETURNED_THIS_RESOLUTION_OR_SOURCE;
     }
 
     /** The card an earlier step of the same resolution exiled from the effect's target ("return that card"). */

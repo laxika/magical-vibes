@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnSourceCardFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -25,8 +25,8 @@ public class BailOut extends Card {
         addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{2}{B}{B}"))));
 
         SequenceEffect returnAndDamage = SequenceEffect.of(
-                new ReturnSourceCardFromGraveyardToBattlefieldEffect(true, false, true),
-                DealDamageEffect.to(Subjects.eachOpponent(), 1));
+                new PutCardsOntoBattlefieldEffect(Subjects.sourceObjectCard()).enteringTapped(),
+                DealDamageEffect.to(Subjects.eachOpponent(), 1).dealtBy(Subjects.returnedThisResolutionOrSource()));
         addSpellEffect(new ConditionalReplacementEffect(
                 new Overloaded(),
                 GrantEffectToTargetEffect.untilEndOfTurn(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), returnAndDamage)),

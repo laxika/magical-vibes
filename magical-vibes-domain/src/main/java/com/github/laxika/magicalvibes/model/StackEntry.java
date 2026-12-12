@@ -181,19 +181,6 @@ public class StackEntry {
     private UUID primaryTargetBeforeEffectResolution;
     private Integer resolvingEffectTargetGroup;
     private final UUID sourcePermanentId;
-    private UUID resolutionSourcePermanentId;
-
-    /** Uses a permanent returned during this resolution as the source of subsequent effects. */
-    public void useReturnedPermanentAsSource(Permanent permanent, UUID controllerId) {
-        resolutionSourcePermanentId = permanent.getId();
-        sourcePermanentSnapshot = new Permanent(permanent);
-        damageSourceCard = permanent.getCard();
-        damageSourceControllerId = controllerId;
-    }
-
-    public UUID getSourcePermanentId() {
-        return resolutionSourcePermanentId != null ? resolutionSourcePermanentId : sourcePermanentId;
-    }
     /** Controller of the source permanent when an activated ability was put on the stack. */
     @Setter private UUID sourcePermanentControllerId;
     @Setter private com.github.laxika.magicalvibes.model.planar.PlanarObject sourcePlanarObject;
@@ -1590,7 +1577,6 @@ public class StackEntry {
         this.targetId = source.targetId;
         this.opponentChosenTargetPlayerId = source.opponentChosenTargetPlayerId;
         this.sourcePermanentId = source.sourcePermanentId;
-        this.resolutionSourcePermanentId = source.resolutionSourcePermanentId;
         this.damageAssignments = source.damageAssignments.isEmpty() ? Map.of() : new LinkedHashMap<>(source.damageAssignments);
         this.divisionAnnounced = source.divisionAnnounced;
         this.lastKnownPermanentCards.putAll(source.lastKnownPermanentCards);

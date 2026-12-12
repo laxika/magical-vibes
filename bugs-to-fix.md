@@ -218,7 +218,7 @@ The `taxPayment` block should be skipped for a split card, as it already is for 
 
 ## 15. "The power of the card" off the battlefield ignores perpetual changes
 
-**Status:** open · **Found:** 2026-12-12, doing missing-features-to-do.md entry 106 (Selfless Exorcist part): reading
+**Status:** open · **Found:** 2026-12-12, folding Selfless Exorcist (ledger step `entry 50 3`): reading
 `AmountEvaluationService.sourceCardPower`
 
 **Failing tests:**
@@ -233,7 +233,7 @@ already reads `getEffectiveCardPower`. Scavenge-style and Exorcist-style "its po
 
 ## 16. A triggering spell that left the stack is read as it was when the ability triggered
 
-**Status:** open · **Found:** 2026-12-12, doing missing-features-to-do.md entry 106 (The Myriad Pools part): reading
+**Status:** open · **Found:** 2026-12-12, folding The Myriad Pools (ledger step `entry 50 5`): reading
 `CopySupport.triggeringSpell`
 
 **Failing tests:**
@@ -245,3 +245,19 @@ already reads `getEffectiveCardPower`. Scavenge-style and Exorcist-style "its po
 it last existed there. `CopySupport.triggeringSpell` falls back to `StackEntry.getTriggeringSpellSnapshot()`, a snapshot taken when
 the ability triggered, so a change to the spell between the trigger and its leaving the stack is missed. Every reader of the
 triggering spell (copy, target and characteristic reads) shares the fallback. Sure of the code path, not yet reproduced.
+
+## 17. An overloaded spell with a target group is refused as needing a target
+
+**Status:** open · **Found:** 2026-12-12, doing the former missing-features-to-do.md entry 106 (Bail Out part): Bail Out's two
+overload tests and Dynacharge's four overload tests fail on main with `IllegalStateException: Spell requires a target`
+(`SpellCastingService`, the cast-time target check)
+
+**Failing tests:**
+- `BailOutTest`: "Overload grants the death trigger to each creature you control", "Overload does not protect creatures
+  entering after resolution".
+- `DynachargeTest`: its four overload tests.
+
+**What the rules require.** CR 702.96b: a spell cast for its overload cost requires no targets, and CR 601.2c casts it as though
+it didn't require them. A card that declares its single target through a `target(...)` group is still treated as requiring that
+target when overloaded. Suspected cause: `EffectResolution.requiresTargetOnlyThroughTargetGroup` (added in 855e1971c70) sees the
+card's target group without checking that the spell was cast overloaded. Sure of the failure, not of the cause.

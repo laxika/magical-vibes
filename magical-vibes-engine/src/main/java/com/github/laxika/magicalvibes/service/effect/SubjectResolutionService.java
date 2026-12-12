@@ -2438,6 +2438,9 @@ public class SubjectResolutionService {
             case PermanentSubject.TriggeringSpell ignored -> List.of();
             case PermanentSubject.Returned ignored -> listOf(returnedPermanentId(ctx));
             case PermanentSubject.ReturnedThisResolution ignored -> List.copyOf(ctx.entry().getReturnedPermanentIds());
+            case PermanentSubject.ReturnedThisResolutionOrSource ignored -> ctx.entry().getReturnedPermanentIds().isEmpty()
+                    ? listOf(ctx.sourceId())
+                    : List.copyOf(ctx.entry().getReturnedPermanentIds());
             case PermanentSubject.ExiledThisResolution ignored -> listOf(ctx.entry().getTargetId());
             case PermanentSubject.Granter granter -> listOf(granter.boundPermanentId() != null
                     ? granter.boundPermanentId() : ctx.entry().getGrantingPermanentId());

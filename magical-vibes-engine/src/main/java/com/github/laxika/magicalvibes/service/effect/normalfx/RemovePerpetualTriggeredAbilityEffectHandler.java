@@ -1,22 +1,29 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RemovePerpetualTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 
-/** "This creature / this spell perpetually loses this ability": the perpetual grant of the source object's card. */
+/**
+ * "[It] perpetually loses this ability" ({@link RemovePerpetualTriggeredAbilityEffect}): the perpetual grant of the
+ * source object's card ("this creature / this spell"), or the printed ability of each card the effect's card subject
+ * names ({@code printedAbilityOf}).
+ */
 @Component
 @RequiredArgsConstructor
 public class RemovePerpetualTriggeredAbilityEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
+    private final SubjectResolutionService subjectResolutionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -26,12 +33,23 @@ public class RemovePerpetualTriggeredAbilityEffectHandler implements NormalEffec
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var removal = (RemovePerpetualTriggeredAbilityEffect) effect;
-        UUID cardId = thisObjectsCardId(gameData, entry);
-        if (cardId == null) {
+        if (removal.cards() == null) {
+            UUID cardId = thisObjectsCardId(gameData, entry);
+            if (cardId != null) {
+                gameData.removePerpetualAbilitiesIf(cardId, removal.triggeredAbilityTrigger(),
+                        removal.triggeredAbilityType()::isInstance);
+            }
             return;
         }
-        gameData.removePerpetualAbilitiesIf(cardId, removal.triggeredAbilityTrigger(),
-                removal.triggeredAbilityType()::isInstance);
+        for (Card card : subjectResolutionService.cards(gameData, entry, effect, removal.cards())) {
+            if (removal.printed()) {
+                gameData.removePrintedTriggeredAbilitiesIf(card, removal.triggeredAbilityTrigger(),
+                        removal.triggeredAbilityType()::isInstance);
+            } else {
+                gameData.removePerpetualAbilitiesIf(card.getId(), removal.triggeredAbilityTrigger(),
+                        removal.triggeredAbilityType()::isInstance);
+            }
+        }
     }
 
     /**

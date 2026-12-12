@@ -152,6 +152,23 @@ class GrantedAbilitiesTest {
     }
 
     @Test
+    @DisplayName("A card perpetually loses each printed triggered ability with the trigger and a matching effect, and only those")
+    void aCardPerpetuallyLosesAMatchingPrintedTriggeredAbility() {
+        GameData gameData = new GameData(UUID.randomUUID(), "test", UUID.randomUUID(), "owner");
+        Card card = new Card();
+        card.addTrigger(LOSES_CONTROL, DRAW_ONE, GAIN_ONE);
+        card.addTrigger(LOSES_CONTROL, DRAW_TWO);
+        card.addTrigger(GAINS_CONTROL, new GainLifeEffect(2));
+
+        gameData.removePrintedTriggeredAbilitiesIf(card, LOSES_CONTROL, GainLifeEffect.class::isInstance);
+        gameData.removePrintedTriggeredAbilitiesIf(card, GAINS_CONTROL, DrawCardEffect.class::isInstance);
+
+        assertThat(gameData.perpetuallyRemovedTriggeredAbilities.get(card.getId()))
+                .containsExactlyInAnyOrder(DRAW_ONE, GAIN_ONE);
+        assertThat(gameData.perpetualAbilityGrants).doesNotContainKey(card.getId());
+    }
+
+    @Test
     void grantEffectsHoldTheAbilityTheyGrant() {
         var grant = new GrantEffectToTargetEffect(new TriggeredAbility(LOSES_CONTROL, DRAW_ONE));
 

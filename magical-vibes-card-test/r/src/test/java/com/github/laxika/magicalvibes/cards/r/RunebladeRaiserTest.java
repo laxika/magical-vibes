@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.b.BreathOfLife;
+import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -12,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed(RunebladeRaiser.class)
+@CardUsed({RunebladeRaiser.class, GrafdiggersCage.class, BreathOfLife.class})
 class RunebladeRaiserTest extends BaseCardTest {
 
     @Test
@@ -66,6 +69,36 @@ class RunebladeRaiserTest extends BaseCardTest {
                 .anyMatch(permanent -> permanent.getCard().getId().equals(card.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard().getId().equals(card.getId()));
+    }
+
+    @Test
+    @DisplayName("Perpetually loses the ability even when Grafdigger's Cage keeps it in the graveyard")
+    void losesTheAbilityWhenTheReturnIsStopped() {
+        Permanent cage = harness.addToBattlefieldAndReturn(player2, new GrafdiggersCage());
+        Permanent raiser = harness.addToBattlefieldAndReturn(player1, new RunebladeRaiser());
+        Card card = raiser.getOriginalCard();
+
+        kill(raiser);
+
+        assertThat(findPermanent(card)).isNull();
+        assertThat(gd.playerGraveyards.get(player1.getId()))
+                .anyMatch(graveyardCard -> graveyardCard.getId().equals(card.getId()));
+
+        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, cage);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new BreathOfLife()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+        harness.castAndResolveSorcery(player1, 0, card.getId());
+        Permanent reanimated = findPermanent(card);
+        assertThat(reanimated).isNotNull();
+
+        kill(reanimated);
+
+        assertThat(findPermanent(card)).isNull();
+        assertThat(gd.playerGraveyards.get(player1.getId()))
+                .anyMatch(graveyardCard -> graveyardCard.getId().equals(card.getId()));
     }
 
     private void kill(Permanent permanent) {

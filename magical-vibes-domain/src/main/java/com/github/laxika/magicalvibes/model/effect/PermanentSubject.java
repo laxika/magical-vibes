@@ -20,7 +20,8 @@ import java.util.UUID;
 public sealed interface PermanentSubject permits PermanentSubject.Source, PermanentSubject.Target, PermanentSubject.AllTargets,
         PermanentSubject.Attached, PermanentSubject.AttachedOrSource, PermanentSubject.AttachedAtTrigger, PermanentSubject.Triggering, PermanentSubject.TriggeringAll, PermanentSubject.TriggeringOrSource, PermanentSubject.TriggeringCard,
         PermanentSubject.TargetSpell, PermanentSubject.TargetAbilitySource, PermanentSubject.TriggeringSpell, PermanentSubject.Returned,
-        PermanentSubject.ReturnedThisResolution, PermanentSubject.ExiledThisResolution, PermanentSubject.Granter,
+        PermanentSubject.ReturnedThisResolution, PermanentSubject.ReturnedThisResolutionOrSource,
+        PermanentSubject.ExiledThisResolution, PermanentSubject.Granter,
         PermanentSubject.Named, PermanentSubject.ControlledBy, PermanentSubject.OwnedBy, PermanentSubject.AttachmentsOf, PermanentSubject.BlockersOf, PermanentSubject.BlockedBy, PermanentSubject.AttachedTo,
         PermanentSubject.AttachedToPlayers,
         PermanentSubject.AllOf, PermanentSubject.Except, PermanentSubject.OneOf, PermanentSubject.TriggeringAttackers,
@@ -286,6 +287,20 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
      * permanent that step recorded on the stack entry as returned (Lae'zel's Acrobatics). A step result.
      */
     record ReturnedThisResolution() implements PermanentSubject {
+
+        @Override
+        public boolean needsStackEntry() {
+            return true;
+        }
+    }
+
+    /**
+     * "It" after "return it to the battlefield" of a dies trigger ("It deals 1 damage to each opponent", Bail Out): the
+     * permanent an earlier step of the same resolution returned the card as (CR 400.7j), else, when nothing returned,
+     * the source as it last existed (CR 608.2h). A verb acting on permanents finds the source only while it is still
+     * on the battlefield; {@code DealDamageEffect.dealtBy} reads it as it last existed. A step result.
+     */
+    record ReturnedThisResolutionOrSource() implements PermanentSubject {
 
         @Override
         public boolean needsStackEntry() {

@@ -107,6 +107,7 @@ import static com.github.laxika.magicalvibes.model.effect.Subjects.targetDeclare
 import static com.github.laxika.magicalvibes.model.effect.Subjects.oneOf;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.returned;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.returnedThisResolution;
+import static com.github.laxika.magicalvibes.model.effect.Subjects.returnedThisResolutionOrSource;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.source;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.otherCreaturesSharing;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.otherPermanentsSharing;
@@ -1230,6 +1231,39 @@ class SubjectResolutionServiceTest extends BaseCardTest {
             leaveBattlefield(giant);
 
             assertThat(permanents(entry, returnedThisResolution())).containsExactly(bears);
+        }
+    }
+
+    @Nested
+    @DisplayName("returnedThisResolutionOrSource()")
+    class ReturnedThisResolutionOrSource {
+
+        @Test
+        @DisplayName("Is the permanent the entry recorded as returned, not the source")
+        void recordedReturn() {
+            Permanent source = addCreatureReady(player1, new GrizzlyBears());
+            Permanent returned = addCreatureReady(player1, new HillGiant());
+            StackEntry entry = entry(player1, null, source.getId());
+            entry.rememberReturnedPermanent(returned.getId());
+
+            assertThat(permanents(entry, returnedThisResolutionOrSource())).containsExactly(returned);
+            assertThat(subjects.permanentIds(gd, entry, EFFECT, returnedThisResolutionOrSource()))
+                    .containsExactly(returned.getId());
+        }
+
+        @Test
+        @DisplayName("Is the source when nothing returned; a verb on permanents finds it only while it is there")
+        void sourceWhenNothingReturned() {
+            Permanent source = addCreatureReady(player1, new GrizzlyBears());
+            StackEntry entry = entry(player1, null, source.getId());
+
+            assertThat(permanents(entry, returnedThisResolutionOrSource())).containsExactly(source);
+
+            leaveBattlefield(source);
+
+            assertThat(permanents(entry, returnedThisResolutionOrSource())).isEmpty();
+            assertThat(subjects.permanentIds(gd, entry, EFFECT, returnedThisResolutionOrSource()))
+                    .containsExactly(source.getId());
         }
     }
 
