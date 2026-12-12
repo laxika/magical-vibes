@@ -1464,7 +1464,7 @@ public class GameViewProjectionFactory {
 
     /**
      * {@code view} with the ways {@code playerId} could pay {@code card}'s "[A] or [B]" additional cost, for them to
-     * announce one as they cast it from their hand, from exile or from the top of a library (CR 601.2b).
+     * announce one as they cast it from their hand, the command zone, exile or the top of a library (CR 601.2b).
      */
     private CardView withAdditionalCostAlternatives(GameData gameData, UUID playerId, Card card, CardView view) {
         List<CastCostAlternative> additionalCostAlternatives =
@@ -1583,16 +1583,25 @@ public class GameViewProjectionFactory {
         );
     }
 
+    /**
+     * The command zones and commander state as {@code playerId} sees them. The commanders of the player they act for
+     * carry the ways to pay an "[A] or [B]" additional cost, which a cast from the command zone announces like a hand
+     * cast does (CR 601.2b).
+     */
     private com.github.laxika.magicalvibes.networking.model.CommanderView commanderView(GameData game, UUID playerId) {
-        Map<UUID, List<CardView>> zones = new java.util.LinkedHashMap<>();
-        Map<UUID, List<UUID>> commanders = new java.util.LinkedHashMap<>();
-        game.playerCommandZones.forEach((id, cards) -> zones.put(id, cards.stream().map(cardViewFactory::create).toList()));
-        game.playerCommanders.forEach((id, cards) -> commanders.put(id, cards.stream().map(Card::getId).toList()));
-        Map<UUID, Map<UUID, Integer>> damage = new java.util.LinkedHashMap<>();
-        game.commanderDamageReceived.forEach((id, amounts) -> damage.put(id, Map.copyOf(amounts)));
         UUID actingPlayerId = playerId != null && playerId.equals(game.mindControllerPlayerId())
                 ? game.mindControlledPlayerId() : playerId;
         boolean controlledViewer = playerId != null && playerId.equals(game.mindControlledPlayerId());
+        Map<UUID, List<CardView>> zones = new java.util.LinkedHashMap<>();
+        Map<UUID, List<UUID>> commanders = new java.util.LinkedHashMap<>();
+        game.playerCommandZones.forEach((id, cards) -> zones.put(id, cards.stream()
+                .map(card -> id.equals(actingPlayerId) && !controlledViewer && game.isCommander(card.getId())
+                        ? withAdditionalCostAlternatives(game, actingPlayerId, card, cardViewFactory.create(card))
+                        : cardViewFactory.create(card))
+                .toList()));
+        game.playerCommanders.forEach((id, cards) -> commanders.put(id, cards.stream().map(Card::getId).toList()));
+        Map<UUID, Map<UUID, Integer>> damage = new java.util.LinkedHashMap<>();
+        game.commanderDamageReceived.forEach((id, amounts) -> damage.put(id, Map.copyOf(amounts)));
         return new com.github.laxika.magicalvibes.networking.model.CommanderView(game.format, zones, commanders,
                 Map.copyOf(game.commanderTaxByCardId), damage,
                 actingPlayerId == null || controlledViewer ? List.of()

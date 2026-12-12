@@ -736,6 +736,154 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice', () => {
   });
 });
 
+describe('TargetingChoiceService "[A] or [B]" additional cost choice outside a plain hand cast', () => {
+  const alternative = (overrides: Partial<AdditionalCostAlternativeView>): AdditionalCostAlternativeView => ({
+    kind: 'PAY_MANA', label: '', payable: true, permanentIds: [], handCardIndices: [], graveyardCardIndices: [],
+    count: 0, manaCost: null, ...overrides });
+  const discard = (handCardIndices: number[]) => alternative({ kind: 'DISCARD', label: 'Discard a card',
+    handCardIndices, count: 1 });
+  const sacrifice = () => alternative({ kind: 'SACRIFICE', label: 'Sacrifice a creature',
+    permanentIds: ['bears'], count: 1 });
+  const payTwo = () => alternative({ label: 'Pay {2}', manaCost: '{2}' });
+
+  function card(id: string, alternatives: AdditionalCostAlternativeView[], overrides: Partial<Card> = {}): Card {
+    return { id, name: id, type: 'SORCERY', manaCost: '{B}', keywords: [], activatedAbilities: [],
+      additionalCostAlternatives: alternatives, ...overrides } as unknown as Card;
+  }
+
+  function castService(game: Partial<Game>) {
+    const sent: any[] = [];
+    const ws = { currentUser: { userId: ME }, send: (message: any) => sent.push(message) } as unknown as WebsocketService;
+    const service = new TargetingChoiceService(ws);
+    service.init(signal({ ...gameWithPriority(), manaPool: {}, ...game } as unknown as Game), () => [], () => [],
+      () => 5, () => true);
+    const casts = () => sent.filter(message => message.type === MessageType.PLAY_CARD);
+    return { service, casts };
+  }
+
+  function commanderGame(commander: Card, hand: Card[]): Partial<Game> {
+    return { hand, commander: { format: 'COMMANDER', commandZones: { [ME]: [commander] },
+      commanders: { [ME]: [commander.id!] }, tax: { [commander.id!]: 0 }, damageReceived: {},
+      playableCardIds: [commander.id!], revealableMissionIds: [] } } as unknown as Partial<Game>;
+  }
+
+  it('asks a commander cast from the command zone which alternative to pay, and sends the discarded hand card', () => {
+    const titania = card('titania', [discard([0]), payTwo()], { type: 'CREATURE' });
+    const { service, casts } = castService(commanderGame(titania, [card('forest', [])]));
+
+    service.startCommanderPlay(titania);
+    expect(service.choosingCostAlternative).toBe(true);
+    expect(casts()).toEqual([]);
+
+    service.chooseCostAlternative(service.costAlternativeOptions[0]);
+    service.selectCostAlternativeHandCard(0);
+
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0]).toMatchObject({ commandCardId: 'titania', discardHandCardIndex: 0 });
+  });
+
+  it('sends a commander cast paying the mana alternative without naming a discard', () => {
+    const titania = card('titania', [discard([0]), payTwo()], { type: 'CREATURE' });
+    const { service, casts } = castService(commanderGame(titania, [card('forest', [])]));
+
+    service.startCommanderPlay(titania);
+    service.chooseCostAlternative(service.costAlternativeOptions[1]);
+
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0].commandCardId).toBe('titania');
+    expect(casts()[0].discardHandCardIndex).toBeUndefined();
+  });
+
+  it('asks a cast from exile which alternative to pay, and sends the sacrificed creature', () => {
+    const { service, casts } = castService({ hand: [] });
+
+    service.startExilePlay(card('shards', [discard([]), sacrifice()].map((option, i) =>
+      i === 0 ? { ...option, payable: false } : option)));
+    expect(service.pickingCostAlternativePermanents).toBe(true);
+    service.toggleCostAlternativePermanent('bears');
+    service.confirmCostAlternativePermanents();
+
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0]).toMatchObject({ fromExileCardId: 'shards', sacrificePermanentId: 'bears' });
+  });
+
+  it('asks a cast from the top of the library which alternative to pay, after its kicker', () => {
+    const { service, casts } = castService({ hand: [] });
+
+    service.startLibraryTopPlay(card('top', [alternative({ kind: 'PAY_LIFE', label: 'Pay 3 life' }), payTwo()],
+      { kickerCost: '{1}' }));
+    expect(service.choosingKicker).toBe(true);
+    service.confirmKicker();
+    expect(service.choosingCostAlternative).toBe(true);
+    service.chooseCostAlternative(service.costAlternativeOptions[0]);
+
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0]).toMatchObject({ fromLibraryTop: true, kicked: true, payLifeForAdditionalCost: true });
+  });
+
+  it('forgets a cast from exile when its choice is cancelled', () => {
+    const { service, casts } = castService({ hand: [card('hand-spell', [])] });
+
+    service.startExilePlay(card('shards', [discard([0]), sacrifice()]));
+    service.cancelCostAlternative();
+    service.playCard(0, () => true);
+
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0].fromExileCardId).toBeUndefined();
+    expect(casts()[0].cardIndex).toBe(0);
+  });
+
+  function alternativeCostCard(): Card {
+    return card('shards', [discard([1]), sacrifice()], { hasAlternateCastingCost: true,
+      alternateCostManaCost: '{W}{U}{B}{R}{G}', alternateCostSacrificeCount: 0, alternateCostLifePayment: 0,
+      alternateCostTapCount: 0, alternateCostReturnCount: 0, alternateCostExileHandCount: 0 });
+  }
+
+  it('asks a cast for an alternative cost which alternative to pay, and sends the sacrificed creature', () => {
+    const { service, casts } = castService({ hand: [alternativeCostCard(), card('forest', [])] });
+
+    service.playCard(0, () => true);
+    expect(service.choosingAlternateCost).toBe(true);
+    service.choosePayAlternateCost();
+    expect(service.choosingCostAlternative).toBe(true);
+    expect(casts()).toEqual([]);
+
+    service.chooseCostAlternative(service.costAlternativeOptions[1]);
+    service.toggleCostAlternativePermanent('bears');
+    service.confirmCostAlternativePermanents();
+
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0]).toMatchObject({ cardIndex: 0, alternateCost: true, sacrificePermanentId: 'bears' });
+  });
+
+  it('sends the discarded hand card with a cast for an alternative cost', () => {
+    const { service, casts } = castService({ hand: [alternativeCostCard(), card('forest', [])] });
+
+    service.playCard(0, () => true);
+    service.choosePayAlternateCost();
+    service.chooseCostAlternative(service.costAlternativeOptions[0]);
+    service.selectCostAlternativeHandCard(1);
+
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0]).toMatchObject({ cardIndex: 0, alternateCost: true, discardHandCardIndex: 1 });
+  });
+
+  it('asks again on the next alternative-cost cast after the choice is cancelled', () => {
+    const { service, casts } = castService({ hand: [alternativeCostCard(), card('forest', [])] });
+
+    service.playCard(0, () => true);
+    service.choosePayAlternateCost();
+    service.cancelCostAlternative();
+    expect(service.choosingAlternateCost).toBe(false);
+    expect(service.alternateCostCardIndex).toBe(-1);
+
+    service.playCard(0, () => true);
+    service.choosePayAlternateCost();
+    expect(service.choosingCostAlternative).toBe(true);
+    expect(casts()).toEqual([]);
+  });
+});
+
 describe('TargetingChoiceService delayed trigger payment', () => {
   const payment = { sourceCardId: 'fire', sourceCardName: 'Quenchable Fire', affectedId: ME,
     affectedName: 'me', manaCost: '{U}' };

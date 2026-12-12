@@ -209,6 +209,7 @@ export class TargetingChoiceService {
     this.pendingFromLibraryTop = false;
     this.pendingLibraryTopAdventure = false;
     this.pendingLibraryTopOwnerId = null;
+    this.pendingZoneCastCardId = null;
     this.pendingZoneCard = null;
     this.pendingExileCounterCostPermanentIds = [];
     this.selectingExileCounterCost = false;
@@ -579,6 +580,10 @@ export class TargetingChoiceService {
   costAlternativeSelectedPermanentIds = signal<string[]>([]);
   costAlternativeSelectedGraveyardIndices = signal<number[]>([]);
   private pendingCostAlternative: PendingCostAlternative | null = null;
+  /** The card whose "[A] or [B]" alternative is being chosen. */
+  private costAlternativeCardId: string | null = null;
+  /** What goes on with the cast once its "[A] or [B]" alternative is chosen; null goes on with continuePlayCard. */
+  private costAlternativeContinuation: (() => void) | null = null;
 
   choosingBehold = false;
   selectingBeholdPermanent = false;
@@ -799,6 +804,7 @@ export class TargetingChoiceService {
       const card = this.castingCard(index);
       if (!card) return;
       this.pendingCostAlternative = null;
+      this.pendingZoneCastCardId = null;
       this.pendingRepeatedAdditionalCosts = [];
       this.repeatedCostsAnnouncedFor = null;
 
@@ -1063,6 +1069,7 @@ export class TargetingChoiceService {
    */
   announceOptionalCosts(card: Card, continueCast: () => void, graveyardIndex = -1): void {
     this.pendingKicked = false;
+    this.pendingCostAlternative = null;
     this.pendingRepeatedAdditionalCosts = [];
     this.repeatedCostsAnnouncedFor = null;
     this.pendingOptionalCostObjects = null;
@@ -2033,6 +2040,8 @@ export class TargetingChoiceService {
       spells, ExileCast cards, Wish). The PLAY_CARD message identifies the card by
       fromExileCardId, so its cardIndex is unused and sent as 0. */
   private pendingCommandCardId: string | null = null;
+  /** The card a pending cast from exile or the top of a library is of, which castingCard can't find by index. */
+  private pendingZoneCastCardId: string | null = null;
   /** The opponent whose revealed hand the pending cast or land play is made from (Sen Triplets). */
   private pendingHandOwnerId: string | null = null;
   private castingCard(index: number): Card | undefined {
@@ -2044,6 +2053,10 @@ export class TargetingChoiceService {
       return Object.values(game?.commander?.commandZones ?? {}).flat().find(card => card.id === this.pendingCommandCardId);
     }
     return game?.hand[index];
+  }
+  /** The id of the card the cast being built is of, whichever zone it is cast from. */
+  private castCardId(index: number): string | null {
+    return this.pendingZoneCastCardId ?? this.castingCard(index)?.id ?? null;
   }
   private sendMessage(message: any): void {
     if (this.pendingCommandCardId && (message.type === MessageType.PLAY_CARD || message.type === MessageType.VALID_TARGETS_REQUEST)) {
@@ -2135,6 +2148,7 @@ export class TargetingChoiceService {
     this.pendingHandOwnerId = null;
     if (!card.id) return;
     this.pendingFromExileCardId = card.id;
+    this.pendingZoneCastCardId = card.id;
     this.pendingFromExileFlashforward = card.hasFlashforward === true;
     this.pendingFromExileAdventure = card.castAsAdventure === true;
     this.pendingFromLibraryTop = false;
@@ -2153,10 +2167,17 @@ export class TargetingChoiceService {
     this.pendingFromLibraryTop = true;
     this.pendingLibraryTopAdventure = card.castAsAdventure === true;
     this.pendingLibraryTopOwnerId = card.libraryOwnerId ?? null;
+    this.pendingZoneCastCardId = card.id ?? null;
     this.announceOptionalCosts(card, () => this.continueZonePlay(card));
   }
 
   private continueZonePlay(card: Card): void {
+    // "[A] or [B]" additional cost — announced whatever zone the spell is cast from (CR 601.2b, 601.2f)
+    if ((card.additionalCostAlternatives?.length ?? 0) > 0
+        && this.pendingCostAlternative?.cardId !== (card.id ?? null)) {
+      this.beginCostAlternativeChoice(card, 0, () => this.continueZonePlay(card));
+      return;
+    }
     if ((card.exileCastCounterCost ?? 0) > 0
         && !this.selectingExileCounterCost
         && this.pendingExileCounterCostPermanentIds.length === 0) {
@@ -2272,11 +2293,7 @@ export class TargetingChoiceService {
       cardIndex,
       targetId
     };
-    const pendingCostAlternative = this.pendingCostAlternative;
-    this.pendingCostAlternative = null;
-    const costAlternative = pendingCostAlternative != null
-        && pendingCostAlternative.cardId === (this.castingCard(cardIndex)?.id ?? null)
-      ? pendingCostAlternative : null;
+    const costAlternative = this.takePendingCostAlternative(cardIndex);
     if (this.pendingAlternateExileHandIndex != null) {
       const alternateHandCardIndices = [this.pendingAlternateExileHandIndex,
         ...this.pendingAlternateHandCardIndices];
@@ -2440,6 +2457,23 @@ export class TargetingChoiceService {
   }
 
   // ========== MTGO-style cast payment ==========
+
+  /** The "[A] or [B]" alternative announced for the card at {@code cardIndex}, now spent; null when none was. */
+  private takePendingCostAlternative(cardIndex: number): PendingCostAlternative | null {
+    const pending = this.pendingCostAlternative;
+    this.pendingCostAlternative = null;
+    const matches = pending != null && pending.cardId === this.castCardId(cardIndex);
+    this.pendingZoneCastCardId = null;
+    return matches ? pending : null;
+  }
+
+  /** Names in {@code msg} the "[A] or [B]" alternative announced for the card at {@code cardIndex}, if any. */
+  private addPendingCostAlternativeToMsg(msg: any, cardIndex: number): void {
+    const costAlternative = this.takePendingCostAlternative(cardIndex);
+    if (costAlternative) {
+      this.addCostAlternative(msg, costAlternative);
+    }
+  }
 
   /** Names the chosen alternative of an "[A] or [B]" additional cost in the cast request, by the field
       the server reads it from; the mana alternative is named by naming none. */
@@ -3714,10 +3748,12 @@ export class TargetingChoiceService {
   }
 
   /** Offers the ways to pay the card's "[A] or [B]" additional cost, or goes straight to the only
-      payable one. */
-  private beginCostAlternativeChoice(card: Card, index: number): void {
+      payable one; once one is chosen, {@code continueCast} goes on with the cast (continuePlayCard when null). */
+  private beginCostAlternativeChoice(card: Card, index: number, continueCast: (() => void) | null = null): void {
     const options = card.additionalCostAlternatives ?? [];
     this.costAlternativeCardIndex = index;
+    this.costAlternativeCardId = card.id ?? null;
+    this.costAlternativeContinuation = continueCast;
     this.costAlternativeCardName = card.name;
     this.costAlternativeOptions = options;
     const payable = options.filter(option => option.payable);
@@ -3833,9 +3869,18 @@ export class TargetingChoiceService {
     this.completeCostAlternative(option, { graveyardCardIndices: selected });
   }
 
+  /** Abandons the cast: whichever zone it was cast from and whatever cost was announced before the choice. */
   cancelCostAlternative(): void {
     this.pendingCommandCardId = null;
     this.pendingHandOwnerId = null;
+    this.pendingZoneCastCardId = null;
+    this.pendingZoneCard = null;
+    this.clearZoneCastSource();
+    this.resetAlternateCostState();
+    this.pendingAlternativeCostId = null;
+    this.pendingKicked = false;
+    this.pendingBuyback = false;
+    this.pendingPhyrexianLifeCount = null;
     this.resetCostAlternativeChoice();
     this.pendingCostAlternative = null;
   }
@@ -3843,8 +3888,9 @@ export class TargetingChoiceService {
   private completeCostAlternative(option: AdditionalCostAlternativeView,
                                   picked: { permanentIds?: string[]; handCardIndex?: number; graveyardCardIndices?: number[] }): void {
     const index = this.costAlternativeCardIndex;
+    const continueCast = this.costAlternativeContinuation;
     this.pendingCostAlternative = {
-      cardId: this.castingCard(index)?.id ?? null,
+      cardId: this.costAlternativeCardId,
       kind: option.kind,
       manaCost: option.manaCost,
       permanentIds: picked.permanentIds ?? [],
@@ -3852,12 +3898,18 @@ export class TargetingChoiceService {
       graveyardCardIndices: picked.graveyardCardIndices ?? [],
     };
     this.resetCostAlternativeChoice();
-    this.continuePlayCard(index);
+    if (continueCast) {
+      continueCast();
+    } else {
+      this.continuePlayCard(index);
+    }
   }
 
   private resetCostAlternativeChoice(): void {
     this.choosingCostAlternative = false;
     this.costAlternativeCardIndex = -1;
+    this.costAlternativeCardId = null;
+    this.costAlternativeContinuation = null;
     this.costAlternativeCardName = '';
     this.costAlternativeOptions = [];
     this.pickingCostAlternative = null;
@@ -3919,6 +3971,16 @@ export class TargetingChoiceService {
 
   choosePayAlternateCost(): void {
     this.choosingAlternateCost = false;
+    // The total cost is the alternative cost plus every additional cost, so an "[A] or [B]" one is still announced
+    // (CR 601.2b, 601.2f). Plotting isn't casting, and a face-down spell has no additional cost of its card's.
+    const alternateCostCard = this.castingCard(this.alternateCostCardIndex);
+    if (alternateCostCard && !this.alternateCostIsPlot && !alternateCostCard.keywords?.includes('MORPH')
+        && (alternateCostCard.additionalCostAlternatives?.length ?? 0) > 0
+        && this.pendingCostAlternative?.cardId !== (alternateCostCard.id ?? null)) {
+      this.beginCostAlternativeChoice(alternateCostCard, this.alternateCostCardIndex,
+        () => this.choosePayAlternateCost());
+      return;
+    }
     if (this.alternateCostCollectEvidence) {
       this.selectingAlternateCostGraveyardCards = true;
       this.alternateCostSelectedGraveyardIndices.set([]);
@@ -3954,13 +4016,15 @@ export class TargetingChoiceService {
       return;
     }
     // Alternate cost with no permanent or hand payment
-    this.sendMessage({
+    const msg: any = {
       type: MessageType.PLAY_CARD,
       cardIndex: this.alternateCostCardIndex,
       alternateCostSacrificePermanentIds: [],
       alternateCost: true,
       morph: this.castingCard(this.alternateCostCardIndex)?.keywords?.includes('MORPH') ?? false
-    });
+    };
+    this.addPendingCostAlternativeToMsg(msg, this.alternateCostCardIndex);
+    this.sendMessage(msg);
     this.resetAlternateCostState();
   }
 
@@ -4093,11 +4157,13 @@ export class TargetingChoiceService {
     const totalNeeded = this.alternateCostSacrificeCount + this.alternateCostTapCount + this.alternateCostReturnCount;
     const selected = this.alternateCostSelectedIds();
     if (selected.length !== totalNeeded) return;
-    this.sendMessage({
+    const msg: any = {
       type: MessageType.PLAY_CARD,
       cardIndex: this.alternateCostCardIndex,
       alternateCostSacrificePermanentIds: selected
-    });
+    };
+    this.addPendingCostAlternativeToMsg(msg, this.alternateCostCardIndex);
+    this.sendMessage(msg);
     this.resetAlternateCostState();
   }
 

@@ -194,7 +194,27 @@ class PlayCardRequestDispatchServiceTest {
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardWithAlternateCost(
-                eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(), eq(List.of()), isNull());
+                eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(), eq(List.of()), isNull(),
+                eq(CastCostChoices.NONE));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("An alternative-cost cast carries the objects that pay its additional costs, as a hand cast names them")
+    void alternateCostCarriesAdditionalCostChoices() {
+        UUID sacrificed = UUID.randomUUID();
+        UUID tapped = UUID.randomUUID();
+        PlayCardRequest request = new PlayCardRequest(
+                2, null, null, null, null, null, null, sacrificed, null, null,
+                null, null, List.of(0, 1), null, null, null, 3, null, null,
+                List.of(tapped), null, null, null, null, null, null, null, null, null,
+                null, null, null, null, true, null, true);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCardWithAlternateCost(
+                eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(), eq(List.of()), eq(sacrificed),
+                eq(new CastCostChoices(sacrificed, List.of(tapped), List.of(0, 1), 3, true)));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -207,7 +227,8 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).castForAlternativeCost(eq(gameData), eq("perpetual-1"), cast.capture());
         cast.getValue().run();
         verify(gameService).playCardWithAlternateCost(
-                eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(), eq(List.of()), isNull());
+                eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(), eq(List.of()), isNull(),
+                eq(CastCostChoices.NONE));
         verifyNoMoreInteractions(gameService);
     }
 

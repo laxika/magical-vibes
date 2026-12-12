@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.f.FistOfSuns;
 import com.github.laxika.magicalvibes.cards.g.GristTheHungerTide;
 import com.github.laxika.magicalvibes.cards.o.OrnithopterOfParadise;
 import com.github.laxika.magicalvibes.cards.m.MistyRainforest;
+import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -22,7 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
-@CardUsed({BoneShards.class, GristTheHungerTide.class, OrnithopterOfParadise.class, MistyRainforest.class})
+@CardUsed({BoneShards.class, GristTheHungerTide.class, OrnithopterOfParadise.class, MistyRainforest.class,
+        FistOfSuns.class})
 class BoneShardsTest extends BaseCardTest {
 
     @Test
@@ -154,6 +157,59 @@ class BoneShardsTest extends BaseCardTest {
         return perm;
     }
 
+
+    @Nested
+    @DisplayName("Cast for an alternative cost")
+    class AlternativeCostCast {
+
+        @Test
+        @DisplayName("Discards the card its caster names for the additional cost when cast for an alternative cost")
+        void discardsNamedCard() {
+            addFistOfSunsWithItsCost();
+            Permanent target = harness.addToBattlefieldAndReturn(player2, new OrnithopterOfParadise());
+            harness.setHand(player1, List.of(new BoneShards(), new MistyRainforest()));
+
+            castForAlternativeCost(target.getId(), new CastCostChoices(null, List.of(), List.of(), 1, false));
+            harness.passBothPriorities();
+
+            harness.assertInGraveyard(player1, "Misty Rainforest");
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+            assertThat(gd.playerBattlefields.get(player2.getId()))
+                    .noneMatch(p -> p.getId().equals(target.getId()));
+        }
+
+        @Test
+        @DisplayName("Sacrifices the creature its caster names for the additional cost when cast for an alternative cost")
+        void sacrificesNamedCreature() {
+            addFistOfSunsWithItsCost();
+            Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new OrnithopterOfParadise());
+            Permanent target = harness.addToBattlefieldAndReturn(player2, new OrnithopterOfParadise());
+            harness.setHand(player1, List.of(new BoneShards(), new MistyRainforest()));
+
+            castForAlternativeCost(target.getId(), new CastCostChoices(sacrifice.getId(), List.of(), List.of(), null,
+                    false));
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(player1.getId()))
+                    .noneMatch(p -> p.getId().equals(sacrifice.getId()));
+            harness.assertInHand(player1, "Misty Rainforest");
+            assertThat(gd.playerBattlefields.get(player2.getId()))
+                    .noneMatch(p -> p.getId().equals(target.getId()));
+        }
+
+        private void addFistOfSunsWithItsCost() {
+            harness.addToBattlefield(player1, new FistOfSuns());
+            for (ManaColor color : List.of(ManaColor.WHITE, ManaColor.BLUE, ManaColor.BLACK, ManaColor.RED,
+                    ManaColor.GREEN)) {
+                harness.addMana(player1, color, 1);
+            }
+        }
+
+        private void castForAlternativeCost(UUID targetId, CastCostChoices costChoices) {
+            harness.ensurePriority(player1);
+            gs.playCardWithAlternateCost(gd, player1, 0, null, targetId, null, List.of(), null, costChoices);
+        }
+    }
 
     @Nested
     @DisplayName("Choosing how to pay the additional cost")

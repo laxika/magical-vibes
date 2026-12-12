@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * One way to pay a hand card's "[A] or [B]" additional cast cost ("sacrifice a creature or discard a card"), as the
+ * One way to pay a castable card's "[A] or [B]" additional cast cost ("sacrifice a creature or discard a card"), as the
  * client offers it when the player announces which alternative they pay (CR 601.2b). The client names the chosen
  * alternative by filling in the cast request field its {@link Kind} says, with one of the objects listed here.
  *

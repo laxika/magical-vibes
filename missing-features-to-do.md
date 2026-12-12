@@ -36,46 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 112. Commander and alternative-cost casts skip the client's "[A] or [B]" additional cost chooser
-
-**Status:** open · **Found:** 2026-12-09, doing entry 82 (the hand-cast chooser for an `AnyOfCost` additional cost)
-
-**Failing tests:**
-- None yet. Add frontend tests: casting a commander with an "[A] or [B]" additional cost from the command zone (Titania,
-  Rugged Rumbler: discard a card or pay {2}) asks which alternative to pay and sends its field; casting Bone Shards for an
-  alternative cost (one a permanent grants) still asks whether to sacrifice a creature or discard a card.
-
-**What the rules require.** CR 601.2b: the caster announces which additional costs they pay, and CR 601.2f: the total cost
-is the mana cost or an alternative cost plus every additional cost, so an "[A] or [B]" additional cost is announced whatever
-zone the spell is cast from and whatever alternative cost is paid. Hand casts now get a chooser from
-`CardView.additionalCostAlternatives` (`AdditionalSpellCostService.castCostAlternatives`). Two client paths still skip it:
-- A command-zone card's view is built by `CardViewFactory.create` alone (`GameViewProjectionFactory.commanderView`), so it
-  carries no alternatives. A commander cast also has no spell in hand, so its discard indices aren't shifted the way a
-  hand cast's are; check `validateDiscardCost`'s `spellCardIndex` handling for it first.
-- `TargetingChoiceService.choosePayAlternateCost` sends most alternative-cost casts straight away, without
-  `continuePlayCard`, where the chooser is asked. The server refuses such a cast of a card whose cost has no mana or life
-  alternative, and pays the default alternative for the rest.
-- Casts from exile and from the top of a library: their card views now carry `additionalCostAlternatives`
-  (`GameViewProjectionFactory.withAdditionalCostAlternatives`) and the server reads the hand cast's cost fields for them
-  (`CastCostChoices`), but `TargetingChoiceService.castingCard` returns only hand, opponent-hand and command-zone cards, so
-  the client never offers the chooser for them and a human pays the mana alternative. Nor does it offer their kicker:
-  `playCard`'s kicker prompt is reached only from a hand card, though the server now takes `kicked` for both casts.
-
-**Why it's large.** Not large: give the acting player's command-zone views the same field, and route the alternative-cost
-sends through the chooser before they are sent.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 112: ask the "[A] or [B]" additional cost chooser for commander casts from the command
-zone, for casts from exile and from the top of a library, and for casts paying an alternative cost. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
-GameViewProjectionFactory.commanderView, AdditionalSpellCostService.castCostAlternatives and validateDiscardCost, and
-TargetingChoiceService (continuePlayCard, beginCostAlternativeChoice, choosePayAlternateCost). Verify CR 601.2b and 601.2f
-with get_rule. Add engine and frontend tests. Run only touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 113. A client or AI cast of an ordinary {X} modal spell announces X = 0
 
 **Status:** open · **Found:** 2026-12-10, doing entry 87 (the request's modal X for "choose X" spells)

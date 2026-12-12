@@ -5,19 +5,28 @@ import com.github.laxika.magicalvibes.cards.b.BullseyeDeathDealer;
 import com.github.laxika.magicalvibes.cards.c.CaptainAmericasShield;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
+import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({TitaniaRuggedRumbler.class, Forest.class, Shock.class,
         BullseyeDeathDealer.class, CaptainAmericasShield.class, SphinxOfTheFinalWord.class})
@@ -144,6 +153,67 @@ class TitaniaRuggedRumblerTest extends BaseCardTest {
         assertThat(titania.getMarkedDamage()).isEqualTo(2);
         harness.assertInHand(player2, "Forest");
         assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Nested
+    @DisplayName("Cast from the command zone")
+    class CommanderCast {
+
+        @Test
+        @DisplayName("Offers discarding a card or paying {2}, with the hand cards that can be discarded")
+        void offersDiscardOrMana() {
+            makeCommander();
+            harness.setHand(player1, List.of(new Forest(), new Shock()));
+
+            List<AdditionalCostAlternativeView> alternatives = commandZoneView(player1, player1)
+                    .additionalCostAlternatives();
+
+            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
+                            AdditionalCostAlternativeView::label)
+                    .containsExactly(tuple(Kind.DISCARD, "Discard a card"), tuple(Kind.PAY_MANA, "Pay {2}"));
+            assertThat(alternatives.getFirst().handCardIndices()).containsExactly(0, 1);
+            assertThat(alternatives.getFirst().payable()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Doesn't show an opponent the ways to pay its additional cost")
+        void opponentSeesNoAlternatives() {
+            makeCommander();
+            harness.setHand(player1, List.of(new Forest()));
+
+            assertThat(commandZoneView(player2, player1).additionalCostAlternatives()).isNullOrEmpty();
+        }
+
+        @Test
+        @DisplayName("Discards the hand card named by its index in the hand, which the spell never was in")
+        void discardsNamedHandCard() {
+            Card titania = makeCommander();
+            harness.setHand(player1, List.of(new Forest(), new Shock()));
+            harness.addMana(player1, ManaColor.BLACK, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+            harness.ensurePriority(player1);
+            gs.castCommander(gd, player1, titania.getId(), () -> harness.castSorceryWithDiscard(player1, 0, 1));
+            harness.passBothPriorities();
+
+            harness.assertOnBattlefield(player1, "Titania, Rugged Rumbler");
+            harness.assertInGraveyard(player1, "Shock");
+            harness.assertInHand(player1, "Forest");
+        }
+
+        private Card makeCommander() {
+            Card titania = new TitaniaRuggedRumbler();
+            titania.setOwnerId(player1.getId());
+            titania.freeze();
+            gd.format = DeckFormat.COMMANDER;
+            gd.makeCommander(player1.getId(), titania);
+            gd.playerCommandZones.put(player1.getId(), new ArrayList<>(List.of(titania)));
+            return titania;
+        }
+
+        private CardView commandZoneView(Player viewer, Player owner) {
+            return harness.publishedGameState(viewer).commander().commandZones().get(owner.getId()).getFirst();
+        }
     }
 
     private void castTitania(Integer discardHandCardIndex) {

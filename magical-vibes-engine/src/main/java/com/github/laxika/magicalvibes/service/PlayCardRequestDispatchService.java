@@ -213,7 +213,7 @@ public class PlayCardRequestDispatchService {
         if (Boolean.TRUE.equals(request.alternateCost())) {
             gameService.playCardWithAlternateCost(gameData, player, request.cardIndex(), request.xValue(),
                     request.targetId(), request.damageAssignments(), listOrEmpty(request.targetIds()),
-                    request.sacrificePermanentId());
+                    request.sacrificePermanentId(), alternativeCostCastChoices(request));
             return;
         }
         if (Boolean.TRUE.equals(request.morph())) {
@@ -293,6 +293,17 @@ public class PlayCardRequestDispatchService {
                 && listOrEmpty(request.casualtyCreatureIds()).isEmpty()
                 && !Boolean.TRUE.equals(request.giftPromised())
                 && request.alternativeCostDiscardHandCardIndex() == null;
+    }
+
+    /**
+     * The objects a hand or command-zone cast for an alternative cost names to pay its additional costs, read from
+     * the fields the main cast route reads them from: the total cost is the alternative cost plus every additional
+     * cost, so the alternative of an "[A] or [B]" additional cost is announced with it (CR 601.2b, 601.2f).
+     */
+    private static CastCostChoices alternativeCostCastChoices(PlayCardRequest request) {
+        return new CastCostChoices(request.sacrificePermanentId(), request.additionalCostSacrificePermanentIds(),
+                request.exileGraveyardCardIndices(), request.discardHandCardIndex(),
+                Boolean.TRUE.equals(request.payLifeForAdditionalCost()));
     }
 
     /**

@@ -2355,6 +2355,20 @@ public class SpellCastingService {
     public void playCardWithAlternateCost(GameData gameData, Player player, int cardIndex, Integer xValue,
                                           UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
                                           Integer handCardIndex, UUID sacrificePermanentId) {
+        playCardWithAlternateCost(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
+                handCardIndex, sacrificePermanentId, CastCostChoices.NONE);
+    }
+
+    /**
+     * As {@link #playCardWithAlternateCost(GameData, Player, int, Integer, UUID, Map, List)}, with
+     * {@code costChoices} naming the objects that pay the spell's additional costs: the total cost is the alternative
+     * cost plus every additional cost (CR 601.2f), so an "[A] or [B]" additional cost is announced and paid as on any
+     * other cast (CR 601.2b). Its discard is {@code handCardIndex} when that is given.
+     */
+    public void playCardWithAlternateCost(GameData gameData, Player player, int cardIndex, Integer xValue,
+                                          UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
+                                          Integer handCardIndex, UUID sacrificePermanentId,
+                                          CastCostChoices costChoices) {
         List<Card> hand = gameData.castingSourceCards(player.getId());
         Card attempted = hand != null && cardIndex >= 0 && cardIndex < hand.size() ? hand.get(cardIndex) : null;
         try {
@@ -2379,8 +2393,14 @@ public class SpellCastingService {
                 return;
             }
             playCardInternal(gameData, player, cardIndex, xValue, targetId, damageAssignments,
-                    targetIds != null ? targetIds : List.of(), List.of(), false, null, null, List.of(),
-                    null, false, handCardIndex, null, true, List.of(), null, List.of(), null, null, List.of(), false, false, List.of(), null);
+                    targetIds != null ? targetIds : List.of(), List.of(), false, costChoices.sacrificePermanentId(),
+                    null, List.of(), costChoices.exileGraveyardCardIndices().isEmpty() ? null
+                            : costChoices.exileGraveyardCardIndices(), false,
+                    handCardIndex != null ? handCardIndex : costChoices.discardHandCardIndex(), null, true,
+                    List.of(), null, List.of(), null, costChoices.sacrificePermanentIds().isEmpty() ? null
+                            : costChoices.sacrificePermanentIds(), List.of(),
+                    false, false, List.of(), null, null, null, List.of(), List.of(), null, null, false,
+                    costChoices.payLifeForAdditionalCost() ? Boolean.TRUE : null, false);
         } catch (IllegalArgumentException | IllegalStateException e) {
             restoreAttemptedCardAfterFailedCast(gameData, hand, attempted, cardIndex);
             throw e;

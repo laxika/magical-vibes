@@ -772,7 +772,7 @@ public class AdditionalSpellCostService {
 
     /**
      * The alternatives of {@code card}'s "[A] or [B]" additional cast cost its caster chooses from while casting it from
-     * hand (CR 601.2b), in the cost's order, each with the objects that can pay it and whether it can be paid now
+     * hand, the command zone, exile or the top of a library (CR 601.2b), in the cost's order, each with the objects that can pay it and whether it can be paid now
      * (CR 118.3). Foraging is offered as its two ways, sacrificing a Food or exiling three cards from the graveyard.
      * Empty when the card has no such cost, or only a life-or-mana one, which the cast request answers with its
      * "pay life" flag.
