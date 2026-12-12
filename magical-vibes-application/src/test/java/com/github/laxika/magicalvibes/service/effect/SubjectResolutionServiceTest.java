@@ -52,6 +52,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTargetCardPredicate;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentSharesCreatureTypeWithTriggeringPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentOwnedBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectSupport;
@@ -1894,6 +1895,22 @@ class SubjectResolutionServiceTest extends BaseCardTest {
                     new PermanentIsLandPredicate(), new PermanentControlledByTriggeringPlayerPredicate())))))
                     .containsExactly(theirForest)
                     .doesNotContain(ownForest);
+        }
+
+        @Test
+        @DisplayName("A set's filter knows the triggering permanent as it last existed once it has left")
+        void filterReadsTriggeringPermanentAsItLastExisted() {
+            Permanent entering = addCreatureReady(player1, new GrizzlyBears());
+            Permanent otherBear = addCreatureReady(player1, new RuneclawBear());
+            addCreatureReady(player1, new HillGiant());
+            StackEntry entry = entry(player1, null, null);
+            entry.setTriggeringPermanentId(entering.getId());
+            leaveBattlefield(entering);
+
+            assertThat(permanents(entry, controlledBy(you(), new PermanentAllOfPredicate(List.of(
+                    new PermanentIsCreaturePredicate(),
+                    new PermanentSharesCreatureTypeWithTriggeringPermanentPredicate())))))
+                    .containsExactly(otherBear);
         }
 
         @Test

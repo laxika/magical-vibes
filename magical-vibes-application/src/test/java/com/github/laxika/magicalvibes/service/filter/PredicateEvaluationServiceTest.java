@@ -179,6 +179,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPowerLessThanSourceC
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerToughnessTotalAtLeastPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentSharesCardTypeWithTriggeringPermanentPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentSharesCreatureTypeWithTriggeringPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledByTriggeringPermanentControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledByTriggeringPlayerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPutOntoBattlefieldBySourcePredicate;
@@ -3627,6 +3628,88 @@ class PredicateEvaluationServiceTest {
 
             assertThat(evaluator.matchesPermanentPredicate(blocker,
                     PermanentBlockingSourcePredicate.ofTriggeringPermanent(), context)).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("PermanentSharesCreatureTypeWithTriggeringPermanentPredicate")
+    class SharesCreatureTypeWithTriggeringPermanent {
+
+        private final PermanentSharesCreatureTypeWithTriggeringPermanentPredicate predicate =
+                new PermanentSharesCreatureTypeWithTriggeringPermanentPredicate();
+
+        private Permanent goblin;
+        private Permanent elf;
+
+        @BeforeEach
+        void setUpCreatures() {
+            goblin = addPermanent(player1Id, createCreatureWithSubtypes("Goblin", 1, 1, CardColor.RED,
+                    List.of(CardSubtype.GOBLIN)));
+            elf = addPermanent(player1Id, createCreatureWithSubtypes("Elf", 1, 1, CardColor.GREEN,
+                    List.of(CardSubtype.ELF)));
+        }
+
+        private Card lastKnownCard(List<CardSubtype> subtypes, boolean changeling) {
+            Card card = createCreatureWithSubtypes("Departed", 1, 1, CardColor.RED, subtypes);
+            if (changeling) {
+                card.setKeywords(EnumSet.of(Keyword.CHANGELING));
+            }
+            return card;
+        }
+
+        @Test
+        @DisplayName("Matches a creature sharing a type with the triggering permanent on the battlefield")
+        void matchesAgainstLiveTriggeringPermanent() {
+            Permanent triggering = addPermanent(player2Id, createCreatureWithSubtypes("Goblin Warrior", 1, 1,
+                    CardColor.RED, List.of(CardSubtype.GOBLIN, CardSubtype.WARRIOR)));
+            FilterContext context = FilterContext.of(gd).withTriggeringPermanentId(triggering.getId());
+
+            assertThat(evaluator.matchesPermanentPredicate(goblin, predicate, context)).isTrue();
+            assertThat(evaluator.matchesPermanentPredicate(elf, predicate, context)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Reads the triggering permanent's last-known card once it has left and no snapshot was recorded")
+        void matchesAgainstLastKnownCard() {
+            FilterContext context = FilterContext.of(gd)
+                    .withTriggeringPermanentId(UUID.randomUUID())
+                    .withTriggeringPermanentLastKnownCard(lastKnownCard(List.of(CardSubtype.ELF), false));
+
+            assertThat(evaluator.matchesPermanentPredicate(elf, predicate, context)).isTrue();
+            assertThat(evaluator.matchesPermanentPredicate(goblin, predicate, context)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Reads the triggering snapshot before the last-known card")
+        void snapshotBeforeLastKnownCard() {
+            Permanent snapshot = new Permanent(createCreatureWithSubtypes("Goblin", 1, 1, CardColor.RED,
+                    List.of(CardSubtype.GOBLIN)));
+            FilterContext context = FilterContext.of(gd)
+                    .withTriggeringPermanentId(snapshot.getId())
+                    .withTriggeringPermanentSnapshot(snapshot)
+                    .withTriggeringPermanentLastKnownCard(lastKnownCard(List.of(CardSubtype.ELF), false));
+
+            assertThat(evaluator.matchesPermanentPredicate(goblin, predicate, context)).isTrue();
+            assertThat(evaluator.matchesPermanentPredicate(elf, predicate, context)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A last-known Changeling shares a type with every creature that has one")
+        void lastKnownChangelingSharesEveryType() {
+            Permanent typeless = addPermanent(player1Id, createCreature("Typeless", 1, 1, CardColor.RED));
+            FilterContext context = FilterContext.of(gd)
+                    .withTriggeringPermanentId(UUID.randomUUID())
+                    .withTriggeringPermanentLastKnownCard(lastKnownCard(List.of(), true));
+
+            assertThat(evaluator.matchesPermanentPredicate(goblin, predicate, context)).isTrue();
+            assertThat(evaluator.matchesPermanentPredicate(elf, predicate, context)).isTrue();
+            assertThat(evaluator.matchesPermanentPredicate(typeless, predicate, context)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Matches nothing with no triggering permanent")
+        void nothingWithoutTriggeringPermanent() {
+            assertThat(evaluator.matchesPermanentPredicate(goblin, predicate, FilterContext.of(gd))).isFalse();
         }
     }
 

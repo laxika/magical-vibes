@@ -3191,8 +3191,10 @@ public class SubjectResolutionService {
      * last-known snapshot), controller and X, and what its trigger was about: the defending player (as the entry
      * recorded it when the ability went on the stack, else the player or the protector of the attacked permanent), the
      * triggering player and the triggering permanent ("tap all lands that player controls", "untap all creatures
-     * defending player controls"), and the permanent its source was attached to as the ability triggered (an
-     * Equipment's "creatures that share a creature type with equipped creature" after that creature left).
+     * defending player controls"), with its card as it last existed once it has left (CR 608.2h: Mana Echoes' "share a
+     * creature type with it" after the entering creature was bounced; else its card as the ability triggered), and the
+     * permanent its source was attached to as the ability triggered (an Equipment's "creatures that share a creature
+     * type with equipped creature" after that creature left).
      */
     private FilterContext filterContext(Context ctx) {
         FilterContext filterContext = FilterContext.of(ctx.gameData())
@@ -3211,6 +3213,9 @@ public class SubjectResolutionService {
                     .withTriggeringPlayerId(entry.getTriggeringPlayerId())
                     .withTriggeringPermanentId(entry.getTriggeringPermanentId())
                     .withTriggeringPermanentSnapshot(entry.getTriggeringPermanentSnapshot())
+                    .withTriggeringPermanentLastKnownCard(entry.getTriggeringPermanentLastKnownCard() != null
+                            ? entry.getTriggeringPermanentLastKnownCard()
+                            : entry.lastKnownPermanentCard(entry.getTriggeringPermanentId()))
                     .withAttachedPermanentSnapshot(entry.getAttachedPermanentSnapshot())
                     .withTriggeringSpellTargetIds(entry.getTriggeringSpellTargetIds());
         }

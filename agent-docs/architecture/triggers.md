@@ -732,7 +732,9 @@ Matchers record the event whatever the effects are; effects read it as they reso
   `getTriggeringAttachments()`, `triggeringPermanentCounters()`, `CountersOnTriggeringPermanent`. Predicates read
   `FilterContext.triggeringPermanentId` while it is on the battlefield and `triggeringPermanentSnapshot` after
   (`PermanentSharesCardTypeWithTriggeringPermanentPredicate`, `PermanentControlledByTriggeringPermanentControllerPredicate`;
-  id set by `TriggerTargetCollector` and `TargetLegalityService`, snapshot by `SacrificePermanentsEffectHandler`). Target
+  id set by `TriggerTargetCollector` and `TargetLegalityService`, snapshot by `SacrificePermanentsEffectHandler`); an
+  enters trigger records no snapshot, so `SubjectResolutionService` also passes the entry's last-known card of it
+  (`triggeringPermanentLastKnownCard`, CR 608.2h; `PermanentSharesCreatureTypeWithTriggeringPermanentPredicate`). Target
   choices carry it (`withTriggeringPermanent` on `DeathTriggerTarget`, `SelfTriggeredAbilityTarget`,
   `EntersTriggerTarget`; `SpellTargetTriggerAnyTarget.withDepartedPermanent`). A damage source is one too
   (`setTriggeringPermanentId`, `setTriggeringPermanentControllerId`; a spell source has only the controller); "that

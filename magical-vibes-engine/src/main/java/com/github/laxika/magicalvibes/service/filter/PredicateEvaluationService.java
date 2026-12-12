@@ -1984,7 +1984,11 @@ public class PredicateEvaluationService {
                 if (triggering == null && filterContext != null) {
                     triggering = filterContext.triggeringPermanentSnapshot();
                 }
-                yield triggering != null && gameQueryService.shareCreatureType(gameData, permanent, triggering);
+                if (triggering != null) {
+                    yield gameQueryService.shareCreatureType(gameData, permanent, triggering);
+                }
+                Card lastKnown = filterContext == null ? null : filterContext.triggeringPermanentLastKnownCard();
+                yield lastKnown != null && sharesCreatureTypeWithLastKnownCard(gameData, permanent, lastKnown);
             }
             case PermanentControlledByTriggeringPlayerPredicate ignored -> {
                 UUID triggeringPlayerId = filterContext == null ? null : filterContext.triggeringPlayerId();
@@ -3806,6 +3810,26 @@ public class PredicateEvaluationService {
     }
 
     /** The permanent {@link FilterContext#triggeringPermanentId()} names, while it is on the battlefield. */
+    /**
+     * Whether {@code permanent} shares a creature type with a permanent read as its last-known card (CR 608.2h): the
+     * permanent's creature types as the layers give them now, the card's as they were when it left, which already
+     * include the layers' changes, so no effect is applied to them again. Changeling makes either side every creature
+     * type (CR 702.73a).
+     */
+    private boolean sharesCreatureTypeWithLastKnownCard(GameData gameData, Permanent permanent, Card lastKnown) {
+        Set<CardSubtype> permanentTypes = gameQueryService.effectiveCreatureSubtypes(gameData, permanent);
+        Set<CardSubtype> lastKnownTypes = lastKnown.getSubtypes().stream()
+                .filter(gameQueryService::isCreatureSubtype)
+                .collect(java.util.stream.Collectors.toSet());
+        if (gameQueryService.hasKeyword(gameData, permanent, Keyword.CHANGELING)) {
+            return lastKnown.hasKeyword(Keyword.CHANGELING) || !lastKnownTypes.isEmpty();
+        }
+        if (lastKnown.hasKeyword(Keyword.CHANGELING)) {
+            return !permanentTypes.isEmpty();
+        }
+        return permanentTypes.stream().anyMatch(lastKnownTypes::contains);
+    }
+
     private Permanent liveTriggeringPermanent(FilterContext filterContext) {
         if (filterContext == null || filterContext.gameData() == null || filterContext.triggeringPermanentId() == null) {
             return null;

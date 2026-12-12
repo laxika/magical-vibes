@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.a.AvenSoulgazer;
+import com.github.laxika.magicalvibes.cards.a.AvianChangeling;
 import com.github.laxika.magicalvibes.cards.c.ChainOfVapor;
 import com.github.laxika.magicalvibes.cards.f.FesteringGoblin;
 import com.github.laxika.magicalvibes.cards.i.Imagecrafter;
@@ -20,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ManaEchoes.class, FesteringGoblin.class, AvenSoulgazer.class, Imagecrafter.class, LonelySandbar.class,
-        ChainOfVapor.class})
+        ChainOfVapor.class, AvianChangeling.class})
 class ManaEchoesTest extends BaseCardTest {
 
     @Test
@@ -129,6 +130,41 @@ class ManaEchoesTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("An entering Changeling counts every creature you control that has a creature type, itself included")
+    void enteringChangelingCountsEveryTypedCreature() {
+        harness.addToBattlefield(player1, new ManaEchoes());
+        harness.addToBattlefield(player1, new FesteringGoblin());
+        harness.addToBattlefield(player1, new AvenSoulgazer());
+
+        harness.enterBattlefieldAndReturn(player1, new AvianChangeling());
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("An entering Changeling bounced before resolution is still every creature type")
+    void bouncedChangelingIsReadAsItLastExisted() {
+        harness.addToBattlefield(player1, new ManaEchoes());
+        harness.addToBattlefield(player1, new FesteringGoblin());
+        harness.addToBattlefield(player1, new AvenSoulgazer());
+        Permanent entering = harness.enterBattlefieldAndReturn(player1, new AvianChangeling());
+
+        harness.forceActivePlayer(player1);
+        harness.setHand(player1, List.of(new ChainOfVapor()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.castInstant(player1, 0, entering.getId());
+        harness.passBothPriorities();
+        harness.assertInHand(player1, "Avian Changeling");
+
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test

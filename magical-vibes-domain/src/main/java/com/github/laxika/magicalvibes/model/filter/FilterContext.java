@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.filter;
 
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 
@@ -30,6 +31,12 @@ import java.util.UUID;
  *        {@code EventValue} amount reads), for {@link PermanentManaValueAtMostEventValuePredicate}'s "mana value less
  *        than or equal to that amount"; {@code null} for a spell, an activated ability and wherever no ability is
  *        resolving or being put on the stack.
+ * @param triggeringPermanentLastKnownCard the triggering permanent's card as it last existed on the battlefield, its
+ *        types, subtypes and keywords as the layers left them (the stack entry's last-known card of it, CR 608.2h), for
+ *        a permanent whose event recorded no {@code triggeringPermanentSnapshot}: Mana Echoes' "creatures you control
+ *        that share a creature type with it" after the entering creature was bounced. While the permanent is on the
+ *        battlefield it is the card as the ability triggered, so a predicate reads the live permanent first;
+ *        {@code null} elsewhere.
  */
 public record FilterContext(
         GameData gameData,
@@ -49,10 +56,25 @@ public record FilterContext(
         Permanent triggeringPermanentSnapshot,
         UUID triggeringPlayerId,
         List<UUID> triggeringSpellTargetIds,
-        Integer eventValue
+        Integer eventValue,
+        Card triggeringPermanentLastKnownCard
 ) {
     public FilterContext {
         triggeringSpellTargetIds = triggeringSpellTargetIds == null ? List.of() : List.copyOf(triggeringSpellTargetIds);
+    }
+
+    public FilterContext(GameData gameData, UUID sourceCardId, UUID sourceControllerId,
+                         Integer xValue, Permanent sourcePermanentSnapshot, UUID sourcePermanentId,
+                         boolean madness, UUID defendingPlayerId, UUID triggeringPermanentId,
+                         UUID targetCardId, UUID triggeringPermanentControllerId,
+                         UUID enteringControllerId, Permanent attachedPermanentSnapshot,
+                         boolean activatedAbilitySource, Permanent triggeringPermanentSnapshot,
+                         UUID triggeringPlayerId, List<UUID> triggeringSpellTargetIds, Integer eventValue) {
+        this(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
+                sourcePermanentId, madness, defendingPlayerId, triggeringPermanentId,
+                targetCardId, triggeringPermanentControllerId, enteringControllerId, attachedPermanentSnapshot,
+                activatedAbilitySource, triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds,
+                eventValue, null);
     }
 
     public FilterContext(GameData gameData, UUID sourceCardId, UUID sourceControllerId,
@@ -177,77 +199,88 @@ public record FilterContext(
         return new FilterContext(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
                 sourcePermanentId, madness, defendingPlayerId, triggeringPermanentId, targetCardId,
                 triggeringPermanentControllerId, enteringControllerId, attachedPermanentSnapshot, activatedAbilitySource,
-                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue);
+                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue,
+                triggeringPermanentLastKnownCard);
     }
 
     public FilterContext withSourceControllerId(UUID sourceControllerId) {
         return new FilterContext(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
                 sourcePermanentId, madness, defendingPlayerId, triggeringPermanentId, targetCardId,
                 triggeringPermanentControllerId, enteringControllerId, attachedPermanentSnapshot, activatedAbilitySource,
-                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue);
+                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue,
+                triggeringPermanentLastKnownCard);
     }
 
     public FilterContext withXValue(int xValue) {
         return new FilterContext(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
                 sourcePermanentId, madness, defendingPlayerId, triggeringPermanentId, targetCardId,
                 triggeringPermanentControllerId, enteringControllerId, attachedPermanentSnapshot, activatedAbilitySource,
-                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue);
+                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue,
+                triggeringPermanentLastKnownCard);
     }
 
     public FilterContext withSourcePermanentSnapshot(Permanent sourcePermanentSnapshot) {
         return new FilterContext(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
                 sourcePermanentId, madness, defendingPlayerId, triggeringPermanentId, targetCardId,
                 triggeringPermanentControllerId, enteringControllerId, attachedPermanentSnapshot, activatedAbilitySource,
-                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue);
+                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue,
+                triggeringPermanentLastKnownCard);
     }
 
     public FilterContext withSourcePermanentId(UUID sourcePermanentId) {
         return new FilterContext(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
                 sourcePermanentId, madness, defendingPlayerId, triggeringPermanentId, targetCardId,
                 triggeringPermanentControllerId, enteringControllerId, attachedPermanentSnapshot, activatedAbilitySource,
-                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue);
+                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue,
+                triggeringPermanentLastKnownCard);
     }
 
     public FilterContext withMadness(boolean madness) {
         return new FilterContext(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
                 sourcePermanentId, madness, defendingPlayerId, triggeringPermanentId, targetCardId,
                 triggeringPermanentControllerId, enteringControllerId, attachedPermanentSnapshot, activatedAbilitySource,
-                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue);
+                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue,
+                triggeringPermanentLastKnownCard);
     }
 
     public FilterContext withDefendingPlayerId(UUID defendingPlayerId) {
         return new FilterContext(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
                 sourcePermanentId, madness, defendingPlayerId, triggeringPermanentId, targetCardId,
                 triggeringPermanentControllerId, enteringControllerId, attachedPermanentSnapshot, activatedAbilitySource,
-                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue);
+                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue,
+                triggeringPermanentLastKnownCard);
     }
 
     public FilterContext withTriggeringPermanentId(UUID triggeringPermanentId) {
         return new FilterContext(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
                 sourcePermanentId, madness, defendingPlayerId, triggeringPermanentId, targetCardId,
                 triggeringPermanentControllerId, enteringControllerId, attachedPermanentSnapshot, activatedAbilitySource,
-                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue);
+                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue,
+                triggeringPermanentLastKnownCard);
     }
 
     public FilterContext withTriggeringPermanentControllerId(UUID triggeringPermanentControllerId) {
         return new FilterContext(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
                 sourcePermanentId, madness, defendingPlayerId, triggeringPermanentId, targetCardId,
                 triggeringPermanentControllerId, enteringControllerId, attachedPermanentSnapshot, activatedAbilitySource,
-                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue);
+                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue,
+                triggeringPermanentLastKnownCard);
     }
 
     public FilterContext withTargetCardId(UUID targetCardId) {
         return new FilterContext(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
                 sourcePermanentId, madness, defendingPlayerId, triggeringPermanentId, targetCardId,
                 triggeringPermanentControllerId, enteringControllerId, attachedPermanentSnapshot, activatedAbilitySource,
-                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue);
+                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue,
+                triggeringPermanentLastKnownCard);
     }
 
     public FilterContext withEnteringControllerId(UUID enteringControllerId) {
         return new FilterContext(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
                 sourcePermanentId, madness, defendingPlayerId, triggeringPermanentId, targetCardId,
                 triggeringPermanentControllerId, enteringControllerId, attachedPermanentSnapshot, activatedAbilitySource,
-                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue);
+                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue,
+                triggeringPermanentLastKnownCard);
     }
 
     /** Last-known state of the creature the source Aura or Equipment was attached to when it triggered. */
@@ -255,28 +288,32 @@ public record FilterContext(
         return new FilterContext(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
                 sourcePermanentId, madness, defendingPlayerId, triggeringPermanentId, targetCardId,
                 triggeringPermanentControllerId, enteringControllerId, attachedPermanentSnapshot, activatedAbilitySource,
-                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue);
+                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue,
+                triggeringPermanentLastKnownCard);
     }
 
     public FilterContext withActivatedAbilitySource(boolean activatedAbilitySource) {
         return new FilterContext(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
                 sourcePermanentId, madness, defendingPlayerId, triggeringPermanentId, targetCardId,
                 triggeringPermanentControllerId, enteringControllerId, attachedPermanentSnapshot, activatedAbilitySource,
-                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue);
+                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue,
+                triggeringPermanentLastKnownCard);
     }
 
     public FilterContext withTriggeringPermanentSnapshot(Permanent triggeringPermanentSnapshot) {
         return new FilterContext(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
                 sourcePermanentId, madness, defendingPlayerId, triggeringPermanentId, targetCardId,
                 triggeringPermanentControllerId, enteringControllerId, attachedPermanentSnapshot, activatedAbilitySource,
-                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue);
+                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue,
+                triggeringPermanentLastKnownCard);
     }
 
     public FilterContext withTriggeringPlayerId(UUID triggeringPlayerId) {
         return new FilterContext(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
                 sourcePermanentId, madness, defendingPlayerId, triggeringPermanentId, targetCardId,
                 triggeringPermanentControllerId, enteringControllerId, attachedPermanentSnapshot, activatedAbilitySource,
-                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue);
+                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue,
+                triggeringPermanentLastKnownCard);
     }
 
     /** This context with {@code triggeringSpellTargetIds} as what the triggering spell targets. */
@@ -284,7 +321,8 @@ public record FilterContext(
         return new FilterContext(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
                 sourcePermanentId, madness, defendingPlayerId, triggeringPermanentId, targetCardId,
                 triggeringPermanentControllerId, enteringControllerId, attachedPermanentSnapshot, activatedAbilitySource,
-                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue);
+                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue,
+                triggeringPermanentLastKnownCard);
     }
 
     /** This context with {@code eventValue} as the value of the event the triggered ability triggered on. */
@@ -292,6 +330,16 @@ public record FilterContext(
         return new FilterContext(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
                 sourcePermanentId, madness, defendingPlayerId, triggeringPermanentId, targetCardId,
                 triggeringPermanentControllerId, enteringControllerId, attachedPermanentSnapshot, activatedAbilitySource,
-                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue);
+                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue,
+                triggeringPermanentLastKnownCard);
+    }
+
+    /** This context with {@code triggeringPermanentLastKnownCard} as the triggering permanent as it last existed. */
+    public FilterContext withTriggeringPermanentLastKnownCard(Card triggeringPermanentLastKnownCard) {
+        return new FilterContext(gameData, sourceCardId, sourceControllerId, xValue, sourcePermanentSnapshot,
+                sourcePermanentId, madness, defendingPlayerId, triggeringPermanentId, targetCardId,
+                triggeringPermanentControllerId, enteringControllerId, attachedPermanentSnapshot, activatedAbilitySource,
+                triggeringPermanentSnapshot, triggeringPlayerId, triggeringSpellTargetIds, eventValue,
+                triggeringPermanentLastKnownCard);
     }
 }
