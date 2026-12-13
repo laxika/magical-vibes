@@ -1,10 +1,15 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.a.AshcoatBear;
+import com.github.laxika.magicalvibes.cards.r.RavensCrime;
 import com.github.laxika.magicalvibes.cards.s.Smallpox;
+import com.github.laxika.magicalvibes.cards.s.SphereOfResistance;
+import com.github.laxika.magicalvibes.cards.s.Swamp;
+import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -15,7 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CallToTheNetherworld.class, CorpulentCorpse.class, AshcoatBear.class, Smallpox.class})
+@CardUsed({CallToTheNetherworld.class, CorpulentCorpse.class, AshcoatBear.class, Smallpox.class, RavensCrime.class,
+        SphereOfResistance.class, Swamp.class, ThaliaGuardianOfThraben.class})
 class CallToTheNetherworldTest extends BaseCardTest {
 
     @Test
@@ -161,5 +167,77 @@ class CallToTheNetherworldTest extends BaseCardTest {
                 .extracting(Card::getId).containsExactly(call.getId());
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
+    }
+
+    /** Player2 makes player1 discard Call to the Netherworld with Raven's Crime and the madness trigger resolves. */
+    private CallToTheNetherworld discardForMadness(Card creatureInGraveyard) {
+        CallToTheNetherworld call = new CallToTheNetherworld();
+        harness.setGraveyard(player1, List.of(creatureInGraveyard));
+        harness.setHand(player1, List.of(call));
+        harness.setHand(player2, List.of(new RavensCrime()));
+        harness.addMana(player2, ManaColor.BLACK, 3);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.castAndResolveSorcery(player2, 0, player1.getId());
+        harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        return call;
+    }
+
+    @Test
+    @DisplayName("A madness cast under Sphere of Resistance costs {1}, paid with a land tapped while the cast is offered")
+    void madnessCastUnderSpherePaysCostIncrease() {
+        Card creature = new CorpulentCorpse();
+        harness.addToBattlefield(player2, new SphereOfResistance());
+        harness.addToBattlefield(player1, new Swamp());
+        CallToTheNetherworld call = discardForMadness(creature);
+
+        harness.tapPermanent(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, creature.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.playerHands.get(player1.getId()))
+                .extracting(Card::getId).containsExactly(creature.getId());
+        assertThat(gd.playerGraveyards.get(player1.getId()))
+                .extracting(Card::getId).containsExactly(call.getId());
+    }
+
+    @Test
+    @DisplayName("A madness cast under Sphere of Resistance can't be made without mana and the card goes to the graveyard")
+    void madnessCastUnderSphereWithoutManaGoesToGraveyard() {
+        Card creature = new CorpulentCorpse();
+        harness.addToBattlefield(player2, new SphereOfResistance());
+        CallToTheNetherworld call = discardForMadness(creature);
+
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.findExiledCard(call.getId())).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId()))
+                .extracting(Card::getId).containsExactlyInAnyOrder(creature.getId(), call.getId());
+    }
+
+    @Test
+    @DisplayName("A madness cast pays Thalia, Guardian of Thraben's noncreature spell tax")
+    void madnessCastPaysThaliaTax() {
+        Card creature = new CorpulentCorpse();
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        CallToTheNetherworld call = discardForMadness(creature);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, creature.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.playerHands.get(player1.getId()))
+                .extracting(Card::getId).containsExactly(creature.getId());
+        assertThat(gd.playerGraveyards.get(player1.getId()))
+                .extracting(Card::getId).containsExactly(call.getId());
     }
 }

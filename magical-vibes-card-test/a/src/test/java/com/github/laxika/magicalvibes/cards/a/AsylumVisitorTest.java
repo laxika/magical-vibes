@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HelmOfAwakening;
 import com.github.laxika.magicalvibes.cards.r.RavensCrime;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -14,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({AsylumVisitor.class, GrizzlyBears.class, RavensCrime.class})
+@CardUsed({AsylumVisitor.class, GrizzlyBears.class, HelmOfAwakening.class, RavensCrime.class})
 class AsylumVisitorTest extends BaseCardTest {
 
     /** Force player1 to discard Asylum Visitor via Raven's Crime from player2. */
@@ -153,6 +154,22 @@ class AsylumVisitorTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities(); // resolve creature spell
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(p -> p.getCard().getId().equals(visitor.getId()));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A madness cast under Helm of Awakening costs {1} less")
+    void madnessCastAppliesCostReduction() {
+        harness.addToBattlefield(player2, new HelmOfAwakening());
+        AsylumVisitor visitor = discardVisitorViaRavensCrime();
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(p -> p.getCard().getId().equals(visitor.getId()));

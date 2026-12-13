@@ -198,7 +198,7 @@ public class AlternativeCostPaymentSupport {
             gameData.stack.subList(stackBeforeTriggers, gameData.stack.size()).clear();
             gameData.pendingManaAbilityTriggers.addAll(deferred);
         }
-        new ManaCost(payment.manaCost()).payWithConvoke(pool, 0, payment.convokeContributions());
+        new ManaCost(payment.manaCost()).payWithConvoke(pool, payment.genericCost(), payment.convokeContributions());
         return true;
     }
 }

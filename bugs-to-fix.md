@@ -24,19 +24,6 @@ callers still pay first, each with its own refusal cleanup; `CopyImprintedCardAn
 `resolveAfterSuccessfulCast` and `applyLifeLoss` right after a cast that paused for targets, before it is cast. A cast that pauses
 for a counter-type choice (`resumeExileCounterCast`) drops `ExileCastReplay.ifNotCastEffect` and falls back to paying first.
 
-## 94. A madness cast ignores cost increases
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 91: probing Call to the Netherworld cast for madness under Sphere of
-Resistance
-
-**Failing tests:**
-- None yet. Add to `CallToTheNetherworldTest`: cast for madness under Sphere of Resistance, it costs {1}; with no mana it can't
-  be cast.
-
-**What the rules require.** CR 702.35b: a madness cast follows the rules for alternative costs, and CR 118.9d: cost increases
-apply to an alternative cost. Call to the Netherworld cast for madness under Sphere of Resistance goes on the stack without
-paying {1}. Read from a probe.
-
 ## 95. An abandoned graveyard cast keeps its cost increase and its payment's per-card grants
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 92 (the free untargeted graveyard cast's finishing path): reading
@@ -53,3 +40,19 @@ uncounterable and extra-counter grants, the snow or Treasure mana spent), keyed 
 cast of the same card; a free cast's cost increase paid by `payGraveyardCostIncrease` before the sacrifice isn't refunded.
 Paid resolution casts that are refused after paying (entry 91) may have the same Tax Taker gap (triggers from an undone payment
 stay on the stack). Read from the code.
+
+## 96. An X madness cast is gated on the pool alone, and madness and miracle offers show the base cost
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 94 (madness casts ignored cost changes): reading
+`MayCastHandlerService.beginAlternateCastXChoice` and the AI's may-cast handling
+
+**Failing tests:**
+- None yet. Add an X madness spell test: with the coloured mana available only from untapped lands (empty pool), the madness
+  cast can still be made, and under Sphere of Resistance its cost is one more. Add an AI test: under Thalia, Guardian of
+  Thraben, the AI accepting a madness or miracle offer taps enough for the taxed cost (or declines).
+
+**What the rules require.** CR 601.2f and 601.2g: the total cost includes cost changes, and mana abilities may be activated
+before paying it. The X madness path checks `cost.canPay(pool, 0)` before the X prompt, without the cost change and without
+untapped sources, so the coloured part must already be in the pool. Madness and miracle offers show the base cost ("{0}"); the
+AI (`AiDecisionEngine` ~579, `HardAiDecisionEngine` ~3354) taps only for that cost, so under a tax it accepts with too little
+mana and the card goes to the graveyard (AI play, not engine rules). Read from the code.

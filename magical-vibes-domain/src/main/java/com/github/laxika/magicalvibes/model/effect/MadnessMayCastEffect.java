@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 /**
- * Madness triggered ability (CR 702.34b): offer to cast the discarded card from exile for its
+ * Madness triggered ability (CR 702.35a): offer to cast the discarded card from exile for its
  * madness cost. Declining puts it into its owner's graveyard.
  *
  * <p>{@code madnessCost} is snapshotted at discard time (native {@code MadnessCast} or a granted

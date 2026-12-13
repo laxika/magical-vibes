@@ -1137,6 +1137,48 @@ class MayCastHandlerServiceTest {
     }
 
     @Nested
+    @DisplayName("Madness cast with cost increases")
+    class MadnessCostIncrease {
+
+        private Card exiledSorcery() {
+            Card card = createSorcery("Madness Sorcery");
+            card.addSpellEffect(new DrawCardEffect(1));
+            gd.addToExile(PLAYER1_ID, card);
+            when(castingCostService.getCastCostModifier(gd, PLAYER1_ID, card, 0, Zone.EXILE)).thenReturn(1);
+            return card;
+        }
+
+        private PendingMayAbility madnessOffer(Card card) {
+            return new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("madness"), null, "{0}");
+        }
+
+        @Test
+        @DisplayName("A {0} madness cost with a {1} increase pays {1} from the pool")
+        void paysTheCostIncrease() {
+            Card card = exiledSorcery();
+            gd.playerManaPools.get(PLAYER1_ID).add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS, 1);
+
+            svc.handleMayCastForMadnessCost(gd, player1, true, madnessOffer(card));
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.playerManaPools.get(PLAYER1_ID).getTotal()).isZero();
+            assertThat(gd.findExiledCard(card.getId())).isNull();
+        }
+
+        @Test
+        @DisplayName("A {0} madness cost with a {1} increase and an empty pool puts the card into the graveyard")
+        void unpayableIncreasePutsCardIntoGraveyard() {
+            Card card = exiledSorcery();
+
+            svc.handleMayCastForMadnessCost(gd, player1, true, madnessOffer(card));
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.findExiledCard(card.getId())).isNull();
+            verify(graveyardService).addCardToGraveyard(gd, PLAYER1_ID, card);
+        }
+    }
+
+    @Nested
     @DisplayName("Miracle cast for a cost containing {X}")
     class MiracleXCost {
 

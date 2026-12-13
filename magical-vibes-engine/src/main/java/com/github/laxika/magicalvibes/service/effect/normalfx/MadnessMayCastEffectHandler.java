@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Resolves the madness triggered ability: offer to cast the discarded card from exile for its
- * madness cost (CR 702.34b). No-ops if the card has left exile.
+ * madness cost (CR 702.35a). No-ops if the card has left exile.
  */
 @Slf4j
 @Component

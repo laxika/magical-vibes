@@ -2331,9 +2331,11 @@ public class MayCastHandlerService {
     }
 
     /**
-     * Handles the madness "you may cast this for its madness cost" choice (CR 702.34b).
-     * Pays {@link PendingMayAbility#manaCost()} then casts from exile, ignoring type timing.
-     * Declining puts the card into its owner's graveyard.
+     * Handles the madness "you may cast this for its madness cost" choice (CR 702.35a).
+     * Pays {@link PendingMayAbility#manaCost()} with the spell's cost increases and reductions applied
+     * (CR 702.35b, 118.9d) from the mana pool, which mana abilities activated while the choice is asked
+     * may fill (CR 601.2g), then casts from exile, ignoring type timing. Declining, or a total cost that
+     * can't be paid, puts the card into its owner's graveyard.
      */
     public void handleMayCastForMadnessCost(GameData gameData, Player player, boolean accepted,
                                             PendingMayAbility ability) {
@@ -2407,14 +2409,16 @@ public class MayCastHandlerService {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
+        int costModifier = cardToCast.hasType(CardType.LAND) ? 0
+                : castingCostService.getCastCostModifier(gameData, player.getId(), cardToCast, 0, Zone.EXILE);
         int madnessLifeCost = ability.additionalLifeCost();
         boolean madnessLifePayable = madnessLifeCost <= 0
                 || (gameQueryService.canPayLifeForCosts(gameData)
                 && gameQueryService.canPlayerLoseLife(gameData, player.getId())
                 && gameData.getLife(player.getId()) >= madnessLifeCost);
-        boolean poolPaysMadness = cost.canPay(pool);
+        boolean poolPaysMadness = cost.canPayWithAdditionalGenericCost(pool, 0, costModifier);
         List<UUID> convokeCandidates = poolPaysMadness || !madnessLifePayable
-                ? List.of() : madnessConvokeCandidates(gameData, player.getId(), cardToCast, cost);
+                ? List.of() : madnessConvokeCandidates(gameData, player.getId(), cardToCast, cost, costModifier);
         if (!madnessLifePayable || !poolPaysMadness && convokeCandidates.isEmpty()) {
             gameLogService.append(gameData, GameLog.textCardText(
                     playerName + " cannot pay " + costStr + " to cast ", cardToCast, " for its madness cost."));
@@ -2443,8 +2447,8 @@ public class MayCastHandlerService {
                 new GameData.MayPaymentReplay(player, ability))) {
             return;
         }
-        AlternativeCostPayment madnessPayment = AlternativeCostPayment.mana(AlternativeCostPayment.Kind.POOL, costStr,
-                0, 0, Zone.EXILE).withLife(madnessLifeCost, cardToCast.getName() + "'s madness cost");
+        AlternativeCostPayment madnessPayment = AlternativeCostPayment.mana(AlternativeCostPayment.Kind.POOL_WITH_GENERIC,
+                costStr, 0, costModifier, Zone.EXILE).withLife(madnessLifeCost, cardToCast.getName() + "'s madness cost");
 
         if (cardToCast.hasType(CardType.LAND)) {
             cost.pay(pool);
@@ -2463,9 +2467,11 @@ public class MayCastHandlerService {
 
     /**
      * Untapped creatures that could convoke a madness cast the mana pool can't pay alone (CR 702.51a), or
-     * an empty list when the card has no convoke or even every creature together can't pay.
+     * an empty list when the card has no convoke or even every creature together can't pay. {@code costModifier}
+     * is the generic mana its cost increases add, less its reductions.
      */
-    private List<UUID> madnessConvokeCandidates(GameData gameData, UUID playerId, Card card, ManaCost cost) {
+    private List<UUID> madnessConvokeCandidates(GameData gameData, UUID playerId, Card card, ManaCost cost,
+                                                int costModifier) {
         if (!card.getKeywords().contains(Keyword.CONVOKE)) {
             return List.of();
         }
@@ -2473,7 +2479,7 @@ public class MayCastHandlerService {
                 .filter(permanent -> gameQueryService.isCreature(gameData, permanent)
                         && !permanent.isTapped() && !permanent.isTapRestrictedUnlessAttacking())
                 .toList();
-        if (madnessConvokeContributions(gameData, playerId, cost, creatures) == null) {
+        if (madnessConvokeContributions(gameData, playerId, cost, costModifier, creatures) == null) {
             return List.of();
         }
         return creatures.stream().map(Permanent::getId).toList();
@@ -2481,7 +2487,8 @@ public class MayCastHandlerService {
 
     /**
      * The convoke contributions of the creatures chosen for a madness cast, or {@code null} when a chosen
-     * creature can no longer be tapped for convoke or they can't pay the madness cost with the mana pool.
+     * creature can no longer be tapped for convoke or they can't pay the madness cost, with its cost increases and
+     * reductions, with the mana pool.
      */
     public List<ManaColor> madnessConvokeContributions(GameData gameData, UUID playerId,
                                                        MultiPermanentChoiceContext.MadnessConvoke context,
@@ -2496,18 +2503,25 @@ public class MayCastHandlerService {
             }
             creatures.add(creature);
         }
-        return madnessConvokeContributions(gameData, playerId, new ManaCost(context.manaCost()), creatures);
+        return madnessConvokeContributions(gameData, playerId, new ManaCost(context.manaCost()),
+                madnessCostModifier(gameData, playerId, context.card()), creatures);
+    }
+
+    /** The generic mana the cost increases of a madness cast of {@code card} add, less its reductions (CR 118.9d). */
+    private int madnessCostModifier(GameData gameData, UUID playerId, Card card) {
+        return castingCostService.getCastCostModifier(gameData, playerId, card, 0, Zone.EXILE);
     }
 
     private List<ManaColor> madnessConvokeContributions(GameData gameData, UUID playerId, ManaCost cost,
-                                                        List<Permanent> creatures) {
+                                                        int costModifier, List<Permanent> creatures) {
         List<Set<ManaColor>> creatureColors = creatures.stream()
                 .map(creature -> gameQueryService.getEffectiveColors(gameData, creature).stream()
                         .map(color -> ManaColor.fromCode(color.getCode()))
                         .filter(java.util.Objects::nonNull)
                         .collect(java.util.stream.Collectors.toSet()))
                 .toList();
-        return ConvokePaymentSupport.choose(cost, gameData.playerManaPools.get(playerId), 0, creatureColors);
+        return ConvokePaymentSupport.choose(cost, gameData.playerManaPools.get(playerId), costModifier,
+                creatureColors);
     }
 
     /**
@@ -2539,7 +2553,8 @@ public class MayCastHandlerService {
             return;
         }
         alternativeCostPaymentSupport.payAfterTargets(gameData, cardToCast.getId(), new AlternativeCostPayment(
-                AlternativeCostPayment.Kind.CONVOKE, context.manaCost(), 0, 0, Zone.EXILE, creatureIds, contributions,
+                AlternativeCostPayment.Kind.CONVOKE, context.manaCost(), 0,
+                madnessCostModifier(gameData, player.getId(), cardToCast), Zone.EXILE, creatureIds, contributions,
                 context.lifeCost(), cardToCast.getName() + "'s madness cost"));
 
         gameData.removeFromExile(cardToCast.getId());

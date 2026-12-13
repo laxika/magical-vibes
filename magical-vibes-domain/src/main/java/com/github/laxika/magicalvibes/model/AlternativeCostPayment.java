@@ -14,8 +14,8 @@ import java.util.UUID;
  *                              {@link Kind#POOL_WITH_GENERIC} and {@link Kind#CONVOKE}, the mana cost the spell is
  *                              charged as for {@link Kind#SPELL_COST}
  * @param xValue                the announced X
- * @param genericCost           the generic mana added to {@code manaCost} for {@link Kind#POOL_WITH_GENERIC} (its cost
- *                              changes)
+ * @param genericCost           the generic mana added to {@code manaCost} for {@link Kind#POOL_WITH_GENERIC} and
+ *                              {@link Kind#CONVOKE} (its cost changes)
  * @param zone                  the zone the card is cast from, which its cost changes are judged for
  * @param convokeCreatureIds    the creatures tapped for convoke ({@link Kind#CONVOKE})
  * @param convokeContributions  the mana each of them pays, in order ({@link Kind#CONVOKE})
@@ -32,7 +32,7 @@ public record AlternativeCostPayment(Kind kind, String manaCost, int xValue, int
         POOL,
         /** From the pool with its generic cost changes ({@code ManaCost.payWithAdditionalGenericCost}). */
         POOL_WITH_GENERIC,
-        /** By tapping the convoke creatures and paying the rest from the pool. */
+        /** By tapping the convoke creatures and paying the rest, with its generic cost changes, from the pool. */
         CONVOKE,
         /** As a spell with {@code manaCost} as its mana cost, its cost changes applied. */
         SPELL_COST
