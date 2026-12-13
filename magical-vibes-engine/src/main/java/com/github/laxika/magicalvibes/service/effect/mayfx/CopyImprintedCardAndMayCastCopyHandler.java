@@ -48,8 +48,8 @@ import java.util.UUID;
  * ask {@link ExileFreeCastQueueSupport#castableFromExile} first, so a copy keeps its own "cast this spell only during
  * ..." restriction and a casting prohibition stops it (CR 601.3). An accepted
  * copy of an imprinted card is cast for free through the free-cast queue; a copy of a card a card subject named is cast
- * as part of the resolution with the effect's cast options (split halves, a modal spell's mode, X when its costs are
- * paid, an alternative mana cost paid instead of its own, the life loss and the "if you do" rider after the cast).
+ * as part of the resolution with the effect's cast options (split halves, a modal spell's mode, a modal double-faced
+ * card's face and X when its costs are paid, an alternative mana cost paid instead of its own, the life loss and the "if you do" rider after the cast).
  */
 @Component
 @RequiredArgsConstructor
@@ -107,6 +107,55 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
+        if (!effect.withoutPayingManaCost() && copy.isModalDoubleFaced() && copy.getBackFaceCard() != null
+                && !copy.getBackFaceCard().hasType(CardType.LAND)) {
+            // The caster of a copy of a modal double-faced card chooses the face it is cast as (CR 712.8b).
+            Map<String, Boolean> faces = new LinkedHashMap<>();
+            faces.put("Cast " + copy.getName(), false);
+            faces.put("Cast " + copy.getBackFaceCard().getName(), true);
+            interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
+                    player.getId(), null, null, new ChoiceContext.ExileCopyCastFaceChoice(ability, faces),
+                    new ArrayList<>(faces.keySet()), "Choose which spell to cast."));
+            return;
+        }
+        castAcceptedCopy(gameData, player, ability, effect);
+    }
+
+    /**
+     * Casts the copy as the face its caster chose ({@link ChoiceContext.ExileCopyCastFaceChoice}): cast as its back
+     * face, the copy has only that face's characteristics, and only they are evaluated as it is cast (CR 712.8c).
+     */
+    public void completeFaceChoice(GameData gameData, Player player, String choice,
+                                   ChoiceContext.ExileCopyCastFaceChoice context) {
+        Boolean backFace = context.faces().get(choice);
+        if (backFace == null) throw new IllegalStateException("Invalid spell face choice");
+        gameData.interaction.clearAwaitingInput();
+        PendingMayAbility ability = context.ability();
+        Card copy = ability.sourceCard();
+        if (gameData.findExiledCard(copy.getId()) == null) {
+            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            return;
+        }
+        if (backFace) {
+            Card face = copy.createRuntimeCopyWithFace(copy.getBackFaceCard());
+            face.setBackFaceCard(null);
+            face.setModalDoubleFaced(false);
+            face.freeze();
+            for (int i = 0; i < gameData.exiledCards.size(); i++) {
+                ExiledCardEntry entry = gameData.exiledCards.get(i);
+                if (entry.card().getId().equals(copy.getId())) {
+                    gameData.exiledCards.set(i, entry.withCard(face));
+                    break;
+                }
+            }
+            ability = ability.withSourceCard(face);
+        }
+        castAcceptedCopy(gameData, player, ability, copyEffect(ability));
+    }
+
+    private void castAcceptedCopy(GameData gameData, Player player, PendingMayAbility ability,
+                                  CopyImprintedCardAndMayCastCopyEffect effect) {
+        Card copy = ability.sourceCard();
         if (!exileFreeCastQueueSupport.castableFromExile(gameData, player.getId(), copy)) {
             // Judged in the zone the copy was created in (a graveyard's casting prohibition stops a graveyard copy).
             gameData.removeFromExile(copy.getId());

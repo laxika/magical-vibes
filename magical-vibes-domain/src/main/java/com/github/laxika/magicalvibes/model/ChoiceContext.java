@@ -533,6 +533,16 @@ public sealed interface ChoiceContext {
         }
     }
 
+    /**
+     * Chooses the face an exiled copy of a modal double-faced card is cast as, its costs paid, during resolution
+     * (Nashi, Moon's Legacy; CR 712.8b). {@code faces} maps each label to whether it is the back face.
+     */
+    record ExileCopyCastFaceChoice(PendingMayAbility ability, Map<String, Boolean> faces) implements ChoiceContext {
+        public ExileCopyCastFaceChoice {
+            faces = Map.copyOf(faces);
+        }
+    }
+
     /** Chooses the mode of an exiled copy of a modal card as it is cast during resolution (Reenact the Crime). */
     record ExileCopyCastModeChoice(PendingMayAbility ability, Map<String, Integer> modes) implements ChoiceContext {
         public ExileCopyCastModeChoice {

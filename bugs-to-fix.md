@@ -21,20 +21,6 @@ card is the raw back face with its own id, so `finishSpellCast`'s `latestEntry.g
 fails and cast triggers likely see the front face, spent mana is recorded under the back-face id while `SpellEvents` reads the
 physical id, and the physical card's perpetual changes are probably lost on the permanent. Read from the code, not reproduced.
 
-## 45. A paid copy cast can't cast a modal double-faced card's back face, and a chosen name is always a front face's
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 42 (card copies of modal double-faced cards): reading
-`CopyImprintedCardAndMayCastCopyHandler` and Discord's name pool
-
-**Failing tests:**
-- None yet. Add to `NashiMoonsLegacyTest` or `KaervekThePunisherTest`: a copy of Valentin, Dean of the Vein or Valki, God of
-  Lies cast by paying its costs can be cast as its back face. Add to Discord's test: the random name can be a back face's name.
-
-**What the rules require.** CR 712.8b: a player casting a copy of a modal double-faced card chooses which face to cast, and
-CR 712.16: an effect that chooses a card name may choose either face's name. The paid branch of
-`CopyImprintedCardAndMayCastCopyHandler` (`payingItsCosts`) always casts the front face, the paid exile cast path has no
-nonland back-face support, and Discord's random name pool holds only front-face names. Read from the code, not reproduced.
-
 ## 48. The client still reads a modal double-faced card's front face for some cast prompts
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 43 (the client's face-first order): reading
@@ -100,3 +86,19 @@ put a payment record (mana cost, X, generic tax, life, convoke creatures and con
 `paySpellManaCost`, Anrakyr's `payArtifactLifeCastManaTaxes`/`applyLifePayment`, the {N} tax); pay in `completeHandCast`,
 `completeHandCastDistribution` and `completeGraveyardCast` after `askAfterTargets`; give Lich's Duel Mastery's
 `askCastLifeCostFirst` a replay that resumes target completion; move the convoke tap triggers into completion.
+
+## 52. Discord's names miss split halves and Adventures, and a paid exile cast can't cast a back face
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 45 (paid copy casts and chosen names): reading
+`DiscordRandomCardCopyEffectHandler` and the paid exile cast path
+
+**Failing tests:**
+- None yet. Add to `DiscordRandomCardCopyEffectHandlerTest`: a split half's name and an Adventure's name are in the pool, and a
+  copy cast by such a name is castable only as that half or Adventure. Add a paid exile cast test (not a copy): an exiled MDFC
+  may be cast as its nonland back face.
+
+**What the rules require.** CR 709.4a and 716.5: a chosen card name may be one half of a split card or an adventurer card's
+Adventure name, and CR 712.8b: the caster of an MDFC chooses its face. Discord's random pool has no split half, Adventure or
+omen names, nor transforming double-faced cards' nonland back faces (this only skews the draw's odds), and a paid cast from
+exile supports only foretell and land back faces, so an exiled MDFC can't be cast as its nonland back face by paying its cost
+(only paid copies swap to the chosen face). Read from the code, not reproduced.

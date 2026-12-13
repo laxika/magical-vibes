@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.n;
 
 import com.github.laxika.magicalvibes.cards.b.BogRats;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.v.ValentinDeanOfTheVein;
+import com.github.laxika.magicalvibes.cards.v.ValkiGodOfLies;
 import com.github.laxika.magicalvibes.cards.y.YomijiWhoBarsTheWay;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -54,6 +56,78 @@ class NashiMoonsLegacyTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getId().equals(rat.getId()));
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
+    }
+
+    @Test
+    @CardUsed(ValentinDeanOfTheVein.class)
+    @DisplayName("A copy of a modal double-faced card may be cast as its back face by paying that face's cost")
+    void copyOfModalDoubleFacedCardMayBeCastAsItsBackFace() {
+        addCreatureReady(player1, new NashiMoonsLegacy());
+        ValentinDeanOfTheVein valentin = new ValentinDeanOfTheVein();
+        harness.setGraveyard(player1, List.of(valentin));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+
+        declareAttackers(List.of(0));
+        harness.handleMultipleCardsChosen(player1, List.of(valentin.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Cast Valentin, Dean of the Vein", "Cast Lisette, Dean of the Root");
+        harness.handleListChoice(player1, "Cast Lisette, Dean of the Root");
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Lisette, Dean of the Root").getCard().isToken()).isTrue();
+        harness.assertNotOnBattlefield(player1, "Valentin, Dean of the Vein");
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
+    }
+
+    @Test
+    @CardUsed(ValentinDeanOfTheVein.class)
+    @DisplayName("A copy of a modal double-faced card may still be cast as its front face")
+    void copyOfModalDoubleFacedCardMayBeCastAsItsFrontFace() {
+        addCreatureReady(player1, new NashiMoonsLegacy());
+        ValentinDeanOfTheVein valentin = new ValentinDeanOfTheVein();
+        harness.setGraveyard(player1, List.of(valentin));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        declareAttackers(List.of(0));
+        harness.handleMultipleCardsChosen(player1, List.of(valentin.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Cast Valentin, Dean of the Vein");
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Valentin, Dean of the Vein").getCard().isToken()).isTrue();
+        harness.assertNotOnBattlefield(player1, "Lisette, Dean of the Root");
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
+    }
+
+    @Test
+    @CardUsed(ValkiGodOfLies.class)
+    @DisplayName("A copy of a modal double-faced card whose faces are modes may be cast as its back face")
+    void copyOfFaceModeModalDoubleFacedCardMayBeCastAsItsBackFace() {
+        addCreatureReady(player1, new NashiMoonsLegacy());
+        ValkiGodOfLies valki = new ValkiGodOfLies();
+        harness.setGraveyard(player1, List.of(valki));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.GREEN, 5);
+
+        declareAttackers(List.of(0));
+        harness.handleMultipleCardsChosen(player1, List.of(valki.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Cast Valki, God of Lies", "Cast Tibalt, Cosmic Impostor");
+        harness.handleListChoice(player1, "Cast Tibalt, Cosmic Impostor");
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Tibalt, Cosmic Impostor").getCard().isToken()).isTrue();
+        harness.assertNotOnBattlefield(player1, "Valki, God of Lies");
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.d.DrainLife;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.TragicSlip;
+import com.github.laxika.magicalvibes.cards.v.ValentinDeanOfTheVein;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -40,6 +41,30 @@ class KaervekThePunisherTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.XValueChoice.class);
+    }
+
+    @Test
+    @CardUsed(ValentinDeanOfTheVein.class)
+    @DisplayName("A copy of a modal double-faced card may be cast as its back face, and casting it costs 2 life")
+    void copyOfModalDoubleFacedCardMayBeCastAsItsBackFace() {
+        harness.addToBattlefield(player1, new KaervekThePunisher());
+        Card valentin = new ValentinDeanOfTheVein();
+        harness.setGraveyard(player1, List.of(valentin));
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.GREEN, 4);
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(valentin.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Cast Lisette, Dean of the Root");
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Lisette, Dean of the Root").getCard().isToken()).isTrue();
+        harness.assertNotOnBattlefield(player1, "Valentin, Dean of the Vein");
+        harness.assertLife(player1, 18);
     }
 
     @Test

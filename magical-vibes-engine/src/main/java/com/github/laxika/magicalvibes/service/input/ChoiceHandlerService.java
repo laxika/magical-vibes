@@ -838,6 +838,10 @@ public class ChoiceHandlerService {
             mayCastHandlerServiceProvider.getObject().completeGraveyardCastModeChoice(gameData, player, colorName, ctx);
             return;
         }
+        if (colorChoice.context() instanceof ChoiceContext.ExileCopyCastFaceChoice ctx) {
+            exileCopyCastHandlerProvider.getObject().completeFaceChoice(gameData, player, colorName, ctx);
+            return;
+        }
         if (colorChoice.context() instanceof ChoiceContext.ExileCopyCastModeChoice ctx) {
             exileCopyCastHandlerProvider.getObject().completeModeChoice(gameData, player, colorName, ctx);
             return;

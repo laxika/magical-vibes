@@ -24,7 +24,11 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
-/** Resolves Discord, Lord of Disharmony's random card-name copy ability. */
+/**
+ * Resolves Discord, Lord of Disharmony's random card-name copy ability. The name may be either face's of a modal
+ * double-faced card (CR 712.16); the copy has the characteristics of the face with that name, so casting it casts that
+ * face.
+ */
 @Component
 @RequiredArgsConstructor
 public class DiscordRandomCardCopyEffectHandler implements NormalEffectHandlerBean {
@@ -35,7 +39,11 @@ public class DiscordRandomCardCopyEffectHandler implements NormalEffectHandlerBe
     private final ExileSupport exileSupport;
     private final GameLogService gameLogService;
 
-    private volatile List<CardPrinting> nonlandNamePool;
+    private volatile List<CardName> nonlandNamePool;
+
+    /** A card name the ability may choose: the name of {@code printing}'s front face, or of its back face. */
+    record CardName(CardPrinting printing, boolean backFace) {
+    }
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -44,13 +52,12 @@ public class DiscordRandomCardCopyEffectHandler implements NormalEffectHandlerBe
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        List<CardPrinting> pool = nonlandNamePool();
+        List<CardName> pool = nonlandNamePool();
         if (pool.isEmpty()) {
             return;
         }
 
-        CardPrinting printing = pool.get(ThreadLocalRandom.current().nextInt(pool.size()));
-        Card copy = copySupport.createCopyCard(printing.createCard());
+        Card copy = copyNamed(pool.get(ThreadLocalRandom.current().nextInt(pool.size())));
         UUID controllerId = entry.getControllerId();
         exileService.exileCard(gameData, controllerId, copy);
         exileSupport.grantPlayUntilOwnersNextEndStep(gameData, copy.getId(), controllerId);
@@ -63,17 +70,35 @@ public class DiscordRandomCardCopyEffectHandler implements NormalEffectHandlerBe
                 "Discord chooses ", copy, ". A copy may be cast until your next end step."));
     }
 
-    private List<CardPrinting> nonlandNamePool() {
-        List<CardPrinting> cached = nonlandNamePool;
+    /** A copy of a card with the chosen name, with only the characteristics of the face that has it. */
+    Card copyNamed(CardName name) {
+        Card card = name.printing().createCard();
+        return copySupport.createCopyCard(name.backFace()
+                ? card.createRuntimeCopyWithFace(card.getBackFaceCard()) : card);
+    }
+
+    /**
+     * Every nonland card name, each once: a card's name, and the name of a modal double-faced card's nonland back face
+     * (CR 201.4, 712.16). A back face is recognised from its oracle data first, which has a mana cost unlike a
+     * transforming card's back face, so only those cards are built to see whether they are modal.
+     */
+    List<CardName> nonlandNamePool() {
+        List<CardName> cached = nonlandNamePool;
         if (cached != null) {
             return cached;
         }
 
-        Map<String, CardPrinting> byName = new LinkedHashMap<>();
+        Map<String, CardName> byName = new LinkedHashMap<>();
         for (CatalogEntry catalogEntry : cardCatalog.getEntries()) {
             OracleData oracle = catalogEntry.oracle();
             if (oracle.name() != null && !oracle.hasType(CardType.LAND)) {
-                byName.putIfAbsent(oracle.name(), catalogEntry.printing());
+                byName.putIfAbsent(oracle.name(), new CardName(catalogEntry.printing(), false));
+            }
+            OracleData back = catalogEntry.backFace();
+            if (back != null && back.name() != null && back.manaCost() != null && !back.hasType(CardType.LAND)
+                    && !byName.containsKey(back.name())
+                    && catalogEntry.printing().createCard().isModalDoubleFaced()) {
+                byName.put(back.name(), new CardName(catalogEntry.printing(), true));
             }
         }
         cached = List.copyOf(new ArrayList<>(byName.values()));

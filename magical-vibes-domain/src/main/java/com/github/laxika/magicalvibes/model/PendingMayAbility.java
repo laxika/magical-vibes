@@ -399,4 +399,14 @@ public record PendingMayAbility(
                 triggeringSpellSnapshot == null ? null : new StackEntry(triggeringSpellSnapshot),
                 sourceGraveyardEntryVersion);
     }
+
+    /** This question asked about {@code card} in place of its source card (a copy that changed to the face cast). */
+    public PendingMayAbility withSourceCard(Card card) {
+        return new PendingMayAbility(card, controllerId, effects, description, targetCardId, manaCost,
+                sourcePermanentId, lifeCost, additionalLifeCost, attackedTargetId, activePlayerId, choicePlayerId,
+                sourcePermanentSnapshot, sourceControllerId, triggeringCardId, eventValue, triggeringPermanentId,
+                sourcePowerAtTrigger, xValue, triggeringPermanentToughnessAtTrigger,
+                triggeringCardGraveyardEntryVersion, heldCard, grantingPermanentId, triggeringSpellSnapshot,
+                sourceGraveyardEntryVersion);
+    }
 }
