@@ -142,8 +142,6 @@ public record CardView(
         int additionalCostLifePayment,
         String additionalCostManaCost,
         boolean additionalSacrificeCreature,
-        boolean alternateCostCollectEvidence,
-        int alternateCostCollectEvidenceAmount,
         CardView prepareSpell,
         boolean castAsAdventure,
         UUID libraryOwnerId,

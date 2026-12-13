@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
@@ -1140,6 +1141,19 @@ public class GameTestHarness {
         ensurePriority(player);
         gameService.castForAlternativeCost(gameData, alternativeCostId,
                 () -> castWithAlternateCost(player, cardIndex, alternateCostPermanentIds));
+    }
+
+    /**
+     * Runs {@code cast}, a cast from hand made through any of this harness's cast methods, for the alternative cost
+     * its caster names as {@code alternativeCostId} ({@code GameQueryService.handAlternativeCosts}).
+     */
+    public void castNaming(String alternativeCostId, Runnable cast) {
+        gameService.castForAlternativeCost(gameData, alternativeCostId, cast);
+    }
+
+    /** The id of the alternative cost {@code controller}'s permanent named {@code cardName} offers to spells. */
+    public String permanentAlternativeCostId(Player controller, String cardName) {
+        return HandAlternativeCost.permanentCostId(getPermanentId(controller, cardName));
     }
 
     public void castCreatureWithBeholdPermanent(Player player, int cardIndex, UUID permanentId) {

@@ -1915,11 +1915,12 @@ public class CastingCostService {
      * is skipped entirely when the spell is not being cast from hand. The player's emblems are
      * consulted first; permanents are then searched across every battlefield, but an opponent's
      * source only counts when it applies to all players (Aluren). None while the cast in progress
-     * announced its mana cost ({@link GameData#castAnnouncesManaCost}): a free cast is an alternative
-     * cost its caster may decline (CR 118.9, 601.2b).
+     * announced its mana cost ({@link GameData#castAnnouncesManaCost}) or a permanent's other alternative cost
+     * ({@link #announcesManaPaymentAlternativeCost}): a free cast is an alternative cost its caster may decline, and
+     * only one applies (CR 118.9a, 601.2b).
      */
     private FreeCastSource findFreeCastSource(GameData gameData, UUID playerId, Card card, Zone sourceZone) {
-        if (gameData.castAnnouncesManaCost()) {
+        if (gameData.castAnnouncesManaCost() || announcesManaPaymentAlternativeCost(gameData)) {
             return null;
         }
         FreeCastSource cardSelfSource = findCardSelfFreeCastSource(gameData, card, sourceZone);
@@ -2116,51 +2117,110 @@ public class CastingCostService {
         }
         if (sourceZone == null) sourceZone = Zone.HAND;
         if (gameData.hasNextSpellPayLifeEqualToManaValue(playerId)
-                && gameData.getLife(playerId) >= gameData.manaValueOf(card)
-                && gameQueryService.canPlayerLoseLife(gameData, playerId)
-                && gameQueryService.canPayLifeOrSacrificeCreaturesForCosts(gameData)
+                && canPayLifeEqualToManaValue(gameData, playerId, card)
                 && canPayAdditionalManaCost(pool, additionalCost)) {
             return new AlternativeCostSelection(null, false,
                     new PayLifeEqualToSpellManaValueCost(), null, false);
         }
         for (GameQueryService.ActiveStaticEffect<AlternativeCostForSpellsEffect> active
                 : gameQueryService.activeStaticEffects(gameData, playerId, AlternativeCostForSpellsEffect.class)) {
-            Permanent perm = active.source();
-            AlternativeCostForSpellsEffect altCost = active.effect();
-            if ((sourceZone == Zone.HAND || !altCost.fromHandOnly())
-                    && (altCost.allowedZones() == null || altCost.allowedZones().contains(sourceZone))
-                    && (!altCost.controllerTurnOnly() || playerId.equals(gameData.activePlayerId))
-                    && (!altCost.oncePerTurn() || !gameData.freeCastPermanentUsedThisTurn.contains(perm.getId()))
-                    && manaValueCapSatisfied(gameData, playerId, perm, card, altCost)
-                    && matchesAlternativeCostPredicate(gameData, playerId, card, altCost.filter())) {
-                if (altCost.nonManaCost() instanceof AlternativeSpellCost alternativeSpellCost
-                        && alternativeSpellCost.kind()
-                        == AlternativeSpellCost.Kind.PAY_LIFE_EQUAL_TO_SPELL_MANA_VALUE
-                        && gameData.getLife(playerId) >= gameData.manaValueOf(card)
-                        && gameQueryService.canPlayerLoseLife(gameData, playerId)
-                        && gameQueryService.canPayLifeOrSacrificeCreaturesForCosts(gameData)
-                        && canPayAdditionalManaCost(pool, additionalCost)) {
-                    return new AlternativeCostSelection(null, altCost.castsWithWarp(),
-                            altCost.nonManaCost(), perm.getId(), altCost.oncePerTurn());
+            AlternativeCostSelection selection = affordableSelection(gameData, playerId, card, pool, additionalCost,
+                    sourceZone, active.source(), active.effect());
+            if (selection != null) {
+                return selection;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The alternative cost the cast in progress names ({@link GameData#announcedAlternativeCostId}) when it is a
+     * permanent's or a "next spell" permission's ({@link HandAlternativeCost#paidAsManaPayment}), if {@code pool} can
+     * pay it with {@code additionalCost} more generic mana; null when the cast names another one or none, or can't pay
+     * the one it names. A cast pays only the alternative cost it names (CR 601.2b, 118.9a).
+     */
+    public AlternativeCostSelection namedAlternativeCostSelection(GameData gameData, UUID playerId, Card card,
+                                                                  ManaPool pool, int additionalCost,
+                                                                  Zone sourceZone) {
+        String announced = gameData.announcedAlternativeCostId;
+        if (announced == null) {
+            return null;
+        }
+        if (sourceZone == null) sourceZone = Zone.HAND;
+        if (HandAlternativeCost.Source.NEXT_SPELL_LIFE.id().equals(announced)) {
+            return gameData.hasNextSpellPayLifeEqualToManaValue(playerId)
+                    && canPayLifeEqualToManaValue(gameData, playerId, card)
+                    && canPayAdditionalManaCost(pool, additionalCost)
+                    ? new AlternativeCostSelection(null, false, new PayLifeEqualToSpellManaValueCost(), null, false)
+                    : null;
+        }
+        UUID sourcePermanentId = HandAlternativeCost.permanentIdOf(announced);
+        if (sourcePermanentId == null) {
+            return null;
+        }
+        for (GameQueryService.ActiveStaticEffect<AlternativeCostForSpellsEffect> active
+                : gameQueryService.activeStaticEffects(gameData, playerId, AlternativeCostForSpellsEffect.class)) {
+            if (active.source().getId().equals(sourcePermanentId)) {
+                AlternativeCostSelection selection = affordableSelection(gameData, playerId, card, pool,
+                        additionalCost, sourceZone, active.source(), active.effect());
+                if (selection != null) {
+                    return selection;
                 }
-                if (altCost.nonManaCost() instanceof AlternativeSpellCost alternativeSpellCost
-                        && alternativeSpellCost.kind() == AlternativeSpellCost.Kind.PAY_ENERGY
-                        && gameData.playerEnergyCounters.getOrDefault(playerId, 0)
-                        >= alternativeSpellCost.fixedAmount()
-                        && canPayAdditionalManaCost(pool, additionalCost)) {
-                    return new AlternativeCostSelection(null, altCost.castsWithWarp(),
-                            altCost.nonManaCost(), perm.getId(), altCost.oncePerTurn());
-                }
-                if (altCost.nonManaCost() == null) {
-                    String alternativeCostString = altCost.manaCostFor(gameData.manaValueOf(card));
-                    ManaCost alternativeManaCost = applyColoredManaCostReductions(
-                            gameData, playerId, card, new ManaCost(alternativeCostString));
-                    if (alternativeManaCost.getManaValue() > 0
-                            && alternativeManaCost.canPay(pool, additionalCost)) {
-                        return new AlternativeCostSelection(alternativeCostString, altCost.castsWithWarp(),
-                                null, perm.getId(), altCost.oncePerTurn());
-                    }
-                }
+            }
+        }
+        return null;
+    }
+
+    /** Whether the cast in progress names a permanent's or a "next spell" permission's alternative cost. */
+    public static boolean announcesManaPaymentAlternativeCost(GameData gameData) {
+        String announced = gameData.announcedAlternativeCostId;
+        return announced != null && (HandAlternativeCost.Source.NEXT_SPELL_LIFE.id().equals(announced)
+                || HandAlternativeCost.permanentIdOf(announced) != null);
+    }
+
+    private boolean canPayLifeEqualToManaValue(GameData gameData, UUID playerId, Card card) {
+        return gameData.getLife(playerId) >= gameData.manaValueOf(card)
+                && gameQueryService.canPlayerLoseLife(gameData, playerId)
+                && gameQueryService.canPayLifeOrSacrificeCreaturesForCosts(gameData);
+    }
+
+    /**
+     * The alternative cost {@code altCost} of {@code perm} offers {@code card} cast from {@code sourceZone}, if
+     * {@code pool} can pay it with {@code additionalCost} more generic mana; null otherwise. A zero mana cost is a
+     * free cast, never this.
+     */
+    private AlternativeCostSelection affordableSelection(GameData gameData, UUID playerId, Card card, ManaPool pool,
+                                                         int additionalCost, Zone sourceZone, Permanent perm,
+                                                         AlternativeCostForSpellsEffect altCost) {
+        if ((sourceZone != Zone.HAND && altCost.fromHandOnly())
+                || (altCost.allowedZones() != null && !altCost.allowedZones().contains(sourceZone))
+                || (altCost.controllerTurnOnly() && !playerId.equals(gameData.activePlayerId))
+                || (altCost.oncePerTurn() && gameData.freeCastPermanentUsedThisTurn.contains(perm.getId()))
+                || !manaValueCapSatisfied(gameData, playerId, perm, card, altCost)
+                || !matchesAlternativeCostPredicate(gameData, playerId, card, altCost.filter())) {
+            return null;
+        }
+        if (altCost.nonManaCost() instanceof AlternativeSpellCost alternativeSpellCost
+                && alternativeSpellCost.kind() == AlternativeSpellCost.Kind.PAY_LIFE_EQUAL_TO_SPELL_MANA_VALUE
+                && canPayLifeEqualToManaValue(gameData, playerId, card)
+                && canPayAdditionalManaCost(pool, additionalCost)) {
+            return new AlternativeCostSelection(null, altCost.castsWithWarp(),
+                    altCost.nonManaCost(), perm.getId(), altCost.oncePerTurn());
+        }
+        if (altCost.nonManaCost() instanceof AlternativeSpellCost alternativeSpellCost
+                && alternativeSpellCost.kind() == AlternativeSpellCost.Kind.PAY_ENERGY
+                && gameData.playerEnergyCounters.getOrDefault(playerId, 0) >= alternativeSpellCost.fixedAmount()
+                && canPayAdditionalManaCost(pool, additionalCost)) {
+            return new AlternativeCostSelection(null, altCost.castsWithWarp(),
+                    altCost.nonManaCost(), perm.getId(), altCost.oncePerTurn());
+        }
+        if (altCost.nonManaCost() == null) {
+            String alternativeCostString = altCost.manaCostFor(gameData.manaValueOf(card));
+            ManaCost alternativeManaCost = applyColoredManaCostReductions(
+                    gameData, playerId, card, new ManaCost(alternativeCostString));
+            if (alternativeManaCost.getManaValue() > 0 && alternativeManaCost.canPay(pool, additionalCost)) {
+                return new AlternativeCostSelection(alternativeCostString, altCost.castsWithWarp(),
+                        null, perm.getId(), altCost.oncePerTurn());
             }
         }
         return null;
@@ -2198,19 +2258,7 @@ public class CastingCostService {
      */
     public CollectEvidenceCost findCollectEvidenceAlternativeCostFromBattlefield(
             GameData gameData, UUID playerId, Card card) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) return null;
-        for (Permanent permanent : battlefield) {
-            if (gameQueryService.hasLostAllAbilities(gameData, permanent)) continue;
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                if (effect instanceof AlternativeCostForSpellsEffect alternative
-                        && alternative.nonManaCost() instanceof CollectEvidenceCost collectEvidence
-                        && matchesAlternativeCostPredicate(gameData, playerId, card, alternative.filter())) {
-                    return collectEvidence;
-                }
-            }
-        }
-        return null;
+        return gameQueryService.findCollectEvidenceAlternativeCost(gameData, playerId, card).orElse(null);
     }
 
     public boolean canPayCollectEvidenceAlternativeCost(GameData gameData, UUID playerId, Card card) {
@@ -2252,12 +2300,9 @@ public class CastingCostService {
      * mana pool, such as a pool that also holds the mana the caster's untapped sources make.
      */
     public boolean canPayAlternateHandCast(GameData gameData, UUID playerId, Card card, ManaPool pool) {
-        if (gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.WARP)) {
+        if (gameQueryService.handAlternativeCosts(gameData, playerId, card, null).stream()
+                .anyMatch(cost -> canPayHandAlternativeCost(gameData, playerId, card, cost, 0, pool))) {
             return true;
-        }
-        List<HandAlternativeCost> costs = gameQueryService.handAlternativeCosts(gameData, playerId, card, null);
-        if (!costs.isEmpty()) {
-            return costs.stream().anyMatch(cost -> canPayHandAlternativeCost(gameData, playerId, card, cost, 0, pool));
         }
         var adventureCast = card.getCastingOption(AdventureCast.class);
         if (adventureCast.isPresent()) {
@@ -2268,7 +2313,7 @@ public class CastingCostService {
                             pool, getCastCostModifier(gameData, playerId, adventureFace)))
                     .orElse(false);
         }
-        return canPayBestowCost(gameData, playerId, card, 0, pool);
+        return false;
     }
 
     /**
@@ -2322,8 +2367,25 @@ public class CastingCostService {
      */
     public boolean canPayHandAlternativeCost(GameData gameData, UUID playerId, Card card, HandAlternativeCost cost,
                                              int additionalGenericCost, ManaPool pool) {
-        return canPayAlternateHandCast(gameData, playerId, card, cost.cast(), cost.isPrinted(), additionalGenericCost,
-                pool);
+        return switch (cost.source()) {
+            case BESTOW -> canPayBestowCost(gameData, playerId, card, additionalGenericCost, pool);
+            case GRANTED_COLLECT_EVIDENCE -> gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                    .mapToInt(gameData::manaValueOf).sum() >= cost.collectEvidenceAmount()
+                    && canPayAdditionalManaCost(pool,
+                            getCastCostModifier(gameData, playerId, card) + additionalGenericCost);
+            case NEXT_SPELL_LIFE -> gameData.hasNextSpellPayLifeEqualToManaValue(playerId)
+                    && canPayLifeEqualToManaValue(gameData, playerId, card)
+                    && canPayAdditionalManaCost(pool,
+                            getCastCostModifier(gameData, playerId, card) + additionalGenericCost);
+            case GRANTED_BY_PERMANENT -> gameQueryService.activeStaticEffects(gameData, playerId,
+                            AlternativeCostForSpellsEffect.class).stream()
+                    .filter(active -> active.source().getId().equals(cost.sourcePermanentId()))
+                    .anyMatch(active -> affordableSelection(gameData, playerId, card, pool,
+                            getCastCostModifier(gameData, playerId, card) + additionalGenericCost, Zone.HAND,
+                            active.source(), active.effect()) != null);
+            default -> canPayAlternateHandCast(gameData, playerId, card, cost.cast(), cost.isPrinted(),
+                    additionalGenericCost, pool);
+        };
     }
 
     /**

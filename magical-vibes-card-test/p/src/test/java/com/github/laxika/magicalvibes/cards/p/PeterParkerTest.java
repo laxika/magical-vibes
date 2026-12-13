@@ -89,7 +89,7 @@ class PeterParkerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.castWithAlternateCost(player1, 0, List.of(tappedCreature.getId()));
+        harness.castForAlternativeCost(player1, 0, "granted-web-slinging", List.of(tappedCreature.getId()));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Peter Parker");
@@ -107,8 +107,8 @@ class PeterParkerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(
-                player1, 0, List.of(untappedCreature.getId())))
+        assertThatThrownBy(() -> harness.castForAlternativeCost(
+                player1, 0, "granted-web-slinging", List.of(untappedCreature.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("does not match");
     }
@@ -165,8 +165,8 @@ class PeterParkerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DailyBugleReporters()));
         addTransformMana();
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(
-                player1, 0, List.of(tappedCreature.getId())))
+        assertThatThrownBy(() -> harness.castForAlternativeCost(
+                player1, 0, "granted-web-slinging", List.of(tappedCreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -179,8 +179,8 @@ class PeterParkerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new PeterParker()));
         addTransformMana();
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(
-                player1, 0, List.of(tappedCreature.getId())))
+        assertThatThrownBy(() -> harness.castForAlternativeCost(
+                player1, 0, "granted-web-slinging", List.of(tappedCreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -203,8 +203,8 @@ class PeterParkerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(
-                player1, 0, List.of(tappedCreature.getId())))
+        assertThatThrownBy(() -> harness.castForAlternativeCost(
+                player1, 0, "granted-web-slinging", List.of(tappedCreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(tappedCreature.isTapped()).isTrue();
     }
@@ -260,12 +260,13 @@ class PeterParkerTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.WHITE, 1);
             harness.addMana(player1, ManaColor.BLUE, 1);
 
-            assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of(tappedCreature.getId())))
+            assertThatThrownBy(() -> harness.castForAlternativeCost(
+                    player1, 0, "granted-web-slinging", List.of(tappedCreature.getId())))
                     .isInstanceOf(IllegalStateException.class);
             assertThat(tappedCreature.isTapped()).isTrue();
 
             harness.addMana(player1, ManaColor.COLORLESS, 1);
-            harness.castWithAlternateCost(player1, 0, List.of(tappedCreature.getId()));
+            harness.castForAlternativeCost(player1, 0, "granted-web-slinging", List.of(tappedCreature.getId()));
 
             harness.assertInHand(player1, "Daily Bugle Reporters");
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
@@ -284,7 +285,7 @@ class PeterParkerTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.WHITE, 1);
             harness.addMana(player1, ManaColor.BLUE, 1);
 
-            harness.castWithAlternateCost(player1, 0, List.of(tappedCreature.getId()));
+            harness.castForAlternativeCost(player1, 0, "granted-web-slinging", List.of(tappedCreature.getId()));
 
             harness.assertInHand(player1, "Daily Bugle Reporters");
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();

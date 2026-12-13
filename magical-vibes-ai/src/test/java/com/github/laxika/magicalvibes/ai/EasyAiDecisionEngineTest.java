@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.t.Tyrranax;
+import com.github.laxika.magicalvibes.cards.f.FistOfSuns;
 import com.github.laxika.magicalvibes.cards.h.HeliodsIntervention;
 import com.github.laxika.magicalvibes.cards.e.ExaltedSunborn;
 import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
@@ -407,6 +409,43 @@ class EasyAiDecisionEngineTest {
         assertThat(testGameData.stack).hasSize(1);
         assertThat(testGameData.stack.getFirst().getCard()).isSameAs(mercenary);
         assertThat(testGameData.playerBattlefields.get(testAiPlayer.getId())).doesNotContain(swamp);
+    }
+
+    @Test
+    @DisplayName("Easy AI taps its lands for Fist of Suns' cost and names it to cast a spell whose mana cost it can't pay")
+    void namesPermanentsAlternativeCostWhenManaCostIsUnpayable() {
+        GameTestHarness testHarness = new GameTestHarness();
+        Player testAiPlayer = testHarness.getPlayer2();
+        GameData testGameData = testHarness.getGameData();
+        testHarness.skipMulligan();
+
+        testHarness.addToBattlefield(testAiPlayer, new FistOfSuns());
+        Tyrranax tyrranax = new Tyrranax();
+        testHarness.setHand(testAiPlayer, List.of(tyrranax));
+        List<Permanent> lands = new ArrayList<>();
+        for (Card land : List.of(new Plains(), new Island(), new Swamp(), new Mountain(), new Forest())) {
+            lands.add(testHarness.addToBattlefieldAndReturn(testAiPlayer, land));
+        }
+        testHarness.forceActivePlayer(testAiPlayer);
+        testHarness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        testHarness.clearPriorityPassed();
+        testGameData.status = GameStatus.RUNNING;
+        testGameData.interaction.clearAwaitingInput();
+        testGameData.stack.clear();
+
+        EasyAiDecisionEngine testAi = new EasyAiDecisionEngine(
+                testGameData.id, testAiPlayer, testHarness.getGameRegistry(), testHarness.getGameService(),
+                testHarness.getGameQueryService(), testHarness.getBlockLegalityService(),
+                testHarness.getCombatAttackService(), testHarness.getGameActionAvailabilityService(),
+                testHarness.getCastingCostService(), testHarness.getCastingPermissionService(),
+                testHarness.getTargetValidationService(), testHarness.getTargetLegalityService());
+
+        testAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(testGameData.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard()).isSameAs(tyrranax));
+        assertThat(lands).allMatch(Permanent::isTapped);
+        assertThat(testGameData.playerManaPools.get(testAiPlayer.getId()).getTotal()).isZero();
     }
 
     @Test

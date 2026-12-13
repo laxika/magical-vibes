@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.s.Stifle;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -145,8 +146,10 @@ class LightningBerserkerTest extends BaseCardTest {
                 new GrizzlyBears(), new GrizzlyBears()));
         harness.setHand(player1, List.of(new LightningBerserker()));
         harness.setHand(player2, List.of());
-        harness.castCreatureWithMultipleGraveyardExile(player1, 0, List.of(0, 1, 2, 3, 4));
-        assertThat(gd.stack.getLast().isAlternateCost()).isTrue();
+        harness.castNaming(HandAlternativeCost.Source.GRANTED_COLLECT_EVIDENCE.id(),
+                () -> harness.castCreatureWithMultipleGraveyardExile(player1, 0, List.of(0, 1, 2, 3, 4)));
+        assertThat(gd.stack.getLast().getAlternativeCost()).isNotNull();
+        assertThat(gd.stack.getLast().isGrantedAlternativeCost()).isTrue();
         harness.passBothPriorities();
         Permanent berserker = findPermanent(player1, "Lightning Berserker");
 

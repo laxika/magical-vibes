@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.e.EfficientConstruction;
 import com.github.laxika.magicalvibes.cards.m.ManaBloom;
 import com.github.laxika.magicalvibes.cards.r.ReadTheBones;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -31,7 +32,7 @@ class DemonOfFatesDesignTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        harness.castEnchantment(player1, 0);
+        castForDemonsLife(() -> harness.castEnchantment(player1, 0));
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(16);
         assertThat(gd.stack).hasSize(1);
@@ -46,15 +47,15 @@ class DemonOfFatesDesignTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        harness.castEnchantment(player1, 0);
+        castForDemonsLife(() -> harness.castEnchantment(player1, 0));
         harness.passBothPriorities();
 
         harness.setHand(player1, List.of(new EfficientConstruction()));
-        assertThatThrownBy(() -> harness.castEnchantment(player1, 0))
+        assertThatThrownBy(() -> castForDemonsLife(() -> harness.castEnchantment(player1, 0)))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.setHand(player1, List.of(new ReadTheBones()));
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0))
+        assertThatThrownBy(() -> castForDemonsLife(() -> harness.castSorcery(player1, 0)))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -80,6 +81,7 @@ class DemonOfFatesDesignTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The life alternative can't cast a spell with X above zero")
     void lifeAlternativeCannotCastWithNonzeroX() {
         harness.addToBattlefield(player1, new DemonOfFatesDesign());
         harness.setHand(player1, List.of(new ManaBloom()));
@@ -88,7 +90,7 @@ class DemonOfFatesDesignTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 3, null, null))
+        assertThatThrownBy(() -> castForDemonsLife(() -> gs.playCard(gd, player1, 0, 3, null, null)))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
@@ -96,12 +98,13 @@ class DemonOfFatesDesignTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The life alternative casts a spell with X equal to zero")
     void lifeAlternativeCanCastWithZeroX() {
         harness.addToBattlefield(player1, new DemonOfFatesDesign());
         harness.setHand(player1, List.of(new ManaBloom()));
         harness.setLife(player1, 20);
 
-        harness.castEnchantment(player1, 0);
+        castForDemonsLife(() -> harness.castEnchantment(player1, 0));
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(19);
@@ -110,18 +113,22 @@ class DemonOfFatesDesignTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's Demon offers no life payment")
     void opponentsDemonDoesNotOfferLifePayment() {
         harness.addToBattlefield(player2, new DemonOfFatesDesign());
         harness.setHand(player1, List.of(new EfficientConstruction()));
         harness.setLife(player1, 20);
 
-        assertThatThrownBy(() -> harness.castEnchantment(player1, 0))
+        assertThatThrownBy(() -> harness.castNaming(
+                harness.permanentAlternativeCostId(player2, "Demon of Fate's Design"),
+                () -> harness.castEnchantment(player1, 0)))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
     }
 
     @Test
+    @DisplayName("Casting an enchantment for its mana cost leaves the life alternative unused")
     void normalManaPaymentDoesNotConsumeLifeAlternative() {
         harness.addToBattlefield(player1, new DemonOfFatesDesign());
         harness.setLife(player1, 20);
@@ -131,19 +138,20 @@ class DemonOfFatesDesignTest extends BaseCardTest {
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
 
         harness.setHand(player1, List.of(new EfficientConstruction()));
-        harness.castEnchantment(player1, 0);
+        castForDemonsLife(() -> harness.castEnchantment(player1, 0));
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(16);
         assertThat(gd.stack).hasSize(1);
     }
 
     @Test
+    @DisplayName("Life its caster doesn't have can't be paid")
     void cannotPayMoreLifeThanAvailable() {
         harness.addToBattlefield(player1, new DemonOfFatesDesign());
         harness.setHand(player1, List.of(new EfficientConstruction()));
         harness.setLife(player1, 3);
 
-        assertThatThrownBy(() -> harness.castEnchantment(player1, 0))
+        assertThatThrownBy(() -> castForDemonsLife(() -> harness.castEnchantment(player1, 0)))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(3);
@@ -151,24 +159,30 @@ class DemonOfFatesDesignTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two Demons each offer their own life payment once each turn")
     void separateDemonsEachOfferOneLifePayment() {
-        harness.addToBattlefield(player1, new DemonOfFatesDesign());
-        harness.addToBattlefield(player1, new DemonOfFatesDesign());
+        String first = HandAlternativeCost.permanentCostId(
+                harness.addToBattlefieldAndReturn(player1, new DemonOfFatesDesign()).getId());
+        String second = HandAlternativeCost.permanentCostId(
+                harness.addToBattlefieldAndReturn(player1, new DemonOfFatesDesign()).getId());
         harness.setLife(player1, 20);
         harness.setHand(player1, List.of(new EfficientConstruction(), new EfficientConstruction(),
                 new EfficientConstruction()));
 
-        harness.castEnchantment(player1, 0);
+        harness.castNaming(first, () -> harness.castEnchantment(player1, 0));
         harness.passBothPriorities();
-        harness.castEnchantment(player1, 0);
+        harness.castNaming(second, () -> harness.castEnchantment(player1, 0));
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(12);
-        assertThatThrownBy(() -> harness.castEnchantment(player1, 0))
+        assertThatThrownBy(() -> harness.castNaming(first, () -> harness.castEnchantment(player1, 0)))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> harness.castNaming(second, () -> harness.castEnchantment(player1, 0)))
                 .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
+    @DisplayName("Its ability can't sacrifice itself or an opponent's enchantment")
     void cannotSacrificeSelfOrOpponentsEnchantment() {
         Permanent demon = harness.addToBattlefieldAndReturn(player1, new DemonOfFatesDesign());
         Permanent opposingEnchantment = harness.addToBattlefieldAndReturn(player2, new EfficientConstruction());
@@ -184,6 +198,7 @@ class DemonOfFatesDesignTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The enchantment is sacrificed as a cost, before the boost resolves")
     void sacrificeIsPaidBeforeBoostResolves() {
         Permanent demon = harness.addToBattlefieldAndReturn(player1, new DemonOfFatesDesign());
         Permanent enchantment = harness.addToBattlefieldAndReturn(player1, new EfficientConstruction());
@@ -200,5 +215,9 @@ class DemonOfFatesDesignTest extends BaseCardTest {
 
         assertThat(PermanentGrants.powerBoostOf(gd, demon)).isEqualTo(4);
         assertThat(PermanentGrants.toughnessBoostOf(gd, demon)).isZero();
+    }
+
+    private void castForDemonsLife(Runnable cast) {
+        harness.castNaming(harness.permanentAlternativeCostId(player1, "Demon of Fate's Design"), cast);
     }
 }

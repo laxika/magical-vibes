@@ -40,7 +40,7 @@ class LeylineOfMutationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        harness.castCreature(player1, 0);
+        castForLeylinesCost(() -> harness.castCreature(player1, 0));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Craw Wurm");
@@ -52,6 +52,7 @@ class LeylineOfMutationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Starting the game with Leyline on the battlefield can be declined")
     void openingHandPlacementCanBeDeclined() {
         GameTestHarness openingHarness = new GameTestHarness();
         openingHarness.setHand(openingHarness.getPlayer1(), List.of(new LeylineOfMutation()));
@@ -64,6 +65,7 @@ class LeylineOfMutationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The five-color alternative cost applies to enchantment spells too")
     void alternativeCostAppliesToEnchantmentSpells() {
         harness.addToBattlefield(player1, new LeylineOfMutation());
         harness.setHand(player1, List.of(new LeylineOfMutation()));
@@ -72,7 +74,7 @@ class LeylineOfMutationTest extends BaseCardTest {
             harness.addMana(player1, color, 1);
         }
 
-        harness.castEnchantment(player1, 0);
+        castForLeylinesCost(() -> harness.castEnchantment(player1, 0));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -84,6 +86,7 @@ class LeylineOfMutationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Spells can still be cast for their mana cost")
     void normalManaCostRemainsAvailable() {
         harness.addToBattlefield(player1, new LeylineOfMutation());
         harness.castFromHand(player1, new LeylineOfMutation(), "{2}{G}{G}");
@@ -94,6 +97,7 @@ class LeylineOfMutationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The five-color cost can be chosen when the mana cost is also affordable")
     void alternativeCostCanBeChosenWhenNormalCostIsAlsoAffordable() {
         harness.addToBattlefield(player1, new LeylineOfMutation());
         harness.setHand(player1, List.of(new LeylineOfMutation()));
@@ -112,5 +116,9 @@ class LeylineOfMutationTest extends BaseCardTest {
         for (ManaColor color : List.of(ManaColor.WHITE, ManaColor.BLUE, ManaColor.BLACK, ManaColor.RED)) {
             assertThat(gd.playerManaPools.get(player1.getId()).get(color)).isZero();
         }
+    }
+
+    private void castForLeylinesCost(Runnable cast) {
+        harness.castNaming(harness.permanentAlternativeCostId(player1, "Leyline of Mutation"), cast);
     }
 }

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.b.BurstLightning;
 import com.github.laxika.magicalvibes.cards.c.CastOff;
 import com.github.laxika.magicalvibes.cards.e.EngineeredExplosives;
+import com.github.laxika.magicalvibes.cards.g.GoblinHeelcutter;
 import com.github.laxika.magicalvibes.cards.g.GitaxianProbe;
 import com.github.laxika.magicalvibes.cards.r.RealmCloakedGiant;
 import com.github.laxika.magicalvibes.cards.t.Tyrranax;
@@ -24,22 +25,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({FistOfSuns.class, Tyrranax.class, BeaconOfTomorrows.class, EngineeredExplosives.class,
-        BurstLightning.class, RealmCloakedGiant.class, CastOff.class, GitaxianProbe.class, Blaze.class})
+        BurstLightning.class, RealmCloakedGiant.class, CastOff.class, GitaxianProbe.class, Blaze.class,
+        GoblinHeelcutter.class})
 class FistOfSunsTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Its controller can cast a creature with a high mana value for WUBRG by naming its cost")
     void controllerCanCastAHighManaValueCreatureForWubrg() {
         harness.addToBattlefield(player1, new FistOfSuns());
         harness.setHand(player1, List.of(new Tyrranax()));
         addWubrg(player1);
 
-        harness.castCreature(player1, 0);
+        castForFistsCost(() -> harness.castCreature(player1, 0));
 
         assertThat(gd.stack).hasSize(1);
         assertWubrgSpent();
     }
 
     @Test
+    @DisplayName("Its cost needs mana of all five colors")
     void alternativeCostRequiresAllFiveColors() {
         harness.addToBattlefield(player1, new FistOfSuns());
         harness.setHand(player1, List.of(new Tyrranax()));
@@ -48,22 +52,24 @@ class FistOfSunsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+        assertThatThrownBy(() -> castForFistsCost(() -> harness.castCreature(player1, 0)))
                 .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
+    @DisplayName("An opponent can't use its controller's Fist of Suns")
     void opponentsDoNotUseControllerOwnedFistOfSuns() {
         harness.addToBattlefield(player1, new FistOfSuns());
         harness.setHand(player2, List.of(new Tyrranax()));
         addWubrg(player2);
         harness.forceActivePlayer(player2);
 
-        assertThatThrownBy(() -> harness.castCreature(player2, 0))
+        assertThatThrownBy(() -> castForFistsCost(() -> harness.castCreature(player2, 0)))
                 .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
+    @DisplayName("Its controller can still cast spells for their mana cost")
     void controllerCanStillCastNormallyWithoutWubrg() {
         harness.addToBattlefield(player1, new FistOfSuns());
         harness.setHand(player1, List.of(new Tyrranax()));
@@ -76,18 +82,20 @@ class FistOfSunsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its controller can cast noncreature spells for WUBRG by naming its cost")
     void controllerCanCastNoncreatureSpellsForWubrg() {
         harness.addToBattlefield(player1, new FistOfSuns());
         harness.setHand(player1, List.of(new BeaconOfTomorrows()));
         addWubrg(player1);
 
-        harness.castSorcery(player1, 0, player2.getId());
+        castForFistsCost(() -> harness.castSorcery(player1, 0, player2.getId()));
 
         assertThat(gd.stack).hasSize(1);
         assertWubrgSpent();
     }
 
     @Test
+    @DisplayName("A cast request forcing an alternative cost pays WUBRG, the only one, though the mana cost is payable")
     void controllerCanChooseWubrgEvenWhenNormalCostIsAffordable() {
         harness.addToBattlefield(player1, new FistOfSuns());
         harness.setHand(player1, List.of(new Tyrranax()));
@@ -105,17 +113,19 @@ class FistOfSunsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A spell cast for its cost can't have X above zero")
     void cannotAnnounceNonzeroXWhenOnlyFistAlternativeCostIsPayable() {
         harness.addToBattlefield(player1, new FistOfSuns());
         harness.setHand(player1, List.of(new EngineeredExplosives()));
         addWubrg(player1);
 
-        assertThatThrownBy(() -> harness.castArtifact(player1, 0, 6))
+        assertThatThrownBy(() -> castForFistsCost(() -> harness.castArtifact(player1, 0, 6)))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
     }
 
     @Test
+    @DisplayName("A Fist of Suns in hand offers no alternative cost")
     void fistInHandDoesNotOfferItsAlternativeCost() {
         harness.setHand(player1, List.of(new Tyrranax(), new FistOfSuns()));
         addWubrg(player1);
@@ -193,36 +203,37 @@ class FistOfSunsTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A cast request of an adventurer card it can't otherwise pay for casts the creature for WUBRG")
+    @DisplayName("A cast request naming Fist of Suns' cost casts an adventurer card's creature for WUBRG")
     void adventurerCreatureFaceCastRequestPaysWubrg() {
         setUpRealmCloakedGiant();
 
-        dispatchGiant(false, false);
+        dispatchGiant(false, false, fistsCostId());
 
         assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isCastWithAdventure()).isFalse());
         assertWubrgSpent();
     }
 
     @Test
-    @DisplayName("An Adventure cast request of an adventurer card it can't otherwise pay for casts the Adventure for WUBRG")
+    @DisplayName("An Adventure cast request naming Fist of Suns' cost casts the Adventure for WUBRG")
     void adventureCastRequestPaysWubrg() {
         setUpRealmCloakedGiant();
 
-        dispatchGiant(true, false);
+        dispatchGiant(true, false, fistsCostId());
 
         assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isCastWithAdventure()).isTrue());
         assertWubrgSpent();
     }
 
     @Test
-    @DisplayName("A cast request forcing an unnamed alternative cost on an adventurer card casts its Adventure")
-    void unnamedAlternativeCostOnAdventurerCastsItsAdventure() {
+    @DisplayName("A cast request that names no cost and can't pay the mana cost isn't cast for Fist of Suns' cost")
+    void unnamedCastRequestDoesNotFallBackToWubrg() {
         setUpRealmCloakedGiant();
 
-        dispatchGiant(false, true);
+        assertThatThrownBy(() -> dispatchGiant(false, false, null))
+                .isInstanceOf(IllegalStateException.class);
 
-        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isCastWithAdventure()).isTrue());
-        assertWubrgSpent();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(5);
     }
 
     @Test
@@ -231,11 +242,24 @@ class FistOfSunsTest extends BaseCardTest {
         setUpRealmCloakedGiant();
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        dispatchGiant(true, true);
+        dispatchGiant(true, true, null);
 
         assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isCastWithAdventure()).isTrue());
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A card with a printed alternative cost and an affordable mana cost can be cast for WUBRG by naming it")
+    void namedWubrgCastOfCardWithPrintedAlternativeCostAndAffordableManaCost() {
+        harness.addToBattlefield(player1, new FistOfSuns());
+        harness.setHand(player1, List.of(new GoblinHeelcutter()));
+        addWubrg(player1);
+
+        harness.castForAlternativeCost(player1, 0, fistsCostId(), List.of());
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isDashCostPaid()).isFalse());
+        assertWubrgSpent();
     }
 
     private void dispatchForcedCast(Integer xValue, UUID targetId) {
@@ -252,11 +276,20 @@ class FistOfSunsTest extends BaseCardTest {
         harness.ensurePriority(player1);
     }
 
-    private void dispatchGiant(boolean adventure, boolean alternateCost) {
+    private void dispatchGiant(boolean adventure, boolean alternateCost, String alternativeCostId) {
         new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, adventure ? true : null,
-                alternateCost ? true : null, null, null, null, null, null, null, null, null, null));
+                alternateCost ? true : null, null, null, null, null, null, null, null, null, null)
+                .withAlternativeCostId(alternativeCostId));
+    }
+
+    private String fistsCostId() {
+        return harness.permanentAlternativeCostId(player1, "Fist of Suns");
+    }
+
+    private void castForFistsCost(Runnable cast) {
+        harness.castNaming(fistsCostId(), cast);
     }
 
     private void addWubrg(Player player) {

@@ -48,40 +48,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 43. Some alternative costs are still picked from the request's payment, not named
-
-**Status:** open · **Found:** 2026-11-30, doing entry 37 (a hand cast names which of a card's alternative costs it pays)
-
-**Problem.** A hand cast names one of the costs `GameQueryService.handAlternativeCosts` lists (printed, perpetual, the
-prowl, blitz, evoke and freerunning a permanent grants). Every other alternative route is still inferred in
-`SpellCastingService.playCardInternalImpl` from what the request carries, what the card has or what can be paid: bestow
-(`usingBestowCost`), web-slinging, Dream Halls' shared-color discard, collect evidence, a granted warp, and a
-permanent's "rather than pay the mana cost" (an ordinary cast falls back to it when the mana cost can't be paid; a
-forced cast reaches it only for a card with no printed alternative cost, `choosingBattlefieldAlternativeCost`). A forced
-cast that names nothing also still falls back by affordability (`chooseHandAlternativeCost`), for requests from tests
-and the AI.
-
-**Why it matters.** CR 601.2b and 118.9a: the player picks the one alternative cost. A card with a printed alternative
-cost whose mana cost can be paid can't be cast through Fist of Suns' or Jodah's cost, and a card with both a listed cost
-and one of these routes gets whichever the payload implies.
-
-**Proposed direction.** List these routes in `handAlternativeCosts` too (each with its own id and the payment the client
-collects), so the cast pays only the named one; then make the AI name its pick and drop the affordability fallback.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 43: add bestow, web-slinging, shared-color discard, collect evidence, granted warp and
-battlefield "rather than pay the mana cost" routes to GameQueryService.handAlternativeCosts so a hand cast names them,
-and drop the unnamed fallback in SpellCastingService.chooseHandAlternativeCost. Read AGENTS.md and
-agent-docs/ARCHITECTURE.md first, then casting-stack.md. Verify CR 601.2b and 118.9a with get_rule. Start with a failing
-card test: a card with a printed alternative cost and an affordable mana cost cast through Fist of Suns'
-{W}{U}{B}{R}{G}. Show me how each route's payment appears in AlternativeCostView before changing the client. Run only
-the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 44. Non-mana alternative costs other than exiling from hand skip cost increases
 
 **Status:** open · **Found:** 2026-12-01, fixing a fuzz failure (Pyrokinesis under Defense Grid on an opponent's turn)
@@ -513,6 +479,37 @@ only the touched test classes by FQCN. Don't commit.
 
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
+
+## 61. Casts outside the hand still fall back to a permanent's alternative cost by affordability
+
+**Status:** open · **Found:** 2026-12-13, doing entry 43 (a hand cast names every alternative cost it pays)
+
+**Problem.** A cast from hand or the command zone pays a permanent's "rather than pay the mana cost" (Jodah, Fist of
+Suns, Kentaro, Demon of Fate's Design, Nissa, Worldsoul Speaker) only when it names it. A cast from exile, the top of a
+library or a graveyard still has no way to name one: `SpellCastingService.computeSpellManaPaymentInternal` falls back to
+the first affordable one (`CastingCostService.findAffordableAlternativeCostSelection`) when the mana cost can't be paid,
+and never uses one when the mana cost can be.
+
+**Why it matters.** CR 601.2b and 118.9a: the player picks the one alternative cost, from any zone. A card cast from
+exile whose mana cost can be paid can't be cast for Jodah's {W}{U}{B}{R}{G}, and one that can pay either gets whichever
+the engine finds first.
+
+**Proposed direction.** List a permanent's costs for exile and library-top casts too (as the hand list does,
+`GameQueryService.handAlternativeCosts` with `HandAlternativeCost.Source.GRANTED_BY_PERMANENT`), carry the chosen id on
+those requests and views (the graveyard's own `castPermissionId` list for graveyard casts), and drop the fallback.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 61: let exile, library-top and graveyard casts name a permanent's alternative cost
+(Jodah, Kentaro, Demon of Fate's Design, Nissa) and drop the affordability fallback in
+SpellCastingService.computeSpellManaPaymentInternal. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
+casting-stack.md ("A hand cast names the alternative cost it pays"). Verify CR 601.2b and 118.9a with get_rule. Start
+with a failing card test: a card cast from exile with an affordable mana cost, cast for Jodah's {W}{U}{B}{R}{G}. Run
+only the touched test classes by FQCN. Don't commit.
+```
+
+---
 
 ## N. <Short title>
 

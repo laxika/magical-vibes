@@ -27,7 +27,7 @@ class KentaroTheSmilingCatTest extends BaseCardTest {
         harness.setHand(player1, List.of(new IndebtedSamurai()));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.castCreature(player1, 0);
+        castForKentarosCost(() -> harness.castCreature(player1, 0));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Indebted Samurai");
@@ -41,7 +41,7 @@ class KentaroTheSmilingCatTest extends BaseCardTest {
         harness.setHand(player1, List.of(new IndebtedSamurai()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+        assertThatThrownBy(() -> castForKentarosCost(() -> harness.castCreature(player1, 0)))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -52,9 +52,9 @@ class KentaroTheSmilingCatTest extends BaseCardTest {
         harness.setHand(player1, List.of(new IndebtedSamurai(), new IndebtedSamurai()));
         harness.addMana(player1, ManaColor.COLORLESS, 8);
 
-        harness.castCreature(player1, 0);
+        castForKentarosCost(() -> harness.castCreature(player1, 0));
         harness.passBothPriorities();
-        harness.castCreature(player1, 0);
+        castForKentarosCost(() -> harness.castCreature(player1, 0));
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Indebted Samurai")).isEqualTo(2);
@@ -68,7 +68,7 @@ class KentaroTheSmilingCatTest extends BaseCardTest {
         harness.setHand(player1, List.of(new IndebtedSamurai()));
         harness.addMana(player1, ManaColor.RED, 4);
 
-        harness.castCreature(player1, 0);
+        castForKentarosCost(() -> harness.castCreature(player1, 0));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Indebted Samurai");
@@ -188,5 +188,9 @@ class KentaroTheSmilingCatTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, kentaro)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, kentaro)).isEqualTo(1);
+    }
+
+    private void castForKentarosCost(Runnable cast) {
+        harness.castNaming(harness.permanentAlternativeCostId(player1, "Kentaro, the Smiling Cat"), cast);
     }
 }

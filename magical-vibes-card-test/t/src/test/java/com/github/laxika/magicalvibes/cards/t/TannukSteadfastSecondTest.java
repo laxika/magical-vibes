@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class TannukSteadfastSecondTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Other creatures its controller controls have haste")
     void otherCreaturesYouControlHaveHaste() {
         harness.addToBattlefield(player1, new TannukSteadfastSecond());
         harness.addToBattlefield(player1, new GrizzlyBears());
@@ -29,6 +31,7 @@ class TannukSteadfastSecondTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An artifact card in hand can be cast for warp, and is exiled at the next end step")
     void warpsArtifactFromHand() {
         CryogenRelic relic = new CryogenRelic();
         harness.addToBattlefield(player1, new TannukSteadfastSecond());
@@ -36,7 +39,7 @@ class TannukSteadfastSecondTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castCreature(player1, 0);
+        castForTannuksWarp(() -> harness.castCreature(player1, 0));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -50,6 +53,7 @@ class TannukSteadfastSecondTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A red creature card in hand can be cast for warp, and is exiled at the next end step")
     void warpsRedCreatureFromHand() {
         NebulaDragon dragon = new NebulaDragon();
         harness.addToBattlefield(player1, new TannukSteadfastSecond());
@@ -57,7 +61,7 @@ class TannukSteadfastSecondTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castCreature(player1, 0, player2.getId());
+        castForTannuksWarp(() -> harness.castCreature(player1, 0, player2.getId()));
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -72,6 +76,7 @@ class TannukSteadfastSecondTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("It doesn't give itself haste")
     void doesNotGiveItselfHaste() {
         harness.addToBattlefield(player1, new TannukSteadfastSecond());
 
@@ -80,6 +85,7 @@ class TannukSteadfastSecondTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("It doesn't give an opponent's creatures haste")
     void doesNotGiveOpponentsCreaturesHaste() {
         harness.addToBattlefield(player1, new TannukSteadfastSecond());
         harness.addToBattlefield(player2, new NebulaDragon());
@@ -90,29 +96,32 @@ class TannukSteadfastSecondTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature card that is neither red nor an artifact gets no warp")
     void doesNotGrantWarpToNonredNonartifactCreature() {
         harness.addToBattlefield(player1, new TannukSteadfastSecond());
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.RED, 3);
 
-        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+        assertThatThrownBy(() -> castForTannuksWarp(() -> harness.castCreature(player1, 0)))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
     }
 
     @Test
+    @DisplayName("Cards in an opponent's hand get no warp")
     void doesNotGrantWarpToOpponentsCards() {
         harness.addToBattlefield(player1, new TannukSteadfastSecond());
         harness.setHand(player2, List.of(new CryogenRelic()));
         harness.forceActivePlayer(player2);
         harness.addMana(player2, ManaColor.RED, 3);
 
-        assertThatThrownBy(() -> harness.castCreature(player2, 0))
+        assertThatThrownBy(() -> castForTannuksWarp(() -> harness.castCreature(player2, 0)))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
     }
 
     @Test
+    @DisplayName("A cast request forcing an alternative cost pays warp, the only one, though the mana cost is payable")
     void canChooseGrantedWarpWhenNormalCostIsAlsoAffordable() {
         CryogenRelic relic = new CryogenRelic();
         harness.addToBattlefield(player1, new TannukSteadfastSecond());
@@ -133,6 +142,7 @@ class TannukSteadfastSecondTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An artifact cast for its mana cost isn't exiled at the end step")
     void normallyCastArtifactIsNotExiled() {
         CryogenRelic relic = new CryogenRelic();
         harness.addToBattlefield(player1, new TannukSteadfastSecond());
@@ -151,13 +161,14 @@ class TannukSteadfastSecondTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A warped artifact can be cast from exile on a later turn and then stays")
     void warpedArtifactCanBeCastOnALaterTurnWithoutWarpingAgain() {
         CryogenRelic relic = new CryogenRelic();
         harness.addToBattlefield(player1, new TannukSteadfastSecond());
         harness.setHand(player1, List.of(relic));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.castCreature(player1, 0);
+        castForTannuksWarp(() -> harness.castCreature(player1, 0));
         resolveAllTriggers();
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passBothPriorities();
@@ -180,13 +191,14 @@ class TannukSteadfastSecondTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A warped red creature has haste and can attack at once")
     void warpedRedCreatureCanAttackImmediately() {
         harness.addToBattlefield(player1, new TannukSteadfastSecond());
         harness.setHand(player1, List.of(new NebulaDragon()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castCreature(player1, 0, player2.getId());
+        castForTannuksWarp(() -> harness.castCreature(player1, 0, player2.getId()));
         resolveAllTriggers();
         declareAttackers(List.of(1));
         resolveCombat();
@@ -195,6 +207,7 @@ class TannukSteadfastSecondTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Warp's {R} can't be paid with colorless mana")
     void grantedWarpStillRequiresRedMana() {
         harness.addToBattlefield(player1, new TannukSteadfastSecond());
         harness.setHand(player1, List.of(new CryogenRelic()));
@@ -204,5 +217,9 @@ class TannukSteadfastSecondTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    private void castForTannuksWarp(Runnable cast) {
+        harness.castNaming(harness.permanentAlternativeCostId(player1, "Tannuk, Steadfast Second"), cast);
     }
 }

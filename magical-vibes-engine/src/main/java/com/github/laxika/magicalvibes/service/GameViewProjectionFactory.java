@@ -1677,7 +1677,7 @@ public class GameViewProjectionFactory {
         if (!alternativeCosts.isEmpty()) {
             view = view.toBuilder()
                     .alternativeCosts(alternativeCosts.stream()
-                            .map(cost -> cardViewFactory.createAlternativeCostView(cost.id(), cost.label(), cost.cast())
+                            .map(cost -> cardViewFactory.createAlternativeCostView(cost)
                                     .withFaces(facesByCostId.get(cost.id())))
                             .toList())
                     .build();

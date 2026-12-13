@@ -895,12 +895,12 @@ export class TargetingChoiceService {
     this.pendingAlternativeCostId = null;
     const faceCosts = this.castFaceAlternativeCosts(card);
     if (faceCosts ? faceCosts.length > 0 : card.hasAlternateCastingCost || card.adventure != null) {
+      // Every alternative cost the card has is offered by name, as the cast pays only the one it names (CR 601.2b)
+      const costs = faceCosts ?? card.alternativeCosts ?? [];
       this.choosingAlternateCost = true;
       this.alternateCostAdventure = card.adventure ?? null;
       this.alternateCostGrantedAdventure = card.grantedAdventure ?? null;
-      this.alternativeCostOptions = faceCosts
-        ? faceCosts.length > 1 ? faceCosts : []
-        : (card.alternativeCosts?.length ?? 0) > 1 ? card.alternativeCosts! : [];
+      this.alternativeCostOptions = costs;
       this.alternateCostCardIndex = index;
       this.alternateCostCardName = card.name;
       this.alternateCostSacrificeCount = card.alternateCostSacrificeCount;
@@ -914,11 +914,9 @@ export class TargetingChoiceService {
       this.alternateCostRevealsHandCard = card.alternateCostRevealsHandCard ?? false;
       this.alternateCostDiscardsHandCard = card.alternateCostDiscardsHandCard ?? false;
       this.alternateCostRequiresTarget = card.alternateCostRequiresTarget ?? false;
-      this.alternateCostCollectEvidence = card.alternateCostCollectEvidence ?? false;
-      this.alternateCostCollectEvidenceAmount = card.alternateCostCollectEvidenceAmount ?? 0;
-      if (faceCosts?.length === 1) {
-        this.applyAlternativeCost(faceCosts[0]);
-        this.pendingAlternativeCostId = faceCosts[0].id;
+      if (costs.length === 1) {
+        this.applyAlternativeCost(costs[0]);
+        this.pendingAlternativeCostId = costs[0].id;
       }
       return;
     }
@@ -4385,8 +4383,27 @@ export class TargetingChoiceService {
     this.alternateCostExileHandLabel = option.exileHandLabel ?? '';
     this.alternateCostRevealsHandCard = option.revealsHandCard;
     this.alternateCostDiscardsHandCard = option.discardsHandCard;
-    this.alternateCostRequiresTarget = false;
-    this.alternateCostCollectEvidence = false;
+    this.alternateCostRequiresTarget = option.requiresTarget ?? false;
+    this.alternateCostCollectEvidenceAmount = option.collectEvidenceAmount ?? 0;
+    this.alternateCostCollectEvidence = this.alternateCostCollectEvidenceAmount > 0;
+  }
+
+  /** What paying {@code option} takes, for its button: its name, mana, life, energy and the objects it uses. */
+  alternativeCostOptionText(option: AlternativeCostView): string {
+    const parts: string[] = [option.label];
+    if (option.manaCost) parts.push(option.manaCost);
+    if (option.lifePayment > 0) parts.push(`pay ${option.lifePayment} life`);
+    if ((option.energyPayment ?? 0) > 0) parts.push(`pay ${option.energyPayment} energy`);
+    if (option.sacrificeCount > 0) parts.push(`sacrifice ${option.sacrificeCount}`);
+    if (option.tapCount > 0) parts.push(`tap ${option.tapCount}`);
+    if (option.returnCount > 0) parts.push(`return ${option.returnCount}`);
+    if (option.exileHandCount > 0) {
+      const verb = option.revealsHandCard ? 'reveal' : option.discardsHandCard ? 'discard' : 'exile';
+      parts.push(`${verb} ${option.exileHandLabel || 'a card'} from hand`);
+    }
+    if ((option.collectEvidenceAmount ?? 0) > 0) parts.push(`collect evidence ${option.collectEvidenceAmount}`);
+    if (option.requiresTarget) parts.push('enchanting a creature');
+    return parts.join(', ');
   }
 
   /** Casts the card the alternative-cost prompt is for as its Adventure (CR 716.3): the rest of the cast reads the

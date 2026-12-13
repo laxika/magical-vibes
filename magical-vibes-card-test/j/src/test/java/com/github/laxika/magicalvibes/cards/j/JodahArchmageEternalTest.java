@@ -54,7 +54,7 @@ class JodahArchmageEternalTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        harness.castCreature(player1, 0);
+        castForJodahsCost(() -> harness.castCreature(player1, 0));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Craw Wurm");
@@ -71,7 +71,7 @@ class JodahArchmageEternalTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        harness.castCreature(player1, 0);
+        castForJodahsCost(() -> harness.castCreature(player1, 0));
 
         // All mana should be spent
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isZero();
@@ -130,7 +130,7 @@ class JodahArchmageEternalTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+        assertThatThrownBy(() -> castForJodahsCost(() -> harness.castCreature(player1, 0)))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -182,7 +182,7 @@ class JodahArchmageEternalTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WizardsRetort()));
         addWubrgMana();
 
-        harness.castInstant(player1, 0, spellId);
+        castForJodahsCost(() -> harness.castInstant(player1, 0, spellId));
 
         assertThat(gd.stack).hasSize(2);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
@@ -198,7 +198,7 @@ class JodahArchmageEternalTest extends BaseCardTest {
         harness.setHand(player1, List.of(new JayasImmolatingInferno()));
         addWubrgMana();
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, 10, List.of(player2.getId())))
+        assertThatThrownBy(() -> castForJodahsCost(() -> harness.castSorcery(player1, 0, 10, List.of(player2.getId()))))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
     }
@@ -210,7 +210,7 @@ class JodahArchmageEternalTest extends BaseCardTest {
         harness.setHand(player1, List.of(new JayasImmolatingInferno()));
         addWubrgMana();
 
-        harness.castSorcery(player1, 0, 0, List.of(player2.getId()));
+        castForJodahsCost(() -> harness.castSorcery(player1, 0, 0, List.of(player2.getId())));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
@@ -224,5 +224,9 @@ class JodahArchmageEternalTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
+    }
+
+    private void castForJodahsCost(Runnable cast) {
+        harness.castNaming(harness.permanentAlternativeCostId(player1, "Jodah, Archmage Eternal"), cast);
     }
 }

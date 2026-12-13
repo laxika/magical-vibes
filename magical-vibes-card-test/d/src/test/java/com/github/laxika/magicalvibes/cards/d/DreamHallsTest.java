@@ -58,7 +58,7 @@ class DreamHallsTest extends BaseCardTest {
         Opt discarded = new Opt();
         harness.setHand(player1, List.of(spell, discarded));
 
-        harness.castSorceryWithSharedColorDiscard(player1, 0, 1);
+        castForDreamHalls(() -> harness.castSorceryWithSharedColorDiscard(player1, 0, 1));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isSameAs(spell);
@@ -76,7 +76,7 @@ class DreamHallsTest extends BaseCardTest {
         harness.setHand(player2, List.of(spell, discarded));
         harness.forceActivePlayer(player2);
 
-        harness.castSorceryWithSharedColorDiscard(player2, 0, 1);
+        castForDreamHalls(() -> harness.castSorceryWithSharedColorDiscard(player2, 0, 1));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isSameAs(spell);
@@ -89,7 +89,7 @@ class DreamHallsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DreamHalls());
         harness.setHand(player1, List.of(new Divination(), new GrizzlyBears()));
 
-        assertThatThrownBy(() -> harness.castSorceryWithSharedColorDiscard(player1, 0, 1))
+        assertThatThrownBy(() -> castForDreamHalls(() -> harness.castSorceryWithSharedColorDiscard(player1, 0, 1)))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.stack).isEmpty();
@@ -121,7 +121,7 @@ class DreamHallsTest extends BaseCardTest {
         Shock additionalDiscard = new Shock();
         harness.setHand(player1, List.of(spell, sharedDiscard, additionalDiscard));
 
-        harness.castSorceryWithSharedColorDiscardAndDiscard(player1, 0, 1, 2);
+        castForDreamHalls(() -> harness.castSorceryWithSharedColorDiscardAndDiscard(player1, 0, 1, 2));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isSameAs(spell);
@@ -137,7 +137,7 @@ class DreamHallsTest extends BaseCardTest {
         TormentingVoice discarded = new TormentingVoice();
         harness.setHand(player1, List.of(spell, discarded));
 
-        harness.castSorceryWithSharedColorDiscard(player1, 0, 1);
+        castForDreamHalls(() -> harness.castSorceryWithSharedColorDiscard(player1, 0, 1));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isSameAs(spell);
@@ -180,7 +180,7 @@ class DreamHallsTest extends BaseCardTest {
         Shock discarded = new Shock();
         harness.setHand(player1, List.of(spell, discarded));
 
-        harness.castSorceryWithSharedColorDiscard(player1, 0, 1);
+        castForDreamHalls(() -> harness.castSorceryWithSharedColorDiscard(player1, 0, 1));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isSameAs(spell);
@@ -196,7 +196,7 @@ class DreamHallsTest extends BaseCardTest {
         harness.addToBattlefield(player2, new SphereOfResistance());
         harness.setHand(player1, List.of(new Sift(), new ManaLeak()));
 
-        assertThatThrownBy(() -> harness.castSorceryWithSharedColorDiscard(player1, 0, 1))
+        assertThatThrownBy(() -> castForDreamHalls(() -> harness.castSorceryWithSharedColorDiscard(player1, 0, 1)))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.stack).isEmpty();
@@ -214,7 +214,7 @@ class DreamHallsTest extends BaseCardTest {
         harness.setHand(player1, List.of(spell, discarded));
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.castSorceryWithSharedColorDiscard(player1, 0, 1);
+        castForDreamHalls(() -> harness.castSorceryWithSharedColorDiscard(player1, 0, 1));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isSameAs(spell);
@@ -265,7 +265,7 @@ class DreamHallsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DreamHalls());
         harness.setHand(player1, List.of(new EnsnaringBridge(), new EnsnaringBridge()));
 
-        assertThatThrownBy(() -> harness.castSorceryWithSharedColorDiscard(player1, 0, 1))
+        assertThatThrownBy(() -> castForDreamHalls(() -> harness.castSorceryWithSharedColorDiscard(player1, 0, 1)))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.stack).isEmpty();
@@ -279,7 +279,7 @@ class DreamHallsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DreamHalls());
         harness.setHand(player1, List.of(new Sift()));
 
-        assertThatThrownBy(() -> harness.castSorceryWithSharedColorDiscard(player1, 0, 0))
+        assertThatThrownBy(() -> castForDreamHalls(() -> harness.castSorceryWithSharedColorDiscard(player1, 0, 0)))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.stack).isEmpty();
@@ -295,7 +295,7 @@ class DreamHallsTest extends BaseCardTest {
         Sift spell = new Sift();
         harness.setHand(player1, List.of(discarded, spell));
 
-        harness.castSorceryWithSharedColorDiscard(player1, 1, 0);
+        castForDreamHalls(() -> harness.castSorceryWithSharedColorDiscard(player1, 1, 0));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isSameAs(spell);
@@ -311,7 +311,7 @@ class DreamHallsTest extends BaseCardTest {
         SliverQueen discarded = new SliverQueen();
         harness.setHand(player1, List.of(spell, discarded));
 
-        harness.castSorceryWithSharedColorDiscard(player1, 0, 1);
+        castForDreamHalls(() -> harness.castSorceryWithSharedColorDiscard(player1, 0, 1));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isSameAs(spell);
@@ -328,7 +328,7 @@ class DreamHallsTest extends BaseCardTest {
         harness.setHand(player1, List.of(spell, discarded));
         harness.setLibrary(player1, List.of(drawn));
 
-        harness.castSorceryWithSharedColorDiscard(player1, 0, 1);
+        castForDreamHalls(() -> harness.castSorceryWithSharedColorDiscard(player1, 0, 1));
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -343,7 +343,7 @@ class DreamHallsTest extends BaseCardTest {
         harness.addToBattlefield(player2, new MycosynthLattice());
         harness.setHand(player1, List.of(new Sift(), new ManaLeak()));
 
-        assertThatThrownBy(() -> harness.castSorceryWithSharedColorDiscard(player1, 0, 1))
+        assertThatThrownBy(() -> castForDreamHalls(() -> harness.castSorceryWithSharedColorDiscard(player1, 0, 1)))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.stack).isEmpty();
@@ -359,7 +359,7 @@ class DreamHallsTest extends BaseCardTest {
         harness.setHand(player1, List.of(mulldrifter, new Opt()));
         harness.setLibrary(player1, List.of(new Opt(), new Opt()));
 
-        harness.castSorceryWithSharedColorDiscard(player1, 0, 1);
+        castForDreamHalls(() -> harness.castSorceryWithSharedColorDiscard(player1, 0, 1));
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -421,7 +421,8 @@ class DreamHallsTest extends BaseCardTest {
         new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null,
                 harness.getPermanentId(player2, "Fortress Kin-Guard"), null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, 1,
-                null, null, List.of(dragon.getId()), null, null, null, null, null, null, null, null, null, null));
+                null, null, List.of(dragon.getId()), null, null, null, null, null, null, null, null, null, null)
+                .withAlternativeCostId(HandAlternativeCost.Source.GRANTED_DISCARD.id()));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isSameAs(spell);
@@ -540,5 +541,9 @@ class DreamHallsTest extends BaseCardTest {
                 null, null, null, null, null, null, null, null, null, null, null,
                 HandAlternativeCost.Source.GRANTED_DISCARD.id(), null, null, null, null,
                 null, null, null, null));
+    }
+
+    private void castForDreamHalls(Runnable cast) {
+        harness.castNaming(HandAlternativeCost.Source.GRANTED_DISCARD.id(), cast);
     }
 }

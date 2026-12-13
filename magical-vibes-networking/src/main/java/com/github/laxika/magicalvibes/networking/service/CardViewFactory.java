@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.networking.service;
 
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.AdventureCast;
@@ -24,8 +25,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.AlternativeCostForSpellsEffect;
-import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseXValueCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
@@ -262,15 +261,6 @@ public class CardViewFactory {
                 .or(() -> card.getCastingOption(AdventureCast.class).map(a -> (CastingOption) a))
                 .or(() -> card.getCastingOption(BestowCast.class).map(b -> (CastingOption) b));
         boolean hasAlternateCastingCost = altCastOpt.isPresent();
-        CollectEvidenceCost collectEvidenceAlternativeCost = card.getStaticEffects().stream()
-                .filter(AlternativeCostForSpellsEffect.class::isInstance)
-                .map(AlternativeCostForSpellsEffect.class::cast)
-                .map(AlternativeCostForSpellsEffect::nonManaCost)
-                .filter(CollectEvidenceCost.class::isInstance)
-                .map(CollectEvidenceCost.class::cast)
-                .findFirst()
-                .orElse(null);
-        hasAlternateCastingCost = hasAlternateCastingCost || collectEvidenceAlternativeCost != null;
         AlternativeCostView printedAlternative = altCastOpt
                 .map(option -> createAlternativeCostView(null, null, option))
                 .orElse(AlternativeCostView.NONE);
@@ -392,8 +382,6 @@ public class CardViewFactory {
                 additionalCost != null ? additionalCost.lifeAlternative() : 0,
                 additionalCost != null ? additionalCost.manaAlternative() : null,
                 additionalSacrificeCreature,
-                collectEvidenceAlternativeCost != null,
-                collectEvidenceAlternativeCost != null ? collectEvidenceAlternativeCost.minimumManaValue() : 0,
                 prepareSpellView, false, null, List.of(), List.of(), List.of(),
                 repeatableCostOptions(card, card.getCastingCosts().stream()
                         .filter(RepeatableAdditionalManaCost.class::isInstance)
@@ -477,7 +465,18 @@ public class CardViewFactory {
                 option.getCost(SacrificePermanentsCost.class).map(SacrificePermanentsCost::count).orElse(0),
                 option.getCost(TapUntappedPermanentsCost.class).map(TapUntappedPermanentsCost::count).orElse(0),
                 option.getCost(ReturnPermanentsCost.class).map(ReturnPermanentsCost::count).orElse(0),
-                exileHandCount, exileHandLabel, !discardHandCosts.isEmpty(), revealHandCost.isPresent(), List.of());
+                exileHandCount, exileHandLabel, !discardHandCosts.isEmpty(), revealHandCost.isPresent(), List.of(),
+                0, 0, false);
+    }
+
+    /**
+     * The view of {@code cost}, one of a hand card's alternative costs, as the client offers it: what its cast collects
+     * (its mana, life, objects and cards, and the energy, evidence or bestow target it pays with).
+     */
+    public AlternativeCostView createAlternativeCostView(HandAlternativeCost cost) {
+        return createAlternativeCostView(cost.id(), cost.label(), cost.cast())
+                .withNonManaParts(cost.energyPayment(), cost.collectEvidenceAmount(),
+                        cost.source() == HandAlternativeCost.Source.BESTOW);
     }
 
     /**

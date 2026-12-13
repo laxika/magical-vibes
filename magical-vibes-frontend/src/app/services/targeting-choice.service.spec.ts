@@ -1,6 +1,6 @@
 import { signal, WritableSignal } from '@angular/core';
 import { TargetingChoiceService } from './targeting-choice.service';
-import { ActivatedAbilityView, AdditionalCostAlternativeView, Card, Game, MessageType, Permanent, StackEntry, ValidTargetsResponse, WebsocketService } from './websocket.service';
+import { ActivatedAbilityView, AdditionalCostAlternativeView, AlternativeCostView, Card, Game, MessageType, Permanent, StackEntry, ValidTargetsResponse, WebsocketService } from './websocket.service';
 
 const ME = 'me';
 
@@ -816,7 +816,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
     sacrificeCount: 0, tapCount: 0, returnCount: 0, exileHandCount: 0, exileHandLabel: null,
     discardsHandCard: false, revealsHandCard: false });
 
-  function handService(alternativeCosts: ReturnType<typeof option>[], overrides: Partial<Card> = {},
+  function handService(alternativeCosts: AlternativeCostView[], overrides: Partial<Card> = {},
                        game: Partial<Game> = {}, strictlyPlayable = false) {
     const card = { id: 'bears', name: 'Grizzly Bears', type: 'CREATURE', manaCost: '{1}{G}', keywords: [],
       activatedAbilities: [], hasAlternateCastingCost: true, alternateCostManaCost: '{W/B}',
@@ -865,11 +865,32 @@ describe('TargetingChoiceService alternative cost choice', () => {
     expect(sent[sent.length - 1].alternativeCostId).toBeUndefined();
   });
 
-  it('keeps the single-cost prompt for a card with one alternative cost', () => {
-    const { service } = handService([option('printed', 'Alternative cost', '{W/B}')]);
+  it('offers a card\'s only alternative cost by name, and names it with the cast', () => {
+    const printed = option('printed', 'Alternative cost', '{W/B}');
+    const { service, sent } = handService([printed]);
     service.playCard(0, () => true);
     expect(service.choosingAlternateCost).toBe(true);
-    expect(service.alternativeCostOptions).toEqual([]);
+    expect(service.alternativeCostOptions).toEqual([printed]);
+    service.choosePayAlternativeCostOption(printed);
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, alternativeCostId: 'printed' });
+  });
+
+  it('describes what each alternative cost takes on its button', () => {
+    const { service } = handService([]);
+    expect(service.alternativeCostOptionText({ ...option('permanent-x', 'Pay energy', ''), manaCost: null,
+      energyPayment: 8 })).toBe('Pay energy, pay 8 energy');
+    expect(service.alternativeCostOptionText({ ...option('bestow', 'Bestow', '{3}{G}'), requiresTarget: true }))
+      .toBe('Bestow, {3}{G}, enchanting a creature');
+    expect(service.alternativeCostOptionText({ ...option('granted-collect-evidence', 'Collect evidence', ''),
+      manaCost: null, collectEvidenceAmount: 10 })).toBe('Collect evidence, collect evidence 10');
+  });
+
+  it('targets a creature for a bestow cost and names it with the cast', () => {
+    const bestow = { ...option('bestow', 'Bestow', '{3}{G}'), requiresTarget: true };
+    const { service } = handService([bestow]);
+    service.playCard(0, () => true);
+    service.choosePayAlternativeCostOption(bestow);
+    expect(service.selectingTarget).toBe(true);
   });
 
   it('asks for the kicker after "Pay Mana" on a card that also has an alternative cost', () => {
@@ -1021,8 +1042,8 @@ describe('TargetingChoiceService alternative cost choice', () => {
   });
 
   it('asks for the kicker and the target of a card cast by collecting evidence, without asking for X', () => {
-    const { service, sent } = handService([], { manaCost: '{X}{R}', alternateCostManaCost: null,
-      alternateCostCollectEvidence: true, alternateCostCollectEvidenceAmount: 2, kickerCost: '{1}',
+    const { service, sent } = handService([{ ...option('granted-collect-evidence', 'Collect evidence', ''),
+      manaCost: null, collectEvidenceAmount: 2 }], { manaCost: '{X}{R}', alternateCostManaCost: null, kickerCost: '{1}',
       needsTarget: true } as Partial<Card>,
       { graveyards: [[{ id: 'ogre-card', name: 'Gray Ogre', manaCost: '{2}{R}' }], []] } as unknown as Partial<Game>);
     service.playCard(0, () => true);
@@ -1039,7 +1060,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
 
     const cast = sent[sent.length - 1];
     expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, targetId: 'ogre',
-      exileGraveyardCardIndices: [0], kicked: true });
+      exileGraveyardCardIndices: [0], kicked: true, alternativeCostId: 'granted-collect-evidence' });
     expect(cast.xValue).toBeUndefined();
   });
 
@@ -2405,7 +2426,7 @@ describe('TargetingChoiceService modal double-faced card cast', () => {
     chooseFace(service, 1);
 
     expect(service.choosingAlternateCost).toBe(true);
-    expect(service.alternativeCostOptions).toEqual([]);
+    expect(service.alternativeCostOptions.map(option => option.id)).toEqual(['discard']);
     expect(service.alternateCostManaCost).toBe('{0}');
     service.choosePayAlternateCost();
 

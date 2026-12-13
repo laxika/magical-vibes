@@ -241,8 +241,6 @@ export interface Card {
   additionalCostLifePayment?: number;
   additionalCostManaCost?: string | null;
   additionalSacrificeCreature?: boolean;
-  alternateCostCollectEvidence?: boolean;
-  alternateCostCollectEvidenceAmount?: number;
   /** SOS "Prepared": the spell printed inset on a prepare card's front face. Null for every other
    *  card. Not a face you flip to — the front face stays and this is drawn alongside it. */
   prepareSpell: Card | null;
@@ -252,8 +250,9 @@ export interface Card {
   /** On a playable library-top entry: the player whose library the card is on top of, sent back
    *  as {@code libraryOwnerId} so the server plays the top card of that library. */
   libraryOwnerId?: string;
-  /** On a card in the viewer's hand: every alternative cost it can be cast for (printed, perpetual,
-   *  granted by a permanent), each sent back as {@code alternativeCostId} to name the one paid. */
+  /** On a card in the viewer's hand: every alternative cost it can be cast for (printed, perpetual, bestow,
+   *  granted by a permanent or an effect), each sent back as {@code alternativeCostId} to name the one paid; a cast
+   *  pays only the one it names. */
   alternativeCosts?: AlternativeCostView[];
   /** The ways a card in the viewer's graveyard can be cast, when there is more than one to choose among, each sent
    *  back as {@code castPermissionId} to name the one used. */
@@ -357,6 +356,12 @@ export interface AlternativeCostView {
   revealsHandCard: boolean;
   /** The faces the card can be cast as for this cost, 0 its front face and 1 a modal double-faced card's back face. */
   faces?: number[];
+  /** The energy it pays (Nissa, Worldsoul Speaker's); 0 for none. */
+  energyPayment?: number;
+  /** The total mana value of graveyard cards it exiles as evidence, sent in `exileGraveyardCardIndices`; 0 for none. */
+  collectEvidenceAmount?: number;
+  /** A bestowed cast: the Aura spell targets a creature (CR 702.103b). */
+  requiresTarget?: boolean;
 }
 
 export interface ModalOptionView {

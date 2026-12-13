@@ -2542,10 +2542,11 @@ public abstract class AiDecisionEngine {
 
     /**
      * Returns true when the engine found only an alternate hand cast that this AI cannot encode in
-     * a regular play-card request. The AI pays only a printed alternative cost that selects one card
-     * from hand, so a route through any other alternative cost the card has (perpetual or granted,
-     * {@code GameQueryService.handAlternativeCosts}) is filtered out instead of being sent as an
-     * ordinary mana cast.
+     * a regular play-card request. The AI pays a printed alternative cost that selects one card from
+     * hand, and names a permanent's or a "next spell" permission's cost, paid with the spell's mana
+     * ({@link #permanentAlternativeCostToName}), so a route through any other alternative cost the card
+     * has (perpetual or granted, {@code GameQueryService.handAlternativeCosts}) is filtered out instead
+     * of being sent as an ordinary mana cast.
      */
     private boolean isUnsupportedAlternateHandOnlyRoute(GameData gameData, Card card,
                                                          ManaPool virtualPool) {
@@ -2558,7 +2559,8 @@ public abstract class AiDecisionEngine {
                 || canPayPrintedManaCost(gameData, card, virtualPool, null, 0)) {
             return false;
         }
-        return routes.stream().noneMatch(cost -> cost.isPrinted() && isAlternateHandCastSupportedByAi(cost.cast()));
+        return routes.stream().noneMatch(cost -> cost.paidAsManaPayment()
+                || cost.isPrinted() && isAlternateHandCastSupportedByAi(cost.cast()));
     }
 
     /**
@@ -2970,7 +2972,31 @@ public abstract class AiDecisionEngine {
                 chosenAdditionalCostCreatureType == null ? null : chosenAdditionalCostCreatureType.name(), null,
                 chosenCreatureType == null ? null : chosenCreatureType.name(), null, null,
                 payLifeForManaReductions(gameData, card), null, null, null, chosenAdditionalCostObjectId)
-                .withModalXValue(announcedModalXValue(card, xValue));
+                .withModalXValue(announcedModalXValue(card, xValue))
+                .withAlternativeCostId(discardHandCardIndex == null
+                        && (alternateCostSacrificePermanentIds == null || alternateCostSacrificePermanentIds.isEmpty())
+                        ? permanentAlternativeCostToName(gameData, card, xValue) : null);
+    }
+
+    /**
+     * The id of the permanent's or "next spell" permission's alternative cost (Jodah's mana, Demon of Fate's Design's
+     * life) this AI names for a cast of {@code card} whose own mana cost its pool can't pay but that one can, a mana
+     * one first since that is what {@link #permanentAlternativeManaCostToPlan} tapped for: a cast pays such a cost
+     * only when it names it (CR 601.2b, 118.9a). {@code null} when the mana cost is paid, or a free cast applies.
+     */
+    private String permanentAlternativeCostToName(GameData gameData, Card card, Integer xValue) {
+        UUID playerId = aiPlayer.getId();
+        ManaPool pool = gameData.playerManaPools.get(playerId);
+        if (pool == null || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card)
+                || canPayPrintedManaCost(gameData, card, pool, xValue, 0)) {
+            return null;
+        }
+        return gameQueryService.handAlternativeCosts(gameData, playerId, card, xValue).stream()
+                .filter(HandAlternativeCost::paidAsManaPayment)
+                .sorted(Comparator.comparing(cost -> cost.cast().getCost(ManaCastingCost.class).isEmpty()))
+                .filter(cost -> castingCostService.canPayHandAlternativeCost(gameData, playerId, card, cost, 0, pool))
+                .map(HandAlternativeCost::id)
+                .findFirst().orElse(null);
     }
 
     /**
@@ -4650,7 +4676,33 @@ public abstract class AiDecisionEngine {
                     costModifier, excludedPermanentIds);
         }
         return manaManager.canPayCost(gameData, aiPlayer.getId(), cost, costModifier,
-                false, excludedPermanentIds);
+                false, excludedPermanentIds)
+                || permanentAlternativeManaCostToPlan(gameData, card, costModifier, excludedPermanentIds) != null;
+    }
+
+    /**
+     * The mana of a permanent's alternative cost (Jodah's or Fist of Suns' {W}{U}{B}{R}{G}, Kentaro's {N}) the AI
+     * pays {@code card} with when its mana sources can pay that but not the card's own mana cost; the cast names it
+     * ({@link #permanentAlternativeCostToName}). {@code null} for a card cast with X, with a free cast, or paid with
+     * restricted mana.
+     */
+    private ManaCost permanentAlternativeManaCostToPlan(GameData gameData, Card card, int costModifier,
+                                                        Set<UUID> excludedPermanentIds) {
+        String baseManaCost = gameData.baseManaCostOf(card);
+        if (baseManaCost == null || new ManaCost(baseManaCost).hasX()
+                || card.isRequiresBasicLandMana() || card.isRequiresCreatureMana()
+                || hasConvokeAbility(gameData, card)
+                || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, aiPlayer.getId(), card)) {
+            return null;
+        }
+        return gameQueryService.handAlternativeCosts(gameData, aiPlayer.getId(), card, null).stream()
+                .filter(HandAlternativeCost::paidAsManaPayment)
+                .flatMap(cost -> cost.cast().getCost(ManaCastingCost.class).stream())
+                .filter(mana -> !mana.treasureManaOnly())
+                .map(mana -> new ManaCost(mana.manaCost()))
+                .filter(cost -> manaManager.canPayCost(gameData, aiPlayer.getId(), cost, costModifier,
+                        false, excludedPermanentIds))
+                .findFirst().orElse(null);
     }
 
     protected boolean tapManaForSpell(GameData gameData, Card card, Integer xValue,
@@ -4689,7 +4741,10 @@ public abstract class AiDecisionEngine {
             manaManager.tapLandsForXSpellExcluding(gameData, aiPlayer.getId(), card, cost,
                     paidX, costModifier, tap, excludedPermanentIds);
         } else {
-            manaManager.tapLandsForCostExcluding(gameData, aiPlayer.getId(), cost,
+            ManaCost alternative = manaManager.canPayCost(gameData, aiPlayer.getId(), cost, costModifier,
+                    false, excludedPermanentIds)
+                    ? null : permanentAlternativeManaCostToPlan(gameData, card, costModifier, excludedPermanentIds);
+            manaManager.tapLandsForCostExcluding(gameData, aiPlayer.getId(), alternative != null ? alternative : cost,
                     costModifier, tap, false, excludedPermanentIds);
         }
         return paymentOpenedDecisionWindow(gameData, stackSizeBeforePayment);

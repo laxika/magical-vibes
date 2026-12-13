@@ -302,7 +302,8 @@ class ExtusOriqOverlordTest extends BaseCardTest {
             harness.setHand(player1, List.of(new ExtusOriqOverlord(), new Shock()));
             harness.ensurePriority(player1);
 
-            harness.playCardWithAlternativeCostDiscard(player1, 0, 1, null, false, null, null, 1);
+            harness.castNaming(HandAlternativeCost.Source.GRANTED_DISCARD.id(),
+                    () -> harness.playCardWithAlternativeCostDiscard(player1, 0, 1, null, false, null, null, 1));
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Awaken the Blood Avatar");
@@ -318,8 +319,8 @@ class ExtusOriqOverlordTest extends BaseCardTest {
             harness.setHand(player1, List.of(new ExtusOriqOverlord(), new Shock()));
             harness.ensurePriority(player1);
 
-            assertThatThrownBy(() -> harness.playCardWithAlternativeCostDiscard(
-                    player1, 0, 0, null, false, null, null, 1))
+            assertThatThrownBy(() -> harness.castNaming(HandAlternativeCost.Source.GRANTED_DISCARD.id(),
+                    () -> harness.playCardWithAlternativeCostDiscard(player1, 0, 0, null, false, null, null, 1)))
                     .isInstanceOf(IllegalStateException.class);
             assertThat(gd.stack).isEmpty();
             harness.assertInHand(player1, "Shock");
@@ -437,7 +438,8 @@ class ExtusOriqOverlordTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.COLORLESS, 1);
             harness.ensurePriority(player1);
 
-            harness.playCardWithAlternativeCostDiscard(player1, 0, 1, null, false, null, null, 1);
+            harness.castNaming(HandAlternativeCost.Source.GRANTED_DISCARD.id(),
+                    () -> harness.playCardWithAlternativeCostDiscard(player1, 0, 1, null, false, null, null, 1));
 
             assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Awaken the Blood Avatar");
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
@@ -452,8 +454,8 @@ class ExtusOriqOverlordTest extends BaseCardTest {
             harness.setHand(player1, List.of(new ExtusOriqOverlord(), new Shock()));
             harness.ensurePriority(player1);
 
-            assertThatThrownBy(() -> harness.playCardWithAlternativeCostDiscard(
-                    player1, 0, 1, null, false, null, null, 1))
+            assertThatThrownBy(() -> harness.castNaming(HandAlternativeCost.Source.GRANTED_DISCARD.id(),
+                    () -> harness.playCardWithAlternativeCostDiscard(player1, 0, 1, null, false, null, null, 1)))
                     .isInstanceOf(IllegalStateException.class);
             assertThat(gd.stack).isEmpty();
             harness.assertInHand(player1, "Shock");
@@ -470,8 +472,9 @@ class ExtusOriqOverlordTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.COLORLESS, 1);
             harness.ensurePriority(player1);
 
-            gs.playCard(gd, player1, 0, 1, null, null, List.of(), List.of(), false, null, null, null,
-                    List.of(0, 1));
+            harness.castNaming(HandAlternativeCost.Source.GRANTED_COLLECT_EVIDENCE.id(),
+                    () -> gs.playCard(gd, player1, 0, 1, null, null, List.of(), List.of(), false, null, null, null,
+                            List.of(0, 1)));
 
             assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Awaken the Blood Avatar");
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();

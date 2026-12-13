@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.BestowCast;
+import com.github.laxika.magicalvibes.model.LifeCastingCost;
+import com.github.laxika.magicalvibes.model.effect.AlternativeSpellCost;
+import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
+import com.github.laxika.magicalvibes.model.effect.PayLifeEqualToSpellManaValueCost;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.effect.RemoveKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
@@ -2150,7 +2155,10 @@ public class GameQueryService {
      * grant it, then its perpetual ones in grant order ({@code GameData.perpetualAlternateCasts}), then the evoke and
      * freerunning its caster's permanents grant it, then the discard a permanent lets its caster make
      * ({@link #findGrantedDiscardAlternateCast}), then the web-slinging its caster's permanents give it
-     * ({@link #findGrantedWebSlingingAlternateCast}). A request that names none falls back through them in this order.
+     * ({@link #findGrantedWebSlingingAlternateCast}), then its bestow cost, then the warp an effect gave it, then the
+     * collect evidence a permanent offers, then the life a "next spell" permission lets its caster pay, then each
+     * permanent's "rather than pay the mana cost" ({@link #permanentAlternativeCosts}). A cast pays only the one it
+     * names; a forced cast that names none pays the only one there is.
      * {@code xValue} is the X chosen for the spell, read by a blitz grant's filter (CR 202.3e), or {@code null}.
      */
     public List<HandAlternativeCost> handAlternativeCosts(GameData gameData, UUID playerId, Card card,
@@ -2182,7 +2190,93 @@ public class GameQueryService {
         findGrantedWebSlingingAlternateCast(gameData, playerId, card)
                 .map(cast -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_WEB_SLINGING, cast))
                 .ifPresent(costs::add);
+        card.getCastingOption(BestowCast.class)
+                .flatMap(bestow -> bestow.getCost(ManaCastingCost.class))
+                .map(cost -> HandAlternativeCost.bestow(cost.manaCost()))
+                .ifPresent(costs::add);
+        if (gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.WARP)) {
+            costs.add(HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_WARP,
+                    new AlternateHandCast(List.of(new ManaCastingCost("{0}")))));
+        }
+        findCollectEvidenceAlternativeCost(gameData, playerId, card)
+                .map(evidence -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_COLLECT_EVIDENCE,
+                        new AlternateHandCast(List.of()), evidence))
+                .ifPresent(costs::add);
+        if (gameData.hasNextSpellPayLifeEqualToManaValue(playerId)) {
+            costs.add(HandAlternativeCost.nextSpellLife(
+                    new AlternateHandCast(List.of(new LifeCastingCost(gameData.manaValueOf(card)))),
+                    new PayLifeEqualToSpellManaValueCost()));
+        }
+        costs.addAll(permanentAlternativeCosts(gameData, playerId, card));
         return List.copyOf(costs);
+    }
+
+    /**
+     * The collect evidence a permanent {@code playerId} controls lets them do rather than pay {@code card}'s mana cost
+     * ({@link AlternativeCostForSpellsEffect#collectEvidence}, CR 118.9).
+     */
+    public Optional<CollectEvidenceCost> findCollectEvidenceAlternativeCost(GameData gameData, UUID playerId,
+                                                                            Card card) {
+        if (card == null) {
+            return Optional.empty();
+        }
+        for (ActiveStaticEffect<AlternativeCostForSpellsEffect> active
+                : activeStaticEffects(gameData, playerId, AlternativeCostForSpellsEffect.class)) {
+            if (active.effect().nonManaCost() instanceof CollectEvidenceCost collectEvidence
+                    && predicateEvaluationService.matchesCardPredicate(card, active.effect().filter(), null, gameData,
+                            playerId)) {
+                return Optional.of(collectEvidence);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * The "rather than pay the mana cost" each permanent {@code playerId} controls offers {@code card} cast from hand,
+     * one per permanent (CR 118.9): a nonzero mana cost (Jodah, Fist of Suns, Kentaro's {X}, a warp cost such as
+     * Tannuk's), life equal to its mana value (Demon of Fate's Design) or energy (Nissa, Worldsoul Speaker), while the
+     * permanent's restrictions (its controller's turn, once each turn, a mana value cap) allow it. A zero cost isn't
+     * one: it is a free cast, which applies by itself. Whether it can be paid is the caster's to check.
+     */
+    private List<HandAlternativeCost> permanentAlternativeCosts(GameData gameData, UUID playerId, Card card) {
+        List<HandAlternativeCost> costs = new ArrayList<>();
+        int manaValue = gameData.manaValueOf(card);
+        for (ActiveStaticEffect<AlternativeCostForSpellsEffect> active
+                : activeStaticEffects(gameData, playerId, AlternativeCostForSpellsEffect.class)) {
+            AlternativeCostForSpellsEffect grant = active.effect();
+            Permanent source = active.source();
+            if ((grant.allowedZones() != null && !grant.allowedZones().contains(Zone.HAND))
+                    || (grant.controllerTurnOnly() && !playerId.equals(gameData.activePlayerId))
+                    || (grant.oncePerTurn() && gameData.freeCastPermanentUsedThisTurn.contains(source.getId()))
+                    || !permanentAlternativeCostCapAllows(gameData, playerId, source, card, grant)
+                    || !predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData,
+                            playerId)) {
+                continue;
+            }
+            if (grant.nonManaCost() instanceof AlternativeSpellCost spellCost) {
+                AlternateHandCast cast = spellCost.kind() == AlternativeSpellCost.Kind.PAY_LIFE_EQUAL_TO_SPELL_MANA_VALUE
+                        ? new AlternateHandCast(List.of(new LifeCastingCost(manaValue)))
+                        : new AlternateHandCast(List.of());
+                costs.add(HandAlternativeCost.byPermanent(source.getId(), cast, spellCost, grant.castsWithWarp()));
+            } else if (grant.nonManaCost() == null
+                    && new ManaCost(grant.manaCostFor(manaValue)).getManaValue() > 0) {
+                costs.add(HandAlternativeCost.byPermanent(source.getId(),
+                        new AlternateHandCast(List.of(new ManaCastingCost(grant.manaCostFor(manaValue)))), null,
+                        grant.castsWithWarp()));
+            }
+        }
+        return costs;
+    }
+
+    /** Whether {@code card}'s mana value is within the cap {@code grant} sets by {@code source}'s counters or an amount. */
+    private boolean permanentAlternativeCostCapAllows(GameData gameData, UUID playerId, Permanent source, Card card,
+                                                      AlternativeCostForSpellsEffect grant) {
+        if (grant.manaValueCapAmount() != null) {
+            return gameData.manaValueOf(card) <= amountEvaluationService.evaluate(gameData,
+                    grant.manaValueCapAmount(), new AmountContext(playerId, source, null, 0, 0));
+        }
+        return grant.manaValueCapCounter() == null
+                || gameData.manaValueOf(card) <= source.getCounterCount(grant.manaValueCapCounter());
     }
 
     /**

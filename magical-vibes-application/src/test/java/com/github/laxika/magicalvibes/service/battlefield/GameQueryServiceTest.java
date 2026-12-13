@@ -21,6 +21,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
+import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
+import com.github.laxika.magicalvibes.model.BestowCast;
+import com.github.laxika.magicalvibes.model.LifeCastingCost;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSpecificPermanentPredicate;
@@ -4972,6 +4975,81 @@ class GameQueryServiceTest {
                     null)).isEmpty();
             assertThat(gqs.handAlternativeCosts(gd, player2Id, createCreature("Green Spell", 2, 2, CardColor.GREEN),
                     null)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Lists each permanent's nonzero mana cost under that permanent's id, and not a free one")
+        void listsEachPermanentsNonzeroManaCostUnderItsId() {
+            Card jodah = new Card();
+            jodah.addStaticEffect(new AlternativeCostForSpellsEffect("{W}{U}{B}{R}{G}", null));
+            Permanent jodahPermanent = addPermanent(player1Id, jodah);
+            Card kentaro = new Card();
+            kentaro.addStaticEffect(AlternativeCostForSpellsEffect.genericEqualToManaValue(null));
+            Permanent kentaroPermanent = addPermanent(player1Id, kentaro);
+            Card rooftopStorm = new Card();
+            rooftopStorm.addStaticEffect(new AlternativeCostForSpellsEffect("{0}", null));
+            addPermanent(player1Id, rooftopStorm);
+            Card spell = createCreature("Spell", 2, 2, CardColor.RED);
+
+            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
+                    HandAlternativeCost.byPermanent(jodahPermanent.getId(),
+                            new AlternateHandCast(List.of(new ManaCastingCost("{W}{U}{B}{R}{G}"))), null, false),
+                    HandAlternativeCost.byPermanent(kentaroPermanent.getId(),
+                            new AlternateHandCast(List.of(new ManaCastingCost("{1}"))), null, false));
+            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null))
+                    .extracting(HandAlternativeCost::id)
+                    .containsExactly("permanent-" + jodahPermanent.getId(), "permanent-" + kentaroPermanent.getId());
+            assertThat(gqs.handAlternativeCosts(gd, player2Id, spell, null)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Lists a permanent's life equal to the spell's mana value only on its controller's turn")
+        void listsPermanentsLifeCostOnlyOnControllersTurn() {
+            Card demon = new Card();
+            demon.addStaticEffect(AlternativeCostForSpellsEffect.payLifeEqualToManaValueOnceDuringControllerTurn(null));
+            Permanent demonPermanent = addPermanent(player1Id, demon);
+            Card spell = createCreature("Spell", 2, 2, CardColor.RED);
+
+            gd.activePlayerId = player1Id;
+            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).singleElement().satisfies(cost -> {
+                assertThat(cost.id()).isEqualTo("permanent-" + demonPermanent.getId());
+                assertThat(cost.cast().getCost(LifeCastingCost.class)).contains(new LifeCastingCost(1));
+                assertThat(cost.label()).isEqualTo("Pay life");
+            });
+            gd.activePlayerId = player2Id;
+            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Lists a permanent's energy cost with the energy it pays")
+        void listsPermanentsEnergyCost() {
+            Card nissa = new Card();
+            nissa.addStaticEffect(AlternativeCostForSpellsEffect.payEnergy(8, null));
+            addPermanent(player1Id, nissa);
+
+            assertThat(gqs.handAlternativeCosts(gd, player1Id, createCreature("Spell", 2, 2, CardColor.RED), null))
+                    .singleElement().satisfies(cost -> {
+                        assertThat(cost.energyPayment()).isEqualTo(8);
+                        assertThat(cost.label()).isEqualTo("Pay energy");
+                    });
+        }
+
+        @Test
+        @DisplayName("Lists the card's bestow cost and a permanent's collect evidence, each under its kind's id")
+        void listsBestowAndCollectEvidence() {
+            Card unraveler = new Card();
+            unraveler.addStaticEffect(AlternativeCostForSpellsEffect.collectEvidence(10, null));
+            addPermanent(player1Id, unraveler);
+            Card spell = createCreature("Spell", 2, 2, CardColor.RED);
+            spell.addCastingOption(new BestowCast("{3}{G}"));
+
+            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
+                    HandAlternativeCost.bestow("{3}{G}"),
+                    HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_COLLECT_EVIDENCE,
+                            new AlternateHandCast(List.of()), new CollectEvidenceCost(10)));
+            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null))
+                    .extracting(HandAlternativeCost::id)
+                    .containsExactly("bestow", "granted-collect-evidence");
         }
 
         @Test
