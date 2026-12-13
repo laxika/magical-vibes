@@ -2931,6 +2931,16 @@ public class MayCastHandlerService {
             return;
         }
 
+        // An artifact Aura spell targets what it enchants (CR 303.4a), chosen as the hand cast chooses it (CR 601.2c).
+        List<CardEffect> graveyardSpellEffects = handCastSpellEffects(graveyardCard);
+        List<UUID> validTargets = handCastTargets(gameData, graveyardCard, graveyardSpellEffects, player.getId(), 0,
+                false);
+        if (validTargets != null && validTargets.isEmpty()) {
+            gameLogService.append(gameData, GameLog.cardThen(graveyardCard,
+                    " has no valid targets and remains in the graveyard."));
+            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            return;
+        }
         if (askCastLifeCostFirst(gameData, player, gameData.manaValueOf(graveyardCard),
                 new GameData.MayPaymentReplay(player, ability))) {
             return;
@@ -2939,6 +2949,20 @@ public class MayCastHandlerService {
         lifeSupport.applyLifePayment(gameData, player.getId(), gameData.manaValueOf(graveyardCard),
                 graveyardCard.getName() + "'s alternate cost");
         permanentRemovalService.removeCardFromGraveyardById(gameData, graveyardCard.getId());
+
+        if (validTargets != null) {
+            // Its mana cost is replaced by the life already paid, so completing the cast pays nothing more.
+            freeCastTargetSupport.begin(gameData, player.getId(),
+                    new PermanentChoiceContext.GraveyardCastSpellTarget(graveyardCard, player.getId(),
+                            graveyardSpellEffects, mapCardTypeToSpellType(graveyardCard), false, true,
+                            graveyardOwnerId),
+                    graveyardCard, graveyardSpellEffects, 0, false, validTargets,
+                    "Choose a target for " + graveyardCard.getName() + ".");
+            gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " casts ", graveyardCard,
+                    " from the graveyard by paying " + gameData.manaValueOf(graveyardCard)
+                            + " life — choosing target."));
+            return;
+        }
 
         StackEntry stackEntry = new StackEntry(
                 mapCardTypeToSpellType(graveyardCard),

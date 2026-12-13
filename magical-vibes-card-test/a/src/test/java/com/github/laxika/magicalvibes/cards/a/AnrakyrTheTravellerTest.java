@@ -4,12 +4,14 @@ import com.github.laxika.magicalvibes.cards.b.Biotransference;
 import com.github.laxika.magicalvibes.cards.c.CanoptekWraith;
 import com.github.laxika.magicalvibes.cards.e.EncroachingMycosynth;
 import com.github.laxika.magicalvibes.cards.e.EverflowingChalice;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.cards.s.SisterOfSilence;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.cards.w.WildGrowth;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -259,6 +261,55 @@ class AnrakyrTheTravellerTest extends BaseCardTest {
 
         harness.assertLife(player1, 10);
         assertThat(gd.playerHands.get(player1.getId())).contains(wildGrowth);
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard() == wildGrowth);
+    }
+
+    @Test
+    @CardUsed({EncroachingMycosynth.class, WildGrowth.class, Forest.class})
+    @DisplayName("An artifact Aura cast from the graveyard chooses a permanent to enchant and enters attached to it")
+    void graveyardArtifactAuraChoosesItsEnchantTarget() {
+        harness.setLife(player1, 10);
+        harness.setHand(player1, List.of());
+        WildGrowth wildGrowth = new WildGrowth();
+        harness.setGraveyard(player1, List.of(wildGrowth));
+        addReadyAnrakyr();
+        harness.addToBattlefield(player1, new EncroachingMycosynth());
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+        harness.handlePermanentChosen(player1, forest.getId());
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == wildGrowth
+                && forest.getId().equals(entry.getTargetId()));
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 9);
+        assertThat(findPermanent(player1, "Wild Growth").getAttachedTo()).isEqualTo(forest.getId());
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(wildGrowth);
+    }
+
+    @Test
+    @CardUsed({EncroachingMycosynth.class, WildGrowth.class})
+    @DisplayName("An artifact Aura in the graveyard with nothing to enchant stays there and no life is paid")
+    void graveyardArtifactAuraWithoutLegalTargetPaysNoLife() {
+        harness.setLife(player1, 10);
+        harness.setHand(player1, List.of());
+        WildGrowth wildGrowth = new WildGrowth();
+        harness.setGraveyard(player1, List.of(wildGrowth));
+        addReadyAnrakyr();
+        harness.addToBattlefield(player1, new EncroachingMycosynth());
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
+            harness.handleMayAbilityChosen(player1, true);
+        }
+
+        harness.assertLife(player1, 10);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(wildGrowth);
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == wildGrowth);
     }
 

@@ -35,24 +35,6 @@ CR 712.16: an effect that chooses a card name may choose either face's name. The
 `CopyImprintedCardAndMayCastCopyHandler` (`payingItsCosts`) always casts the front face, the paid exile cast path has no
 nonland back-face support, and Discord's random name pool holds only front-face names. Read from the code, not reproduced.
 
-## 47. An alternative-cost hand cast still pays before its targets, and Anrakyr casts a graveyard Aura untargeted
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 41 (pay-before-targets order): reading
-`MayCastHandlerService.castCardFromHandPayingAlternateCost` and `AnrakyrTheTraveller`'s graveyard cast
-
-**Failing tests:**
-- None yet. Add to `AnrakyrTheTravellerTest`: an artifact Aura cast from the graveyard asks for its enchant target. A
-  payment-order test needs a target that becomes illegal between payment and the target prompt, which a synchronous prompt
-  doesn't reach today, so the reorder is a design change rather than a visible failure.
-
-**What the rules require.** CR 601.2c and 601.2h: targets are chosen before costs are paid, and CR 303.4a: an Aura spell
-requires a target. Every alternative-cost hand cast (miracle, madness, suspend, life cost) now refuses before paying when no
-legal target exists, but still pays before the target prompt. The full fix puts a payment record (mana cost, X, generic tax,
-life, convoke creatures) on `HandCastSpellTarget` and the contexts that carry it (`CounterDistribution`, exact-N graveyard
-targeting) and pays in `completeHandCast` and `completeHandCastDistribution`, as `askAfterTargets` does for cost increases; that
-moves convoke taps, defers tap triggers and replays Lich's Duel Mastery's question. Anrakyr's graveyard path casts with no
-target at all, so an artifact Aura cast from the graveyard goes on the stack untargeted. Read from the code, not reproduced.
-
 ## 48. The client still reads a modal double-faced card's front face for some cast prompts
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 43 (the client's face-first order): reading
@@ -99,3 +81,22 @@ finish through the paused handler with a rerun, as the each-player creation now 
 as-enters choice, an attack-target choice) still let the each-player loop go on to the next player (CR 101.4). The
 permanent-leave batch of a simultaneous step that pauses after removing permanents still splits, with no real card known.
 Read from the code, not reproduced.
+
+## 51. An alternative-cost hand or graveyard cast pays before its targets are chosen
+
+**Status:** open · **Found:** 2026-12-13, fixing entries 41 and 47: reading `MayCastHandlerService` and
+`PermanentChoiceSpellHandlerService`
+
+**Failing tests:**
+- None reachable today: every such cast now refuses before paying when no legal target exists, and a synchronous target
+  prompt can't see a target become illegal after payment. Add tests with the reorder (payment and its triggers happen after the
+  target is chosen).
+
+**What the rules require.** CR 601.2c and 601.2h: targets are chosen before costs are paid. Miracle, madness, suspend, the
+"pay {N} rather than its mana cost" tax and Anrakyr's hand and graveyard casts pay mana or life before the target prompt. Plan:
+put a payment record (mana cost, X, generic tax, life, convoke creatures and contributions) on `HandCastSpellTarget`,
+`CounterDistribution`, the exact-N graveyard targeting and `GraveyardCastSpellTarget`; stop paying at the call sites (miracle
+`payWithAdditionalGenericCost`, the X answer, madness `applyLifePayment`, `completeMadnessConvokeChoice` taps, suspend
+`paySpellManaCost`, Anrakyr's `payArtifactLifeCastManaTaxes`/`applyLifePayment`, the {N} tax); pay in `completeHandCast`,
+`completeHandCastDistribution` and `completeGraveyardCast` after `askAfterTargets`; give Lich's Duel Mastery's
+`askCastLifeCostFirst` a replay that resumes target completion; move the convoke tap triggers into completion.
