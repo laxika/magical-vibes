@@ -6,11 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.NoteAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
-import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -52,14 +48,18 @@ public class CreateXTokenWithXCountersEffectHandler implements NormalEffectHandl
         List<UUID> creators = e.tokenTemplate().tokenController() instanceof PlayerSubject.You
                 ? List.of(entry.getControllerId())
                 : subjectResolutionService.players(gameData, entry, e, e.tokenTemplate().tokenController());
-        for (UUID creatorId : creators) {
+        // Resolved again once a creator has ordered their replacements: it goes on with that creator, whose ordered
+        // tokens are created now, so those before them don't create again.
+        UUID orderingCreator = PermanentControlSupport.resumedTokenCreator(gameData);
+        int first = orderingCreator == null ? 0 : Math.max(0, creators.indexOf(orderingCreator));
+        for (UUID creatorId : creators.subList(first, creators.size())) {
             if (!createFor(gameData, entry, e, source, creatorId)) {
                 return;
             }
         }
     }
 
-    /** Creates {@code creatorId}'s tokens; false when creation paused for a replacement choice. */
+    /** Creates {@code creatorId}'s tokens; false when the creation waits for its creator's replacement order. */
     private boolean createFor(GameData gameData, StackEntry entry, CreateXTokenWithXCountersEffect e,
                               Permanent source, UUID creatorId) {
         if (e.entersWithCounters() && e.counterType() == CounterType.PLUS_ONE_PLUS_ONE) {
@@ -69,22 +69,18 @@ public class CreateXTokenWithXCountersEffectHandler implements NormalEffectHandl
                     gameData, creatorId,
                     e.tokenTemplate().withInitialPlusOnePlusOneCounters(entryCounters),
                     entry.getCard().getSetCode());
+            if (PermanentControlSupport.waitForTokenCreationOrder(gameData, entry)) {
+                return false;
+            }
             entry.getCreatedPermanentIds().addAll(enteredIds);
             return true;
         }
         List<UUID> createdIds = permanentControlSupport.applyCreateToken(
                 gameData, creatorId, e.tokenTemplate(), entry.getCard().getSetCode());
-        entry.getCreatedPermanentIds().addAll(createdIds);
-        if (createdIds.isEmpty() && gameData.interaction.isAwaitingInput()) {
-            // Creation paused for a replacement choice (Jinnie Fay, Parallel Lives ordering). Whatever
-            // token is created once it is answered receives the counters (they are never part of entering). The
-            // amount is noted first, so it is counted against this ability's source rather than the token.
-            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(
-                    new NoteAmountEffect(e.counterAmount()),
-                    new PutCountersEffect(Subjects.createdThisResolution(), e.counterType(),
-                            AmountThisWay.noted())));
+        if (PermanentControlSupport.waitForTokenCreationOrder(gameData, entry)) {
             return false;
         }
+        entry.getCreatedPermanentIds().addAll(createdIds);
         // The token is created before X is counted, so a count of the controller's permanents
         // includes the new token (e.g. Gimbal, Gremlin Prodigy counts itself).
         int counterAmount = Math.max(0, amountEvaluationService.evaluate(

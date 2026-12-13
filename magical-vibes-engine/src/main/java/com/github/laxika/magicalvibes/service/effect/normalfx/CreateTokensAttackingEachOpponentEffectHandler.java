@@ -30,6 +30,8 @@ public class CreateTokensAttackingEachOpponentEffectHandler implements NormalEff
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         CreateTokensAttackingEachOpponentEffect create = (CreateTokensAttackingEachOpponentEffect) effect;
+        // Resolved again once its controller has ordered their replacements: this run creates the ordered tokens.
+        PermanentControlSupport.resumedTokenCreator(gameData);
         Permanent source = entry.getSourcePermanentId() == null
                 ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         if (source == null) {
@@ -52,6 +54,9 @@ public class CreateTokensAttackingEachOpponentEffectHandler implements NormalEff
             var createdIds = permanentControlSupport.applyCreateToken(
                     gameData, entry.getControllerId(), evaluatedToken,
                     entry.getCard() == null ? null : entry.getCard().getSetCode());
+            if (PermanentControlSupport.waitForTokenCreationOrder(gameData, entry)) {
+                return;
+            }
             entry.getCreatedPermanentIds().addAll(createdIds);
             for (UUID createdId : createdIds) {
                 Permanent created = gameQueryService.findPermanentById(gameData, createdId);

@@ -40,19 +40,28 @@ public class CreateTokenThenPutCountersEffectHandler implements NormalEffectHand
                 ? entry.getSourcePermanentSnapshot()
                 : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         AmountContext context = AmountContext.forStackEntry(entry, source);
+        List<UUID> players = subjectResolutionService.players(gameData, entry, effect, e.tokenTemplate().controller());
+        // Resolved again once a player has ordered their replacements: it goes on with that player, whose ordered
+        // tokens are created now, so those before them don't create again.
+        UUID orderingPlayer = PermanentControlSupport.resumedTokenCreator(gameData);
+        int first = orderingPlayer == null ? 0 : Math.max(0, players.indexOf(orderingPlayer));
         // Every amount is read before any token is made (CR 608.2h).
         Map<UUID, Integer> counterAmounts = new LinkedHashMap<>();
-        for (UUID playerId : subjectResolutionService.players(gameData, entry, effect,
-                e.tokenTemplate().controller())) {
+        for (UUID playerId : players.subList(first, players.size())) {
             counterAmounts.put(playerId,
                     amountEvaluationService.evaluate(gameData, e.amount(), context.withControllerId(playerId)));
         }
-        counterAmounts.forEach((playerId, counterAmount) -> {
+        for (Map.Entry<UUID, Integer> creation : counterAmounts.entrySet()) {
+            UUID playerId = creation.getKey();
+            int counterAmount = creation.getValue();
             List<UUID> createdIds = permanentControlSupport.applyCreateToken(
                     gameData, playerId, e.tokenTemplate(), entry.getCard().getSetCode());
+            if (PermanentControlSupport.waitForTokenCreationOrder(gameData, entry)) {
+                return;
+            }
             entry.getCreatedPermanentIds().addAll(createdIds);
             if (counterAmount <= 0) {
-                return;
+                continue;
             }
             for (UUID createdId : createdIds) {
                 Permanent token = gameQueryService.findPermanentById(gameData, createdId);
@@ -62,6 +71,6 @@ public class CreateTokenThenPutCountersEffectHandler implements NormalEffectHand
                             gameData, entry, token, e.counterType(), counterAmount, playerId);
                 }
             }
-        });
+        }
     }
 }

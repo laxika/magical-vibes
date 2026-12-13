@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfChosenCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -84,18 +83,15 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
         List<UUID> creators = subjectResolutionService.players(gameData, entry, e, e.controller());
         // Resolved again once a creator has ordered their replacements: the creation goes on with that creator, whose
         // ordered tokens are created now.
-        TokenCreationEvent ordered = gameData.orderedTokenCreation;
-        if (ordered != null) {
-            gameData.rerunCurrentEffectAfterInteraction = false;
-        }
+        UUID orderingCreator = PermanentControlSupport.resumedTokenCreator(gameData);
         // Resolved again once a replacement offer or order is answered: the step already recorded what it created
         // before (the earlier players' tokens), so this run adds to it.
-        boolean resumed = gameData.pendingTokenCreationReplacement != null || ordered != null;
+        boolean resumed = gameData.pendingTokenCreationReplacement != null || orderingCreator != null;
         int first = 0;
         // With several creators ("each player who controls the most creatures investigates") the answer resumes at the
         // player it was asked of, so those before don't create again.
-        if (creators.size() > 1 && ordered != null) {
-            first = Math.max(0, creators.indexOf(ordered.controllerId()));
+        if (creators.size() > 1 && orderingCreator != null) {
+            first = Math.max(0, creators.indexOf(orderingCreator));
         } else if (creators.size() > 1 && gameData.pendingTokenCreationReplacement != null) {
             first = Math.max(0, creators.indexOf(gameQueryService.findPermanentController(
                     gameData, gameData.pendingTokenCreationReplacement.replacementPermanentId())));
@@ -116,12 +112,7 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
                 if (gameData.pendingTokenCreationReplacement != null) {
                     break;
                 }
-                // A creator who must order their replacements stops the creation until they answer: it is resolved
-                // again then, creating their tokens and going on with what it does with them (CR 608.2c) and with the
-                // next creator, so players order one at a time, in APNAP order (CR 616.1, 101.4).
-                if (gameData.effectResolutionDepth > 0 && gameData.resolvingEntry == entry
-                        && PermanentControlSupport.awaitsTokenCreationOrder(gameData)) {
-                    gameData.rerunCurrentEffectAfterInteraction = true;
+                if (PermanentControlSupport.waitForTokenCreationOrder(gameData, entry)) {
                     break;
                 }
             }

@@ -306,3 +306,15 @@ several opponents at once. With one opponent the two are the same.
 **Needs.** A batched "one or more opponents are dealt noncombat damage" read (`TriggerOptions.ONE_OR_MORE` on the
 noncombat-damage-to-opponent collector). Test: in a three-player game, a spell dealing damage to each opponent gives
 Master of Barbs's controller's creatures only +1/+0.
+
+## 22. A paused attacking-token creation restarts its opponent loop
+
+**Found:** 2026-12-13, bugs-to-fix.md entry 76 (token handlers' work after a paused replacement-order creation)
+
+**Problem.** `CreateTokensAttackingEachOpponentEffectHandler` and `CreateTokensForEachOpponentAttackingEffectHandler` rerun
+after a replacement-order answer and restart their loop over opponents, so with more than two players the opponents handled
+before the pause get tokens again. With one opponent the loop has a single pass.
+
+**Needs.** The rerun resumes at the opponent whose creation paused (as `resumedTokenCreator` resumes a creator). Test: in a
+three-player game with Queen Allenal and Parallel Lives, Ainok Strike Leader's ability makes one set of attacking tokens per
+opponent.

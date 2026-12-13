@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
+import com.github.laxika.magicalvibes.cards.p.ParallelLives;
 import com.github.laxika.magicalvibes.cards.n.NyxbornRollicker;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -103,5 +107,36 @@ class BrimazKingOfOreskosTest extends BaseCardTest {
             assertThat(token.isBlocking()).isTrue();
             assertThat(token.getBlockingTargetIds()).containsExactly(attacker.getId());
         });
+    }
+
+    @Test
+    @CardUsed({BrimazKingOfOreskos.class, NyxbornRollicker.class, QueenAllenalOfRuadach.class, ParallelLives.class})
+    @DisplayName("Cat Soldiers created after their controller orders the token replacements still block that creature")
+    void tokensCreatedAfterReplacementOrderStillBlock() {
+        Permanent attacker = addCreatureReady(player1, new NyxbornRollicker());
+        addCreatureReady(player2, new BrimazKingOfOreskos());
+        harness.addToBattlefield(player2, new QueenAllenalOfRuadach());
+        harness.addToBattlefield(player2, new ParallelLives());
+
+        declareAttackersAndPrepareBlockers(List.of(0));
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
+            gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+            resolveAllTriggers();
+            chooseReplacement(player2, "Parallel Lives");
+            resolveAllTriggers();
+        });
+
+        assertThat(findPermanents(player2, "Cat Soldier")).filteredOn(permanent -> permanent.getCard().isToken())
+                .hasSize(2).allSatisfy(token -> {
+                    assertThat(token.isBlocking()).isTrue();
+                    assertThat(token.getBlockingTargetIds()).containsExactly(attacker.getId());
+                });
+    }
+
+    private void chooseReplacement(Player player, String optionPrefix) {
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player.getId());
+        harness.handleListChoice(player, choice.options().stream()
+                .filter(option -> option.startsWith(optionPrefix)).findFirst().orElseThrow());
     }
 }

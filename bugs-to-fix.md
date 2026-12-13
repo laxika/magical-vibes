@@ -7,23 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 76. Other token handlers lose their own work when a creation pauses for a replacement order
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 50 (an order answer finishing a paused creation): reading the token
-handlers other than `CreateTokenEffectHandler` and `EachPlayerCreatesTokenEffectHandler`
-
-**Failing tests:**
-- None yet. Add to `OutlawStitcherTest` (or Oversimplify) with Parallel Lives and Queen Allenal (two token replacements, so an
-  order prompt): after the order answer the tokens get their counters.
-
-**What the rules require.** CR 608.2c: the spell's instructions are followed in order, with later text acting on the tokens the
-earlier text created. When a creation pauses for a replacement-order prompt, the answer creates the tokens outside the handler,
-so `CreateTokenThenPutCountersEffect` (Outlaw Stitcher, Oversimplify) never places its counters, and the Hofri and Timothar
-linked-token handlers, `CreateXTokenWithXCounters`, Animal Friend and Saproling Burst lose their follow-up work. Each needs the
-wait-and-resume `CreateTokenEffectHandler` now uses (`awaitsTokenCreationOrder`, `orderedTokenCreation`). Also
-`EachPlayerCreatesTokenEffect` duplicates `CreateTokenEffect.forController(eachPlayer())` without simultaneous entry, so one
-player's tokens enter before the next player's: fold it onto the general effect. Read from the code, not reproduced.
-
 ## 77. A split card cast from the graveyard keeps the whole card's characteristics, and split costs elsewhere judge the whole card
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 75 (split pricing on the library top and in the graveyard): reading the
@@ -72,3 +55,22 @@ determined and paid. `FreeCastCostIncreaseSupport.payOrDefer` pays from the pool
 can't pay the hand offer's {N}, its mana-ability question comes before the targets (the payment itself now waits); the exact-N
 graveyard completion pays without asking Lich's Duel Mastery's question; and `AlternativeCostPayment` records keyed by card id
 could go stale if a cast is abandoned outside the covered paths. Read from the code, not reproduced.
+
+## 80. A paused counters-on-tokens creation reads its amount again, and each-player creations don't enter simultaneously
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 76 (token handlers' work after a paused creation): reading
+`CreateTokenThenPutCountersEffectHandler`'s rerun and `EachPlayerCreatesTokenEffect`
+
+**Failing tests:**
+- None yet. Add to an each-player creation card test (Oversimplify, or an `EachPlayerCreatesTokenEffect` card) with an "enters"
+  trigger counting creatures: each player's tokens enter at the same time. Add a counters-on-tokens test where the counted amount
+  changes as earlier players' tokens are created.
+
+**What the rules require.** CR 608.2h: information from the game is determined once, when the effect is applied, so a rerun after
+a replacement-order answer must reuse the amount already read, not read it after earlier players' tokens exist (no change for
+Outlaw Stitcher or Oversimplify). Each player's tokens from one instruction enter simultaneously: Oversimplify's Fractals and
+`EachPlayerCreatesTokenEffect` creations enter one player at a time. Fold `EachPlayerCreatesTokenEffect` onto
+`CreateTokenEffect.forController(players)` with a following `LinkCreatedTokensToSourceEffect` for `recordAsCreatedWithSource`
+(rules-check the "no tokens if the source is gone" behaviour); this lets Esix and Moonlit offers apply, reads power/toughness
+per controller and records a `CREATE_TOKEN` step. It touches 36 cards in 18 letter modules (/tmp/bug50cmd2.txt lists their
+tests). Read from the code, not reproduced.

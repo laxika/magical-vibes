@@ -30,6 +30,8 @@ public class CreateTokensAndAttachAurasEffectHandler implements NormalEffectHand
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         CreateTokensAndAttachAurasEffect createEffect = (CreateTokensAndAttachAurasEffect) effect;
+        // Resolved again once its controller has ordered their replacements: this run creates the ordered tokens.
+        PermanentControlSupport.resumedTokenCreator(gameData);
         // One instruction creates all of its tokens in one event: it puts the specified tokens onto the battlefield (CR 701.7a).
         List<CreateTokenEffect> tokenEffects = createEffect.tokenEffects();
         if (tokenEffects.isEmpty()) {
@@ -39,6 +41,9 @@ public class CreateTokensAndAttachAurasEffectHandler implements NormalEffectHand
                 .withSimultaneousTokens(tokenEffects.subList(1, tokenEffects.size()));
         List<UUID> createdIds = new ArrayList<>(permanentControlSupport.applyCreateToken(
                 gameData, entry.getControllerId(), together, entry.getCard().getSetCode()));
+        if (PermanentControlSupport.waitForTokenCreationOrder(gameData, entry)) {
+            return;
+        }
         entry.getCreatedPermanentIds().addAll(createdIds);
 
         List<CardEffect> followUps = createdIds.stream()

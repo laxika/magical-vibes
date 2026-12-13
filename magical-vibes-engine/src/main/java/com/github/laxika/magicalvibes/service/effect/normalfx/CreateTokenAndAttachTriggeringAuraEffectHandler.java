@@ -40,8 +40,13 @@ public class CreateTokenAndAttachTriggeringAuraEffectHandler implements NormalEf
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (CreateTokenAndAttachTriggeringAuraEffect) effect;
+        // Resolved again once its controller has ordered their replacements: this run creates the ordered tokens.
+        PermanentControlSupport.resumedTokenCreator(gameData);
         List<UUID> created = permanentControlSupport.applyCreateToken(
                 gameData, entry.getControllerId(), e.token(), entry.getCard().getSetCode());
+        if (PermanentControlSupport.waitForTokenCreationOrder(gameData, entry)) {
+            return;
+        }
         entry.getCreatedPermanentIds().addAll(created);
         if (created.isEmpty() || entry.getTriggeringCardId() == null) {
             return;

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
+import com.github.laxika.magicalvibes.cards.p.ParallelLives;
 import com.github.laxika.magicalvibes.cards.a.AntQueen;
 import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.model.Card;
@@ -239,5 +242,37 @@ class GristTheHungerTideTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return permanent;
+    }
+
+    @Test
+    @CardUsed({GristTheHungerTide.class, GrizzlyBears.class, AntQueen.class, QueenAllenalOfRuadach.class,
+            ParallelLives.class})
+    @DisplayName("+1 mills only after the Insects its controller ordered the token replacements of are created")
+    void plusOneMillsAfterTheOrderedInsects() {
+        Permanent grist = addReadyGrist(player1, 3);
+        harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
+        harness.addToBattlefield(player1, new ParallelLives());
+        harness.setLibrary(player1, List.of(new AntQueen(), new GrizzlyBears()));
+
+        harness.activateAbility(player1, 0, 0, null);
+        harness.passBothPriorities();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
+        chooseReplacement(player1, "Parallel Lives");
+        // The milled Ant Queen repeats the process, which asks for the order again.
+        assertThat(findPermanents(player1, "Insect")).hasSize(2);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+        chooseReplacement(player1, "Parallel Lives");
+
+        assertThat(findPermanents(player1, "Insect")).hasSize(4);
+        assertThat(findPermanents(player1, "Soldier")).hasSize(2);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(grist.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
+    }
+
+    private void chooseReplacement(Player player, String optionPrefix) {
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player.getId());
+        harness.handleListChoice(player, choice.options().stream()
+                .filter(option -> option.startsWith(optionPrefix)).findFirst().orElseThrow());
     }
 }

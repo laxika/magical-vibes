@@ -30,6 +30,8 @@ public class CreateTokenWithAttachedCountCountersEffectHandler implements Normal
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (CreateTokenWithAttachedCountCountersEffect) effect;
+        // Resolved again once its controller has ordered their replacements: this run creates the ordered tokens.
+        PermanentControlSupport.resumedTokenCreator(gameData);
         Permanent source = entry.getSourcePermanentId() == null
                 ? entry.getSourcePermanentSnapshot()
                 : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
@@ -48,6 +50,9 @@ public class CreateTokenWithAttachedCountCountersEffectHandler implements Normal
                 : countAttachedAurasAndEquipment(gameData, source.getId(), entry.requireGrantingPermanentId());
         List<UUID> createdIds = permanentControlSupport.applyCreateToken(
                 gameData, entry.getControllerId(), e.tokenTemplate(), entry.getCard().getSetCode());
+        if (PermanentControlSupport.waitForTokenCreationOrder(gameData, entry)) {
+            return;
+        }
         entry.getCreatedPermanentIds().addAll(createdIds);
         if (counterAmount <= 0 || createdIds.isEmpty()) {
             return;

@@ -3,10 +3,13 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.b.BloodSpatterAnalysis;
 import com.github.laxika.magicalvibes.cards.f.FanaticalDevotion;
 import com.github.laxika.magicalvibes.cards.p.ParallaxDementia;
+import com.github.laxika.magicalvibes.cards.p.ParallelLives;
+import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -19,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({SaprolingBurst.class, SealOfCleansing.class, FanaticalDevotion.class, ParallaxDementia.class,
-        BloodSpatterAnalysis.class})
+        BloodSpatterAnalysis.class, QueenAllenalOfRuadach.class, ParallelLives.class})
 class SaprolingBurstTest extends BaseCardTest {
 
     @Test
@@ -217,6 +220,30 @@ class SaprolingBurstTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(protectedToken.getId())).isEqualTo(1);
 
         harness.activateAbility(player1, 1, null, burst.getId());
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Saproling Burst");
+        assertThat(findPermanents(player1, "Saproling")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Saprolings created after their controller orders the token replacements are destroyed when the Burst leaves")
+    void tokensCreatedAfterReplacementOrderAreDestroyedWhenTheBurstLeaves() {
+        Permanent burst = addBurstWithFadeCounters(3);
+        harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
+        harness.addToBattlefield(player1, new ParallelLives());
+        harness.addToBattlefield(player1, new SealOfCleansing());
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        PendingInteraction.ColorChoice order = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, order.options().stream()
+                .filter(option -> option.startsWith("Parallel Lives")).findFirst().orElseThrow());
+        // Counters keep the Saprolings alive once the Burst is gone, so only its destruction removes them.
+        assertThat(findPermanents(player1, "Saproling")).hasSize(2)
+                .allSatisfy(token -> token.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2));
+
+        harness.activateAbility(player1, 3, null, burst.getId());
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Saproling Burst");

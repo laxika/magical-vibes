@@ -132,6 +132,34 @@ public class PermanentControlSupport {
     }
 
     /**
+     * Begins a run of a creating effect: when it is resolved again because a creator has ordered their replacements
+     * ({@link #waitForTokenCreationOrder}), the creator it goes on with, whose next creation creates the tokens they
+     * ordered; otherwise {@code null}.
+     */
+    public static UUID resumedTokenCreator(GameData gameData) {
+        TokenCreationEvent ordered = gameData.orderedTokenCreation;
+        if (ordered == null) {
+            return null;
+        }
+        gameData.rerunCurrentEffectAfterInteraction = false;
+        return ordered.controllerId();
+    }
+
+    /**
+     * Whether the creation {@code entry}'s resolving effect just attempted stopped for its creator to order the
+     * replacements ({@link #awaitsTokenCreationOrder}). The effect then stops too, and is resolved again once the
+     * creator answers, creating the ordered tokens and going on with what it does with them (CR 608.2c), and with the
+     * next creator, so players order one at a time, in APNAP order (CR 616.1, 101.4).
+     */
+    public static boolean waitForTokenCreationOrder(GameData gameData, StackEntry entry) {
+        if (gameData.effectResolutionDepth > 0 && gameData.resolvingEntry == entry && awaitsTokenCreationOrder(gameData)) {
+            gameData.rerunCurrentEffectAfterInteraction = true;
+            return true;
+        }
+        return false;
+    }
+
+    /**
      * Whether the token creation just attempted stopped for its creator to order its replacements or make Jinnie Fay's
      * choice. A creating effect that sees this waits ({@link GameData#rerunCurrentEffectAfterInteraction}): it is
      * resolved again once the answer is given, then creates the ordered tokens and goes on with them.

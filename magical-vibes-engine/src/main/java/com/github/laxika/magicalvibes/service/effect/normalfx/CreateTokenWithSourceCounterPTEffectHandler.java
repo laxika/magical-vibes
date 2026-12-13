@@ -31,6 +31,8 @@ public class CreateTokenWithSourceCounterPTEffectHandler implements NormalEffect
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var create = (CreateTokenWithSourceCounterPTEffect) effect;
+        // Resolved again once its controller has ordered their replacements: this run creates the ordered tokens.
+        PermanentControlSupport.resumedTokenCreator(gameData);
         UUID sourceId = entry.getSourcePermanentId();
         if (sourceId == null) {
             return;
@@ -48,6 +50,9 @@ public class CreateTokenWithSourceCounterPTEffectHandler implements NormalEffect
         var linkedTemplate = template.withTokenEffects(tokenEffects);
         var createdIds = permanentControlSupport.applyCreateToken(
                 gameData, entry.getControllerId(), linkedTemplate, entry.getCard().getSetCode());
+        if (PermanentControlSupport.waitForTokenCreationOrder(gameData, entry)) {
+            return;
+        }
         entry.getCreatedPermanentIds().addAll(createdIds);
         gameData.sourceCreatedTokens
                 .computeIfAbsent(sourceId, ignored -> ConcurrentHashMap.newKeySet())

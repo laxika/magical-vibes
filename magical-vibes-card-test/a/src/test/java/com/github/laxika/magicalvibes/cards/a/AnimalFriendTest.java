@@ -4,17 +4,20 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.b.BasiliskCollar;
 import com.github.laxika.magicalvibes.cards.h.HolyStrength;
 import com.github.laxika.magicalvibes.cards.p.ParallelLives;
+import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
 import com.github.laxika.magicalvibes.cards.s.SolemnSimulacrum;
 import com.github.laxika.magicalvibes.cards.s.SwordsToPlowshares;
 import com.github.laxika.magicalvibes.cards.s.SwiftfootBoots;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -133,6 +136,29 @@ class AnimalFriendTest extends BaseCardTest {
 
         assertThat(findPermanent(player1, "Squirrel")
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @CardUsed({AnimalFriend.class, SolemnSimulacrum.class, BasiliskCollar.class, QueenAllenalOfRuadach.class,
+            ParallelLives.class})
+    @DisplayName("Squirrels created after their controller orders the token replacements still get the counters")
+    void squirrelsCreatedAfterReplacementOrderGetTheCounters() {
+        Permanent creature = addCreatureReady(player1, new SolemnSimulacrum());
+        attach(player1, new AnimalFriend(), creature);
+        attach(player1, new BasiliskCollar(), creature);
+        harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
+        harness.addToBattlefield(player1, new ParallelLives());
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
+                () -> declareAttackers(player1, List.of(0)));
+        harness.passBothPriorities();
+        PendingInteraction.ColorChoice order = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, order.options().stream()
+                .filter(option -> option.startsWith("Parallel Lives")).findFirst().orElseThrow());
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Squirrel")).hasSize(2).allSatisfy(token ->
+                assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1));
     }
 
     private Permanent attach(Player controller, Card card, Permanent creature) {

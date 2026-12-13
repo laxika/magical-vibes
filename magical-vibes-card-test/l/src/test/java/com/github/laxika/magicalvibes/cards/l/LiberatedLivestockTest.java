@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.cards.p.ParallelLives;
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
 import com.github.laxika.magicalvibes.cards.h.HolyStrength;
@@ -115,5 +117,35 @@ class LiberatedLivestockTest extends BaseCardTest {
                 .filteredOn(permanent -> permanent.getCard().isToken())
                 .extracting(permanent -> permanent.getCard().getName())
                 .containsExactlyInAnyOrder("Cat", "Bird", "Ox", "Soldier");
+    }
+
+    @Test
+    @CardUsed({LiberatedLivestock.class, HolyStrength.class, QueenAllenalOfRuadach.class, ParallelLives.class})
+    @DisplayName("Tokens created after their controller orders the token replacements are each offered an Aura")
+    void tokensCreatedAfterReplacementOrderAreOfferedAuras() {
+        harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
+        harness.addToBattlefield(player1, new ParallelLives());
+        Permanent livestock = harness.addToBattlefieldAndReturn(player1, new LiberatedLivestock());
+        HolyStrength aura = new HolyStrength();
+        harness.setHand(player1, List.of(aura));
+        harness.setGraveyard(player1, List.of());
+
+        harness.sacrifice(livestock);
+        harness.passBothPriorities();
+        chooseReplacement(player1, "Parallel Lives");
+        chooseAura(aura);
+
+        Permanent attachedAura = findPermanent(player1, "Holy Strength");
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().isToken())
+                .extracting(Permanent::getId)
+                .contains(attachedAura.getAttachedTo());
+    }
+
+    private void chooseReplacement(Player player, String optionPrefix) {
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player.getId());
+        harness.handleListChoice(player, choice.options().stream()
+                .filter(option -> option.startsWith(optionPrefix)).findFirst().orElseThrow());
     }
 }

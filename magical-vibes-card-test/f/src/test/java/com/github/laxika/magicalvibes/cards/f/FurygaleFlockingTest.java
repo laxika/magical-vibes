@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
+import com.github.laxika.magicalvibes.cards.p.ParallelLives;
 import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
 import com.github.laxika.magicalvibes.cards.i.InfernalGrasp;
@@ -151,5 +154,25 @@ class FurygaleFlockingTest extends BaseCardTest {
 
         assertThat(tokens.get(0).isAttacking()).isFalse();
         assertThat(tokens.get(1).isAttacking()).isTrue();
+    }
+
+    @Test
+    @CardUsed({FurygaleFlocking.class, QueenAllenalOfRuadach.class, ParallelLives.class})
+    @DisplayName("Tokens created after their controller orders the token replacements must attack the opponent")
+    void tokensCreatedAfterReplacementOrderMustAttack() {
+        harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
+        harness.addToBattlefield(player1, new ParallelLives());
+        harness.setHand(player1, List.of(new FurygaleFlocking()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 8);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        PendingInteraction.ColorChoice order = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, order.options().stream()
+                .filter(option -> option.startsWith("Parallel Lives")).findFirst().orElseThrow());
+
+        assertThat(findPermanents(player1, "Elemental")).filteredOn(permanent -> permanent.getCard().isToken())
+                .isNotEmpty()
+                .allSatisfy(token -> assertThat(gd.mustAttackDefender(token.getId())).isEqualTo(player2.getId()));
     }
 }

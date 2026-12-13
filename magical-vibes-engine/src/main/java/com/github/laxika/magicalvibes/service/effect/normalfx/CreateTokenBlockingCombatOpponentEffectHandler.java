@@ -33,6 +33,8 @@ public class CreateTokenBlockingCombatOpponentEffectHandler implements NormalEff
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         CreateTokenBlockingCombatOpponentEffect blockingEffect =
                 (CreateTokenBlockingCombatOpponentEffect) effect;
+        // Resolved again once its controller has ordered their replacements: this run creates the ordered tokens.
+        PermanentControlSupport.resumedTokenCreator(gameData);
         Permanent source = entry.getSourcePermanentId() != null
                 ? gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId())
                 : null;
@@ -50,6 +52,9 @@ public class CreateTokenBlockingCombatOpponentEffectHandler implements NormalEff
         List<UUID> createdIds = permanentControlSupport.applyCreateToken(
                 gameData, entry.getControllerId(), blockingEffect.token(), amount,
                 entry.getCard().getSetCode(), power, toughness);
+        if (PermanentControlSupport.waitForTokenCreationOrder(gameData, entry)) {
+            return;
+        }
         entry.getCreatedPermanentIds().addAll(createdIds);
 
         Permanent attacker = gameQueryService.findPermanentById(gameData, entry.getTargetId());

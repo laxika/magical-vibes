@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
+import com.github.laxika.magicalvibes.cards.p.ParallelLives;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.z.ZurgoStormrender;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -159,5 +163,31 @@ class AinokStrikeLeaderTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, token, Keyword.INDESTRUCTIBLE)).isFalse();
+    }
+
+    @Test
+    @CardUsed({AinokStrikeLeader.class, QueenAllenalOfRuadach.class, ParallelLives.class})
+    @DisplayName("Goblins created after their controller orders the token replacements attack the opponent")
+    void goblinsCreatedAfterReplacementOrderAttackTheOpponent() {
+        addCreatureReady(player1, new AinokStrikeLeader());
+        harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
+        harness.addToBattlefield(player1, new ParallelLives());
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        chooseReplacement(player1, "Parallel Lives");
+
+        assertThat(findPermanents(player1, "Goblin")).filteredOn(permanent -> permanent.getCard().isToken())
+                .hasSize(2).allSatisfy(goblin -> {
+                    assertThat(goblin.isAttacking()).isTrue();
+                    assertThat(goblin.getAttackTarget()).isEqualTo(player2.getId());
+                });
+    }
+
+    private void chooseReplacement(Player player, String optionPrefix) {
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player.getId());
+        harness.handleListChoice(player, choice.options().stream()
+                .filter(option -> option.startsWith(optionPrefix)).findFirst().orElseThrow());
     }
 }

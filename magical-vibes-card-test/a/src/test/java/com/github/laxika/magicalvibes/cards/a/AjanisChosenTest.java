@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
+import com.github.laxika.magicalvibes.cards.p.ParallelLives;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
@@ -175,5 +179,38 @@ class AjanisChosenTest extends BaseCardTest {
         assertThat(catToken()).isNotNull();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(returned.getAttachedTo()).isEqualTo(host.getId());
+    }
+
+    @Test
+    @CardUsed({AjanisChosen.class, GrizzlyBears.class, Pacifism.class, QueenAllenalOfRuadach.class,
+            ParallelLives.class})
+    @DisplayName("A Cat created after its controller orders the token replacements is still offered the Aura")
+    void auraIsOfferedAfterReplacementOrder() {
+        harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
+        harness.addToBattlefield(player1, new ParallelLives());
+        putAjanisChosen();
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Pacifism()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        harness.castEnchantment(player1, 0, bears.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        chooseReplacement(player1, "Parallel Lives");
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+
+        Permanent pacifism = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().isAura())
+                .findFirst()
+                .orElseThrow();
+        assertThat(pacifism.getAttachedTo()).isEqualTo(catToken().getId());
+    }
+
+    private void chooseReplacement(Player player, String optionPrefix) {
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player.getId());
+        harness.handleListChoice(player, choice.options().stream()
+                .filter(option -> option.startsWith(optionPrefix)).findFirst().orElseThrow());
     }
 }

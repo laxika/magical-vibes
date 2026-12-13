@@ -37,9 +37,18 @@ public class CreateTokenThenMillControllerAndRepeatIfMilledEffectHandler impleme
         var e = (CreateTokenThenMillControllerAndRepeatIfMilledEffect) effect;
         UUID controllerId = entry.getControllerId();
 
+        // Resolved again once its controller has ordered their replacements: the process goes on with the tokens they
+        // ordered, the repetitions before that one done.
+        PermanentControlSupport.resumedTokenCreator(gameData);
+
         while (true) {
-            entry.getCreatedPermanentIds().addAll(permanentControlSupport.applyCreateToken(
-                    gameData, controllerId, e.tokenEffect(), entry.getCard().getSetCode()));
+            List<UUID> createdIds = permanentControlSupport.applyCreateToken(
+                    gameData, controllerId, e.tokenEffect(), entry.getCard().getSetCode());
+            // The mill comes after the tokens (CR 608.2c).
+            if (PermanentControlSupport.waitForTokenCreationOrder(gameData, entry)) {
+                return;
+            }
+            entry.getCreatedPermanentIds().addAll(createdIds);
 
             List<Card> milled = graveyardService.resolveMillPlayerAndReturnAllMilledCards(gameData, controllerId, 1);
             boolean repeat = milled.stream().anyMatch(card -> predicateEvaluationService.matchesCardPredicate(
