@@ -73,22 +73,6 @@ put a payment record (mana cost, X, generic tax, life, convoke creatures and con
 `completeHandCastDistribution` and `completeGraveyardCast` after `askAfterTargets`; give Lich's Duel Mastery's
 `askCastLifeCostFirst` a replay that resumes target completion; move the convoke tap triggers into completion.
 
-## 52. Discord's names miss split halves and Adventures, and a paid exile cast can't cast a back face
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 45 (paid copy casts and chosen names): reading
-`DiscordRandomCardCopyEffectHandler` and the paid exile cast path
-
-**Failing tests:**
-- None yet. Add to `DiscordRandomCardCopyEffectHandlerTest`: a split half's name and an Adventure's name are in the pool, and a
-  copy cast by such a name is castable only as that half or Adventure. Add a paid exile cast test (not a copy): an exiled MDFC
-  may be cast as its nonland back face.
-
-**What the rules require.** CR 709.4a and 716.5: a chosen card name may be one half of a split card or an adventurer card's
-Adventure name, and CR 712.8b: the caster of an MDFC chooses its face. Discord's random pool has no split half, Adventure or
-omen names, nor transforming double-faced cards' nonland back faces (this only skews the draw's odds), and a paid cast from
-exile supports only foretell and land back faces, so an exiled MDFC can't be cast as its nonland back face by paying its cost
-(only paid copies swap to the chosen face). Read from the code, not reproduced.
-
 ## 53. A modal double-faced card's back face is misread by the library-top free-cast mark and a few client prompts
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 48 (client front-face prompts): reading `GameViewProjectionFactory`
@@ -104,3 +88,22 @@ only when the front face has a zero-cost alternative, so a free cast offered to 
 `modalXCost` falls back to the card's own cost when the chosen option has no `withManaCost`, reading the front face for a back
 face (`backFace.manaCost` is now in the view); and the repeatable-cost and additional-cost alternative prompts still read the
 front face. Read from the code, not reproduced.
+
+## 54. Discord's names miss split halves and Adventures, and resolution-time paid casts can't cast a back face
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 52 (paid exile casts of a back face): reading
+`DiscordRandomCardCopyEffectHandler`, `ExileReducedCastSupport`, `ExileResolutionCastSupport` and
+`OutsideGameNormalCostCastSupport`
+
+**Failing tests:**
+- None yet. Add to `DiscordRandomCardCopyEffectHandlerTest`: a split half's name and an Adventure's name are in the pool, and a
+  copy cast by such a name is castable only as that half or Adventure. Add a resolution-time paid cast test: an MDFC may be
+  cast as its nonland back face. Add an exile view test: a card whose back face alone is affordable is marked playable.
+
+**What the rules require.** CR 709.4a and 716.5: a chosen card name may be one half of a split card or an Adventure's name, and
+CR 709.3a and 712.8c: only the half or face being cast is evaluated. Discord's play permission judges the whole split card
+before the half is chosen, so a name filter would pass the other half; the filter must be re-checked on the chosen half after
+the mode is applied in `playCardFromExileInternalOnce`. The exile cast refuses any copy as an Adventure, and a transforming
+card's back face can't be cast from a copy, so those names would give an uncastable copy. The paid casts made while an effect
+resolves offer an Adventure face but no MDFC face. It is unchecked whether the exile view marks a card playable when only its
+back face is affordable. Read from the code, not reproduced.

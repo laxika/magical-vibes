@@ -255,7 +255,7 @@ class JadziTest extends BaseCardTest {
 
         harness.handleListChoice(player1, "Journey to the Oracle");
 
-        // The back face is cast as a sorcery spell (CR 712.8f), so the battlefield Jadzi's magecraft triggers
+        // The back face is cast as a sorcery spell (CR 712.6e), so the battlefield Jadzi's magecraft triggers
         // for it and puts the next revealed land (the Forest) onto the battlefield.
         assertThat(gd.stack.getLast().getDescription()).contains("ability");
         harness.passBothPriorities();

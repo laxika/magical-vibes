@@ -1996,6 +1996,31 @@ class SpellCastingServiceTest {
         }
 
         @Test
+        @DisplayName("An exiled modal double-faced card cast as its back face is that face on the stack, paying its cost")
+        void modalDoubleFacedBackFaceFromExileGoesOnStackAsThatFace() {
+            Card creature = createCreature("Exiled God", "{2}{W}{W}");
+            creature.setBackFaceCard(createArtifact("Exiled Sword", "{1}{W}"));
+            creature.setModalDoubleFaced(true);
+            gd.addToExile(player1Id, creature);
+            gd.grantExilePlayPermission(creature.getId(), player1Id, Duration.PERMANENT);
+            when(castingPermissionService.exilePlayPermissionAdmits(eq(gd), eq(player1Id), eq(creature.getId()),
+                    argThat(face -> "Exiled Sword".equals(face.getName())), eq(false))).thenReturn(true);
+            addMana(player1Id, ManaColor.WHITE, 2);
+
+            svc.playCardFromExile(gd, player1, creature.getId(), 1, null);
+
+            StackEntry entry = gd.stack.getLast();
+            assertThat(entry.getEntryType()).isEqualTo(StackEntryType.ARTIFACT_SPELL);
+            assertThat(entry.getCard().getName()).isEqualTo("Exiled Sword");
+            assertThat(entry.getCard().getId()).isEqualTo(creature.getId());
+            assertThat(entry.getPhysicalCard()).isSameAs(creature);
+            assertThat(entry.isCastTransformed()).isTrue();
+            assertThat(entry.getXValue()).isZero();
+            assertThat(gd.getPlayerExiledCards(player1Id)).isEmpty();
+            assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
+        }
+
+        @Test
         @DisplayName("A targeted spell from exile with an illegal target is refused before its mana is paid")
         void illegalTargetFromExileIsRefusedBeforePaying() {
             Card instant = createInstant("Exiled Bolt", "{R}");

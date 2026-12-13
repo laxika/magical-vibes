@@ -10516,7 +10516,7 @@ public class SpellCastingService {
                 .orElseThrow(() -> new IllegalStateException("Bestow cost has no mana component"))
                 .manaCost();
         // A modal double-faced card cast from the graveyard through a permission selects its back face with
-        // X = 1, as in the hand cast path; it is then cast with the back face's characteristics (CR 712.8f)
+        // X = 1, as in the hand cast path; it is then cast with the back face's characteristics (CR 712.6e)
         // while the front card stays the physical card.
         final boolean graveyardModalBackFace = graveyardBestowCast == null
                 && physicalGraveyardCard.isModalDoubleFaced()
@@ -12525,6 +12525,18 @@ public class SpellCastingService {
                 throw new IllegalStateException("Card does not have a castable Adventure face");
             }
         }
+        // A modal double-faced card's caster chooses the face it is cast as (CR 712.8b), its nonland back face
+        // selected with X = 1 as in the hand and graveyard casts; only that face's characteristics are evaluated as it
+        // is cast (CR 712.8c), and the whole card stays the physical card. A foretold card picks its face as it pays
+        // its foretell cost.
+        boolean exileModalBackFace = !castAsAdventure && !resolutionCast && effectiveXValue == 1
+                && physicalCard.isModalDoubleFaced() && physicalCard.getBackFaceCard() != null
+                && !physicalCard.getBackFaceCard().hasType(CardType.LAND)
+                && !gameData.foretoldCardIds.contains(exileCardId);
+        if (exileModalBackFace) {
+            effectiveXValue = 0;
+            card = physicalCard.createRuntimeCopyWithFace(physicalCard.getBackFaceCard());
+        }
         // A modal spell's xValue is its mode selection; every check and payment below reads the X it announces.
         int modeEncoding = effectiveXValue;
         Integer announcedModalX = zoneCastModalXValue(card, modeEncoding, costChoices.modalXValue());
@@ -13246,6 +13258,10 @@ public class SpellCastingService {
                 .anyMatch(permanent -> exileCardId.equals(permanent.getPreparedSpellCardId()));
         stackEntry.setSourceZone(sourceZone);
         stackEntry.setCastWithAdventure(castAsAdventure);
+        if (exileModalBackFace) {
+            stackEntry.setPhysicalCard(physicalCard);
+            stackEntry.setCastTransformed(true);
+        }
         if (sourceEntryCounterType.isPresent() && card.hasType(CardType.CREATURE)) {
             stackEntry.addEnteringCounters(sourceEntryCounterType.get(), 1);
         }
@@ -19364,7 +19380,7 @@ public class SpellCastingService {
             castCharacteristics = card.createRuntimeCopyWithFace(card.getBackFaceCard());
             castCharacteristics.freeze();
             // A modal double-faced instant or sorcery is put on the stack as the whole card; while it is
-            // there it has only the characteristics of the face it was cast as (CR 712.8f), so a copy of it is built from
+            // there it has only the characteristics of the face it was cast as (CR 712.6e), so a copy of it is built from
             // them (CR 707.2) and copy triggers see an instant or sorcery rather than the front creature.
             if (castModalBackFace && (castEntry.getEntryType() == StackEntryType.INSTANT_SPELL
                     || castEntry.getEntryType() == StackEntryType.SORCERY_SPELL)) {

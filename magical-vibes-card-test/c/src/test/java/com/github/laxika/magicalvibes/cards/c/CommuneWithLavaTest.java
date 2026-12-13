@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HalvarGodOfBattle;
 import com.github.laxika.magicalvibes.cards.t.TimeWarp;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CommuneWithLava.class, Forest.class, GrizzlyBears.class, TimeWarp.class})
+@CardUsed({CommuneWithLava.class, Forest.class, GrizzlyBears.class, HalvarGodOfBattle.class, TimeWarp.class})
 class CommuneWithLavaTest extends BaseCardTest {
 
     @Test
@@ -63,6 +64,47 @@ class CommuneWithLavaTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Forest");
         harness.assertOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("An exiled modal double-faced card may be cast as its nonland back face for that face's mana cost")
+    void castsExiledModalDoubleFacedCardAsItsBackFace() {
+        Card halvar = new HalvarGodOfBattle();
+        harness.setLibrary(player1, List.of(halvar));
+        harness.setHand(player1, List.of(new CommuneWithLava()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        prepareMainPhase();
+        harness.castInstantForX(player1, 0, 1, List.of());
+        harness.passBothPriorities();
+
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        gs.playCardFromExile(gd, player1, halvar.getId(), 1, null);
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Sword of the Realms"));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Sword of the Realms");
+        harness.assertNotOnBattlefield(player1, "Halvar, God of Battle");
+    }
+
+    @Test
+    @DisplayName("An exiled modal double-faced card cast as its front face is that face")
+    void castsExiledModalDoubleFacedCardAsItsFrontFace() {
+        Card halvar = new HalvarGodOfBattle();
+        harness.setLibrary(player1, List.of(halvar));
+        harness.setHand(player1, List.of(new CommuneWithLava()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        prepareMainPhase();
+        harness.castInstantForX(player1, 0, 1, List.of());
+        harness.passBothPriorities();
+
+        harness.addMana(player1, ManaColor.WHITE, 4);
+        gs.playCardFromExile(gd, player1, halvar.getId(), 0, null);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Halvar, God of Battle");
+        harness.assertNotOnBattlefield(player1, "Sword of the Realms");
     }
 
     @Test
