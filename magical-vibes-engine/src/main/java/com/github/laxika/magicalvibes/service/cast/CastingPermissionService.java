@@ -2979,10 +2979,17 @@ public class CastingPermissionService {
 
     /**
      * Returns the set of exiled card IDs for which "mana of any type" can be spent,
-     * via {@link AllowCastFromCardsExiledWithSourceEffect#anyManaType()}.
+     * via {@link AllowCastFromCardsExiledWithSourceEffect#anyManaType()}, a play permission, a counter's permission,
+     * or a per-card grant whichever permission casts the card ({@code GameData.exileManaSpending}, Discord, Lord of
+     * Disharmony), as {@link #anyManaSpending} spends it.
      */
     public Set<UUID> getAnyManaTypeExiledCardIds(GameData gameData, UUID playerId) {
         Set<UUID> anyManaIds = new HashSet<>();
+        for (ExiledCardEntry entry : gameData.exiledCards) {
+            if (gameData.exileManaSpending(entry.card().getId()).isAny()) {
+                anyManaIds.add(entry.card().getId());
+            }
+        }
         for (ExiledCardEntry entry : gameData.exiledCards) {
             if (gameData.exiledCardHasCounter(entry.card().getId(), CounterType.STASH)
                     && hasStashCounterPermission(gameData, playerId, entry.card().getId(), true)) {

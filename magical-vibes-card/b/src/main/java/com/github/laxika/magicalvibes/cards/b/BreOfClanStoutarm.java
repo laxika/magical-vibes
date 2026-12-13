@@ -58,6 +58,7 @@ public class BreOfClanStoutarm extends Card {
                         ExileCardsFromTopUntilEffect.untilNonland(Subjects.you()),
                         CastCardEffect.of(THAT_CARD,
                                 new CardManaValueAtMostAmountPredicate(new LifeGainedThisTurn(CountScope.CONTROLLER)))
+                                .ifTheSpellMatchesFilter()
                                 .withoutPayingItsManaCost(),
                         new PutCardsIntoHandEffect(THAT_CARD)));
     }

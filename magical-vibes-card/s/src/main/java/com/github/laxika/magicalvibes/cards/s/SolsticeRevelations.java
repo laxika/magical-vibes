@@ -28,6 +28,7 @@ public class SolsticeRevelations extends Card {
         addSpellEffect(ExileCardsFromTopUntilEffect.untilNonland(Subjects.you()));
         addSpellEffect(CastCardEffect.of(thatCard,
                 new CardManaValueAtMostAmountPredicate(new Sum(mountainsYouControl, new Fixed(-1))))
+                .ifTheSpellMatchesFilter()
                 .withoutPayingItsManaCost());
         addSpellEffect(new PutCardsIntoHandEffect(thatCard));
     }

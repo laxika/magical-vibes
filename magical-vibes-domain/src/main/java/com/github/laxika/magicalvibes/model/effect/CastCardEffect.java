@@ -77,6 +77,8 @@ import java.util.UUID;
  * @param alternativeGenericCost        "by paying {N} rather than paying its mana cost"
  *                                      ({@link #byPayingRatherThanManaCost}): the generic mana a named card is cast
  *                                      for, from a library, exile, a graveyard or a hand; {@code null} for none
+ * @param filterJudgesSpell             whether {@link #filter} judges the spell a card named in exile is cast as, not
+ *                                      the card ({@link #ifTheSpellMatchesFilter}: "if the spell's mana value is …")
  */
 public record CastCardEffect(
         CardPredicate filter,
@@ -96,8 +98,34 @@ public record CastCardEffect(
         boolean eachOffered,
         boolean landsPlayable,
         boolean lifeEqualToManaValue,
-        Integer alternativeGenericCost
+        Integer alternativeGenericCost,
+        boolean filterJudgesSpell
 ) implements CardEffect {
+
+    public CastCardEffect(
+            CardPredicate filter,
+            GraveyardSearchScope scope,
+            CardPredicate exileInsteadOfGraveyardFilter,
+            boolean allowAdventure,
+            boolean withoutPayingManaCost,
+            CardEffect afterSuccessfulCastEffect,
+            boolean anyManaType,
+            CardSubject cards,
+            UUID choiceGroupId,
+            CardEffect nextOffers,
+            Integer maxSpellManaValue,
+            PlayerSubject caster,
+            CardEffect ifNotCastEffect,
+            int copies,
+            boolean eachOffered,
+            boolean landsPlayable,
+            boolean lifeEqualToManaValue,
+            Integer alternativeGenericCost) {
+        this(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure, withoutPayingManaCost,
+                afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster,
+                ifNotCastEffect, copies, eachOffered, landsPlayable, lifeEqualToManaValue, alternativeGenericCost,
+                false);
+    }
 
     public CastCardEffect(
             CardPredicate filter,
@@ -266,6 +294,9 @@ public record CastCardEffect(
             throw new IllegalArgumentException("Paying generic mana rather than the mana cost is read for named cards,"
                     + " without a free cast, life, \"play\", \"if you don't\", offering each or copies");
         }
+        if (filterJudgesSpell && cards == null) {
+            throw new IllegalArgumentException("The spell is judged for named cards");
+        }
         if (ifNotCastEffect != null && (cards == null || withoutPayingManaCost || allowAdventure || anyManaType
                 || afterSuccessfulCastEffect != null || caster != null || choiceGroupId != null
                 || !(exileInsteadOfGraveyardFilter instanceof CardAnyOfPredicate none && none.predicates().isEmpty()))) {
@@ -331,7 +362,7 @@ public record CastCardEffect(
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
                 withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers,
                 maxSpellManaValue, Objects.requireNonNull(caster, "caster"), ifNotCastEffect, copies, eachOffered, landsPlayable,
-                lifeEqualToManaValue, alternativeGenericCost);
+                lifeEqualToManaValue, alternativeGenericCost, filterJudgesSpell);
     }
 
     /** Engine-built: this offer judged by {@code boundFilter}, the filter as the step resolved (CR 608.2h). */
@@ -339,21 +370,21 @@ public record CastCardEffect(
         return new CastCardEffect(Objects.requireNonNull(boundFilter, "boundFilter"), scope,
                 exileInsteadOfGraveyardFilter, allowAdventure, withoutPayingManaCost, afterSuccessfulCastEffect,
                 anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable,
-                lifeEqualToManaValue, alternativeGenericCost);
+                lifeEqualToManaValue, alternativeGenericCost, filterJudgesSpell);
     }
 
     /** "… without paying its mana cost." */
     public CastCardEffect withoutPayingItsManaCost() {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure, true,
                 afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable,
-                lifeEqualToManaValue, alternativeGenericCost);
+                lifeEqualToManaValue, alternativeGenericCost, filterJudgesSpell);
     }
 
     /** "… and mana of any type can be spent to cast that spell." */
     public CastCardEffect spendingManaOfAnyType() {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
                 withoutPayingManaCost, afterSuccessfulCastEffect, true, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable,
-                lifeEqualToManaValue, alternativeGenericCost);
+                lifeEqualToManaValue, alternativeGenericCost, filterJudgesSpell);
     }
 
     /**
@@ -363,7 +394,7 @@ public record CastCardEffect(
     public CastCardEffect exilingInsteadOfGraveyard() {
         return new CastCardEffect(filter, scope, new CardTruePredicate(), allowAdventure,
                 withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable,
-                lifeEqualToManaValue, alternativeGenericCost);
+                lifeEqualToManaValue, alternativeGenericCost, filterJudgesSpell);
     }
 
     /**
@@ -375,7 +406,7 @@ public record CastCardEffect(
     public CastCardEffect payingLifeEqualToManaValue() {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
                 withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers,
-                maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable, true, alternativeGenericCost);
+                maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable, true, alternativeGenericCost, filterJudgesSpell);
     }
 
     /**
@@ -391,14 +422,28 @@ public record CastCardEffect(
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
                 withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers,
                 maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable, lifeEqualToManaValue,
-                genericMana);
+                genericMana, filterJudgesSpell);
+    }
+
+    /**
+     * "You may cast that card … if the spell's mana value is 8 or less" (Breaching Dragonstorm, Solstice Revelations):
+     * {@link #filter} judges the spell a card named in exile would be cast as, not the card, so the card is offered
+     * when one face or split half it may be cast as matches, and only such a face or half is cast, each judged by its
+     * own characteristics (CR 601.3e, 709.3a, 712.8c, 716.3a). Without it, a card the filter admits ("if it's an
+     * instant or sorcery card", Hidetsugu and Kairi) is cast as any of its spells.
+     */
+    public CastCardEffect ifTheSpellMatchesFilter() {
+        return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
+                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers,
+                maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable, lifeEqualToManaValue,
+                alternativeGenericCost, true);
     }
 
     /** An adventurer card may also be cast as its Adventure (CR 716.3a). */
     public CastCardEffect allowingAdventure() {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, true,
                 withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable,
-                lifeEqualToManaValue, alternativeGenericCost);
+                lifeEqualToManaValue, alternativeGenericCost, filterJudgesSpell);
     }
 
     /** "If you do, {@code effect}": resolved as part of this ability once the spell is cast. */
@@ -406,7 +451,7 @@ public record CastCardEffect(
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
                 withoutPayingManaCost, Objects.requireNonNull(effect, "effect"), anyManaType, cards, choiceGroupId,
                 nextOffers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable,
-                lifeEqualToManaValue, alternativeGenericCost);
+                lifeEqualToManaValue, alternativeGenericCost, filterJudgesSpell);
     }
 
     /**
@@ -423,7 +468,7 @@ public record CastCardEffect(
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
                 withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers,
                 maxSpellManaValue, caster, Objects.requireNonNull(effect, "effect"), copies, eachOffered, landsPlayable,
-                lifeEqualToManaValue, alternativeGenericCost);
+                lifeEqualToManaValue, alternativeGenericCost, filterJudgesSpell);
     }
 
     /**
@@ -435,7 +480,7 @@ public record CastCardEffect(
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
                 withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers,
                 maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable,
-                lifeEqualToManaValue, alternativeGenericCost);
+                lifeEqualToManaValue, alternativeGenericCost, filterJudgesSpell);
     }
 
     /**
@@ -445,14 +490,14 @@ public record CastCardEffect(
     public CastCardEffect offeringEach() {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
                 withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers,
-                maxSpellManaValue, caster, ifNotCastEffect, copies, true, landsPlayable, lifeEqualToManaValue, alternativeGenericCost);
+                maxSpellManaValue, caster, ifNotCastEffect, copies, true, landsPlayable, lifeEqualToManaValue, alternativeGenericCost, filterJudgesSpell);
     }
 
     /** Engine-built: this offer one of {@code groupId}'s, of which accepting one withdraws the others. */
     public CastCardEffect inChoiceGroup(UUID groupId) {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
                 withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, groupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable,
-                lifeEqualToManaValue, alternativeGenericCost);
+                lifeEqualToManaValue, alternativeGenericCost, filterJudgesSpell);
     }
 
     /**
@@ -462,14 +507,14 @@ public record CastCardEffect(
     public CastCardEffect castingSpellWithManaValueAtMost(int limit) {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
                 withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, limit, caster, ifNotCastEffect, copies, eachOffered, landsPlayable,
-                lifeEqualToManaValue, alternativeGenericCost);
+                lifeEqualToManaValue, alternativeGenericCost, filterJudgesSpell);
     }
 
     /** Engine-built: this offer followed, once its spell is cast, by {@code offers} (CR 608.2g). */
     public CastCardEffect thenOffering(CardEffect offers) {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
                 withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, offers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable,
-                lifeEqualToManaValue, alternativeGenericCost);
+                lifeEqualToManaValue, alternativeGenericCost, filterJudgesSpell);
     }
 
     @Override

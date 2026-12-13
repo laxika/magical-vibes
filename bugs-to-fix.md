@@ -42,22 +42,6 @@ put a payment record (mana cost, X, generic tax, life, convoke creatures and con
 `completeHandCastDistribution` and `completeGraveyardCast` after `askAfterTargets`; give Lich's Duel Mastery's
 `askCastLifeCostFirst` a replay that resumes target completion; move the convoke tap triggers into completion.
 
-## 71. Some exile cast offers drop their filter, and the exile view prices a split card by its combined cost
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 67 (split halves under filters): reading
-`CastCardEffectHandler.offerCastFromExile`, `CastCardsWithoutPayingManaCostEffectHandler` and
-`GameViewProjectionFactory.getPlayableExileCards`
-
-**Failing tests:**
-- None yet. Add to the test of a card whose `CastCardEffect` has a filter and offers its cast from exile: a card the filter
-  rejects isn't castable. Add a view test: a split card in exile with a play permission is playable when only one half is
-  affordable.
-
-**What the rules require.** CR 601.3e and 709.3a: a cast limited to certain spells judges the half or face being cast, and only
-the chosen half is evaluated. `CastCardEffectHandler.offerCastFromExile` doesn't pass the effect's `filter` to the exile offer,
-and `CastCardsWithoutPayingManaCostEffectHandler` drops `spellFilter` on its exile offers in mixed graveyard/exile rounds. The
-exile view still checks a split card's combined cost, not each half's. Read from the code, not reproduced.
-
 ## 73. Resolution-time casts skip graveyard-target choices, and a hand cast completed after one skips cast-finishing work
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 68 (zone casts' graveyard targets): reading
@@ -72,3 +56,18 @@ exile view still checks a split card's combined cost, not each half's. Read from
 Resolution-time casts (`cannotBeMadeAgain`) still skip the graveyard-target choice. The hand path's completion after a graveyard
 choice skips some `finishSpellCast` work (check which: cast triggers, cast records). Agadeem's Awakening's zone-cast target tests
 cover only X 0. Read from the code, not reproduced.
+
+## 75. The library-top view prices a split card by its first half, and library free casts judge a spell filter on the card
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 71 (exile offers' filters, split-card exile costs): reading
+`GameViewProjectionFactory.getPlayableLibraryTopCards` and the library free-cast path (`castableFromLibrary` →
+`CAST_WITHOUT_PAYING`)
+
+**Failing tests:**
+- None yet. Add to `FutureSightTest`: Fire // Ice on top is playable with only {1}{U} and casting Ice charges {1}{U}. Add a
+  library free-cast test with a spell-mana-value filter and a split card or MDFC whose cast half or face passes it.
+
+**What the rules require.** CR 709.3a and 601.3e: only the half or face being cast is evaluated. A whole split card's stored mana
+cost is its first half's, and the library-top view prices a split card by it (check that the library-top cast charges the chosen
+half, as the exile cast now does). The library free-cast path judges a spell filter against the card, not the face or half (no
+card using `ifTheSpellMatchesFilter` reaches it yet). Read from the code, not reproduced.

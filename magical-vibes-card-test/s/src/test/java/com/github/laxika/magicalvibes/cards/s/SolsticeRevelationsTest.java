@@ -4,6 +4,9 @@ import com.github.laxika.magicalvibes.cards.a.AppaSteadfastGuardian;
 import com.github.laxika.magicalvibes.cards.d.DesperateMeasures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.t.ThrashThreat;
+import com.github.laxika.magicalvibes.cards.t.TibaltCosmicImpostor;
+import com.github.laxika.magicalvibes.cards.v.ValkiGodOfLies;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -78,6 +81,42 @@ class SolsticeRevelationsTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(hit);
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == hit);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @CardUsed({ValkiGodOfLies.class, TibaltCosmicImpostor.class})
+    @DisplayName("A modal double-faced card is cast only as the face whose own mana value is below the Mountain count")
+    void castsModalDoubleFacedCardOnlyAsFaceWithinLimit() {
+        addMountains(3);
+        ValkiGodOfLies valki = new ValkiGodOfLies();
+        castSolstice(List.of(valki));
+
+        harness.handleMayAbilityChosen(player1, true);
+
+        // Valki's mana value is 2, Tibalt's 7: only the face cast is judged (CR 601.3e, 712.8c), so no face is asked.
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).anyMatch(entry -> entry.getPhysicalCard() == valki
+                && entry.getCard().getName().equals("Valki, God of Lies"));
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Tibalt, Cosmic Impostor"));
+    }
+
+    @Test
+    @CardUsed(ThrashThreat.class)
+    @DisplayName("A split card is offered by a half whose mana value is below the Mountain count, and cast only as it")
+    void offersSplitCardByHalfWithinLimit() {
+        addMountains(4);
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        ThrashThreat thrashThreat = new ThrashThreat();
+        castSolstice(List.of(thrashThreat));
+
+        // Thrash's mana value is 2, Threat's 4 and the whole card's 6 (CR 709.3a).
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Thrash — Target creature you control deals damage equal to its power to target "
+                        + "creature or planeswalker you don't control");
     }
 
     @Test

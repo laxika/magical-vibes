@@ -29,6 +29,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.OracleData;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -65,6 +66,7 @@ import com.github.laxika.magicalvibes.service.effect.GrantedAbilityViewFactory;
 import com.github.laxika.magicalvibes.service.effect.GrantedAbilityViewFactory.GrantedAbilityText;
 import com.github.laxika.magicalvibes.service.effect.GrantedEffectAttribution;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -876,11 +878,12 @@ public class GameViewProjectionFactory {
         List<CardView> adventures = new ArrayList<>();
 
         for (Card exiledCard : exiledCards) {
-            // A modal double-faced card is playable when either face may be cast or played, each judged by its own
-            // characteristics (CR 712.8c, 712.9); a foretold card is cast for its foretell cost as its front face.
+            // A modal double-faced card is playable when either face may be cast or played, and a split card when
+            // either half may be cast, each judged by its own characteristics (CR 709.3a, 712.8c, 712.9); a foretold
+            // card is cast for its foretell cost as its front face.
             int playableBefore = playable.size();
             List<Card> faces = gameData.foretoldCardIds.contains(exiledCard.getId())
-                    ? List.of(exiledCard) : playableFaces(exiledCard);
+                    ? List.of(exiledCard) : exilePlayableFaces(exiledCard);
             for (Card card : faces) {
                 if (playable.size() > playableBefore) {
                     break;
@@ -1553,6 +1556,24 @@ public class GameViewProjectionFactory {
     private static List<Card> playableFaces(Card card) {
         Card backLand = CastingPermissionService.modalBackLandCharacteristics(card);
         return backLand == null ? castableFaces(card) : List.of(card, backLand);
+    }
+
+    /**
+     * The faces an exiled {@code card} can be cast or played as ({@link #playableFaces}); a split card's are its
+     * halves, each with its own characteristics, as only the half cast is evaluated (CR 709.3a), its aftermath half
+     * excepted, which is cast only from a graveyard (CR 702.127a).
+     */
+    private static List<Card> exilePlayableFaces(Card card) {
+        if (!SplitCardCastSupport.isSplitCard(card)) {
+            return playableFaces(card);
+        }
+        List<OracleData> halves = card.isAftermathSplitCard()
+                ? card.getSplitHalves().subList(0, 1) : card.getSplitHalves();
+        return halves.stream().map(half -> {
+            Card spell = card.createRuntimeCopy();
+            spell.applySplitHalf(half);
+            return spell;
+        }).toList();
     }
 
     /**

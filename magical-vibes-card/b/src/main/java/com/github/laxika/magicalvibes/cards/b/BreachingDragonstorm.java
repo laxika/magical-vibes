@@ -27,7 +27,8 @@ public class BreachingDragonstorm extends Card {
         CardSubject thatCard = Subjects.cardsThisWay(StepKind.EXILE, ExileCardsFromTopUntilEffect.NONLAND);
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
                 ExileCardsFromTopUntilEffect.untilNonland(Subjects.you()),
-                CastCardEffect.of(thatCard, new CardMaxManaValuePredicate(8)).withoutPayingItsManaCost(),
+                CastCardEffect.of(thatCard, new CardMaxManaValuePredicate(8)).ifTheSpellMatchesFilter()
+                        .withoutPayingItsManaCost(),
                 new PutCardsIntoHandEffect(thatCard)));
         addTrigger(Triggers.enters(
                         new PermanentAllOfPredicate(List.of(

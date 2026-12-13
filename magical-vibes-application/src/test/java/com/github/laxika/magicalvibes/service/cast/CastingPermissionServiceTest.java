@@ -1577,6 +1577,22 @@ class CastingPermissionServiceTest {
             assertThat(svc.exilePlayPermissionAdmitsSomeSpell(gd, player1Id, split.getId(), split)).isFalse();
         }
 
+        @Test
+        @DisplayName("An exiled card whose mana of any type may be spent, whichever permission casts it, is listed so")
+        void perCardAnyManaGrantIsListed() {
+            Card granted = new Card();
+            granted.setType(CardType.SORCERY);
+            Card plain = new Card();
+            plain.setType(CardType.SORCERY);
+            gd.addToExile(player1Id, granted);
+            gd.addToExile(player1Id, plain);
+            gd.grantExileAnyManaType(granted.getId(), player1Id, Duration.PERMANENT);
+
+            assertThat(svc.getAnyManaTypeExiledCardIds(gd, player1Id))
+                    .contains(granted.getId())
+                    .doesNotContain(plain.getId());
+        }
+
         /** A split card whose halves are an instant and a sorcery, combined as it is in exile (CR 709.4). */
         private Card splitCard() {
             Card split = new Card();

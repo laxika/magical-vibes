@@ -12925,6 +12925,11 @@ public class SpellCastingService {
                 .map(ManaCastingCost::manaCost)
                 .orElseThrow(() -> new IllegalStateException("Flashforward cost must contain mana"))
                 : null;
+        Card castSplitHalf = selectedSplitModeCharacteristics(card, modeEncoding);
+        if (flashforwardManaCost == null && castSplitHalf != card) {
+            // A split card cast as one half pays only that half's mana cost (CR 709.3a, 709.3b).
+            flashforwardManaCost = gameData.baseManaCostOf(castSplitHalf);
+        }
         if (flashforwardManaCost == null && !waterbendCast && !playWithoutPaying && !useManaValueLifeAlternative
                 && !card.hasType(CardType.LAND)) {
             flashforwardManaCost = spectacleManaCostFromExile(gameData, playerId, card);

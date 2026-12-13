@@ -67,6 +67,9 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
     @Autowired
     @Lazy
     private ExileResolutionCastSupport exileResolutionCastSupport;
+    @Autowired
+    @Lazy
+    private ExileFreeCastSupport exileFreeCastSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -172,8 +175,8 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
                 }
             } else if (located.zone() == Zone.GRAVEYARD ? isLegal(gameData, entry, bound, located.card())
                     : located.zone() == Zone.EXILE && (paid
-                    ? offeredWithoutRiders(gameData, entry, bound, located.card(), true)
-                    : offeredForFreeCast(gameData, entry, bound, located.card(), true))) {
+                    ? offeredWithoutRiders(gameData, entry, bound, casterId, located.card(), true)
+                    : offeredForFreeCast(gameData, entry, bound, casterId, located.card(), true))) {
                 named.add(located);
             }
         }
@@ -242,23 +245,28 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
      * and isn't offered (CR 400.7). A card in exile ({@code exileRiderAllowed}) may also carry "if that spell would be
      * put into a graveyard, exile it instead".
      */
-    private boolean offeredForFreeCast(GameData gameData, StackEntry entry, CastCardEffect effect,
+    private boolean offeredForFreeCast(GameData gameData, StackEntry entry, CastCardEffect effect, UUID casterId,
                                       Card card, boolean exileRiderAllowed) {
-        return effect.withoutPayingManaCost() && offeredWithoutRiders(gameData, entry, effect, card, exileRiderAllowed);
+        return effect.withoutPayingManaCost()
+                && offeredWithoutRiders(gameData, entry, effect, casterId, card, exileRiderAllowed);
     }
 
     /**
      * {@link #offeredForFreeCast}, the cast free or ({@code byPayingRatherThanManaCost}) for generic mana rather than
-     * its mana cost, an alternative cost too (CR 118.9).
+     * its mana cost, an alternative cost too (CR 118.9). A filter that judges the spell
+     * ({@code ifTheSpellMatchesFilter}) offers a card one face or split half of which it admits, each judged alone
+     * (CR 601.3e, 709.3a, 712.8c, 716.3a).
      */
-    private boolean offeredWithoutRiders(GameData gameData, StackEntry entry, CastCardEffect effect,
+    private boolean offeredWithoutRiders(GameData gameData, StackEntry entry, CastCardEffect effect, UUID casterId,
                                         Card card, boolean exileRiderAllowed) {
         return effect.afterSuccessfulCastEffect() == null && !effect.anyManaType()
                 && !effect.allowAdventure()
                 && (exileRiderAllowed || exilesNothingInstead(effect))
-                && !card.hasType(CardType.LAND)
-                && predicateEvaluationService.matchesCardPredicate(card, effect.filter(), entry.getCard().getId(),
-                gameData);
+                && (effect.filterJudgesSpell()
+                ? exileFreeCastSupport.admitsSomeSpell(gameData, casterId, card, face -> predicateEvaluationService
+                .matchesCardPredicate(face, effect.filter(), entry.getCard().getId(), gameData))
+                : !card.hasType(CardType.LAND) && predicateEvaluationService.matchesCardPredicate(card,
+                effect.filter(), entry.getCard().getId(), gameData));
     }
 
     /**
@@ -270,7 +278,7 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
     private boolean castableFromLibrary(GameData gameData, StackEntry entry, CastCardEffect effect, UUID casterId,
                                         Card card) {
         return (effect.withoutPayingManaCost() || effect.alternativeGenericCost() != null)
-                && offeredWithoutRiders(gameData, entry, effect, card, false)
+                && offeredWithoutRiders(gameData, entry, effect, casterId, card, false)
                 && (card.getBackFaceCard() != null || SplitCardCastSupport.isSplitCard(card)
                 || libraryChoiceHandlerService.canCastFromLibraryWithoutPaying(gameData, casterId, card,
                 Integer.MAX_VALUE, baseGenericCost(effect)));
@@ -455,6 +463,10 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
                 effect.maxSpellManaValue(), effect.nextOffers())
                 : new MayPlayExiledCardWithoutPayingManaCostEffect(false, false, false, effect.maxSpellManaValue()))
                 .payingRatherThanManaCost(baseGenericCost(effect));
+        if (effect.filterJudgesSpell()) {
+            // "If the spell's mana value is …": only a face or half the filter admits is cast (CR 601.3e, 709.3a).
+            exileOffer = exileOffer.castingOnly(effect.filter());
+        }
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, casterId, List.of(exileOffer),
                 GameText.builder()
                         .ref(FaceDownVisibility.ref(gameData, entry))

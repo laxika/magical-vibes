@@ -704,7 +704,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   Look at those cards. You may cast a spell from among them" is `ChooseCardEffect.exactly(cardsInHands(targetPlayer(), null), X,
   ...).by(targetPlayerDeclaredElsewhere())` + `RevealCardsFromHandEffect.cards(..., cardsThisWay(CHOOSE)).seenOnlyBy(you())` +
   `upTo(1, cardsThisWay(CHOOSE))`: Extract Brain),
-  `CastCardEffect.of(CardSubject[, filter])` (`.ifCast`; `.copyingEach(n)`: each spell cast from a graveyard this way copied
+  `CastCardEffect.of(CardSubject[, filter])` (the filter judges the card; `.ifTheSpellMatchesFilter()`: it judges the face or split
+  half a card named in exile is cast as, "if the spell's mana value is …", Solstice Revelations; `.ifCast`; `.copyingEach(n)`: each spell cast from a graveyard this way copied
   once every cast is made, Finale of Promise; `.offeringEach()`: each named card its own "may", Diluvian Primordial;
   "cast target instant or sorcery card from a graveyard" is `.of(targetCard(instantOrSorcery(), scope))`, entry 16 C63; free, a card in exile too, or one still revealed in a library, cast from
   there with the resolution resuming after it, CR 701.20b, 608.2g: `RevealCardsFromTopUntilEffect` + `.of(revealedThisWay(p))` +

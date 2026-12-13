@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.a.AgadeemTheUndercrypt;
 import com.github.laxika.magicalvibes.cards.a.AgadeemsAwakening;
+import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.Friarball;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -116,6 +117,75 @@ class CommuneWithLavaTest extends BaseCardTest {
         assertThat(harness.publishedGameState(player1).playableExileCards())
                 .singleElement()
                 .satisfies(view -> assertThat(view.id()).isEqualTo(halvar.getId()));
+    }
+
+    @Test
+    @CardUsed(FireIce.class)
+    @DisplayName("An exiled split card is playable when only one half is affordable, and is cast as that half")
+    void exiledSplitCardIsPlayableAndCastWhenOnlyOneHalfIsAffordable() {
+        Card fireIce = new FireIce();
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(fireIce));
+        harness.setHand(player1, List.of(new CommuneWithLava()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        prepareMainPhase();
+        harness.castInstantForX(player1, 0, 1, List.of());
+        harness.passBothPriorities();
+
+        // Ice costs {1}{U}; Fire's {1}{R} and the whole card's {1}{R}{1}{U} can't be paid (CR 709.3a).
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        assertThat(harness.publishedGameState(player1).playableExileCards())
+                .singleElement()
+                .satisfies(view -> assertThat(view.id()).isEqualTo(fireIce.getId()));
+
+        gs.playCardFromExile(gd, player1, fireIce.getId(), 1, bears.getId());
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Ice"));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        harness.passBothPriorities();
+
+        assertThat(bears.isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed(FireIce.class)
+    @DisplayName("An exiled split card cast as one half pays that half's mana cost, not the other half's")
+    void exiledSplitHalfPaysItsOwnManaCost() {
+        Card fireIce = new FireIce();
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(fireIce));
+        harness.setHand(player1, List.of(new CommuneWithLava()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        prepareMainPhase();
+        harness.castInstantForX(player1, 0, 1, List.of());
+        harness.passBothPriorities();
+
+        // {R}{R} pays Fire's {1}{R}, not Ice's {1}{U} (CR 709.3b).
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, fireIce.getId(), 1, bears.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+        assertThat(bears.isTapped()).isFalse();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(fireIce);
+    }
+
+    @Test
+    @CardUsed(FireIce.class)
+    @DisplayName("An exiled split card is not playable when neither half is affordable")
+    void exiledSplitCardIsNotPlayableWhenNeitherHalfIsAffordable() {
+        Card fireIce = new FireIce();
+        harness.setLibrary(player1, List.of(fireIce));
+        harness.setHand(player1, List.of(new CommuneWithLava()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        prepareMainPhase();
+        harness.castInstantForX(player1, 0, 1, List.of());
+        harness.passBothPriorities();
+
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        assertThat(harness.publishedGameState(player1).playableExileCards()).isEmpty();
     }
 
     @Test

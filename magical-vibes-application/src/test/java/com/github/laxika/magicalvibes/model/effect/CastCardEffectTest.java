@@ -1,8 +1,14 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -72,5 +78,27 @@ class CastCardEffectTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> revealed.byPayingRatherThanManaCost(-1))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("A filter judging the spell keeps that through the other options, and a plain filter judges the card")
+    void spellJudgingFilterKeepsThroughWithers() {
+        CastCardEffect effect = CastCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
+                        new CardMaxManaValuePredicate(8))
+                .ifTheSpellMatchesFilter()
+                .withoutPayingItsManaCost()
+                .castBy(Subjects.triggeringPlayer());
+
+        assertThat(effect.filterJudgesSpell()).isTrue();
+        assertThat(CastCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE)).filterJudgesSpell()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A filter judging the spell is read only for named cards")
+    void spellJudgingFilterNeedsNamedCards() {
+        CastCardEffect chosen = new CastCardEffect(new CardTruePredicate(), GraveyardSearchScope.CONTROLLERS_GRAVEYARD,
+                new CardAnyOfPredicate(List.of()), false);
+
+        assertThatThrownBy(chosen::ifTheSpellMatchesFilter).isInstanceOf(IllegalArgumentException.class);
     }
 }
