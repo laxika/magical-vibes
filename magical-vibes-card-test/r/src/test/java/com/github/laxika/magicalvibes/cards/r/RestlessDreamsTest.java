@@ -163,15 +163,23 @@ class RestlessDreamsTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Casting requires discarding exactly the announced X cards")
+    @DisplayName("Casting requires discarding exactly the announced X cards: the cast is reversed once its targets are chosen")
     void rejectsTooFewDiscards() {
-        harness.setGraveyard(player1, List.of(new BaskingRootwalla(), new Aquamoeba()));
-        harness.setHand(player1, List.of(new RestlessDreams(), new DeepAnalysis(), new DeepAnalysis()));
+        Card rootwalla = new BaskingRootwalla();
+        Card aquamoeba = new Aquamoeba();
+        Card spell = new RestlessDreams();
+        harness.setGraveyard(player1, List.of(rootwalla, aquamoeba));
+        harness.setHand(player1, List.of(spell, new DeepAnalysis(), new DeepAnalysis()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
+        harness.castSorceryWithDiscards(player1, 0, 2, List.of(), List.of(1));
+
         assertThatThrownBy(() ->
-                harness.castSorceryWithDiscards(player1, 0, 2, List.of(), List.of(1)))
+                harness.handleMultipleCardsChosen(player1, List.of(rootwalla.getId(), aquamoeba.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Must discard 2 cards");
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3).contains(spell);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(rootwalla, aquamoeba);
     }
 }

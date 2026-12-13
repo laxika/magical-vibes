@@ -32,12 +32,11 @@ class BoneHarvestTest extends BaseCardTest {
         List<UUID> validIds = new ArrayList<>(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds());
         assertThat(validIds).containsExactly(creature.getId());
 
-        int handBefore = gd.playerHands.get(player1.getId()).size();
         harness.handleMultipleCardsChosen(player1, validIds);
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId()).getFirst().getId()).isEqualTo(creature.getId());
-        assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
 
         List<TemporaryGlobalTriggeredAbility> scheduled = gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP);
         assertThat(scheduled).hasSize(1);

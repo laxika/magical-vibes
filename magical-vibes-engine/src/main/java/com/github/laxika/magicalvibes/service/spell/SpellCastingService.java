@@ -3842,9 +3842,10 @@ public class SpellCastingService {
 
     /**
      * Casts a card, or stops the cast before any cost is paid when a permanent it sacrifices as a cost needs its
-     * CR 616.1 death replacement chosen first ({@link #askCastCostSacrificesFirst}): the card is then back where it
-     * was, the question is open, and {@link GameData.SpellCastReplay} holds the request to cast again once every
-     * answer is in ({@link #completeCastAfterCostSacrificeAnswers}).
+     * CR 616.1 death replacement chosen first ({@link #askCastCostSacrificesFirst}), or when it asks for its graveyard
+     * targets ({@link #askHandCastGraveyardTargetsFirst}): the card is then back where it was, the question is open,
+     * and {@link GameData.SpellCastReplay} holds the request to cast again once every answer is in
+     * ({@link #completeCastAfterCostSacrificeAnswers}, {@link #completeHandCastWithGraveyardTargets}).
      */
     private void playCardInternal(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
                   List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId,
@@ -3872,9 +3873,9 @@ public class SpellCastingService {
                     beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType,
                     waterbendPaid, payLifeForAdditionalCost, adventure, giftPromised, chosenAdditionalCostObjectId,
                     casualtyCreatureIds);
-        } catch (CastStoppedForCostSacrificeAnswers stopped) {
+        } catch (CastStoppedForCostSacrificeAnswers | CastStoppedForGraveyardTargets stopped) {
             restoreAttemptedCardAfterFailedCast(gameData, sourceCards, attempted, cardIndex);
-            gameData.pendingDeathReplacementChoiceReplay = announcedCast(gameData, player, cardIndex, xValue,
+            GameData.SpellCastReplay replay = announcedCast(gameData, player, cardIndex, xValue,
                     targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId,
                     phyrexianLifeCount, alternateCostSacrificePermanentIds, exileGraveyardCardIndices, kicked,
                     discardHandCardIndex, discardHandCardIndices, forceAlternateCost, conspireCreatureIds,
@@ -3884,6 +3885,11 @@ public class SpellCastingService {
                     beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype,
                     chosenCreatureType, waterbendPaid, payLifeForAdditionalCost, adventure, giftPromised,
                     chosenAdditionalCostObjectId, casualtyCreatureIds, attempted);
+            if (stopped instanceof CastStoppedForGraveyardTargets) {
+                gameData.graveyardTargetOperation.zoneCastReplay = replay;
+            } else {
+                gameData.pendingDeathReplacementChoiceReplay = replay;
+            }
             mutationCoordinator.invalidateAllPlayerViews(gameData);
         }
     }
@@ -3923,7 +3929,8 @@ public class SpellCastingService {
                 player.getId().equals(gameData.commandCastPlayerId) ? gameData.commandCastCardId : null,
                 gameData.isForeignHandPlay(player.getId()) ? gameData.foreignHandOwnerId : null,
                 fromGraveyard ? null : gameData.announcedAlternativeCostId,
-                !fromGraveyard && gameData.announcedGrantedAdventure);
+                !fromGraveyard && gameData.announcedGrantedAdventure,
+                fromGraveyard ? null : gameData.announcedHandCastGraveyardTargets);
     }
 
     /**
@@ -4000,14 +4007,29 @@ public class SpellCastingService {
     private void castAgainAfterCostSacrificeAnswers(GameData gameData, GameData.SpellCastReplay replay) {
         String previousAnnouncement = gameData.announcedAlternativeCostId;
         boolean previousGrantedAdventure = gameData.announcedGrantedAdventure;
+        GameData.ChosenGraveyardTargets previousGraveyardTargets = gameData.announcedHandCastGraveyardTargets;
         gameData.announcedAlternativeCostId = replay.alternativeCostId();
         gameData.announcedGrantedAdventure = replay.grantedAdventure();
+        gameData.announcedHandCastGraveyardTargets = replay.graveyardTargets();
         try {
             castAgainWithItsAnnouncements(gameData, replay);
         } finally {
             gameData.announcedAlternativeCostId = previousAnnouncement;
             gameData.announcedGrantedAdventure = previousGrantedAdventure;
+            gameData.announcedHandCastGraveyardTargets = previousGraveyardTargets;
         }
+    }
+
+    /**
+     * Makes again the cast from hand or the command zone that stopped before paying anything to ask for its graveyard
+     * targets ({@link #askHandCastGraveyardTargetsFirst}), with the targets of {@code spell}, the spell the answer put
+     * together: once its costs are paid, a spell with them goes on the stack (CR 601.2c, 601.2h). A cast that is no
+     * longer legal fails as any cast does, with the card back where it was.
+     */
+    public void completeHandCastWithGraveyardTargets(GameData gameData, GameData.SpellCastReplay replay,
+                                                     StackEntry spell) {
+        completeCastAfterCostSacrificeAnswers(gameData,
+                replay.withGraveyardTargets(GameData.ChosenGraveyardTargets.of(spell)));
     }
 
     private void castAgainWithItsAnnouncements(GameData gameData, GameData.SpellCastReplay replay) {
@@ -6138,6 +6160,26 @@ public class SpellCastingService {
             }
         }
 
+        // CR 601.2c: an instant or sorcery whose graveyard targets the server's choice asks for asks for them now,
+        // before any cost is paid, and is cast again with them chosen.
+        if (!(card.hasType(CardType.LAND) && !castingFaceDown) && !castingFaceDown
+                && !castFace.hasType(CardType.CREATURE) && !castFace.hasType(CardType.ENCHANTMENT)
+                && !gameQueryService.cardHasType(castFace, CardType.ARTIFACT, gameData, playerId)
+                && !castFace.hasType(CardType.PLANESWALKER) && !castFace.hasType(CardType.BATTLE)
+                && (castFace.hasType(CardType.SORCERY) || castFace.hasType(CardType.INSTANT)
+                || castFace.hasType(CardType.EMBLEM))
+                && askHandCastGraveyardTargetsFirst(gameData, playerId, castStart)) {
+            HandCastGraveyardTargets graveyardTargets = handCastGraveyardTargets(gameData, playerId, card,
+                    cardTypeToStackEntryType(castFace.getType()), filteredSpellEffects, targetId, targetIds,
+                    effectiveXValue, kicked, findKickerEffect(gameData, card), giftPromised, chosenCreatureType,
+                    unwrappedNeedsSpellTarget, targetingSpellOnStack, physicalSourceCard, adventure,
+                    repeatedAdditionalCosts, graveyardIdsBeforeCosts, graveyardCandidatesBeforeCosts,
+                    returnToBattlefieldEffect);
+            if (graveyardTargets != null && graveyardTargets.choiceBegun()) {
+                throw new CastStoppedForGraveyardTargets();
+            }
+        }
+
         // Validate and apply convoke or improvise
         List<ManaColor> convokeContributions = List.of();
         boolean kickerManaFoldedIntoSpellCost = false;
@@ -7047,59 +7089,6 @@ public class SpellCastingService {
             deferSpellCastCostTriggers(gameData, stackBeforeCastingCosts);
             if (preservePrintedModeManaCost) card.setManaCost(printedManaCost);
 
-            // "Up to N target cards in graveyards" named by the spell's steps (Turn the Earth, Deliver Unto Evil)
-            CardSubject.TargetGraveyardCards targetGraveyardCards =
-                    EffectResolution.targetGraveyardCards(filteredSpellEffects);
-
-            // Check for "up to N target cards from graveyard" spells (e.g. Morbid Plunder)
-            ReturnTargetCardsFromGraveyardToHandEffect graveyardToHandEffect =
-                    restrictBargainedReturnCandidates((ReturnTargetCardsFromGraveyardToHandEffect) filteredSpellEffects.stream()
-                            .filter(ReturnTargetCardsFromGraveyardToHandEffect.class::isInstance)
-                            .findFirst().orElse(null), graveyardCandidatesBeforeCosts);
-
-            ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect chosenTypeGraveyardToHandEffect =
-                    filteredSpellEffects.stream()
-                            .filter(ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect.class::isInstance)
-                            .map(ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect.class::cast)
-                            .findFirst().orElse(null);
-
-            ReturnUpToOneOfEachFilterFromGraveyardToHandEffect oneOfEachFilterGraveyardEffect =
-                    (ReturnUpToOneOfEachFilterFromGraveyardToHandEffect) filteredSpellEffects.stream()
-                            .filter(ReturnUpToOneOfEachFilterFromGraveyardToHandEffect.class::isInstance)
-                            .findFirst().orElse(null);
-
-            IndependentlyTargetedGraveyardCardsEffect independentGraveyardTargets =
-                    (IndependentlyTargetedGraveyardCardsEffect) EffectResolution
-                            .expandConditionalTargetingEffects(filteredSpellEffects).stream()
-                            .filter(IndependentlyTargetedGraveyardCardsEffect.class::isInstance)
-                            .findFirst().orElse(null);
-
-            // Check for "any number of target cards from graveyard" spells (e.g. Frantic Salvage)
-            PutTargetCardsFromGraveyardOnTopOfLibraryEffect graveyardToTopEffect =
-                    (PutTargetCardsFromGraveyardOnTopOfLibraryEffect) card.getSpellEffects().stream()
-                            .filter(PutTargetCardsFromGraveyardOnTopOfLibraryEffect.class::isInstance)
-                            .findFirst().orElse(null);
-
-            // Check for "target player shuffles up to N cards from their graveyard" spells (e.g. Memory's Journey)
-            ShuffleTargetCardsFromGraveyardIntoLibraryEffect shuffleGraveyardCardsEffect = filteredSpellEffects.stream()
-                    .filter(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.class::isInstance)
-                    .map(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.class::cast)
-                    .filter(ShuffleTargetCardsFromGraveyardIntoLibraryEffect::targetPlayer)
-                    .findFirst().orElse(null);
-
-            // Check for "any number of target creature cards from your graveyard" spells (e.g. Piper's Melody)
-            ShuffleTargetCardsFromGraveyardIntoLibraryEffect shuffleOwnGraveyardCardsEffect = filteredSpellEffects.stream()
-                    .filter(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.class::isInstance)
-                    .map(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.class::cast)
-                    .filter(shuffle -> !shuffle.targetPlayer())
-                    .findFirst().orElse(null);
-
-            // Check for "exile up to N target cards from a single graveyard" spells (e.g. Scarab Feast)
-            ExileCardsFromGraveyardEffect exileFromGraveyardEffect =
-                    (ExileCardsFromGraveyardEffect) filteredSpellEffects.stream()
-                            .filter(ExileCardsFromGraveyardEffect.class::isInstance)
-                            .findFirst().orElse(null);
-
             // What this cast chose and paid, stamped onto its spell once it is on the stack: below, or by the answer to
             // a graveyard target choice the cast stops for in the branches that follow, which then makes it cast.
             HandCastStamps handCast = new HandCastStamps(card, playerId, player, targetIds, convokeCreatureIds,
@@ -7111,500 +7100,20 @@ public class SpellCastingService {
                     giftPromised, castModalBackFace);
             gameData.graveyardTargetOperation.handCastCompletion =
                     (castGame, spell) -> completeHandCastAfterGraveyardTargets(castGame, spell, handCast);
-            if (graveyardToHandEffect != null && shuffleGraveyardCardsEffect != null) {
-                gameData.graveyardTargetOperation.card = card;
-                gameData.graveyardTargetOperation.controllerId = playerId;
-                gameData.graveyardTargetOperation.effects = new ArrayList<>(filteredSpellEffects);
-                gameData.graveyardTargetOperation.entryType = entryType;
-                gameData.graveyardTargetOperation.xValue = resolvedXValue;
-                gameData.graveyardTargetOperation.targetPlayerId = targetId;
-                gameData.graveyardTargetOperation.pendingSpellGraveyardChoiceEffects =
-                        new ArrayList<>(List.of(graveyardToHandEffect, shuffleGraveyardCardsEffect));
-                gameData.graveyardTargetOperation.activeSpellGraveyardChoiceEffect = null;
-                gameData.graveyardTargetOperation.spellGraveyardCardIdsByEffect.clear();
-                if (graveyardTargetingService.beginNextSpellGraveyardChoice(gameData)) {
-                    return;
-                }
-                gameData.graveyardTargetOperation.pendingSpellGraveyardChoiceEffects = List.of();
-                gameData.graveyardTargetOperation.activeSpellGraveyardChoiceEffect = null;
-                gameData.graveyardTargetOperation.spellGraveyardCardIdsByEffect.clear();
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, 0, targetId,
-                        null, Map.of(), null, List.of(), List.of()
-                ));
-            } else if (targetGraveyardCards != null && !targetGraveyardCards.ofTargetPlayer()) {
-                if (beginTargetGraveyardCardsChoice(gameData, playerId, card, entryType, targetGraveyardCards,
-                        filteredSpellEffects, true)) {
-                    return; // finishSpellCast handled in handleMultipleCardsChosen
-                }
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, 0, null,
-                        null, Map.of(), null, List.of(), List.of()
-                ));
-            } else if (shuffleOwnGraveyardCardsEffect != null) {
-                UUID spellCounterTargetId = (unwrappedNeedsSpellTarget && targetingSpellOnStack) ? targetId : null;
-                List<UUID> permanentTargetIds = new ArrayList<>(targetIds);
-                if (targetId != null && gameQueryService.findPermanentById(gameData, targetId) != null
-                        && !permanentTargetIds.contains(targetId)) {
-                    permanentTargetIds.addFirst(targetId);
-                }
-                long matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                        .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                                c, shuffleOwnGraveyardCardsEffect.filter(), card.getId(), gameData))
-                        .count();
-                if (matchingCount > 0 && gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
-                    gameData.graveyardTargetOperation.spellCounterTargetId = spellCounterTargetId;
-                    gameData.graveyardTargetOperation.permanentTargetIds = permanentTargetIds;
-                    if (shuffleOwnGraveyardCardsEffect.maxTargets()
-                            == ShuffleTargetCardsFromGraveyardIntoLibraryEffect.ANY_NUMBER) {
-                        graveyardTargetingService.handleAnyNumberGraveyardSpellTargeting(gameData, playerId, card,
-                                entryType, shuffleOwnGraveyardCardsEffect.filter(), filteredSpellEffects);
-                    } else {
-                        graveyardTargetingService.handleUpToNGraveyardSpellTargeting(gameData, playerId, card,
-                                entryType, shuffleOwnGraveyardCardsEffect.filter(),
-                                shuffleOwnGraveyardCardsEffect.maxTargets(), filteredSpellEffects);
-                    }
-                    return; // finishSpellCast handled in handleMultipleCardsChosen
-                }
-                // No matching cards in your graveyard — put the spell on the stack with 0 targets
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, 0, spellCounterTargetId,
-                        null, Map.of(), spellCounterTargetId != null ? Zone.STACK : null, List.of(),
-                        permanentTargetIds
-                ));
-            } else if (shuffleGraveyardCardsEffect != null) {
-                // A modal spell can pair this effect with a spell-countering mode. In that case
-                // targetId carries the spell on the stack and the target player is one of the
-                // chosen modal target groups in targetIds (Quandrix Command).
-                UUID spellCounterTargetId = (unwrappedNeedsSpellTarget && targetingSpellOnStack)
-                        ? targetId : null;
-                UUID targetGraveyardOwner = targetIds.stream()
-                        .filter(gameData.playerIds::contains)
-                        .findFirst()
-                        .orElse(targetId);
-                if (targetGraveyardOwner == null) {
-                    throw new IllegalStateException("Must target a player");
-                }
-                // Other modal targets (a creature of a paired mode, the countered spell) ride in targetIds
-                // and must survive onto the stack entry; a lone player target is carried by targetId.
-                boolean carriesOtherModalTargets = spellCounterTargetId != null
-                        || targetIds.stream().anyMatch(id -> !gameData.playerIds.contains(id));
-                List<UUID> carriedTargetIds = carriesOtherModalTargets ? new ArrayList<>(targetIds) : List.of();
-                long matchingCount = gameData.playerGraveyards.getOrDefault(targetGraveyardOwner, List.of()).stream()
-                        .filter(c -> !gameQueryService.isLandCardTargetRestricted(gameData, c, playerId))
-                        .filter(c -> predicateEvaluationService.matchesCardPredicate(c, shuffleGraveyardCardsEffect.filter(), card.getId(), gameData))
-                        .count();
-                if (matchingCount > 0) {
-                    gameData.graveyardTargetOperation.spellCounterTargetId = spellCounterTargetId;
-                    gameData.graveyardTargetOperation.permanentTargetIds = carriesOtherModalTargets
-                            ? carriedTargetIds : null;
-                    graveyardTargetingService.handleUpToNTargetPlayerGraveyardSpellTargeting(gameData, playerId,
-                            targetGraveyardOwner, card, entryType, shuffleGraveyardCardsEffect.filter(),
-                            shuffleGraveyardCardsEffect.graveyardChoiceMaxTargets(), filteredSpellEffects);
-                    return; // finishSpellCast handled in handleMultipleCardsChosen
-                }
-                // No matching cards in target player's graveyard — put spell on stack with 0 targets
-                StackEntry shuffleEntry = new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, 0,
-                        spellCounterTargetId != null ? spellCounterTargetId : targetGraveyardOwner,
-                        null, Map.of(), spellCounterTargetId != null ? Zone.STACK : null, List.of(),
-                        carriedTargetIds
-                );
-                // The target player is already one of the flat modal targets, so group 0 must read
-                // the flat list rather than the player held in targetId.
-                if (spellCounterTargetId == null && carriedTargetIds.contains(targetGraveyardOwner)) {
-                    shuffleEntry.setPrimaryTargetStoredSeparately(false);
-                }
-                gameData.stack.add(shuffleEntry);
-            } else if (targetGraveyardCards != null) {
-                if (beginExactXTargetPlayerGraveyardCardsChoice(gameData, playerId, targetId, card,
-                        entryType, targetGraveyardCards, resolvedXValue, filteredSpellEffects, true)) {
-                    return; // finishSpellCast handled in handleMultipleCardsChosen
-                }
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, 0, targetId,
-                        null, Map.of(), null, List.of(), List.of()
-                ));
-            } else if (oneOfEachFilterGraveyardEffect != null) {
-                long matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                        .filter(c -> oneOfEachFilterGraveyardEffect.filters().stream().anyMatch(filter ->
-                                predicateEvaluationService.matchesCardPredicate(c, filter, card.getId(), gameData)))
-                        .count();
-                if (matchingCount > 0) {
-                    graveyardTargetingService.handleUpToOneOfEachFilterGraveyardSpellTargeting(
-                            gameData, playerId, card, entryType, oneOfEachFilterGraveyardEffect, filteredSpellEffects);
-                    return;
-                }
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, 0, null,
-                        null, Map.of(), null, List.of(), List.of()
-                ));
-            } else if (independentGraveyardTargets != null) {
-                gameData.graveyardTargetOperation.card = card;
-                gameData.graveyardTargetOperation.controllerId = playerId;
-                gameData.graveyardTargetOperation.effects = new ArrayList<>(filteredSpellEffects);
-                gameData.graveyardTargetOperation.entryType = entryType;
-                gameData.graveyardTargetOperation.xValue = resolvedXValue;
-                gameData.graveyardTargetOperation.anyNumber = true;
-                gameData.graveyardTargetOperation.independentTargetGroupIndex = 0;
-                gameData.graveyardTargetOperation.independentTargetCardIds.clear();
-                gameData.graveyardTargetOperation.independentTargetGroupSizes.clear();
-                if (graveyardTargetingService.beginIndependentGraveyardSpellTargeting(
-                        gameData, playerId, independentGraveyardTargets)) {
-                    return;
-                }
-                StackEntry spellEntry = new StackEntry(
-                        entryType, card, playerId, card.getName(), filteredSpellEffects, resolvedXValue,
-                        null, null, Map.of(), null, List.of(), List.of());
-                spellEntry.setTargetCardGroupSizes(List.copyOf(
-                        gameData.graveyardTargetOperation.independentTargetGroupSizes));
-                gameData.graveyardTargetOperation.card = null;
-                gameData.graveyardTargetOperation.controllerId = null;
-                gameData.graveyardTargetOperation.effects = null;
-                gameData.graveyardTargetOperation.entryType = null;
-                gameData.graveyardTargetOperation.xValue = 0;
-                gameData.graveyardTargetOperation.anyNumber = false;
-                gameData.graveyardTargetOperation.independentTargetGroupIndex = -1;
-                gameData.graveyardTargetOperation.independentTargetCardIds.clear();
-                gameData.graveyardTargetOperation.independentTargetGroupSizes.clear();
-                gameData.stack.add(spellEntry);
-            } else if (oneOfEachFilterGraveyardEffect != null) {
-                long matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                        .filter(c -> oneOfEachFilterGraveyardEffect.filters().stream().anyMatch(filter ->
-                                predicateEvaluationService.matchesCardPredicate(c, filter, card.getId(), gameData)))
-                        .count();
-                if (matchingCount > 0) {
-                    graveyardTargetingService.handleUpToOneOfEachFilterGraveyardSpellTargeting(
-                            gameData, playerId, card, entryType, oneOfEachFilterGraveyardEffect, filteredSpellEffects);
-                    return;
-                }
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, 0, null,
-                        null, Map.of(), null, List.of(), List.of()
-                ));
-            } else if (chosenTypeGraveyardToHandEffect != null) {
-                CardPredicate targetFilter = chosenTypeGraveyardToHandEffect.filter(chosenCreatureType);
-                long matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                        .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                                c, targetFilter, card.getId(), gameData, playerId))
-                        .count();
-                if (matchingCount > 0) {
-                    gameData.graveyardTargetOperation.chosenCreatureType = chosenCreatureType;
-                    graveyardTargetingService.handleUpToNGraveyardSpellTargeting(gameData, playerId, card,
-                            entryType, targetFilter, chosenTypeGraveyardToHandEffect.maxTargets(), filteredSpellEffects);
-                    return;
-                }
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, 0, null,
-                        null, Map.of(), null, List.of(), List.of()
-                ));
-            } else if (graveyardToHandEffect != null && graveyardToHandEffect.upToXTargets()) {
-                // "Return up to X target cards from your graveyard to your hand": X is locked
-                // in during casting, while the caster may choose any number from zero through X.
-                if (resolvedXValue > 0) {
-                    long matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                            .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                                    c, graveyardToHandEffect.filter(), card.getId(), gameData, playerId))
-                            .count();
-                    if (matchingCount > 0) {
-                        graveyardTargetingService.handleUpToNGraveyardSpellTargeting(
-                                gameData, playerId, card, entryType, graveyardToHandEffect,
-                                resolvedXValue, filteredSpellEffects);
-                        gameData.graveyardTargetOperation.xValue = resolvedXValue;
-                        return; // finishSpellCast handled in handleMultipleCardsChosen
-                    }
-                }
-                // X=0 or no matching cards: put the spell on the stack with zero targets.
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, resolvedXValue, null,
-                        null, Map.of(), null, List.of(), List.of()
-                ));
-            } else if (graveyardToHandEffect != null && graveyardToHandEffect.xScaled()) {
-                // "Return X target creature cards from your graveyard to your hand" (Shattered
-                // Crypt): exactly X targets, chosen before the spell goes on the stack. X rides on
-                // the resulting stack entry so riders such as "you lose X life" read the same X.
-                if (resolvedXValue > 0) {
-                    graveyardTargetingService.handleExactNGraveyardSpellTargeting(
-                            gameData, playerId, card, entryType, resolvedXValue,
-                            graveyardToHandEffect.filter(), "to your hand", filteredSpellEffects,
-                            GraveyardSearchScope.CONTROLLERS_GRAVEYARD, graveyardIdsBeforeCosts);
-                    return; // finishSpellCast handled in handleMultipleCardsChosen
-                }
-                // X=0: no targets, but the spell still resolves (losing 0 life)
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, 0, null,
-                        null, Map.of(), null, List.of(), List.of()
-                ));
-            } else if (graveyardToHandEffect != null && graveyardToHandEffect.exactTargets()) {
-                graveyardTargetingService.handleExactNGraveyardSpellTargeting(
-                        gameData, playerId, card, entryType, graveyardToHandEffect.maxTargets(),
-                        graveyardToHandEffect.filter(), "to your hand", filteredSpellEffects,
-                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, null);
-                if (graveyardToHandEffect.unlessAnyPlayerPaysX()) {
-                    // "unless any player pays {X}" reads the X chosen for the spell, not the target count.
-                    gameData.graveyardTargetOperation.spellXValueOverride = resolvedXValue;
-                }
-                return; // finishSpellCast handled in graveyard targeting callback
-            } else if (graveyardToHandEffect != null) {
-                // A modal "both" mode may pair the graveyard return with a spell-on-stack counter
-                // (Soul Manipulation): carry the counter's spell target through the interactive
-                // graveyard choice so it survives onto the resulting stack entry's targetId.
-                UUID spellCounterTargetId = (unwrappedNeedsSpellTarget && targetingSpellOnStack) ? targetId : null;
-                long matchingCount = !gameQueryService.canGraveyardCardsBeTargeted(gameData) ? 0
-                        : gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                        .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                                c, graveyardToHandEffect.filter(), card.getId(), gameData, playerId))
-                        .count();
-                // "Up to X target cards … where X is [something about target opponent] as you cast
-                // this spell" (Reap): X is locked in here, once the player target is known.
-                int graveyardMaxTargets = graveyardToHandEffect.dynamicMaxTargets() == null
-                        ? graveyardToHandEffect.maxTargets()
-                        : amountEvaluationService.evaluate(gameData, graveyardToHandEffect.dynamicMaxTargets(),
-                                new com.github.laxika.magicalvibes.service.effect.AmountContext(
-                                        playerId, null, targetId, 0, 0));
-                int graveyardMinTargets = graveyardToHandEffect.minTargets();
-                int targetGroupIndex = card.getEffectTargetIndex(graveyardToHandEffect);
-                if (targetGroupIndex >= 0 && targetGroupIndex < card.getTargetGroups().size()) {
-                    TargetGroup targetGroup = card.getTargetGroups().get(targetGroupIndex);
-                    if (targetGroup.getFilter() instanceof GraveyardCardPredicateTargetFilter) {
-                        boolean kickedTargetGroup = kicked && kickerEffect != null;
-                        graveyardMinTargets = Math.max(graveyardMinTargets,
-                                giftPromised
-                                        ? targetGroup.getGiftPromisedMinTargets()
-                                        : kickedTargetGroup
-                                        ? targetGroup.getKickedMinTargets()
-                                        : targetGroup.getMinTargets());
-                        graveyardMaxTargets = Math.min(graveyardMaxTargets,
-                                targetLegalityService.getEffectiveMaxTargetsForGroup(
-                                        gameData, card, playerId, null, targetGroup,
-                                        kickedTargetGroup, giftPromised));
-                    }
-                }
-                if (matchingCount > 0 && graveyardMaxTargets > 0) {
-                    gameData.graveyardTargetOperation.spellCounterTargetId = spellCounterTargetId;
-                    gameData.graveyardTargetOperation.permanentTargetIds = new ArrayList<>(targetIds);
-                    if (graveyardToHandEffect.dynamicMaxTargets() != null && targetId != null
-                            && gameData.playerIds.contains(targetId)) {
-                        // The player whose permanents set X (Reap) stays a target of the spell.
-                        gameData.graveyardTargetOperation.targetPlayerId = targetId;
-                    }
-                    gameData.graveyardTargetOperation.physicalCard = physicalSourceCard;
-                    gameData.graveyardTargetOperation.castWithAdventure = adventure;
-                    gameData.graveyardTargetOperation.giftPromised = giftPromised;
-                    gameData.graveyardTargetOperation.kicked = kicked && kickerEffect != null;
-                    gameData.graveyardTargetOperation.repeatedAdditionalCosts = List.copyOf(repeatedAdditionalCosts);
-                    graveyardTargetingService.handleUpToNGraveyardSpellTargeting(gameData, playerId, card,
-                            entryType, graveyardToHandEffect,
-                            graveyardMaxTargets, filteredSpellEffects, graveyardMinTargets);
-                    return; // finishSpellCast handled in handleMultipleCardsChosen
-                }
-                // No matching cards — put spell on stack with 0 graveyard targets (the return fizzles),
-                // preserving any spell-on-stack counter target (Zone.STACK) so the counter still resolves.
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, 0, spellCounterTargetId,
-                        null, Map.of(), spellCounterTargetId != null ? Zone.STACK : null, List.of(), targetIds
-                ));
-            } else if (graveyardToTopEffect != null) {
-                long matchingCount = 0;
-                if (!gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
-                    matchingCount = 0;
-                } else if (graveyardToTopEffect.targetPlayer()) {
-                    if (targetId == null || !gameData.playerIds.contains(targetId)) {
-                        throw new IllegalStateException("Target must be a player");
-                    }
-                    matchingCount = gameData.playerGraveyards.getOrDefault(targetId, List.of()).stream()
-                            .filter(c -> !gameQueryService.isLandCardTargetRestricted(gameData, c, playerId))
-                            .filter(c -> predicateEvaluationService.matchesCardPredicate(c,
-                                    graveyardToTopEffect.filter(), card.getId(), gameData))
-                            .count();
-                } else if (graveyardToTopEffect.source() == GraveyardSearchScope.ALL_GRAVEYARDS) {
-                    for (UUID pid : gameData.orderedPlayerIds) {
-                        matchingCount += gameData.playerGraveyards.getOrDefault(pid, List.of()).stream()
-                                .filter(c -> !gameQueryService.isLandCardTargetRestricted(gameData, c, playerId))
-                                .filter(c -> predicateEvaluationService.matchesCardPredicate(c, graveyardToTopEffect.filter(), card.getId(), gameData))
-                                .count();
-                    }
-                } else if (graveyardToTopEffect.source() == GraveyardSearchScope.OPPONENT_GRAVEYARD) {
-                    for (UUID pid : gameData.orderedPlayerIds) {
-                        if (pid.equals(playerId)) {
-                            continue;
-                        }
-                        matchingCount += gameData.playerGraveyards.getOrDefault(pid, List.of()).stream()
-                                .filter(c -> !gameQueryService.isLandCardTargetRestricted(gameData, c, playerId))
-                                .filter(c -> predicateEvaluationService.matchesCardPredicate(c, graveyardToTopEffect.filter(), card.getId(), gameData))
-                                .count();
-                    }
-                } else {
-                    matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                            .filter(c -> predicateEvaluationService.matchesCardPredicate(c, graveyardToTopEffect.filter(), card.getId(), gameData))
-                            .count();
-                }
-                if (matchingCount > 0) {
-                    if (graveyardToTopEffect.targetPlayer()) {
-                        int maxTargetsCap = graveyardToTopEffect.maxTargets()
-                                == PutTargetCardsFromGraveyardOnTopOfLibraryEffect.ANY_NUMBER
-                                ? Integer.MAX_VALUE : graveyardToTopEffect.maxTargets();
-                        graveyardTargetingService.handleUpToNTargetPlayerGraveyardSpellTargeting(
-                                gameData, playerId, targetId, card, entryType,
-                                graveyardToTopEffect.filter(), maxTargetsCap, filteredSpellEffects);
-                    } else if (graveyardToTopEffect.source() == GraveyardSearchScope.ALL_GRAVEYARDS) {
-                        int maxTargetsCap = graveyardToTopEffect.maxTargets()
-                                == PutTargetCardsFromGraveyardOnTopOfLibraryEffect.ANY_NUMBER
-                                ? Integer.MAX_VALUE : graveyardToTopEffect.maxTargets();
-                        graveyardTargetingService.handleUpToNSingleGraveyardSpellTargeting(gameData, playerId, card,
-                                entryType, graveyardToTopEffect.filter(), maxTargetsCap, filteredSpellEffects);
-                    } else if (graveyardToTopEffect.source() == GraveyardSearchScope.OPPONENT_GRAVEYARD) {
-                        graveyardTargetingService.handleUpToNOpponentGraveyardSpellTargeting(gameData, playerId, card,
-                                entryType, graveyardToTopEffect.filter(), graveyardToTopEffect.maxTargets(),
-                                filteredSpellEffects);
-                    } else if (graveyardToTopEffect.maxTargets() == PutTargetCardsFromGraveyardOnTopOfLibraryEffect.ANY_NUMBER) {
-                        graveyardTargetingService.handleAnyNumberGraveyardSpellTargeting(gameData, playerId, card,
-                                entryType, graveyardToTopEffect.filter());
-                    } else {
-                        graveyardTargetingService.handleUpToNGraveyardSpellTargeting(gameData, playerId, card,
-                                entryType, graveyardToTopEffect.filter(), graveyardToTopEffect.maxTargets(),
-                                filteredSpellEffects);
-                    }
-                    return; // finishSpellCast handled in handleMultipleCardsChosen
-                }
-                // No matching cards — put spell on stack with 0 targets (still draws, etc.)
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, 0, graveyardToTopEffect.targetPlayer() ? targetId : null,
-                        null, Map.of(), null, List.of(), List.of()
-                ));
-            } else if (exileFromGraveyardEffect != null
-                    && exileFromGraveyardEffect.exactSpellGraveyardScope() != null) {
-                int graveyardTargetCount = exileFromGraveyardEffect.maxTargetsForX(resolvedXValue);
-                if (graveyardTargetCount > 0) {
-                    graveyardTargetingService.handleExactNGraveyardSpellTargeting(gameData, playerId, card,
-                            entryType, graveyardTargetCount, exileFromGraveyardEffect.filter(), "to exile",
-                            filteredSpellEffects, exileFromGraveyardEffect.exactSpellGraveyardScope());
-                    return; // finishSpellCast handled in the graveyard targeting callback
-                }
-                // X=0: no targets, the spell resolves exiling nothing.
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, 0, null,
-                        null, null, null, List.of(), List.of()
-                ));
-            } else if (exileFromGraveyardEffect != null) {
-                long matchingCount = 0;
-                for (UUID pid : gameData.orderedPlayerIds) {
-                    matchingCount += gameData.playerGraveyards.getOrDefault(pid, List.of()).stream()
-                            .filter(candidate -> exileFromGraveyardEffect.filter() == null
-                                    || predicateEvaluationService.matchesCardPredicate(
-                                    candidate, exileFromGraveyardEffect.filter(), card.getId(), gameData))
-                            .filter(candidate -> !gameQueryService.isLandCardTargetRestricted(
-                                    gameData, candidate, playerId))
-                            .count();
-                }
-                int graveyardMaxTargets = exileFromGraveyardEffect.xScaled()
-                        ? exileFromGraveyardEffect.maxTargetsForX(resolvedXValue)
-                        : exileFromGraveyardEffect.maxTargets();
-                if (exileFromGraveyardEffect.exactTargets() && graveyardMaxTargets > 0 && matchingCount == 0) {
-                    throw new IllegalStateException("No legal graveyard cards to target");
-                }
-                if (matchingCount > 0 && graveyardMaxTargets > 0) {
-                    gameData.graveyardTargetOperation.permanentTargetIds = new ArrayList<>(targetIds);
-                    gameData.graveyardTargetOperation.targetPlayerId = targetId;
-                    if (exileFromGraveyardEffect.allGraveyardsForSpell()
-                            && !exileFromGraveyardEffect.exactTargets()) {
-                        graveyardTargetingService.handleUpToNAllGraveyardsSpellTargeting(gameData, playerId, card,
-                                entryType, exileFromGraveyardEffect.filter(), graveyardMaxTargets, filteredSpellEffects);
-                    } else {
-                        graveyardTargetingService.handleUpToNSingleGraveyardSpellTargeting(gameData, playerId, card,
-                                entryType, graveyardMaxTargets, exileFromGraveyardEffect.filter(), filteredSpellEffects,
-                                exileFromGraveyardEffect.exactTargets());
-                    }
-                    return; // finishSpellCast handled in handleMultipleCardsChosen
-                }
-                // No cards in any graveyard — put spell on stack with 0 targets (resolves doing nothing)
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, 0, targetId,
-                        null, Map.of(), null, List.of(), targetIds
-                ));
-            } else if (returnToBattlefieldEffect != null && !targetIds.isEmpty()
-                    && card.getTargetGroups().stream().anyMatch(group ->
-                    group.getFilter() instanceof GraveyardCardPredicateTargetFilter)) {
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(), filteredSpellEffects, resolvedXValue,
-                        null, null, Map.of(), Zone.GRAVEYARD, List.copyOf(targetIds), List.of()));
-            } else if (returnToBattlefieldEffect != null && !returnToBattlefieldEffect.xScaled()) {
-                int targetXValue = resolvedXValue;
-                List<UUID> graveyardOwners = switch (returnToBattlefieldEffect.source()) {
-                    case CONTROLLERS_GRAVEYARD -> List.of(playerId);
-                    case OPPONENT_GRAVEYARD -> gameData.orderedPlayerIds.stream()
-                            .filter(ownerId -> !ownerId.equals(playerId))
-                            .toList();
-                    case ALL_GRAVEYARDS -> gameData.orderedPlayerIds;
-                };
-                int maxTargets = returnToBattlefieldEffect.dynamicMaxTargets() == null
-                        ? returnToBattlefieldEffect.maxTargets()
-                        : Math.max(0, amountEvaluationService.evaluate(gameData,
-                        returnToBattlefieldEffect.dynamicMaxTargets(),
-                        new com.github.laxika.magicalvibes.service.effect.AmountContext(
-                                playerId, null, null, resolvedXValue, 0)));
-                int returnTargetGroupIndex = card.getEffectTargetIndex(returnToBattlefieldEffect);
-                GraveyardCardPredicateTargetFilter returnTargetFilter = returnTargetGroupIndex >= 0
-                        && returnTargetGroupIndex < card.getTargetGroups().size()
-                        && card.getTargetGroups().get(returnTargetGroupIndex).getFilter()
-                        instanceof GraveyardCardPredicateTargetFilter filter
-                        ? filter : null;
-                long matchingCount = graveyardOwners.stream()
-                        .flatMap(ownerId -> gameData.playerGraveyards.getOrDefault(ownerId, List.of()).stream()
-                                .filter(c -> !returnToBattlefieldEffect.fromBattlefieldThisTurn()
-                                        || gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn
-                                        .getOrDefault(ownerId, Set.of()).contains(c.getId()))
-                                .filter(c -> !returnToBattlefieldEffect.hasTotalManaValueCap()
-                                        || gameData.manaValueOf(c) <= returnToBattlefieldEffect.maxTotalManaValue())
-                                .filter(c -> returnTargetFilter == null
-                                        || returnTargetFilter.minimumPoisonCounters() == null
-                                        || ownerId.equals(playerId)
-                                        || gameData.playerPoisonCounters.getOrDefault(ownerId, 0)
-                                        >= returnTargetFilter.minimumPoisonCounters()))
-                        .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                                c, returnToBattlefieldEffect.filter(), card.getId(), gameData,
-                                playerId, null, null, targetXValue))
-                        .count();
-                if (matchingCount < returnToBattlefieldEffect.minTargets()
-                        || maxTargets < returnToBattlefieldEffect.minTargets()) {
-                    throw new IllegalStateException("Not enough legal graveyard targets");
-                }
-                if (matchingCount > 0 && maxTargets > 0) {
-                    graveyardTargetingService.handleUpToNGraveyardSpellTargeting(
-                            gameData, playerId, card, entryType, returnToBattlefieldEffect,
-                            maxTargets, targetXValue, filteredSpellEffects);
-                    return;
-                }
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, 0, null,
-                        null, null, null, List.of(), List.of()
-                ));
-            } else if (returnToBattlefieldEffect != null && resolvedXValue > 0) {
-                graveyardTargetingService.handleExactNGraveyardSpellTargeting(
-                        gameData, playerId, card, entryType, resolvedXValue,
-                        returnToBattlefieldEffect.filter(), "to the battlefield");
-                return;
-            } else if (returnToBattlefieldEffect != null) {
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, 0, null,
-                        null, null, null, List.of(), List.of()
-                ));
+            HandCastGraveyardTargets graveyardTargets = gameData.announcedHandCastGraveyardTargets != null
+                    ? new HandCastGraveyardTargets(spellWithChosenGraveyardTargets(
+                            gameData.announcedHandCastGraveyardTargets, entryType, card, playerId, resolvedXValue,
+                            effectiveXValue))
+                    : handCastGraveyardTargets(gameData, playerId, card, entryType, filteredSpellEffects, targetId,
+                            targetIds, resolvedXValue, kicked, kickerEffect, giftPromised, chosenCreatureType,
+                            unwrappedNeedsSpellTarget, targetingSpellOnStack, physicalSourceCard, adventure,
+                            repeatedAdditionalCosts, graveyardIdsBeforeCosts, graveyardCandidatesBeforeCosts,
+                            returnToBattlefieldEffect);
+            if (graveyardTargets != null && graveyardTargets.choiceBegun()) {
+                return; // finishSpellCast handled in handleMultipleCardsChosen
+            }
+            if (graveyardTargets != null) {
+                gameData.stack.add(graveyardTargets.spell());
             } else if (kicked && damageAssignments != null && !damageAssignments.isEmpty()
                     && findKickedDividedDamageEffect(filteredSpellEffects) != null) {
                 // Kicked spell with divided damage among any targets (e.g. Fight with Fire)
@@ -8714,6 +8223,617 @@ public class SpellCastingService {
     }
 
     /**
+     * CR 601.2c, 601.2h: whether the cast from hand in progress asks for the graveyard targets the server's choice
+     * asks for before it pays anything ({@link #handCastGraveyardTargets}). When the choice begins, the cast stops
+     * ({@link CastStoppedForGraveyardTargets}) with the card back in hand; the answer puts together the spell with
+     * the chosen targets and makes the cast again with them ({@link #completeHandCastWithGraveyardTargets}), so it
+     * pays its costs and puts that spell on the stack. Nothing is asked when the targets are already chosen
+     * ({@link GameData#announcedHandCastGraveyardTargets}), or when the cast couldn't be made again: something has
+     * already changed since it started, or it is made while something resolves (Word of Command's), whose
+     * resolution the stopped cast would outlive. It then asks for them once its costs are paid.
+     */
+    private static boolean askHandCastGraveyardTargetsFirst(GameData gameData, UUID playerId,
+                                                            CastStartState castStart) {
+        return gameData.announcedHandCastGraveyardTargets == null
+                && !gameData.wordOfCommandCastingCard
+                && gameData.resolvingEntry == null
+                && gameData.pendingEffectResolutionEntry == null
+                && castStart.equals(CastStartState.of(gameData, playerId));
+    }
+
+    /**
+     * The spell a cast from hand puts on the stack with the graveyard targets {@code chosen} it chose before paying
+     * anything ({@link #askHandCastGraveyardTargetsFirst}). Its X is the one its paid costs left ({@code xValue})
+     * where the choice carried the X announced ({@code announcedXValue}) rather than a number of targets.
+     */
+    private static StackEntry spellWithChosenGraveyardTargets(GameData.ChosenGraveyardTargets chosen,
+                                                              StackEntryType entryType, Card card, UUID playerId,
+                                                              int xValue, int announcedXValue) {
+        return chosen.spell(entryType, card, playerId, chosen.xValue() == announcedXValue ? xValue : chosen.xValue());
+    }
+
+    /**
+     * What the graveyard-target part of a cast from hand did ({@link #handCastGraveyardTargets}): began the caster's
+     * choice of the graveyard cards the spell targets ({@link #CHOICE_BEGUN}), or made the spell to put on the stack
+     * with no such choice to make.
+     */
+    private record HandCastGraveyardTargets(StackEntry spell) {
+        static final HandCastGraveyardTargets CHOICE_BEGUN = new HandCastGraveyardTargets(null);
+
+        boolean choiceBegun() {
+            return spell == null;
+        }
+    }
+
+    /**
+     * For a cast from hand of {@code card}, an instant or sorcery, whose graveyard targets are chosen through the
+     * server's graveyard target choice ("up to N", "any number of", "X target", a chosen creature type, one of each,
+     * independent groups, a shuffle into a target player's library): begins that choice, or, when there is nothing to
+     * choose, makes the spell to put on the stack with no graveyard target. Returns {@code null} when the spell has no
+     * such targets. The cast asks it before paying anything, with the values it announced
+     * ({@link #askHandCastGraveyardTargetsFirst}), and again once its costs are paid when it didn't stop then.
+     *
+     * @throws IllegalStateException when the spell needs a target player it lacks, or graveyard targets it can't have
+     */
+    private HandCastGraveyardTargets handCastGraveyardTargets(GameData gameData, UUID playerId, Card card,
+            StackEntryType entryType, List<CardEffect> filteredSpellEffects, UUID targetId, List<UUID> targetIds,
+            int resolvedXValue, boolean kicked, KickerEffect kickerEffect, boolean giftPromised,
+            CardSubtype chosenCreatureType, boolean unwrappedNeedsSpellTarget, boolean targetingSpellOnStack,
+            Card physicalSourceCard, boolean adventure, List<String> repeatedAdditionalCosts,
+            List<UUID> graveyardIdsBeforeCosts, Map<UUID, Long> graveyardCandidatesBeforeCosts,
+            ReturnTargetCardsFromGraveyardToBattlefieldEffect returnToBattlefieldEffect) {
+        // "Up to N target cards in graveyards" named by the spell's steps (Turn the Earth, Deliver Unto Evil)
+        CardSubject.TargetGraveyardCards targetGraveyardCards =
+                EffectResolution.targetGraveyardCards(filteredSpellEffects);
+
+        // Check for "up to N target cards from graveyard" spells (e.g. Morbid Plunder)
+        ReturnTargetCardsFromGraveyardToHandEffect graveyardToHandEffect =
+                restrictBargainedReturnCandidates((ReturnTargetCardsFromGraveyardToHandEffect) filteredSpellEffects.stream()
+                        .filter(ReturnTargetCardsFromGraveyardToHandEffect.class::isInstance)
+                        .findFirst().orElse(null), graveyardCandidatesBeforeCosts);
+
+        ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect chosenTypeGraveyardToHandEffect =
+                filteredSpellEffects.stream()
+                        .filter(ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect.class::isInstance)
+                        .map(ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect.class::cast)
+                        .findFirst().orElse(null);
+
+        ReturnUpToOneOfEachFilterFromGraveyardToHandEffect oneOfEachFilterGraveyardEffect =
+                (ReturnUpToOneOfEachFilterFromGraveyardToHandEffect) filteredSpellEffects.stream()
+                        .filter(ReturnUpToOneOfEachFilterFromGraveyardToHandEffect.class::isInstance)
+                        .findFirst().orElse(null);
+
+        IndependentlyTargetedGraveyardCardsEffect independentGraveyardTargets =
+                (IndependentlyTargetedGraveyardCardsEffect) EffectResolution
+                        .expandConditionalTargetingEffects(filteredSpellEffects).stream()
+                        .filter(IndependentlyTargetedGraveyardCardsEffect.class::isInstance)
+                        .findFirst().orElse(null);
+
+        // Check for "any number of target cards from graveyard" spells (e.g. Frantic Salvage)
+        PutTargetCardsFromGraveyardOnTopOfLibraryEffect graveyardToTopEffect =
+                (PutTargetCardsFromGraveyardOnTopOfLibraryEffect) card.getSpellEffects().stream()
+                        .filter(PutTargetCardsFromGraveyardOnTopOfLibraryEffect.class::isInstance)
+                        .findFirst().orElse(null);
+
+        // Check for "target player shuffles up to N cards from their graveyard" spells (e.g. Memory's Journey)
+        ShuffleTargetCardsFromGraveyardIntoLibraryEffect shuffleGraveyardCardsEffect = filteredSpellEffects.stream()
+                .filter(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.class::isInstance)
+                .map(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.class::cast)
+                .filter(ShuffleTargetCardsFromGraveyardIntoLibraryEffect::targetPlayer)
+                .findFirst().orElse(null);
+
+        // Check for "any number of target creature cards from your graveyard" spells (e.g. Piper's Melody)
+        ShuffleTargetCardsFromGraveyardIntoLibraryEffect shuffleOwnGraveyardCardsEffect = filteredSpellEffects.stream()
+                .filter(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.class::isInstance)
+                .map(ShuffleTargetCardsFromGraveyardIntoLibraryEffect.class::cast)
+                .filter(shuffle -> !shuffle.targetPlayer())
+                .findFirst().orElse(null);
+
+        // Check for "exile up to N target cards from a single graveyard" spells (e.g. Scarab Feast)
+        ExileCardsFromGraveyardEffect exileFromGraveyardEffect =
+                (ExileCardsFromGraveyardEffect) filteredSpellEffects.stream()
+                        .filter(ExileCardsFromGraveyardEffect.class::isInstance)
+                        .findFirst().orElse(null);
+
+        if (graveyardToHandEffect != null && shuffleGraveyardCardsEffect != null) {
+            gameData.graveyardTargetOperation.card = card;
+            gameData.graveyardTargetOperation.controllerId = playerId;
+            gameData.graveyardTargetOperation.effects = new ArrayList<>(filteredSpellEffects);
+            gameData.graveyardTargetOperation.entryType = entryType;
+            gameData.graveyardTargetOperation.xValue = resolvedXValue;
+            gameData.graveyardTargetOperation.targetPlayerId = targetId;
+            gameData.graveyardTargetOperation.pendingSpellGraveyardChoiceEffects =
+                    new ArrayList<>(List.of(graveyardToHandEffect, shuffleGraveyardCardsEffect));
+            gameData.graveyardTargetOperation.activeSpellGraveyardChoiceEffect = null;
+            gameData.graveyardTargetOperation.spellGraveyardCardIdsByEffect.clear();
+            if (graveyardTargetingService.beginNextSpellGraveyardChoice(gameData)) {
+                return HandCastGraveyardTargets.CHOICE_BEGUN;
+            }
+            gameData.graveyardTargetOperation.pendingSpellGraveyardChoiceEffects = List.of();
+            gameData.graveyardTargetOperation.activeSpellGraveyardChoiceEffect = null;
+            gameData.graveyardTargetOperation.spellGraveyardCardIdsByEffect.clear();
+            return new HandCastGraveyardTargets(new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, 0, targetId,
+                    null, Map.of(), null, List.of(), List.of()
+            ));
+        } else if (targetGraveyardCards != null && !targetGraveyardCards.ofTargetPlayer()) {
+            if (beginTargetGraveyardCardsChoice(gameData, playerId, card, entryType, targetGraveyardCards,
+                    filteredSpellEffects, true)) {
+                return HandCastGraveyardTargets.CHOICE_BEGUN; // finishSpellCast handled in handleMultipleCardsChosen
+            }
+            return new HandCastGraveyardTargets(new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, 0, null,
+                    null, Map.of(), null, List.of(), List.of()
+            ));
+        } else if (shuffleOwnGraveyardCardsEffect != null) {
+            UUID spellCounterTargetId = (unwrappedNeedsSpellTarget && targetingSpellOnStack) ? targetId : null;
+            List<UUID> permanentTargetIds = new ArrayList<>(targetIds);
+            if (targetId != null && gameQueryService.findPermanentById(gameData, targetId) != null
+                    && !permanentTargetIds.contains(targetId)) {
+                permanentTargetIds.addFirst(targetId);
+            }
+            long matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                    .filter(c -> predicateEvaluationService.matchesCardPredicate(
+                            c, shuffleOwnGraveyardCardsEffect.filter(), card.getId(), gameData))
+                    .count();
+            if (matchingCount > 0 && gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
+                gameData.graveyardTargetOperation.spellCounterTargetId = spellCounterTargetId;
+                gameData.graveyardTargetOperation.permanentTargetIds = permanentTargetIds;
+                if (shuffleOwnGraveyardCardsEffect.maxTargets()
+                        == ShuffleTargetCardsFromGraveyardIntoLibraryEffect.ANY_NUMBER) {
+                    graveyardTargetingService.handleAnyNumberGraveyardSpellTargeting(gameData, playerId, card,
+                            entryType, shuffleOwnGraveyardCardsEffect.filter(), filteredSpellEffects);
+                } else {
+                    graveyardTargetingService.handleUpToNGraveyardSpellTargeting(gameData, playerId, card,
+                            entryType, shuffleOwnGraveyardCardsEffect.filter(),
+                            shuffleOwnGraveyardCardsEffect.maxTargets(), filteredSpellEffects);
+                }
+                return HandCastGraveyardTargets.CHOICE_BEGUN; // finishSpellCast handled in handleMultipleCardsChosen
+            }
+            // No matching cards in your graveyard — put the spell on the stack with 0 targets
+            return new HandCastGraveyardTargets(new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, 0, spellCounterTargetId,
+                    null, Map.of(), spellCounterTargetId != null ? Zone.STACK : null, List.of(),
+                    permanentTargetIds
+            ));
+        } else if (shuffleGraveyardCardsEffect != null) {
+            // A modal spell can pair this effect with a spell-countering mode. In that case
+            // targetId carries the spell on the stack and the target player is one of the
+            // chosen modal target groups in targetIds (Quandrix Command).
+            UUID spellCounterTargetId = (unwrappedNeedsSpellTarget && targetingSpellOnStack)
+                    ? targetId : null;
+            UUID targetGraveyardOwner = targetIds.stream()
+                    .filter(gameData.playerIds::contains)
+                    .findFirst()
+                    .orElse(targetId);
+            if (targetGraveyardOwner == null) {
+                throw new IllegalStateException("Must target a player");
+            }
+            // Other modal targets (a creature of a paired mode, the countered spell) ride in targetIds
+            // and must survive onto the stack entry; a lone player target is carried by targetId.
+            boolean carriesOtherModalTargets = spellCounterTargetId != null
+                    || targetIds.stream().anyMatch(id -> !gameData.playerIds.contains(id));
+            List<UUID> carriedTargetIds = carriesOtherModalTargets ? new ArrayList<>(targetIds) : List.of();
+            long matchingCount = gameData.playerGraveyards.getOrDefault(targetGraveyardOwner, List.of()).stream()
+                    .filter(c -> !gameQueryService.isLandCardTargetRestricted(gameData, c, playerId))
+                    .filter(c -> predicateEvaluationService.matchesCardPredicate(c, shuffleGraveyardCardsEffect.filter(), card.getId(), gameData))
+                    .count();
+            if (matchingCount > 0) {
+                gameData.graveyardTargetOperation.spellCounterTargetId = spellCounterTargetId;
+                gameData.graveyardTargetOperation.permanentTargetIds = carriesOtherModalTargets
+                        ? carriedTargetIds : null;
+                graveyardTargetingService.handleUpToNTargetPlayerGraveyardSpellTargeting(gameData, playerId,
+                        targetGraveyardOwner, card, entryType, shuffleGraveyardCardsEffect.filter(),
+                        shuffleGraveyardCardsEffect.graveyardChoiceMaxTargets(), filteredSpellEffects);
+                return HandCastGraveyardTargets.CHOICE_BEGUN; // finishSpellCast handled in handleMultipleCardsChosen
+            }
+            // No matching cards in target player's graveyard — put spell on stack with 0 targets
+            StackEntry shuffleEntry = new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, 0,
+                    spellCounterTargetId != null ? spellCounterTargetId : targetGraveyardOwner,
+                    null, Map.of(), spellCounterTargetId != null ? Zone.STACK : null, List.of(),
+                    carriedTargetIds
+            );
+            // The target player is already one of the flat modal targets, so group 0 must read
+            // the flat list rather than the player held in targetId.
+            if (spellCounterTargetId == null && carriedTargetIds.contains(targetGraveyardOwner)) {
+                shuffleEntry.setPrimaryTargetStoredSeparately(false);
+            }
+            return new HandCastGraveyardTargets(shuffleEntry);
+        } else if (targetGraveyardCards != null) {
+            if (beginExactXTargetPlayerGraveyardCardsChoice(gameData, playerId, targetId, card,
+                    entryType, targetGraveyardCards, resolvedXValue, filteredSpellEffects, true)) {
+                return HandCastGraveyardTargets.CHOICE_BEGUN; // finishSpellCast handled in handleMultipleCardsChosen
+            }
+            return new HandCastGraveyardTargets(new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, 0, targetId,
+                    null, Map.of(), null, List.of(), List.of()
+            ));
+        } else if (oneOfEachFilterGraveyardEffect != null) {
+            long matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                    .filter(c -> oneOfEachFilterGraveyardEffect.filters().stream().anyMatch(filter ->
+                            predicateEvaluationService.matchesCardPredicate(c, filter, card.getId(), gameData)))
+                    .count();
+            if (matchingCount > 0) {
+                graveyardTargetingService.handleUpToOneOfEachFilterGraveyardSpellTargeting(
+                        gameData, playerId, card, entryType, oneOfEachFilterGraveyardEffect, filteredSpellEffects);
+                return HandCastGraveyardTargets.CHOICE_BEGUN;
+            }
+            return new HandCastGraveyardTargets(new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, 0, null,
+                    null, Map.of(), null, List.of(), List.of()
+            ));
+        } else if (independentGraveyardTargets != null) {
+            gameData.graveyardTargetOperation.card = card;
+            gameData.graveyardTargetOperation.controllerId = playerId;
+            gameData.graveyardTargetOperation.effects = new ArrayList<>(filteredSpellEffects);
+            gameData.graveyardTargetOperation.entryType = entryType;
+            gameData.graveyardTargetOperation.xValue = resolvedXValue;
+            gameData.graveyardTargetOperation.anyNumber = true;
+            gameData.graveyardTargetOperation.independentTargetGroupIndex = 0;
+            gameData.graveyardTargetOperation.independentTargetCardIds.clear();
+            gameData.graveyardTargetOperation.independentTargetGroupSizes.clear();
+            if (graveyardTargetingService.beginIndependentGraveyardSpellTargeting(
+                    gameData, playerId, independentGraveyardTargets)) {
+                return HandCastGraveyardTargets.CHOICE_BEGUN;
+            }
+            StackEntry spellEntry = new StackEntry(
+                    entryType, card, playerId, card.getName(), filteredSpellEffects, resolvedXValue,
+                    null, null, Map.of(), null, List.of(), List.of());
+            spellEntry.setTargetCardGroupSizes(List.copyOf(
+                    gameData.graveyardTargetOperation.independentTargetGroupSizes));
+            gameData.graveyardTargetOperation.card = null;
+            gameData.graveyardTargetOperation.controllerId = null;
+            gameData.graveyardTargetOperation.effects = null;
+            gameData.graveyardTargetOperation.entryType = null;
+            gameData.graveyardTargetOperation.xValue = 0;
+            gameData.graveyardTargetOperation.anyNumber = false;
+            gameData.graveyardTargetOperation.independentTargetGroupIndex = -1;
+            gameData.graveyardTargetOperation.independentTargetCardIds.clear();
+            gameData.graveyardTargetOperation.independentTargetGroupSizes.clear();
+            return new HandCastGraveyardTargets(spellEntry);
+        } else if (oneOfEachFilterGraveyardEffect != null) {
+            long matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                    .filter(c -> oneOfEachFilterGraveyardEffect.filters().stream().anyMatch(filter ->
+                            predicateEvaluationService.matchesCardPredicate(c, filter, card.getId(), gameData)))
+                    .count();
+            if (matchingCount > 0) {
+                graveyardTargetingService.handleUpToOneOfEachFilterGraveyardSpellTargeting(
+                        gameData, playerId, card, entryType, oneOfEachFilterGraveyardEffect, filteredSpellEffects);
+                return HandCastGraveyardTargets.CHOICE_BEGUN;
+            }
+            return new HandCastGraveyardTargets(new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, 0, null,
+                    null, Map.of(), null, List.of(), List.of()
+            ));
+        } else if (chosenTypeGraveyardToHandEffect != null) {
+            CardPredicate targetFilter = chosenTypeGraveyardToHandEffect.filter(chosenCreatureType);
+            long matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                    .filter(c -> predicateEvaluationService.matchesCardPredicate(
+                            c, targetFilter, card.getId(), gameData, playerId))
+                    .count();
+            if (matchingCount > 0) {
+                gameData.graveyardTargetOperation.chosenCreatureType = chosenCreatureType;
+                graveyardTargetingService.handleUpToNGraveyardSpellTargeting(gameData, playerId, card,
+                        entryType, targetFilter, chosenTypeGraveyardToHandEffect.maxTargets(), filteredSpellEffects);
+                return HandCastGraveyardTargets.CHOICE_BEGUN;
+            }
+            return new HandCastGraveyardTargets(new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, 0, null,
+                    null, Map.of(), null, List.of(), List.of()
+            ));
+        } else if (graveyardToHandEffect != null && graveyardToHandEffect.upToXTargets()) {
+            // "Return up to X target cards from your graveyard to your hand": X is locked
+            // in during casting, while the caster may choose any number from zero through X.
+            if (resolvedXValue > 0) {
+                long matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                        .filter(c -> predicateEvaluationService.matchesCardPredicate(
+                                c, graveyardToHandEffect.filter(), card.getId(), gameData, playerId))
+                        .count();
+                if (matchingCount > 0) {
+                    graveyardTargetingService.handleUpToNGraveyardSpellTargeting(
+                            gameData, playerId, card, entryType, graveyardToHandEffect,
+                            resolvedXValue, filteredSpellEffects);
+                    gameData.graveyardTargetOperation.xValue = resolvedXValue;
+                    return HandCastGraveyardTargets.CHOICE_BEGUN; // finishSpellCast handled in handleMultipleCardsChosen
+                }
+            }
+            // X=0 or no matching cards: put the spell on the stack with zero targets.
+            return new HandCastGraveyardTargets(new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, resolvedXValue, null,
+                    null, Map.of(), null, List.of(), List.of()
+            ));
+        } else if (graveyardToHandEffect != null && graveyardToHandEffect.xScaled()) {
+            // "Return X target creature cards from your graveyard to your hand" (Shattered
+            // Crypt): exactly X targets, chosen before the spell goes on the stack. X rides on
+            // the resulting stack entry so riders such as "you lose X life" read the same X.
+            if (resolvedXValue > 0) {
+                graveyardTargetingService.handleExactNGraveyardSpellTargeting(
+                        gameData, playerId, card, entryType, resolvedXValue,
+                        graveyardToHandEffect.filter(), "to your hand", filteredSpellEffects,
+                        GraveyardSearchScope.CONTROLLERS_GRAVEYARD, graveyardIdsBeforeCosts);
+                return HandCastGraveyardTargets.CHOICE_BEGUN; // finishSpellCast handled in handleMultipleCardsChosen
+            }
+            // X=0: no targets, but the spell still resolves (losing 0 life)
+            return new HandCastGraveyardTargets(new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, 0, null,
+                    null, Map.of(), null, List.of(), List.of()
+            ));
+        } else if (graveyardToHandEffect != null && graveyardToHandEffect.exactTargets()) {
+            graveyardTargetingService.handleExactNGraveyardSpellTargeting(
+                    gameData, playerId, card, entryType, graveyardToHandEffect.maxTargets(),
+                    graveyardToHandEffect.filter(), "to your hand", filteredSpellEffects,
+                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD, null);
+            if (graveyardToHandEffect.unlessAnyPlayerPaysX()) {
+                // "unless any player pays {X}" reads the X chosen for the spell, not the target count.
+                gameData.graveyardTargetOperation.spellXValueOverride = resolvedXValue;
+            }
+            return HandCastGraveyardTargets.CHOICE_BEGUN; // finishSpellCast handled in graveyard targeting callback
+        } else if (graveyardToHandEffect != null) {
+            // A modal "both" mode may pair the graveyard return with a spell-on-stack counter
+            // (Soul Manipulation): carry the counter's spell target through the interactive
+            // graveyard choice so it survives onto the resulting stack entry's targetId.
+            UUID spellCounterTargetId = (unwrappedNeedsSpellTarget && targetingSpellOnStack) ? targetId : null;
+            long matchingCount = !gameQueryService.canGraveyardCardsBeTargeted(gameData) ? 0
+                    : gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                    .filter(c -> predicateEvaluationService.matchesCardPredicate(
+                            c, graveyardToHandEffect.filter(), card.getId(), gameData, playerId))
+                    .count();
+            // "Up to X target cards … where X is [something about target opponent] as you cast
+            // this spell" (Reap): X is locked in here, once the player target is known.
+            int graveyardMaxTargets = graveyardToHandEffect.dynamicMaxTargets() == null
+                    ? graveyardToHandEffect.maxTargets()
+                    : amountEvaluationService.evaluate(gameData, graveyardToHandEffect.dynamicMaxTargets(),
+                            new com.github.laxika.magicalvibes.service.effect.AmountContext(
+                                    playerId, null, targetId, 0, 0));
+            int graveyardMinTargets = graveyardToHandEffect.minTargets();
+            int targetGroupIndex = card.getEffectTargetIndex(graveyardToHandEffect);
+            if (targetGroupIndex >= 0 && targetGroupIndex < card.getTargetGroups().size()) {
+                TargetGroup targetGroup = card.getTargetGroups().get(targetGroupIndex);
+                if (targetGroup.getFilter() instanceof GraveyardCardPredicateTargetFilter) {
+                    boolean kickedTargetGroup = kicked && kickerEffect != null;
+                    graveyardMinTargets = Math.max(graveyardMinTargets,
+                            giftPromised
+                                    ? targetGroup.getGiftPromisedMinTargets()
+                                    : kickedTargetGroup
+                                    ? targetGroup.getKickedMinTargets()
+                                    : targetGroup.getMinTargets());
+                    graveyardMaxTargets = Math.min(graveyardMaxTargets,
+                            targetLegalityService.getEffectiveMaxTargetsForGroup(
+                                    gameData, card, playerId, null, targetGroup,
+                                    kickedTargetGroup, giftPromised));
+                }
+            }
+            if (matchingCount > 0 && graveyardMaxTargets > 0) {
+                gameData.graveyardTargetOperation.spellCounterTargetId = spellCounterTargetId;
+                gameData.graveyardTargetOperation.permanentTargetIds = new ArrayList<>(targetIds);
+                if (graveyardToHandEffect.dynamicMaxTargets() != null && targetId != null
+                        && gameData.playerIds.contains(targetId)) {
+                    // The player whose permanents set X (Reap) stays a target of the spell.
+                    gameData.graveyardTargetOperation.targetPlayerId = targetId;
+                }
+                gameData.graveyardTargetOperation.physicalCard = physicalSourceCard;
+                gameData.graveyardTargetOperation.castWithAdventure = adventure;
+                gameData.graveyardTargetOperation.giftPromised = giftPromised;
+                gameData.graveyardTargetOperation.kicked = kicked && kickerEffect != null;
+                gameData.graveyardTargetOperation.repeatedAdditionalCosts = List.copyOf(repeatedAdditionalCosts);
+                graveyardTargetingService.handleUpToNGraveyardSpellTargeting(gameData, playerId, card,
+                        entryType, graveyardToHandEffect,
+                        graveyardMaxTargets, filteredSpellEffects, graveyardMinTargets);
+                return HandCastGraveyardTargets.CHOICE_BEGUN; // finishSpellCast handled in handleMultipleCardsChosen
+            }
+            // No matching cards — put spell on stack with 0 graveyard targets (the return fizzles),
+            // preserving any spell-on-stack counter target (Zone.STACK) so the counter still resolves.
+            return new HandCastGraveyardTargets(new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, 0, spellCounterTargetId,
+                    null, Map.of(), spellCounterTargetId != null ? Zone.STACK : null, List.of(), targetIds
+            ));
+        } else if (graveyardToTopEffect != null) {
+            long matchingCount = 0;
+            if (!gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
+                matchingCount = 0;
+            } else if (graveyardToTopEffect.targetPlayer()) {
+                if (targetId == null || !gameData.playerIds.contains(targetId)) {
+                    throw new IllegalStateException("Target must be a player");
+                }
+                matchingCount = gameData.playerGraveyards.getOrDefault(targetId, List.of()).stream()
+                        .filter(c -> !gameQueryService.isLandCardTargetRestricted(gameData, c, playerId))
+                        .filter(c -> predicateEvaluationService.matchesCardPredicate(c,
+                                graveyardToTopEffect.filter(), card.getId(), gameData))
+                        .count();
+            } else if (graveyardToTopEffect.source() == GraveyardSearchScope.ALL_GRAVEYARDS) {
+                for (UUID pid : gameData.orderedPlayerIds) {
+                    matchingCount += gameData.playerGraveyards.getOrDefault(pid, List.of()).stream()
+                            .filter(c -> !gameQueryService.isLandCardTargetRestricted(gameData, c, playerId))
+                            .filter(c -> predicateEvaluationService.matchesCardPredicate(c, graveyardToTopEffect.filter(), card.getId(), gameData))
+                            .count();
+                }
+            } else if (graveyardToTopEffect.source() == GraveyardSearchScope.OPPONENT_GRAVEYARD) {
+                for (UUID pid : gameData.orderedPlayerIds) {
+                    if (pid.equals(playerId)) {
+                        continue;
+                    }
+                    matchingCount += gameData.playerGraveyards.getOrDefault(pid, List.of()).stream()
+                            .filter(c -> !gameQueryService.isLandCardTargetRestricted(gameData, c, playerId))
+                            .filter(c -> predicateEvaluationService.matchesCardPredicate(c, graveyardToTopEffect.filter(), card.getId(), gameData))
+                            .count();
+                }
+            } else {
+                matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                        .filter(c -> predicateEvaluationService.matchesCardPredicate(c, graveyardToTopEffect.filter(), card.getId(), gameData))
+                        .count();
+            }
+            if (matchingCount > 0) {
+                if (graveyardToTopEffect.targetPlayer()) {
+                    int maxTargetsCap = graveyardToTopEffect.maxTargets()
+                            == PutTargetCardsFromGraveyardOnTopOfLibraryEffect.ANY_NUMBER
+                            ? Integer.MAX_VALUE : graveyardToTopEffect.maxTargets();
+                    graveyardTargetingService.handleUpToNTargetPlayerGraveyardSpellTargeting(
+                            gameData, playerId, targetId, card, entryType,
+                            graveyardToTopEffect.filter(), maxTargetsCap, filteredSpellEffects);
+                } else if (graveyardToTopEffect.source() == GraveyardSearchScope.ALL_GRAVEYARDS) {
+                    int maxTargetsCap = graveyardToTopEffect.maxTargets()
+                            == PutTargetCardsFromGraveyardOnTopOfLibraryEffect.ANY_NUMBER
+                            ? Integer.MAX_VALUE : graveyardToTopEffect.maxTargets();
+                    graveyardTargetingService.handleUpToNSingleGraveyardSpellTargeting(gameData, playerId, card,
+                            entryType, graveyardToTopEffect.filter(), maxTargetsCap, filteredSpellEffects);
+                } else if (graveyardToTopEffect.source() == GraveyardSearchScope.OPPONENT_GRAVEYARD) {
+                    graveyardTargetingService.handleUpToNOpponentGraveyardSpellTargeting(gameData, playerId, card,
+                            entryType, graveyardToTopEffect.filter(), graveyardToTopEffect.maxTargets(),
+                            filteredSpellEffects);
+                } else if (graveyardToTopEffect.maxTargets() == PutTargetCardsFromGraveyardOnTopOfLibraryEffect.ANY_NUMBER) {
+                    graveyardTargetingService.handleAnyNumberGraveyardSpellTargeting(gameData, playerId, card,
+                            entryType, graveyardToTopEffect.filter());
+                } else {
+                    graveyardTargetingService.handleUpToNGraveyardSpellTargeting(gameData, playerId, card,
+                            entryType, graveyardToTopEffect.filter(), graveyardToTopEffect.maxTargets(),
+                            filteredSpellEffects);
+                }
+                return HandCastGraveyardTargets.CHOICE_BEGUN; // finishSpellCast handled in handleMultipleCardsChosen
+            }
+            // No matching cards — put spell on stack with 0 targets (still draws, etc.)
+            return new HandCastGraveyardTargets(new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, 0, graveyardToTopEffect.targetPlayer() ? targetId : null,
+                    null, Map.of(), null, List.of(), List.of()
+            ));
+        } else if (exileFromGraveyardEffect != null
+                && exileFromGraveyardEffect.exactSpellGraveyardScope() != null) {
+            int graveyardTargetCount = exileFromGraveyardEffect.maxTargetsForX(resolvedXValue);
+            if (graveyardTargetCount > 0) {
+                graveyardTargetingService.handleExactNGraveyardSpellTargeting(gameData, playerId, card,
+                        entryType, graveyardTargetCount, exileFromGraveyardEffect.filter(), "to exile",
+                        filteredSpellEffects, exileFromGraveyardEffect.exactSpellGraveyardScope());
+                return HandCastGraveyardTargets.CHOICE_BEGUN; // finishSpellCast handled in the graveyard targeting callback
+            }
+            // X=0: no targets, the spell resolves exiling nothing.
+            return new HandCastGraveyardTargets(new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, 0, null,
+                    null, null, null, List.of(), List.of()
+            ));
+        } else if (exileFromGraveyardEffect != null) {
+            long matchingCount = 0;
+            for (UUID pid : gameData.orderedPlayerIds) {
+                matchingCount += gameData.playerGraveyards.getOrDefault(pid, List.of()).stream()
+                        .filter(candidate -> exileFromGraveyardEffect.filter() == null
+                                || predicateEvaluationService.matchesCardPredicate(
+                                candidate, exileFromGraveyardEffect.filter(), card.getId(), gameData))
+                        .filter(candidate -> !gameQueryService.isLandCardTargetRestricted(
+                                gameData, candidate, playerId))
+                        .count();
+            }
+            int graveyardMaxTargets = exileFromGraveyardEffect.xScaled()
+                    ? exileFromGraveyardEffect.maxTargetsForX(resolvedXValue)
+                    : exileFromGraveyardEffect.maxTargets();
+            if (exileFromGraveyardEffect.exactTargets() && graveyardMaxTargets > 0 && matchingCount == 0) {
+                throw new IllegalStateException("No legal graveyard cards to target");
+            }
+            if (matchingCount > 0 && graveyardMaxTargets > 0) {
+                gameData.graveyardTargetOperation.permanentTargetIds = new ArrayList<>(targetIds);
+                gameData.graveyardTargetOperation.targetPlayerId = targetId;
+                if (exileFromGraveyardEffect.allGraveyardsForSpell()
+                        && !exileFromGraveyardEffect.exactTargets()) {
+                    graveyardTargetingService.handleUpToNAllGraveyardsSpellTargeting(gameData, playerId, card,
+                            entryType, exileFromGraveyardEffect.filter(), graveyardMaxTargets, filteredSpellEffects);
+                } else {
+                    graveyardTargetingService.handleUpToNSingleGraveyardSpellTargeting(gameData, playerId, card,
+                            entryType, graveyardMaxTargets, exileFromGraveyardEffect.filter(), filteredSpellEffects,
+                            exileFromGraveyardEffect.exactTargets());
+                }
+                return HandCastGraveyardTargets.CHOICE_BEGUN; // finishSpellCast handled in handleMultipleCardsChosen
+            }
+            // No cards in any graveyard — put spell on stack with 0 targets (resolves doing nothing)
+            return new HandCastGraveyardTargets(new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, 0, targetId,
+                    null, Map.of(), null, List.of(), targetIds
+            ));
+        } else if (returnToBattlefieldEffect != null && !targetIds.isEmpty()
+                && card.getTargetGroups().stream().anyMatch(group ->
+                group.getFilter() instanceof GraveyardCardPredicateTargetFilter)) {
+            return new HandCastGraveyardTargets(new StackEntry(
+                    entryType, card, playerId, card.getName(), filteredSpellEffects, resolvedXValue,
+                    null, null, Map.of(), Zone.GRAVEYARD, List.copyOf(targetIds), List.of()));
+        } else if (returnToBattlefieldEffect != null && !returnToBattlefieldEffect.xScaled()) {
+            int targetXValue = resolvedXValue;
+            List<UUID> graveyardOwners = switch (returnToBattlefieldEffect.source()) {
+                case CONTROLLERS_GRAVEYARD -> List.of(playerId);
+                case OPPONENT_GRAVEYARD -> gameData.orderedPlayerIds.stream()
+                        .filter(ownerId -> !ownerId.equals(playerId))
+                        .toList();
+                case ALL_GRAVEYARDS -> gameData.orderedPlayerIds;
+            };
+            int maxTargets = returnToBattlefieldEffect.dynamicMaxTargets() == null
+                    ? returnToBattlefieldEffect.maxTargets()
+                    : Math.max(0, amountEvaluationService.evaluate(gameData,
+                    returnToBattlefieldEffect.dynamicMaxTargets(),
+                    new com.github.laxika.magicalvibes.service.effect.AmountContext(
+                            playerId, null, null, resolvedXValue, 0)));
+            int returnTargetGroupIndex = card.getEffectTargetIndex(returnToBattlefieldEffect);
+            GraveyardCardPredicateTargetFilter returnTargetFilter = returnTargetGroupIndex >= 0
+                    && returnTargetGroupIndex < card.getTargetGroups().size()
+                    && card.getTargetGroups().get(returnTargetGroupIndex).getFilter()
+                    instanceof GraveyardCardPredicateTargetFilter filter
+                    ? filter : null;
+            long matchingCount = graveyardOwners.stream()
+                    .flatMap(ownerId -> gameData.playerGraveyards.getOrDefault(ownerId, List.of()).stream()
+                            .filter(c -> !returnToBattlefieldEffect.fromBattlefieldThisTurn()
+                                    || gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn
+                                    .getOrDefault(ownerId, Set.of()).contains(c.getId()))
+                            .filter(c -> !returnToBattlefieldEffect.hasTotalManaValueCap()
+                                    || gameData.manaValueOf(c) <= returnToBattlefieldEffect.maxTotalManaValue())
+                            .filter(c -> returnTargetFilter == null
+                                    || returnTargetFilter.minimumPoisonCounters() == null
+                                    || ownerId.equals(playerId)
+                                    || gameData.playerPoisonCounters.getOrDefault(ownerId, 0)
+                                    >= returnTargetFilter.minimumPoisonCounters()))
+                    .filter(c -> predicateEvaluationService.matchesCardPredicate(
+                            c, returnToBattlefieldEffect.filter(), card.getId(), gameData,
+                            playerId, null, null, targetXValue))
+                    .count();
+            if (matchingCount < returnToBattlefieldEffect.minTargets()
+                    || maxTargets < returnToBattlefieldEffect.minTargets()) {
+                throw new IllegalStateException("Not enough legal graveyard targets");
+            }
+            if (matchingCount > 0 && maxTargets > 0) {
+                graveyardTargetingService.handleUpToNGraveyardSpellTargeting(
+                        gameData, playerId, card, entryType, returnToBattlefieldEffect,
+                        maxTargets, targetXValue, filteredSpellEffects);
+                return HandCastGraveyardTargets.CHOICE_BEGUN;
+            }
+            return new HandCastGraveyardTargets(new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, 0, null,
+                    null, null, null, List.of(), List.of()
+            ));
+        } else if (returnToBattlefieldEffect != null && resolvedXValue > 0) {
+            graveyardTargetingService.handleExactNGraveyardSpellTargeting(
+                    gameData, playerId, card, entryType, resolvedXValue,
+                    returnToBattlefieldEffect.filter(), "to the battlefield");
+            return HandCastGraveyardTargets.CHOICE_BEGUN;
+        } else if (returnToBattlefieldEffect != null) {
+            return new HandCastGraveyardTargets(new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, 0, null,
+                    null, null, null, List.of(), List.of()
+            ));
+        }
+        return null;
+    }
+
+    /**
      * What a cast from hand chose and paid, fixed as it was cast (CR 601.2b-h), for {@link #stampHandCast} to put on
      * its spell once that is on the stack.
      */
@@ -9397,8 +9517,9 @@ public class SpellCastingService {
     }
 
     /**
-     * Stops a cast from exile, from the top of a library or from a graveyard, before any of its costs is paid, to ask
-     * for the graveyard cards it targets ({@link #askZoneCastGraveyardTargetsFirst}).
+     * Stops a cast from hand, from exile, from the top of a library or from a graveyard, before any of its costs is
+     * paid, to ask for the graveyard cards it targets ({@link #askHandCastGraveyardTargetsFirst},
+     * {@link #askZoneCastGraveyardTargetsFirst}).
      */
     private static final class CastStoppedForGraveyardTargets extends RuntimeException {
         CastStoppedForGraveyardTargets() {

@@ -984,6 +984,18 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps the graveyard targets a hand cast in progress chose before paying its costs")
+    void deepCopyPreservesAnnouncedHandCastGraveyardTargets() {
+        UUID chosenCardId = UUID.randomUUID();
+        gd.announcedHandCastGraveyardTargets = new GameData.ChosenGraveyardTargets(List.of(), 0, null, null,
+                List.of(chosenCardId), List.of(), false, Map.of(), List.of());
+
+        GameData copy = gd.simulationCopy();
+
+        assertThat(copy.announcedHandCastGraveyardTargets.targetCardIds()).containsExactly(chosenCardId);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps the graveyard cast permission announced for the cast in progress")
     void deepCopyPreservesAnnouncedCastPermission() {
         gd.announcedCastPermissionId = "emblem";

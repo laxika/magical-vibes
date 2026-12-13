@@ -101,8 +101,8 @@ public class GraveyardTargetOperationState {
     /** Selected graveyard cards kept separately for each cast-time target group. */
     public final Map<CardEffect, List<UUID>> spellGraveyardCardIdsByEffect = new IdentityHashMap<>();
     /**
-     * The cast from exile, from the top of a library or from a graveyard that stopped to ask for its graveyard
-     * targets (CR 601.2c); the answer makes it again with them announced. Null for a cast from hand.
+     * The cast from hand, from exile, from the top of a library or from a graveyard that stopped before paying anything
+     * to ask for its graveyard targets (CR 601.2c); the answer makes it again with them announced. Null otherwise.
      */
     public GameData.DeathReplacementChoiceReplay zoneCastReplay;
     /**

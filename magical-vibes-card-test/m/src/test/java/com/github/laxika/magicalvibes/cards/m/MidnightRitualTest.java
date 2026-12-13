@@ -51,8 +51,8 @@ class MidnightRitualTest extends BaseCardTest {
         // Spell is NOT yet on the stack (targets must be chosen first)
         assertThat(gd.stack).isEmpty();
 
-        // Card was removed from hand and mana was paid
-        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        // Targets are chosen before costs are paid (CR 601.2c, 601.2h)
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(5);
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.t.TevalArbiterOfVirtue;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -13,7 +14,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({DeathsDuet.class, DauthiJackal.class, DauthiCutthroat.class})
+@CardUsed({DeathsDuet.class, DauthiJackal.class, DauthiCutthroat.class, TevalArbiterOfVirtue.class})
 class DeathsDuetTest extends BaseCardTest {
 
     @Test
@@ -110,5 +111,36 @@ class DeathsDuetTest extends BaseCardTest {
                 .extracting(Card::getId)
                 .containsExactlyInAnyOrder(unchosen.getId(), spell.getId());
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Its targets are chosen from the graveyard as it was before a card is exiled to delve")
+    void choosesTargetsBeforeDelve() {
+        Card delved = new DauthiJackal();
+        Card other = new DauthiCutthroat();
+        Card spell = new DeathsDuet();
+        harness.addToBattlefield(player1, new TevalArbiterOfVirtue());
+        harness.setGraveyard(player1, List.of(delved, other));
+        harness.setHand(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.castInstantWithMultipleGraveyardExile(player1, 0, null, List.of(0));
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(delved.getId(), other.getId());
+
+        harness.handleMultipleCardsChosen(player1, List.of(delved.getId(), other.getId()));
+
+        assertThat(gd.findExiledCard(delved.getId())).isNotNull();
+        assertThat(gd.stack).anySatisfy(entry -> assertThat(entry.getTargetCardIds())
+                .containsExactlyInAnyOrder(delved.getId(), other.getId()));
+
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId).containsExactly(other.getId());
+        assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getId).containsExactly(spell.getId());
     }
 }

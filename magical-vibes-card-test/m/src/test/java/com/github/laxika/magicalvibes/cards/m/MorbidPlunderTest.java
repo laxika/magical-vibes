@@ -438,4 +438,25 @@ class MorbidPlunderTest extends BaseCardTest {
         harness.assertNotInGraveyard(player1, "Morbid Plunder");
         harness.assertInHand(player1, "Grizzly Bears");
     }
+
+    @Test
+    @DisplayName("Its mana stays in the pool while its graveyard targets are chosen, and is spent once they are")
+    void choosesGraveyardTargetsBeforePaying() {
+        Card creature = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(creature, new LlanowarElves()));
+        harness.setHand(player1, List.of(new MorbidPlunder()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castSorcery(player1, 0, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(3);
+
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getTargetCardIds()).containsExactly(creature.getId());
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
 }

@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -26,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class FoggySwampVisionsTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Copies the chosen creature cards from all graveyards, waterbending once they are chosen, and sacrifices the tokens at the next end step")
     void copiesCreatureCardsFromAllGraveyardsAndSacrificesTokensAtNextEndStep() {
         Permanent waterbendSourceOne = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent waterbendSourceTwo = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -41,8 +43,8 @@ class FoggySwampVisionsTest extends BaseCardTest {
                 null, null, null, null, false, null, null, null,
                 List.of(waterbendSourceOne.getId(), waterbendSourceTwo.getId()));
 
-        assertThat(waterbendSourceOne.isTapped()).isTrue();
-        assertThat(waterbendSourceTwo.isTapped()).isTrue();
+        assertThat(waterbendSourceOne.isTapped()).isFalse();
+        assertThat(waterbendSourceTwo.isTapped()).isFalse();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -51,6 +53,8 @@ class FoggySwampVisionsTest extends BaseCardTest {
         assertThat(choice.maxCount()).isEqualTo(2);
 
         harness.handleMultipleCardsChosen(player1, List.of(ownCreature.getId(), opposingCreature.getId()));
+        assertThat(waterbendSourceOne.isTapped()).isTrue();
+        assertThat(waterbendSourceTwo.isTapped()).isTrue();
         harness.passBothPriorities();
 
         List<Permanent> tokens = gd.playerBattlefields.get(player1.getId()).stream()

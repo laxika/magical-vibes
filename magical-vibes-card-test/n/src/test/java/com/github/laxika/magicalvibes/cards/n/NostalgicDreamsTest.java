@@ -63,7 +63,7 @@ class NostalgicDreamsTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cannot cast X=2 without two cards to discard")
+    @DisplayName("Cannot cast X=2 without two cards to discard: the cast is reversed once its targets are chosen")
     void cannotCastWithoutEnoughCardsToDiscard() {
         NostalgicDreams dreams = new NostalgicDreams();
         Card firstGraveyardCard = new CarrionRats();
@@ -73,12 +73,16 @@ class NostalgicDreamsTest extends BaseCardTest {
         harness.setHand(player1, List.of(dreams, onlyDiscard));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        assertThatThrownBy(() -> harness.castSorceryWithDiscards(player1, 0, 2,
-                List.of(), List.of(1)))
+        harness.castSorceryWithDiscards(player1, 0, 2, List.of(), List.of(1));
+
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
+                List.of(firstGraveyardCard.getId(), secondGraveyardCard.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Must discard 2 cards");
 
         assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(2);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(dreams, onlyDiscard);
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .containsExactly(firstGraveyardCard, secondGraveyardCard);

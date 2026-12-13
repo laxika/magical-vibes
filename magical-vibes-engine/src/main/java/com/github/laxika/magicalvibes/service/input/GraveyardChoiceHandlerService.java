@@ -1432,7 +1432,9 @@ public class GraveyardChoiceHandlerService {
         gameData.graveyardTargetOperation.independentTargetCardIds.clear();
         gameData.graveyardTargetOperation.independentTargetGroupSizes.clear();
 
-        if (pendingZoneCast != null) {
+        GameData.SpellCastReplay pendingHandCast =
+                pendingZoneCast instanceof GameData.SpellCastReplay handCast ? handCast : null;
+        if (pendingZoneCast != null && pendingHandCast == null) {
             // A cast from exile, a library's top or a graveyard stopped before paying anything to ask for these
             // targets (CR 601.2c): it is made again with them announced.
             spellCastingServiceProvider.getObject().completeZoneCastAfterGraveyardTargets(
@@ -1457,9 +1459,9 @@ public class GraveyardChoiceHandlerService {
 
         if (pendingEntryType != null) {
             // An alternative-cost cast made during a resolution pays once its targets are chosen (CR 601.2c, 601.2h).
-            AlternativeCostPaymentSupport.Paid paid = alternativeCostPaymentSupport.pay(gameData, controllerId,
-                    pendingCard, null);
-            if (paid.status() == AlternativeCostPaymentSupport.Status.UNPAYABLE) {
+            AlternativeCostPaymentSupport.Paid paid = pendingHandCast != null ? null
+                    : alternativeCostPaymentSupport.pay(gameData, controllerId, pendingCard, null);
+            if (paid != null && paid.status() == AlternativeCostPaymentSupport.Status.UNPAYABLE) {
                 Card physical = pendingPhysicalCard != null ? pendingPhysicalCard : pendingCard;
                 MayCastHandlerService.returnFailedHandCastCard(gameData,
                         physical.getOwnerId() != null ? physical.getOwnerId() : controllerId, physical);
@@ -1512,6 +1514,13 @@ public class GraveyardChoiceHandlerService {
             }
             spellEntry.setRepeatedAdditionalCosts(pendingRepeatedAdditionalCosts);
             spellEntry.setSourceZone(Zone.HAND);
+            if (pendingHandCast != null) {
+                // A cast from hand stopped before paying anything to ask for these targets (CR 601.2c, 601.2h): it is
+                // made again with the targets of the spell they make, which goes on the stack once it is paid for.
+                spellCastingServiceProvider.getObject().completeHandCastWithGraveyardTargets(
+                        gameData, pendingHandCast, spellEntry);
+                return;
+            }
             paid.markConvoked(spellEntry);
             CastOfferRounds.cast(gameData, spellEntry);
             gameData.stack.add(spellEntry);

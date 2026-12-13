@@ -2745,7 +2745,8 @@ public class GameData {
      * the spell is cast from when that isn't the caster's own (Sen Triplets), or {@code null}.
      * {@code alternativeCostId} is the alternative cost the cast announced ({@link #announcedAlternativeCostId}), or
      * {@code null}. {@code grantedAdventure} is whether it announced the Adventure a static effect grants its card
-     * ({@link #announcedGrantedAdventure}).
+     * ({@link #announcedGrantedAdventure}). {@code graveyardTargets} are the graveyard targets it chose before paying
+     * anything ({@link #announcedHandCastGraveyardTargets}), or {@code null}.
      */
     public record SpellCastReplay(Player player, int cardIndex, Integer xValue, UUID targetId,
                                   Map<UUID, Integer> damageAssignments, java.util.List<UUID> targetIds,
@@ -2768,7 +2769,8 @@ public class GameData {
                                   boolean giftPromised, UUID chosenAdditionalCostObjectId,
                                   java.util.List<UUID> casualtyCreatureIds, UUID castCardId,
                                   UUID opponentChosenTargetPlayerId, UUID commandCastCardId,
-                                  UUID foreignHandOwnerId, String alternativeCostId, boolean grantedAdventure)
+                                  UUID foreignHandOwnerId, String alternativeCostId, boolean grantedAdventure,
+                                  ChosenGraveyardTargets graveyardTargets)
             implements DeathReplacementChoiceReplay {
 
         /** This replay, casting the spell with the targets {@code targetId} and {@code targetIds}. */
@@ -2783,7 +2785,7 @@ public class GameData {
                     beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType,
                     waterbendPaid, payLifeForAdditionalCost, adventure, giftPromised, chosenAdditionalCostObjectId,
                     casualtyCreatureIds, castCardId, opponentChosenTargetPlayerId, commandCastCardId,
-                    foreignHandOwnerId, alternativeCostId, grantedAdventure);
+                    foreignHandOwnerId, alternativeCostId, grantedAdventure, graveyardTargets);
         }
 
         /** This replay, stamping {@code playerId} as the opponent who chose the spell's target player. */
@@ -2798,7 +2800,64 @@ public class GameData {
                     beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType,
                     waterbendPaid, payLifeForAdditionalCost, adventure, giftPromised, chosenAdditionalCostObjectId,
                     casualtyCreatureIds, castCardId, playerId, commandCastCardId, foreignHandOwnerId,
-                    alternativeCostId, grantedAdventure);
+                    alternativeCostId, grantedAdventure, graveyardTargets);
+        }
+
+        /** This replay, casting the spell with the graveyard targets {@code chosen}, chosen before it paid anything. */
+        public SpellCastReplay withGraveyardTargets(ChosenGraveyardTargets chosen) {
+            return new SpellCastReplay(player, cardIndex, xValue, targetId, damageAssignments, targetIds,
+                    convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
+                    alternateCostSacrificePermanentIds, exileGraveyardCardIndices, kicked,
+                    discardHandCardIndex, discardHandCardIndices, forceAlternateCost, conspireCreatureIds,
+                    modalXValue, spliceHandCardIndices, imposedSacrificePermanentIds,
+                    additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, overloaded,
+                    spliceCostPermanentIds, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex,
+                    beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType,
+                    waterbendPaid, payLifeForAdditionalCost, adventure, giftPromised, chosenAdditionalCostObjectId,
+                    casualtyCreatureIds, castCardId, opponentChosenTargetPlayerId, commandCastCardId,
+                    foreignHandOwnerId, alternativeCostId, grantedAdventure, chosen);
+        }
+    }
+
+    /**
+     * The targets a spell cast from hand chose through the server's graveyard target choice before any of its costs
+     * was paid (CR 601.2c, 601.2h), for the cast made again with them to put a spell with these targets on the stack
+     * instead of asking for them once more: its effects (a modal spell's chosen modes'), X, target player or countered
+     * spell ({@code targetId}, in {@code targetZone}), the graveyard cards, its other targets, and the graveyard cards
+     * each effect and each independent target group took. Immutable, so a simulation copy shares it.
+     */
+    public record ChosenGraveyardTargets(java.util.List<CardEffect> effects, int xValue, UUID targetId,
+                                         Zone targetZone, java.util.List<UUID> targetCardIds,
+                                         java.util.List<UUID> targetIds, boolean primaryTargetStoredSeparately,
+                                         Map<CardEffect, java.util.List<UUID>> targetCardIdsByEffect,
+                                         java.util.List<Integer> targetCardGroupSizes) {
+
+        public ChosenGraveyardTargets {
+            effects = Collections.unmodifiableList(new ArrayList<>(effects));
+            targetCardIds = Collections.unmodifiableList(new ArrayList<>(targetCardIds));
+            targetIds = Collections.unmodifiableList(new ArrayList<>(targetIds));
+            IdentityHashMap<CardEffect, java.util.List<UUID>> byEffect = new IdentityHashMap<>(targetCardIdsByEffect);
+            targetCardIdsByEffect = Collections.unmodifiableMap(byEffect);
+            targetCardGroupSizes = java.util.List.copyOf(targetCardGroupSizes);
+        }
+
+        /** The targets {@code spell}, put together by the graveyard target choice, has. */
+        public static ChosenGraveyardTargets of(StackEntry spell) {
+            return new ChosenGraveyardTargets(spell.getEffectsToResolve(), spell.getXValue(), spell.getTargetId(),
+                    spell.getTargetZone(), spell.getTargetCardIds(), spell.getTargetIds(),
+                    spell.isPrimaryTargetStoredSeparately(), spell.getTargetCardIdsByEffect(),
+                    spell.getTargetCardGroupSizes());
+        }
+
+        /** {@code controllerId}'s spell {@code card}, of {@code entryType}, with these targets and X {@code xValue}. */
+        public StackEntry spell(StackEntryType entryType, Card card, UUID controllerId, int xValue) {
+            StackEntry spell = new StackEntry(entryType, card, controllerId, card.getName(), new ArrayList<>(effects),
+                    xValue, targetId, null, Map.of(), targetZone, new ArrayList<>(targetCardIds),
+                    new ArrayList<>(targetIds));
+            spell.setPrimaryTargetStoredSeparately(primaryTargetStoredSeparately);
+            spell.setTargetCardIdsByEffect(targetCardIdsByEffect);
+            spell.setTargetCardGroupSizes(targetCardGroupSizes);
+            return spell;
         }
     }
 
@@ -8834,6 +8893,12 @@ public class GameData {
      */
     public boolean announcedGrantedAdventure;
     /**
+     * While set, the hand cast in progress was stopped before paying anything to ask for its graveyard targets, and is
+     * made again with them chosen (CR 601.2c): once its costs are paid it puts a spell with these targets on the stack
+     * instead of asking for them. Set only around that cast.
+     */
+    public ChosenGraveyardTargets announcedHandCastGraveyardTargets;
+    /**
      * The cards a hand cast or land play by {@code playerId} takes its card from: the player's command zone during
      * a commander cast, another player's hand during a foreign-hand play, otherwise the player's own hand. The hand
      * cast and land-play paths read the card through this and never through {@link #playerHands}, so one cast path
@@ -10555,6 +10620,7 @@ public class GameData {
         copy.announcedAlternativeCostId = this.announcedAlternativeCostId;
         copy.announcedCastPermissionId = this.announcedCastPermissionId;
         copy.announcedGrantedAdventure = this.announcedGrantedAdventure;
+        copy.announcedHandCastGraveyardTargets = this.announcedHandCastGraveyardTargets;
         copy.pendingCombatDamageFirstStrikePhase = this.pendingCombatDamageFirstStrikePhase;
         copy.pendingCombatDamageFirstestStrikePhase = this.pendingCombatDamageFirstestStrikePhase;
         copy.startingPlayerId = this.startingPlayerId;
