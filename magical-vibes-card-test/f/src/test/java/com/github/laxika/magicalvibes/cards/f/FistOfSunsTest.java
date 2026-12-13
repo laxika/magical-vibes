@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.b.BeaconOfTomorrows;
+import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.b.BurstLightning;
 import com.github.laxika.magicalvibes.cards.c.CastOff;
 import com.github.laxika.magicalvibes.cards.e.EngineeredExplosives;
@@ -23,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({FistOfSuns.class, Tyrranax.class, BeaconOfTomorrows.class, EngineeredExplosives.class,
-        BurstLightning.class, RealmCloakedGiant.class, CastOff.class, GitaxianProbe.class})
+        BurstLightning.class, RealmCloakedGiant.class, CastOff.class, GitaxianProbe.class, Blaze.class})
 class FistOfSunsTest extends BaseCardTest {
 
     @Test
@@ -162,6 +163,36 @@ class FistOfSunsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A cast request forcing Fist of Suns' cost on an {X} spell that names no X casts it with X 0")
+    void forcedWubrgCastRequestOfXSpellNamingNoXHasXZero() {
+        harness.addToBattlefield(player1, new FistOfSuns());
+        harness.setHand(player1, List.of(new Blaze()));
+        addWubrg(player1);
+        harness.ensurePriority(player1);
+
+        dispatchForcedCast(null, player2.getId());
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getXValue()).isZero());
+        assertWubrgSpent();
+        harness.passBothPriorities();
+        assertThat(gd.getLife(player2.getId())).isEqualTo(20);
+    }
+
+    @Test
+    @DisplayName("A cast request forcing Fist of Suns' cost on an {X} spell is refused when it names an X other than 0")
+    void forcedWubrgCastRequestOfXSpellRefusesNonZeroX() {
+        harness.addToBattlefield(player1, new FistOfSuns());
+        harness.setHand(player1, List.of(new Blaze()));
+        addWubrg(player1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.ensurePriority(player1);
+
+        assertThatThrownBy(() -> dispatchForcedCast(2, player2.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
     @DisplayName("A cast request of an adventurer card it can't otherwise pay for casts the creature for WUBRG")
     void adventurerCreatureFaceCastRequestPaysWubrg() {
         setUpRealmCloakedGiant();
@@ -205,6 +236,13 @@ class FistOfSunsTest extends BaseCardTest {
         assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isCastWithAdventure()).isTrue());
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+    }
+
+    private void dispatchForcedCast(Integer xValue, UUID targetId) {
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, xValue, targetId, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, true, null, null,
+                null, null, null, null, null, null, null));
     }
 
     private void setUpRealmCloakedGiant() {

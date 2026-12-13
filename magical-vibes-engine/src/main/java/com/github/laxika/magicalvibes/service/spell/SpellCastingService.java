@@ -1077,6 +1077,21 @@ public class SpellCastingService {
      * card's back face for mode 1, under the physical card's identity so what it perpetually has still applies; any
      * other card is itself. Only the face being cast is evaluated for whether it can be cast a given way (CR 712.8c).
      */
+    /**
+     * Whether the alternative cost {@code altCast} includes X (CR 107.3b): an {X} in its mana, or a part counted by X
+     * (a Shoal's exiled card of mana value X, X sacrificed permanents, removed counters or exiled graveyard cards).
+     */
+    private static boolean alternativeCostIncludesX(AlternateHandCast altCast) {
+        return altCast.costs().stream().anyMatch(cost -> switch (cost) {
+            case ManaCastingCost mana -> new ManaCost(mana.manaCost()).hasX();
+            case ExileCardsFromHandCastingCost exile -> exile.manaValueEqualsX();
+            case SacrificeXPermanentsCastingCost ignored -> true;
+            case RemoveXCountersFromControlledPermanentsCastingCost ignored -> true;
+            case ExileXCardsFromGraveyardCastingCost ignored -> true;
+            default -> false;
+        });
+    }
+
     private static Card modalDoubleFacedCastFace(Card card, int modeIndex) {
         return card.isModalDoubleFaced() && card.getBackFaceCard() != null && modeIndex == 1
                 ? card.createRuntimeCopyWithFace(card.getBackFaceCard()) : card;
@@ -4750,6 +4765,14 @@ public class SpellCastingService {
             } else {
             AlternateHandCast altCast = Optional.ofNullable(alternateHandCast)
                     .orElseThrow(() -> new IllegalStateException("Card does not have an alternate casting cost"));
+
+            // CR 107.3b: an alternative cost without X leaves 0 the only legal X.
+            ManaCost castFaceManaCost = gameData.manaCostOf(castFace);
+            if (!altCast.isPrototype() && !alternativeCostIncludesX(altCast)
+                    && castFaceManaCost != null && castFaceManaCost.hasX()
+                    && castFaceXValue(gameData, castFace, castModalBackFace, effectiveXValue) != 0) {
+                throw new IllegalStateException("X must be 0 when paying an alternative cost without X");
+            }
 
             if (altCast.getCost(EachOpponentGainsLifeCastingCost.class).isPresent()
                     && gameData.orderedPlayerIds.stream().anyMatch(opponentId ->

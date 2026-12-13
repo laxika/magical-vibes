@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -80,6 +82,28 @@ class DazeTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Air Elemental");
         harness.assertInGraveyard(player2, "Daze");
+        harness.assertInHand(player2, "Island");
+    }
+
+    @Test
+    @DisplayName("A cast request returning an Island for the alternative cost counters the target it names")
+    void castRequestReturningIslandCountersItsTarget() {
+        AirElemental elemental = new AirElemental();
+        harness.setHand(player1, List.of(elemental));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+
+        Permanent island = harness.addToBattlefieldAndReturn(player2, new Island());
+        harness.setHand(player2, List.of(new Daze()));
+
+        harness.castCreature(player1, 0);
+        harness.passPriority(player1);
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player2, new PlayCardRequest(0, null,
+                elemental.getId(), null, null, null, null, null, null, null, List.of(island.getId()), null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null));
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Air Elemental");
         harness.assertInHand(player2, "Island");
     }
 

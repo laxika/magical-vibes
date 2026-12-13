@@ -57,23 +57,6 @@ targets" from exile and the graveyard; "can't be cast with several targets from 
 path's graveyard-target choice is missing from the zone paths, probably for every graveyard-card-target spell. Reproduced by
 probe.
 
-## 70. The client's permanent-choice alternative costs skip kicker and targets, and a forced no-payment cast asks for X
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 69 (prompts skipped after an alternative cost): reading
-`targeting-choice.service.ts` (`confirmAlternateCost`, `confirmAdditionalSacrifice`, `confirmAlternateCostGraveyardCards`, the
-forced no-payment branch of `choosePayAlternateCost`)
-
-**Failing tests:**
-- None yet. Add to `targeting-choice.service.spec.ts`: a targeted spell cast for a sacrifice alternative cost asks for its target
-  before sending; an {X} spell cast by a forced alternative cost without X sends X 0 without asking.
-
-**What the rules require.** CR 601.2b and 601.2c: kicker, buyback and targets are announced with any alternative cost; CR 107.3b:
-an {X} spell cast paying neither its mana cost nor an alternative cost with X must have X 0. `confirmAlternateCost` (sacrifice,
-tap or return permanents), `confirmAdditionalSacrifice` and `confirmAlternateCostGraveyardCards` (collect evidence) skip kicker and
-buyback, and the first two send without targets. The forced no-payment branch asks for X from the card's mana cost (the server's
-answer decides whether that X is used; check it). After a cancel the client keeps some pending fields
-(`pendingAlternateExileHandIndex`, `pendingKicked`). Read from the code, not reproduced.
-
 ## 71. Some exile cast offers drop their filter, and the exile view prices a split card by its combined cost
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 67 (split halves under filters): reading
@@ -89,3 +72,17 @@ answer decides whether that X is used; check it). After a cancel the client keep
 the chosen half is evaluated. `CastCardEffectHandler.offerCastFromExile` doesn't pass the effect's `filter` to the exile offer,
 and `CastCardsWithoutPayingManaCostEffectHandler` drops `spellFilter` on its exile offers in mixed graveyard/exile rounds. The
 exile view still checks a split card's combined cost, not each half's. Read from the code, not reproduced.
+
+## 72. The client's kicker and convoke prompts drop buyback and the chosen alternative cost
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 70 (permanent-choice alternative costs): reading `targeting-choice.service.ts`
+(`confirmKicker`, `skipKicker`, `confirmConvoke`, `skipConvoke`)
+
+**Failing tests:**
+- None yet. Add to `targeting-choice.service.spec.ts`: a card with kicker and buyback is asked about buyback after the kicker
+  answer; a convoke card cast for an alternative cost sends that cost after the convoke answer.
+
+**What the rules require.** CR 601.2b: the caster announces every optional additional cost and the alternative cost chosen.
+`confirmKicker` and `skipKicker` go straight to `continuePlayCard`, so a card with both kicker and buyback is never asked about
+buyback. `confirmConvoke` and `skipConvoke` send their own message, which drops `pendingAlternateCost`, the alternative-cost
+permanents and the cost alternative. Read from the code, not reproduced.

@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({IngeniousMastery.class})
 class IngeniousMasteryTest extends BaseCardTest {
@@ -49,6 +50,33 @@ class IngeniousMasteryTest extends BaseCardTest {
                 new InteractionAnswer.ScryOrder(List.of(0, 1), List.of()));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @DisplayName("Casting for the alternative cost, which has no X, is refused with an X other than 0")
+    void alternateCastRefusesNonZeroX() {
+        harness.setHand(player1, List.of(new IngeniousMastery()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+        harness.ensurePriority(player1);
+
+        assertThatThrownBy(() -> harness.getGameService()
+                .playCardWithAlternateCost(gd, player1, 0, 3, null, null, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("Casting for the alternative cost puts the spell on the stack with X 0")
+    void alternateCastHasXZero() {
+        harness.setHand(player1, List.of(new IngeniousMastery()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castWithAlternateCost(player1, 0, List.of());
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getXValue()).isZero());
     }
 
     @Test
