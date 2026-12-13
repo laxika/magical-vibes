@@ -42,6 +42,9 @@ import java.util.UUID;
  * <p>An adventurer card may be cast as its Adventure, and a modal double-faced card as its nonland back face, for that
  * face's mana cost and with its targets, each face judged by its own characteristics (CR 716.3a, 712.8c): a land card
  * with an Adventure is cast only as its Adventure, and with both faces castable the caster chooses (CR 716.3, 712.8b).
+ *
+ * <p>It also finishes any paid cast made while something resolves that stopped to ask for its graveyard targets first
+ * ({@link #completeCastAfterGraveyardTargets}).
  */
 @Slf4j
 @Component
@@ -58,6 +61,9 @@ public class ExileResolutionCastSupport {
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
     private FreeCastTargetSupport freeCastTargetSupport;
+    @org.springframework.beans.factory.annotation.Autowired
+    @Lazy
+    private LifeSupport lifeSupport;
 
     public ExileResolutionCastSupport(ExileCastTargetSupport exileCastTargetSupport,
                                       GameLogService gameLogService,
@@ -218,8 +224,9 @@ public class ExileResolutionCastSupport {
                                  Card physicalCard, CardEffect ifNotCast) {
         boolean asModalBackFace = physicalCard != null && physicalCard.isModalDoubleFaced();
         try {
-            spellCastingService.playCardFromExileAsResolutionCast(gameData, player, card.getId(), targetId,
-                    targetIds, physicalCard != null && !asModalBackFace, asModalBackFace, ifNotCast);
+            spellCastingService.playCardFromExileAsResolutionCast(gameData, player, card.getId(), 0, targetId,
+                    targetIds, false, false, physicalCard != null && !asModalBackFace, asModalBackFace,
+                    GameData.ResolutionCastFollowUp.ifNotCast(ifNotCast));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
         } catch (IllegalStateException ex) {
             log.info("Game {} - {} could not cast {} from exile during a resolution",
@@ -229,19 +236,58 @@ public class ExileResolutionCastSupport {
     }
 
     /**
-     * Makes again the cast that stopped before paying anything to ask for its graveyard targets (CR 601.2c, 601.2h),
-     * announcing {@code chosenCardIds} as them; the paused resolution then goes on. A cast that can't be made now, its
-     * cost no longer payable, isn't made, and the offer's "if you don't" follows.
+     * Makes again a cast made while something resolves that stopped before paying anything to ask for its graveyard
+     * targets (CR 601.2c, 601.2h), announcing {@code chosenCardIds} as them, and does what its
+     * {@link GameData.ResolutionCastFollowUp} names; the paused resolution then goes on. A cast that can't be made now,
+     * its cost no longer payable, isn't made: an offer's "if you don't" follows, or else the card is put back as it was
+     * ({@link #undoUncastCard}). A cast that is made is followed by the ability's "if you do" riders (CR 608.2c).
      */
     public void completeCastAfterGraveyardTargets(GameData gameData, GameData.ExileCastReplay replay,
                                                   List<UUID> chosenCardIds) {
+        GameData.ResolutionCastFollowUp followUp = replay.resolutionFollowUp();
+        ExiledCardEntry exiledEntry = gameData.findExiledCard(replay.exileCardId());
+        Card castCard = exiledEntry == null ? null : exiledEntry.card();
+        UUID playerId = replay.player().getId();
         try {
             spellCastingService.completeZoneCastAfterGraveyardTargets(gameData, replay, chosenCardIds);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
         } catch (IllegalStateException ex) {
             log.info("Game {} - {} could not cast a card from exile during a resolution",
                     gameData.id, replay.player().getUsername());
-            notCast(gameData, replay.ifNotCastEffect());
+            if (followUp.ifNotCastEffect() != null) {
+                notCast(gameData, followUp.ifNotCastEffect());
+                return;
+            }
+            undoUncastCard(gameData, replay);
+            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            return;
+        }
+        if (castCard != null) {
+            exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, castCard, playerId,
+                    followUp.sourcePermanentId(), followUp.afterSuccessfulCastEffect());
+            lifeSupport.loseLifeAsStepOfParkedResolution(gameData, Map.of(playerId, followUp.lifeLossAfterCast()),
+                    castCard.getName());
+        }
+        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+    }
+
+    /**
+     * Puts back the card of a cast that couldn't be made: a card cast from outside the game stays there, its
+     * permission spent; a copy ceases to exist (CR 707.10a); a card cast from exile stays exiled without the cost
+     * change the offer gave it.
+     */
+    private void undoUncastCard(GameData gameData, GameData.ExileCastReplay replay) {
+        UUID cardId = replay.exileCardId();
+        if (gameData.mayPlayFromOutsideGame(cardId)) {
+            gameData.spendPlayFromOutsideGame(cardId);
+        } else if (replay.copy()) {
+            ExiledCardEntry copyEntry = gameData.findExiledCard(cardId);
+            gameData.removeFromExile(cardId);
+            if (copyEntry != null) {
+                gameLogService.append(gameData, GameLog.cardThen(copyEntry.card(),
+                        " can't be cast and ceases to exist."));
+            }
+        } else {
+            gameData.setExilePlayCostModifier(cardId, null);
         }
     }
 

@@ -7,7 +7,9 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.Jadzi;
+import com.github.laxika.magicalvibes.cards.m.MemorysJourney;
 import com.github.laxika.magicalvibes.cards.m.MindSpring;
+import com.github.laxika.magicalvibes.cards.m.MorbidPlunder;
 import com.github.laxika.magicalvibes.cards.o.OjutaisCommand;
 import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -253,6 +255,76 @@ class YourWishIsMyCommandTest extends BaseCardTest {
             assertThat(entry.getPhysicalCard()).isSameAs(jadzi);
             assertThat(entry.getSourceZone()).isEqualTo(Zone.OUTSIDE_GAME);
         });
+    }
+
+    @Test
+    @CardUsed(MorbidPlunder.class)
+    @DisplayName("A spell with graveyard targets has them chosen before its mana is paid")
+    void sideboardSpellChoosesGraveyardTargetsBeforePaying() {
+        Card plunder = new MorbidPlunder();
+        Card graveyardBears = new GrizzlyBears();
+        gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(plunder)));
+        harness.setGraveyard(player1, List.of(graveyardBears));
+
+        castWish();
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.handleMayAbilityChosen(player1, true);
+
+        // Its targets are chosen before its mana cost is paid (CR 601.2c, 601.2h).
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactly(graveyardBears.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(3);
+
+        harness.handleMultipleCardsChosen(player1, List.of(graveyardBears.getId()));
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
+        assertThat(gd.playerSideboards.get(player1.getId())).isEmpty();
+        assertThat(gd.stack.getLast().getCard()).isSameAs(plunder);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(graveyardBears);
+    }
+
+    @Test
+    @CardUsed(MorbidPlunder.class)
+    @DisplayName("A spell with graveyard targets that can't be paid once they are chosen stays outside the game")
+    void sideboardSpellWithGraveyardTargetsThatCannotBePaidStaysOutside() {
+        Card plunder = new MorbidPlunder();
+        Card graveyardBears = new GrizzlyBears();
+        gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(plunder)));
+        harness.setGraveyard(player1, List.of(graveyardBears));
+
+        castWish();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(graveyardBears.getId()));
+
+        assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(plunder);
+        assertThat(gd.mayPlayFromOutsideGame(plunder.getId())).isFalse();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(graveyardBears);
+    }
+
+    @Test
+    @CardUsed(MemorysJourney.class)
+    @DisplayName("A spell targeting a player and graveyard cards has them all chosen before its mana is paid")
+    void sideboardSpellChoosesPlayerAndGraveyardTargetsBeforePaying() {
+        Card journey = new MemorysJourney();
+        Card graveyardBears = new GrizzlyBears();
+        gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(journey)));
+        harness.setGraveyard(player1, List.of(graveyardBears));
+
+        castWish();
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player1.getId());
+
+        // Its targets are chosen before its mana cost is paid (CR 601.2c, 601.2h).
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactly(graveyardBears.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(2);
+
+        harness.handleMultipleCardsChosen(player1, List.of(graveyardBears.getId()));
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
+        assertThat(gd.stack.getLast().getCard()).isSameAs(journey);
     }
 
     private void castWish() {

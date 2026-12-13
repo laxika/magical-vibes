@@ -1437,9 +1437,10 @@ public class GraveyardChoiceHandlerService {
 
         GameData.SpellCastReplay pendingHandCast =
                 pendingZoneCast instanceof GameData.SpellCastReplay handCast ? handCast : null;
-        if (pendingZoneCast instanceof GameData.ExileCastReplay exileReplay && exileReplay.ifNotCastEffect() != null) {
-            // A cast made while a resolution offers "you may cast it" stopped before paying anything to ask for these
-            // targets (CR 601.2c, 601.2h): it is made again with them announced, and the resolution goes on.
+        if (pendingZoneCast instanceof GameData.ExileCastReplay exileReplay
+                && exileReplay.resolutionFollowUp() != null) {
+            // A paid cast made while something resolves stopped before paying anything to ask for these targets
+            // (CR 601.2c, 601.2h): it is made again with them announced, and the resolution goes on.
             exileResolutionCastSupport.completeCastAfterGraveyardTargets(gameData, exileReplay, List.copyOf(cardIds));
             return;
         }

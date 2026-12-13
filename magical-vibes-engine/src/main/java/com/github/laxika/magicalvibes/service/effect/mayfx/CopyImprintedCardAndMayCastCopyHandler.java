@@ -312,11 +312,15 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
         }
 
         try {
-            spellCastingService.playCardFromExileAsResolutionCast(
-                    gameData, player, copy.getId(), xValue, (UUID) null, true);
-            exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, copy, player.getId(),
-                    ability.sourcePermanentId(), effect.afterSuccessfulCastEffect());
-            applyLifeLoss(gameData, player, copy, effect.lifeLossOnCast());
+            // A copy that stops to ask for its graveyard targets is followed by the riders once it is cast.
+            if (spellCastingService.playCardFromExileAsResolutionCast(gameData, player, copy.getId(), xValue, null,
+                    List.of(), true, false, false, false, GameData.ResolutionCastFollowUp.afterCast(
+                            effect.afterSuccessfulCastEffect(), ability.sourcePermanentId(),
+                            effect.lifeLossOnCast()))) {
+                exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, copy, player.getId(),
+                        ability.sourcePermanentId(), effect.afterSuccessfulCastEffect());
+                applyLifeLoss(gameData, player, copy, effect.lifeLossOnCast());
+            }
         } catch (IllegalStateException ex) {
             if (effect.withoutPayingManaCost()
                     && ex.getMessage() != null && ex.getMessage().contains("additional cast cost is not supported")) {

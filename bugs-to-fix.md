@@ -7,23 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 93. Other paid casts from exile during a resolution pay before their graveyard targets
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 91 (Chandra, Torch of Defiance's cast pays after its graveyard targets):
-reading the other resolution casts from exile
-
-**Failing tests:**
-- None yet. Add to a card test of each route below, with a spell that targets graveyard cards: the mana is still unpaid while
-  the targets are chosen. Add to `IsochronScepterTest` (or another `CopyImprintedCardAndMayCastCopyHandler` card): a copy paused
-  for graveyard targets doesn't run its after-cast effects or life loss before it is cast.
-
-**What the rules require.** CR 601.2c and 601.2h: targets are chosen before the total cost is paid. Only the "you may cast it. If
-you don't" offers (`ExileResolutionCastSupport`) stop and replay now. `ExileNormalCostCopySupport`, `ExileReducedCastSupport`,
-`OutsideGameNormalCostCastSupport`, `CopyImprintedCardAndMayCastCopyHandler` and the `PermanentChoiceSpellHandlerService`
-callers still pay first, each with its own refusal cleanup; `CopyImprintedCardAndMayCastCopyHandler` also runs
-`resolveAfterSuccessfulCast` and `applyLifeLoss` right after a cast that paused for targets, before it is cast. A cast that pauses
-for a counter-type choice (`resumeExileCounterCast`) drops `ExileCastReplay.ifNotCastEffect` and falls back to paying first.
-
 ## 95. An abandoned graveyard cast keeps its cost increase and its payment's per-card grants
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 92 (the free untargeted graveyard cast's finishing path): reading
@@ -56,3 +39,18 @@ before paying it. The X madness path checks `cost.canPay(pool, 0)` before the X 
 untapped sources, so the coloured part must already be in the pool. Madness and miracle offers show the base cost ("{0}"); the
 AI (`AiDecisionEngine` ~579, `HardAiDecisionEngine` ~3354) taps only for that cost, so under a tax it accepts with too little
 mana and the card goes to the graveyard (AI play, not engine rules). Read from the code.
+
+## 97. Garth One-Eye's and Pyromancy 101's copy casts still pay before their graveyard targets
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 93 (paid resolution casts choose graveyard targets first): reading
+`ExileNormalCostCopySupport`
+
+**Failing tests:**
+- None yet. Only if a real card reaches it: a copy cast by `ExileNormalCostCopySupport` with graveyard-card targets keeps its
+  mana unpaid while the targets are chosen.
+
+**What the rules require.** CR 601.2c and 601.2h: targets are chosen before the total cost is paid. `ExileNormalCostCopySupport`
+is the only caller left on the old `playCardFromExileAsResolutionCast` overloads, and it still pays first. Its users are Garth
+One-Eye's six fixed cards (Regrowth targets a single card through the normal target path) and Pyromancy 101's teach, so no
+known card reaches the graveyard-target choice. Move it onto the `ResolutionCastFollowUp` overload anyway, so every resolution
+cast takes one path. Read from the code.

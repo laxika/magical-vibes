@@ -230,7 +230,7 @@ class SpellCastingServiceTest {
     }
 
     @Test
-    @DisplayName("A cast offered during a resolution with an \"if you don't\" asks for its graveyard targets before paying, keeping its replay")
+    @DisplayName("A cast offered during a resolution with an \"if you don't\" asks for its graveyard targets before paying, keeping its follow-up")
     void ifNotCastResolutionCastAsksGraveyardTargetsBeforePaying() {
         var harness = new com.github.laxika.magicalvibes.testutil.GameTestHarness();
         var player = harness.getPlayer1();
@@ -244,8 +244,11 @@ class SpellCastingServiceTest {
         CardEffect ifNotCast = com.github.laxika.magicalvibes.model.effect.DealDamageEffect.to(
                 com.github.laxika.magicalvibes.model.effect.Subjects.eachOpponent(), 2);
 
-        harness.inMutationScope(() -> harness.getSpellCastingService().playCardFromExileAsResolutionCast(
-                game, player, plunder.getId(), null, List.of(), false, false, ifNotCast));
+        var followUp = com.github.laxika.magicalvibes.model.GameData.ResolutionCastFollowUp.ifNotCast(ifNotCast);
+        boolean[] cast = {true};
+
+        harness.inMutationScope(() -> cast[0] = harness.getSpellCastingService().playCardFromExileAsResolutionCast(
+                game, player, plunder.getId(), 0, null, List.of(), false, false, false, false, followUp));
 
         assertThat(game.interaction.activeInteraction())
                 .isInstanceOf(com.github.laxika.magicalvibes.model.PendingInteraction.MultiGraveyardChoice.class);
@@ -254,7 +257,30 @@ class SpellCastingServiceTest {
         assertThat(game.stack).isEmpty();
         assertThat(game.graveyardTargetOperation.zoneCastReplay)
                 .isInstanceOfSatisfying(com.github.laxika.magicalvibes.model.GameData.ExileCastReplay.class,
-                        replay -> assertThat(replay.ifNotCastEffect()).isSameAs(ifNotCast));
+                        replay -> assertThat(replay.resolutionFollowUp()).isSameAs(followUp));
+        assertThat(cast[0]).isFalse();
+    }
+
+    @Test
+    @DisplayName("A paid cast during a resolution with no graveyard targets to ask for is paid and cast at once")
+    void resolutionCastWithoutGraveyardTargetsIsCastAtOnce() {
+        var harness = new com.github.laxika.magicalvibes.testutil.GameTestHarness();
+        var player = harness.getPlayer1();
+        var game = harness.getGameData();
+        harness.skipMulligan();
+        Card bears = new com.github.laxika.magicalvibes.cards.g.GrizzlyBears();
+        game.addToExile(player.getId(), bears);
+        harness.addMana(player, ManaColor.GREEN, 2);
+        boolean[] cast = {false};
+
+        harness.inMutationScope(() -> cast[0] = harness.getSpellCastingService().playCardFromExileAsResolutionCast(
+                game, player, bears.getId(), 0, null, List.of(), false, false, false, false,
+                com.github.laxika.magicalvibes.model.GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST));
+
+        assertThat(cast[0]).isTrue();
+        assertThat(game.playerManaPools.get(player.getId()).getTotalAllMana()).isZero();
+        assertThat(game.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(bears));
+        assertThat(game.graveyardTargetOperation.zoneCastReplay).isNull();
     }
 
     @Test

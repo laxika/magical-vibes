@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BogRats;
 import com.github.laxika.magicalvibes.cards.d.DrainLife;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.MorbidPlunder;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.TragicSlip;
 import com.github.laxika.magicalvibes.cards.v.ValentinDeanOfTheVein;
@@ -256,5 +257,64 @@ class KaervekThePunisherTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opponentCard);
+    }
+
+    @Test
+    @CardUsed(MorbidPlunder.class)
+    @DisplayName("A copy with graveyard targets has them chosen before its mana is paid and its life lost")
+    void copyChoosesGraveyardTargetsBeforePaying() {
+        harness.addToBattlefield(player1, new KaervekThePunisher());
+        Card plunder = new MorbidPlunder();
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(plunder, bears));
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(plunder.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        // Its targets are chosen before its mana cost is paid (CR 601.2c, 601.2h), and nothing follows the cast yet.
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(bears.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(3);
+        harness.assertLife(player1, 20);
+
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
+        assertThat(gd.stack).anySatisfy(entry -> assertThat(entry.getCard().getName()).isEqualTo("Morbid Plunder"));
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 18);
+        assertThat(gd.playerHands.get(player1.getId())).contains(bears);
+    }
+
+    @Test
+    @CardUsed(MorbidPlunder.class)
+    @DisplayName("A copy with graveyard targets that can't be paid once they are chosen ceases to exist without life loss")
+    void copyWithGraveyardTargetsThatCannotBePaidCausesNoLifeLoss() {
+        harness.addToBattlefield(player1, new KaervekThePunisher());
+        Card plunder = new MorbidPlunder();
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(plunder, bears));
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(plunder.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 20);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(plunder);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(bears);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 }

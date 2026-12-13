@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
+import com.github.laxika.magicalvibes.cards.m.MemorysJourney;
+import com.github.laxika.magicalvibes.cards.m.MorbidPlunder;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -153,6 +155,92 @@ class KyloxsVoltstriderTest extends BaseCardTest {
             assertThat(entry.isCastWithAdventure()).isTrue();
         });
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed(MorbidPlunder.class)
+    @DisplayName("An exiled spell with graveyard targets has them chosen before its mana is paid")
+    void exiledSpellChoosesGraveyardTargetsBeforePaying() {
+        Permanent voltstrider = addVoltstriderReady();
+        addCreatureReady(player1, new GrizzlyBears());
+        MorbidPlunder plunder = new MorbidPlunder();
+        GrizzlyBears graveyardBears = new GrizzlyBears();
+        gd.addToExile(player1.getId(), plunder, voltstrider.getId());
+        harness.setGraveyard(player1, List.of(graveyardBears));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        crewVoltstrider();
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        // Its targets are chosen before its mana cost is paid (CR 601.2c, 601.2h).
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactly(graveyardBears.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(3);
+
+        harness.handleMultipleCardsChosen(player1, List.of(graveyardBears.getId()));
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == plunder);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(graveyardBears);
+        assertThat(gd.playerDecks.get(player1.getId())).contains(plunder);
+    }
+
+    @Test
+    @CardUsed(MorbidPlunder.class)
+    @DisplayName("An exiled spell with graveyard targets that can't be paid once they are chosen stays exiled")
+    void exiledSpellWithGraveyardTargetsThatCannotBePaidStaysExiled() {
+        Permanent voltstrider = addVoltstriderReady();
+        addCreatureReady(player1, new GrizzlyBears());
+        MorbidPlunder plunder = new MorbidPlunder();
+        GrizzlyBears graveyardBears = new GrizzlyBears();
+        gd.addToExile(player1.getId(), plunder, voltstrider.getId());
+        harness.setGraveyard(player1, List.of(graveyardBears));
+        crewVoltstrider();
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(graveyardBears.getId()));
+
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard() == plunder);
+        assertThat(gd.getCardsExiledByPermanent(voltstrider.getId())).containsExactly(plunder);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(graveyardBears);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed(MemorysJourney.class)
+    @DisplayName("An exiled spell targeting a player and graveyard cards has them all chosen before its mana is paid")
+    void exiledSpellChoosesPlayerAndGraveyardTargetsBeforePaying() {
+        Permanent voltstrider = addVoltstriderReady();
+        addCreatureReady(player1, new GrizzlyBears());
+        MemorysJourney journey = new MemorysJourney();
+        GrizzlyBears graveyardBears = new GrizzlyBears();
+        gd.addToExile(player1.getId(), journey, voltstrider.getId());
+        harness.setGraveyard(player1, List.of(graveyardBears));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        crewVoltstrider();
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player1.getId());
+
+        // Its targets are chosen before its mana cost is paid (CR 601.2c, 601.2h).
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
+                .containsExactly(graveyardBears.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(2);
+
+        harness.handleMultipleCardsChosen(player1, List.of(graveyardBears.getId()));
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == journey);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(graveyardBears);
+        assertThat(gd.playerDecks.get(player1.getId())).contains(graveyardBears, journey);
     }
 
     private Permanent addVoltstriderReady() {

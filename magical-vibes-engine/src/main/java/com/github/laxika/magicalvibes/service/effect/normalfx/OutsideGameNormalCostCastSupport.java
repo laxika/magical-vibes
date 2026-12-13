@@ -181,7 +181,7 @@ public class OutsideGameNormalCostCastSupport {
 
         try {
             spellCastingService.playCardFromExileAsResolutionCast(gameData, player, cardId, xValue, null, List.of(),
-                    false, false, asModalBackFace);
+                    false, false, false, asModalBackFace, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST);
         } catch (IllegalStateException ex) {
             gameData.spendPlayFromOutsideGame(cardId);
             log.info("Game {} - {} could not pay the normal cost for {} from outside the game",
@@ -279,8 +279,9 @@ public class OutsideGameNormalCostCastSupport {
         }
 
         try {
-            spellCastingService.playCardFromExileAsResolutionCast(
-                    gameData, player, card.getId(), modeEncoding, null, List.of(), false, false, asModalBackFace);
+            spellCastingService.playCardFromExileAsResolutionCast(gameData, player, card.getId(), modeEncoding,
+                    null, List.of(), false, false, false, asModalBackFace,
+                    GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST);
         } catch (IllegalStateException ex) {
             gameData.spendPlayFromOutsideGame(card.getId());
         }

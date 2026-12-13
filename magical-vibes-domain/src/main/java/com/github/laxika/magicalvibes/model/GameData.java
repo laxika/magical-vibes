@@ -2616,9 +2616,9 @@ public class GameData {
      * A spell cast from exile (or from outside the game) stopped once its costs were validated and before any was
      * paid, so that the Lich's Duel Mastery its life payment would sacrifice could have its death replacement chosen
      * first (CR 601.2h, CR 616.1), or so that its graveyard targets could be chosen first (CR 601.2c): the cast
-     * request, the card by id, to make again once every answer is in. {@code ifNotCastEffect} is set for a cast made
-     * while a resolution offers "you may cast it. If you don't, X" (CR 608.2g): it is made again as a cast during that
-     * paused resolution, X follows if it can't be made, and the resolution then goes on.
+     * request, the card by id, to make again once every answer is in. {@code resolutionFollowUp} is set for a cast made
+     * while something resolves (CR 608.2g): it is made again as a cast during that paused resolution, what the
+     * follow-up names happens after it or instead of it, and the resolution then goes on.
      */
     public record ExileCastReplay(Player player, UUID exileCardId, Integer xValue, UUID targetId,
                                   java.util.List<UUID> exileCounterCostPermanentIds,
@@ -2628,8 +2628,36 @@ public class GameData {
                                   boolean flashforwardCast, Zone sourceZoneOverride, boolean fromBattlefield,
                                   java.util.List<CounterType> chosenCounterTypes, CastCostChoices costChoices,
                                   boolean castAsAdventure, boolean castAsModalBackFace,
-                                  CardEffect ifNotCastEffect)
+                                  ResolutionCastFollowUp resolutionFollowUp)
             implements DeathReplacementChoiceReplay {
+    }
+
+    /**
+     * What goes with a cast made while something resolves that stops before paying anything to ask for its graveyard
+     * targets (CR 601.2c, 601.2h) and is made again once they are chosen, the resolution paused meanwhile. A cast that
+     * can't be made then is undone: with {@code ifNotCastEffect}, the offer's "If you don't, X" (CR 608.2g) puts X next
+     * in the resolution; otherwise a copy ceases to exist (CR 707.10a), a card cast from outside the game stays there,
+     * and a card cast from exile stays exiled without the cost change the offer gave it. A cast that is made is
+     * followed by "if you do, [effect]" ({@code afterSuccessfulCastEffect}, of the ability of
+     * {@code sourcePermanentId}) and "if you do, you lose N life" ({@code lifeLossAfterCast}), both part of the
+     * resolving ability (CR 608.2c).
+     */
+    public record ResolutionCastFollowUp(CardEffect ifNotCastEffect, CardEffect afterSuccessfulCastEffect,
+                                         UUID sourcePermanentId, int lifeLossAfterCast) {
+
+        /** A cast undone when it can't be made, with nothing following it. */
+        public static final ResolutionCastFollowUp UNDO_IF_NOT_CAST = new ResolutionCastFollowUp(null, null, null, 0);
+
+        /** A cast offered by "you may cast it. If you don't, {@code ifNotCastEffect}". */
+        public static ResolutionCastFollowUp ifNotCast(CardEffect ifNotCastEffect) {
+            return new ResolutionCastFollowUp(ifNotCastEffect, null, null, 0);
+        }
+
+        /** A cast undone when it can't be made, followed by the ability's "if you do" riders once it is. */
+        public static ResolutionCastFollowUp afterCast(CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId,
+                                                       int lifeLossAfterCast) {
+            return new ResolutionCastFollowUp(null, afterSuccessfulCastEffect, sourcePermanentId, lifeLossAfterCast);
+        }
     }
 
     /**

@@ -471,21 +471,17 @@ public class PermanentChoiceSpellHandlerService {
             if (ect.resolutionCast() || ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard()) {
                 try {
                     Player caster = new Player(ect.controllerId(), gameData.playerIdToName.get(ect.controllerId()));
-                    if (castsOtherFace(ect)) {
-                        spellCastingService.playCardFromExileAsResolutionCast(gameData, caster,
-                                ect.cardToCast().getId(), ect.xValue(), permanentId, List.of(),
-                                ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard(), castsAdventure(ect),
-                                castsModalBackFace(ect));
-                    } else {
-                        spellCastingService.playCardFromExileAsResolutionCast(gameData, caster,
-                                ect.cardToCast().getId(), ect.xValue(), permanentId, ect.copy(),
-                                ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard());
+                    // A spell that stops to ask for its graveyard targets is followed by the riders once it is cast.
+                    if (spellCastingService.playCardFromExileAsResolutionCast(gameData, caster,
+                            ect.cardToCast().getId(), ect.xValue(), permanentId, List.of(),
+                            !castsOtherFace(ect) && ect.copy(), ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard(),
+                            castsAdventure(ect), castsModalBackFace(ect), resolutionFollowUp(ect))) {
+                        exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, ect.cardToCast(),
+                                ect.controllerId(), ect.sourcePermanentId(), ect.afterSuccessfulCastEffect());
+                        // "If you do, you lose N life" follows the cast as a step of its own (CR 608.2c, CR 616.1).
+                        lifeSupport.loseLifeAsStepOfParkedResolution(gameData,
+                                Map.of(ect.controllerId(), ect.lifeLossAfterCast()), ect.cardToCast().getName());
                     }
-                    exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, ect.cardToCast(), ect.controllerId(),
-                            ect.sourcePermanentId(), ect.afterSuccessfulCastEffect());
-                    // "If you do, you lose N life" follows the cast as a step of its own (CR 608.2c, CR 616.1).
-                    lifeSupport.loseLifeAsStepOfParkedResolution(gameData,
-                            Map.of(ect.controllerId(), ect.lifeLossAfterCast()), ect.cardToCast().getName());
                 } catch (IllegalStateException ex) {
                     if (gameData.mayPlayFromOutsideGame(ect.cardToCast().getId())) {
                         gameData.spendPlayFromOutsideGame(ect.cardToCast().getId());
@@ -507,17 +503,10 @@ public class PermanentChoiceSpellHandlerService {
             if (ect.genericCostReduction() > 0 || ect.payManaCost()) {
                 try {
                     Player player = new Player(ect.controllerId(), gameData.playerIdToName.get(ect.controllerId()));
-                    if (castsOtherFace(ect)) {
-                        spellCastingService.playCardFromExileAsResolutionCast(gameData, player,
-                                ect.cardToCast().getId(), ect.xValue(), permanentId, List.of(), false,
-                                castsAdventure(ect), castsModalBackFace(ect));
-                    } else if (ect.payManaCost()) {
-                        spellCastingService.playCardFromExileAsResolutionCast(gameData, player,
-                            ect.cardToCast().getId(), ect.xValue(), permanentId, ect.copy());
-                    } else {
-                        spellCastingService.playCardFromExileAsResolutionCast(gameData, player,
-                            ect.cardToCast().getId(), ect.xValue(), permanentId);
-                    }
+                    spellCastingService.playCardFromExileAsResolutionCast(gameData, player,
+                            ect.cardToCast().getId(), ect.xValue(), permanentId, List.of(),
+                            !castsOtherFace(ect) && ect.payManaCost() && ect.copy(), false, castsAdventure(ect),
+                            castsModalBackFace(ect), resolutionFollowUp(ect));
                 } catch (IllegalStateException ex) {
                     if (staysExiledWhenNotCast(ect)) {
                         gameData.setExilePlayCostModifier(ect.cardToCast().getId(), null);
@@ -660,6 +649,18 @@ public class PermanentChoiceSpellHandlerService {
     }
 
     /**
+     * What goes with the paid exile cast {@code ect} made while something resolves, should it stop to ask for its
+     * graveyard targets before paying (CR 601.2c, 601.2h): a cast made as part of the resolving ability is followed by
+     * its "if you do" riders (CR 608.2c); every one that can't be made then is undone.
+     */
+    private static GameData.ResolutionCastFollowUp resolutionFollowUp(PermanentChoiceContext.ExileCastSpellTarget ect) {
+        return ect.resolutionCast()
+                ? GameData.ResolutionCastFollowUp.afterCast(ect.afterSuccessfulCastEffect(), ect.sourcePermanentId(),
+                ect.lifeLossAfterCast())
+                : GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST;
+    }
+
+    /**
      * Whether the exile cast {@code ect} completes casts its card as another face: an adventurer card as its Adventure
      * or a modal double-faced card as its back face (CR 716.3, 712.8b).
      */
@@ -772,11 +773,11 @@ public class PermanentChoiceSpellHandlerService {
             // A paid cast of an Adventure or a back face: its card goes on the stack with that face's targets
             // (CR 716.3b, 712.8c).
             try {
-                spellCastingService.playCardFromExileAsResolutionCast(gameData,
+                if (spellCastingService.playCardFromExileAsResolutionCast(gameData,
                         new Player(ect.controllerId(), gameData.playerIdToName.get(ect.controllerId())),
-                        card.getId(), ect.xValue(), null, chosen, ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard(),
-                        castsAdventure(ect), castsModalBackFace(ect));
-                if (ect.resolutionCast()) {
+                        card.getId(), ect.xValue(), null, chosen, false,
+                        ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard(), castsAdventure(ect),
+                        castsModalBackFace(ect), resolutionFollowUp(ect)) && ect.resolutionCast()) {
                     exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, card, ect.controllerId(),
                             ect.sourcePermanentId(), ect.afterSuccessfulCastEffect());
                     lifeSupport.loseLifeAsStepOfParkedResolution(gameData,
@@ -795,14 +796,16 @@ public class PermanentChoiceSpellHandlerService {
         }
         if (ect.resolutionCast()) {
             try {
-                spellCastingService.playCardFromExileAsResolutionCast(gameData,
+                if (spellCastingService.playCardFromExileAsResolutionCast(gameData,
                         new Player(ect.controllerId(), gameData.playerIdToName.get(ect.controllerId())),
-                        card.getId(), ect.xValue(), chosen, ect.copy());
-                exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, card, ect.controllerId(),
-                        ect.sourcePermanentId(), ect.afterSuccessfulCastEffect());
-                // "If you do, you lose N life" follows the cast as a step of its own (CR 608.2c, CR 616.1).
-                lifeSupport.loseLifeAsStepOfParkedResolution(gameData,
-                        Map.of(ect.controllerId(), ect.lifeLossAfterCast()), card.getName());
+                        card.getId(), ect.xValue(), null, chosen, ect.copy(), false, false, false,
+                        resolutionFollowUp(ect))) {
+                    exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, card, ect.controllerId(),
+                            ect.sourcePermanentId(), ect.afterSuccessfulCastEffect());
+                    // "If you do, you lose N life" follows the cast as a step of its own (CR 608.2c, CR 616.1).
+                    lifeSupport.loseLifeAsStepOfParkedResolution(gameData,
+                            Map.of(ect.controllerId(), ect.lifeLossAfterCast()), card.getName());
+                }
             } catch (IllegalStateException ex) {
                 gameData.removeFromExile(card.getId());
             }
@@ -813,7 +816,8 @@ public class PermanentChoiceSpellHandlerService {
             try {
                 spellCastingService.playCardFromExileAsResolutionCast(gameData,
                         new Player(ect.controllerId(), gameData.playerIdToName.get(ect.controllerId())),
-                            card.getId(), ect.xValue(), chosen, false, true);
+                        card.getId(), ect.xValue(), null, chosen, false, true, false, false,
+                        resolutionFollowUp(ect));
             } catch (IllegalStateException ex) {
                 gameData.setExilePlayCostModifier(card.getId(), null);
                 log.info("Game {} - normal-cost multi-target exile cast of {} could not be completed",
@@ -825,13 +829,8 @@ public class PermanentChoiceSpellHandlerService {
         if (ect.genericCostReduction() > 0 || ect.payManaCost()) {
             try {
                 Player player = new Player(ect.controllerId(), gameData.playerIdToName.get(ect.controllerId()));
-                if (ect.payManaCost()) {
-                    spellCastingService.playCardFromExileAsResolutionCast(gameData, player,
-                            card.getId(), ect.xValue(), chosen, ect.copy());
-                } else {
-                    spellCastingService.playCardFromExileAsResolutionCast(gameData, player,
-                            card.getId(), ect.xValue(), chosen);
-                }
+                spellCastingService.playCardFromExileAsResolutionCast(gameData, player, card.getId(), ect.xValue(),
+                        null, chosen, ect.payManaCost() && ect.copy(), false, false, false, resolutionFollowUp(ect));
             } catch (IllegalStateException ex) {
                 if (staysExiledWhenNotCast(ect)) {
                     gameData.setExilePlayCostModifier(card.getId(), null);

@@ -1072,10 +1072,10 @@ public class SpellCastingService {
      * its replay in {@code graveyardTargetOperation.zoneCastReplay}, and the answer makes the cast again with the chosen
      * cards announced ({@link CastCostChoices#chosenGraveyardTargetCardIds()}). Nothing is asked when they are already
      * announced, when the spell has none to choose, or when something has already changed since the cast started: it
-     * is then cast without them. A cast made while a resolution offers "you may cast it. If you don't, X" stops as
-     * well, and is made again during that paused resolution. Any other cast made while something resolves
-     * ({@code cannotBeMadeAgain}) can't be stopped and made again, so it asks for them once its costs are paid
-     * ({@link #beginResolutionCastGraveyardTargetChoice});
+     * is then cast without them. A paid cast made while something resolves with a
+     * {@link GameData.ResolutionCastFollowUp} stops as well, and is made again during that paused resolution. Any
+     * other cast made while something resolves ({@code cannotBeMadeAgain}) can't be stopped and made again, so it asks
+     * for them once its costs are paid ({@link #beginResolutionCastGraveyardTargetChoice});
      * here it is only refused, before anything is paid, when it couldn't choose them. A spell cast from
      * {@code sourceGraveyard} (the card {@code sourceCardId}) has moved to the stack before its targets are chosen
      * (CR 601.2a), so it is no candidate.
@@ -12749,17 +12749,24 @@ public class SpellCastingService {
     }
 
     /**
-     * {@link #playCardFromExileAsResolutionCast(GameData, Player, UUID, Integer, UUID, List, boolean, boolean,
-     * boolean)} for a resolution's "you may cast it. If you don't, {@code ifNotCastEffect}" offer (CR 608.2g). A spell
-     * whose graveyard targets are chosen as it is cast stops before paying anything to ask for them (CR 601.2c,
-     * 601.2h), the paused resolution waiting; the answer makes the cast again ({@link GameData.ExileCastReplay}).
+     * Casts an exiled card, a copy in exile ({@code copy}) or a card from outside the game while something resolves
+     * (CR 608.2g), paying its costs, with {@code targetId} or the several {@code targetIds} it targets, as its
+     * Adventure or a modal double-faced card's back face when asked (CR 716.3, 712.8b). A spell whose graveyard targets
+     * are chosen as it is cast stops before paying anything to ask for them (CR 601.2c, 601.2h), the paused resolution
+     * waiting; the answer makes the cast again ({@link GameData.ExileCastReplay}) and does what {@code followUp} names.
+     *
+     * @return whether the spell was cast, false when it stopped to ask for its graveyard targets
+     * @throws IllegalStateException when it can't be cast
      */
-    public void playCardFromExileAsResolutionCast(GameData gameData, Player player, UUID exileCardId,
-                                                  UUID targetId, List<UUID> targetIds, boolean castAsAdventure,
-                                                  boolean castAsModalBackFace, CardEffect ifNotCastEffect) {
-        playCardFromExileInternal(gameData, player, exileCardId, 0, targetId, List.of(), List.of(), List.of(),
-                false, targetIds == null ? List.of() : targetIds, true, false, false, false, false, null, false,
-                List.of(), CastCostChoices.NONE, castAsAdventure, castAsModalBackFace, ifNotCastEffect);
+    public boolean playCardFromExileAsResolutionCast(GameData gameData, Player player, UUID exileCardId,
+                                                     Integer xValue, UUID targetId, List<UUID> targetIds,
+                                                     boolean copy, boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
+                                                     boolean castAsAdventure, boolean castAsModalBackFace,
+                                                     GameData.ResolutionCastFollowUp followUp) {
+        return playCardFromExileInternal(gameData, player, exileCardId, xValue, targetId, List.of(), List.of(),
+                List.of(), false, targetIds == null ? List.of() : targetIds, true, false, copy,
+                putOnBottomOfOwnersLibraryInsteadOfGraveyard, false, null, false, List.of(), CastCostChoices.NONE,
+                castAsAdventure, castAsModalBackFace, followUp);
     }
 
     private void playCardFromExileInternal(GameData gameData, Player player, UUID exileCardId, Integer xValue,
@@ -12829,10 +12836,11 @@ public class SpellCastingService {
      *                            decide whether, when and for what it may be cast (CR 716.3, 716.3a, 601.3e)
      * @param castAsModalBackFace a cast made while an effect resolves casts the modal double-faced card as its nonland
      *                            back face (CR 712.8b, 712.8c); a player's own cast names that face with X = 1 instead
-     * @param ifNotCastEffect     set for a cast made while a resolution offers "you may cast it. If you don't, X": it
-     *                            may stop for its graveyard targets and be made again ({@link GameData.ExileCastReplay})
+     * @param followUp            set for a cast made while something resolves that may stop for its graveyard
+     *                            targets and be made again ({@link GameData.ExileCastReplay})
+     * @return whether the spell was cast, false when it stopped before paying anything
      */
-    private void playCardFromExileInternal(GameData gameData, Player player, UUID exileCardId, Integer xValue,
+    private boolean playCardFromExileInternal(GameData gameData, Player player, UUID exileCardId, Integer xValue,
                                            UUID targetId, List<UUID> exileCounterCostPermanentIds,
                                            List<UUID> convokeCreatureIds, List<UUID> waterbendPermanentIds,
                                            boolean waterbendPaid, List<UUID> targetIds,
@@ -12842,20 +12850,23 @@ public class SpellCastingService {
                                            boolean flashforwardCast,
                                            Zone sourceZoneOverride, boolean fromBattlefield, List<CounterType> chosenCounterTypes,
                                            CastCostChoices costChoices, boolean castAsAdventure,
-                                           boolean castAsModalBackFace, CardEffect ifNotCastEffect) {
+                                           boolean castAsModalBackFace,
+                                           GameData.ResolutionCastFollowUp followUp) {
         try {
             playCardFromExileInternalOnce(gameData, player, exileCardId, xValue, targetId,
                     exileCounterCostPermanentIds, convokeCreatureIds, waterbendPermanentIds, waterbendPaid, targetIds,
                     resolutionCast, autoPass, copy, putOnBottomOfOwnersLibraryInsteadOfGraveyard, flashforwardCast,
                     sourceZoneOverride, fromBattlefield, chosenCounterTypes, costChoices, castAsAdventure,
-                    castAsModalBackFace, ifNotCastEffect);
+                    castAsModalBackFace, followUp);
+            return true;
         } catch (CastStoppedForCostSacrificeAnswers | CastStoppedForGraveyardTargets stopped) {
             storeStoppedZoneCast(gameData, stopped, new GameData.ExileCastReplay(player, exileCardId, xValue,
                     targetId, immutableCopy(exileCounterCostPermanentIds), immutableCopy(convokeCreatureIds),
                     immutableCopy(waterbendPermanentIds), waterbendPaid, immutableCopy(targetIds), autoPass, copy,
                     putOnBottomOfOwnersLibraryInsteadOfGraveyard, flashforwardCast, sourceZoneOverride,
                     fromBattlefield, immutableCopy(chosenCounterTypes), costChoices, castAsAdventure,
-                    castAsModalBackFace, ifNotCastEffect));
+                    castAsModalBackFace, followUp));
+            return false;
         }
     }
 
@@ -12863,7 +12874,7 @@ public class SpellCastingService {
      * Casts again the spell from exile that {@link #askCastCostSacrificesFirst} stopped before its life payments,
      * once every death replacement it asked about is chosen. Only a cast that isn't made while something resolves
      * stops to ask ({@code resolutionCast} makes the cast one that can't be made again), so it is replayed as one.
-     * A cast made while a resolution offers "you may cast it. If you don't, X" stops only for its graveyard targets
+     * A cast made while something resolves stops only for its graveyard targets
      * ({@link #askZoneCastGraveyardTargetsFirst}), and is replayed as a resolution cast.
      */
     public void completeExileCastAfterCostSacrificeAnswers(GameData gameData, GameData.ExileCastReplay replay) {
@@ -12874,10 +12885,10 @@ public class SpellCastingService {
         playCardFromExileInternal(gameData, replay.player(), replay.exileCardId(), replay.xValue(),
                 replay.targetId(), replay.exileCounterCostPermanentIds(), replay.convokeCreatureIds(),
                 replay.waterbendPermanentIds(), replay.waterbendPaid(), replay.targetIds(),
-                replay.ifNotCastEffect() != null, replay.autoPass(), replay.copy(),
+                replay.resolutionFollowUp() != null, replay.autoPass(), replay.copy(),
                 replay.putOnBottomOfOwnersLibraryInsteadOfGraveyard(), replay.flashforwardCast(),
                 replay.sourceZoneOverride(), replay.fromBattlefield(), replay.chosenCounterTypes(),
-                costChoices, replay.castAsAdventure(), replay.castAsModalBackFace(), replay.ifNotCastEffect());
+                costChoices, replay.castAsAdventure(), replay.castAsModalBackFace(), replay.resolutionFollowUp());
     }
 
     /**
@@ -12925,7 +12936,8 @@ public class SpellCastingService {
                                                Zone sourceZoneOverride, boolean fromBattlefield,
                                                List<CounterType> chosenCounterTypes,
                                                CastCostChoices costChoices, boolean castAsAdventure,
-                                               boolean castAsModalBackFace, CardEffect ifNotCastEffect) {
+                                               boolean castAsModalBackFace,
+                                               GameData.ResolutionCastFollowUp followUp) {
         CastStartState castStart = CastStartState.of(gameData, player.getId());
         if (costChoices == null) costChoices = CastCostChoices.NONE;
         int effectiveXValue = xValue != null ? xValue : 0;
@@ -13530,7 +13542,7 @@ public class SpellCastingService {
             throw new IllegalStateException("Spell requires a target");
         }
 
-        askZoneCastGraveyardTargetsFirst(gameData, playerId, resolutionCast && ifNotCastEffect == null, castStart,
+        askZoneCastGraveyardTargetsFirst(gameData, playerId, resolutionCast && followUp == null, castStart,
                 spellCard, effectsToResolve, spellXValue, targetId, costChoices, null, null);
         askCastCostSacrificesFirst(gameData, player, resolutionCast, castStart, exileCastSacrificeIds,
                 announcedKickerLifePayments(announcedKicker)

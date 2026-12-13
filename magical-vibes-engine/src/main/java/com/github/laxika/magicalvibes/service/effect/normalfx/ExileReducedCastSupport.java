@@ -245,9 +245,9 @@ public class ExileReducedCastSupport {
         }
         try {
             spellCastingService.playCardFromExileAsResolutionCast(gameData, player, exileCardId,
-                    chosenX == null ? 0 : chosenX, null, List.of(), putOnBottomOfOwnersLibraryInsteadOfGraveyard,
-                    asOtherFace && !physicalCard.isModalDoubleFaced(),
-                    asOtherFace && physicalCard.isModalDoubleFaced());
+                    chosenX == null ? 0 : chosenX, null, List.of(), false,
+                    putOnBottomOfOwnersLibraryInsteadOfGraveyard, asOtherFace && !physicalCard.isModalDoubleFaced(),
+                    asOtherFace && physicalCard.isModalDoubleFaced(), GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST);
         } catch (IllegalStateException ex) {
             gameData.setExilePlayCostModifier(exileCardId, null);
             log.info("Game {} - {} could not pay the {} for {}", gameData.id,
