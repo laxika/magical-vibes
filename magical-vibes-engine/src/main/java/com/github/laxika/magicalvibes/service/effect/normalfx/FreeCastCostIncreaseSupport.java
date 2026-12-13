@@ -166,6 +166,56 @@ public class FreeCastCostIncreaseSupport {
     }
 
     /**
+     * Asks for the mana of the graveyard cast {@code gct}, prepared as {@code entry} with all its targets chosen, when
+     * its caster's pool doesn't cover it: a "you may" question with that mana as its cost, during which mana abilities
+     * may be activated before the total cost is paid (CR 601.2g, 601.2h). Its answer goes on with {@code entry}'s cast
+     * ({@link PayFreeCastCostIncreaseEffect.GraveyardCastMana}). Nothing is asked when even the mana the caster's
+     * untapped sources could make doesn't cover it.
+     *
+     * @return whether the cast paused on the question
+     */
+    public boolean askGraveyardCastMana(GameData gameData, StackEntry entry,
+                                        PermanentChoiceContext.GraveyardCastSpellTarget gct) {
+        Card spellCard = gct.castWithAdventure() ? gct.cardToCast().getBackFaceCard() : gct.cardToCast();
+        ManaCost cost = graveyardCastManaCost(gameData, gct, spellCard);
+        if (!manaPayableWithManaAbilities(gameData, gct.controllerId(), cost,
+                com.github.laxika.magicalvibes.model.AnyManaSpending.of(gct.anyManaType(), false))) {
+            return false;
+        }
+        String manaCost = cost.toManaCostString();
+        UUID cardId = gct.cardToCast().getId();
+        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(spellCard, gct.controllerId(),
+                List.of(new PayFreeCastCostIncreaseEffect(cardId, Zone.GRAVEYARD,
+                        new PayFreeCastCostIncreaseEffect.GraveyardCastMana(entry))),
+                GameText.builder()
+                        .text("Pay " + manaCost + " to cast ")
+                        .ref(FaceDownVisibility.ref(gameData, spellCard))
+                        .text("?")
+                        .build(), cardId, manaCost));
+        if (!gameData.interaction.isAwaitingInput()) {
+            playerInputService.processNextMayAbility(gameData);
+        }
+        return true;
+    }
+
+    /**
+     * The mana a graveyard cast pays, as one total (CR 601.2f): its mana cost with X as announced, or the generic mana
+     * it is cast for instead (CR 118.9), with a chosen tier's or kicker's cost, plus its cost increases and less its
+     * reductions.
+     */
+    private ManaCost graveyardCastManaCost(GameData gameData, PermanentChoiceContext.GraveyardCastSpellTarget gct,
+                                           Card spellCard) {
+        ManaCost printed = gameData.manaCostOf(spellCard);
+        String base = gct.withoutPayingManaCost() ? "{" + gct.baseGenericCost() + "}"
+                : printed == null ? "{0}" : printed.toManaCostString().replace("{X}", "{" + gct.xValue() + "}");
+        ManaCost cost = new ManaCost(base + (gct.tieredManaCost() == null ? "" : gct.tieredManaCost()));
+        int modifier = castingCostService.getCastCostModifier(gameData, gct.controllerId(), spellCard, gct.xValue(),
+                Zone.GRAVEYARD);
+        return modifier >= 0 ? cost.increasedBy(new ManaCost("{" + modifier + "}"))
+                : cost.reducedBy(new ManaCost("{" + -modifier + "}"));
+    }
+
+    /**
      * Moves a card whose payment was made out of the zone its flow left it in, as casting it does (CR 601.2a): its
      * hand, graveyard or library, or exile for a searched card; a face being cast (a modal double-faced card's back
      * face, an Adventure) moves the card it is a face of. An exile cast's target choice moves the card itself, and a

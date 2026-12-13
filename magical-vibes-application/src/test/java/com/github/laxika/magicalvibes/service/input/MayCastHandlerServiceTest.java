@@ -60,6 +60,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -807,7 +808,9 @@ class MayCastHandlerServiceTest {
             svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, controllerGraveyardPaid());
 
             verify(permanentRemovalService).removeCardFromGraveyardById(gd, card.getId());
-            assertThat(gd.stack).hasSize(1);
+            verify(exileFreeCastQueueSupport).castGraveyardSpellPayingMana(eq(gd),
+                    argThat(entry -> entry.getCard() == card),
+                    argThat(cast -> !cast.withoutPayingManaCost()));
         }
 
         @Test
@@ -952,8 +955,8 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A cast from a round whose mana can't be paid keeps the round's other offers and makes no next round")
-        void unpaidCastKeepsTheRound() {
+        @DisplayName("A cast from a round that pays mana leaves the round's other offers to its graveyard cast")
+        void paidCastLeavesTheRoundToItsGraveyardCast() {
             allowGraveyardCasting();
             Card card = createSorcery("Divination");
             card.addSpellEffect(new DrawCardEffect(2));
@@ -963,15 +966,15 @@ class MayCastHandlerServiceTest {
             StackEntry resolving = resolvingEntry();
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
             when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER1_ID);
-            when(spellCastingService.paySpellManaCostFromNonHandZone(eq(gd), eq(PLAYER1_ID), eq(card), anyInt(),
-                    eq(Zone.GRAVEYARD), eq(false), any(), any())).thenThrow(new IllegalStateException("no mana"));
 
             svc.handleCastCardFromGraveyardChoice(gd, player1, true, abilityFor(card), offer);
 
+            verify(spellCastingService, never()).paySpellManaCostFromNonHandZone(any(), any(), any(), anyInt(),
+                    any(Zone.class), anyBoolean(), any(), any());
+            verify(exileFreeCastQueueSupport).castGraveyardSpellPayingMana(eq(gd), any(StackEntry.class), any());
             assertThat(gd.stack).isEmpty();
             assertThat(gd.pendingMayAbilities).containsExactly(sibling);
             assertThat(resolving.getEffectsToResolve()).isEmpty();
-            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
         }
 
         @Test

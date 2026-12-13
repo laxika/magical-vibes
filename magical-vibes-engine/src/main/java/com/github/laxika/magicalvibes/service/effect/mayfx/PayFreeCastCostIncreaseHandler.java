@@ -31,6 +31,8 @@ import java.util.UUID;
  * paused flow goes on and pays from it, otherwise the card is not cast. A payment asked after the spell's targets were
  * chosen ({@link PayFreeCastCostIncreaseEffect.AfterTargets}) is paid here and completes the target choice again; one
  * asked after its mode was chosen ({@link PayFreeCastCostIncreaseEffect.AfterModes}) completes the mode choice again.
+ * A graveyard cast's mana question ({@link PayFreeCastCostIncreaseEffect.GraveyardCastMana}) goes on with its cast,
+ * which pays that mana or, unpaid, isn't cast.
  */
 @Component
 public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
@@ -80,11 +82,13 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
                 .map(PayFreeCastCostIncreaseEffect.class::cast)
                 .findFirst()
                 .orElseThrow();
-        boolean paid = accepted && spellCastingService.canPayFreeCastCostIncreases(
-                gameData, player.getId(), ability.sourceCard(), payment.zone(), payment.paused().baseGenericCost());
+        // A graveyard cast's mana is paid, or found unpayable, as its cast goes on.
+        boolean castMana = payment.paused() instanceof PayFreeCastCostIncreaseEffect.GraveyardCastMana;
+        boolean paid = accepted && (castMana || spellCastingService.canPayFreeCastCostIncreases(
+                gameData, player.getId(), ability.sourceCard(), payment.zone(), payment.paused().baseGenericCost()));
         if (!paid) {
             gameLogService.append(gameData, GameLog.textCardText(player.getUsername()
-                    + (payment.paused().baseGenericCost() > 0 ? " doesn't pay the cost of "
+                    + (castMana || payment.paused().baseGenericCost() > 0 ? " doesn't pay the cost of "
                     : " doesn't pay the cost increase of "), ability.sourceCard(), "."));
         }
         resume(gameData, player, ability, payment, payment.paused(), paid);
@@ -100,6 +104,8 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
                     resumeAfterGraveyardTargets(gameData, player, ability, payment, afterGraveyardTargets, paid);
             case PayFreeCastCostIncreaseEffect.AfterModes afterModes -> resumeAfterModes(gameData, player, ability,
                     payment, afterModes, paid);
+            case PayFreeCastCostIncreaseEffect.GraveyardCastMana castMana -> exileFreeCastQueueSupport
+                    .resumeGraveyardCastAfterManaDecision(gameData, castMana.entry(), paid);
             case PayFreeCastCostIncreaseEffect.QueueEntryCast queued -> exileFreeCastQueueSupport
                     .resumePreparedCastAfterCostIncreaseDecision(gameData, queued, payment.zone(), paid);
             case PayFreeCastCostIncreaseEffect.ExileCast exile -> exileFreeCastSupport.resumeAfterCostIncreaseDecision(

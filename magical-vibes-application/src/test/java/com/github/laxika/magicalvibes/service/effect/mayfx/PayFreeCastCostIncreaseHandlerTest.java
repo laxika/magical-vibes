@@ -32,6 +32,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -136,6 +137,34 @@ class PayFreeCastCostIncreaseHandlerTest {
         verify(freeCastCostIncreaseSupport).leaveZone(gd, card.getId(), Zone.GRAVEYARD,
                 new PayFreeCastCostIncreaseEffect.HandCast());
         verify(exileFreeCastQueueSupport).completeCastAfterGraveyardTargets(gd, entry, entry.getTargetCardIds());
+    }
+
+    private PendingMayAbility graveyardCastManaQuestion(StackEntry entry) {
+        return new PendingMayAbility(card, PLAYER_ID, List.of(new PayFreeCastCostIncreaseEffect(card.getId(),
+                Zone.GRAVEYARD, new PayFreeCastCostIncreaseEffect.GraveyardCastMana(entry))),
+                GameText.plain("Pay {1}{U}?"), card.getId(), "{1}{U}");
+    }
+
+    @Test
+    @DisplayName("Accepting a graveyard cast's mana question goes on with its cast, which pays that mana")
+    void acceptingAGraveyardCastsManaQuestionGoesOnWithItsCast() {
+        StackEntry entry = graveyardCastEntry();
+
+        handler.handle(gd, player, true, graveyardCastManaQuestion(entry));
+
+        verify(exileFreeCastQueueSupport).resumeGraveyardCastAfterManaDecision(gd, entry, true);
+        verify(spellCastingService, never()).canPayFreeCastCostIncreases(any(), any(), any(), any(), anyInt());
+        verify(spellCastingService, never()).payFreeCastCostIncreases(any(), any(), any(), any(), anyInt());
+    }
+
+    @Test
+    @DisplayName("Declining a graveyard cast's mana question goes on with its cast as declined")
+    void decliningAGraveyardCastsManaQuestionDeclinesItsCast() {
+        StackEntry entry = graveyardCastEntry();
+
+        handler.handle(gd, player, false, graveyardCastManaQuestion(entry));
+
+        verify(exileFreeCastQueueSupport).resumeGraveyardCastAfterManaDecision(gd, entry, false);
     }
 
     @Test

@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.cards.f.FireMagic;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -33,6 +35,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -103,6 +106,7 @@ class ExileFreeCastQueueSupportTest {
         private final GraveyardService graveyardService = mock(GraveyardService.class);
         private final SpellCastingService spellCastingService = mock(SpellCastingService.class);
         private final InputCompletionService inputCompletionService = mock(InputCompletionService.class);
+        private final FreeCastCostIncreaseSupport freeCastCostIncreaseSupport = mock(FreeCastCostIncreaseSupport.class);
         private ExileFreeCastQueueSupport support;
         private GameData gd;
         private Card card;
@@ -113,10 +117,10 @@ class ExileFreeCastQueueSupportTest {
             support = new ExileFreeCastQueueSupport(mock(GameLogService.class), null, null, null, null,
                     inputCompletionService, graveyardService, mock(CopySupport.class), null, spellCastingService,
                     null, null);
-            ReflectionTestUtils.setField(support, "freeCastCostIncreaseSupport",
-                    mock(FreeCastCostIncreaseSupport.class));
+            ReflectionTestUtils.setField(support, "freeCastCostIncreaseSupport", freeCastCostIncreaseSupport);
             ReflectionTestUtils.setField(support, "gameQueryService", mock(GameQueryService.class));
             gd = new GameData(UUID.randomUUID(), "test-game", PLAYER_ID, "Alice");
+            gd.playerManaPools.put(PLAYER_ID, new ManaPool());
             card = new Card();
             card.setName("Paid Journey");
             card.setType(CardType.INSTANT);
@@ -140,6 +144,45 @@ class ExileFreeCastQueueSupportTest {
 
             verify(graveyardService).addCardToGraveyard(gd, PLAYER_ID, card);
             verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+            assertThat(gd.pausedGraveyardCasts).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Mana the pool can't pay is asked for when mana abilities could pay it: the cast waits")
+        void unpaidManaIsAskedForWhenManaAbilitiesCouldPayIt() {
+            when(spellCastingService.paySpellManaCostFromNonHandZone(eq(gd), eq(PLAYER_ID), eq(card), anyInt(),
+                    eq(Zone.GRAVEYARD), anyBoolean(), any(), any()))
+                    .thenThrow(new IllegalStateException("Not enough mana"));
+            when(freeCastCostIncreaseSupport.askGraveyardCastMana(eq(gd), eq(entry), any())).thenReturn(true);
+
+            support.completeCastAfterGraveyardTargets(gd, entry, List.of(UUID.randomUUID()));
+
+            verify(graveyardService, never()).addCardToGraveyard(any(), any(), any());
+            assertThat(gd.pausedGraveyardCasts.get(card.getId()).manaUnpaid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Declining the mana question abandons the cast without paying anything")
+        void decliningTheManaQuestionAbandonsTheCast() {
+            support.resumeGraveyardCastAfterManaDecision(gd, entry, false);
+
+            verify(spellCastingService, never()).paySpellManaCostFromNonHandZone(any(), any(), any(), anyInt(),
+                    any(Zone.class), anyBoolean(), any(), any());
+            verify(graveyardService).addCardToGraveyard(gd, PLAYER_ID, card);
+            assertThat(gd.pausedGraveyardCasts).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Abandoning a cast whose mana was paid gives its caster that mana back")
+        void abandoningACastWhoseManaWasPaidGivesTheManaBack() {
+            ManaPool poolBeforeMana = new ManaPool();
+            poolBeforeMana.add(ManaColor.BLUE, 2);
+            GameData.PausedGraveyardCast paused = gd.pausedGraveyardCasts.get(card.getId());
+            gd.pausedGraveyardCasts.put(card.getId(), paused.withManaPaid(poolBeforeMana));
+
+            support.abandonGraveyardCast(gd, paused.cast(), " can't be cast because its additional cost can't be paid.");
+
+            assertThat(gd.playerManaPools.get(PLAYER_ID).get(ManaColor.BLUE)).isEqualTo(2);
             assertThat(gd.pausedGraveyardCasts).isEmpty();
         }
     }

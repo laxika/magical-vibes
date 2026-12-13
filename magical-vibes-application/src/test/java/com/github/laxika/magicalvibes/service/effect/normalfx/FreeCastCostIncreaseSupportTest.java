@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.VirtualManaPool;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
@@ -214,5 +215,46 @@ class FreeCastCostIncreaseSupportTest {
 
         assertThat(support.askAfterGraveyardTargets(gd, entry)).isFalse();
         verify(spellCastingService, never()).payFreeCastCostIncreases(any(), any(), any(), any(), anyInt());
+    }
+
+    private PermanentChoiceContext.GraveyardCastSpellTarget paidGraveyardCast(int xValue) {
+        return new PermanentChoiceContext.GraveyardCastSpellTarget(card, casterId, List.of(),
+                StackEntryType.SORCERY_SPELL, false, false, casterId, false, false, 0, false, null, null, xValue,
+                "", 0);
+    }
+
+    @Test
+    @DisplayName("A paid graveyard cast's mana its sources could make is asked for as its whole mana cost and tax")
+    void paidGraveyardCastAsksForItsWholeManaCost() {
+        card.setManaCost("{X}{U}");
+        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card, casterId, card.getName(), List.of(), 2,
+                casterId, null);
+        when(castingCostService.getCastCostModifier(gd, casterId, card, 2, Zone.GRAVEYARD)).thenReturn(1);
+        VirtualManaPool potential = new VirtualManaPool();
+        potential.add(ManaColor.BLUE, 4);
+        when(potentialManaService.buildManaWindowPool(gd, casterId)).thenReturn(potential);
+
+        assertThat(support.askGraveyardCastMana(gd, entry, paidGraveyardCast(2))).isTrue();
+
+        PendingMayAbility question = gd.pendingMayAbilities.getFirst();
+        assertThat(question.manaCost()).isEqualTo("{3}{U}");
+        assertThat(question.effects()).containsExactly(new PayFreeCastCostIncreaseEffect(card.getId(),
+                Zone.GRAVEYARD, new PayFreeCastCostIncreaseEffect.GraveyardCastMana(entry)));
+        verify(playerInputService).processNextMayAbility(gd);
+    }
+
+    @Test
+    @DisplayName("A paid graveyard cast's mana beyond every source isn't asked for")
+    void paidGraveyardCastBeyondItsSourcesIsNotAsked() {
+        card.setManaCost("{1}{U}");
+        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card, casterId, card.getName(), List.of(), 0,
+                casterId, null);
+        VirtualManaPool potential = new VirtualManaPool();
+        potential.add(ManaColor.RED, 2);
+        when(potentialManaService.buildManaWindowPool(gd, casterId)).thenReturn(potential);
+
+        assertThat(support.askGraveyardCastMana(gd, entry, paidGraveyardCast(0))).isFalse();
+
+        assertThat(gd.pendingMayAbilities).isEmpty();
     }
 }

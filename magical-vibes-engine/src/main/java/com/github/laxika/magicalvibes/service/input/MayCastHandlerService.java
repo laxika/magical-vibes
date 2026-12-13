@@ -1564,32 +1564,6 @@ public class MayCastHandlerService {
             return;
         }
 
-        int phyrexianManaPaidWithLife = 0;
-        if (!manaCostNotPaid || !tieredManaCost.isEmpty()) {
-            try {
-                // A chosen tier's mana is paid with the alternative cost, as one total (CR 601.2f, 702.183a).
-                phyrexianManaPaidWithLife = spellCastingService.paySpellManaCostFromNonHandZone(
-                        gameData, player.getId(), spellCard, xValue, Zone.GRAVEYARD, castEffect.anyManaType(),
-                        manaCostNotPaid ? "{" + baseGenericCost + "}" : null, tieredManaCost);
-            } catch (IllegalStateException ex) {
-                FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToCast.getId());
-                gameLogService.append(gameData, GameLog.cardThen(cardToCast,
-                        " can't be cast because its mana cost can't be paid."));
-                finishGraveyardCast(gameData);
-                return;
-            }
-        } else if (!payGraveyardCostIncrease(gameData, player, spellCard,
-                new PayFreeCastCostIncreaseEffect.GraveyardCardCast(ability, castEffect, chosenX, chosenModes))) {
-            // Without paying its mana cost, the total cost is still its cost increases (CR 601.2f).
-            return;
-        }
-
-        if (castAsAdventure) {
-            int manaSpent = gameData.getSpellCastManaSpent(spellCard.getId());
-            gameData.clearSpellCastManaSpent(spellCard.getId());
-            gameData.addSpellCastManaSpent(cardToCast.getId(), manaSpent);
-        }
-        permanentRemovalService.removeCardFromGraveyardById(gameData, cardToCast.getId());
         StackEntry stackEntry = new StackEntry(
                 spellType, cardToCast, player.getId(), spellCard.getName(), spellEffects,
                 xValue, (UUID) null, null);
@@ -1600,7 +1574,31 @@ public class MayCastHandlerService {
         stackEntry.setExileInsteadOfGraveyard(exileInsteadOfGraveyard);
         stackEntry.setOwnerIdOverride(graveyardOwnerId);
         stackEntry.setSourceZone(Zone.GRAVEYARD);
-        stackEntry.setPhyrexianManaPaidWithLife(phyrexianManaPaidWithLife);
+        if (!manaCostNotPaid || !tieredManaCost.isEmpty()) {
+            // Its mana, a chosen tier's with the alternative cost as one total (CR 601.2f, 702.183a), is paid with its
+            // other costs once mana abilities may be activated (CR 601.2g, 601.2h), as a targeted cast's is.
+            permanentRemovalService.removeCardFromGraveyardById(gameData, cardToCast.getId());
+            exileFreeCastQueueSupport.castGraveyardSpellPayingMana(gameData, stackEntry,
+                    new PermanentChoiceContext.GraveyardCastSpellTarget(
+                            cardToCast, player.getId(), spellEffects, spellType,
+                            exileInsteadOfGraveyard, manaCostNotPaid, graveyardOwnerId,
+                            false, castEffect.anyManaType(), castEffect.copies(),
+                            castAsAdventure, castEffect.afterSuccessfulCastEffect(),
+                            ability.sourcePermanentId(), xValue, tieredManaCost, baseGenericCost,
+                            modalDoubleFacedCard));
+            return;
+        }
+        if (!payGraveyardCostIncrease(gameData, player, spellCard,
+                new PayFreeCastCostIncreaseEffect.GraveyardCardCast(ability, castEffect, chosenX, chosenModes))) {
+            // Without paying its mana cost, the total cost is still its cost increases (CR 601.2f).
+            return;
+        }
+        if (castAsAdventure) {
+            int manaSpent = gameData.getSpellCastManaSpent(spellCard.getId());
+            gameData.clearSpellCastManaSpent(spellCard.getId());
+            gameData.addSpellCastManaSpent(cardToCast.getId(), manaSpent);
+        }
+        permanentRemovalService.removeCardFromGraveyardById(gameData, cardToCast.getId());
         if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, stackEntry)) {
             return;
         }
@@ -1620,9 +1618,7 @@ public class MayCastHandlerService {
 
         String castLabel = baseGenericCost > 0
                 ? " from the graveyard by paying {" + baseGenericCost + "}."
-                : castEffect.withoutPayingManaCost()
-                ? " from the graveyard without paying its mana cost."
-                : " from the graveyard.";
+                : " from the graveyard without paying its mana cost.";
         gameLogService.append(gameData, GameLog.builder().text(playerName + " casts ")
                 .card(castCharacteristics).text(castLabel).build());
         spellEvents.cast(gameData, castCharacteristics, player.getId(), false);

@@ -2045,8 +2045,8 @@ public class GameData {
     public final Map<UUID, AlternativeCostPayment> alternativeCostPaymentsAfterTargets = new ConcurrentHashMap<>();
 
     /**
-     * Graveyard casts whose spell paused for its graveyard card targets or an additional cost once its other targets
-     * were chosen, by the id of the card being cast: the paused cast finishes as the graveyard cast it is, copied,
+     * Graveyard casts whose spell paused for its graveyard card targets, its mana or an additional cost once its other
+     * targets were chosen, by the id of the card being cast: the paused cast finishes as the graveyard cast it is, copied,
      * followed by its "if you do" and its target triggers, once it goes on the stack (CR 601.2c, 601.2h, 601.2i).
      */
     public final Map<UUID, PausedGraveyardCast> pausedGraveyardCasts = new ConcurrentHashMap<>();
@@ -2055,16 +2055,24 @@ public class GameData {
      * A graveyard cast paused before it was put on the stack ({@link #pausedGraveyardCasts}).
      *
      * @param cast       the graveyard cast's target choice, naming what follows its cast
-     * @param targetName how its targets chosen before the pause are logged
+     * @param targetName how its targets chosen before the pause are logged; null for a cast that chose none
      * @param manaUnpaid whether the mana it is cast for (its mana cost, a chosen tier or kicker) is still to be paid,
-     *                   once all its targets are chosen (CR 601.2c, 601.2h)
+     *                   once all its targets are chosen and mana abilities may be activated (CR 601.2c, 601.2g,
+     *                   601.2h)
+     * @param poolBeforeMana its caster's mana pool as it was before that mana was paid, given back to them if the cast
+     *                       can't be finished (CR 734.1); null while the mana is unpaid or when it paid none
      */
     public record PausedGraveyardCast(PermanentChoiceContext.GraveyardCastSpellTarget cast, GameText targetName,
-                                      boolean manaUnpaid) {
+                                      boolean manaUnpaid, ManaPool poolBeforeMana) {
 
-        /** This paused cast with its mana paid. */
-        public PausedGraveyardCast withManaPaid() {
-            return new PausedGraveyardCast(cast, targetName, false);
+        public PausedGraveyardCast(PermanentChoiceContext.GraveyardCastSpellTarget cast, GameText targetName,
+                                   boolean manaUnpaid) {
+            this(cast, targetName, manaUnpaid, null);
+        }
+
+        /** This paused cast with its mana paid out of {@code poolBeforeMana}. */
+        public PausedGraveyardCast withManaPaid(ManaPool poolBeforeMana) {
+            return new PausedGraveyardCast(cast, targetName, false, poolBeforeMana);
         }
     }
 

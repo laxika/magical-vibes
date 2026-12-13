@@ -1,10 +1,15 @@
 package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
+import com.github.laxika.magicalvibes.cards.b.BoneSplinters;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.MemorysJourney;
+import com.github.laxika.magicalvibes.cards.r.RaiseDead;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -206,6 +211,146 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(journey, bears);
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(journey);
         assertThat(helmut.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(gd.pausedGraveyardCasts).isEmpty();
+    }
+
+    @Test
+    @CardUsed({MemorysJourney.class, GrizzlyBears.class, Island.class})
+    @DisplayName("A spell cast for its mana cost may tap lands for mana after its graveyard card targets are chosen")
+    void paidSpellMayTapLandsForManaAfterItsGraveyardCardTargets() {
+        Permanent helmut = addReadyHelmut();
+        Permanent firstIsland = harness.addToBattlefieldAndReturn(player1, new Island());
+        Permanent secondIsland = harness.addToBattlefieldAndReturn(player1, new Island());
+        MemorysJourney journey = new MemorysJourney();
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(journey, bears));
+
+        declareAttack();
+        harness.handleMultipleCardsChosen(player1, List.of(journey.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+
+        PendingInteraction.MayAbilityChoice payment =
+                gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
+        assertThat(payment).isNotNull();
+        assertThat(payment.manaCost()).isEqualTo("{1}{U}");
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(firstIsland));
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(secondIsland));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(journey);
+        assertThat(gd.stack.getFirst().getTargetCardIds()).containsExactly(bears.getId());
+        assertThat(helmut.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({MemorysJourney.class, GrizzlyBears.class, Island.class})
+    @DisplayName("Declining to pay a spell's mana after its graveyard card targets leaves it in the graveyard")
+    void decliningToPayAfterGraveyardCardTargetsLeavesTheSpellInTheGraveyard() {
+        Permanent helmut = addReadyHelmut();
+        harness.addToBattlefield(player1, new Island());
+        harness.addToBattlefield(player1, new Island());
+        MemorysJourney journey = new MemorysJourney();
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(journey, bears));
+
+        declareAttack();
+        harness.handleMultipleCardsChosen(player1, List.of(journey.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(journey, bears);
+        assertThat(helmut.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(gd.pausedGraveyardCasts).isEmpty();
+    }
+
+    @Test
+    @CardUsed({Island.class})
+    @DisplayName("An untargeted spell cast for its mana cost may tap lands for its mana")
+    void untargetedPaidSpellMayTapLandsForItsMana() {
+        Permanent helmut = addReadyHelmut();
+        PermanentGrants.setPowerBoost(gd, helmut, 2);
+        List<Permanent> islands = List.of(harness.addToBattlefieldAndReturn(player1, new Island()),
+                harness.addToBattlefieldAndReturn(player1, new Island()),
+                harness.addToBattlefieldAndReturn(player1, new Island()));
+        CounselOfTheSoratami counsel = new CounselOfTheSoratami();
+        harness.setGraveyard(player1, List.of(counsel));
+
+        declareAttack();
+        harness.handleMultipleCardsChosen(player1, List.of(counsel.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).manaCost())
+                .isEqualTo("{2}{U}");
+        for (Permanent island : islands) {
+            harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(island));
+        }
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(counsel);
+        assertThat(helmut.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({RaiseDead.class, GrizzlyBears.class, Swamp.class})
+    @DisplayName("A spell targeting a graveyard card may tap a land for its mana once that target is chosen")
+    void spellTargetingAGraveyardCardMayTapALandForItsManaOnceItsTargetIsChosen() {
+        addReadyHelmut();
+        Permanent swamp = harness.addToBattlefieldAndReturn(player1, new Swamp());
+        RaiseDead raiseDead = new RaiseDead();
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(raiseDead, bears));
+
+        declareAttack();
+        harness.handleMultipleCardsChosen(player1, List.of(raiseDead.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).manaCost())
+                .isEqualTo("{B}");
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(swamp));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(raiseDead);
+    }
+
+    @Test
+    @CardUsed({BoneSplinters.class, AshnodsAltar.class, Swamp.class})
+    @DisplayName("A spell whose additional cost a mana ability made unpayable isn't cast and stays in the graveyard")
+    void spellWhoseAdditionalCostAManaAbilityMadeUnpayableIsNotCast() {
+        addReadyHelmut();
+        harness.addToBattlefield(player1, new AshnodsAltar());
+        Permanent swamp = harness.addToBattlefieldAndReturn(player1, new Swamp());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        BoneSplinters splinters = new BoneSplinters();
+        harness.setGraveyard(player1, List.of(splinters));
+
+        declareAttack();
+        harness.handleMultipleCardsChosen(player1, List.of(splinters.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+        harness.activateAbility(player1, 1, null, null);
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(swamp));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(splinters);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(splinters);
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears);
         assertThat(gd.pausedGraveyardCasts).isEmpty();
     }
 

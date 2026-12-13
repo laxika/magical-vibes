@@ -33,7 +33,7 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
     /** The cast flow the payment paused. */
     public sealed interface PausedCast permits ExileCast, QueueCast, HandCast, HandOfferCast, LibraryCast,
             RevealedCast, SplitCast, LibraryTopCast, GraveyardCardCast, GraveyardPlay, AfterTargets,
-            AfterGraveyardTargets, AfterModes, QueueEntryCast, CopyCast, ParadigmCast {
+            AfterGraveyardTargets, AfterModes, QueueEntryCast, CopyCast, ParadigmCast, GraveyardCastMana {
 
         /**
          * The generic mana the spell is cast for rather than its mana cost (CR 118.9), its cost increases and
@@ -125,6 +125,21 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
         @Override
         public int baseGenericCost() {
             return origin.baseGenericCost();
+        }
+    }
+
+    /**
+     * A graveyard cast that pays mana (its mana cost, or a chosen tier's or kicker's cost) whose mana the caster's pool
+     * doesn't cover once all its targets are chosen: it pauses on a question with that mana as its cost, so the caster
+     * may activate mana abilities before its total cost is paid (CR 601.2g, 601.2h). Accepted, the mana is paid from
+     * the pool and the prepared spell's cast goes on; declined, or still unpaid, the card isn't cast and stays in its
+     * owner's graveyard.
+     *
+     * @param entry the prepared spell, its targets named on it
+     */
+    public record GraveyardCastMana(StackEntry entry) implements PausedCast {
+        public GraveyardCastMana {
+            Objects.requireNonNull(entry, "entry");
         }
     }
 
