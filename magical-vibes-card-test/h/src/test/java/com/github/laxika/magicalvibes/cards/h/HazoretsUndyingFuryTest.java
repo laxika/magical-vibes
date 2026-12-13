@@ -276,6 +276,28 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
         }
 
         @Test
+        @CardUsed({Decompose.class, Island.class})
+        @DisplayName("Declining a free spell's tax after its graveyard card targets logs that it isn't paid, not that it can't be")
+        void decliningTheTaxAfterTheGraveyardTargetsLogsNoDeclinedCast() {
+            Decompose decompose = new Decompose();
+            Card bears = new GrizzlyBears();
+            harness.setGraveyard(player2, List.of(bears));
+            harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+            harness.addToBattlefield(player1, new Island());
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+            cast(List.of(decompose));
+
+            harness.handleMultipleCardsChosen(player1, List.of(decompose.getId()));
+            harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+            harness.handleMayAbilityChosen(player1, false);
+
+            assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                    .contains(player1.getUsername() + " doesn't pay the cost increase of Decompose.",
+                            "Decompose isn't cast: its cost increase isn't paid. It stays exiled.")
+                    .noneMatch(line -> line.contains("declines") || line.contains("can't be paid"));
+        }
+
+        @Test
         @DisplayName("A free spell's cost increase is paid once, not again with its escalate mana")
         void paysCostIncreaseOnceWithEscalateManaOfAFreeSpell() {
             BorrowedGrace grace = new BorrowedGrace();

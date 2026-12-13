@@ -92,7 +92,7 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
                     + (castMana || payment.paused().baseGenericCost() > 0 ? " doesn't pay the cost of "
                     : " doesn't pay the cost increase of "), ability.sourceCard(), "."));
         }
-        resume(gameData, player, ability, payment, payment.paused(), paid, false);
+        resume(gameData, player, ability, payment, payment.paused(), paid, !paid);
     }
 
     /**
@@ -147,7 +147,8 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
 
     /**
      * Answers the cast flow {@code paused} came from. {@code uncastReported}: unpaid, the card's not being cast is
-     * logged already, so a flow that would log its decline leaves that line out.
+     * logged already (as unpayable, or as its payment declined), so a flow that would log its decline leaves that
+     * line out.
      */
     private void resume(GameData gameData, Player player, PendingMayAbility ability,
                         PayFreeCastCostIncreaseEffect payment, PayFreeCastCostIncreaseEffect.PausedCast paused,

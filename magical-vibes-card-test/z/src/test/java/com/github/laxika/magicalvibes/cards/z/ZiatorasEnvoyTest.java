@@ -6,6 +6,9 @@ import com.github.laxika.magicalvibes.cards.b.BigScore;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.InscriptionOfRuin;
+import com.github.laxika.magicalvibes.cards.o.Opt;
+import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -224,6 +227,29 @@ class ZiatorasEnvoyTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @CardUsed({Opt.class, ThaliaGuardianOfThraben.class})
+    @DisplayName("A top card whose cost increase can't be paid is logged once as not cast and goes to hand")
+    void unpayableCostIncreaseIsLoggedOnceWithoutADecline() {
+        Opt opt = new Opt();
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(opt));
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        addAttackingEnvoy();
+
+        resolveCombatAndTrigger();
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
+            harness.handleMayAbilityChosen(player1, true);
+        }
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInHand(player1, "Opt");
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .filteredOn(line -> line.contains("doesn't pay") || line.contains("can't be cast")
+                        || line.contains("declines"))
+                .containsExactly("Opt can't be cast: its cost increase can't be paid.");
     }
 
     private Permanent addAttackingEnvoy() {

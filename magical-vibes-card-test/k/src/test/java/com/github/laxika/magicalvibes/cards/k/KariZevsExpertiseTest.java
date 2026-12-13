@@ -279,6 +279,27 @@ class KariZevsExpertiseTest extends BaseCardTest {
                 .containsExactly("Shock can't be cast: its cost can't be paid.");
     }
 
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Shock.class, Mountain.class})
+    @DisplayName("Declining a free spell's cost increase after its target is logged once, as not paying it")
+    void decliningTheCostIncreaseAfterTheTargetLogsOneLine() {
+        Permanent stolen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.addToBattlefield(player1, new Mountain());
+        Shock shock = new Shock();
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        castExpertise(stolen, List.of(new KariZevsExpertise(), shock));
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .filteredOn(line -> line.contains("doesn't pay") || line.contains("can't be cast")
+                        || line.contains("declines"))
+                .containsExactly(player1.getUsername() + " doesn't pay the cost increase of Shock.");
+    }
+
     private void castExpertise(Permanent target, List<com.github.laxika.magicalvibes.model.Card> hand) {
         harness.setHand(player1, hand);
         addExpertiseMana();

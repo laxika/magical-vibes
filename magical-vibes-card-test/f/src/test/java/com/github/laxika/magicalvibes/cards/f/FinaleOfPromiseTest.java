@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.d.DiscoveryDispersal;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JayasGreeting;
 import com.github.laxika.magicalvibes.cards.m.MemorysJourney;
+import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SparkHarvest;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
@@ -428,5 +429,32 @@ class FinaleOfPromiseTest extends BaseCardTest {
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
                 .filteredOn(line -> line.contains("can't be cast") || line.contains("declines"))
                 .containsExactly("Shock can't be cast: its cost can't be paid.");
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Mountain.class})
+    @DisplayName("Declining a chosen spell's cost increase after its target is logged once, as not paying it")
+    void decliningTheCostIncreaseAfterTheTargetLogsOneLine() {
+        Shock shock = new Shock();
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.setHand(player1, List.of(new FinaleOfPromise()));
+        harness.setGraveyard(player1, List.of(shock));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addToBattlefield(player1, new Mountain());
+        harness.addMana(player1, ManaColor.RED, 4); // {X}{R}{R} with X=1, plus Thalia's {1}
+        harness.castSorcery(player1, 0, 1, List.of(shock.getId()));
+        harness.passBothPriorities();
+
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock);
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .filteredOn(line -> line.contains("doesn't pay") || line.contains("can't be cast")
+                        || line.contains("declines"))
+                .containsExactly(player1.getUsername() + " doesn't pay the cost increase of Shock.");
     }
 }

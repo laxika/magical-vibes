@@ -105,9 +105,24 @@ class PayFreeCastCostIncreaseHandlerTest {
 
         handler.handle(gd, player, false, question(handOffer));
 
-        verify(mayCastHandlerService).declineHandOfferAfterTargets(gd, player, handOffer, handCastTarget(), false);
+        verify(mayCastHandlerService).declineHandOfferAfterTargets(gd, player, handOffer, handCastTarget(), true);
         verify(mayCastHandlerService, never()).resumeHandOfferAfterCostDecision(any(), any(), any(), anyBoolean(),
                 anyBoolean());
+    }
+
+    @Test
+    @DisplayName("Declining a graveyard play's cost increase logs that it isn't paid and declines the play without a line")
+    void decliningAGraveyardPlaysIncreaseLogsOnceAndDeclinesQuietly() {
+        PayFreeCastCostIncreaseEffect.GraveyardPlay graveyardCast = new PayFreeCastCostIncreaseEffect.GraveyardPlay(
+                new PendingMayAbility(card, PLAYER_ID, List.of(), GameText.plain("Play it?")), null, PLAYER_ID,
+                false, false);
+
+        handler.handle(gd, player, false, question(graveyardCast));
+
+        verify(gameLogService).append(eq(gd), argThat(entry -> entry.plainText()
+                .equals("Alice doesn't pay the cost increase of Taxed Shock.")));
+        verify(mayCastHandlerService).resumeGraveyardCastAfterCostIncreaseDecision(gd, player, graveyardCast, false,
+                true);
     }
 
     @Test
