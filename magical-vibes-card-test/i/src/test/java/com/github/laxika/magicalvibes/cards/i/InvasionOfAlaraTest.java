@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.m.MaelstromNexus;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
+import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.cards.u.UpTheBeanstalk;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -387,6 +388,25 @@ class InvasionOfAlaraTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player2, "Plains");
+    }
+
+    @Test
+    @CardUsed({Twincast.class})
+    @DisplayName("A copy of the back face cast transformed has mana value 0")
+    void copyOfTransformedCastHasManaValueZero() {
+        defeatAndCastAwakenTheMaelstrom();
+        harness.setHand(player2, List.of(new Twincast()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.passPriority(player1);
+        UUID spellId = gd.stack.getLast().getCard().getId();
+
+        harness.castInstant(player2, 0, spellId);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, false);
+
+        StackEntry copy = gd.stack.stream().filter(StackEntry::isCopy).findFirst().orElseThrow();
+        assertThat(copy.getCard().getName()).isEqualTo("Awaken the Maelstrom");
+        assertThat(gd.spellManaValueOf(copy)).isZero();
     }
 
     /** Defeats an Invasion of Alara put onto the battlefield and casts Awaken the Maelstrom, the first spell this turn. */

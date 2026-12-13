@@ -5,11 +5,14 @@ import com.github.laxika.magicalvibes.cards.b.BallistaWielder;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GhastlyMimicry;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.k.KulrathMystic;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DayNight;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -63,6 +66,25 @@ class MirrorhallMimicTest extends BaseCardTest {
                 .noneMatch(permanent -> permanent.getOriginalCard() instanceof MirrorhallMimic);
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .anyMatch(card -> card instanceof MirrorhallMimic);
+    }
+
+    @Test
+    @CardUsed({KulrathMystic.class})
+    @DisplayName("Casting it with disturb triggers \"whenever you cast a spell with mana value 4 or greater\"")
+    void disturbCastHasTheFrontFacesManaValueForCastTriggers() {
+        Permanent mystic = harness.addToBattlefieldAndReturn(player1, new KulrathMystic());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setGraveyard(player1, List.of(new MirrorhallMimic()));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+
+        harness.castFlashback(player1, 0, bears.getId());
+
+        assertThat(gd.stack.getLast().getEntryType()).isEqualTo(StackEntryType.TRIGGERED_ABILITY);
+        harness.passBothPriorities();
+        assertThat(gqs.getEffectivePower(gd, mystic)).isEqualTo(4);
+        assertThat(gqs.hasKeyword(gd, mystic, Keyword.VIGILANCE)).isTrue();
     }
 
     @Test

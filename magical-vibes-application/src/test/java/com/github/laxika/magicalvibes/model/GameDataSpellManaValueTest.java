@@ -42,6 +42,16 @@ class GameDataSpellManaValueTest {
     }
 
     @Test
+    @DisplayName("A spell cast with disturb is cast transformed with its front face's mana value")
+    void disturbSpellIsCastTransformedWithFrontFaceManaValue() {
+        StackEntry entry = new StackEntry(StackEntryType.ENCHANTMENT_SPELL, front, playerId, "Back Face", List.of());
+        entry.setCastWithDisturb(true);
+
+        assertThat(entry.isCastTransformedNonmodal()).isTrue();
+        assertThat(gameData.spellManaValueOf(entry)).isEqualTo(4);
+    }
+
+    @Test
     @DisplayName("A modal double-faced card cast as its back face has its back face's mana value")
     void modalBackFaceSpellUsesItsOwnManaValue() {
         Card modalBack = new Card();

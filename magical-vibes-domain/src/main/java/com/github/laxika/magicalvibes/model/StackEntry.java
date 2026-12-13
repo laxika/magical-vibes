@@ -2632,13 +2632,14 @@ public class StackEntry {
     }
 
     /**
-     * Whether this spell is a nonmodal double-faced card cast transformed: it has only its back face's characteristics
-     * but the mana value of its front face (CR 202.3b, 712.6b). A modal double-faced card cast as its back face has
-     * only that face's characteristics, its mana value among them (CR 712.6e).
+     * Whether this spell is a nonmodal double-faced card cast transformed, a disturb cast among them (CR 702.146a): it
+     * has only its back face's characteristics but the mana value of its front face (CR 202.3b, 712.6b). A modal
+     * double-faced card cast as its back face has only that face's characteristics, its mana value among them
+     * (CR 712.6e).
      */
     public boolean isCastTransformedNonmodal() {
         Card physical = getPhysicalCard();
-        return castTransformed && physical != null && !physical.isModalDoubleFaced();
+        return (castTransformed || castWithDisturb) && physical != null && !physical.isModalDoubleFaced();
     }
 
     /**

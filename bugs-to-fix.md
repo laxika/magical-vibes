@@ -42,23 +42,6 @@ put a payment record (mana cost, X, generic tax, life, convoke creatures and con
 `completeHandCastDistribution` and `completeGraveyardCast` after `askAfterTargets`; give Lich's Duel Mastery's
 `askCastLifeCostFirst` a replay that resumes target completion; move the convoke tap triggers into completion.
 
-## 65. A disturb spell's cast event reads its front face, and a copy of a transformed spell keeps the front face's mana value
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 60 (stack-entry-less mana value readers): reading the disturb cast path,
-the `StackEntry` copy constructor and `SpellTriggers`' copied-spell reader
-
-**Failing tests:**
-- None yet. Add to a disturb card test (Beloved Beggar): casting it with disturb doesn't trigger a "whenever you cast a creature
-  spell" ability, and does trigger a "whenever you cast a white spell" or enchantment-spell one if the back face matches. Add a
-  copy test: a copy of a Siege cast transformed has mana value 0.
-
-**What the rules require.** CR 702.146a and 712.6b: a spell cast with disturb is cast transformed and has only its back face's
-characteristics; CR 202.3b: a copy of a nonmodal back face has mana value 0. In a disturb cast `entry.card` is the front card, so
-the cast event and the trigger card filters read the front face's types and colours. The `StackEntry` copy constructor keeps
-`castTransformed` (and maybe the physical card), so `spellManaValueOf(copy)` may give the front face's value; the copied-spell
-trigger reader in `SpellTriggers` stays card-based. `SpellCastingService.computeManaRestrictionFlags` reads the card before the
-entry exists. Read from the code, not reproduced.
-
 ## 66. The client skips Phyrexian, kicker and buyback prompts after "Pay Mana" on a card with an alternative cost, and Adventure free casts lack their offer
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 63 (Adventure alternative costs): reading `targeting-choice.service.ts`
