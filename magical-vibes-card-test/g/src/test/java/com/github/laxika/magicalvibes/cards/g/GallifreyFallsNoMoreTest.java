@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -160,7 +161,8 @@ class GallifreyFallsNoMoreTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 6);
 
         assertThatThrownBy(() -> harness.getSpellCastingService()
-                .playCardFromExileAsResolutionCast(gd, player1, card.getId(), FUSE, List.of(target.getId())))
+                .playCardFromExileAsResolutionCast(gd, player1, card.getId(), FUSE, null, List.of(target.getId()),
+                        false, false, false, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

@@ -178,8 +178,10 @@ public class ExileNormalCostCopySupport {
         }
 
         try {
-            spellCastingService.playCardFromExileAsResolutionCast(
-                    gameData, player, copy.getId(), xValue, (UUID) null, true);
+            // A copy that stops to ask for its graveyard targets before paying ceases to exist if it can't be cast
+            // once they are chosen (CR 601.2c, 601.2h, 707.10a).
+            spellCastingService.playCardFromExileAsResolutionCast(gameData, player, copy.getId(), xValue, null,
+                    List.of(), true, false, false, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST);
         } catch (IllegalStateException ex) {
             gameData.removeFromExile(copy.getId());
             log.info("Game {} - cast of copy {} could not be completed",

@@ -2115,7 +2115,7 @@ class SpellCastingServiceTest {
             addMana(player1Id, ManaColor.WHITE, 2);
 
             svc.playCardFromExileAsResolutionCast(gd, player1, creature.getId(), 0, null, List.of(), false, false,
-                    true);
+                    false, true, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST);
 
             StackEntry entry = gd.stack.getLast();
             assertThat(entry.getEntryType()).isEqualTo(StackEntryType.ARTIFACT_SPELL);
@@ -2134,7 +2134,7 @@ class SpellCastingServiceTest {
             addMana(player1Id, ManaColor.GREEN, 2);
 
             assertThatThrownBy(() -> svc.playCardFromExileAsResolutionCast(gd, player1, creature.getId(), 0, null,
-                    List.of(), false, false, true)).isInstanceOf(IllegalStateException.class);
+                    List.of(), false, false, false, true, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST)).isInstanceOf(IllegalStateException.class);
 
             assertThat(gd.stack).isEmpty();
             assertThat(gd.getPlayerExiledCards(player1Id)).containsExactly(creature);

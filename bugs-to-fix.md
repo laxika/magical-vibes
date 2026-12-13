@@ -7,21 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 97. Garth One-Eye's and Pyromancy 101's copy casts still pay before their graveyard targets
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 93 (paid resolution casts choose graveyard targets first): reading
-`ExileNormalCostCopySupport`
-
-**Failing tests:**
-- None yet. Only if a real card reaches it: a copy cast by `ExileNormalCostCopySupport` with graveyard-card targets keeps its
-  mana unpaid while the targets are chosen.
-
-**What the rules require.** CR 601.2c and 601.2h: targets are chosen before the total cost is paid. `ExileNormalCostCopySupport`
-is the only caller left on the old `playCardFromExileAsResolutionCast` overloads, and it still pays first. Its users are Garth
-One-Eye's six fixed cards (Regrowth targets a single card through the normal target path) and Pyromancy 101's teach, so no
-known card reaches the graveyard-target choice. Move it onto the `ResolutionCastFollowUp` overload anyway, so every resolution
-cast takes one path. Read from the code.
-
 ## 98. An abandoned graveyard cast keeps its life payments, and some refunds and tax notices are missed
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 95 (an abandoned graveyard cast's leftover grants): reading
