@@ -1204,6 +1204,90 @@ class MayCastHandlerServiceTest {
     }
 
     @Nested
+    @DisplayName("Madness cast for a cost containing {X}")
+    class MadnessXCost {
+
+        private Card exiledXSorcery() {
+            Card card = createSorcery("X Madness Sorcery");
+            card.addSpellEffect(new DrawCardEffect(1));
+            gd.addToExile(PLAYER1_ID, card);
+            return card;
+        }
+
+        private PendingMayAbility madnessOffer(Card card) {
+            return new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("madness"), null, "{X}{B}{B}");
+        }
+
+        private com.github.laxika.magicalvibes.model.VirtualManaPool blackMana(int amount) {
+            var pool = new com.github.laxika.magicalvibes.model.VirtualManaPool();
+            pool.add(com.github.laxika.magicalvibes.model.ManaColor.BLACK, amount);
+            return pool;
+        }
+
+        @Test
+        @DisplayName("With an empty pool and untapped sources for the coloured part, accepting prompts for X")
+        void untappedSourcesOpenTheXPrompt() {
+            Card card = exiledXSorcery();
+            when(potentialManaService.buildManaWindowPool(gd, PLAYER1_ID)).thenReturn(blackMana(3));
+
+            svc.handleMayCastForMadnessCost(gd, player1, true, madnessOffer(card));
+
+            var captor = org.mockito.ArgumentCaptor.forClass(
+                    com.github.laxika.magicalvibes.model.PendingInteraction.AlternateCastXValueChoice.class);
+            verify(interactionHandlerRegistry).begin(eq(gd), captor.capture());
+            assertThat(captor.getValue().maxValue()).isEqualTo(1);
+            assertThat(gd.findExiledCard(card.getId())).isNotNull();
+        }
+
+        @Test
+        @DisplayName("Untapped sources that pay the coloured part with X=0 still open the X prompt")
+        void untappedSourcesPayingOnlyXZeroOpenTheXPrompt() {
+            Card card = exiledXSorcery();
+            when(potentialManaService.buildManaWindowPool(gd, PLAYER1_ID)).thenReturn(blackMana(2));
+
+            svc.handleMayCastForMadnessCost(gd, player1, true, madnessOffer(card));
+
+            var captor = org.mockito.ArgumentCaptor.forClass(
+                    com.github.laxika.magicalvibes.model.PendingInteraction.AlternateCastXValueChoice.class);
+            verify(interactionHandlerRegistry).begin(eq(gd), captor.capture());
+            assertThat(captor.getValue().maxValue()).isZero();
+        }
+
+        @Test
+        @DisplayName("A {1} increase the floating {B}{B} can't cover puts the card into the graveyard")
+        void unpayableIncreasePutsCardIntoGraveyard() {
+            Card card = exiledXSorcery();
+            when(castingCostService.getCastCostModifier(gd, PLAYER1_ID, card, 0, Zone.EXILE)).thenReturn(1);
+            gd.playerManaPools.put(PLAYER1_ID, blackMana(2));
+            when(potentialManaService.buildManaWindowPool(gd, PLAYER1_ID)).thenReturn(blackMana(2));
+
+            svc.handleMayCastForMadnessCost(gd, player1, true, madnessOffer(card));
+
+            verify(interactionHandlerRegistry, never()).begin(any(), any());
+            assertThat(gd.findExiledCard(card.getId())).isNull();
+            verify(graveyardService).addCardToGraveyard(gd, PLAYER1_ID, card);
+            assertThat(gd.playerManaPools.get(PLAYER1_ID).getTotal()).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("An announced X that even untapped sources can't pay puts the card into the graveyard")
+        void unpayableAnnouncementPutsCardIntoGraveyard() {
+            Card card = exiledXSorcery();
+            gd.playerManaPools.put(PLAYER1_ID, blackMana(2));
+            when(potentialManaService.buildManaWindowPool(gd, PLAYER1_ID)).thenReturn(blackMana(2));
+
+            svc.completeAlternateCastXChoice(gd, player1,
+                    new com.github.laxika.magicalvibes.model.PendingInteraction.AlternateCastXValueChoice(
+                            PLAYER1_ID, card.getId(), "{X}{B}{B}", 2, "prompt", card.getName(), "madness"),
+                    2);
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.findExiledCard(card.getId())).isNull();
+            verify(graveyardService).addCardToGraveyard(gd, PLAYER1_ID, card);
+        }
+    }
+
+    @Nested
     @DisplayName("Miracle cast for a cost containing {X}")
     class MiracleXCost {
 

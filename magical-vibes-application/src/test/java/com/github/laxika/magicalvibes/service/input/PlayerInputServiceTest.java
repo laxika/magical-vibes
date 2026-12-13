@@ -89,6 +89,7 @@ class PlayerInputServiceTest {
 
     @Mock private CardViewFactory cardViewFactory;
     @Mock private GameQueryService gameQueryService;
+    @Mock private com.github.laxika.magicalvibes.service.cast.CastingCostService castingCostService;
 
     private PlayerInputService svc;
     private InteractionPromptProjectionRegistry promptProjections;
@@ -139,6 +140,7 @@ class PlayerInputServiceTest {
                 mock(org.springframework.beans.factory.ObjectProvider.class)));
         svc = new PlayerInputService(registry);
         ReflectionTestUtils.setField(svc, "gameQueryService", gameQueryService);
+        ReflectionTestUtils.setField(svc, "castingCostService", castingCostService);
         promptProjections = new InteractionPromptProjectionRegistry(cardViewFactory);
 
         gd = new GameData(UUID.randomUUID(), "test-game", PLAYER1_ID, "Player1");
@@ -1517,6 +1519,53 @@ class PlayerInputServiceTest {
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.canPay()).isTrue();
             assertThat(msg.manaCost()).isEqualTo("{1}{U}");
+        }
+
+        @Test
+        @DisplayName("A madness offer shows its cost with the cost increases a cast from exile pays")
+        void madnessOfferShowsIncreasedCost() {
+            Card card = createCreature("Source");
+            gd.pendingMayAbilities.add(new PendingMayAbility(card, PLAYER1_ID,
+                    List.of(new com.github.laxika.magicalvibes.model.effect.MayCastForMadnessCostEffect()),
+                    GameText.plain("Cast for its madness cost?"), null, "{0}"));
+            org.mockito.Mockito.when(castingCostService.getCastCostModifier(gd, PLAYER1_ID, card, 0,
+                    com.github.laxika.magicalvibes.model.Zone.EXILE)).thenReturn(1);
+
+            svc.processNextMayAbility(gd);
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).manaCost())
+                    .isEqualTo("{1}");
+            assertThat(gd.pendingMayAbilities.getFirst().manaCost()).isEqualTo("{0}");
+        }
+
+        @Test
+        @DisplayName("A miracle offer shows its cost less the cost reductions a cast from hand gets")
+        void miracleOfferShowsReducedCost() {
+            Card card = createCreature("Source");
+            gd.pendingMayAbilities.add(new PendingMayAbility(card, PLAYER1_ID,
+                    List.of(new com.github.laxika.magicalvibes.model.effect.MayCastForMiracleCostEffect(0)),
+                    GameText.plain("Cast for its miracle cost?"), null, "{2}{U}"));
+            org.mockito.Mockito.when(castingCostService.getCastCostModifier(gd, PLAYER1_ID, card, 0,
+                    com.github.laxika.magicalvibes.model.Zone.HAND)).thenReturn(-1);
+
+            svc.processNextMayAbility(gd);
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).manaCost())
+                    .isEqualTo("{1}{U}");
+        }
+
+        @Test
+        @DisplayName("Another question's mana cost is shown as it is, without asking for cost changes")
+        void otherQuestionShowsItsOwnCost() {
+            Card card = createCreature("Source");
+            gd.pendingMayAbilities.add(new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("Pay {1}{U}"),
+                    null, "{1}{U}"));
+
+            svc.processNextMayAbility(gd);
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).manaCost())
+                    .isEqualTo("{1}{U}");
+            org.mockito.Mockito.verifyNoInteractions(castingCostService);
         }
 
         @Test

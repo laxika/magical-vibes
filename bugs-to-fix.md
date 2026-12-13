@@ -7,22 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 96. An X madness cast is gated on the pool alone, and madness and miracle offers show the base cost
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 94 (madness casts ignored cost changes): reading
-`MayCastHandlerService.beginAlternateCastXChoice` and the AI's may-cast handling
-
-**Failing tests:**
-- None yet. Add an X madness spell test: with the coloured mana available only from untapped lands (empty pool), the madness
-  cast can still be made, and under Sphere of Resistance its cost is one more. Add an AI test: under Thalia, Guardian of
-  Thraben, the AI accepting a madness or miracle offer taps enough for the taxed cost (or declines).
-
-**What the rules require.** CR 601.2f and 601.2g: the total cost includes cost changes, and mana abilities may be activated
-before paying it. The X madness path checks `cost.canPay(pool, 0)` before the X prompt, without the cost change and without
-untapped sources, so the coloured part must already be in the pool. Madness and miracle offers show the base cost ("{0}"); the
-AI (`AiDecisionEngine` ~579, `HardAiDecisionEngine` ~3354) taps only for that cost, so under a tax it accepts with too little
-mana and the card goes to the graveyard (AI play, not engine rules). Read from the code.
-
 ## 97. Garth One-Eye's and Pyromancy 101's copy casts still pay before their graveyard targets
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 93 (paid resolution casts choose graveyard targets first): reading

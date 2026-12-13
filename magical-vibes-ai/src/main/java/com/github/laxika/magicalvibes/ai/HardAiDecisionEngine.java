@@ -32,6 +32,8 @@ import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.TriggeredManaAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
+import com.github.laxika.magicalvibes.model.effect.MayCastForMadnessCostEffect;
+import com.github.laxika.magicalvibes.model.effect.MayCastForMiracleCostEffect;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlStealingEffect;
@@ -3309,7 +3311,10 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         if (pending.effects().size() == 1 && pending.effects().getFirst() instanceof UnlessPaysEffect unless) {
             return spellEvaluator.unlessPaymentValue(gameData, pending, unless, aiPlayer.getId());
         }
-        if (pending.effects().size() == 1 && pending.effects().getFirst() instanceof PayFreeCastCostIncreaseEffect) {
+        // Paying a cast's mana (its cost increases, or a madness or miracle cost) is worth what the spell is.
+        if (pending.effects().size() == 1 && (pending.effects().getFirst() instanceof PayFreeCastCostIncreaseEffect
+                || pending.effects().getFirst() instanceof MayCastForMadnessCostEffect
+                || pending.effects().getFirst() instanceof MayCastForMiracleCostEffect)) {
             return spellEvaluator.estimateSpellValue(gameData, pending.sourceCard(), aiPlayer.getId());
         }
         return spellEvaluator.evaluateAbilityEffects(gameData, pending.effects(), aiPlayer.getId());
@@ -3359,15 +3364,16 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             }
         }
 
-        // If the ability has a mana cost, factor that in — paying mana is a real cost
-        ManaCost cost = pending.manaCost() != null && !pending.manaCost().isEmpty()
-                ? new ManaCost(pending.manaCost()) : null;
+        // If the ability has a mana cost, factor that in — paying mana is a real cost. The question's own cost is the
+        // one accepting charges: a madness or miracle offer shows its cost increases and reductions.
+        ManaCost cost = mayChoice.manaCost() != null && !mayChoice.manaCost().isEmpty()
+                ? new ManaCost(mayChoice.manaCost()) : null;
         if (cost != null) {
             ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
             if (!cost.canPay(virtualPool, 0)) {
                 // Can't afford it — decline
                 log.info("AI (Hard): Declining may ability '{}' (can't afford mana cost {}) in game {}",
-                        pending.description().renderPublic(), pending.manaCost(), gameId);
+                        pending.description().renderPublic(), mayChoice.manaCost(), gameId);
                 send(() -> gameActions.answerInteraction(
                         new InteractionAnswer.MayAbilityChosen(false)));
                 return;

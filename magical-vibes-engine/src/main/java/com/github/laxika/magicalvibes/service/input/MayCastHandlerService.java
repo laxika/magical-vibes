@@ -2180,9 +2180,11 @@ public class MayCastHandlerService {
 
     /**
      * Opens the "choose a value for X" prompt for a cast for an alternative cost containing {X}.
-     * The cap is computed from potential mana so an untapped board still opens the prompt
-     * (CR 605.3a — mana abilities may be activated while the payment is being made); the real
-     * pool is re-checked in {@link #completeAlternateCastXChoice}.
+     * The cap is computed, with the spell's cost increases and reductions (CR 601.2f), from potential
+     * mana so an untapped board still opens the prompt (CR 601.2g — mana abilities may be activated
+     * before the total cost is paid); the real pool is re-checked in {@link #completeAlternateCastXChoice}.
+     * A cast that can't be paid even with X=0 isn't made, and a card not cast for its madness cost goes to
+     * its owner's graveyard (CR 702.35a).
      */
     private void beginAlternateCastXChoice(GameData gameData, Player player, Card cardToCast,
                                            String costStr, String costLabel) {
@@ -2194,15 +2196,18 @@ public class MayCastHandlerService {
         ManaCost cost = new ManaCost(costStr);
         int tax = castingCostService.getCastCostModifier(gameData, player.getId(), cardToCast, 0,
                 "madness".equals(costLabel) ? Zone.EXILE : Zone.HAND);
-        int maxX = Math.min(cost.calculateMaxX(potentialManaService.buildManaWindowPool(gameData, player.getId()),
-                tax - xReduction), xScaledGraveyardTargetCap(gameData, player.getId(), cardToCast));
+        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, player.getId());
+        int maxX = Math.min(cost.calculateMaxX(potential, tax - xReduction),
+                xScaledGraveyardTargetCap(gameData, player.getId(), cardToCast));
 
-        if (maxX <= 0 && !cost.canPayWithAdditionalGenericCost(gameData.playerManaPools.get(player.getId()), 0, tax)) {
+        if (maxX <= 0 && !cost.canPayWithAdditionalGenericCost(gameData.playerManaPools.get(player.getId()), 0, tax)
+                && !cost.canPayWithAdditionalGenericCost(potential, 0, tax)) {
             gameLogService.append(gameData, GameLog.textCardText(
                     player.getUsername() + " cannot pay " + costStr + " to cast ", cardToCast,
                     " for its " + costLabel + " cost."));
             log.info("Game {} - {} can't pay {} cost {} for {}",
                     gameData.id, player.getUsername(), costLabel, costStr, cardToCast.getName());
+            putUncastMadnessCardIntoGraveyard(gameData, player.getId(), cardToCast, costLabel);
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
@@ -2211,6 +2216,17 @@ public class MayCastHandlerService {
                 + " for its " + costLabel + " cost (" + costStr + ").";
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.AlternateCastXValueChoice(
                 player.getId(), cardToCast.getId(), costStr, maxX, prompt, cardToCast.getName(), costLabel, xReduction));
+    }
+
+    /**
+     * Puts a card offered for its madness cost into its owner's graveyard from exile when it isn't cast
+     * (CR 702.35a); a card offered for any other alternative cost stays where it is.
+     */
+    private void putUncastMadnessCardIntoGraveyard(GameData gameData, UUID playerId, Card card, String costLabel) {
+        if ("madness".equals(costLabel) && gameData.findExiledCard(card.getId()) != null) {
+            gameData.removeFromExile(card.getId());
+            graveyardService.addCardToGraveyard(gameData, playerId, card);
+        }
     }
 
     /**
@@ -2304,6 +2320,7 @@ public class MayCastHandlerService {
                         cardToCast, " for its " + interaction.costLabel() + " cost."));
                 log.info("Game {} - {} can't pay {} cost {} for {}", gameData.id, playerName,
                         interaction.costLabel(), interaction.manaCost(), cardToCast.getName());
+                putUncastMadnessCardIntoGraveyard(gameData, player.getId(), cardToCast, interaction.costLabel());
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
                 return;
             }
@@ -2391,16 +2408,7 @@ public class MayCastHandlerService {
         ManaCost cost = new ManaCost(costStr);
         ManaPool pool = gameData.playerManaPools.get(player.getId());
         if (cost.hasX()) {
-            if (cost.canPay(pool, 0)) {
-                beginAlternateCastXChoice(gameData, player, cardToCast, costStr, "madness");
-                return;
-            }
-            gameLogService.append(gameData, GameLog.textCardText(
-                    playerName + " cannot pay " + costStr + " to cast ", cardToCast, " for its madness cost."));
-            log.info("Game {} - {} can't pay madness cost {} for {}", gameData.id, playerName, costStr, cardToCast.getName());
-            gameData.removeFromExile(cardToCast.getId());
-            graveyardService.addCardToGraveyard(gameData, player.getId(), cardToCast);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            beginAlternateCastXChoice(gameData, player, cardToCast, costStr, "madness");
             return;
         }
         if (cardToCast.hasType(CardType.LAND)

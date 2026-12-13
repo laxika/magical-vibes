@@ -16,6 +16,8 @@ import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEff
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.DiscardFollowUp;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.MayCastForMadnessCostEffect;
+import com.github.laxika.magicalvibes.model.effect.MayCastForMiracleCostEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
@@ -27,6 +29,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
@@ -40,6 +43,7 @@ import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
+import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.turn.UntapStepService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -73,6 +77,9 @@ public class PlayerInputService {
 
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.battlefield.GameQueryService gameQueryService;
+
+    @Autowired @Lazy
+    private CastingCostService castingCostService;
 
     @Autowired(required = false)
     private CardCatalog cardCatalog;
@@ -3003,7 +3010,29 @@ public class PlayerInputService {
         PendingMayAbility next = gameData.pendingMayAbilities.getFirst();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.MayAbilityChoice(
                 next.choicePlayerId() != null ? next.choicePlayerId() : next.controllerId(),
-                next.description(), next.manaCost()));
+                next.description(), offeredManaCost(gameData, next)));
+    }
+
+    /**
+     * The mana cost a "you may" question shows its player. An offer to cast a card for its madness or miracle cost
+     * shows that cost with the spell's cost increases and reductions applied (CR 118.9d, 601.2f), as accepting it
+     * charges, with X as 0; any other question shows its own cost.
+     */
+    private String offeredManaCost(GameData gameData, PendingMayAbility ability) {
+        Zone castZone = ability.effects().stream().anyMatch(MayCastForMadnessCostEffect.class::isInstance) ? Zone.EXILE
+                : ability.effects().stream().anyMatch(MayCastForMiracleCostEffect.class::isInstance) ? Zone.HAND
+                : null;
+        if (castZone == null || ability.manaCost() == null || ability.sourceCard().hasType(CardType.LAND)) {
+            return ability.manaCost();
+        }
+        int modifier = castingCostService.getCastCostModifier(gameData, ability.controllerId(), ability.sourceCard(),
+                0, castZone);
+        if (modifier == 0) {
+            return ability.manaCost();
+        }
+        ManaCost cost = new ManaCost(ability.manaCost());
+        return (modifier > 0 ? cost.increasedBy(new ManaCost("{" + modifier + "}"))
+                : cost.reducedBy(new ManaCost("{" + -modifier + "}"))).toManaCostString();
     }
 
     /** {@code text} as text that names no object, or null for none. */

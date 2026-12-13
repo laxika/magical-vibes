@@ -49,6 +49,33 @@ flashback spell and Jaya Ballard's emblem against a payable flashback. Run only 
 
 ---
 
+## 2. The hard AI values a spell that returns a card to its hand at nothing
+
+**Status:** open · **Found:** 2026-12-13, while pricing madness and miracle offers with their cost changes (bugs-to-fix.md
+entry 96)
+
+**Tests to add:**
+- None yet. Add to `AlternativeCostOfferTaxAiTest`: the hard AI accepts a free Call to the Netherworld madness offer with a
+  black creature card in its graveyard.
+
+**What it should do.** `HardAiDecisionEngine.estimateSpellValue` scores Call to the Netherworld (return a creature card from
+the graveyard to hand) at 0, so the hard AI declines even a free madness offer of it. Give returning a card to hand a value
+from the card it returns. `AiDecisionEngine.handleAlternateCastXValueChoice` also works out its maximum X without the tax;
+harmless today, since it taps up to the engine's capped maximum.
+
+**Why it's large.** It isn't; one scoring rule, but it changes how the hard AI ranks every return-to-hand spell.
+
+**Prompt to start it:**
+
+```
+Do ai-additions.md entry 2: make HardAiDecisionEngine.estimateSpellValue value returning a card from a graveyard to hand.
+Read AGENTS.md first, then estimateSpellValue and AlternativeCostOfferTaxAiTest. Add a hard AI test that accepts a free
+Call to the Netherworld madness offer; keep MCTS iterations low (CI has a 5-minute test timeout). Run only touched test
+classes by FQCN. Don't commit.
+```
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 
