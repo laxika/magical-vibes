@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.cards.m.MemorysJourney;
 import com.github.laxika.magicalvibes.cards.r.RaiseDead;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
+import com.github.laxika.magicalvibes.cards.t.TaxTaker;
+import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -352,6 +354,35 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(splinters);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears);
         assertThat(gd.pausedGraveyardCasts).isEmpty();
+    }
+
+    @Test
+    @CardUsed({BoneSplinters.class, AshnodsAltar.class, Swamp.class, ThaliaGuardianOfThraben.class, TaxTaker.class})
+    @DisplayName("A tax paid for a spell that then can't be cast triggers nothing")
+    void taxPaidForAnAbandonedCastTriggersNothing() {
+        addReadyHelmut();
+        harness.addToBattlefield(player1, new AshnodsAltar());
+        Permanent swamp = harness.addToBattlefieldAndReturn(player1, new Swamp());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.addToBattlefield(player2, new TaxTaker());
+        BoneSplinters splinters = new BoneSplinters();
+        harness.setGraveyard(player1, List.of(splinters));
+
+        declareAttack();
+        harness.handleMultipleCardsChosen(player1, List.of(splinters.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+        harness.activateAbility(player1, 1, null, null);
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(swamp));
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(splinters);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player2.getId()))
+                .noneMatch(permanent -> permanent.getCard().getName().equals("Treasure"));
     }
 
     private Permanent addReadyHelmut() {

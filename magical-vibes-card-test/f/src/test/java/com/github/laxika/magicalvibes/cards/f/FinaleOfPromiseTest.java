@@ -8,7 +8,9 @@ import com.github.laxika.magicalvibes.cards.j.JayasGreeting;
 import com.github.laxika.magicalvibes.cards.m.MemorysJourney;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SparkHarvest;
+import com.github.laxika.magicalvibes.cards.v.VillageRites;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -128,6 +130,36 @@ class FinaleOfPromiseTest extends BaseCardTest {
         assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals(journey.getName())).hasSize(3);
         assertThat(gd.stack).filteredOn(entry -> entry.isCopy()).hasSize(2)
                 .allSatisfy(copy -> assertThat(copy.getTargetCardIds()).containsExactly(bears.getId()));
+    }
+
+    @Test
+    @CardUsed({VillageRites.class, GrizzlyBears.class})
+    @DisplayName("At ten a chosen spell without targets that pauses for its sacrifice is still copied twice")
+    void atTenCopiesAnUntargetedSpellThatPausedForItsSacrifice() {
+        FinaleOfPromise finale = new FinaleOfPromise();
+        VillageRites rites = new VillageRites();
+        Card sacrificed = new GrizzlyBears();
+        Card kept = new GrizzlyBears();
+        harness.addToBattlefield(player1, sacrificed);
+        harness.addToBattlefield(player1, kept);
+        harness.setHand(player1, List.of(finale));
+        harness.setGraveyard(player1, List.of(rites));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.RED, 12);
+
+        harness.castSorcery(player1, 0, 10, List.of(rites.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard() == sacrificed).findFirst().orElseThrow().getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .extracting(permanent -> permanent.getCard()).containsExactly(kept);
+        assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals(rites.getName())).hasSize(3);
+        assertThat(gd.stack).filteredOn(entry -> entry.isCopy()).hasSize(2);
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .anyMatch(entry -> entry.contains("casts Village Rites from the graveyard without paying its mana cost."));
     }
 
     @Test

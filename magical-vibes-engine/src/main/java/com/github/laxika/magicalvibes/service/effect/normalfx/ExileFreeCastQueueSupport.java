@@ -1142,6 +1142,7 @@ public class ExileFreeCastQueueSupport {
         PermanentChoiceContext.GraveyardCastSpellTarget gct = pausedGraveyardCast.cast();
         Card spellCard = gct.castWithAdventure() ? gct.cardToCast().getBackFaceCard() : gct.cardToCast();
         ManaPool poolBeforeMana = new ManaPool(gameData.playerManaPools.get(gct.controllerId()));
+        List<StackEntry> stackBeforeMana = new ArrayList<>(gameData.stack);
         try {
             entry.setPhyrexianManaPaidWithLife(spellCastingService.paySpellManaCostFromNonHandZone(gameData,
                     gct.controllerId(), spellCard, gct.xValue(), Zone.GRAVEYARD, gct.anyManaType(),
@@ -1150,7 +1151,11 @@ public class ExileFreeCastQueueSupport {
         } catch (IllegalStateException unpayable) {
             return false;
         }
-        gameData.pausedGraveyardCasts.put(gct.cardToCast().getId(), pausedGraveyardCast.withManaPaid(poolBeforeMana));
+        List<StackEntry> manaPaymentTriggers = gameData.stack.stream()
+                .filter(stacked -> stackBeforeMana.stream().noneMatch(before -> before == stacked))
+                .toList();
+        gameData.pausedGraveyardCasts.put(gct.cardToCast().getId(),
+                pausedGraveyardCast.withManaPaid(poolBeforeMana, manaPaymentTriggers));
         if (gct.castWithAdventure()) {
             int manaSpent = gameData.getSpellCastManaSpent(spellCard.getId());
             gameData.clearSpellCastManaSpent(spellCard.getId());
@@ -1162,7 +1167,8 @@ public class ExileFreeCastQueueSupport {
     /**
      * Abandons the graveyard cast {@code gct} before it reaches the stack, logged with {@code reason}: it forgets the
      * cast, its paused record included, the mana it paid goes back to its caster's pool as the payment is canceled
-     * (CR 734.1), the card goes back to its owner's graveyard and the resolution goes on.
+     * and the abilities that payment triggered are taken off the stack (CR 734.1), the card goes back to its owner's
+     * graveyard and the resolution goes on.
      */
     public void abandonGraveyardCast(GameData gameData, PermanentChoiceContext.GraveyardCastSpellTarget gct,
                                      String reason) {
@@ -1170,6 +1176,8 @@ public class ExileFreeCastQueueSupport {
         if (paused != null && paused.poolBeforeMana() != null) {
             gameData.playerManaPools.put(gct.controllerId(), new ManaPool(paused.poolBeforeMana()));
             gameData.clearSpellCastManaSpent(gct.cardToCast().getId());
+            gameData.stack.removeIf(stacked -> paused.manaPaymentTriggers().stream()
+                    .anyMatch(trigger -> trigger == stacked));
         }
         FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, gct.cardToCast().getId());
         if (gameQueryService.findCardInGraveyardById(gameData, gct.physicalCard().getId()) == null) {
@@ -1990,9 +1998,12 @@ public class ExileFreeCastQueueSupport {
         gameData.priorityPassedBy.clear();
 
         if (targetName == null) {
+            String castLabel = !gct.withoutPayingManaCost() ? " from the graveyard."
+                    : gct.baseGenericCost() > 0 ? " from the graveyard by paying {" + gct.baseGenericCost() + "}."
+                    : " from the graveyard without paying its mana cost.";
             gameLogService.append(gameData, GameLog.builder()
                     .text(gameData.playerIdToName.get(gct.controllerId()) + " casts ").card(castCharacteristics)
-                    .text(" from the graveyard.").build());
+                    .text(castLabel).build());
         } else {
             gameLogService.append(gameData, GameLog.builder().card(castCharacteristics).text(" targets ")
                     .text(targetName).text(".").build());

@@ -1574,18 +1574,19 @@ public class MayCastHandlerService {
         stackEntry.setExileInsteadOfGraveyard(exileInsteadOfGraveyard);
         stackEntry.setOwnerIdOverride(graveyardOwnerId);
         stackEntry.setSourceZone(Zone.GRAVEYARD);
+        PermanentChoiceContext.GraveyardCastSpellTarget graveyardCast =
+                new PermanentChoiceContext.GraveyardCastSpellTarget(
+                        cardToCast, player.getId(), spellEffects, spellType,
+                        exileInsteadOfGraveyard, manaCostNotPaid, graveyardOwnerId,
+                        false, castEffect.anyManaType(), castEffect.copies(),
+                        castAsAdventure, castEffect.afterSuccessfulCastEffect(),
+                        ability.sourcePermanentId(), xValue, tieredManaCost, baseGenericCost,
+                        modalDoubleFacedCard);
         if (!manaCostNotPaid || !tieredManaCost.isEmpty()) {
             // Its mana, a chosen tier's with the alternative cost as one total (CR 601.2f, 702.183a), is paid with its
             // other costs once mana abilities may be activated (CR 601.2g, 601.2h), as a targeted cast's is.
             permanentRemovalService.removeCardFromGraveyardById(gameData, cardToCast.getId());
-            exileFreeCastQueueSupport.castGraveyardSpellPayingMana(gameData, stackEntry,
-                    new PermanentChoiceContext.GraveyardCastSpellTarget(
-                            cardToCast, player.getId(), spellEffects, spellType,
-                            exileInsteadOfGraveyard, manaCostNotPaid, graveyardOwnerId,
-                            false, castEffect.anyManaType(), castEffect.copies(),
-                            castAsAdventure, castEffect.afterSuccessfulCastEffect(),
-                            ability.sourcePermanentId(), xValue, tieredManaCost, baseGenericCost,
-                            modalDoubleFacedCard));
+            exileFreeCastQueueSupport.castGraveyardSpellPayingMana(gameData, stackEntry, graveyardCast);
             return;
         }
         if (!payGraveyardCostIncrease(gameData, player, spellCard,
@@ -1599,9 +1600,13 @@ public class MayCastHandlerService {
             gameData.addSpellCastManaSpent(cardToCast.getId(), manaSpent);
         }
         permanentRemovalService.removeCardFromGraveyardById(gameData, cardToCast.getId());
+        // A cast that pauses for an additional cost finishes as this graveyard cast once it is put on the stack.
+        gameData.pausedGraveyardCasts.put(cardToCast.getId(),
+                new GameData.PausedGraveyardCast(graveyardCast, null, false));
         if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, stackEntry)) {
             return;
         }
+        gameData.pausedGraveyardCasts.remove(cardToCast.getId());
         CastOfferRounds.cast(gameData, ability.sourceCard().getId());
         gameData.stack.add(stackEntry);
         copySupport.copyGraveyardCastSpell(gameData, stackEntry, cardToCast, player.getId(), castEffect.copies());

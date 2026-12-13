@@ -2061,18 +2061,29 @@ public class GameData {
      *                   601.2h)
      * @param poolBeforeMana its caster's mana pool as it was before that mana was paid, given back to them if the cast
      *                       can't be finished (CR 734.1); null while the mana is unpaid or when it paid none
+     * @param manaPaymentTriggers the abilities paying that mana triggered (a tax paid, Tax Taker), taken off the stack
+     *                            if the cast can't be finished, as nothing triggers from an undone action (CR 734.1)
      */
     public record PausedGraveyardCast(PermanentChoiceContext.GraveyardCastSpellTarget cast, GameText targetName,
-                                      boolean manaUnpaid, ManaPool poolBeforeMana) {
+                                      boolean manaUnpaid, ManaPool poolBeforeMana,
+                                      List<StackEntry> manaPaymentTriggers) {
 
         public PausedGraveyardCast(PermanentChoiceContext.GraveyardCastSpellTarget cast, GameText targetName,
                                    boolean manaUnpaid) {
-            this(cast, targetName, manaUnpaid, null);
+            this(cast, targetName, manaUnpaid, null, List.of());
         }
 
-        /** This paused cast with its mana paid out of {@code poolBeforeMana}. */
-        public PausedGraveyardCast withManaPaid(ManaPool poolBeforeMana) {
-            return new PausedGraveyardCast(cast, targetName, false, poolBeforeMana);
+        /**
+         * This paused cast with its mana paid out of {@code poolBeforeMana}, the payment triggering
+         * {@code manaPaymentTriggers}.
+         */
+        public PausedGraveyardCast withManaPaid(ManaPool poolBeforeMana, List<StackEntry> manaPaymentTriggers) {
+            return new PausedGraveyardCast(cast, targetName, false, poolBeforeMana, List.copyOf(manaPaymentTriggers));
+        }
+
+        /** This paused cast, its mana payment having triggered {@code manaPaymentTriggers}. */
+        public PausedGraveyardCast withManaPaymentTriggers(List<StackEntry> manaPaymentTriggers) {
+            return new PausedGraveyardCast(cast, targetName, manaUnpaid, poolBeforeMana, manaPaymentTriggers);
         }
     }
 
@@ -11926,7 +11937,9 @@ public class GameData {
         copy.freeCastCostIncreasesAfterTargets.putAll(this.freeCastCostIncreasesAfterTargets);
         copy.freeCastTargetsChosenBeforePayment.addAll(this.freeCastTargetsChosenBeforePayment);
         copy.alternativeCostPaymentsAfterTargets.putAll(this.alternativeCostPaymentsAfterTargets);
-        copy.pausedGraveyardCasts.putAll(this.pausedGraveyardCasts);
+        this.pausedGraveyardCasts.forEach((cardId, paused) -> copy.pausedGraveyardCasts.put(cardId,
+                paused.withManaPaymentTriggers(paused.manaPaymentTriggers().stream()
+                        .map(trigger -> copyOnStack(copy, trigger, trigger)).toList())));
         copy.freeCastKickedIds.addAll(this.freeCastKickedIds);
         copy.freeCastKickerXValues.putAll(this.freeCastKickerXValues);
         copy.freeCastModeManaPaidIds.addAll(this.freeCastModeManaPaidIds);

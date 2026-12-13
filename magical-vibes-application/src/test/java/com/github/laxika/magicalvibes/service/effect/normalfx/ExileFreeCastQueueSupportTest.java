@@ -178,12 +178,29 @@ class ExileFreeCastQueueSupportTest {
             ManaPool poolBeforeMana = new ManaPool();
             poolBeforeMana.add(ManaColor.BLUE, 2);
             GameData.PausedGraveyardCast paused = gd.pausedGraveyardCasts.get(card.getId());
-            gd.pausedGraveyardCasts.put(card.getId(), paused.withManaPaid(poolBeforeMana));
+            gd.pausedGraveyardCasts.put(card.getId(), paused.withManaPaid(poolBeforeMana, List.of()));
 
             support.abandonGraveyardCast(gd, paused.cast(), " can't be cast because its additional cost can't be paid.");
 
             assertThat(gd.playerManaPools.get(PLAYER_ID).get(ManaColor.BLUE)).isEqualTo(2);
             assertThat(gd.pausedGraveyardCasts).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Abandoning a cast whose mana was paid takes the abilities that payment triggered off the stack")
+        void abandoningACastWhoseManaWasPaidUndoesItsPaymentTriggers() {
+            StackEntry earlier = new StackEntry(StackEntryType.INSTANT_SPELL, card, PLAYER_ID, "Earlier", List.of(),
+                    0, PLAYER_ID, null);
+            StackEntry paymentTrigger = new StackEntry(StackEntryType.SORCERY_SPELL, card, PLAYER_ID,
+                    "Tax trigger", List.of(), 0, PLAYER_ID, null);
+            gd.stack.add(earlier);
+            gd.stack.add(paymentTrigger);
+            GameData.PausedGraveyardCast paused = gd.pausedGraveyardCasts.get(card.getId());
+            gd.pausedGraveyardCasts.put(card.getId(), paused.withManaPaid(new ManaPool(), List.of(paymentTrigger)));
+
+            support.abandonGraveyardCast(gd, paused.cast(), " can't be cast because its additional cost can't be paid.");
+
+            assertThat(gd.stack).containsExactly(earlier);
         }
     }
 }

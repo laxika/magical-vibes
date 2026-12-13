@@ -883,6 +883,45 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
+        @DisplayName("A free cast that pauses for an additional cost is left to finish as the graveyard cast it is")
+        void freeCastPausedForAnAdditionalCostIsRecordedAsAGraveyardCast() {
+            allowGraveyardCasting();
+            Card card = createSorcery("Divination");
+            card.addSpellEffect(new DrawCardEffect(2));
+            PendingMayAbility ability = abilityFor(card);
+            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
+            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
+            when(exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(eq(gd), any(StackEntry.class)))
+                    .thenReturn(true);
+
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree().copyingEach(2));
+
+            assertThat(gd.stack).isEmpty();
+            verifyNoInteractions(copySupport);
+            assertThat(gd.pausedGraveyardCasts.get(card.getId())).satisfies(paused -> {
+                assertThat(paused.cast().copyCount()).isEqualTo(2);
+                assertThat(paused.cast().withoutPayingManaCost()).isTrue();
+                assertThat(paused.manaUnpaid()).isFalse();
+            });
+        }
+
+        @Test
+        @DisplayName("A free cast that doesn't pause for an additional cost keeps no paused graveyard cast")
+        void freeCastNotPausedKeepsNoPausedGraveyardCast() {
+            allowGraveyardCasting();
+            Card card = createSorcery("Divination");
+            card.addSpellEffect(new DrawCardEffect(2));
+            PendingMayAbility ability = abilityFor(card);
+            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
+            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
+
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree());
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.pausedGraveyardCasts).isEmpty();
+        }
+
+        @Test
         @DisplayName("Declining puts on the stack the copies held back for earlier casts")
         void decliningFlushesHeldBackCopies() {
             Card card = createSorcery("Tome Scour");

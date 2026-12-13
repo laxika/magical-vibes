@@ -7,21 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 92. A free untargeted graveyard cast paused for an additional cost finishes through the exile path
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 90 (a paid graveyard cast's mana-ability window): reading
-`MayCastHandlerService`'s free untargeted graveyard cast and `ExileFreeCastQueueSupport.putPausedCastOnStack`
-
-**Failing tests:**
-- None yet. Add a free graveyard cast of an untargeted spell with an additional cost that asks a choice (a sacrifice or discard),
-  under a copy-on-cast or after-cast effect: the copy is made and the effect applies after the paused choice.
-
-**What the rules require.** CR 601.2h and 601.2i: once its costs are paid the spell becomes cast with everything that comes with
-it. A paid untargeted graveyard cast now goes through `castGraveyardSpellPayingMana`, but a free untargeted one that pauses for
-an additional cost still finishes through `putPausedCastOnStack`, which skips the copies and the "if you do" effect of the
-direct graveyard path. Also, when a graveyard cast is abandoned after paying and its mana is refunded, triggers that the payment
-caused are not undone. Read from the code, not reproduced.
-
 ## 93. Other paid casts from exile during a resolution pay before their graveyard targets
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 91 (Chandra, Torch of Defiance's cast pays after its graveyard targets):
@@ -51,3 +36,20 @@ Resistance
 **What the rules require.** CR 702.35b: a madness cast follows the rules for alternative costs, and CR 118.9d: cost increases
 apply to an alternative cost. Call to the Netherworld cast for madness under Sphere of Resistance goes on the stack without
 paying {1}. Read from a probe.
+
+## 95. An abandoned graveyard cast keeps its cost increase and its payment's per-card grants
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 92 (the free untargeted graveyard cast's finishing path): reading
+`ExileFreeCastQueueSupport.abandonGraveyardCast` and `payGraveyardCostIncrease`
+
+**Failing tests:**
+- None yet. Add a graveyard cast abandoned after paying with mana that grants something per card (haste on entry, can't be
+  countered, snow or Treasure mana spent): a later cast of the same card doesn't keep the grant. Add a free graveyard cast whose
+  tax was paid and which is then abandoned: the tax mana is refunded.
+
+**What the rules require.** CR 734.1: an illegal cast is reversed, and nothing it did remains. `abandonGraveyardCast` refunds
+the pool and removes the payment's triggers, but leaves the payment's per-card records (`spellsGrantedHasteOnEntry`, the
+uncounterable and extra-counter grants, the snow or Treasure mana spent), keyed by the card's id, which carry over to a later
+cast of the same card; a free cast's cost increase paid by `payGraveyardCostIncrease` before the sacrifice isn't refunded.
+Paid resolution casts that are refused after paying (entry 91) may have the same Tax Taker gap (triggers from an undone payment
+stay on the stack). Read from the code.
