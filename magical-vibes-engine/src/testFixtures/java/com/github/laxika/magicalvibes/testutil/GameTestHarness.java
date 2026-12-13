@@ -1027,28 +1027,29 @@ public class GameTestHarness {
     }
 
     public void castAdventure(Player player, int cardIndex, List<UUID> targetIds) {
-        ensurePriority(player);
-        gameService.playAdventureCard(gameData, player, cardIndex, 0, null,
-                targetIds != null ? targetIds : List.of());
+        castAdventure(player, cardIndex, null, null, targetIds, null, null);
     }
 
     public void castAdventure(Player player, int cardIndex, int xValue,
                                Map<UUID, Integer> damageAssignments) {
-        ensurePriority(player);
-        gameService.playAdventureCard(gameData, player, cardIndex, xValue, null, List.of(),
-                damageAssignments);
+        castAdventure(player, cardIndex, xValue, null, List.of(), damageAssignments, null);
     }
 
     public void castAdventure(Player player, int cardIndex, UUID targetId) {
-        ensurePriority(player);
-        gameService.playAdventureCard(gameData, player, cardIndex, 0, targetId, List.of());
+        castAdventure(player, cardIndex, null, targetId, List.of(), null, null);
     }
 
     public void castAdventure(Player player, int cardIndex, UUID sacrificePermanentId,
                                List<UUID> targetIds) {
+        castAdventure(player, cardIndex, null, null, targetIds, null, sacrificePermanentId);
+    }
+
+    /** Casts the hand card at {@code cardIndex} as its Adventure through the cast route a client's request takes. */
+    private void castAdventure(Player player, int cardIndex, Integer xValue, UUID targetId, List<UUID> targetIds,
+                               Map<UUID, Integer> damageAssignments, UUID sacrificePermanentId) {
         ensurePriority(player);
-        gameService.playAdventureCard(gameData, player, cardIndex, 0, null,
-                targetIds != null ? targetIds : List.of(), null, sacrificePermanentId);
+        gameService.playAdventureCard(gameData, player, cardIndex, xValue, targetId, targetIds, damageAssignments,
+                sacrificePermanentId);
     }
 
     public void castAdventureFromGraveyard(Player player, int graveyardCardIndex) {

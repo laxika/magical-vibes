@@ -264,15 +264,18 @@ public class PlayCardRequestDispatchService {
     /**
      * Whether the request takes a route that announces a modal spell's X ({@link PlayCardRequest#modalXValue()}):
      * the {@code playCard} call at the end of {@link #dispatch} for a cast from hand for its mana cost, and the casts
-     * from a graveyard, the top of a library and exile, which carry it in their {@link CastCostChoices}. The Adventure,
-     * face-down and foretell routes leave it out, so a request naming one is refused rather than cast with its X
-     * silently dropped; a forced or discard alternative cost, a plot cost and a warp cost reach a cast too, but the
+     * from a graveyard, the top of a library and exile, which carry it in their {@link CastCostChoices}, each as an
+     * Adventure too. The graveyard Adventure, face-down and foretell routes leave it out, so a request naming one is
+     * refused rather than cast with its X silently dropped; a forced or discard alternative cost, a plot cost and a warp cost reach a cast too, but the
      * engine checks its X only against the mode selection, so they are refused as well.
      */
     private static boolean announcesModalX(GameData gameData, Player player, PlayCardRequest request) {
-        if (Boolean.TRUE.equals(request.foretell()) || Boolean.TRUE.equals(request.adventure())
-                || Boolean.TRUE.equals(request.alternateCost()) || Boolean.TRUE.equals(request.morph())) {
+        if (Boolean.TRUE.equals(request.foretell()) || Boolean.TRUE.equals(request.alternateCost())
+                || Boolean.TRUE.equals(request.morph())) {
             return false;
+        }
+        if (Boolean.TRUE.equals(request.adventure())) {
+            return !Boolean.TRUE.equals(request.fromGraveyard());
         }
         if (Boolean.TRUE.equals(request.flashback()) || Boolean.TRUE.equals(request.fromLibraryTop())
                 || request.fromExileCardId() != null) {

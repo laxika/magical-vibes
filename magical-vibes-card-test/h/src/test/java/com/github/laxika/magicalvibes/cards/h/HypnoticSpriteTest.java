@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.g.Granted;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MesmericGlare;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -140,7 +141,9 @@ class HypnoticSpriteTest extends BaseCardTest {
         harness.setHand(player1, List.of(response));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.castAdventure(player1, 0, counter.getId());
+        harness.castAdventure(player1, 0,
+                gd.stack.stream().filter(StackEntry::isCastWithAdventure).findFirst().orElseThrow()
+                        .getTargetableId());
         resolveAllTriggers();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(counter);

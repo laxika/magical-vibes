@@ -7,23 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 49. An Adventure cast's client button, harness route, target check and modal X lag the main route
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 40 (an Adventure cast's announced choices): reading
-`PlayCardRequestDispatchService`, `GameTestHarness` and the client's alternate-cost prompt
-
-**Failing tests:**
-- None yet. Add a `targeting-choice.service.spec.ts` case: a hand adventurer card's cast prompt offers the Adventure. Add to
-  `PlayCardRequestDispatchServiceTest`: an Adventure cast with a modal X is accepted, and an opponent-chosen target check reads
-  the Adventure face.
-
-**What the rules require.** CR 716.3: an adventurer card may be cast normally or as its Adventure, and CR 601.2b: every choice is
-announced while casting. The client's alternate-cost prompt seems to have no Adventure button for a hand adventurer card even
-though the view describes the Adventure, and it can't force a Fist of Suns-style cost at all; `harness.castAdventure` and
-`playAdventureCard` still use the old `playAdventureCardInternal`, so card tests cover a route clients no longer take; the
-opponent-chosen target check reads the hand card's front face for an Adventure cast; and dispatch refuses `modalXValue` on
-Adventure casts though the route can now carry it. Read from the code, not reproduced.
-
 ## 50. An order answer finishes a paused creation outside its handler
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 46 (a paused each-player creation's events): reading
@@ -109,3 +92,19 @@ The back-face permanent spell's stack card is now a runtime copy that keeps the 
 the client may show the front image while the spell is on the stack (the instant back-face path already works this way). The
 "spent to cast" readers translate to the physical card's id only when the context has a source permanent, so a reader without
 one may still miss the payment on a disturb or back-face permanent. Read from the code, not reproduced.
+
+## 56. A granted Adventure is chosen by heuristic, and some Adventure casts lack the client option or modal X
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 49 (Adventure route leftovers): reading `SpellCastingService`,
+`GameActionAvailabilityService` and `targeting-choice.service.ts`
+
+**Failing tests:**
+- None yet. Add to `StartingTownNpcTest`: Beanstalk Giant may be cast with the granted Adventure even when its printed
+  Adventure is castable, and is marked playable when only the granted one is. Add spec cases: a commander and a revealed
+  opponent's hand card (Sen Triplets) offer the Adventure; an Adventure with "[A] or [B]" costs shows both.
+
+**What the rules require.** CR 716.3: the player chooses to cast the card normally or as an Adventure, and CR 601.2b: the choice
+is announced. The granted Adventure (Starting Town NPC) is used only when the printed one can't be cast, not chosen by the
+player, and `getPlayableCardIndices` doesn't mark a card castable only through it; the client offers no Adventure for a
+commander or a revealed opponent's hand; an Adventure's view has no alternative-cost choices; and graveyard Adventure casts
+can't carry a modal X. Read from the code, not reproduced.

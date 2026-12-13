@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.g.GarrukWildspeaker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.SwiftEnd;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -173,7 +174,9 @@ class MurderousRiderTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 1);
 
         harness.castAdventure(player1, 0, target.getId());
-        harness.castInstant(player2, 0, card.getId());
+        harness.castInstant(player2, 0,
+                gd.stack.stream().filter(StackEntry::isCastWithAdventure).findFirst().orElseThrow()
+                        .getTargetableId());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.d.DidntSayPlease;
 import com.github.laxika.magicalvibes.cards.v.VentureDeeper;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -116,7 +117,9 @@ class MerfolkSecretkeeperTest extends BaseCardTest {
 
         harness.castAdventure(player1, 0, player2.getId());
         harness.passPriority(player1);
-        harness.castAndResolveInstant(player2, 0, card.getId());
+        harness.castAndResolveInstant(player2, 0,
+                gd.stack.stream().filter(StackEntry::isCastWithAdventure).findFirst().orElseThrow()
+                        .getTargetableId());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(card);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(libraryCard);

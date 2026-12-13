@@ -1368,49 +1368,25 @@ public class GameService {
     public void playCardWithAdventure(GameData gameData, Player player, int cardIndex, Integer xValue,
                                       UUID targetId, Map<UUID, Integer> damageAssignments,
                                       List<UUID> targetIds) {
-        playCardWithAdventure(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, null);
-    }
-
-    public void playCardWithAdventure(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                      UUID targetId, Map<UUID, Integer> damageAssignments,
-                                      List<UUID> targetIds, UUID sacrificePermanentId) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCardWithAdventure(gameData, actionPlayer, cardIndex, xValue, targetId,
-                        damageAssignments, targetIds, sacrificePermanentId))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCardWithAdventure(gameData, player, cardIndex, xValue, targetId,
-                    damageAssignments, targetIds != null ? targetIds : List.of(), sacrificePermanentId);
-        }
-    }
-
-    public void playAdventureCard(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                  UUID targetId, List<UUID> targetIds) {
-        playAdventureCard(gameData, player, cardIndex, xValue, targetId, targetIds, null);
-    }
-
-    public void playAdventureCard(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                  UUID targetId, List<UUID> targetIds,
-                                  Map<UUID, Integer> damageAssignments) {
         playAdventureCard(gameData, player, cardIndex, xValue, targetId, targetIds, damageAssignments, null);
     }
 
     public void playAdventureCard(GameData gameData, Player player, int cardIndex, Integer xValue,
+                                  UUID targetId, List<UUID> targetIds) {
+        playAdventureCard(gameData, player, cardIndex, xValue, targetId, targetIds, null, null);
+    }
+
+    /**
+     * Casts the hand card at {@code cardIndex} as its Adventure (CR 716.3) through the fullest {@code playCard}, the
+     * route a client's cast request takes, naming only its targets, X and the permanent it sacrifices.
+     */
+    public void playAdventureCard(GameData gameData, Player player, int cardIndex, Integer xValue,
                                   UUID targetId, List<UUID> targetIds,
                                   Map<UUID, Integer> damageAssignments, UUID sacrificePermanentId) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playAdventureCard(gameData, actionPlayer, cardIndex, xValue, targetId, targetIds,
-                        damageAssignments, sacrificePermanentId))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playAdventureCard(gameData, player, cardIndex, xValue, targetId,
-                    targetIds != null ? targetIds : List.of(), damageAssignments, sacrificePermanentId);
-        }
+        playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments,
+                targetIds != null ? targetIds : List.of(), List.of(), false, sacrificePermanentId, null, null, null,
+                false, null, null, null, null, List.of(), false, null, null, List.of(), List.of(), null, null, false,
+                null, null, null, null, false, false, List.of(), true);
     }
 
     public void playAdventureCardFromGraveyard(GameData gameData, Player player, int cardIndex,

@@ -536,6 +536,62 @@ describe('TargetingChoiceService exile casting', () => {
   });
 });
 
+describe('TargetingChoiceService hand Adventure cast', () => {
+  function adventurer(adventure: Partial<Card>): Card {
+    return { id: 'giant', name: 'Bonecrusher Giant', type: 'CREATURE', manaCost: '{2}{R}', keywords: [],
+      activatedAbilities: [], hasAlternateCastingCost: true, alternateCostManaCost: '{1}{R}',
+      alternateCostSacrificeCount: 0, alternateCostLifePayment: 0, alternateCostTapCount: 0,
+      alternateCostReturnCount: 0, alternateCostExileHandCount: 0,
+      adventure: { id: 'giant', name: 'Stomp', type: 'INSTANT', manaCost: '{1}{R}', keywords: [],
+        activatedAbilities: [], ...adventure } } as unknown as Card;
+  }
+
+  function handService(card: Card) {
+    const sent: any[] = [];
+    const ws = { currentUser: { userId: ME }, send: (message: any) => sent.push(message) } as unknown as WebsocketService;
+    const service = new TargetingChoiceService(ws);
+    service.init(signal({ ...gameWithPriority(), manaPool: {}, hand: [card] } as unknown as Game), () => [],
+      () => [], () => 5, () => true);
+    return { service, sent };
+  }
+
+  it('offers the Adventure in a hand adventurer card\'s cast prompt', () => {
+    const { service, sent } = handService(adventurer({}));
+    service.playCard(0, () => true);
+    expect(service.choosingAlternateCost).toBe(true);
+    expect(service.alternateCostAdventure?.name).toBe('Stomp');
+    expect(sent).toEqual([]);
+  });
+
+  it('sends a cast of the Adventure as an Adventure cast of that hand card', () => {
+    const { service, sent } = handService(adventurer({}));
+    service.playCard(0, () => true);
+    service.choosePayAdventure();
+    expect(service.choosingAlternateCost).toBe(false);
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, adventure: true });
+    expect(sent[sent.length - 1].alternateCost).toBeUndefined();
+  });
+
+  it('asks for the Adventure\'s targets when the Adventure has one', () => {
+    const { service, sent } = handService(adventurer({ needsTarget: true }));
+    service.playCard(0, () => true);
+    service.choosePayAdventure();
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.VALID_TARGETS_REQUEST, cardIndex: 0,
+      adventure: true });
+  });
+
+  it('casts the card itself for its mana cost when Pay Mana is chosen after an Adventure cast', () => {
+    const { service, sent } = handService(adventurer({}));
+    service.playCard(0, () => true);
+    service.choosePayAdventure();
+    service.playCard(0, () => true);
+    service.choosePayMana();
+    const cast = sent.filter(message => message.type === MessageType.PLAY_CARD).pop();
+    expect(cast.cardIndex).toBe(0);
+    expect(cast.adventure).toBeUndefined();
+  });
+});
+
 describe('TargetingChoiceService alternative cost choice', () => {
   const option = (id: string, label: string, manaCost: string) => ({ id, label, manaCost, lifePayment: 0,
     sacrificeCount: 0, tapCount: 0, returnCount: 0, exileHandCount: 0, exileHandLabel: null,

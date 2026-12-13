@@ -304,9 +304,27 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
-    @DisplayName("A modal X announced for an Adventure cast is refused, since that route can't carry it")
-    void modalXValueRefusedForAdventureCast() {
-        PlayCardRequest request = new PlayCardRequest(1, null, null, null, null, null, null, null, null, null,
+    @DisplayName("A modal Adventure's announced X is passed to playCard beside its mode selection")
+    void modalXValuePassedThroughAdventureCast() {
+        PlayCardRequest request = new PlayCardRequest(1, 2, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, true, null)
+                .withModalXValue(3);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCard(eq(gameData), eq(player), eq(1), eq(2), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(),
+                isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(), eq(List.of()),
+                eq(List.of()), isNull(), isNull(), eq(false), isNull(), isNull(), eq(3), isNull(), eq(false),
+                eq(false), eq(List.of()), eq(true));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A modal X announced for an Adventure cast from a graveyard is refused, since that route can't carry it")
+    void modalXValueRefusedForGraveyardAdventureCast() {
+        PlayCardRequest request = new PlayCardRequest(1, null, null, null, null, null, true, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, true, null)
                 .withModalXValue(1);

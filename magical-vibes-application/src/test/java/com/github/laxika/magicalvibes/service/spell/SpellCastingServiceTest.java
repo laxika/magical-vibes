@@ -643,7 +643,9 @@ class SpellCastingServiceTest {
         when(actionAvailabilityService.isCardPlayableWithDeclaredTargets(
                 eq(gd), eq(player1Id), eq(adventure), any(ManaPool.class), eq(0))).thenReturn(true);
 
-        svc.playAdventureCard(gd, player1, 0, null, null, List.of());
+        svc.playCard(gd, player1, 0, null, null, null, List.of(), List.of(), false, null, null, null, null, false,
+                null, null, null, null, null, List.of(), false, null, null, List.of(), List.of(), null, null, false,
+                null, null, null, false, false, List.of(), true);
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getTargetIds()).isEmpty();
@@ -790,6 +792,31 @@ class SpellCastingServiceTest {
                         assertThat(cast.alternativeCostId()).isEqualTo("granted-discard");
                     });
             assertThat(gd.playerHands.get(player1Id)).containsExactly(spell);
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("An Adventure cast stops for an opponent's choice of the Adventure's target")
+        void adventureCastStopsForTheAdventuresOpponentChosenTarget() {
+            Card front = createCreature("Test Creature", "{4}{R}");
+            Card adventure = createSorcery("Opponent Chooses", "{2}{R}");
+            adventure.addSpellEffect(new GainControlOfTargetEffect(Duration.PERMANENT, null, false, null, true, false));
+            front.setBackFaceCard(adventure);
+            front.addCastingOption(new AdventureCast("{2}{R}"));
+            setHand(player1Id, List.of(front));
+            when(targetLegalityService.computeValidOpponentChosenTargetPlayers(gd, adventure, player1Id, 0, false))
+                    .thenReturn(List.of(player2Id));
+
+            svc.playCard(gd, player1, 0, null, player2Id, null, List.of(), List.of(), false, null, null, null, null,
+                    false, null, null, null, null, null, List.of(), false, null, null, List.of(), List.of(), null,
+                    null, false, null, null, null, false, false, List.of(), true);
+
+            assertThat(gd.interaction.permanentChoiceContext())
+                    .isInstanceOfSatisfying(PermanentChoiceContext.OpponentChosenSpellTarget.class, context -> {
+                        assertThat(context.cardToCast()).isSameAs(adventure);
+                        assertThat(context.cast().adventure()).isTrue();
+                    });
+            assertThat(gd.playerHands.get(player1Id)).containsExactly(front);
             assertThat(gd.stack).isEmpty();
         }
     }

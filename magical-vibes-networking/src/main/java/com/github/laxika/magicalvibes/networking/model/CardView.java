@@ -58,6 +58,9 @@ import java.util.UUID;
  *                             card's back face, as the cast request names the face; empty when none is
  * @param backFace a modal double-faced card's back face, whose own mana cost, Phyrexian mana, kicker and buyback the
  *                 client reads for a cast of that face, each face judged alone (CR 712.8c); null for every other card
+ * @param adventure an adventurer card's Adventure in its viewer's hand, under the card's id, whose characteristics the
+ *                  client reads for a cast of the card as its Adventure, sent with {@code adventure} (CR 716.3); null on
+ *                  every other view
  */
 @Builder(toBuilder = true)
 public record CardView(
@@ -145,6 +148,7 @@ public record CardView(
         boolean freeCastOffered,
         boolean modalDoubleFaced,
         List<Integer> freeCastOfferedFaces,
-        CardView backFace
+        CardView backFace,
+        CardView adventure
 ) {
 }

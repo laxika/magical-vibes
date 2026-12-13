@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.Stomp;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -162,7 +163,9 @@ class DispersalShieldTest extends BaseCardTest {
 
         harness.castAdventure(player1, 0, player2.getId());
         harness.passPriority(player1);
-        harness.castAndResolveInstant(player2, 0, spell.getId());
+        harness.castAndResolveInstant(player2, 0,
+                gd.stack.stream().filter(StackEntry::isCastWithAdventure).findFirst().orElseThrow()
+                        .getTargetableId());
 
         harness.assertInGraveyard(player1, "Bonecrusher Giant");
         harness.assertInGraveyard(player2, "Dispersal Shield");

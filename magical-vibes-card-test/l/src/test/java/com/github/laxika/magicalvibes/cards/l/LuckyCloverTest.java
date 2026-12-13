@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.d.DidntSayPlease;
 import com.github.laxika.magicalvibes.cards.h.HeartsDesire;
 import com.github.laxika.magicalvibes.cards.s.Stomp;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -120,7 +121,9 @@ class LuckyCloverTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.castAdventure(player1, 0, List.of());
-        harness.castAndResolveInstant(player1, 0, beast.getId());
+        harness.castAndResolveInstant(player1, 0,
+                gd.stack.stream().filter(StackEntry::isCastWithAdventure).findFirst().orElseThrow()
+                        .getTargetableId());
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()

@@ -306,6 +306,9 @@
         <span class="side-prompt-text">Cast {{ choice.targeting.alternateCostCardName }} &mdash; choose how to pay:</span>
         <div class="side-prompt-buttons side-prompt-buttons-stacked">
           <button class="btn-side-prompt" (click)="choice.targeting.choosePayMana()">Pay Mana</button>
+          @if (choice.targeting.alternateCostAdventure; as adventure) {
+            <button class="btn-side-prompt" (click)="choice.targeting.choosePayAdventure()">Cast {{ adventure.name }} (Adventure)@if (adventure.manaCost) { {{ adventure.manaCost }}}</button>
+          }
           @if (choice.targeting.alternativeCostOptions.length > 1) {
             @for (option of choice.targeting.alternativeCostOptions; track option.id) {
               <button class="btn-side-prompt" (click)="choice.targeting.choosePayAlternativeCostOption(option)">{{ option.label }}@if (option.manaCost) { {{ option.manaCost }}}</button>

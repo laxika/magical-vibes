@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.k.KraulWarrior;
@@ -144,7 +145,9 @@ class PlasmCaptureTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.castAdventure(player1, 0, player2.getId());
         harness.passPriority(player1);
-        harness.castAndResolveInstant(player2, 0, spell.getId());
+        harness.castAndResolveInstant(player2, 0,
+                gd.stack.stream().filter(StackEntry::isCastWithAdventure).findFirst().orElseThrow()
+                        .getTargetableId());
 
         harness.assertInGraveyard(player1, "Bonecrusher Giant");
         harness.assertLife(player2, 20);

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.d.DidntSayPlease;
 import com.github.laxika.magicalvibes.cards.g.GarenbrigPaladin;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -113,7 +114,9 @@ class FoulmireKnightTest extends BaseCardTest {
 
         harness.castAdventure(player1, 0, List.of());
         harness.passPriority(player1);
-        harness.castAndResolveInstant(player2, 0, card.getId());
+        harness.castAndResolveInstant(player2, 0,
+                gd.stack.stream().filter(StackEntry::isCastWithAdventure).findFirst().orElseThrow()
+                        .getTargetableId());
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

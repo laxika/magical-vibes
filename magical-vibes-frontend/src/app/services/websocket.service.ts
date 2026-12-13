@@ -277,6 +277,9 @@ export interface Card {
   /** A modal double-faced card's back face, whose own mana cost, Phyrexian mana, kicker and buyback a cast of that
    *  face reads; null for every other card. */
   backFace?: Card | null;
+  /** An adventurer card's Adventure in its viewer's hand, under the card's id, whose characteristics a cast of the
+   *  card as its Adventure reads; null on every other view. */
+  adventure?: Card | null;
 }
 
 /** What the player collects to pay an "[A] or [B]" additional cost alternative, and the cast request

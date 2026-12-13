@@ -12,9 +12,12 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.networking.model.CardView;
+import com.github.laxika.magicalvibes.service.GameViewProjectionFactory;
 import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -244,6 +247,20 @@ class BonecrusherGiantTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         assertThat(gd.stack).anyMatch(StackEntry::isCastWithAdventure);
+    }
+
+    @Test
+    @DisplayName("The Giant's hand view describes Stomp for the client to cast it as its Adventure")
+    void handViewDescribesStomp() {
+        harness.setHand(player1, List.of(new BonecrusherGiant()));
+
+        CardView view = GameTestEngineContext.get().getBean(GameViewProjectionFactory.class)
+                .getJoinGame(gd, player1.getId()).hand().getFirst();
+
+        assertThat(view.adventure()).isNotNull();
+        assertThat(view.adventure().name()).isEqualTo("Stomp");
+        assertThat(view.adventure().id()).isEqualTo(view.id());
+        assertThat(view.adventure().needsTarget()).isTrue();
     }
 
     private Permanent setUpWandConvoke() {

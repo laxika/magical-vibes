@@ -78,6 +78,7 @@ export class TargetingChoiceService {
 
   reset(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.pendingAlternativeCostId = null;
     this.alternativeCostOptions = [];
@@ -520,6 +521,9 @@ export class TargetingChoiceService {
   private pendingFromExileFlashforward = false;
   /** The pending exile cast casts the card as its Adventure (a playable exile entry with castAsAdventure). */
   private pendingFromExileAdventure = false;
+  /** The pending hand cast casts the adventurer card as its Adventure, whose view the card's `adventure` carries:
+      the rest of the cast reads it, and its targets request and cast are sent with `adventure` (CR 716.3). */
+  private pendingHandAdventure = false;
   private pendingFromLibraryTop = false;
   private pendingLibraryTopAdventure = false;
   private pendingLibraryTopOwnerId: string | null = null;
@@ -532,6 +536,8 @@ export class TargetingChoiceService {
 
   // --- Alternate casting cost state ---
   choosingAlternateCost = false;
+  /** The Adventure the card the alternative-cost prompt is for may be cast as instead, or null. */
+  alternateCostAdventure: Card | null = null;
   /** The card's alternative costs to choose among, when it has more than one. */
   alternativeCostOptions: AlternativeCostView[] = [];
   /** The ways the graveyard card being cast can be cast, offered for the player to name one. */
@@ -838,6 +844,7 @@ export class TargetingChoiceService {
       this.pendingRepeatedAdditionalCosts = [];
       this.repeatedCostsAnnouncedFor = null;
       this.pendingCastFace = null;
+      this.pendingHandAdventure = false;
 
       // A modal double-faced card's face comes first: its alternative costs are that face's (CR 712.8c)
       if (card.modalDoubleFaced && (card.modalOptions?.length ?? 0) > 0) {
@@ -857,8 +864,9 @@ export class TargetingChoiceService {
     // Check for alternate casting cost — offer choice before anything else
     this.pendingAlternativeCostId = null;
     const faceCosts = this.castFaceAlternativeCosts(card);
-    if (faceCosts ? faceCosts.length > 0 : card.hasAlternateCastingCost) {
+    if (faceCosts ? faceCosts.length > 0 : card.hasAlternateCastingCost || card.adventure != null) {
       this.choosingAlternateCost = true;
+      this.alternateCostAdventure = card.adventure ?? null;
       this.alternativeCostOptions = faceCosts
         ? faceCosts.length > 1 ? faceCosts : []
         : (card.alternativeCosts?.length ?? 0) > 1 ? card.alternativeCosts! : [];
@@ -1087,6 +1095,7 @@ export class TargetingChoiceService {
 
   cancelPhyrexianPayment(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.choosingPhyrexianPayment = false;
     this.phyrexianCardIndex = -1;
@@ -1141,6 +1150,7 @@ export class TargetingChoiceService {
       this.clearZoneCastSource();
     }
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.choosingKicker = false;
     this.kickerCardIndex = -1;
@@ -1379,6 +1389,7 @@ export class TargetingChoiceService {
     this.pendingKicked = false;
     this.pendingKickerPermanentId = null;
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.clearZoneCastSource();
   }
@@ -1465,6 +1476,7 @@ export class TargetingChoiceService {
     this.pendingKicked = false;
     this.pendingKickerPermanentId = null;
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.clearZoneCastSource();
   }
@@ -1515,6 +1527,7 @@ export class TargetingChoiceService {
 
   cancelKickerPermanent(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.choosingKickerPermanent = false;
     this.kickerPermanentCardIndex = -1;
@@ -1569,6 +1582,7 @@ export class TargetingChoiceService {
 
   cancelBuyback(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.choosingBuyback = false;
     this.buybackCardIndex = -1;
@@ -1648,6 +1662,7 @@ export class TargetingChoiceService {
 
   cancelBuybackDiscard(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.choosingBuybackDiscard = false;
     this.buybackDiscardCardIndex = -1;
@@ -1659,6 +1674,7 @@ export class TargetingChoiceService {
 
   cancelBuybackSacrifice(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.choosingBuybackSacrifice = false;
     this.buybackSacrificeCardIndex = -1;
@@ -1899,6 +1915,7 @@ export class TargetingChoiceService {
     this.pendingModalXValue = null;
     this.pendingCastFace = null;
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.resetModeState();
     this.pendingPhyrexianLifeCount = null;
@@ -1997,6 +2014,7 @@ export class TargetingChoiceService {
 
   cancelGraveyardCastExilePermanent(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.selectingGraveyardCastExilePermanent = false;
     this.graveyardCastExilePermanentCardIndex = -1;
@@ -2053,6 +2071,7 @@ export class TargetingChoiceService {
 
   cancelGraveyardCastExile(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.selectingGraveyardCastExile = false;
     this.graveyardCastExileCardIndex = -1;
@@ -2102,6 +2121,7 @@ export class TargetingChoiceService {
 
   cancelGraveyardCastDiscard(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.selectingGraveyardCastDiscard = false;
     this.graveyardCastDiscardCardIndex = -1;
@@ -2186,6 +2206,7 @@ export class TargetingChoiceService {
 
   cancelHarmonize(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     if (!this.harmonizing) return;
     this.clearHarmonizeState();
@@ -2212,6 +2233,11 @@ export class TargetingChoiceService {
   /** The opponent whose revealed hand the pending cast or land play is made from (Sen Triplets). */
   private pendingHandOwnerId: string | null = null;
   private castingCard(index: number): Card | undefined {
+    const card = this.castSourceCard(index);
+    return this.pendingHandAdventure && card?.adventure ? card.adventure : card;
+  }
+  /** The card at {@code index} of the zone the cast being built is from, whichever face of it is cast. */
+  private castSourceCard(index: number): Card | undefined {
     const game = this.gameSignal();
     if (this.pendingHandOwnerId) {
       return game?.opponentHand[index];
@@ -2233,6 +2259,14 @@ export class TargetingChoiceService {
     if (this.pendingHandOwnerId && (message.type === MessageType.PLAY_CARD || message.type === MessageType.VALID_TARGETS_REQUEST)) {
       message.handOwnerId = this.pendingHandOwnerId;
       if (message.type === MessageType.PLAY_CARD) this.pendingHandOwnerId = null;
+    }
+    if (this.pendingHandAdventure && message.type === MessageType.VALID_TARGETS_REQUEST
+        && message.cardIndex != null && message.permanentIndex == null) {
+      message.adventure = true;
+    }
+    if (this.pendingHandAdventure && message.type === MessageType.PLAY_CARD) {
+      message.adventure = true;
+      this.pendingHandAdventure = false;
     }
     if (this.pendingAlternativeCostId && message.type === MessageType.PLAY_CARD) {
       message.alternativeCostId = this.pendingAlternativeCostId;
@@ -2305,6 +2339,7 @@ export class TargetingChoiceService {
   /** Play the card at {@code index} of the revealed hand of {@code ownerId} (Sen Triplets). */
   startOpponentHandPlay(index: number, ownerId: string): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingFromExileCardId = null;
     this.pendingFromExileFlashforward = false;
     this.pendingFromExileAdventure = false;
@@ -2316,6 +2351,7 @@ export class TargetingChoiceService {
   }
   startExilePlay(card: Card): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     if (!card.id) return;
     this.pendingFromExileCardId = card.id;
@@ -2331,6 +2367,7 @@ export class TargetingChoiceService {
   /** Cast the top card of the library (AllowCastFromTopOfLibraryEffect). */
   startLibraryTopPlay(card: Card): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.pendingFromExileCardId = null;
     this.pendingFromExileFlashforward = false;
@@ -2827,6 +2864,7 @@ export class TargetingChoiceService {
       sources tapped for it (the server reverts the recorded mana activations). */
   cancelPendingCast(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     if (!this.payingForCast) return;
     this.clearCastPayment();
@@ -3012,6 +3050,7 @@ export class TargetingChoiceService {
       sources tapped for it (the server reverts the recorded mana activations). */
   cancelPendingAbility(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     if (!this.payingForAbility) return;
     this.clearAbilityPayment();
@@ -3163,6 +3202,7 @@ export class TargetingChoiceService {
     this.pendingModalCast = null;
     this.pendingModalXValue = null;
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.choosingXValue = false;
     this.xValueCardIndex = -1;
@@ -3351,6 +3391,7 @@ export class TargetingChoiceService {
 
   cancelExileTargeting(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.targetingExile = false;
     this.exileTargetCards = [];
@@ -3361,6 +3402,7 @@ export class TargetingChoiceService {
 
   cancelGraveyardTargeting(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     const wasMultiTargeting = this.multiTargeting;
     this.targetingGraveyard = false;
@@ -3426,6 +3468,7 @@ export class TargetingChoiceService {
 
   cancelTargeting(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.resetTargetingState();
     this.pendingModalTargeting = false;
@@ -3469,6 +3512,7 @@ export class TargetingChoiceService {
   cancelSpellTargeting(): void {
     this.pendingModalXValue = null;
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.resetSpellTargetingState();
     this.pendingPhyrexianLifeCount = null;
@@ -3608,6 +3652,7 @@ export class TargetingChoiceService {
   cancelMultiTargeting(): void {
     this.pendingModalXValue = null;
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.multiTargeting = false;
     this.multiTargetCardIndex = -1;
@@ -3762,6 +3807,7 @@ export class TargetingChoiceService {
   cancelConvoke(): void {
     this.pendingModalXValue = null;
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.convoking = false;
     this.convokeCardIndex = -1;
@@ -3904,6 +3950,7 @@ export class TargetingChoiceService {
 
   cancelBehold(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.choosingBehold = false;
     this.selectingBeholdPermanent = false;
@@ -4027,6 +4074,7 @@ export class TargetingChoiceService {
 
   cancelAdditionalCost(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.resetAdditionalCostState();
     this.pendingPayLifeForAdditionalCost = null;
@@ -4165,6 +4213,7 @@ export class TargetingChoiceService {
   /** Abandons the cast: whichever zone it was cast from and whatever cost was announced before the choice. */
   cancelCostAlternative(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.pendingZoneCastCardId = null;
     this.pendingZoneCard = null;
@@ -4235,6 +4284,7 @@ export class TargetingChoiceService {
 
   cancelAdditionalSacrifice(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.choosingAdditionalSacrifice = false;
     this.additionalSacrificeCardIndex = -1;
@@ -4265,6 +4315,19 @@ export class TargetingChoiceService {
     this.alternateCostDiscardsHandCard = option.discardsHandCard;
     this.alternateCostRequiresTarget = false;
     this.alternateCostCollectEvidence = false;
+  }
+
+  /** Casts the card the alternative-cost prompt is for as its Adventure (CR 716.3): the rest of the cast reads the
+      Adventure's characteristics alone (CR 716.3a), and is sent with `adventure`. */
+  choosePayAdventure(): void {
+    const index = this.alternateCostCardIndex;
+    this.pendingAlternativeCostId = null;
+    this.resetAlternateCostState();
+    this.pendingHandAdventure = true;
+    const card = this.castingCard(index);
+    if (!card) return;
+    if (this.offerFreeCast(card, () => this.continueAfterAlternativeCost(index))) return;
+    this.continueAfterAlternativeCost(index);
   }
 
   choosePayAlternateCost(): void {
@@ -4422,6 +4485,7 @@ export class TargetingChoiceService {
 
   cancelAlternateCostGraveyardCards(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.resetAlternateCostState();
   }
@@ -4469,6 +4533,7 @@ export class TargetingChoiceService {
 
   cancelAlternateCost(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.pendingAlternativeCostId = null;
     this.resetAlternateCostState();
@@ -4476,6 +4541,7 @@ export class TargetingChoiceService {
 
   private resetAlternateCostState(): void {
     this.choosingAlternateCost = false;
+    this.alternateCostAdventure = null;
     this.alternativeCostOptions = [];
     this.selectingAlternateCostCreatures = false;
     this.selectingAlternateCostHandCard = false;
@@ -4545,6 +4611,7 @@ export class TargetingChoiceService {
 
   cancelExileCounterCost(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.selectingExileCounterCost = false;
     this.exileCounterCostCardName = '';
@@ -4888,6 +4955,7 @@ export class TargetingChoiceService {
 
   cancelAbilityChoice(): void {
     this.pendingCommandCardId = null;
+    this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.choosingAbility = false;
     this.abilityChoicePermanentIndex = -1;

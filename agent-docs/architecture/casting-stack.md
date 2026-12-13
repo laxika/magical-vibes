@@ -36,6 +36,10 @@ An exile cast names the Adventure (`castAsAdventure`, the request's `adventure`)
 Owner: `CastingPermissionService.exilePlayPermissionAdmits`, `castOnlySpellFilter`; `ExileReducedCastSupport` and `ExileResolutionCastSupport` ("if you don't") for paid resolution casts.
 Why: Ragavan on a FIN town casts its Adventure without playing the land; Lukka's ruling casts a creature card's Adventure.
 
+### A hand Adventure cast takes the main cast route (CR 716.3, 716.3a, 601.2b)
+A hand or command-zone cast of an adventurer card as its Adventure is the fullest `playCard` with `adventure` (`GameService.playAdventureCard` and the harness's `castAdventure` included), so it keeps every other announced choice, modal X too; only the Adventure's characteristics are read, its opponent-chosen targets included. The hand view carries the Adventure as `CardView.adventure` (under the card's id), the client offers it in the alternative-cost prompt, and its targets request names `ValidTargetsRequest.adventure`. The Adventure spell on the stack is its own object: a spell targets it by its stack id, not the physical card's.
+Owner: `SpellCastingService.playCard`, `PlayCardRequestDispatchService`, `GameViewProjectionFactory.createHandCardView`, `GameMessageHandler.handleValidTargetsRequest`.
+
 ### An effect's cast judges only the face cast (CR 716.3a, 712.8b, 712.8c, 709.3a)
 A resolution cast of an adventurer, modal double-faced or split card offers the faces or halves the effect allows, each judged by its own characteristics, zone restrictions and prohibitions included; with two, the caster chooses. The library flow carries them as `LibrarySearchParams.offeredFaces`, the free-cast queue as `ExileFreeCastQueueSupport.offerFaces`, a free cast from a hand as `HandFreeCastOfferSupport.offers`.
 Why: a card's other face (or both halves' total) must not decide whether the spell may be cast.

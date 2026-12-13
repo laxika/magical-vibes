@@ -1527,6 +1527,14 @@ public class GameViewProjectionFactory {
                 withAdditionalCostAlternatives(gameData, playerId, card,
                 withPerpetualCharacteristics(gameData, card, cardViewFactory.create(card, grantedSubtypes, List.of(),
                         gameQueryService.computeGrantedHandAbilitiesForOwnedCard(gameData, playerId, card)))));
+        // An adventurer card may be cast as its Adventure, whose characteristics alone that cast reads (CR 716.3).
+        Card adventure = CastingPermissionService.adventureSpellCharacteristics(card);
+        if (adventure != null) {
+            view = view.toBuilder()
+                    .adventure(withAdditionalCostAlternatives(gameData, playerId, adventure,
+                            cardViewFactory.create(adventure)))
+                    .build();
+        }
         // Every alternative cost the card has, for the player to name the one they pay (CR 601.2b, 118.9a); a
         // permanent's discard only while the hand holds a card it accepts, so it doesn't ask about every spell. A
         // modal double-faced card has those of each face it can be cast as, each face judged alone and each cost

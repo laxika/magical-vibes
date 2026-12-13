@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.l.LargeBear;
 import com.github.laxika.magicalvibes.cards.s.SmaugTheGreatCalamity;
 import com.github.laxika.magicalvibes.cards.s.SpewFlame;
 import com.github.laxika.magicalvibes.cards.w.WizardsStaff;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -99,7 +100,9 @@ class ThranduilsDecreeTest extends BaseCardTest {
 
         harness.castAdventure(player2, 0, harness.getPermanentId(player1, "Large Bear"));
         harness.passPriority(player2);
-        harness.castAndResolveInstant(player1, 0, smaug.getId());
+        harness.castAndResolveInstant(player1, 0,
+                gd.stack.stream().filter(StackEntry::isCastWithAdventure).findFirst().orElseThrow()
+                        .getTargetableId());
 
         harness.assertInGraveyard(player2, "Smaug, the Great Calamity");
         assertThat(gd.findExiledCard(smaug.getId())).isNull();

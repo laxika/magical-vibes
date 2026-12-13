@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.o.OakenBoon;
 import com.github.laxika.magicalvibes.cards.t.TuinvaleTreefolk;
 import com.github.laxika.magicalvibes.cards.w.WalkingBallista;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -187,7 +188,9 @@ class DrownInTheLochTest extends BaseCardTest {
 
         harness.castAdventure(player2, 0, creatureId);
         harness.passPriority(player2);
-        harness.castInstant(player1, 0, 0, treefolk.getId());
+        harness.castInstant(player1, 0, 0,
+                gd.stack.stream().filter(StackEntry::isCastWithAdventure).findFirst().orElseThrow()
+                        .getTargetableId());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Tuinvale Treefolk");

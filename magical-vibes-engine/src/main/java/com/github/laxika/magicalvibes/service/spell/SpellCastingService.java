@@ -2310,10 +2310,13 @@ public class SpellCastingService {
                 beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType, waterbendPaid,
                 payLifeForAdditionalCost, adventure, giftPromised, chosenAdditionalCostObjectId,
                 casualtyCreatureIds != null ? casualtyCreatureIds : List.of(), attempted);
-        if (beginOpponentChosenSpellTargetsIfNeeded(gameData, player, xValue, targetId, targetIds, attempted, cast)) {
+        // An Adventure's targets are the Adventure's alone (CR 716.3a).
+        Card castFace = adventure && attempted != null && attempted.getBackFaceCard() != null
+                ? attempted.getBackFaceCard() : attempted;
+        if (beginOpponentChosenSpellTargetsIfNeeded(gameData, player, xValue, targetId, targetIds, castFace, cast)) {
             return;
         }
-        if (beginOpponentChosenTargetChoiceIfNeeded(gameData, player, xValue, targetId, attempted, cast)) {
+        if (beginOpponentChosenTargetChoiceIfNeeded(gameData, player, xValue, targetId, castFace, cast)) {
             return;
         }
         try {
@@ -2431,35 +2434,6 @@ public class SpellCastingService {
                 throw new IllegalStateException("Plot is only available from your own hand");
             }
             plotCardFromHand(gameData, player, cardIndex, targetId, targetIds);
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            restoreAttemptedCardAfterFailedCast(gameData, hand, attempted, cardIndex);
-            throw e;
-        }
-    }
-
-    public void playCardWithAdventure(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                      UUID targetId, Map<UUID, Integer> damageAssignments,
-                                      List<UUID> targetIds) {
-        playCardWithAdventure(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, null);
-    }
-
-    public void playCardWithAdventure(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                      UUID targetId, Map<UUID, Integer> damageAssignments,
-                                      List<UUID> targetIds, UUID sacrificePermanentId) {
-        List<Card> hand = gameData.castingSourceCards(player.getId());
-        Card attempted = hand != null && cardIndex >= 0 && cardIndex < hand.size() ? hand.get(cardIndex) : null;
-        try {
-            Card effectiveAttempted = attempted == null ? null
-                    : HandCastCardCharacteristicsService.effectiveCardIfInHand(
-                    gameData, player.getId(), attempted, gameQueryService);
-            if (effectiveAttempted == null || effectiveAttempted.getCastingOption(AdventureCast.class).isEmpty()
-                    || effectiveAttempted.getBackFaceCard() == null) {
-                throw new IllegalStateException("Card does not have an Adventure face");
-            }
-            playCardInternal(gameData, player, cardIndex, xValue, targetId, damageAssignments,
-                    targetIds != null ? targetIds : List.of(), List.of(), false, sacrificePermanentId, null, List.of(),
-                    null, false, null, null, false, List.of(), null, List.of(), null, null,
-                    List.of(), false, false, List.of(), null, true);
         } catch (IllegalArgumentException | IllegalStateException e) {
             restoreAttemptedCardAfterFailedCast(gameData, hand, attempted, cardIndex);
             throw e;
@@ -2745,195 +2719,6 @@ public class SpellCastingService {
         entry.setCastWithOmen(!adventure);
         entry.setCastWithAdventure(adventure);
         entry.setSourceZone(gameData.castingSourceZone(playerId));
-        gameData.stack.add(entry);
-        finishSpellCast(gameData, playerId, player, hand, physicalCard);
-    }
-
-    public void playAdventureCard(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                   UUID targetId, List<UUID> targetIds) {
-        playAdventureCard(gameData, player, cardIndex, xValue, targetId, targetIds, null);
-    }
-
-    public void playAdventureCard(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                   UUID targetId, List<UUID> targetIds,
-                                   Map<UUID, Integer> damageAssignments) {
-        playAdventureCard(gameData, player, cardIndex, xValue, targetId, targetIds, damageAssignments, null);
-    }
-
-    public void playAdventureCard(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                   UUID targetId, List<UUID> targetIds,
-                                   Map<UUID, Integer> damageAssignments, UUID sacrificePermanentId) {
-        List<Card> hand = gameData.castingSourceCards(player.getId());
-        Card attempted = hand != null && cardIndex >= 0 && cardIndex < hand.size() ? hand.get(cardIndex) : null;
-        if (attempted != null && attempted.getBackFaceCard() != null
-                && attempted.getCastingOption(AdventureCast.class).isPresent()
-                && targetId == null && (targetIds == null || targetIds.isEmpty())
-                && attempted.getBackFaceCard().getSpellEffects().stream()
-                .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD)
-                        || effect instanceof ReturnTargetCardsFromGraveyardToHandEffect)) {
-            // Graveyard targets are chosen through the interactive prompt of the main casting path.
-            playCardWithAdventure(gameData, player, cardIndex, xValue, null, damageAssignments, targetIds,
-                    sacrificePermanentId);
-            return;
-        }
-        try {
-            playAdventureCardInternal(gameData, player, cardIndex, xValue, targetId, targetIds,
-                    damageAssignments, sacrificePermanentId);
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            restoreAttemptedCardAfterFailedCast(gameData, hand, attempted, cardIndex);
-            throw e;
-        }
-    }
-
-    private void playAdventureCardInternal(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                           UUID targetId, List<UUID> targetIds,
-                                           Map<UUID, Integer> damageAssignments,
-                                           UUID sacrificePermanentId) {
-        if (gameData.status != GameStatus.RUNNING) {
-            throw new IllegalStateException("Game is not running");
-        }
-        UUID playerId = player.getId();
-        List<Card> hand = gameData.castingSourceCards(playerId);
-        if (hand == null || cardIndex < 0 || cardIndex >= hand.size()) {
-            throw new IllegalArgumentException("Invalid card index");
-        }
-
-        Card physicalCard = HandCastCardCharacteristicsService.effectiveCard(
-                gameData, playerId, hand.get(cardIndex), gameQueryService);
-        if (physicalCard.getCastingOption(AdventureCast.class).isEmpty()) {
-            throw new IllegalStateException("Card does not have Adventure");
-        }
-        if (physicalCard.getBackFaceCard() != null
-                && !actionAvailabilityService.isCardPlayableWithDeclaredTargets(
-                        gameData, playerId, physicalCard.getBackFaceCard(),
-                        gameData.playerManaPools.get(playerId), 0)) {
-            // A card with a printed Adventure that is also granted one (Starting Town NPC) has two;
-            // when the printed one cannot be cast, fall back to the granted one.
-            Card granted = HandCastCardCharacteristicsService.effectiveCardWithGrantedAdventure(
-                    gameData, playerId, hand.get(cardIndex), gameQueryService);
-            if (granted.getBackFaceCard() != null
-                    && !granted.getBackFaceCard().getName().equals(physicalCard.getBackFaceCard().getName())) {
-                physicalCard = granted;
-            }
-        }
-        Card adventureCard = physicalCard.getBackFaceCard();
-        if (adventureCard == null || (!adventureCard.hasType(CardType.SORCERY)
-                && !adventureCard.hasType(CardType.INSTANT))) {
-            throw new IllegalStateException("Card does not have a castable Adventure face");
-        }
-        if (castingPermissionService.isSpellCastingFromHandRestricted(gameData, playerId)
-                || !castingPermissionService.canCastWithSpellTimingRestriction(gameData, playerId, adventureCard)) {
-            throw new IllegalStateException("Card is not playable");
-        }
-        boolean isActivePlayer = playerId.equals(gameData.activePlayerId);
-        boolean isMainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
-                || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
-        if (!castingPermissionService.canCastWithTiming(
-                gameData, playerId, adventureCard, isActivePlayer, isMainPhase, gameData.stack.isEmpty())) {
-            throw new IllegalStateException("Card is not playable");
-        }
-
-        int effectiveXValue = xValue != null ? xValue : 0;
-        effectiveXValue = resolveCastTimeXValue(gameData, adventureCard, playerId, effectiveXValue);
-        validateXValueCap(gameData, adventureCard, playerId, effectiveXValue);
-        if (gameData.manaCostOf(adventureCard) != null && gameData.manaCostOf(adventureCard).hasX()
-                && effectiveXValue < 0) {
-            throw new IllegalStateException("X value cannot be negative");
-        }
-
-        List<UUID> declaredTargetIds = targetIds != null ? targetIds : List.of();
-        List<CardEffect> effects = new ArrayList<>(adventureCard.getCastingCostsAndSpellEffects());
-        AdditionalSpellCostService.ExtractedCosts additionalCosts =
-                additionalSpellCostService.extractAndRemove(gameData, playerId, adventureCard, effects);
-        AdditionalSpellCostService.CostSelection costSelection = new AdditionalSpellCostService.CostSelection(
-                sacrificePermanentId, null, null, null, 0, cardIndex, List.of());
-        additionalSpellCostService.validateAll(
-                gameData, player, adventureCard, additionalCosts, costSelection, effectiveXValue);
-        if (EffectResolution.needsSpellTarget(effects)) {
-            // Ability targets are addressed by the card of the activated or triggered ability; map them
-            // to the stack entry they name before validating against the stack.
-            targetId = StackEntry.resolveTargetableId(gameData.stack, targetId);
-            declaredTargetIds = declaredTargetIds.stream()
-                    .map(id -> StackEntry.resolveTargetableId(gameData.stack, id)).toList();
-        }
-        DistributeCountersAmongTargetsEffect counterDistribution = findChosenCounterDistribution(effects);
-        Map<UUID, Integer> counterAssignments = counterDistribution == null
-                ? Map.of()
-                : validateCounterAssignments(gameData, adventureCard, playerId, effectiveXValue,
-                        counterDistribution, damageAssignments);
-        boolean adventureNeedsGraveyardTargeting = effects.stream()
-                .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
-        boolean adventureNeedsExileTargeting = effects.stream()
-                .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD));
-        if (counterDistribution != null && (targetId != null || !declaredTargetIds.isEmpty())) {
-            throw new IllegalStateException("Counter assignments must be supplied as damage assignments");
-        } else if (counterDistribution != null) {
-            declaredTargetIds = List.of();
-        } else if (!declaredTargetIds.isEmpty()) {
-            targetLegalityService.validateMultiSpellTargets(
-                    gameData, adventureCard, declaredTargetIds, playerId, effectiveXValue);
-        } else if (targetId != null) {
-            if (adventureNeedsExileTargeting) {
-                targetLegalityService.validateEffectTargetInZone(
-                        gameData, adventureCard, effects, targetId, Zone.EXILE, effectiveXValue, playerId);
-            } else if (adventureNeedsGraveyardTargeting) {
-                targetLegalityService.validateEffectTargetInZone(
-                        gameData, adventureCard, effects, targetId, Zone.GRAVEYARD, effectiveXValue, playerId);
-            } else if (EffectResolution.needsSpellTarget(effects)) {
-                targetLegalityService.validateSpellTargetOnStack(
-                        gameData, targetId, adventureCard.getTargetFilter(), playerId, effectiveXValue);
-            } else {
-                targetLegalityService.validateSpellTargeting(
-                        gameData, adventureCard, targetId, null, playerId, true, effectiveXValue);
-            }
-        }
-        if (!actionAvailabilityService.isCardPlayableWithDeclaredTargets(
-                gameData, playerId, adventureCard, gameData.playerManaPools.get(playerId), 0)) {
-            throw new IllegalStateException("Card is not playable");
-        }
-        if (counterDistribution == null && targetId == null && declaredTargetIds.isEmpty()
-                && adventureCard.getEffectiveMinTargets(effectiveXValue) > 0) {
-            throw new IllegalStateException("Spell requires a target");
-        }
-
-        paySpellManaCost(gameData, playerId, adventureCard, effectiveXValue, List.of());
-        AdditionalCostPayment additionalCostPayment = payAdditionalCosts(
-                gameData, player, adventureCard, additionalCosts, costSelection, effectiveXValue);
-        effectiveXValue = additionalCostPayment.resolvedXValue();
-        int manaSpent = gameData.getSpellCastManaSpent(adventureCard.getId());
-        gameData.clearSpellCastManaSpent(adventureCard.getId());
-        gameData.addSpellCastManaSpent(physicalCard.getId(), manaSpent);
-        hand.remove(cardIndex);
-
-        StackEntryType entryType = adventureCard.hasType(CardType.INSTANT)
-                ? StackEntryType.INSTANT_SPELL : StackEntryType.SORCERY_SPELL;
-        Zone adventureTargetZone = adventureNeedsExileTargeting
-                ? Zone.EXILE
-                : adventureNeedsGraveyardTargeting
-                ? Zone.GRAVEYARD
-                : EffectResolution.needsSpellTarget(effects) ? Zone.STACK : null;
-        StackEntry entry;
-        if (counterDistribution != null) {
-            entry = new StackEntry(entryType, physicalCard, playerId, adventureCard.getName(), effects,
-                    effectiveXValue, null, counterAssignments);
-        } else if (!declaredTargetIds.isEmpty()) {
-            entry = new StackEntry(entryType, physicalCard, playerId, adventureCard.getName(), effects,
-                    effectiveXValue, declaredTargetIds);
-        } else if (targetId != null) {
-            entry = new StackEntry(entryType, physicalCard, playerId, adventureCard.getName(), effects,
-                    effectiveXValue, targetId, null, Map.of(), adventureTargetZone, List.of(), List.of());
-        } else {
-            entry = new StackEntry(entryType, physicalCard, playerId, adventureCard.getName(), effects,
-                    effectiveXValue);
-        }
-        entry.setCastWithAdventure(true);
-        entry.setSourceZone(Zone.HAND);
-        entry.setDelvedCardIds(additionalCostPayment.delvedCardIds());
-        entry.setDelvedCards(delvedCardsOf(gameData, additionalCostPayment.delvedCardIds()));
-        stampSacrificedCostSnapshot(entry, additionalCostPayment);
-        if (additionalCostPayment.sacrificedCardSnapshot() != null) {
-            entry.setSacrificedCard(additionalCostPayment.sacrificedCardSnapshot());
-        }
         gameData.stack.add(entry);
         finishSpellCast(gameData, playerId, player, hand, physicalCard);
     }
@@ -4015,6 +3800,21 @@ public class SpellCastingService {
                     handEarly.set(cardIndex, effectiveCard);
                     physicalSourceCard = effectiveCard;
                 }
+                // A card with a printed Adventure that is also granted one (Starting Town NPC) has two; when the
+                // printed one can't be cast, it is cast as the granted one.
+                Card printedAdventure = adventure ? physicalSourceCard.getBackFaceCard() : null;
+                if (printedAdventure != null && !actionAvailabilityService.isCardPlayableWithDeclaredTargets(
+                        gameData, playerId, printedAdventure, handCastPool, 0)) {
+                    Card original = printedHandCard != null ? printedHandCard : physicalSourceCard;
+                    Card granted = HandCastCardCharacteristicsService.effectiveCardWithGrantedAdventure(
+                            gameData, playerId, original, gameQueryService);
+                    if (granted.getBackFaceCard() != null
+                            && !granted.getBackFaceCard().getName().equals(printedAdventure.getName())) {
+                        printedHandCard = original;
+                        handEarly.set(cardIndex, granted);
+                        physicalSourceCard = granted;
+                    }
+                }
             }
         }
 
@@ -4296,10 +4096,10 @@ public class SpellCastingService {
                     && actionAvailabilityService.isCardPlayableWithDeclaredTargets(
                     gameData, playerId, selectedFaceCheck, gameData.playerManaPools.get(playerId), 0)) {
                 // The generic hand query admits either face; casting validates the selected face.
-            } else if (adventure && cardCheck.getBackFaceCard() != null
-                    && actionAvailabilityService.isCardPlayableWithDeclaredTargets(
-                    gameData, playerId, cardCheck.getBackFaceCard(), gameData.playerManaPools.get(playerId), 0)) {
-                // The selected Adventure face is playable even when the normal face is not.
+            } else if (adventure && handEarly.get(cardIndex).getBackFaceCard() != null
+                    && actionAvailabilityService.isCardPlayableWithDeclaredTargets(gameData, playerId,
+                    handEarly.get(cardIndex).getBackFaceCard(), gameData.playerManaPools.get(playerId), 0)) {
+                // The selected Adventure face, a granted one included, is playable even when the normal face is not.
             } else if (suppliedExiledCardTarget) {
                 // Exiled-card targets are validated after the prepared spell effects are resolved.
             } else if (suppliedCollectEvidenceAdditionalCost) {
@@ -7340,15 +7140,16 @@ public class SpellCastingService {
                         filteredSpellEffects, resolvedXValue, null, damageAssignments
                 ));
             } else if (findChosenCounterDistribution(filteredSpellEffects) != null) {
-                // "Distribute X counters among any number of target creatures" (Spoils of War).
-                // X is evaluated from game state as the spell is cast; each target needs at least one
+                // "Distribute X counters among any number of target creatures" (Spoils of War; Grove's
+                // Bounty's announced X). X is evaluated from game state and the announced X as the spell is cast; each target needs at least one
                 // counter, so X is also the effective cap on the number of targets. X = 0 means no
                 // legal division exists, so the spell is cast with no targets and resolves doing
                 // nothing. Per-target amounts ride on damageAssignments, like divided damage.
                 DistributeCountersAmongTargetsEffect distributeCounters =
                         findChosenCounterDistribution(filteredSpellEffects);
                 int expectedTotal = amountEvaluationService.evaluate(gameData, distributeCounters.total(),
-                        com.github.laxika.magicalvibes.service.effect.AmountContext.forCasting(playerId));
+                        com.github.laxika.magicalvibes.service.effect.AmountContext.forCasting(playerId,
+                                resolvedXValue));
                 Map<UUID, Integer> counterAssignments =
                         damageAssignments == null ? Map.of() : damageAssignments;
                 if (counterAssignments.isEmpty() && expectedTotal > 0
