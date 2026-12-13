@@ -1129,6 +1129,93 @@ describe('TargetingChoiceService alternative cost choice', () => {
     expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 1 });
     expect(cast.alternateCostSacrificePermanentIds).toBeUndefined();
   });
+
+  it('asks for the buyback of a kicked card after the kicker answer, and sends both', () => {
+    const { service, sent } = handService([option('printed', 'Alternative cost', '{W/B}')],
+      { kickerCost: '{1}', buybackCost: '{3}' } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayAlternateCost();
+    service.confirmKicker();
+    expect(service.choosingBuyback).toBe(true);
+    expect(sent.filter(message => message.type === MessageType.PLAY_CARD)).toEqual([]);
+
+    service.confirmBuyback();
+
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, alternateCost: true,
+      kicked: true, buyback: true });
+  });
+
+  it('asks for the buyback of a card whose kicker was declined', () => {
+    const { service, sent } = handService([option('printed', 'Alternative cost', '{W/B}')],
+      { kickerCost: '{1}', buybackCost: '{3}' } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayMana();
+    service.skipKicker();
+    expect(service.choosingBuyback).toBe(true);
+    expect(sent.filter(message => message.type === MessageType.PLAY_CARD)).toEqual([]);
+  });
+
+  it('asks for the buyback of a card whose kicker taps a permanent after that permanent is chosen', () => {
+    const { service, sent } = handService([option('printed', 'Alternative cost', '{W/B}')],
+      { kickerCost: 'Tap an untapped creature you control', kickerRequiresTap: true,
+        buybackCost: '{3}' } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayAlternateCost();
+    service.confirmKicker();
+    expect(service.choosingKickerPermanent).toBe(true);
+    service.toggleKickerPermanent('elf');
+    service.confirmKickerPermanent();
+    expect(service.choosingBuyback).toBe(true);
+
+    service.skipBuyback();
+
+    const cast = sent[sent.length - 1];
+    expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, alternateCost: true, kicked: true,
+      sacrificePermanentId: 'elf' });
+    expect(cast.buyback).toBeUndefined();
+  });
+
+  it('asks for the kicker of a card after how its Phyrexian mana is paid', () => {
+    const { service, sent } = handService([option('printed', 'Alternative cost', '{W/B}')],
+      { hasPhyrexianMana: true, phyrexianManaCount: 1, kickerCost: '{1}' } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayMana();
+    service.confirmPhyrexianPayment();
+    expect(service.choosingKicker).toBe(true);
+    expect(sent.filter(message => message.type === MessageType.PLAY_CARD)).toEqual([]);
+  });
+
+  it('sends the alternative cost of a convoke card cast for it after the convoke answer', () => {
+    const { service, sent } = handService([option('printed', 'Alternative cost', '{W/B}')],
+      { keywords: ['CONVOKE'], hasConvoke: true } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayAlternateCost();
+    expect(service.convoking).toBe(true);
+    service.toggleConvokeCreature('elf');
+
+    service.confirmConvoke();
+
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, alternateCost: true,
+      convokeCreatureIds: ['elf'] });
+  });
+
+  it('sends the sacrificed permanent and the target of a convoke card cast for an alternative cost', () => {
+    const { service, sent } = handService([], { alternateCostManaCost: null, alternateCostSacrificeCount: 1,
+      keywords: ['CONVOKE'], hasConvoke: true, needsTarget: true, kickerCost: '{1}' } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayAlternateCost();
+    service.toggleAlternateCostCreature('goblin');
+    service.confirmAlternateCost();
+    service.confirmKicker();
+    chooseOnlyTarget(service, 'ogre');
+    expect(service.convoking).toBe(true);
+
+    service.skipConvoke();
+
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, targetId: 'ogre',
+      alternateCostSacrificePermanentIds: ['goblin'], kicked: true });
+    expect(service.convoking).toBe(false);
+  });
 });
 
 describe('TargetingChoiceService "[A] or [B]" additional cost choice', () => {
@@ -1140,15 +1227,16 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice', () => {
   const sacrifice = (payable = true) => alternative({ kind: 'SACRIFICE', label: 'Sacrifice an artifact', payable,
     permanentIds: payable ? ['cryptex'] : [], count: 1 });
 
-  function spell(alternatives: AdditionalCostAlternativeView[]): Card {
+  function spell(alternatives: AdditionalCostAlternativeView[], overrides: Partial<Card> = {}): Card {
     return { id: 'spell', name: 'Demand Answers', type: 'INSTANT', manaCost: '{1}{R}', keywords: [],
-      activatedAbilities: [], additionalCostAlternatives: alternatives } as unknown as Card;
+      activatedAbilities: [], additionalCostAlternatives: alternatives, ...overrides } as unknown as Card;
   }
 
-  function castService(alternatives: AdditionalCostAlternativeView[], manaPool: Record<string, number> = {}) {
+  function castService(alternatives: AdditionalCostAlternativeView[], manaPool: Record<string, number> = {},
+                       overrides: Partial<Card> = {}) {
     const other = { id: 'other', name: 'Forest', type: 'LAND', keywords: [], activatedAbilities: [] } as unknown as Card;
     const game: WritableSignal<Game> = signal({ ...gameWithPriority(), manaPool,
-      hand: [spell(alternatives), other] } as unknown as Game);
+      hand: [spell(alternatives, overrides), other] } as unknown as Game);
     const sent: any[] = [];
     const ws = { currentUser: { userId: ME }, send: (message: any) => sent.push(message) } as unknown as WebsocketService;
     const service = new TargetingChoiceService(ws);
@@ -1181,6 +1269,22 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice', () => {
     expect(casts()[0]).toMatchObject({ cardIndex: 0, sacrificePermanentId: 'cryptex' });
     expect(casts()[0].discardHandCardIndex).toBeUndefined();
     expect(service.pickingCostAlternative).toBeNull();
+  });
+
+  it('sends the chosen alternative of a convoke card after the convoke answer', () => {
+    const { service, casts } = castService([discard(), sacrifice()], {},
+      { keywords: ['CONVOKE'], hasConvoke: true } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.chooseCostAlternative(service.costAlternativeOptions[1]);
+    service.toggleCostAlternativePermanent('cryptex');
+    service.confirmCostAlternativePermanents();
+    expect(service.convoking).toBe(true);
+    expect(casts()).toEqual([]);
+
+    service.confirmConvoke();
+
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0]).toMatchObject({ cardIndex: 0, sacrificePermanentId: 'cryptex', convokeCreatureIds: [] });
   });
 
   it('then asks for a listed hand card and casts discarding it', () => {

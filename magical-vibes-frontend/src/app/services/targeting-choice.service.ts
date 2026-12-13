@@ -972,7 +972,14 @@ export class TargetingChoiceService {
       return;
     }
 
-    // Check for kicker — offer choice before continuing
+    this.offerKicker(index);
+  }
+
+  /** Offers the kicker of the hand or command-zone card at {@code index}, then its buyback (CR 601.2b). */
+  private offerKicker(index: number): void {
+    const card = this.castingCard(index);
+    if (!card) return;
+    const face = this.castFaceView(card);
     if (face.kickerCost) {
       this.choosingKicker = true;
       this.kickerCardIndex = index;
@@ -980,8 +987,15 @@ export class TargetingChoiceService {
       this.kickerCost = face.kickerCost;
       return;
     }
+    this.offerBuyback(index);
+  }
 
-    // Check for buyback — offer choice before continuing
+  /** Offers the buyback of the hand or command-zone card at {@code index}, then goes on with the rest of the cast
+      (CR 601.2b). */
+  private offerBuyback(index: number): void {
+    const card = this.castingCard(index);
+    if (!card) return;
+    const face = this.castFaceView(card);
     if (face.buybackCost) {
       this.choosingBuyback = true;
       this.buybackCardIndex = index;
@@ -1121,7 +1135,7 @@ export class TargetingChoiceService {
     this.phyrexianCardName = '';
     this.phyrexianSymbolCount = 0;
     this.phyrexianLifePayCount = 0;
-    this.continuePlayCard(savedIndex);
+    this.offerKicker(savedIndex);
   }
 
   cancelPhyrexianPayment(): void {
@@ -1157,7 +1171,7 @@ export class TargetingChoiceService {
       this.kickerPermanentSelectedId.set(null);
       return;
     }
-    this.continuePlayCard(savedIndex);
+    this.offerBuyback(savedIndex);
   }
 
   skipKicker(): void {
@@ -1172,7 +1186,7 @@ export class TargetingChoiceService {
     this.kickerCardIndex = -1;
     this.kickerCardName = '';
     this.kickerCost = '';
-    this.continuePlayCard(savedIndex);
+    this.offerBuyback(savedIndex);
   }
 
   cancelKicker(): void {
@@ -1557,7 +1571,7 @@ export class TargetingChoiceService {
     this.kickerPermanentCardIndex = -1;
     this.kickerPermanentDescription = '';
     this.kickerPermanentSelectedId.set(null);
-    this.continuePlayCard(savedIndex);
+    this.offerBuyback(savedIndex);
   }
 
   cancelKickerPermanent(): void {
@@ -2577,7 +2591,10 @@ export class TargetingChoiceService {
     this.targetingPrompt = 'Choose a creature for ' + card.name + ' to enchant.';
   }
 
-  private sendPlayCardMessage(cardIndex: number, targetId: string | null, extra?: Record<string, any>): void {
+  /** Sends the cast of the card at {@code cardIndex} with every choice made for it. {@code holdForPayment}: a plain
+      hand cast whose cost the pool doesn't cover yet is held back while the player taps mana sources. */
+  private sendPlayCardMessage(cardIndex: number, targetId: string | null, extra?: Record<string, any>,
+                              holdForPayment = true): void {
     const msg: any = {
       type: MessageType.PLAY_CARD,
       cardIndex,
@@ -2750,7 +2767,7 @@ export class TargetingChoiceService {
         || msg.morph === true || msg.alternateCost === true || collectsEvidence
         || (msg.alternateCostSacrificePermanentIds?.length ?? 0) > 0;
     const additionalManaCost = costAlternative?.kind === 'PAY_MANA' ? costAlternative.manaCost : null;
-    if (!isZonePlay && this.beginCastPaymentIfUnaffordable(msg, additionalManaCost)) {
+    if (holdForPayment && !isZonePlay && this.beginCastPaymentIfUnaffordable(msg, additionalManaCost)) {
       this.pendingModalTargeting = false;
       return;
     }
@@ -3792,35 +3809,21 @@ export class TargetingChoiceService {
 
   confirmConvoke(): void {
     if (!this.convoking) return;
-    const msg: any = {
-      type: MessageType.PLAY_CARD,
-      cardIndex: this.convokeCardIndex,
-      convokeCreatureIds: this.convokeSelectedCreatureIds()
-    };
-    this.addPendingTargetsToMsg(msg);
-    this.addPendingPhyrexianToMsg(msg);
-    this.addPendingKickedToMsg(msg);
-    this.addPendingBuybackToMsg(msg);
-    this.addPendingBuybackDiscardToMsg(msg);
-    this.addPendingXValueToMsg(msg);
-    this.sendMessage(msg);
-    this.cancelConvoke();
-    this.resetMultiTargetState();
+    this.sendConvokeCast({ convokeCreatureIds: this.convokeSelectedCreatureIds() });
   }
 
   skipConvoke(): void {
     if (!this.convoking) return;
-    const msg: any = {
-      type: MessageType.PLAY_CARD,
-      cardIndex: this.convokeCardIndex
-    };
-    this.addPendingTargetsToMsg(msg);
-    this.addPendingPhyrexianToMsg(msg);
-    this.addPendingKickedToMsg(msg);
-    this.addPendingBuybackToMsg(msg);
-    this.addPendingBuybackDiscardToMsg(msg);
-    this.addPendingXValueToMsg(msg);
-    this.sendMessage(msg);
+    this.sendConvokeCast({});
+  }
+
+  /** Sends the cast waiting on its convoke answer with every choice made for it, and the targets and X chosen
+      before the convoke prompt. The creatures and artifacts tapped pay part of its cost, so it isn't held back
+      for mana payment. */
+  private sendConvokeCast(extra: Record<string, any>): void {
+    this.addPendingTargetsToMsg(extra);
+    this.addPendingXValueToMsg(extra);
+    this.sendPlayCardMessage(this.convokeCardIndex, null, extra, false);
     this.cancelConvoke();
     this.resetMultiTargetState();
   }
@@ -3837,31 +3840,10 @@ export class TargetingChoiceService {
     this.pendingModalTargeting = false;
   }
 
-  private addPendingPhyrexianToMsg(msg: any): void {
-    if (this.pendingPhyrexianLifeCount != null) {
-      msg.phyrexianLifeCount = this.pendingPhyrexianLifeCount;
-      this.pendingPhyrexianLifeCount = null;
-    }
-  }
-
   private addPendingKickedToMsg(msg: any): void {
     if (this.pendingKicked) {
       msg.kicked = true;
       this.pendingKicked = false;
-    }
-  }
-
-  private addPendingBuybackToMsg(msg: any): void {
-    if (this.pendingBuyback) {
-      msg.buyback = true;
-      this.pendingBuyback = false;
-    }
-  }
-
-  private addPendingBuybackDiscardToMsg(msg: any): void {
-    if (this.pendingBuybackDiscardHandIndices != null) {
-      msg.discardHandCardIndices = this.pendingBuybackDiscardHandIndices;
-      this.pendingBuybackDiscardHandIndices = null;
     }
   }
 
