@@ -2479,7 +2479,8 @@ class RandomAiDecisionEngineTest {
 
         assertThat(gameData.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class))
                 .isNotNull();
-        assertThat(gameData.playerHands.get(aiPlayer.getId())).isEmpty();
+        // Graveyard targets are chosen before anything is paid (CR 601.2c, 601.2h): the card waits in hand meanwhile
+        assertThat(gameData.playerHands.get(aiPlayer.getId())).hasSize(1);
     }
 
     @Test

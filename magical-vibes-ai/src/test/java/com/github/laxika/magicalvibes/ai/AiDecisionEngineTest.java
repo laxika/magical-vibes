@@ -1225,8 +1225,9 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI cast the spell A?€�t card was removed from hand, game awaits graveyard selection
-        assertThat(gd.playerHands.get(aiPlayer.getId())).isEmpty();
+        // The AI started the cast: its graveyard targets are chosen before anything is paid (CR 601.2c, 601.2h),
+        // so the card waits in hand while the graveyard choice is open
+        assertThat(gd.playerHands.get(aiPlayer.getId())).hasSize(1);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
 
         // AI responds to the graveyard choice, putting the spell on the stack
@@ -1248,8 +1249,10 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI cast the spell A?€�t card was removed from hand
-        assertThat(gd.playerHands.get(aiPlayer.getId())).isEmpty();
+        // The AI started the cast: its graveyard targets are chosen before anything is paid (CR 601.2c, 601.2h),
+        // so the card waits in hand while the graveyard choice is open
+        assertThat(gd.playerHands.get(aiPlayer.getId())).hasSize(1);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
 
         // AI responds to the graveyard choice
         ai.handleEvent(AiDecisionKind.INTERACTION);
@@ -1307,8 +1310,10 @@ class AiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        // AI cast the spell - card was removed from hand, game awaits graveyard selection
-        assertThat(gd.playerHands.get(aiPlayer.getId())).isEmpty();
+        // The AI started the cast: its graveyard targets are chosen before anything is paid (CR 601.2c, 601.2h),
+        // so the card waits in hand while the graveyard choice is open
+        assertThat(gd.playerHands.get(aiPlayer.getId())).hasSize(1);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
 
         ai.handleEvent(AiDecisionKind.INTERACTION);
 

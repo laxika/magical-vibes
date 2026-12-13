@@ -1368,6 +1368,8 @@ public class GameService {
     public void playCardWithAdventure(GameData gameData, Player player, int cardIndex, Integer xValue,
                                       UUID targetId, Map<UUID, Integer> damageAssignments,
                                       List<UUID> targetIds) {
+        if (runAsActionIfNeeded(gameData, () -> playCardWithAdventure(gameData, player, cardIndex, xValue, targetId,
+                damageAssignments, targetIds))) return;
         playAdventureCard(gameData, player, cardIndex, xValue, targetId, targetIds, damageAssignments, null);
     }
 
@@ -1383,6 +1385,8 @@ public class GameService {
     public void playAdventureCard(GameData gameData, Player player, int cardIndex, Integer xValue,
                                   UUID targetId, List<UUID> targetIds,
                                   Map<UUID, Integer> damageAssignments, UUID sacrificePermanentId) {
+        if (runAsActionIfNeeded(gameData, () -> playAdventureCard(gameData, player, cardIndex, xValue, targetId,
+                targetIds, damageAssignments, sacrificePermanentId))) return;
         playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments,
                 targetIds != null ? targetIds : List.of(), List.of(), false, sacrificePermanentId, null, null, null,
                 false, null, null, null, null, List.of(), false, null, null, List.of(), List.of(), null, null, false,

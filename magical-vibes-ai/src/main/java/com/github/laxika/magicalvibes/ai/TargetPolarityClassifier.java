@@ -445,7 +445,7 @@ public class TargetPolarityClassifier {
 
         // Tap/untap family: the scope or subject decides whether a permanent is targeted at all.
         if (effect instanceof TapPermanentsEffect tap) {
-            return tap.subject() instanceof PermanentSubject.Target ? TargetPolarity.HARMFUL : null;
+            return tap.subject().declaresTarget() ? TargetPolarity.HARMFUL : null;
         }
         if (effect instanceof SkipNextUntapEffect skip) {
             return skip.subject() instanceof PermanentSubject.Target ? TargetPolarity.HARMFUL : null;

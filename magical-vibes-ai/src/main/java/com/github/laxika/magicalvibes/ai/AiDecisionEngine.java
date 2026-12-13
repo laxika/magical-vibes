@@ -2971,16 +2971,26 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Returns whether a hand cast either moved the card out of hand or opened the cast-time
-     * opponent-choice prompt that must finish before the spell can move to the stack.
+     * Returns whether a hand cast either moved the card out of hand or stopped, with the card back in
+     * hand, for a question that must be answered before the spell can move to the stack: the
+     * cast-time opponent choice of its target, its graveyard targets (chosen before any cost is
+     * paid), or the answers its cost sacrifices need.
      */
     protected boolean spellCastStarted(GameData gameData, List<Card> hand, Card card) {
         if (!hand.contains(card)) {
             return true;
         }
-        return gameData.interaction.permanentChoiceContext()
+        if (gameData.interaction.permanentChoiceContext()
                 instanceof PermanentChoiceContext.OpponentChosenSpellTarget pending
-                && pending.cardToCast().getId().equals(card.getId());
+                && pending.cardToCast().getId().equals(card.getId())) {
+            return true;
+        }
+        return stoppedCastOf(gameData.graveyardTargetOperation.zoneCastReplay, card)
+                || stoppedCastOf(gameData.pendingDeathReplacementChoiceReplay, card);
+    }
+
+    private static boolean stoppedCastOf(GameData.DeathReplacementChoiceReplay replay, Card card) {
+        return replay instanceof GameData.SpellCastReplay cast && card.getId().equals(cast.castCardId());
     }
 
     private CardSubtype chooseAdditionalCostCreatureType(Card card) {

@@ -925,6 +925,10 @@ class TriggerRouteRecordTest extends BaseCardTest {
                         CardType.ENCHANTMENT,
                         (test, cards) -> test.helperAbilityResolves(cards,
                                 new DiscardEffect(1, Subjects.eachOpponent(), true))),
+                watch("a player discards one or more cards", "playerDiscardsOneOrMoreCards",
+                        Triggers::playerDiscardsOneOrMoreCards, CardType.ENCHANTMENT,
+                        (test, cards) -> test.helperAbilityResolves(cards,
+                                new DiscardEffect(1, Subjects.eachOpponent(), true))),
                 watch("an opponent causes you to discard a card", "opponentCausesYouToDiscardCard",
                         Triggers::opponentCausesYouToDiscardCard, CardType.ENCHANTMENT,
                         (test, cards) -> {
