@@ -11,8 +11,10 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
@@ -42,6 +44,8 @@ class FreeCastCostIncreaseSupportTest {
     @Mock private SpellCastingService spellCastingService;
     @Mock private PlayerInputService playerInputService;
     @Mock private PermanentRemovalService permanentRemovalService;
+    @Mock private GameQueryService gameQueryService;
+    @Mock private CastingPermissionService castingPermissionService;
 
     private FreeCastCostIncreaseSupport support;
     private GameData gd;
@@ -54,6 +58,8 @@ class FreeCastCostIncreaseSupportTest {
         ReflectionTestUtils.setField(support, "spellCastingService", spellCastingService);
         ReflectionTestUtils.setField(support, "playerInputService", playerInputService);
         ReflectionTestUtils.setField(support, "permanentRemovalService", permanentRemovalService);
+        ReflectionTestUtils.setField(support, "gameQueryService", gameQueryService);
+        ReflectionTestUtils.setField(support, "castingPermissionService", castingPermissionService);
         casterId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", casterId, "Player1");
         card = new Card();
@@ -256,5 +262,37 @@ class FreeCastCostIncreaseSupportTest {
         assertThat(support.askGraveyardCastMana(gd, entry, paidGraveyardCast(0))).isFalse();
 
         assertThat(gd.pendingMayAbilities).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A paid graveyard cast whose black mana its caster may pay with life is asked for at its printed cost")
+    void paidGraveyardCastPayableWithLifeForBlackManaIsAsked() {
+        card.setManaCost("{1}{B}");
+        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card, casterId, card.getName(), List.of(), 0,
+                casterId, null);
+        VirtualManaPool potential = new VirtualManaPool();
+        potential.add(ManaColor.RED, 1);
+        when(potentialManaService.buildManaWindowPool(gd, casterId)).thenReturn(potential);
+        when(gameQueryService.canPayBlackManaWithLife(gd, casterId)).thenReturn(true);
+
+        assertThat(support.askGraveyardCastMana(gd, entry, paidGraveyardCast(0))).isTrue();
+
+        assertThat(gd.pendingMayAbilities.getFirst().manaCost()).isEqualTo("{1}{B}");
+    }
+
+    @Test
+    @DisplayName("A paid graveyard cast its caster may pay with mana of any type is asked for")
+    void paidGraveyardCastPayableWithAnyTypeIsAsked() {
+        card.setManaCost("{1}{U}");
+        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card, casterId, card.getName(), List.of(), 0,
+                casterId, null);
+        VirtualManaPool potential = new VirtualManaPool();
+        potential.add(ManaColor.RED, 2);
+        when(potentialManaService.buildManaWindowPool(gd, casterId)).thenReturn(potential);
+        when(castingPermissionService.canSpendAnyManaTypeToCast(gd, casterId, card)).thenReturn(true);
+
+        assertThat(support.askGraveyardCastMana(gd, entry, paidGraveyardCast(0))).isTrue();
+
+        assertThat(gd.pendingMayAbilities.getFirst().manaCost()).isEqualTo("{1}{U}");
     }
 }

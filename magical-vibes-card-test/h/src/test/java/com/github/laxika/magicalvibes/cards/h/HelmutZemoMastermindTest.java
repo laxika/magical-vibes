@@ -519,6 +519,72 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         assertThat(gd.hasPendingAnyManaTypeForNextSpellThisTurn(player1.getId())).isTrue();
     }
 
+    @Test
+    @CardUsed({FodderLaunch.class, KrrikSonOfYawgmoth.class, SkirkProspector.class, Mountain.class})
+    @DisplayName("A spell whose black mana only K'rrik's life payment covers still asks for its mana")
+    void blackManaPayableOnlyWithLifeIsAskedFor() {
+        Permanent helmut = addReadyHelmut();
+        PermanentGrants.setPowerBoost(gd, helmut, 2);
+        harness.addToBattlefield(player1, new KrrikSonOfYawgmoth());
+        Permanent prospector = harness.addToBattlefieldAndReturn(player1, new SkirkProspector());
+        List<Permanent> mountains = List.of(harness.addToBattlefieldAndReturn(player1, new Mountain()),
+                harness.addToBattlefieldAndReturn(player1, new Mountain()),
+                harness.addToBattlefieldAndReturn(player1, new Mountain()));
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        FodderLaunch launch = new FodderLaunch();
+        harness.setGraveyard(player1, List.of(launch));
+
+        declareAttack();
+        harness.handleMultipleCardsChosen(player1, List.of(launch.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+        List<Permanent> battlefield = gd.playerBattlefields.get(player1.getId());
+        mountains.forEach(mountain -> harness.tapPermanent(player1, battlefield.indexOf(mountain)));
+        harness.handleMayAbilityChosen(player1, true);
+        if (gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class) != null) {
+            harness.handlePermanentChosen(player1, prospector.getId());
+        }
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == launch);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(18);
+    }
+
+    @Test
+    @CardUsed({BoneSplinters.class, Forest.class, NorthStar.class})
+    @DisplayName("A spell whose mana only North Star's any-type permission covers still asks for its mana")
+    void manaPayableOnlyWithAnyTypePermissionIsAskedFor() {
+        addReadyHelmut();
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent northStar = harness.addToBattlefieldAndReturn(player1, new NorthStar());
+        Permanent sacrificed = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        BoneSplinters splinters = new BoneSplinters();
+        harness.setGraveyard(player1, List.of(splinters));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(northStar), 0, null,
+                null);
+        harness.passBothPriorities();
+
+        declareAttack();
+        harness.handleMultipleCardsChosen(player1, List.of(splinters.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, target.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(forest));
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, sacrificed.getId());
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == splinters);
+    }
+
     private Permanent addReadyHelmut() {
         Permanent helmut = harness.addToBattlefieldAndReturn(player1, new HelmutZemoMastermind());
         helmut.setSummoningSick(false);

@@ -10,6 +10,12 @@ import com.github.laxika.magicalvibes.cards.a.AegisSculptor;
 import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
 import com.github.laxika.magicalvibes.cards.b.BoneSplinters;
 import com.github.laxika.magicalvibes.cards.f.FinaleOfPromise;
+import com.github.laxika.magicalvibes.cards.f.Fireblast;
+import com.github.laxika.magicalvibes.cards.h.HazoretsUndyingFury;
+import com.github.laxika.magicalvibes.cards.k.KariZevsExpertise;
+import com.github.laxika.magicalvibes.cards.m.MindsDesire;
+import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.v.ValgavothTerrorEater;
 import com.github.laxika.magicalvibes.cards.a.AlphaMyr;
 import com.github.laxika.magicalvibes.cards.a.ArcumsWhistle;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
@@ -722,5 +728,115 @@ class TaxTakerTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(splinters);
         assertThat(countPermanents(player1, "Treasure")).isOne();
+    }
+
+    @Test
+    @CardUsed({HazoretsUndyingFury.class, ThaliaGuardianOfThraben.class})
+    @DisplayName("An opponent paying Thalia's tax for a spell cast from exile without paying its mana cost makes a Treasure")
+    void freeExileCastTaxPayment() {
+        harness.addToBattlefield(player1, new TaxTaker());
+        harness.addToBattlefield(player1, new ThaliaGuardianOfThraben());
+        Shock shock = new Shock();
+        harness.setLibrary(player2, List.of(shock));
+        harness.setHand(player2, List.of(new HazoretsUndyingFury()));
+        prepareOpponentTurn();
+        harness.addMana(player2, ManaColor.RED, 8);
+
+        harness.castSorcery(player2, 0, 0);
+        harness.passBothPriorities();
+        resolveAllTriggers();
+        harness.handleMultipleCardsChosen(player2, List.of(shock.getId()));
+        harness.handlePermanentChosen(player2, player1.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.getLife(player1.getId())).isEqualTo(18);
+        assertThat(countPermanents(player1, "Treasure")).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed({KariZevsExpertise.class, ThaliaGuardianOfThraben.class})
+    @DisplayName("An opponent paying Thalia's tax for a spell cast from hand without paying its mana cost makes a Treasure")
+    void freeHandCastTaxPayment() {
+        harness.addToBattlefield(player1, new TaxTaker());
+        harness.addToBattlefield(player1, new ThaliaGuardianOfThraben());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player2, List.of(new KariZevsExpertise(), new Shock()));
+        prepareOpponentTurn();
+        harness.addMana(player2, ManaColor.RED, 5);
+
+        harness.castSorcery(player2, 0, bears.getId());
+        harness.passBothPriorities();
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handlePermanentChosen(player2, player1.getId());
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
+            harness.handleMayAbilityChosen(player2, true);
+        }
+        resolveAllTriggers();
+
+        assertThat(gd.getLife(player1.getId())).isEqualTo(18);
+        assertThat(countPermanents(player1, "Treasure")).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed({MindsDesire.class, ThaliaGuardianOfThraben.class})
+    @DisplayName("An opponent paying Thalia's tax for a card cast from exile without paying its mana cost makes a Treasure")
+    void freeExilePermissionCastTaxPayment() {
+        harness.addToBattlefield(player1, new TaxTaker());
+        harness.addToBattlefield(player1, new ThaliaGuardianOfThraben());
+        Shock shock = new Shock();
+        harness.setLibrary(player2, List.of(shock));
+        prepareOpponentTurn();
+        harness.castFromHand(player2, new MindsDesire(), "{5}{U}{U}");
+        resolveAllTriggers();
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        harness.castFromExile(player2, shock.getId(), player1.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.getLife(player1.getId())).isEqualTo(18);
+        assertThat(countPermanents(player1, "Treasure")).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed({ValgavothTerrorEater.class, ThaliaGuardianOfThraben.class})
+    @DisplayName("An opponent paying Thalia's and Icefall Regent's taxes for an exiled card cast for life makes three Treasures")
+    void exileLifeAlternativeCastTaxPayment() {
+        harness.addToBattlefield(player1, new TaxTaker());
+        harness.addToBattlefield(player1, new ThaliaGuardianOfThraben());
+        Permanent regent = harness.addToBattlefieldAndReturn(player1, new IcefallRegent());
+        Permanent valgavoth = harness.addToBattlefieldAndReturn(player2, new ValgavothTerrorEater());
+        Shock shock = new Shock();
+        gd.addToExile(player1.getId(), shock, valgavoth.getId());
+        prepareOpponentTurn();
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+
+        harness.castFromExile(player2, shock.getId(), regent.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.getLife(player2.getId())).isEqualTo(19);
+        assertThat(regent.getMarkedDamage()).isEqualTo(2);
+        assertThat(countPermanents(player1, "Treasure")).isEqualTo(3);
+    }
+
+    @Test
+    @CardUsed({Fireblast.class, Mountain.class, ThaliaGuardianOfThraben.class})
+    @DisplayName("An opponent paying Thalia's and Icefall Regent's taxes for a spell cast by sacrificing Mountains makes three Treasures")
+    void handAlternativeCostWithoutManaTaxPayment() {
+        harness.addToBattlefield(player1, new TaxTaker());
+        harness.addToBattlefield(player1, new ThaliaGuardianOfThraben());
+        Permanent regent = harness.addToBattlefieldAndReturn(player1, new IcefallRegent());
+        Permanent first = harness.addToBattlefieldAndReturn(player2, new Mountain());
+        Permanent second = harness.addToBattlefieldAndReturn(player2, new Mountain());
+        harness.setHand(player2, List.of(new Fireblast()));
+        prepareOpponentTurn();
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+
+        harness.castInstantWithAlternateCost(player2, 0, regent.getId(), List.of(first.getId(), second.getId()));
+        resolveAllTriggers();
+
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
+        harness.assertInGraveyard(player1, "Icefall Regent");
+        assertThat(countPermanents(player1, "Treasure")).isEqualTo(3);
     }
 }

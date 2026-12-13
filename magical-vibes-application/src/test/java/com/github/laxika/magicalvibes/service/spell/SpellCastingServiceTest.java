@@ -2339,6 +2339,36 @@ class SpellCastingServiceTest {
         }
     }
 
+    @Nested
+    @DisplayName("Taxes paid with a hand alternative cost without mana")
+    class AlternativeCostWithoutManaTaxes {
+
+        @Test
+        @DisplayName("Paying an opponent's tax with an alternative cost that exiles a card tells that a tax was paid")
+        void paidTaxIsNotified() {
+            Card spell = createSorcery("Alternate Spell", "{5}{W}{W}");
+            spell.addCastingOption(new AlternateHandCast(List.of(
+                    new ExileCardsFromHandCastingCost(new CardColorPredicate(CardColor.WHITE), "white"))));
+            Card whiteCard = createInstant("White Card", "{W}");
+            whiteCard.setColor(CardColor.WHITE);
+            whiteCard.setColors(List.of(CardColor.WHITE));
+            setHand(player1Id, List.of(spell, whiteCard));
+            addMana(player1Id, ManaColor.COLORLESS, 1);
+            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
+            when(castingCostService.handAlternativeCostWithoutManaIncrease(
+                    eq(gd), eq(player1Id), eq(spell), any(), anyInt(), anyInt())).thenReturn(1);
+            when(castingCostService.getOpponentSpellTaxByController(
+                    eq(gd), eq(player1Id), eq(spell), anyInt(), eq(Zone.HAND), anyBoolean(), anyBoolean()))
+                    .thenReturn(Map.of(player2Id, 1));
+
+            svc.playCard(gd, player1, 0, null, null, null, List.of(), List.of(), false,
+                    null, null, List.of(), null, false, 1, List.of(1));
+
+            assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
+            assertThat(rulesEvents(gd)).contains(new ActionEvent.TaxPaid(player1Id, player2Id, 1));
+        }
+    }
+
     /** The rules events the game emitted so far, in order. */
     private static List<RulesEvent> rulesEvents(GameData gameData) {
         return gameData.rulesEvents.pending().stream().flatMap(batch -> batch.events().stream()).toList();

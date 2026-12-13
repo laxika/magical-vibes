@@ -4739,6 +4739,13 @@ public class SpellCastingService {
                 : payingUnprintedAlternativeCost
                 ? chosenAlternativeCost.cast()
                 : card.getCastingOption(AlternateHandCast.class).orElse(null);
+        // An alternative cost without mana (a sacrifice, a discard, collecting evidence) still pays the spell's cost
+        // increases, the chosen targets' included (CR 118.9d, 601.2f), and the taxes among them are paid as they are
+        // with a mana cost.
+        boolean payingAlternativeCostWithoutMana = usingAlternateCost && (usingGrantedDiscardAlternativeCost
+                || usingCollectEvidenceAlternativeCost
+                || !usingBestowCost && alternateHandCast != null
+                && alternateHandCast.getCost(ManaCastingCost.class).isEmpty());
         // Only one alternative cost applies to a spell (CR 118.9a). These are paid instead of the hand-cast option
         // above, so with any of them that option's cost wasn't the one paid.
         boolean payingAlternateHandCast = usingAlternateCost && alternateHandCast != null
@@ -6552,6 +6559,10 @@ public class SpellCastingService {
                             exileGraveyardCardIndices, handCostIndex, manaCostX, handAlternativeCostTargetIncrease,
                             handAlternativeCostManaSuffix);
                 }
+                if (payingAlternativeCostWithoutMana) {
+                    notifyTaxPayment(gameData, playerId, castFace, manaCostX, Zone.HAND, kicked,
+                            collectEvidenceCostPaid, castTargetIds);
+                }
             } else {
                 try {
                     phyrexianManaPaidWithLife = paySpellManaCost(gameData, playerId, castCharacteristics, castFace,
@@ -6967,6 +6978,10 @@ public class SpellCastingService {
                             hasDiscardHandAlternateCost ? alternateDiscardHandCardIndices : discardHandCardIndices,
                             exileGraveyardCardIndices, handCostIndex, resolvedXValue, handAlternativeCostTargetIncrease,
                             handAlternativeCostManaSuffix);
+                }
+                if (payingAlternativeCostWithoutMana) {
+                    notifyTaxPayment(gameData, playerId, castFace, resolvedXValue, Zone.HAND, kicked,
+                            collectEvidenceCostPaid, castTargetIds);
                 }
             } else {
                 int spellCostReduction = targetSubtypeCostReduction + sacrificeCostReduction + counterCostReduction
@@ -13503,7 +13518,10 @@ public class SpellCastingService {
                 }
                 waterbendPaymentService.pay(gameData, playerId, waterbendAmount, card, waterbendPermanentIds);
             } else if (playWithoutPaying) {
-                payFreeExileCastCostIncrease(gameData, playerId, castSplitHalf, effectiveXValue);
+                if (payFreeExileCastCostIncrease(gameData, playerId, castSplitHalf, effectiveXValue) > 0) {
+                    notifyTaxPayment(gameData, playerId, castSplitHalf, effectiveXValue,
+                            gameData.exileCastZone(castSplitHalf.getId()), false, false);
+                }
                 if (exileManaAlternative != null) {
                     payAdditionalManaAfterBase(gameData, player, card, exileManaAlternative, null);
                 }
@@ -13514,11 +13532,19 @@ public class SpellCastingService {
                 // Cast without paying its mana cost — no payment.
             } else if (manaValueLifeAlternative || useManaValueLifeAlternative || sourceManaValueLifeAlternative) {
                 // Cost increases (Thalia, Hinata's per-target tax) still apply on top of the alternative cost (CR 118.9d).
-                payFreeExileCastCostIncrease(gameData, playerId, castSplitHalf, effectiveXValue);
-                payFreeCastManaPortion(gameData, playerId, castSplitHalf, effectiveXValue,
-                        castingCostService.getTargetingSpellCostModifier(gameData, playerId, castSplitHalf,
-                                targetId, targetIds),
+                int costIncrease = payFreeExileCastCostIncrease(gameData, playerId, castSplitHalf, effectiveXValue);
+                int targetingCostIncrease = castingCostService.getTargetingSpellCostModifier(gameData, playerId,
+                        castSplitHalf, targetId, targetIds);
+                payFreeCastManaPortion(gameData, playerId, castSplitHalf, effectiveXValue, targetingCostIncrease,
                         alternativeKickerMana, true);
+                if (costIncrease > 0 || targetingCostIncrease > 0) {
+                    List<UUID> castTargetIds = new ArrayList<>(targetIds);
+                    if (targetId != null) {
+                        castTargetIds.add(targetId);
+                    }
+                    notifyTaxPayment(gameData, playerId, castSplitHalf, effectiveXValue,
+                            gameData.exileCastZone(castSplitHalf.getId()), false, false, castTargetIds);
+                }
                 payLifeForExileAlternative(gameData, player, castSplitHalf);
             } else if (!flashforwardCast && castForForetell) {
                 ManaCost cost = gameData.foretoldCardCosts.get(exileCardId);
@@ -13792,8 +13818,12 @@ public class SpellCastingService {
         }
     }
 
-    private void payFreeExileCastCostIncrease(GameData gameData, UUID playerId, Card card, int effectiveXValue) {
-        payFreeCastCostIncrease(gameData, playerId, card, effectiveXValue, gameData.exileCastZone(card.getId()));
+    /**
+     * Pays from the pool the cost increases of {@code card}, cast from exile for an alternative cost without mana
+     * (CR 118.9d); returns the generic mana they add to that cost, nothing being paid when it is {0} or less.
+     */
+    private int payFreeExileCastCostIncrease(GameData gameData, UUID playerId, Card card, int effectiveXValue) {
+        return payFreeCastCostIncrease(gameData, playerId, card, effectiveXValue, gameData.exileCastZone(card.getId()));
     }
 
     /**
@@ -13846,11 +13876,12 @@ public class SpellCastingService {
         }
     }
 
-    private void payFreeCastCostIncrease(GameData gameData, UUID playerId, Card card, int effectiveXValue,
-                                         Zone sourceZone) {
+    private int payFreeCastCostIncrease(GameData gameData, UUID playerId, Card card, int effectiveXValue,
+                                        Zone sourceZone) {
         int additionalCost = castingCostService.getCastCostModifier(
                 gameData, playerId, card, effectiveXValue, sourceZone);
         payFreeCastManaPortion(gameData, playerId, card, effectiveXValue, additionalCost, "", true);
+        return additionalCost;
     }
 
     private void payFreeCastManaPortion(GameData gameData, UUID playerId, Card card, int effectiveXValue,

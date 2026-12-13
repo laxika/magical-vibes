@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
@@ -11,8 +12,10 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
@@ -66,6 +69,12 @@ public class FreeCastCostIncreaseSupport {
     @Autowired
     @Lazy
     private PermanentRemovalService permanentRemovalService;
+    @Autowired
+    @Lazy
+    private GameQueryService gameQueryService;
+    @Autowired
+    @Lazy
+    private CastingPermissionService castingPermissionService;
 
     public FreeCastCostIncreaseSupport(CastingCostService castingCostService,
                                        PotentialManaService potentialManaService) {
@@ -170,7 +179,9 @@ public class FreeCastCostIncreaseSupport {
      * its caster's pool doesn't cover it: a "you may" question with that mana as its cost, during which mana abilities
      * may be activated before the total cost is paid (CR 601.2g, 601.2h). Its answer goes on with {@code entry}'s cast
      * ({@link PayFreeCastCostIncreaseEffect.GraveyardCastMana}). Nothing is asked when even the mana the caster's
-     * untapped sources could make doesn't cover it.
+     * untapped sources could make doesn't cover it, paid as the payment may pay it: its black mana with life (K'rrik,
+     * Son of Yawgmoth), and mana of any type with a permission to spend it so (North Star, CR 118.14), as a hand cast's
+     * payability check reads them.
      *
      * @return whether the cast paused on the question
      */
@@ -178,8 +189,11 @@ public class FreeCastCostIncreaseSupport {
                                         PermanentChoiceContext.GraveyardCastSpellTarget gct) {
         Card spellCard = gct.castWithAdventure() ? gct.cardToCast().getBackFaceCard() : gct.cardToCast();
         ManaCost cost = graveyardCastManaCost(gameData, gct, spellCard);
-        if (!manaPayableWithManaAbilities(gameData, gct.controllerId(), cost,
-                com.github.laxika.magicalvibes.model.AnyManaSpending.of(gct.anyManaType(), false))) {
+        boolean anyManaType = gct.anyManaType()
+                || castingPermissionService.canSpendAnyManaTypeToCast(gameData, gct.controllerId(), spellCard);
+        if (!manaPayableWithManaAbilities(gameData, gct.controllerId(), cost, AnyManaSpending.of(anyManaType, false))
+                && !(gameQueryService.canPayBlackManaWithLife(gameData, gct.controllerId())
+                && manaPayableWithManaAbilities(gameData, gct.controllerId(), cost.withBlackManaAsPhyrexian()))) {
             return false;
         }
         String manaCost = cost.toManaCostString();
@@ -285,7 +299,7 @@ public class FreeCastCostIncreaseSupport {
      */
     public boolean manaPayableWithManaAbilities(GameData gameData, UUID casterId, ManaCost cost) {
         return manaPayableWithManaAbilities(gameData, casterId, cost,
-                com.github.laxika.magicalvibes.model.AnyManaSpending.NONE);
+                AnyManaSpending.NONE);
     }
 
     /**
@@ -293,7 +307,7 @@ public class FreeCastCostIncreaseSupport {
      * lets it ("mana of any type can be spent", CR 118.14).
      */
     public boolean manaPayableWithManaAbilities(GameData gameData, UUID casterId, ManaCost cost,
-                                                com.github.laxika.magicalvibes.model.AnyManaSpending spending) {
+                                                AnyManaSpending spending) {
         ManaPool pool = gameData.playerManaPools.get(casterId);
         return pool != null && cost.canPayWithSpending(pool, 0, spending)
                 || cost.canPayWithSpending(potentialManaService.buildManaWindowPool(gameData, casterId), 0, spending);
