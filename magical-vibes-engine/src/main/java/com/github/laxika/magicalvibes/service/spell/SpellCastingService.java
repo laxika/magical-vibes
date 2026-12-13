@@ -10744,6 +10744,8 @@ public class SpellCastingService {
         if (announcedModalX != null) {
             effectiveXValue = announcedModalX;
         }
+        // A split card cast as one half is evaluated as that half alone (CR 709.3a).
+        Card castSplitHalf = selectedSplitModeCharacteristics(card, modeEncoding);
         GraveyardCastPermission.Kind announcedPermission = announcedGraveyardCastPermission(gameData, playerId, card);
         Predicate<GraveyardCastPermission.Kind> allows = kind -> announcedPermission == null
                 || announcedPermission == kind;
@@ -10771,12 +10773,13 @@ public class SpellCastingService {
         effectiveXValue = resolveCastTimeXValue(gameData, card, playerId, effectiveXValue);
         validateXValueCap(gameData, card, playerId, effectiveXValue);
         if (castingPermissionService.isOpponentsSpellMatchingPredicateRestricted(
-                gameData, playerId, card, effectiveXValue)
-                || castingPermissionService.isSpellTypeRestricted(gameData, playerId, card)
+                gameData, playerId, castSplitHalf, effectiveXValue)
+                || castingPermissionService.isSpellTypeRestricted(gameData, playerId, castSplitHalf)
                 || castingPermissionService.isSpellCastingRestrictedByMostRecentSpell(
-                gameData, card, effectiveXValue)
-                || castingPermissionService.isSpellCastingRestrictedByTopLibraryCard(gameData, card)
-                || castingPermissionService.isSpellRestrictedByResolvedFilter(gameData, playerId, card, effectiveXValue)) {
+                gameData, castSplitHalf, effectiveXValue)
+                || castingPermissionService.isSpellCastingRestrictedByTopLibraryCard(gameData, castSplitHalf)
+                || castingPermissionService.isSpellRestrictedByResolvedFilter(
+                        gameData, playerId, castSplitHalf, effectiveXValue)) {
             throw new IllegalStateException("Card is not playable");
         }
         // Aftermath splits: FlashbackCast lives on the back face; effects/type come from that half,
@@ -10846,6 +10849,7 @@ public class SpellCastingService {
             }
         }
         Card castHalf = flashbackOpt.isPresent() ? card.graveyardCastHalf() : card;
+        Card castHalfCharacteristics = castHalf == card ? castSplitHalf : castHalf;
         var disturbOpt = graveyardAbilitiesSuppressed
                 ? Optional.<DisturbCast>empty()
                 : card.getCastingOption(DisturbCast.class);
@@ -11011,21 +11015,24 @@ public class SpellCastingService {
                 && !isJumpStart && !isGrantedCyclingGraveyardCast && !isMayCastTopInstantOrSorcery) {
             throw new IllegalStateException("Card cannot be cast from graveyard");
         }
-        if (!castingPermissionService.isSpellCastingAllowed(gameData, playerId, castHalf)) {
+        if (!castingPermissionService.isSpellCastingAllowed(gameData, playerId, castHalfCharacteristics)) {
             throw new IllegalStateException("Card is not playable");
         }
         // CR 107.3b: a life-for-mana-value permission cost doesn't include {X}, so X must be 0.
         if (isGrantedCyclingGraveyardCast
                 && filteredGraveyardPermission.get().permission().alternateCost() instanceof PayLifeEqualToSpellManaValueCost
-                && effectiveXValue != 0 && gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX()) {
+                && effectiveXValue != 0 && gameData.manaCostOf(castHalfCharacteristics) != null
+                && gameData.manaCostOf(castHalfCharacteristics).hasX()) {
             throw new IllegalStateException("X must be 0 when paying life instead of the mana cost");
         }
         // CR 202.3e: on the stack the spell's mana value includes the announced X, so a permission filtered
         // by mana value (Lurrus of the Dream-Den) is judged with X substituted into the mana cost.
         if (isGrantedCyclingGraveyardCast && effectiveXValue > 0
-                && gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX()) {
-            Card spellWithAnnouncedX = card.createRuntimeCopy();
-            spellWithAnnouncedX.setManaCost(gameData.baseManaCostOf(card).replace("{X}", "{" + effectiveXValue + "}"));
+                && gameData.manaCostOf(castHalfCharacteristics) != null
+                && gameData.manaCostOf(castHalfCharacteristics).hasX()) {
+            Card spellWithAnnouncedX = castHalfCharacteristics.createRuntimeCopy();
+            spellWithAnnouncedX.setManaCost(gameData.baseManaCostOf(castHalfCharacteristics)
+                    .replace("{X}", "{" + effectiveXValue + "}"));
             if (!predicateEvaluationService.matchesCardPredicate(spellWithAnnouncedX,
                     filteredGraveyardPermission.get().permission().filter(), null, gameData, playerId)) {
                 throw new IllegalStateException("The announced X makes the spell ineligible for this graveyard permission");
@@ -11039,8 +11046,8 @@ public class SpellCastingService {
         boolean stackEmpty = gameData.stack.isEmpty();
         boolean sneakPermission = isGrantedCyclingGraveyardCast
                 && filteredGraveyardPermission.get().permission().sneak();
-        if (!sneakPermission && !castingPermissionService.canCastWithTiming(gameData, playerId, castHalf,
-                isActivePlayer, isMainPhase, stackEmpty)) {
+        if (!sneakPermission && !castingPermissionService.canCastWithTiming(gameData, playerId,
+                castHalfCharacteristics, isActivePlayer, isMainPhase, stackEmpty)) {
             throw new IllegalStateException("Cannot cast sorcery-speed spell from graveyard now");
         }
 
@@ -12682,8 +12689,8 @@ public class SpellCastingService {
             throw new IllegalStateException("Card can't be cast from exile");
         }
         if (!card.hasType(CardType.LAND) && !(resolutionCast
-                ? castingPermissionService.canCastDuringResolution(gameData, playerId, card)
-                : castingPermissionService.isSpellCastingAllowed(gameData, playerId, card))) {
+                ? castingPermissionService.canCastDuringResolution(gameData, playerId, castSplitHalf)
+                : castingPermissionService.isSpellCastingAllowed(gameData, playerId, castSplitHalf))) {
             throw new IllegalStateException("Card is not playable");
         }
         if (!card.hasType(CardType.LAND)
@@ -12773,12 +12780,13 @@ public class SpellCastingService {
                 || gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX()
                 || findKickerEffect(gameData, card) == null);
         if (castingPermissionService.isOpponentsSpellMatchingPredicateRestricted(
-                gameData, playerId, card, effectiveXValue)
-                || castingPermissionService.isSpellTypeRestricted(gameData, playerId, card)
+                gameData, playerId, castSplitHalf, effectiveXValue)
+                || castingPermissionService.isSpellTypeRestricted(gameData, playerId, castSplitHalf)
                 || castingPermissionService.isSpellCastingRestrictedByMostRecentSpell(
-                gameData, card, effectiveXValue)
-                || castingPermissionService.isSpellCastingRestrictedByTopLibraryCard(gameData, card)
-                || castingPermissionService.isSpellRestrictedByResolvedFilter(gameData, playerId, card, effectiveXValue)) {
+                gameData, castSplitHalf, effectiveXValue)
+                || castingPermissionService.isSpellCastingRestrictedByTopLibraryCard(gameData, castSplitHalf)
+                || castingPermissionService.isSpellRestrictedByResolvedFilter(
+                        gameData, playerId, castSplitHalf, effectiveXValue)) {
             throw new IllegalStateException("Card is not playable");
         }
 
@@ -12937,7 +12945,7 @@ public class SpellCastingService {
         }
 
         if (!resolutionCast && hasPermission && !hasExileCast && !card.hasType(CardType.LAND)
-                && !castingPermissionService.canCastWithTiming(gameData, playerId, card,
+                && !castingPermissionService.canCastWithTiming(gameData, playerId, castSplitHalf,
                 playerId.equals(gameData.activePlayerId),
                 gameData.currentStep == TurnStep.PRECOMBAT_MAIN
                         || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN,
@@ -12960,7 +12968,7 @@ public class SpellCastingService {
             boolean isMainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
                     || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
             boolean stackEmpty = gameData.stack.isEmpty();
-            if (!castingPermissionService.canCastWithTiming(gameData, playerId, card,
+            if (!castingPermissionService.canCastWithTiming(gameData, playerId, castSplitHalf,
                     isActivePlayer, isMainPhase, stackEmpty)) {
                 throw new IllegalStateException("Cannot cast sorcery-speed spell from exile now");
             }
@@ -14319,23 +14327,24 @@ public class SpellCastingService {
         }
         // The restrictions every casting path asks (a "can't cast spells" lock on the player, split second, the spell
         // limits, the type and noncreature restrictions), then those that read the chosen X.
-        if (!castingPermissionService.isSpellCastingAllowed(gameData, playerId, card)
+        if (!castingPermissionService.isSpellCastingAllowed(gameData, playerId, castSplitHalf)
                 || castingPermissionService.isOpponentsSpellMatchingPredicateRestricted(
-                gameData, playerId, card, effectiveXValue)
+                gameData, playerId, castSplitHalf, effectiveXValue)
                 || castingPermissionService.isSpellCastingRestrictedByMostRecentSpell(
-                gameData, card, effectiveXValue)
-                || castingPermissionService.isSpellRestrictedByResolvedFilter(gameData, playerId, card, effectiveXValue)) {
+                gameData, castSplitHalf, effectiveXValue)
+                || castingPermissionService.isSpellRestrictedByResolvedFilter(
+                        gameData, playerId, castSplitHalf, effectiveXValue)) {
             throw new IllegalStateException("Card is not playable");
         }
 
-        if (!castingPermissionService.canCastFromTopOfLibrary(gameData, playerId, card)) {
+        if (!castingPermissionService.canCastFromTopOfLibrary(gameData, playerId, castSplitHalf)) {
             throw new IllegalStateException("Top card type is not castable from library");
         }
 
         boolean isActivePlayer = playerId.equals(gameData.activePlayerId);
         boolean isMainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
                 || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
-        if (!castingPermissionService.canCastWithTimingFromLibraryTop(gameData, playerId, card,
+        if (!castingPermissionService.canCastWithTimingFromLibraryTop(gameData, playerId, castSplitHalf,
                 isActivePlayer, isMainPhase, gameData.stack.isEmpty())) {
             throw new IllegalStateException("Card is not playable");
         }

@@ -26,20 +26,6 @@ Outlaw Stitcher or Oversimplify). Each player's tokens from one instruction ente
 per controller and records a `CREATE_TOKEN` step. It touches 36 cards in 18 letter modules (/tmp/bug50cmd2.txt lists their
 tests). Read from the code, not reproduced.
 
-## 81. A split card cast from the graveyard passes its casting and timing checks as the whole card
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 77 (graveyard split characteristics): reading the graveyard cast path in
-`SpellCastingService` before the mode split
-
-**Failing tests:**
-- None yet. Add to `YawgmothsWillTest`: a split card with an instant half and a sorcery half (e.g. one whose halves differ in
-  type) can cast its instant half from the graveyard during the opponent's turn and not its sorcery half; and a "can't cast
-  spells named X" effect (Meddling Mage) naming one half stops only that half.
-
-**What the rules require.** CR 709.3a: only the chosen half is evaluated to see if it can be cast. On the graveyard path,
-`isSpellCastingAllowed(castHalf)`, the timing check and the filtered-permission X check run before the mode split, so they judge
-the whole split card; the hand path runs its name-based check on the half. Read from the code, not reproduced.
-
 ## 82. A targeted {0} hand offer under a tax can't use mana abilities, and a deferred zone cast's card stays in its zone
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 79 (free-cast cost increases before targets): reading

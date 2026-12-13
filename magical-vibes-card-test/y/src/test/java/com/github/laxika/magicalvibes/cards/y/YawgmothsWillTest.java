@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.cards.c.ClawsOfGix;
 import com.github.laxika.magicalvibes.cards.c.CutRibbons;
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
+import com.github.laxika.magicalvibes.cards.d.DiscoveryDispersal;
 import com.github.laxika.magicalvibes.cards.d.DriftingMeadow;
 import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.f.Firebolt;
@@ -13,6 +14,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GoblinRaider;
 import com.github.laxika.magicalvibes.cards.h.HeatRay;
 import com.github.laxika.magicalvibes.cards.l.LunarchVeteran;
+import com.github.laxika.magicalvibes.cards.m.MeddlingMage;
 import com.github.laxika.magicalvibes.cards.w.Whetstone;
 import com.github.laxika.magicalvibes.cards.r.RaiseDead;
 import com.github.laxika.magicalvibes.cards.m.MorbidPlunder;
@@ -570,6 +572,54 @@ class YawgmothsWillTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @CardUsed(DiscoveryDispersal.class)
+    @DisplayName("On an opponent's turn a split card in the graveyard can be cast as its instant half but not as its sorcery half")
+    void graveyardSplitCardIsTimedByTheHalfCast() {
+        Card discoveryDispersal = new DiscoveryDispersal();
+        resolveWillWithGraveyard(discoveryDispersal);
+        harness.setHand(player2, List.of(new Forest()));
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.END_STEP);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        // Only the chosen half is evaluated to see if it can be cast (CR 709.3a): Discovery is a sorcery.
+        assertThatThrownBy(() -> harness.castModalFromGraveyardForX(player1, 0, 0, 0, null, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discoveryDispersal);
+
+        harness.castModalFromGraveyardForX(player1, 0, 1, 0, null, List.of());
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Dispersal"));
+    }
+
+    @Test
+    @CardUsed({DiscoveryDispersal.class, MeddlingMage.class})
+    @DisplayName("A spell name chosen for Meddling Mage stops only the split half of that name from being cast from the graveyard")
+    void graveyardSplitCardNamedHalfIsForbiddenOnlyAsThatHalf() {
+        Permanent mage = harness.addToBattlefieldAndReturn(player2, new MeddlingMage());
+        mage.setChosenName("Discovery");
+        Card discoveryDispersal = new DiscoveryDispersal();
+        resolveWillWithGraveyard(discoveryDispersal);
+        harness.setHand(player2, List.of(new Forest()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        assertThatThrownBy(() -> harness.castModalFromGraveyardForX(player1, 0, 0, 0, null, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+
+        harness.castModalFromGraveyardForX(player1, 0, 1, 0, null, List.of());
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Dispersal"));
     }
 
     @Test

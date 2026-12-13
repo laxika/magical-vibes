@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.d.DiscoveryDispersal;
+import com.github.laxika.magicalvibes.cards.m.MeddlingMage;
 import com.github.laxika.magicalvibes.cards.g.GrayOgre;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.cards.a.AgadeemsAwakening;
@@ -526,6 +528,56 @@ class FutureSightTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(bears.isTapped()).isFalse();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(fireIce);
+    }
+
+    @Test
+    @CardUsed(DiscoveryDispersal.class)
+    @DisplayName("On an opponent's turn a split card on top can be cast as its instant half but not as its sorcery half")
+    void libraryTopSplitCardIsTimedByTheHalfCast() {
+        harness.addToBattlefield(player1, new FutureSight());
+        Card discoveryDispersal = new DiscoveryDispersal();
+        harness.setLibrary(player1, List.of(discoveryDispersal));
+        harness.setHand(player2, List.of(new Forest()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.END_STEP);
+
+        // Only the chosen half is evaluated to see if it can be cast (CR 709.3a): Discovery is a sorcery.
+        assertThatThrownBy(() -> harness.castModalFromLibraryTopForX(player1, 0, 0, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(discoveryDispersal);
+
+        harness.castModalFromLibraryTopForX(player1, 1, 0, null);
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Dispersal"));
+    }
+
+    @Test
+    @CardUsed({DiscoveryDispersal.class, MeddlingMage.class})
+    @DisplayName("A spell name chosen for Meddling Mage stops only the split half of that name from being cast from the top")
+    void libraryTopSplitCardNamedHalfIsForbiddenOnlyAsThatHalf() {
+        harness.addToBattlefield(player1, new FutureSight());
+        Permanent mage = harness.addToBattlefieldAndReturn(player2, new MeddlingMage());
+        mage.setChosenName("Discovery");
+        harness.setLibrary(player1, List.of(new DiscoveryDispersal()));
+        harness.setHand(player2, List.of(new Forest()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        prepareMainPhase();
+
+        assertThatThrownBy(() -> harness.castModalFromLibraryTopForX(player1, 0, 0, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+
+        harness.castModalFromLibraryTopForX(player1, 1, 0, null);
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Dispersal"));
     }
 
     @Test

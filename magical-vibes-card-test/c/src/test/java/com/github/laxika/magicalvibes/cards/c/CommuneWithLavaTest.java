@@ -5,7 +5,9 @@ import com.github.laxika.magicalvibes.cards.g.GrayOgre;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.cards.a.AgadeemTheUndercrypt;
 import com.github.laxika.magicalvibes.cards.a.AgadeemsAwakening;
+import com.github.laxika.magicalvibes.cards.d.DiscoveryDispersal;
 import com.github.laxika.magicalvibes.cards.f.FireIce;
+import com.github.laxika.magicalvibes.cards.m.MeddlingMage;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.Friarball;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -172,6 +174,56 @@ class CommuneWithLavaTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(bears.isTapped()).isFalse();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(fireIce);
+    }
+
+    @Test
+    @CardUsed(DiscoveryDispersal.class)
+    @DisplayName("On an opponent's turn an exiled split card can be cast as its instant half but not as its sorcery half")
+    void exiledSplitCardIsTimedByTheHalfCast() {
+        Card discoveryDispersal = new DiscoveryDispersal();
+        exileWithCommune(discoveryDispersal);
+        harness.setHand(player2, List.of(new Forest()));
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.END_STEP);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        // Only the chosen half is evaluated to see if it can be cast (CR 709.3a): Discovery is a sorcery.
+        assertThatThrownBy(() -> harness.castModalFromExileForX(
+                player1, discoveryDispersal.getId(), 0, 0, null, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(discoveryDispersal);
+
+        harness.castModalFromExileForX(player1, discoveryDispersal.getId(), 1, 0, null, List.of());
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Dispersal"));
+    }
+
+    @Test
+    @CardUsed({DiscoveryDispersal.class, MeddlingMage.class})
+    @DisplayName("A spell name chosen for Meddling Mage stops only the split half of that name from being cast from exile")
+    void exiledSplitCardNamedHalfIsForbiddenOnlyAsThatHalf() {
+        Card discoveryDispersal = new DiscoveryDispersal();
+        exileWithCommune(discoveryDispersal);
+        Permanent mage = harness.addToBattlefieldAndReturn(player2, new MeddlingMage());
+        mage.setChosenName("Discovery");
+        harness.setHand(player2, List.of(new Forest()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        assertThatThrownBy(() -> harness.castModalFromExileForX(
+                player1, discoveryDispersal.getId(), 0, 0, null, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+
+        harness.castModalFromExileForX(player1, discoveryDispersal.getId(), 1, 0, null, List.of());
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Dispersal"));
     }
 
     @Test
