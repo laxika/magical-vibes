@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.a.AncestralVision;
+import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.f.FlamescrollCelebrant;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -239,5 +240,26 @@ class BolassCitadelTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).extracting(Card::getId).contains(celebrant.getId());
         harness.assertNotOnBattlefield(player1, "Flamescroll Celebrant");
+    }
+
+    @Test
+    @CardUsed(FireIce.class)
+    @DisplayName("A split card cast from the top as one half pays life equal to that half's mana value")
+    void splitHalfFromLibraryTopPaysLifeEqualToItsOwnManaValue() {
+        harness.addToBattlefield(player1, new BolassCitadel());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(new FireIce()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        // Ice's mana value is 2; the whole card's would be 4 (CR 709.3b).
+        gs.playCardFromLibraryTop(gd, player1, 1, bears.getId());
+
+        harness.assertLife(player1, 18);
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Ice"));
+        harness.passBothPriorities();
+        assertThat(bears.isTapped()).isTrue();
     }
 }

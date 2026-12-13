@@ -7,23 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 77. A split card cast from the graveyard keeps the whole card's characteristics, and split costs elsewhere judge the whole card
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 75 (split pricing on the library top and in the graveyard): reading the
-graveyard cast path, `getCastCostModifier(card)` and Bolas's Citadel's life payment
-
-**Failing tests:**
-- None yet. Add to `YawgmothsWillTest`: Fire // Ice cast as Ice from the graveyard is named "Ice" on the stack with Ice's colour
-  and mana value. Add an aftermath test (Yawgmoth's Will can cast an aftermath card's first half from the graveyard? check the
-  rules). Add to `BolassCitadelTest`: casting Ice from the top pays life equal to Ice's mana value.
-
-**What the rules require.** CR 709.3b: on the stack only the cast half's characteristics exist. A split card cast from the
-graveyard goes on the stack with the whole card's characteristics ("Fire // Ice", combined colours and mana value), because
-the graveyard path unwraps the mode on a throwaway copy. From the graveyard Yawgmoth's Will treats an aftermath card only as
-its flashback half (CR 702.127a: verify which half may be cast from a graveyard). Cost modifiers and Bolas's Citadel's "life
-equal to its mana value" on the library top judge the whole split card (`getCastCostModifier(card)`, `manaValueOf(card)`).
-Read from the code, not reproduced.
-
 ## 78. A hand cast completed after a graveyard choice skips stack-entry stamping, and resolution casts pause in the wrong order
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 73 (resolution casts' graveyard targets): reading
@@ -74,3 +57,17 @@ Outlaw Stitcher or Oversimplify). Each player's tokens from one instruction ente
 (rules-check the "no tokens if the source is gone" behaviour); this lets Esix and Moonlit offers apply, reads power/toughness
 per controller and records a `CREATE_TOKEN` step. It touches 36 cards in 18 letter modules (/tmp/bug50cmd2.txt lists their
 tests). Read from the code, not reproduced.
+
+## 81. A split card cast from the graveyard passes its casting and timing checks as the whole card
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 77 (graveyard split characteristics): reading the graveyard cast path in
+`SpellCastingService` before the mode split
+
+**Failing tests:**
+- None yet. Add to `YawgmothsWillTest`: a split card with an instant half and a sorcery half (e.g. one whose halves differ in
+  type) can cast its instant half from the graveyard during the opponent's turn and not its sorcery half; and a "can't cast
+  spells named X" effect (Meddling Mage) naming one half stops only that half.
+
+**What the rules require.** CR 709.3a: only the chosen half is evaluated to see if it can be cast. On the graveyard path,
+`isSpellCastingAllowed(castHalf)`, the timing check and the filtered-permission X check run before the mode split, so they judge
+the whole split card; the hand path runs its name-based check on the half. Read from the code, not reproduced.

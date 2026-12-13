@@ -11037,8 +11037,15 @@ public class SpellCastingService {
                             false, false, false);
                 }
             }
-            int unwrappedXValue = unwrapChooseOneEffect(gameData, playerId, castHalf.createRuntimeCopy(),
+            Card modalSpell = castHalf.createRuntimeCopy();
+            int unwrappedXValue = unwrapChooseOneEffect(gameData, playerId, modalSpell,
                     spellEffects, graveyardModeSelection);
+            if (SplitCardCastSupport.isSplitCard(castHalf) && modalSpell.getSplitWholeCard() != null) {
+                // A split card cast as one half is priced, paid for and put on the stack as that half alone, the
+                // whole card again once it leaves the stack (CR 709.3b, 709.4), as from a hand or exile.
+                card = modalSpell;
+                castHalf = modalSpell;
+            }
             if (announcedModalX == null) {
                 effectiveXValue = unwrappedXValue;
             }
@@ -11518,10 +11525,11 @@ public class SpellCastingService {
         // The play grant's rider is read before the card leaves the graveyard, which ends the grant.
         boolean graveyardPlayEntersTapped = gameData.graveyardPlayEntersTapped(card.getId());
         // Remove card from graveyard
-        permanentRemovalService.removeCardFromGraveyardById(gameData, card.getId());
+        UUID castCardId = card.getId();
+        permanentRemovalService.removeCardFromGraveyardById(gameData, castCardId);
         // Leaving the graveyard makes the card a new object (rule 400.7), so a later graveyard cast
         // of the same card needs a fresh discard this turn.
-        gameData.cardsDiscardedOrCycledThisTurn.values().forEach(discardedIds -> discardedIds.remove(card.getId()));
+        gameData.cardsDiscardedOrCycledThisTurn.values().forEach(discardedIds -> discardedIds.remove(castCardId));
         filteredGraveyardPermissionSourceId.ifPresent(sourceId ->
                 castingPermissionService.markFilteredGraveyardPermissionUsed(gameData, playerId, sourceId));
 
@@ -12617,6 +12625,8 @@ public class SpellCastingService {
         if (announcedModalX != null) {
             effectiveXValue = announcedModalX;
         }
+        // A split card cast as one half is evaluated, priced and paid for as that half alone (CR 709.3a, 709.3b).
+        Card castSplitHalf = selectedSplitModeCharacteristics(card, modeEncoding);
         if (targetIds.isEmpty() && targetId != null
                 && card.getTargetGroups().stream().anyMatch(TargetGroup::isXScaled)) {
             // "Up to X target creatures": the single supplied target is validated as a group of targets so
@@ -12709,7 +12719,7 @@ public class SpellCastingService {
         int additionalCounterCost = directExilePlayPermission
                 ? 0 : sourceCounterCost.orElse(0);
         if (sourceManaValueLifeAlternative
-                && (gameData.getLife(playerId) < gameData.manaValueOf(card)
+                && (gameData.getLife(playerId) < gameData.manaValueOf(castSplitHalf)
                 || !gameQueryService.canPlayerLoseLife(gameData, playerId)
                 || !gameQueryService.canPayLifeForCosts(gameData))) {
             throw new IllegalStateException("Not enough life to cast the exiled card");
@@ -12900,7 +12910,7 @@ public class SpellCastingService {
 
         if (manaValueLifeAlternative && (!gameQueryService.canPayLifeForCosts(gameData)
                 || !gameQueryService.canPlayerLoseLife(gameData, playerId)
-                || gameData.getLife(playerId) < gameData.manaValueOf(card))) {
+                || gameData.getLife(playerId) < gameData.manaValueOf(castSplitHalf))) {
             throw new IllegalStateException("Not enough life to cast the exiled card");
         }
 
@@ -12954,9 +12964,7 @@ public class SpellCastingService {
                 .map(ManaCastingCost::manaCost)
                 .orElseThrow(() -> new IllegalStateException("Flashforward cost must contain mana"))
                 : null;
-        Card castSplitHalf = selectedSplitModeCharacteristics(card, modeEncoding);
         if (flashforwardManaCost == null && castSplitHalf != card) {
-            // A split card cast as one half pays only that half's mana cost (CR 709.3a, 709.3b).
             flashforwardManaCost = gameData.baseManaCostOf(castSplitHalf);
         }
         if (flashforwardManaCost == null && !waterbendCast && !playWithoutPaying && !useManaValueLifeAlternative
@@ -12992,7 +13000,7 @@ public class SpellCastingService {
             ManaCost freeTotal = new ManaCost(withAnnouncedKickerMana(
                     (exileManaAlternative != null ? "{0}" + exileManaAlternative.manaCost() : "{0}")
                             + exileRepeatedMana, announcedKicker, effectiveXValue));
-            int costIncrease = Math.max(0, castingCostService.getCastCostModifier(gameData, playerId, card,
+            int costIncrease = Math.max(0, castingCostService.getCastCostModifier(gameData, playerId, castSplitHalf,
                     effectiveXValue, gameData.exileCastZone(card.getId())));
             if (!freeTotal.canPayWithAdditionalGenericCost(gameData.playerManaPools.get(playerId), 0, costIncrease)) {
                 throw new IllegalStateException("Not enough mana to pay the kicker cost");
@@ -13000,7 +13008,7 @@ public class SpellCastingService {
         }
 
         if (useManaValueLifeAlternative
-                && (gameData.getLife(playerId) < gameData.manaValueOf(card)
+                && (gameData.getLife(playerId) < gameData.manaValueOf(castSplitHalf)
                 || !gameQueryService.canPlayerLoseLife(gameData, playerId)
                 || !gameQueryService.canPayLifeForCosts(gameData))) {
             throw new IllegalStateException("Not enough life to cast the exiled card");
@@ -13139,9 +13147,9 @@ public class SpellCastingService {
                 spellXValue, targetId, costChoices, null, null);
         askCastCostSacrificesFirst(gameData, player, resolutionCast, castStart, exileCastSacrificeIds,
                 announcedKickerLifePayments(announcedKicker)
-                        + (paysExileManaValueLife && gameData.manaValueOf(card) > 0 ? 1 : 0)
+                        + (paysExileManaValueLife && gameData.manaValueOf(castSplitHalf) > 0 ? 1 : 0)
                         + (exileManaCost != null && phyrexianLifePayment(gameData, playerId, exileManaCost, null,
-                        effectiveXValue, castingCostService.getCastCostModifier(gameData, playerId, card)) > 0
+                        effectiveXValue, castingCostService.getCastCostModifier(gameData, playerId, castSplitHalf)) > 0
                         ? 1 : 0));
         List<ManaColor> convokeContributions = waterbendCast ? List.of() : applyConvokeOrImprovise(
                 gameData, playerId, card, convokeCreatureIds, sourceZone);
@@ -13164,7 +13172,7 @@ public class SpellCastingService {
                 }
                 waterbendPaymentService.pay(gameData, playerId, waterbendAmount, card, waterbendPermanentIds);
             } else if (playWithoutPaying) {
-                payFreeExileCastCostIncrease(gameData, playerId, card, effectiveXValue);
+                payFreeExileCastCostIncrease(gameData, playerId, castSplitHalf, effectiveXValue);
                 if (exileManaAlternative != null) {
                     payAdditionalManaAfterBase(gameData, player, card, exileManaAlternative, null);
                 }
@@ -13175,11 +13183,12 @@ public class SpellCastingService {
                 // Cast without paying its mana cost — no payment.
             } else if (manaValueLifeAlternative || useManaValueLifeAlternative || sourceManaValueLifeAlternative) {
                 // Cost increases (Thalia, Hinata's per-target tax) still apply on top of the alternative cost (CR 118.9d).
-                payFreeExileCastCostIncrease(gameData, playerId, card, effectiveXValue);
-                payFreeCastManaPortion(gameData, playerId, card, effectiveXValue,
-                        castingCostService.getTargetingSpellCostModifier(gameData, playerId, card, targetId, targetIds),
+                payFreeExileCastCostIncrease(gameData, playerId, castSplitHalf, effectiveXValue);
+                payFreeCastManaPortion(gameData, playerId, castSplitHalf, effectiveXValue,
+                        castingCostService.getTargetingSpellCostModifier(gameData, playerId, castSplitHalf,
+                                targetId, targetIds),
                         alternativeKickerMana, true);
-                payLifeForExileAlternative(gameData, player, card);
+                payLifeForExileAlternative(gameData, player, castSplitHalf);
             } else if (!flashforwardCast && castForForetell) {
                 ManaCost cost = gameData.foretoldCardCosts.get(exileCardId);
                 Card foretellFace = card;
@@ -13224,7 +13233,7 @@ public class SpellCastingService {
                 pool.setSnowManaSpendableAsAnyColor(true);
                 try {
                     phyrexianManaPaidWithLife = paySpellManaCostFromNonHandZone(
-                            gameData, playerId, card, effectiveXValue, sourceZone, false,
+                            gameData, playerId, castSplitHalf, effectiveXValue, sourceZone, false,
                             flashforwardManaCost);
                 } finally {
                     pool.setSnowManaSpendableAsAnyColor(false);
@@ -13234,7 +13243,7 @@ public class SpellCastingService {
                 // Mana of any type pays a {C} symbol too (CR 118.14), which the any-color conversion leaves to
                 // colorless mana.
                 phyrexianManaPaidWithLife = paySpellManaCostFromNonHandZone(
-                        gameData, playerId, card, effectiveXValue, sourceZone, convokeContributions,
+                        gameData, playerId, castSplitHalf, effectiveXValue, sourceZone, convokeContributions,
                         AnyManaSpending.ANY_TYPE, flashforwardManaCost, false, null);
                 if (gameData.hasPendingAnyManaTypeForNextSpellThisTurn(playerId)) {
                     gameData.markSpellPaidUsingPendingAnyManaType(card.getId());
@@ -13244,7 +13253,7 @@ public class SpellCastingService {
                 pool.setAllManaSpendableAsAnyColor(true);
                 try {
                     phyrexianManaPaidWithLife = paySpellManaCostFromNonHandZone(
-                            gameData, playerId, card, effectiveXValue, sourceZone, convokeContributions,
+                            gameData, playerId, castSplitHalf, effectiveXValue, sourceZone, convokeContributions,
                             false, flashforwardManaCost);
                 } finally {
                     pool.setAllManaSpendableAsAnyColor(existingAnyColorPermission);
@@ -13254,7 +13263,7 @@ public class SpellCastingService {
                 }
             } else {
                 phyrexianManaPaidWithLife = paySpellManaCostFromNonHandZone(
-                        gameData, playerId, card, effectiveXValue, sourceZone, convokeContributions,
+                        gameData, playerId, castSplitHalf, effectiveXValue, sourceZone, convokeContributions,
                         false, flashforwardManaCost);
             }
         } finally {
@@ -14111,6 +14120,8 @@ public class SpellCastingService {
         if (announcedModalX != null) {
             effectiveXValue = announcedModalX;
         }
+        // A split card cast as one half is evaluated, priced and paid for as that half alone (CR 709.3a, 709.3b).
+        Card castSplitHalf = selectedSplitModeCharacteristics(card, modeEncoding);
         List<UUID> targetIds = request.targetIds();
         rejectEnterTheBattlefieldTargets(card, targetId, targetIds);
         boolean freeTopPlay = !castFaceDown && castingPermissionService.hasLibraryTopCardFreePlayPermission(gameData, playerId, card);
@@ -14217,13 +14228,13 @@ public class SpellCastingService {
             throw new IllegalStateException("No permission to cast the top card for its face-down cost");
         }
         if (canUseManaValueLifeAlternative && !canCastNormallyFromLibraryTop
-                && gameData.getLife(playerId) < gameData.manaValueOf(card)) {
+                && gameData.getLife(playerId) < gameData.manaValueOf(castSplitHalf)) {
             throw new IllegalStateException("Not enough life to cast the top card from the library");
         }
         boolean useManaValueLifeAlternative = !castFaceDown && canUseManaValueLifeAlternative
-                && (!canCastNormallyFromLibraryTop || gameData.getLife(playerId) >= gameData.manaValueOf(card));
+                && (!canCastNormallyFromLibraryTop || gameData.getLife(playerId) >= gameData.manaValueOf(castSplitHalf));
         if (useManaValueLifeAlternative
-                && (gameData.getLife(playerId) < gameData.manaValueOf(card)
+                && (gameData.getLife(playerId) < gameData.manaValueOf(castSplitHalf)
                 || !gameQueryService.canPlayerLoseLife(gameData, playerId)
                 || !gameQueryService.canPayLifeForCosts(gameData))) {
             throw new IllegalStateException("Not enough life to cast the top card from the library");
@@ -14441,15 +14452,13 @@ public class SpellCastingService {
             topLibrarySacrificedIds.add(libraryTopForageFoodId);
         }
         topLibrarySacrificedIds.addAll(announcedKickerSacrificeIds(announcedKicker, libraryKickerObjects));
-        // A split card cast as one half pays only that half's mana cost (CR 709.3a, 709.3b).
-        Card castSplitHalf = selectedSplitModeCharacteristics(card, modeEncoding);
         String castManaCost = gameData.baseManaCostOf(castSplitHalf);
         int topLibraryLifePayments = announcedKickerLifePayments(announcedKicker)
-                + (useManaValueLifeAlternative && gameData.manaValueOf(card) > 0 ? 1 : 0)
+                + (useManaValueLifeAlternative && gameData.manaValueOf(castSplitHalf) > 0 ? 1 : 0)
                 + (libraryTopLifeCost != null && libraryTopLifeCost.fixedAmount() > 0 ? 1 : 0)
                 + (!freeTopPlay && !useManaValueLifeAlternative && !castFaceDown && castManaCost != null
                         && phyrexianLifePayment(gameData, playerId, castManaCost + additionalLibraryManaCost,
-                        null, effectiveXValue, castingCostService.getCastCostModifier(gameData, playerId, card)) > 0
+                        null, effectiveXValue, castingCostService.getCastCostModifier(gameData, playerId, castSplitHalf)) > 0
                         ? 1 : 0);
         if (card.hasType(CardType.SORCERY) || card.hasType(CardType.INSTANT)) {
             Card announcedCard = card.createRuntimeCopy();
@@ -14469,20 +14478,20 @@ public class SpellCastingService {
         int phyrexianManaPaidWithLife = 0;
         if (useManaValueLifeAlternative) {
             phyrexianManaPaidWithLife = paySpellManaCostFromNonHandZone(
-                    gameData, playerId, card, effectiveXValue, Zone.LIBRARY, List.of(), false,
+                    gameData, playerId, castSplitHalf, effectiveXValue, Zone.LIBRARY, List.of(), false,
                     "{0}" + additionalLibraryManaCost, false);
-            payLifeForLibraryTopAlternative(gameData, player, card);
+            payLifeForLibraryTopAlternative(gameData, player, castSplitHalf);
         } else if (freeTopPlay) {
             phyrexianManaPaidWithLife = paySpellManaCostFromNonHandZone(
-                    gameData, playerId, card, effectiveXValue, Zone.LIBRARY, List.of(), false,
+                    gameData, playerId, castSplitHalf, effectiveXValue, Zone.LIBRARY, List.of(), false,
                     "{0}" + additionalLibraryManaCost, false);
         } else if (!freeTopPlay) {
             phyrexianManaPaidWithLife = paySpellManaCostFromNonHandZone(
-                    gameData, playerId, card, effectiveXValue, Zone.LIBRARY, List.of(),
+                    gameData, playerId, castSplitHalf, effectiveXValue, Zone.LIBRARY, List.of(),
                     // Xanathar: "spend mana as though it were mana of any color", so not on {C} (CR 107.4c).
                     castingPermissionService.spendsManaAsThoughAnyColorFromLibraryTop(gameData, playerId, card)
                             ? AnyManaSpending.AS_THOUGH_ANY_COLOR : AnyManaSpending.NONE,
-                    castFaceDown ? "{3}" : !additionalLibraryManaCost.isEmpty() || castSplitHalf != card
+                    castFaceDown ? "{3}" : !additionalLibraryManaCost.isEmpty()
                             ? castManaCost + additionalLibraryManaCost : null, castFaceDown, null);
             if (usesNormalTopLibraryPermission) {
                 permissionGrantedKeywords = castingPermissionService.findTopLibraryCastGrantedKeywords(

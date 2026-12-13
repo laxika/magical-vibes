@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.g.GrayOgre;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.cards.c.ClawsOfGix;
+import com.github.laxika.magicalvibes.cards.c.CutRibbons;
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
 import com.github.laxika.magicalvibes.cards.d.DriftingMeadow;
 import com.github.laxika.magicalvibes.cards.f.FireIce;
@@ -20,6 +21,7 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.a.AgadeemsAwakening;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -511,6 +513,63 @@ class YawgmothsWillTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(bears.isTapped()).isFalse();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(fireIce);
+    }
+
+    @Test
+    @CardUsed({FireIce.class, GrizzlyBears.class})
+    @DisplayName("A split card cast from the graveyard as one half has only that half's name, colour and mana value on the stack, and is the whole card once it leaves")
+    void graveyardSplitHalfHasOnlyItsOwnCharacteristicsOnTheStack() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        resolveWillWithGraveyard(new FireIce());
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        gs.playFlashbackSpell(gd, player1, 0, 1, bears.getId());
+
+        // Only Ice's characteristics exist on the stack (CR 709.3b).
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getName()).isEqualTo("Ice");
+            assertThat(gd.colorsOf(entry.getCard())).containsExactly(CardColor.BLUE);
+            assertThat(gd.manaValueOf(entry.getCard())).isEqualTo(2);
+        });
+        harness.passBothPriorities();
+
+        // It is the whole card again once it leaves the stack (CR 709.4).
+        assertThat(gd.getPlayerExiledCards(player1.getId())).anyMatch(card -> card.getName().equals("Fire // Ice"));
+    }
+
+    @Test
+    @CardUsed({CutRibbons.class, GrizzlyBears.class})
+    @DisplayName("An aftermath card's first half can be cast from the graveyard and is exiled")
+    void graveyardAftermathFirstHalfCanBeCast() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Card cutRibbons = new CutRibbons();
+        resolveWillWithGraveyard(cutRibbons);
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castFromGraveyardTargeting(player1, 0, bears.getId());
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Cut"));
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(cutRibbons);
+    }
+
+    @Test
+    @CardUsed(CutRibbons.class)
+    @DisplayName("An aftermath card's aftermath half can still be cast from the graveyard")
+    void graveyardAftermathHalfCanBeCast() {
+        resolveWillWithGraveyard(new CutRibbons());
+        harness.addMana(player1, ManaColor.BLACK, 4);
+        harness.setLife(player2, 20);
+
+        harness.castFromGraveyardThrough("flashback",
+                () -> harness.castFlashback(player1, 0, 2, (java.util.UUID) null));
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
     }
 
     @Test

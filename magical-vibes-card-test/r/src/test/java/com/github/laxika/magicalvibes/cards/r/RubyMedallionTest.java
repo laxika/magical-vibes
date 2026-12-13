@@ -1,9 +1,17 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.c.CommuneWithLava;
 import com.github.laxika.magicalvibes.cards.f.FightingDrake;
+import com.github.laxika.magicalvibes.cards.f.FireIce;
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.y.YawgmothsWill;
 import com.github.laxika.magicalvibes.cards.l.LowlandGiant;
 import com.github.laxika.magicalvibes.cards.s.SearingTouch;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -116,5 +124,84 @@ class RubyMedallionTest extends BaseCardTest {
         harness.assertInHand(player1, "Searing Touch");
         harness.assertNotInGraveyard(player1, "Searing Touch");
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @CardUsed({FireIce.class, GrizzlyBears.class})
+    @DisplayName("Doesn't reduce the blue half of a red and blue split card cast from the hand")
+    void doesNotReduceBlueSplitHalfFromHand() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        prepareMainPhase();
+        harness.addToBattlefield(player1, new RubyMedallion());
+        harness.setHand(player1, List.of(new FireIce()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        assertThatThrownBy(() -> harness.castModalInstant(player1, 0, 1, List.of(bears.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({FireIce.class, FutureSight.class, GrizzlyBears.class})
+    @DisplayName("Doesn't reduce the blue half of a red and blue split card cast from the library top")
+    void doesNotReduceBlueSplitHalfFromLibraryTop() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        prepareMainPhase();
+        harness.addToBattlefield(player1, new RubyMedallion());
+        harness.addToBattlefield(player1, new FutureSight());
+        harness.setLibrary(player1, List.of(new FireIce()));
+        // Only Ice, a blue spell, is evaluated as it is cast (CR 709.3a), so its {1}{U} isn't reduced.
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        assertThatThrownBy(() -> gs.playCardFromLibraryTop(gd, player1, 1, bears.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+        assertThat(bears.isTapped()).isFalse();
+    }
+
+    @Test
+    @CardUsed({FireIce.class, CommuneWithLava.class, GrizzlyBears.class})
+    @DisplayName("Doesn't reduce the blue half of a red and blue split card cast from exile")
+    void doesNotReduceBlueSplitHalfFromExile() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Card fireIce = new FireIce();
+        prepareMainPhase();
+        harness.setLibrary(player1, List.of(fireIce));
+        harness.setHand(player1, List.of(new CommuneWithLava()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castInstantForX(player1, 0, 1, List.of());
+        harness.passBothPriorities();
+        harness.addToBattlefield(player1, new RubyMedallion());
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, fireIce.getId(), 1, bears.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+        assertThat(bears.isTapped()).isFalse();
+    }
+
+    @Test
+    @CardUsed({FireIce.class, YawgmothsWill.class, GrizzlyBears.class})
+    @DisplayName("Doesn't reduce the blue half of a red and blue split card cast from the graveyard")
+    void doesNotReduceBlueSplitHalfFromGraveyard() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        prepareMainPhase();
+        harness.setHand(player1, List.of(new YawgmothsWill()));
+        harness.setGraveyard(player1, List.of(new FireIce()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.castAndResolveSorcery(player1, 0, List.of());
+        harness.addToBattlefield(player1, new RubyMedallion());
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, 1, bears.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+        assertThat(bears.isTapped()).isFalse();
+    }
+
+    private void prepareMainPhase() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
     }
 }
