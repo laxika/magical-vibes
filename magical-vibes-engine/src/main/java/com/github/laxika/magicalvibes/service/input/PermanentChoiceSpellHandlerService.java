@@ -467,10 +467,11 @@ public class PermanentChoiceSpellHandlerService {
             if (ect.resolutionCast() || ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard()) {
                 try {
                     Player caster = new Player(ect.controllerId(), gameData.playerIdToName.get(ect.controllerId()));
-                    if (castsAdventure(ect)) {
+                    if (castsOtherFace(ect)) {
                         spellCastingService.playCardFromExileAsResolutionCast(gameData, caster,
                                 ect.cardToCast().getId(), ect.xValue(), permanentId, List.of(),
-                                ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard(), true);
+                                ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard(), castsAdventure(ect),
+                                castsModalBackFace(ect));
                     } else {
                         spellCastingService.playCardFromExileAsResolutionCast(gameData, caster,
                                 ect.cardToCast().getId(), ect.xValue(), permanentId, ect.copy(),
@@ -502,9 +503,10 @@ public class PermanentChoiceSpellHandlerService {
             if (ect.genericCostReduction() > 0 || ect.payManaCost()) {
                 try {
                     Player player = new Player(ect.controllerId(), gameData.playerIdToName.get(ect.controllerId()));
-                    if (castsAdventure(ect)) {
+                    if (castsOtherFace(ect)) {
                         spellCastingService.playCardFromExileAsResolutionCast(gameData, player,
-                                ect.cardToCast().getId(), ect.xValue(), permanentId, List.of(), false, true);
+                                ect.cardToCast().getId(), ect.xValue(), permanentId, List.of(), false,
+                                castsAdventure(ect), castsModalBackFace(ect));
                     } else if (ect.payManaCost()) {
                         spellCastingService.playCardFromExileAsResolutionCast(gameData, player,
                             ect.cardToCast().getId(), ect.xValue(), permanentId, ect.copy());
@@ -653,6 +655,21 @@ public class PermanentChoiceSpellHandlerService {
         return " It stays exiled.";
     }
 
+    /**
+     * Whether the exile cast {@code ect} completes casts its card as another face: an adventurer card as its Adventure
+     * or a modal double-faced card as its back face (CR 716.3, 712.8b).
+     */
+    private static boolean castsOtherFace(PermanentChoiceContext.ExileCastSpellTarget ect) {
+        return castsAdventure(ect) || castsModalBackFace(ect);
+    }
+
+    /** Whether the exile cast {@code ect} completes casts its modal double-faced card as its back face (CR 712.8b). */
+    private static boolean castsModalBackFace(PermanentChoiceContext.ExileCastSpellTarget ect) {
+        return ect.physicalCard() != null && ect.physicalCard().isModalDoubleFaced()
+                && ect.physicalCard().getBackFaceCard() != null
+                && ect.physicalCard().getBackFaceCard().getName().equals(ect.cardToCast().getName());
+    }
+
     /** Whether the exile cast {@code ect} completes casts its adventurer card as its Adventure (CR 716.3). */
     private static boolean castsAdventure(PermanentChoiceContext.ExileCastSpellTarget ect) {
         return ect.physicalCard() != null
@@ -746,14 +763,15 @@ public class PermanentChoiceSpellHandlerService {
                 targetChoice, lastTargetId)) {
             return;
         }
-        if (castsAdventure(ect) && (ect.resolutionCast() || ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard()
+        if (castsOtherFace(ect) && (ect.resolutionCast() || ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard()
                 || ect.genericCostReduction() > 0 || ect.payManaCost())) {
-            // A paid cast of an Adventure: its card goes on the stack with the Adventure's targets (CR 716.3b).
+            // A paid cast of an Adventure or a back face: its card goes on the stack with that face's targets
+            // (CR 716.3b, 712.8c).
             try {
                 spellCastingService.playCardFromExileAsResolutionCast(gameData,
                         new Player(ect.controllerId(), gameData.playerIdToName.get(ect.controllerId())),
                         card.getId(), ect.xValue(), null, chosen, ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard(),
-                        true);
+                        castsAdventure(ect), castsModalBackFace(ect));
                 if (ect.resolutionCast()) {
                     exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, card, ect.controllerId(),
                             ect.sourcePermanentId(), ect.afterSuccessfulCastEffect());
@@ -762,7 +780,10 @@ public class PermanentChoiceSpellHandlerService {
                 }
             } catch (IllegalStateException ex) {
                 gameData.setExilePlayCostModifier(card.getId(), null);
-                log.info("Game {} - multi-target exile cast of the Adventure {} could not be completed",
+                if (gameData.mayPlayFromOutsideGame(card.getId())) {
+                    gameData.spendPlayFromOutsideGame(card.getId());
+                }
+                log.info("Game {} - multi-target exile cast of the face {} could not be completed",
                         gameData.id, card.getName());
             }
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);

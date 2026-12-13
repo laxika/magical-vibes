@@ -89,6 +89,40 @@ class CommuneWithLavaTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled modal double-faced card is offered as playable when only its back face is affordable")
+    void exiledModalDoubleFacedCardIsPlayableWhenOnlyItsBackFaceIsAffordable() {
+        Card halvar = new HalvarGodOfBattle();
+        harness.setLibrary(player1, List.of(halvar));
+        harness.setHand(player1, List.of(new CommuneWithLava()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        prepareMainPhase();
+        harness.castInstantForX(player1, 0, 1, List.of());
+        harness.passBothPriorities();
+
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        assertThat(harness.publishedGameState(player1).playableExileCards())
+                .singleElement()
+                .satisfies(view -> assertThat(view.id()).isEqualTo(halvar.getId()));
+    }
+
+    @Test
+    @DisplayName("An exiled modal double-faced card is not playable when neither face is affordable")
+    void exiledModalDoubleFacedCardIsNotPlayableWhenNeitherFaceIsAffordable() {
+        Card halvar = new HalvarGodOfBattle();
+        harness.setLibrary(player1, List.of(halvar));
+        harness.setHand(player1, List.of(new CommuneWithLava()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        prepareMainPhase();
+        harness.castInstantForX(player1, 0, 1, List.of());
+        harness.passBothPriorities();
+
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        assertThat(harness.publishedGameState(player1).playableExileCards()).isEmpty();
+    }
+
+    @Test
     @DisplayName("An exiled modal double-faced card cast as its front face is that face")
     void castsExiledModalDoubleFacedCardAsItsFrontFace() {
         Card halvar = new HalvarGodOfBattle();

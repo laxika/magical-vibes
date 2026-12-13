@@ -55,7 +55,8 @@ public sealed interface ChoiceContext {
                                       List<UUID> targetIds, boolean resolutionCast, boolean autoPass,
                                       boolean copy, boolean putOnBottom, boolean flashforwardCast,
                                       Zone sourceZoneOverride, boolean fromBattlefield,
-                                      List<CounterType> chosenTypes, boolean castAsAdventure) implements ChoiceContext {
+                                      List<CounterType> chosenTypes, boolean castAsAdventure,
+                                      boolean castAsModalBackFace) implements ChoiceContext {
         public ExileCastCounterTypeChoice {
             counterPermanentIds = List.copyOf(counterPermanentIds);
             convokeCreatureIds = List.copyOf(convokeCreatureIds);
@@ -437,9 +438,10 @@ public sealed interface ChoiceContext {
     }
 
     /**
-     * Chooses whether an exiled adventurer card a resolving "you may cast it" lets its controller cast, paying its
-     * costs, is cast as the card or as its Adventure (CR 716.3), both being castable. {@code faces} maps each label to
-     * whether it is the Adventure; the other components carry the cast it continues.
+     * Chooses whether an exiled card a resolving "you may cast it" lets its controller cast, paying its costs, is cast
+     * as the card or as its other face, both being castable: an adventurer card's Adventure (CR 716.3) or a modal
+     * double-faced card's back face (CR 712.8b). {@code faces} maps each label to whether it is the other face; the
+     * other components carry the cast it continues.
      */
     record ExileReducedCastFaceChoice(UUID cardId, int genericCostReduction,
                                       boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
@@ -450,10 +452,11 @@ public sealed interface ChoiceContext {
     }
 
     /**
-     * Chooses whether an exiled adventurer card a resolving "you may cast that card. If you don't, X" lets its
-     * controller cast for its mana cost ({@code CastCardEffect.ifNotCast}) is cast as the card or as its Adventure
-     * (CR 716.3), both being castable. {@code faces} maps each label to whether it is the Adventure;
-     * {@code ifNotCastEffect} resolves next if the cast can't be finished.
+     * Chooses whether an exiled card a resolving "you may cast that card. If you don't, X" lets its controller cast for
+     * its mana cost ({@code CastCardEffect.ifNotCast}) is cast as the card or as its other face, both being castable:
+     * an adventurer card's Adventure (CR 716.3) or a modal double-faced card's back face (CR 712.8b). {@code faces}
+     * maps each label to whether it is the other face; {@code ifNotCastEffect} resolves next if the cast can't be
+     * finished.
      */
     record PaidExileCastFaceChoice(UUID cardId, CardEffect ifNotCastEffect,
                                    Map<String, Boolean> faces) implements ChoiceContext {

@@ -38,7 +38,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * Supports a may-cast-from-exile offer that pays the reduced mana cost. A split card is cast through
- * {@link SplitCardCastSupport}, so its half is chosen as it is cast and only that half's cost is paid.
+ * {@link SplitCardCastSupport}, so its half is chosen as it is cast and only that half's cost is paid. An adventurer
+ * card may be cast as its Adventure and a modal double-faced card as its nonland back face, the face chosen as it is
+ * cast (CR 716.3, 712.8b).
  */
 @Slf4j
 @Component
@@ -111,13 +113,13 @@ public class ExileReducedCastSupport {
     /** Casts the exiled card as the face its controller chose ({@link ChoiceContext.ExileReducedCastFaceChoice}). */
     public void completeFaceChoice(GameData gameData, Player player, String choice,
                                    ChoiceContext.ExileReducedCastFaceChoice context) {
-        Boolean adventure = context.faces().get(choice);
-        if (adventure == null) {
+        Boolean otherFace = context.faces().get(choice);
+        if (otherFace == null) {
             throw new IllegalStateException("Invalid spell face choice");
         }
         gameData.interaction.clearAwaitingInput();
         castFromExileWithCostReduction(gameData, player, context.cardId(), context.genericCostReduction(),
-                context.putOnBottomOfOwnersLibraryInsteadOfGraveyard(), null, adventure);
+                context.putOnBottomOfOwnersLibraryInsteadOfGraveyard(), null, otherFace);
     }
 
     private void castFromExileWithCostReduction(GameData gameData, Player player, UUID exileCardId,
@@ -129,14 +131,15 @@ public class ExileReducedCastSupport {
     }
 
     /**
-     * @param asAdventure whether an adventurer card is cast as its Adventure, or {@code null} when not chosen yet:
-     *                    each face is judged by its own characteristics (CR 716.3a); with both castable the controller
-     *                    chooses (CR 716.3), with one that one is cast
+     * @param asOtherFace whether the card is cast as its other face, an adventurer card's Adventure or a modal
+     *                    double-faced card's back face, or {@code null} when not chosen yet: each face is judged by its
+     *                    own characteristics (CR 716.3a, 712.8c); with both castable the controller chooses (CR 716.3,
+     *                    712.8b), with one that one is cast
      */
     private void castFromExileWithCostReduction(GameData gameData, Player player, UUID exileCardId,
                                                 int genericCostReduction,
                                                 boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
-                                                Integer chosenX, Boolean asAdventure) {
+                                                Integer chosenX, Boolean asOtherFace) {
         ExiledCardEntry exiledEntry = gameData.findExiledCard(exileCardId);
         if (exiledEntry == null) {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -145,34 +148,34 @@ public class ExileReducedCastSupport {
 
         Card physicalCard = exiledEntry.card();
         UUID playerId = player.getId();
-        Card adventure = CastingPermissionService.adventureSpellCharacteristics(physicalCard);
+        Card otherFace = CastingPermissionService.otherFaceSpellCharacteristics(physicalCard);
         boolean cardCastable = !physicalCard.hasType(CardType.LAND)
                 && exileFreeCastQueueSupport.castableFromExile(gameData, playerId, physicalCard);
-        boolean adventureCastable = adventure != null
-                && exileFreeCastQueueSupport.castableFromExile(gameData, playerId, adventure);
-        if (asAdventure == null) {
-            if (cardCastable && adventureCastable) {
+        boolean otherFaceCastable = otherFace != null
+                && exileFreeCastQueueSupport.castableFromExile(gameData, playerId, otherFace);
+        if (asOtherFace == null) {
+            if (cardCastable && otherFaceCastable) {
                 Map<String, Boolean> faces = new LinkedHashMap<>();
                 faces.put("Cast " + physicalCard.getName(), false);
-                faces.put("Cast " + adventure.getName(), true);
+                faces.put("Cast " + otherFace.getName(), true);
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(playerId, null, null,
                         new ChoiceContext.ExileReducedCastFaceChoice(exileCardId, genericCostReduction,
                                 putOnBottomOfOwnersLibraryInsteadOfGraveyard, faces),
                         new ArrayList<>(faces.keySet()), "Choose which spell to cast."));
                 return;
             }
-            asAdventure = !cardCastable && adventureCastable;
+            asOtherFace = !cardCastable && otherFaceCastable;
         }
-        if (asAdventure ? !adventureCastable : !cardCastable) {
+        if (asOtherFace ? !otherFaceCastable : !cardCastable) {
             gameLogService.append(gameData, GameLog.cardThen(physicalCard,
                     " cannot be cast right now and stays exiled."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
-        // The face cast: an Adventure's characteristics decide its targets, X and costs (CR 716.3a).
-        Card card = asAdventure ? adventure : physicalCard;
+        // The face cast: its own characteristics decide its targets, X and costs (CR 716.3a, 712.8c).
+        Card card = asOtherFace ? otherFace : physicalCard;
         installCostReduction(gameData, exileCardId, playerId, genericCostReduction);
-        if (!asAdventure && SplitCardCastSupport.isSplitCard(card)) {
+        if (!asOtherFace && SplitCardCastSupport.isSplitCard(card)) {
             SplitCardCast.ExileCast exileCast = SplitCardCast.ExileCast.ofCard()
                     .puttingOnLibraryBottom(putOnBottomOfOwnersLibraryInsteadOfGraveyard);
             if (!splitCardCastSupport.beginFromExile(gameData, playerId, card, true, exileCast,
@@ -198,11 +201,11 @@ public class ExileReducedCastSupport {
 
             List<CardEffect> spellEffects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
             StackEntryType spellType = exileCastTargetSupport.mapCardTypeToSpellType(card);
-            // An Adventure carries its card, which goes on the stack (CR 716.3b).
+            // An Adventure or a back face carries its card, which goes on the stack (CR 716.3b, 712.8c).
             freeCastTargetSupport.begin(gameData, playerId, new PermanentChoiceContext.ExileCastSpellTarget(
                     card, playerId, spellEffects, spellType, false, List.of(), genericCostReduction,
                     false, 0, putOnBottomOfOwnersLibraryInsteadOfGraveyard, true, null, null, 0,
-                    asAdventure ? physicalCard : null),
+                    asOtherFace ? physicalCard : null),
                     card, spellEffects, 0, false, candidates,
                     "Choose a target for " + card.getName() + ".");
             return;
@@ -216,7 +219,8 @@ public class ExileReducedCastSupport {
         try {
             spellCastingService.playCardFromExileAsResolutionCast(gameData, player, exileCardId,
                     chosenX == null ? 0 : chosenX, null, List.of(), putOnBottomOfOwnersLibraryInsteadOfGraveyard,
-                    asAdventure);
+                    asOtherFace && !physicalCard.isModalDoubleFaced(),
+                    asOtherFace && physicalCard.isModalDoubleFaced());
         } catch (IllegalStateException ex) {
             gameData.setExilePlayCostModifier(exileCardId, null);
             log.info("Game {} - {} could not pay the {} for {}", gameData.id,

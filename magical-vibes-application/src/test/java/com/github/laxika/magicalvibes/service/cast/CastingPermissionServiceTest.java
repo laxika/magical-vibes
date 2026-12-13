@@ -1525,6 +1525,64 @@ class CastingPermissionServiceTest {
     }
 
     @Nested
+    @DisplayName("A card's other castable face")
+    class OtherFaceSpellCharacteristics {
+
+        private Card modalDoubleFaced(CardType backFaceType) {
+            Card back = new Card();
+            back.setName("Back");
+            back.setType(backFaceType);
+            Card front = new Card();
+            front.setName("Front");
+            front.setType(CardType.CREATURE);
+            front.setBackFaceCard(back);
+            front.setModalDoubleFaced(true);
+            return front;
+        }
+
+        @Test
+        @DisplayName("A modal double-faced card's nonland back face is its other face, under the card's identity")
+        void modalNonlandBackFaceIsTheOtherFace() {
+            Card card = modalDoubleFaced(CardType.ARTIFACT);
+
+            Card face = CastingPermissionService.otherFaceSpellCharacteristics(card);
+
+            assertThat(face.getName()).isEqualTo("Back");
+            assertThat(face.getId()).isEqualTo(card.getId());
+            assertThat(CastingPermissionService.modalBackFaceSpellCharacteristics(card).getName()).isEqualTo("Back");
+        }
+
+        @Test
+        @DisplayName("A modal double-faced card's land back face, a transforming back face and a plain card have none")
+        void landBackFaceTransformingBackFaceAndPlainCardHaveNone() {
+            Card transforming = modalDoubleFaced(CardType.CREATURE);
+            transforming.setModalDoubleFaced(false);
+            Card plain = new Card();
+            plain.setType(CardType.CREATURE);
+
+            assertThat(CastingPermissionService.otherFaceSpellCharacteristics(modalDoubleFaced(CardType.LAND)))
+                    .isNull();
+            assertThat(CastingPermissionService.otherFaceSpellCharacteristics(transforming)).isNull();
+            assertThat(CastingPermissionService.otherFaceSpellCharacteristics(plain)).isNull();
+        }
+
+        @Test
+        @DisplayName("An adventurer card's Adventure is its other face")
+        void adventureIsTheOtherFace() {
+            Card adventure = new Card();
+            adventure.setName("Adventure");
+            adventure.setType(CardType.INSTANT);
+            Card card = new Card();
+            card.setType(CardType.CREATURE);
+            card.setBackFaceCard(adventure);
+            card.addCastingOption(new AdventureCast("{R}"));
+
+            assertThat(CastingPermissionService.otherFaceSpellCharacteristics(card).getName()).isEqualTo("Adventure");
+            assertThat(CastingPermissionService.modalBackFaceSpellCharacteristics(card)).isNull();
+        }
+    }
+
+    @Nested
     @DisplayName("Library-top permissions over other players' libraries")
     class LibraryTopOwners {
 

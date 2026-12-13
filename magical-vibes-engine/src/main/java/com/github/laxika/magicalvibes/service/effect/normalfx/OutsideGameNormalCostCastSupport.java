@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -17,6 +18,7 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
@@ -36,7 +38,9 @@ import java.util.UUID;
 /**
  * Starts a normal-cost instant or sorcery cast from a sideboard during resolution. A split card is
  * cast through {@link SplitCardCastSupport}, so only one half is cast and only its cost is paid.
- * A spell with {X} in its mana cost has X announced first (CR 601.2b), before its targets.
+ * A modal double-faced card whose back face alone is an instant or sorcery is cast as that face, only whose
+ * characteristics are evaluated (CR 712.8c). A spell with {X} in its mana cost has X announced first (CR 601.2b),
+ * before its targets.
  */
 @Slf4j
 @Component
@@ -90,14 +94,13 @@ public class OutsideGameNormalCostCastSupport {
 
     private void castFromOutsideGameWithNormalCost(GameData gameData, Player player, UUID cardId,
                                                    Integer chosenX) {
-        Card card = OutsideGameCards.view(gameData, player.getId()).stream()
-                .filter(candidate -> candidate.getId().equals(cardId))
-                .findFirst()
-                .orElse(null);
-        if (card == null) {
+        Card physicalCard = outsideGameCard(gameData, player.getId(), cardId);
+        if (physicalCard == null) {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
+        Card card = instantOrSorceryFace(physicalCard);
+        boolean asModalBackFace = card != physicalCard;
         // CR 608.2g, CR 601.3: a "can't cast" that applies stops the cast, and the card stays outside the game.
         if (!castingPermissionService.mayBeginCastDuringResolution(gameData, player.getId(), card)) {
             gameLogService.append(gameData, GameLog.cardThen(card,
@@ -106,7 +109,7 @@ public class OutsideGameNormalCostCastSupport {
             return;
         }
 
-        if (SplitCardCastSupport.isSplitCard(card)) {
+        if (!asModalBackFace && SplitCardCastSupport.isSplitCard(card)) {
             List<Card> outsideGame = OutsideGameCards.view(gameData, player.getId());
             int index = outsideGame.indexOf(card);
             outsideGame.remove(index);
@@ -127,7 +130,7 @@ public class OutsideGameNormalCostCastSupport {
                 .orElse(null);
         if (!gameData.mayPlayFromOutsideGame(cardId)) {
             // The resolving effect lets this card be cast now, a modal one with one more mode.
-            gameData.permitPlayFromOutsideGame(card.getName(), null, player.getId(), List.of(cardId), true,
+            gameData.permitPlayFromOutsideGame(physicalCard.getName(), null, player.getId(), List.of(cardId), true,
                     modal != null);
         }
         if (modal != null) {
@@ -170,20 +173,47 @@ public class OutsideGameNormalCostCastSupport {
             StackEntryType spellType = exileCastTargetSupport.mapCardTypeToSpellType(card);
             freeCastTargetSupport.begin(gameData, player.getId(), new PermanentChoiceContext.ExileCastSpellTarget(
                     card, player.getId(), spellEffects, spellType, false, List.of(), 0,
-                    true, 0, false, true, xValue),
+                    true, 0, false, true, null, null, xValue, asModalBackFace ? physicalCard : null),
                     card, spellEffects, xValue, false, candidates,
                     "Choose a target for " + card.getName() + ".");
             return;
         }
 
         try {
-            spellCastingService.playCardFromExileAsResolutionCast(gameData, player, cardId, xValue, (UUID) null);
+            spellCastingService.playCardFromExileAsResolutionCast(gameData, player, cardId, xValue, null, List.of(),
+                    false, false, asModalBackFace);
         } catch (IllegalStateException ex) {
             gameData.spendPlayFromOutsideGame(cardId);
             log.info("Game {} - {} could not pay the normal cost for {} from outside the game",
                     gameData.id, player.getUsername(), card.getName());
         }
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+    }
+
+    /** The card with {@code cardId} outside the game that {@code playerId} may cast from, or {@code null}. */
+    private static Card outsideGameCard(GameData gameData, UUID playerId, UUID cardId) {
+        return OutsideGameCards.view(gameData, playerId).stream()
+                .filter(candidate -> candidate.getId().equals(cardId))
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * The face of {@code card} this cast casts: a modal double-faced card's back face when that face alone is an
+     * instant or sorcery (CR 712.8c), else the card.
+     */
+    private static Card instantOrSorceryFace(Card card) {
+        Card backFace = CastingPermissionService.modalBackFaceSpellCharacteristics(card);
+        return backFace != null && !isInstantOrSorcery(card) && isInstantOrSorcery(backFace) ? backFace : card;
+    }
+
+    /** Whether {@code card} is an instant or sorcery card, or a modal double-faced card whose back face is one. */
+    public static boolean isInstantOrSorceryCard(Card card) {
+        return isInstantOrSorcery(instantOrSorceryFace(card));
+    }
+
+    private static boolean isInstantOrSorcery(Card card) {
+        return card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY);
     }
 
     private void beginXValueChoice(GameData gameData, Player player, UUID cardId, Card card) {
@@ -206,6 +236,8 @@ public class OutsideGameNormalCostCastSupport {
                                       ChoiceContext.ExileFreeCastModeChoice context,
                                       List<Integer> chosenModeIndices) {
         Card card = context.cardToCast().createRuntimeCopy();
+        Card physicalCard = outsideGameCard(gameData, player.getId(), card.getId());
+        boolean asModalBackFace = physicalCard != null && instantOrSorceryFace(physicalCard) != physicalCard;
         List<CardEffect> spellEffects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
         ChooseOneEffect modal = context.effect();
         ChooseOneEffect expandedModal = new ChooseOneEffect(
@@ -240,7 +272,7 @@ public class OutsideGameNormalCostCastSupport {
             freeCastTargetSupport.begin(gameData, player.getId(), new PermanentChoiceContext.ExileCastSpellTarget(
                     card, player.getId(), spellEffects,
                     exileCastTargetSupport.mapCardTypeToSpellType(card), false, List.of(), 0,
-                    true, 0, false, true, modeEncoding),
+                    true, 0, false, true, null, null, modeEncoding, asModalBackFace ? physicalCard : null),
                     card, spellEffects, modeEncoding, false, candidates,
                     "Choose a target for " + card.getName() + ".");
             return;
@@ -248,7 +280,7 @@ public class OutsideGameNormalCostCastSupport {
 
         try {
             spellCastingService.playCardFromExileAsResolutionCast(
-                    gameData, player, card.getId(), modeEncoding, (UUID) null);
+                    gameData, player, card.getId(), modeEncoding, null, List.of(), false, false, asModalBackFace);
         } catch (IllegalStateException ex) {
             gameData.spendPlayFromOutsideGame(card.getId());
         }

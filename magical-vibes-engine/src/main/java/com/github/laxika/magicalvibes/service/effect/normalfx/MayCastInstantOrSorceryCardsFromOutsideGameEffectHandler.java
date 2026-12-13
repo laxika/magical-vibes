@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -15,7 +14,10 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.UUID;
 
-/** Queues exclusive normal-cost cast offers for instant and sorcery sideboard cards. */
+/**
+ * Queues exclusive normal-cost cast offers for instant and sorcery sideboard cards, a modal double-faced card whose
+ * back face is one included (CR 712.8c).
+ */
 @Component
 public class MayCastInstantOrSorceryCardsFromOutsideGameEffectHandler implements NormalEffectHandlerBean {
 
@@ -28,7 +30,7 @@ public class MayCastInstantOrSorceryCardsFromOutsideGameEffectHandler implements
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         UUID controllerId = entry.getControllerId();
         List<Card> cards = com.github.laxika.magicalvibes.service.OutsideGameCards.view(gameData, controllerId).stream()
-                .filter(card -> card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY))
+                .filter(OutsideGameNormalCostCastSupport::isInstantOrSorceryCard)
                 .toList();
         UUID offerGroupId = UUID.randomUUID();
         for (int i = cards.size() - 1; i >= 0; i--) {

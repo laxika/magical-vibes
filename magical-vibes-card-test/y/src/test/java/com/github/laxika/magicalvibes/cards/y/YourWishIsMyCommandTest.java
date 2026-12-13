@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.f.Fling;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.j.Jadzi;
 import com.github.laxika.magicalvibes.cards.m.MindSpring;
 import com.github.laxika.magicalvibes.cards.o.OjutaisCommand;
 import com.github.laxika.magicalvibes.cards.o.Opt;
@@ -229,6 +230,29 @@ class YourWishIsMyCommandTest extends BaseCardTest {
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(spell);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.mayPlayFromOutsideGame(spell.getId())).isFalse();
+    }
+
+    @Test
+    @CardUsed({Jadzi.class})
+    @DisplayName("A modal double-faced card whose back face is a sorcery is offered and cast as that face")
+    void castsSideboardModalDoubleFacedCardAsItsSorceryBackFace() {
+        Card jadzi = new Jadzi();
+        gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(jadzi)));
+
+        castWish();
+        assertThat(gd.pendingMayAbilities).singleElement().satisfies(ability ->
+                assertThat(ability.targetCardId()).isEqualTo(jadzi.getId()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.playerSideboards.get(player1.getId())).isEmpty();
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getName()).isEqualTo("Journey to the Oracle");
+            assertThat(entry.getPhysicalCard()).isSameAs(jadzi);
+            assertThat(entry.getSourceZone()).isEqualTo(Zone.OUTSIDE_GAME);
+        });
     }
 
     private void castWish() {

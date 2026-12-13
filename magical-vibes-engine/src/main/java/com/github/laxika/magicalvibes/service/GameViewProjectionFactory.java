@@ -860,203 +860,213 @@ public class GameViewProjectionFactory {
         // The Adventures that may be cast, listed after the cards (CR 716.3).
         List<CardView> adventures = new ArrayList<>();
 
-        for (Card card : exiledCards) {
-            ManaPool cardPool = pool;
-            if (pool.getExiledSpellOnlyManaTotal() > 0) {
-                cardPool = new ManaPool(cardPool);
-                cardPool.promoteExiledSpellOnlyMana();
-            }
-            if (snowManaAsAnyColorIds.contains(card.getId())) {
-                cardPool = new ManaPool(cardPool);
-                cardPool.setSnowManaSpendableAsAnyColor(true);
-            }
-            if (!card.hasType(CardType.CREATURE) && cardPool.getNoncreatureSpellOnlyManaTotal() > 0) {
-                cardPool = new ManaPool(cardPool);
-                cardPool.promoteNoncreatureSpellOnlyMana();
-            }
-            if (card.hasType(CardType.CREATURE) && card.getCardText() == null && card.getKeywords().isEmpty()
-                    && cardPool.getCreatureSpellWithoutAbilitiesOnlyManaTotal() > 0) {
-                cardPool = new ManaPool(cardPool);
-                cardPool.promoteCreatureSpellWithoutAbilitiesOnlyMana();
-            }
-            if (card.hasType(CardType.CREATURE)
-                    && gameQueryService.getEffectiveCardColors(gameData, card).contains(CardColor.BLUE)
-                    && cardPool.getBlueCreatureSpellOnlyManaTotal() > 0) {
-                cardPool = new ManaPool(cardPool);
-                cardPool.promoteBlueCreatureSpellOnlyMana();
-            }
-            if (gameQueryService.getEffectiveCardColors(gameData, card).size() == 3
-                    && cardPool.getExactlyThreeColorSpellOnlyManaTotal() > 0) {
-                cardPool = new ManaPool(cardPool);
-                cardPool.promoteExactlyThreeColorSpellOnlyMana();
-            }
-            if ((card.hasType(CardType.CREATURE) || card.hasType(CardType.ENCHANTMENT))
-                    && cardPool.getCreatureOrEnchantmentSpellOnlyManaTotal() > 0) {
-                cardPool = new ManaPool(cardPool);
-                cardPool.promoteCreatureOrEnchantmentSpellOnlyMana();
-            }
-            if (card.hasType(CardType.ENCHANTMENT)
-                    && cardPool.getEnchantmentOrRoomUnlockOrTurnFaceUpManaTotal() > 0) {
-                cardPool = new ManaPool(cardPool);
-                cardPool.promoteEnchantmentOrRoomUnlockOrTurnFaceUpMana();
-            }
-            if (card.hasType(CardType.ENCHANTMENT)
-                    && card.getSubtypes().contains(CardSubtype.ROOM)
-                    && cardPool.getRoomSpellsOrUnlocksManaTotal() > 0) {
-                cardPool = new ManaPool(cardPool);
-                cardPool.promoteRoomSpellsOrUnlocksMana();
-            }
-            ExiledCardEntry exiledEntry = gameData.findExiledCard(card.getId());
-            boolean fromOutsideGame = exiledEntry == null
-                    && gameData.mayPlayFromOutsideGame(card.getId());
-            ForetellCast foretellCast = card.getCastingOption(ForetellCast.class).orElse(null);
-            ManaCost foretoldCost = gameData.foretoldCardCosts.get(card.getId());
-            if (foretoldCost == null && foretellCast != null && foretellCast.manaCostString() != null) {
-                foretoldCost = new ManaCost(foretellCast.manaCostString());
-            }
-            boolean foretellPermission = foretoldCost != null
-                    && gameData.foretoldCardIds.contains(card.getId())
-                    && exiledEntry != null
-                    && playerId.equals(exiledEntry.exilerId())
-                    && exiledEntry.exiledTurnNumber() < gameData.turnNumber;
-            boolean hasSuspendedExileAbility = gameData.isSuspended(card.getId())
-                    && !card.getActivatedAbilities(Zone.EXILE).isEmpty();
-            if (hasSuspendedExileAbility) {
-                playable.add(inGameCardView(gameData, card));
-                continue;
-            }
-
-            boolean hasPermission = fromOutsideGame || castingPermissionService.hasExilePlayPermission(gameData, playerId, card.getId())
-                    || castableFromExileWithSource.contains(card.getId())
-                    || foretellPermission;
-            FlashforwardCast flashforwardCast = !fromOutsideGame
-                    ? card.getCastingOption(FlashforwardCast.class).orElse(null) : null;
-            boolean hasFlashforward = flashforwardCast != null;
-            boolean hasExileCast = card.getCastingOption(ExileCast.class).isPresent() || hasFlashforward;
-            boolean hasExileAbility = !card.getActivatedAbilities(Zone.EXILE).isEmpty();
-            if (hasExileAbility && !hasPermission && !hasExileCast) {
-                if (canActivateExileAbilityNow(gameData, playerId, card, pool, isActivePlayer, isMainPhase, stackEmpty)) {
-                    playable.add(exileCardView(gameData, playerId, card));
+        for (Card exiledCard : exiledCards) {
+            // A modal double-faced card is playable when either face may be cast, each judged by its own
+            // characteristics (CR 712.8c); a foretold card is cast for its foretell cost as its front face.
+            int playableBefore = playable.size();
+            List<Card> faces = gameData.foretoldCardIds.contains(exiledCard.getId())
+                    ? List.of(exiledCard) : castableFaces(exiledCard);
+            for (Card card : faces) {
+                if (playable.size() > playableBefore) {
+                    break;
                 }
-                continue;
-            }
-            if (!hasPermission && !hasExileCast) {
-                continue;
-            }
+                ManaPool cardPool = pool;
+                if (pool.getExiledSpellOnlyManaTotal() > 0) {
+                    cardPool = new ManaPool(cardPool);
+                    cardPool.promoteExiledSpellOnlyMana();
+                }
+                if (snowManaAsAnyColorIds.contains(card.getId())) {
+                    cardPool = new ManaPool(cardPool);
+                    cardPool.setSnowManaSpendableAsAnyColor(true);
+                }
+                if (!card.hasType(CardType.CREATURE) && cardPool.getNoncreatureSpellOnlyManaTotal() > 0) {
+                    cardPool = new ManaPool(cardPool);
+                    cardPool.promoteNoncreatureSpellOnlyMana();
+                }
+                if (card.hasType(CardType.CREATURE) && card.getCardText() == null && card.getKeywords().isEmpty()
+                        && cardPool.getCreatureSpellWithoutAbilitiesOnlyManaTotal() > 0) {
+                    cardPool = new ManaPool(cardPool);
+                    cardPool.promoteCreatureSpellWithoutAbilitiesOnlyMana();
+                }
+                if (card.hasType(CardType.CREATURE)
+                        && gameQueryService.getEffectiveCardColors(gameData, card).contains(CardColor.BLUE)
+                        && cardPool.getBlueCreatureSpellOnlyManaTotal() > 0) {
+                    cardPool = new ManaPool(cardPool);
+                    cardPool.promoteBlueCreatureSpellOnlyMana();
+                }
+                if (gameQueryService.getEffectiveCardColors(gameData, card).size() == 3
+                        && cardPool.getExactlyThreeColorSpellOnlyManaTotal() > 0) {
+                    cardPool = new ManaPool(cardPool);
+                    cardPool.promoteExactlyThreeColorSpellOnlyMana();
+                }
+                if ((card.hasType(CardType.CREATURE) || card.hasType(CardType.ENCHANTMENT))
+                        && cardPool.getCreatureOrEnchantmentSpellOnlyManaTotal() > 0) {
+                    cardPool = new ManaPool(cardPool);
+                    cardPool.promoteCreatureOrEnchantmentSpellOnlyMana();
+                }
+                if (card.hasType(CardType.ENCHANTMENT)
+                        && cardPool.getEnchantmentOrRoomUnlockOrTurnFaceUpManaTotal() > 0) {
+                    cardPool = new ManaPool(cardPool);
+                    cardPool.promoteEnchantmentOrRoomUnlockOrTurnFaceUpMana();
+                }
+                if (card.hasType(CardType.ENCHANTMENT)
+                        && card.getSubtypes().contains(CardSubtype.ROOM)
+                        && cardPool.getRoomSpellsOrUnlocksManaTotal() > 0) {
+                    cardPool = new ManaPool(cardPool);
+                    cardPool.promoteRoomSpellsOrUnlocksMana();
+                }
+                ExiledCardEntry exiledEntry = gameData.findExiledCard(card.getId());
+                boolean fromOutsideGame = exiledEntry == null
+                        && gameData.mayPlayFromOutsideGame(card.getId());
+                ForetellCast foretellCast = card.getCastingOption(ForetellCast.class).orElse(null);
+                ManaCost foretoldCost = gameData.foretoldCardCosts.get(card.getId());
+                if (foretoldCost == null && foretellCast != null && foretellCast.manaCostString() != null) {
+                    foretoldCost = new ManaCost(foretellCast.manaCostString());
+                }
+                boolean foretellPermission = foretoldCost != null
+                        && gameData.foretoldCardIds.contains(card.getId())
+                        && exiledEntry != null
+                        && playerId.equals(exiledEntry.exilerId())
+                        && exiledEntry.exiledTurnNumber() < gameData.turnNumber;
+                boolean hasSuspendedExileAbility = gameData.isSuspended(card.getId())
+                        && !card.getActivatedAbilities(Zone.EXILE).isEmpty();
+                if (hasSuspendedExileAbility) {
+                    playable.add(inGameCardView(gameData, card));
+                    continue;
+                }
 
-            CardView adventureView = playableExileAdventureView(gameData, playerId, card, exiledEntry, pool,
-                    castableFromExileWithSource, anyManaTypeIds, cantCastDueToAttackExile, restrictedSpellTypes,
-                    forbiddenCardNames, isActivePlayer, isMainPhase, stackEmpty);
-            if (adventureView != null) {
-                adventures.add(adventureView);
-            }
-
-            if (card.hasType(CardType.LAND)) {
-                // A "you may cast that card" permission casts a land card's Adventure, never plays the land.
-                boolean landPlayPermitted = fromOutsideGame || foretellPermission
+                boolean hasPermission = fromOutsideGame || castingPermissionService.hasExilePlayPermission(gameData, playerId, card.getId())
                         || castableFromExileWithSource.contains(card.getId())
-                        || castingPermissionService.exilePlayPermissionAdmits(
-                        gameData, playerId, card.getId(), card, false);
-                if (landPlayPermitted
-                        && isActivePlayer && isMainPhase && landsPlayed < gameQueryService.getMaxLandsThisTurn(gameData, playerId) && stackEmpty
-                        && !gameData.isRestricted(playerId, PlayerRestriction.Kind.PLAY_LANDS)
-                        && !castingPermissionService.isLandPlayRestricted(gameData, playerId)
-                        && !castingPermissionService.isLandPlayForbiddenByChosenName(gameData, card)) {
-                    playable.add(exileCardView(gameData, playerId, card));
+                        || foretellPermission;
+                FlashforwardCast flashforwardCast = !fromOutsideGame
+                        ? card.getCastingOption(FlashforwardCast.class).orElse(null) : null;
+                boolean hasFlashforward = flashforwardCast != null;
+                boolean hasExileCast = card.getCastingOption(ExileCast.class).isPresent() || hasFlashforward;
+                boolean hasExileAbility = !card.getActivatedAbilities(Zone.EXILE).isEmpty();
+                if (hasExileAbility && !hasPermission && !hasExileCast) {
+                    if (canActivateExileAbilityNow(gameData, playerId, card, pool, isActivePlayer, isMainPhase, stackEmpty)) {
+                        playable.add(exileCardView(gameData, playerId, card));
+                    }
+                    continue;
                 }
-                continue;
-            }
+                if (!hasPermission && !hasExileCast) {
+                    continue;
+                }
 
-            if (gameData.baseManaCostOf(card) == null
-                    || castingPermissionService.isSpellLimitReached(gameData, playerId, card)
-                    || cantCastDueToAttackExile) continue;
-            if (!fromOutsideGame && !gameQueryService.canCastSpellFromZone(gameData, card, Zone.EXILE, playerId)) continue;
-            if (fromOutsideGame && !castingPermissionService.isSpellCastingAllowed(gameData, playerId, card)) continue;
-            if (castingPermissionService.isSpellRestricted(gameData, playerId, card, restrictedSpellTypes, forbiddenCardNames)) continue;
-            if (castingPermissionService.isNoncreatureSpellCastRestricted(gameData, playerId, card)) continue;
-            if (castingPermissionService.isSpellRestrictedByResolvedFilter(gameData, playerId, card)) continue;
-            if (castingPermissionService.isAdditionalNonartifactSpellRestricted(gameData, playerId, card)) continue;
+                CardView adventureView = playableExileAdventureView(gameData, playerId, card, exiledEntry, pool,
+                        castableFromExileWithSource, anyManaTypeIds, cantCastDueToAttackExile, restrictedSpellTypes,
+                        forbiddenCardNames, isActivePlayer, isMainPhase, stackEmpty);
+                if (adventureView != null) {
+                    adventures.add(adventureView);
+                }
 
-            boolean canAffordManaValueLifeAlternative =
-                    castingPermissionService.hasExilePlayForLifeEqualToManaValuePermission(
+                if (card.hasType(CardType.LAND)) {
+                    // A "you may cast that card" permission casts a land card's Adventure, never plays the land.
+                    boolean landPlayPermitted = fromOutsideGame || foretellPermission
+                            || castableFromExileWithSource.contains(card.getId())
+                            || castingPermissionService.exilePlayPermissionAdmits(
+                            gameData, playerId, card.getId(), card, false);
+                    if (landPlayPermitted
+                            && isActivePlayer && isMainPhase && landsPlayed < gameQueryService.getMaxLandsThisTurn(gameData, playerId) && stackEmpty
+                            && !gameData.isRestricted(playerId, PlayerRestriction.Kind.PLAY_LANDS)
+                            && !castingPermissionService.isLandPlayRestricted(gameData, playerId)
+                            && !castingPermissionService.isLandPlayForbiddenByChosenName(gameData, card)) {
+                        playable.add(exileCardView(gameData, playerId, card));
+                    }
+                    continue;
+                }
+
+                if (gameData.baseManaCostOf(card) == null
+                        || castingPermissionService.isSpellLimitReached(gameData, playerId, card)
+                        || cantCastDueToAttackExile) continue;
+                if (!fromOutsideGame && !gameQueryService.canCastSpellFromZone(gameData, card, Zone.EXILE, playerId)) continue;
+                if (fromOutsideGame && !castingPermissionService.isSpellCastingAllowed(gameData, playerId, card)) continue;
+                if (castingPermissionService.isSpellRestricted(gameData, playerId, card, restrictedSpellTypes, forbiddenCardNames)) continue;
+                if (castingPermissionService.isNoncreatureSpellCastRestricted(gameData, playerId, card)) continue;
+                if (castingPermissionService.isSpellRestrictedByResolvedFilter(gameData, playerId, card)) continue;
+                if (castingPermissionService.isAdditionalNonartifactSpellRestricted(gameData, playerId, card)) continue;
+
+                boolean canAffordManaValueLifeAlternative =
+                        castingPermissionService.hasExilePlayForLifeEqualToManaValuePermission(
+                                gameData, playerId, card.getId())
+                                && gameData.getLife(playerId) >= gameData.manaValueOf(card)
+                                && gameQueryService.canPlayerLoseLife(gameData, playerId)
+                                && gameQueryService.canPayLifeForCosts(gameData);
+
+                if (castingPermissionService.canCastWithTiming(gameData, playerId, card, isActivePlayer, isMainPhase, stackEmpty)) {
+                    boolean canPayManaValueLifeAlternative = !foretellPermission
+                            && castingPermissionService.hasManaValueLifeAlternativeFromExiledWithSource(
                             gameData, playerId, card.getId())
                             && gameData.getLife(playerId) >= gameData.manaValueOf(card)
                             && gameQueryService.canPlayerLoseLife(gameData, playerId)
                             && gameQueryService.canPayLifeForCosts(gameData);
-
-            if (castingPermissionService.canCastWithTiming(gameData, playerId, card, isActivePlayer, isMainPhase, stackEmpty)) {
-                boolean canPayManaValueLifeAlternative = !foretellPermission
-                        && castingPermissionService.hasManaValueLifeAlternativeFromExiledWithSource(
-                        gameData, playerId, card.getId())
-                        && gameData.getLife(playerId) >= gameData.manaValueOf(card)
-                        && gameQueryService.canPlayerLoseLife(gameData, playerId)
-                        && gameQueryService.canPayLifeForCosts(gameData);
-                if (canPayManaValueLifeAlternative) {
-                    playable.add(exileCardView(gameData, playerId, card));
-                    continue;
-                }
-                if (!foretellPermission
-                        && (castingPermissionService.hasFreeCastFromExiledWithSource(gameData, playerId, card.getId())
-                        || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card))) {
-                    playable.add(exileCardView(gameData, playerId, card));
-                } else {
-                    boolean playWithoutPaying = !foretellPermission
-                            && gameData.exilePlayWithoutPayingManaCost(card.getId());
-                    ManaCost baseCost = foretellPermission
-                            ? foretoldCost
-                            : hasFlashforward
-                            ? new ManaCost(flashforwardCast.getCost(ManaCastingCost.class)
-                            .map(ManaCastingCost::manaCost)
-                            .orElseThrow())
-                            : new ManaCost(gameData.baseManaCostOf(card));
-                    ManaCost cost = castingCostService.applyColoredManaCostReductions(
-                            gameData, playerId, card, baseCost);
-                    boolean canAfford;
-                    if (anyManaTypeIds.contains(card.getId())) {
-                        int additionalCost = castingCostService.getCastCostModifier(
-                                gameData, playerId, card, 0, Zone.EXILE);
-                        canAfford = cost.canPayWithSpending(cardPool, additionalCost,
-                                castingPermissionService.anyManaSpending(gameData, playerId, card.getId()));
-                    } else {
-                        int additionalCost = castingCostService.getCastCostModifier(
-                                gameData, playerId, card, 0, Zone.EXILE);
-                        boolean isArtifact = card.hasType(CardType.ARTIFACT);
-                        boolean powerstoneContext = isArtifact && cardPool.getPowerstoneOnlyColorless() > 0;
-                        boolean isMyr = gameQueryService.cardHasSubtype(card, CardSubtype.MYR, gameData, playerId);
-                        boolean hasRestrictedRedContext = isArtifact
-                                || card.hasType(CardType.CREATURE);
-                        canAfford = (isArtifact || isMyr || hasRestrictedRedContext || powerstoneContext)
-                                ? cost.canPay(cardPool, additionalCost, isArtifact, isMyr, hasRestrictedRedContext,
-                                false, false, null, null, false, false, false, false, Set.of(), powerstoneContext)
-                                : cost.canPay(cardPool, additionalCost);
-                        // Check non-zero alternative cost from battlefield (e.g. Jodah)
-                        if (!foretellPermission && !canAfford) {
-                            canAfford = castingCostService.canAffordAlternativeCostFromBattlefield(
-                                    gameData, playerId, card, pool, additionalCost, Zone.EXILE);
-                        }
-                        if (!canAfford
-                                && (card.getKeywords().contains(Keyword.CONVOKE)
-                                || gameQueryService.hasSpellCastingAbilityGrant(
-                                gameData, playerId, card, Keyword.CONVOKE, Zone.EXILE))) {
-                            int untappedCreatureCount = gameData.playerBattlefields
-                                    .getOrDefault(playerId, List.of())
-                                    .stream()
-                                    .filter(permanent -> gameQueryService.isCreature(gameData, permanent))
-                                    .filter(permanent -> !permanent.isTapped())
-                                    .mapToInt(ignored -> 1)
-                                    .sum();
-                            canAfford = pool.getTotal() + untappedCreatureCount
-                                    >= cost.getManaValue() + additionalCost;
-                        }
+                    if (canPayManaValueLifeAlternative) {
+                        playable.add(exileCardView(gameData, playerId, exiledCard));
+                        continue;
                     }
-                    if (playWithoutPaying || canAfford || canAffordManaValueLifeAlternative) {
-                        playable.add(withAdditionalCostAlternatives(gameData, playerId, card,
-                                inGameCardView(gameData, card)));
-                    } else if (castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(
-                            gameData, playerId, card.getId())
-                            && canPayWaterbendFromExile(gameData, playerId, gameData.manaValueOf(card))) {
-                        playable.add(withAdditionalCostAlternatives(gameData, playerId, card,
-                                inGameCardView(gameData, card)));
+                    if (!foretellPermission
+                            && (castingPermissionService.hasFreeCastFromExiledWithSource(gameData, playerId, card.getId())
+                            || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card))) {
+                        playable.add(exileCardView(gameData, playerId, exiledCard));
+                    } else {
+                        boolean playWithoutPaying = !foretellPermission
+                                && gameData.exilePlayWithoutPayingManaCost(card.getId());
+                        ManaCost baseCost = foretellPermission
+                                ? foretoldCost
+                                : hasFlashforward
+                                ? new ManaCost(flashforwardCast.getCost(ManaCastingCost.class)
+                                .map(ManaCastingCost::manaCost)
+                                .orElseThrow())
+                                : new ManaCost(gameData.baseManaCostOf(card));
+                        ManaCost cost = castingCostService.applyColoredManaCostReductions(
+                                gameData, playerId, card, baseCost);
+                        boolean canAfford;
+                        if (anyManaTypeIds.contains(card.getId())) {
+                            int additionalCost = castingCostService.getCastCostModifier(
+                                    gameData, playerId, card, 0, Zone.EXILE);
+                            canAfford = cost.canPayWithSpending(cardPool, additionalCost,
+                                    castingPermissionService.anyManaSpending(gameData, playerId, card.getId()));
+                        } else {
+                            int additionalCost = castingCostService.getCastCostModifier(
+                                    gameData, playerId, card, 0, Zone.EXILE);
+                            boolean isArtifact = card.hasType(CardType.ARTIFACT);
+                            boolean powerstoneContext = isArtifact && cardPool.getPowerstoneOnlyColorless() > 0;
+                            boolean isMyr = gameQueryService.cardHasSubtype(card, CardSubtype.MYR, gameData, playerId);
+                            boolean hasRestrictedRedContext = isArtifact
+                                    || card.hasType(CardType.CREATURE);
+                            canAfford = (isArtifact || isMyr || hasRestrictedRedContext || powerstoneContext)
+                                    ? cost.canPay(cardPool, additionalCost, isArtifact, isMyr, hasRestrictedRedContext,
+                                    false, false, null, null, false, false, false, false, Set.of(), powerstoneContext)
+                                    : cost.canPay(cardPool, additionalCost);
+                            // Check non-zero alternative cost from battlefield (e.g. Jodah)
+                            if (!foretellPermission && !canAfford) {
+                                canAfford = castingCostService.canAffordAlternativeCostFromBattlefield(
+                                        gameData, playerId, card, pool, additionalCost, Zone.EXILE);
+                            }
+                            if (!canAfford
+                                    && (card.getKeywords().contains(Keyword.CONVOKE)
+                                    || gameQueryService.hasSpellCastingAbilityGrant(
+                                    gameData, playerId, card, Keyword.CONVOKE, Zone.EXILE))) {
+                                int untappedCreatureCount = gameData.playerBattlefields
+                                        .getOrDefault(playerId, List.of())
+                                        .stream()
+                                        .filter(permanent -> gameQueryService.isCreature(gameData, permanent))
+                                        .filter(permanent -> !permanent.isTapped())
+                                        .mapToInt(ignored -> 1)
+                                        .sum();
+                                canAfford = pool.getTotal() + untappedCreatureCount
+                                        >= cost.getManaValue() + additionalCost;
+                            }
+                        }
+                        if (playWithoutPaying || canAfford || canAffordManaValueLifeAlternative) {
+                            playable.add(withAdditionalCostAlternatives(gameData, playerId, exiledCard,
+                                    inGameCardView(gameData, exiledCard)));
+                        } else if (castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(
+                                gameData, playerId, card.getId())
+                                && canPayWaterbendFromExile(gameData, playerId, gameData.manaValueOf(card))) {
+                            playable.add(withAdditionalCostAlternatives(gameData, playerId, exiledCard,
+                                    inGameCardView(gameData, exiledCard)));
+                        }
                     }
                 }
             }

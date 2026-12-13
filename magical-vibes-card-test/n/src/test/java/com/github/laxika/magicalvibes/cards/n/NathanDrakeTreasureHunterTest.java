@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.n;
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HalvarGodOfBattle;
 import com.github.laxika.magicalvibes.cards.l.LindblumIndustrialRegency;
 import com.github.laxika.magicalvibes.cards.m.MageSiege;
 import com.github.laxika.magicalvibes.cards.p.PyriteSpellbomb;
@@ -28,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({NathanDrakeTreasureHunter.class, Divination.class, GrizzlyBears.class, ZofShade.class,
         TurnToFrog.class, ThoughtKnotSeer.class, PyriteSpellbomb.class, LindblumIndustrialRegency.class,
-        MageSiege.class, BonecrusherGiant.class, Stomp.class, Shock.class})
+        MageSiege.class, BonecrusherGiant.class, Stomp.class, Shock.class, HalvarGodOfBattle.class})
 class NathanDrakeTreasureHunterTest extends BaseCardTest {
 
     @Test
@@ -145,6 +146,32 @@ class NathanDrakeTreasureHunterTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Wizard")).hasSize(1);
         assertThat(gd.findExiledCard(town.getId())).isNotNull();
         harness.assertNotOnBattlefield(player1, "Lindblum, Industrial Regency");
+    }
+
+    @Test
+    @DisplayName("an exiled modal double-faced card may be cast as its back face for that face's cost")
+    void castsExiledModalDoubleFacedCardAsItsBackFace() {
+        addCreatureReady(player1, new NathanDrakeTreasureHunter());
+        Card halvar = new HalvarGodOfBattle();
+        halvar.setOwnerId(player2.getId());
+        harness.setLibrary(player1, List.of());
+        harness.setLibrary(player2, List.of(halvar));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(halvar.getId()));
+        assertThat(harness.optionLabels(player1))
+                .containsExactly("Cast Halvar, God of Battle", "Cast Sword of the Realms");
+        harness.handleListChoice(player1, "Cast Sword of the Realms");
+        assertThat(gd.stack).singleElement().satisfies(entry ->
+                assertThat(entry.getCard().getName()).isEqualTo("Sword of the Realms"));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        harness.assertOnBattlefield(player1, "Sword of the Realms");
+        harness.assertNotOnBattlefield(player1, "Halvar, God of Battle");
+        assertThat(gd.findExiledCard(halvar.getId())).isNull();
     }
 
     @Test

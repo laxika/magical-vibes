@@ -39,9 +39,9 @@ import java.util.UUID;
  * be cast now, has no legal target or a cost that can't be paid), puts X next in the paused resolution. The resolution
  * then goes on.
  *
- * <p>An adventurer card may be cast as its Adventure, for the Adventure's mana cost and with its targets, each face
- * judged by its own characteristics (CR 716.3a): a land card with an Adventure is cast only as its Adventure, and with
- * both faces castable the caster chooses (CR 716.3).
+ * <p>An adventurer card may be cast as its Adventure, and a modal double-faced card as its nonland back face, for that
+ * face's mana cost and with its targets, each face judged by its own characteristics (CR 716.3a, 712.8c): a land card
+ * with an Adventure is cast only as its Adventure, and with both faces castable the caster chooses (CR 716.3, 712.8b).
  */
 @Slf4j
 @Component
@@ -78,12 +78,14 @@ public class ExileResolutionCastSupport {
     }
 
     /**
-     * Whether the offer reaches {@code card}: the card is a nonland card {@code filter} admits, or it has an Adventure
-     * {@code filter} admits by the Adventure's characteristics (CR 716.3a), a land card's Adventure included.
+     * Whether the offer reaches {@code card}: the card is a nonland card {@code filter} admits, or its other face, an
+     * Adventure or a modal double-faced card's back face, is one {@code filter} admits by that face's characteristics
+     * (CR 716.3a, 712.8c), a land card's Adventure included.
      */
     public boolean offers(GameData gameData, UUID sourceCardId, CardPredicate filter, Card card) {
         return admits(gameData, sourceCardId, filter, card)
-                || admits(gameData, sourceCardId, filter, CastingPermissionService.adventureSpellCharacteristics(card));
+                || admits(gameData, sourceCardId, filter,
+                CastingPermissionService.otherFaceSpellCharacteristics(card));
     }
 
     /** Answers the offer of {@code ability} (its {@code targetCardId} the exiled card). */
@@ -105,33 +107,33 @@ public class ExileResolutionCastSupport {
         Card physicalCard = exiledEntry.card();
         StackEntry resolving = gameData.pendingEffectResolutionEntry;
         UUID sourceCardId = resolving == null ? null : resolving.getCard().getId();
-        Card adventure = CastingPermissionService.adventureSpellCharacteristics(physicalCard);
+        Card otherFace = CastingPermissionService.otherFaceSpellCharacteristics(physicalCard);
         boolean cardCastable = admits(gameData, sourceCardId, castEffect.filter(), physicalCard)
                 && exileFreeCastQueueSupport.castableFromExile(gameData, player.getId(), physicalCard);
-        boolean adventureCastable = admits(gameData, sourceCardId, castEffect.filter(), adventure)
-                && exileFreeCastQueueSupport.castableFromExile(gameData, player.getId(), adventure);
-        if (!cardCastable && !adventureCastable) {
+        boolean otherFaceCastable = admits(gameData, sourceCardId, castEffect.filter(), otherFace)
+                && exileFreeCastQueueSupport.castableFromExile(gameData, player.getId(), otherFace);
+        if (!cardCastable && !otherFaceCastable) {
             gameLogService.append(gameData, GameLog.cardThen(physicalCard, " cannot be cast right now."));
             notCast(gameData, ifNotCast);
             return;
         }
-        if (cardCastable && adventureCastable) {
+        if (cardCastable && otherFaceCastable) {
             Map<String, Boolean> faces = new LinkedHashMap<>();
             faces.put("Cast " + physicalCard.getName(), false);
-            faces.put("Cast " + adventure.getName(), true);
+            faces.put("Cast " + otherFace.getName(), true);
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(player.getId(), null, null,
                     new ChoiceContext.PaidExileCastFaceChoice(physicalCard.getId(), ifNotCast, faces),
                     new ArrayList<>(faces.keySet()), "Choose which spell to cast."));
             return;
         }
-        cast(gameData, player, physicalCard, adventureCastable, ifNotCast);
+        cast(gameData, player, physicalCard, otherFaceCastable, ifNotCast);
     }
 
     /** Casts the exiled card as the face its caster chose ({@link ChoiceContext.PaidExileCastFaceChoice}). */
     public void completeFaceChoice(GameData gameData, Player player, String choice,
                                    ChoiceContext.PaidExileCastFaceChoice context) {
-        Boolean asAdventure = context.faces().get(choice);
-        if (asAdventure == null) {
+        Boolean asOtherFace = context.faces().get(choice);
+        if (asOtherFace == null) {
             throw new IllegalStateException("Invalid spell face choice");
         }
         gameData.interaction.clearAwaitingInput();
@@ -140,7 +142,7 @@ public class ExileResolutionCastSupport {
             notCast(gameData, context.ifNotCastEffect());
             return;
         }
-        cast(gameData, player, exiledEntry.card(), asAdventure, context.ifNotCastEffect());
+        cast(gameData, player, exiledEntry.card(), asOtherFace, context.ifNotCastEffect());
     }
 
     /** Takes the next target of the spell being cast and, once every target is chosen, casts it. */
@@ -148,7 +150,6 @@ public class ExileResolutionCastSupport {
                                PermanentChoiceContext.PaidExileCastSpellTarget context) {
         Card card = context.cardToCast();
         Player player = new Player(context.controllerId(), gameData.playerIdToName.get(context.controllerId()));
-        boolean asAdventure = context.adventurerCard() != null;
         if (card.getMaxTargets() > 1) {
             List<UUID> chosen = new ArrayList<>(context.chosenTargets());
             chosen.add(targetId);
@@ -160,15 +161,16 @@ public class ExileResolutionCastSupport {
                     return;
                 }
                 gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.PaidExileCastSpellTarget(
-                        card, context.controllerId(), context.ifNotCastEffect(), chosen, context.adventurerCard()));
+                        card, context.controllerId(), context.ifNotCastEffect(), chosen, context.physicalCard()));
                 playerInputService.beginPermanentChoice(gameData, context.controllerId(), nextCandidates,
                         "Choose a target for " + card.getName() + ".");
                 return;
             }
-            castWithTargets(gameData, player, card, null, chosen, asAdventure, context.ifNotCastEffect());
+            castWithTargets(gameData, player, card, null, chosen, context.physicalCard(), context.ifNotCastEffect());
             return;
         }
-        castWithTargets(gameData, player, card, targetId, List.of(), asAdventure, context.ifNotCastEffect());
+        castWithTargets(gameData, player, card, targetId, List.of(), context.physicalCard(),
+                context.ifNotCastEffect());
     }
 
     /**
@@ -177,16 +179,18 @@ public class ExileResolutionCastSupport {
     public void completeTargets(GameData gameData, List<UUID> targetIds,
                                 PermanentChoiceContext.PaidExileCastSpellTarget context) {
         Player player = new Player(context.controllerId(), gameData.playerIdToName.get(context.controllerId()));
-        castWithTargets(gameData, player, context.cardToCast(), null, targetIds, context.adventurerCard() != null,
+        castWithTargets(gameData, player, context.cardToCast(), null, targetIds, context.physicalCard(),
                 context.ifNotCastEffect());
     }
 
     /**
-     * Casts {@code physicalCard}, as its Adventure when {@code asAdventure} is set: the face cast decides its targets
-     * and costs (CR 716.3a), the physical card goes on the stack (CR 716.3b).
+     * Casts {@code physicalCard}, as its other face ({@link CastingPermissionService#otherFaceSpellCharacteristics})
+     * when {@code asOtherFace} is set: the face cast decides its targets and costs (CR 716.3a, 712.8c), the physical
+     * card goes on the stack (CR 716.3b).
      */
-    private void cast(GameData gameData, Player player, Card physicalCard, boolean asAdventure, CardEffect ifNotCast) {
-        Card card = asAdventure ? CastingPermissionService.adventureSpellCharacteristics(physicalCard) : physicalCard;
+    private void cast(GameData gameData, Player player, Card physicalCard, boolean asOtherFace, CardEffect ifNotCast) {
+        Card card = asOtherFace
+                ? CastingPermissionService.otherFaceSpellCharacteristics(physicalCard) : physicalCard;
         if (EffectResolution.needsTarget(card)) {
             List<UUID> firstCandidates = exileCastTargetSupport.firstSlotCandidates(gameData, card, player.getId());
             boolean hasLegalTargets = card.getMaxTargets() > 1
@@ -198,19 +202,24 @@ public class ExileResolutionCastSupport {
             }
 
             freeCastTargetSupport.begin(gameData, player.getId(), new PermanentChoiceContext.PaidExileCastSpellTarget(
-                            card, player.getId(), ifNotCast, List.of(), asAdventure ? physicalCard : null),
+                            card, player.getId(), ifNotCast, List.of(), asOtherFace ? physicalCard : null),
                     card, card.getCastingCostsAndSpellEffects(), 0, false, firstCandidates,
                     "Choose a target for " + card.getName() + ".");
             return;
         }
-        castWithTargets(gameData, player, card, null, List.of(), asAdventure, ifNotCast);
+        castWithTargets(gameData, player, card, null, List.of(), asOtherFace ? physicalCard : null, ifNotCast);
     }
 
+    /**
+     * Casts {@code card} with its targets, as the other face of {@code physicalCard} when that is given: its Adventure,
+     * or a modal double-faced card's back face.
+     */
     private void castWithTargets(GameData gameData, Player player, Card card, UUID targetId, List<UUID> targetIds,
-                                 boolean asAdventure, CardEffect ifNotCast) {
+                                 Card physicalCard, CardEffect ifNotCast) {
+        boolean asModalBackFace = physicalCard != null && physicalCard.isModalDoubleFaced();
         try {
             spellCastingService.playCardFromExileAsResolutionCast(gameData, player, card.getId(), 0, targetId,
-                    targetIds, false, asAdventure);
+                    targetIds, false, physicalCard != null && !asModalBackFace, asModalBackFace);
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
         } catch (IllegalStateException ex) {
             log.info("Game {} - {} could not cast {} from exile during a resolution",
@@ -219,7 +228,7 @@ public class ExileResolutionCastSupport {
         }
     }
 
-    /** Whether {@code face}, a card or an Adventure's characteristics, is a nonland spell {@code filter} admits. */
+    /** Whether {@code face}, a card or its other face's characteristics, is a nonland spell {@code filter} admits. */
     private boolean admits(GameData gameData, UUID sourceCardId, CardPredicate filter, Card face) {
         return face != null && !face.hasType(CardType.LAND)
                 && predicateEvaluationService.matchesCardPredicate(face, filter, sourceCardId, gameData);

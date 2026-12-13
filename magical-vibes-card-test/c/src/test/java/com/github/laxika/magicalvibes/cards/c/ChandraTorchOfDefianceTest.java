@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.g.GladecoverScout;
 import com.github.laxika.magicalvibes.cards.g.GorillaWarCry;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HalvarGodOfBattle;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.p.PaladinEnVec;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -247,6 +248,35 @@ class ChandraTorchOfDefianceTest extends BaseCardTest {
         assertThat(gd.findExiledCard(giant.getId())).isNotNull();
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({HalvarGodOfBattle.class})
+    @DisplayName("First +1 lets an exiled modal double-faced card be cast as its back face, chosen by the caster")
+    void firstPlusOneCastsModalDoubleFacedBackFace() {
+        addReadyChandra(player1, 4);
+        Card halvar = new HalvarGodOfBattle();
+        harness.setLibrary(player1, List.of(halvar));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(harness.optionLabels(player1))
+                .containsExactly("Cast Halvar, God of Battle", "Cast Sword of the Realms");
+        harness.handleListChoice(player1, "Cast Sword of the Realms");
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getName()).isEqualTo("Sword of the Realms");
+            assertThat(entry.getPhysicalCard()).isSameAs(halvar);
+        });
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Sword of the Realms");
+        harness.assertNotOnBattlefield(player1, "Halvar, God of Battle");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore);
     }
 
     @Test

@@ -42,25 +42,6 @@ put a payment record (mana cost, X, generic tax, life, convoke creatures and con
 `completeHandCastDistribution` and `completeGraveyardCast` after `askAfterTargets`; give Lich's Duel Mastery's
 `askCastLifeCostFirst` a replay that resumes target completion; move the convoke tap triggers into completion.
 
-## 54. Discord's names miss split halves and Adventures, and resolution-time paid casts can't cast a back face
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 52 (paid exile casts of a back face): reading
-`DiscordRandomCardCopyEffectHandler`, `ExileReducedCastSupport`, `ExileResolutionCastSupport` and
-`OutsideGameNormalCostCastSupport`
-
-**Failing tests:**
-- None yet. Add to `DiscordRandomCardCopyEffectHandlerTest`: a split half's name and an Adventure's name are in the pool, and a
-  copy cast by such a name is castable only as that half or Adventure. Add a resolution-time paid cast test: an MDFC may be
-  cast as its nonland back face. Add an exile view test: a card whose back face alone is affordable is marked playable.
-
-**What the rules require.** CR 709.4a and 716.5: a chosen card name may be one half of a split card or an Adventure's name, and
-CR 709.3a and 712.8c: only the half or face being cast is evaluated. Discord's play permission judges the whole split card
-before the half is chosen, so a name filter would pass the other half; the filter must be re-checked on the chosen half after
-the mode is applied in `playCardFromExileInternalOnce`. The exile cast refuses any copy as an Adventure, and a transforming
-card's back face can't be cast from a copy, so those names would give an uncastable copy. The paid casts made while an effect
-resolves offer an Adventure face but no MDFC face. It is unchecked whether the exile view marks a card playable when only its
-back face is affordable. Read from the code, not reproduced.
-
 ## 56. A granted Adventure is chosen by heuristic, and some Adventure casts lack the client option or modal X
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 49 (Adventure route leftovers): reading `SpellCastingService`,
@@ -107,3 +88,23 @@ permanent still show the front art, and `ConditionContext.forStackEntry` passes 
 affordability, targets and restrictions on the front face only, so such a card isn't listed (the library-top counterpart of
 the exile view fix). The back face's "[A] or [B]" additional-cost alternatives are now sent in the view but no implemented MDFC
 is known to have one. Read from the code, not reproduced.
+
+## 59. Discord's names miss split halves and Adventures, and filtered paid offers judge only the front face
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 54 (resolution-time paid casts of a back face): reading
+`DiscordRandomCardCopyEffectHandler`, `ExileReducedCastSupport` and Chiss-Goria's offer
+
+**Failing tests:**
+- None yet. Add to `DiscordRandomCardCopyEffectHandlerTest`: a split half's name and an Adventure's name are in the pool, and the
+  copy is castable only as that half or Adventure. Add a filtered paid offer test: an artifact-only offer (Chiss-Goria) doesn't
+  cast an Adventure or back face the filter rejects.
+
+**What the rules require.** CR 709.4a and 716.5: a chosen name may be one half of a split card or an Adventure's name; CR 709.3a
+and 712.8c: only the half or face cast is evaluated. Discord: put split halves' and Adventures' names in the pool, give the copy
+an exile permission filtered by `CardNamedPredicate`, re-check `exilePlayPermissionAdmits` on the chosen half after the split mode
+is applied in `playCardFromExileInternalOnce`, and let a copy be cast as an Adventure without the resolved copy being exiled with
+a play permission (CR 707.10a). Filtered paid offers (Chiss-Goria, `MayCastInstantOrSorceryCardsExiledWithSourceEffectHandler`)
+judge only the front face and don't pass the filter to `ExileReducedCastSupport`, which may cast an Adventure or back face the
+filter rejects; `ExileReducedCastSupport.resumeCastWithX` asks the face again after X; and
+`completeExileCastAfterCostSacrificeAnswers` replays a resolution cast with `resolutionCast = false`. Read from the code, not
+reproduced.

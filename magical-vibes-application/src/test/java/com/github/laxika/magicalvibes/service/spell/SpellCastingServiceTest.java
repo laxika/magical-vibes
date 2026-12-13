@@ -2048,6 +2048,43 @@ class SpellCastingServiceTest {
         }
 
         @Test
+        @DisplayName("A cast made while an effect resolves casts an exiled modal double-faced card as the back face it names")
+        void resolutionCastOfModalDoubleFacedBackFaceGoesOnStackAsThatFace() {
+            Card creature = createCreature("Exiled God", "{2}{W}{W}");
+            creature.setBackFaceCard(createArtifact("Exiled Sword", "{1}{W}"));
+            creature.setModalDoubleFaced(true);
+            gd.addToExile(player1Id, creature);
+            when(castingPermissionService.canCastDuringResolution(eq(gd), eq(player1Id),
+                    argThat(face -> "Exiled Sword".equals(face.getName())))).thenReturn(true);
+            addMana(player1Id, ManaColor.WHITE, 2);
+
+            svc.playCardFromExileAsResolutionCast(gd, player1, creature.getId(), 0, null, List.of(), false, false,
+                    true);
+
+            StackEntry entry = gd.stack.getLast();
+            assertThat(entry.getEntryType()).isEqualTo(StackEntryType.ARTIFACT_SPELL);
+            assertThat(entry.getCard().getName()).isEqualTo("Exiled Sword");
+            assertThat(entry.getCard().getId()).isEqualTo(creature.getId());
+            assertThat(entry.getPhysicalCard()).isSameAs(creature);
+            assertThat(gd.getPlayerExiledCards(player1Id)).isEmpty();
+            assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
+        }
+
+        @Test
+        @DisplayName("A cast naming a back face is refused for a card without a castable back face")
+        void resolutionCastNamingBackFaceOfCardWithoutOneIsRefused() {
+            Card creature = createCreature("Exiled Bear", "{1}{G}");
+            gd.addToExile(player1Id, creature);
+            addMana(player1Id, ManaColor.GREEN, 2);
+
+            assertThatThrownBy(() -> svc.playCardFromExileAsResolutionCast(gd, player1, creature.getId(), 0, null,
+                    List.of(), false, false, true)).isInstanceOf(IllegalStateException.class);
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.getPlayerExiledCards(player1Id)).containsExactly(creature);
+        }
+
+        @Test
         @DisplayName("A targeted spell from exile with an illegal target is refused before its mana is paid")
         void illegalTargetFromExileIsRefusedBeforePaying() {
             Card instant = createInstant("Exiled Bolt", "{R}");

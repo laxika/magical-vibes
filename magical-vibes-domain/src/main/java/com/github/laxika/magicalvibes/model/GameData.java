@@ -2562,7 +2562,7 @@ public class GameData {
                                   boolean copy, boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
                                   boolean flashforwardCast, Zone sourceZoneOverride, boolean fromBattlefield,
                                   java.util.List<CounterType> chosenCounterTypes, CastCostChoices costChoices,
-                                  boolean castAsAdventure)
+                                  boolean castAsAdventure, boolean castAsModalBackFace)
             implements DeathReplacementChoiceReplay {
     }
 

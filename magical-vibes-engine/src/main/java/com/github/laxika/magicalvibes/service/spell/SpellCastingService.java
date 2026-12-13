@@ -12092,7 +12092,8 @@ public class SpellCastingService {
                                   boolean waterbendPaid, CastCostChoices costChoices, boolean castAsAdventure) {
         playCardFromExileInternal(gameData, player, exileCardId, xValue, targetId,
                 exileCounterCostPermanentIds, convokeCreatureIds, waterbendPermanentIds, waterbendPaid,
-                targetIds, false, true, false, false, false, null, false, List.of(), costChoices, castAsAdventure);
+                targetIds, false, true, false, false, false, null, false, List.of(), costChoices, castAsAdventure,
+                false);
     }
 
     /** Casts a card from exile with every chosen target of a multi-target spell (CR 601.2c). */
@@ -12153,10 +12154,24 @@ public class SpellCastingService {
                                                   Integer xValue, UUID targetId, List<UUID> targetIds,
                                                   boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
                                                   boolean castAsAdventure) {
+        playCardFromExileAsResolutionCast(gameData, player, exileCardId, xValue, targetId, targetIds,
+                putOnBottomOfOwnersLibraryInsteadOfGraveyard, castAsAdventure, false);
+    }
+
+    /**
+     * Casts an exiled card (or one from outside the game) during a resolution, paying its costs, with
+     * {@code targetId} or the several {@code targetIds} it targets: as its Adventure when {@code castAsAdventure} is
+     * set (CR 716.3, 716.3a), as a modal double-faced card's nonland back face when {@code castAsModalBackFace} is
+     * (CR 712.8b, 712.8c). {@code xValue} is the spell's X either way.
+     */
+    public void playCardFromExileAsResolutionCast(GameData gameData, Player player, UUID exileCardId,
+                                                  Integer xValue, UUID targetId, List<UUID> targetIds,
+                                                  boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
+                                                  boolean castAsAdventure, boolean castAsModalBackFace) {
         playCardFromExileInternal(gameData, player, exileCardId, xValue, targetId, List.of(), List.of(), List.of(),
                 false, targetIds == null ? List.of() : targetIds, true, false, false,
                 putOnBottomOfOwnersLibraryInsteadOfGraveyard, false, null, false, List.of(), CastCostChoices.NONE,
-                castAsAdventure);
+                castAsAdventure, castAsModalBackFace);
     }
 
     private void playCardFromExileInternal(GameData gameData, Player player, UUID exileCardId, Integer xValue,
@@ -12218,12 +12233,14 @@ public class SpellCastingService {
         playCardFromExileInternal(gameData, player, exileCardId, xValue, targetId, exileCounterCostPermanentIds,
                 convokeCreatureIds, waterbendPermanentIds, waterbendPaid, targetIds, resolutionCast, autoPass, copy,
                 putOnBottomOfOwnersLibraryInsteadOfGraveyard, flashforwardCast, sourceZoneOverride, fromBattlefield,
-                chosenCounterTypes, costChoices, false);
+                chosenCounterTypes, costChoices, false, false);
     }
 
     /**
-     * @param castAsAdventure the adventurer card is cast as its Adventure: only the Adventure's characteristics decide
-     *                        whether, when and for what it may be cast (CR 716.3, 716.3a, 601.3e)
+     * @param castAsAdventure     the adventurer card is cast as its Adventure: only the Adventure's characteristics
+     *                            decide whether, when and for what it may be cast (CR 716.3, 716.3a, 601.3e)
+     * @param castAsModalBackFace a cast made while an effect resolves casts the modal double-faced card as its nonland
+     *                            back face (CR 712.8b, 712.8c); a player's own cast names that face with X = 1 instead
      */
     private void playCardFromExileInternal(GameData gameData, Player player, UUID exileCardId, Integer xValue,
                                            UUID targetId, List<UUID> exileCounterCostPermanentIds,
@@ -12234,18 +12251,21 @@ public class SpellCastingService {
                                            boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
                                            boolean flashforwardCast,
                                            Zone sourceZoneOverride, boolean fromBattlefield, List<CounterType> chosenCounterTypes,
-                                           CastCostChoices costChoices, boolean castAsAdventure) {
+                                           CastCostChoices costChoices, boolean castAsAdventure,
+                                           boolean castAsModalBackFace) {
         try {
             playCardFromExileInternalOnce(gameData, player, exileCardId, xValue, targetId,
                     exileCounterCostPermanentIds, convokeCreatureIds, waterbendPermanentIds, waterbendPaid, targetIds,
                     resolutionCast, autoPass, copy, putOnBottomOfOwnersLibraryInsteadOfGraveyard, flashforwardCast,
-                    sourceZoneOverride, fromBattlefield, chosenCounterTypes, costChoices, castAsAdventure);
+                    sourceZoneOverride, fromBattlefield, chosenCounterTypes, costChoices, castAsAdventure,
+                    castAsModalBackFace);
         } catch (CastStoppedForCostSacrificeAnswers stopped) {
             gameData.pendingDeathReplacementChoiceReplay = new GameData.ExileCastReplay(player, exileCardId, xValue,
                     targetId, immutableCopy(exileCounterCostPermanentIds), immutableCopy(convokeCreatureIds),
                     immutableCopy(waterbendPermanentIds), waterbendPaid, immutableCopy(targetIds), autoPass, copy,
                     putOnBottomOfOwnersLibraryInsteadOfGraveyard, flashforwardCast, sourceZoneOverride,
-                    fromBattlefield, immutableCopy(chosenCounterTypes), costChoices, castAsAdventure);
+                    fromBattlefield, immutableCopy(chosenCounterTypes), costChoices, castAsAdventure,
+                    castAsModalBackFace);
             mutationCoordinator.invalidateAllPlayerViews(gameData);
         }
     }
@@ -12260,7 +12280,7 @@ public class SpellCastingService {
                 replay.waterbendPermanentIds(), replay.waterbendPaid(), replay.targetIds(), false, replay.autoPass(),
                 replay.copy(), replay.putOnBottomOfOwnersLibraryInsteadOfGraveyard(), replay.flashforwardCast(),
                 replay.sourceZoneOverride(), replay.fromBattlefield(), replay.chosenCounterTypes(),
-                replay.costChoices(), replay.castAsAdventure());
+                replay.costChoices(), replay.castAsAdventure(), replay.castAsModalBackFace());
     }
 
     private void playCardFromExileInternalOnce(GameData gameData, Player player, UUID exileCardId, Integer xValue,
@@ -12273,7 +12293,8 @@ public class SpellCastingService {
                                                boolean flashforwardCast,
                                                Zone sourceZoneOverride, boolean fromBattlefield,
                                                List<CounterType> chosenCounterTypes,
-                                               CastCostChoices costChoices, boolean castAsAdventure) {
+                                               CastCostChoices costChoices, boolean castAsAdventure,
+                                               boolean castAsModalBackFace) {
         CastStartState castStart = CastStartState.of(gameData, player.getId());
         if (costChoices == null) costChoices = CastCostChoices.NONE;
         int effectiveXValue = xValue != null ? xValue : 0;
@@ -12329,16 +12350,20 @@ public class SpellCastingService {
             }
         }
         // A modal double-faced card's caster chooses the face it is cast as (CR 712.8b), its nonland back face
-        // selected with X = 1 as in the hand and graveyard casts; only that face's characteristics are evaluated as it
-        // is cast (CR 712.8c), and the whole card stays the physical card. A foretold card picks its face as it pays
-        // its foretell cost.
-        boolean exileModalBackFace = !castAsAdventure && !resolutionCast && effectiveXValue == 1
-                && physicalCard.isModalDoubleFaced() && physicalCard.getBackFaceCard() != null
-                && !physicalCard.getBackFaceCard().hasType(CardType.LAND)
-                && !gameData.foretoldCardIds.contains(exileCardId);
+        // selected with X = 1 as in the hand and graveyard casts, or named by a cast made while an effect resolves,
+        // whose xValue is the spell's X; only that face's characteristics are evaluated as it is cast (CR 712.8c), and
+        // the whole card stays the physical card. A foretold card picks its face as it pays its foretell cost.
+        Card modalBackFace = CastingPermissionService.modalBackFaceSpellCharacteristics(physicalCard);
+        if (castAsModalBackFace && (castAsAdventure || modalBackFace == null)) {
+            throw new IllegalStateException("Card does not have a castable back face");
+        }
+        boolean exileModalBackFace = castAsModalBackFace || (!castAsAdventure && !resolutionCast
+                && effectiveXValue == 1 && modalBackFace != null && !gameData.foretoldCardIds.contains(exileCardId));
         if (exileModalBackFace) {
-            effectiveXValue = 0;
-            card = physicalCard.createRuntimeCopyWithFace(physicalCard.getBackFaceCard());
+            if (!castAsModalBackFace) {
+                effectiveXValue = 0;
+            }
+            card = modalBackFace;
         }
         // A modal spell's xValue is its mode selection; every check and payment below reads the X it announces.
         int modeEncoding = effectiveXValue;
@@ -12652,7 +12677,7 @@ public class SpellCastingService {
                     exileCardId, xValue, targetId, exileCounterCostPermanentIds, convokeCreatureIds,
                     waterbendPermanentIds, waterbendPaid, targetIds, resolutionCast, autoPass, copy,
                     putOnBottomOfOwnersLibraryInsteadOfGraveyard, flashforwardCast, sourceZoneOverride,
-                    fromBattlefield, chosenCounterTypes, castAsAdventure);
+                    fromBattlefield, chosenCounterTypes, castAsAdventure, castAsModalBackFace);
             if (beginExileCounterTypeChoice(gameData, player, counterChoice)) return;
         }
 
@@ -13550,7 +13575,8 @@ public class SpellCastingService {
                 cast.exileCardId(), cast.xValue(), cast.targetId(), cast.counterPermanentIds(),
                 cast.convokeCreatureIds(), cast.waterbendPermanentIds(), cast.waterbendPaid(), cast.targetIds(),
                 cast.resolutionCast(), cast.autoPass(), cast.copy(), cast.putOnBottom(), cast.flashforwardCast(),
-                cast.sourceZoneOverride(), cast.fromBattlefield(), chosen, cast.castAsAdventure());
+                cast.sourceZoneOverride(), cast.fromBattlefield(), chosen, cast.castAsAdventure(),
+                cast.castAsModalBackFace());
     }
 
     public void completeExileCounterTypeChoice(GameData gameData, Player player,
@@ -13566,7 +13592,7 @@ public class SpellCastingService {
                 cast.counterPermanentIds(), cast.convokeCreatureIds(), cast.waterbendPermanentIds(),
                 cast.waterbendPaid(), cast.targetIds(), cast.resolutionCast(), cast.autoPass(), cast.copy(),
                 cast.putOnBottom(), cast.flashforwardCast(), cast.sourceZoneOverride(), cast.fromBattlefield(),
-                cast.chosenTypes(), null, cast.castAsAdventure());
+                cast.chosenTypes(), null, cast.castAsAdventure(), cast.castAsModalBackFace());
     }
 
     /**
