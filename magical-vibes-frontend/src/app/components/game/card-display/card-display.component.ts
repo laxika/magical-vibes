@@ -268,10 +268,10 @@ export class CardDisplayComponent implements OnInit, OnChanges, OnDestroy, After
   /**
    * The face whose art belongs in the window. Both faces of a double-faced card share one
    * printing, so the face is the only thing that tells their art apart — and a transformed
-   * permanent is showing its back face no matter what the caller asked for.
+   * permanent, or a spell cast back face up, is showing its back face no matter what the caller asked for.
    */
   private get artFaceToShow(): 'front' | 'back' {
-    return this.permanent?.transformed ? 'back' : this.artFace;
+    return this.permanent?.transformed || this.card.backFaceUp ? 'back' : this.artFace;
   }
 
   /**

@@ -280,6 +280,9 @@ export interface Card {
   /** An adventurer card's Adventure in its viewer's hand, under the card's id, whose characteristics a cast of the
    *  card as its Adventure reads; null on every other view. */
   adventure?: Card | null;
+  /** A spell with its double-faced card's back face up: its set code and collector number name the whole card's
+   *  printing, so its art is that printing's back face, as for a transformed permanent. */
+  backFaceUp?: boolean;
 }
 
 /** What the player collects to pay an "[A] or [B]" additional cost alternative, and the cast request

@@ -456,6 +456,12 @@ describe('CardDisplayComponent — which face the art window asks for', () => {
     expect(mounted.art.requests).toContainEqual({ setCode: 'ISD', collectorNumber: '208', face: 'back' });
   });
 
+  it('asks for the back face of a spell cast back face up', async () => {
+    const mounted = await mountCard({ ...PRIMORDIALS, backFaceUp: true });
+
+    expect(mounted.art.requests).toContainEqual({ setCode: 'ISD', collectorNumber: '208', face: 'back' });
+  });
+
   it('asks for the front face while the same printing is untransformed', async () => {
     const mounted = await mountCard(MYSTICS, permanentOf(MYSTICS));
 

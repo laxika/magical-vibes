@@ -67,6 +67,21 @@ class SpellPaymentCardIdTest {
                 AmountContext.forEnteringPermanent(controllerId, permanent, 0))).isZero();
     }
 
+    @Test
+    @DisplayName("A spell with its back face up reads its physical card's payment without a source permanent")
+    void backFaceSpellReadsPhysicalCardPaymentWithoutSourcePermanent() {
+        Card physical = card("Front");
+        physical.setBackFaceCard(card("Back"));
+        Card spell = physical.createRuntimeCopyWithFace(physical.getBackFaceCard());
+        gd.addSpellCastTreasureManaSpent(physical.getId(), 2);
+
+        assertThat(amountEvaluationService.evaluate(gd, new TreasureManaSpentToCast(),
+                AmountContext.forCasting(controllerId, 0, spell))).isEqualTo(2);
+        assertThat(conditionEvaluationService.isMet(gd,
+                new com.github.laxika.magicalvibes.model.condition.TreasureManaSpentToCast(),
+                ConditionContext.forCard(spell, controllerId))).isTrue();
+    }
+
     private static Card card(String name) {
         Card card = new Card();
         card.setName(name);

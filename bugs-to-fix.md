@@ -77,22 +77,6 @@ card's back face can't be cast from a copy, so those names would give an uncasta
 resolves offer an Adventure face but no MDFC face. It is unchecked whether the exile view marks a card playable when only its
 back face is affordable. Read from the code, not reproduced.
 
-## 55. A back-face permanent spell may show the front face's image, and contextless payment readers miss it
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 44 (a back-face permanent spell's identity): reading
-`SpellCastingService` and the "spent to cast" readers in `AmountEvaluationService` and `ConditionEvaluationService`
-
-**Failing tests:**
-- None yet. Add a stack view test: The Incredible Hulk cast from Bruce Banner's back face shows the back face's image on the
-  stack. Add a card test: an enters condition read without a source permanent (a disturb or back-face permanent) sees the mana
-  spent to cast it.
-
-**What the rules require.** CR 712.6e and 712.8c: a modal double-faced spell has only the characteristics of the face that's up.
-The back-face permanent spell's stack card is now a runtime copy that keeps the front face's set code and collector number, so
-the client may show the front image while the spell is on the stack (the instant back-face path already works this way). The
-"spent to cast" readers translate to the physical card's id only when the context has a source permanent, so a reader without
-one may still miss the payment on a disturb or back-face permanent. Read from the code, not reproduced.
-
 ## 56. A granted Adventure is chosen by heuristic, and some Adventure casts lack the client option or modal X
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 49 (Adventure route leftovers): reading `SpellCastingService`,
@@ -108,3 +92,20 @@ is announced. The granted Adventure (Starting Town NPC) is used only when the pr
 player, and `getPlayableCardIndices` doesn't mark a card castable only through it; the client offers no Adventure for a
 commander or a revealed opponent's hand; an Adventure's view has no alternative-cost choices; and graveyard Adventure casts
 can't carry a modal X. Read from the code, not reproduced.
+
+## 57. A modal double-faced card's back-face spell reads its front face's mana value
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 55 (a back-face spell's stack view): reading `GameData.spellManaValueOf`
+and `ConditionContext.forStackEntry`
+
+**Failing tests:**
+- None yet. Add to `BruceBannerTest`: The Incredible Hulk cast from the back face has mana value 6 on the stack (a "mana value 4
+  or greater" cast trigger or a counterspell that checks mana value). Add a stack view test: an ability from a back-face-up
+  permanent shows the back face's art.
+
+**What the rules require.** CR 202.3b gives a back face the front face's mana value only for nonmodal double-faced cards, and
+CR 712.6e: a modal double-faced spell has only the characteristics of the face that's up. `GameData.spellManaValueOf` gives any
+`castTransformed` spell its physical card's mana value, and modal back faces cast from hand, graveyard or exile also set
+`castTransformed`, so The Incredible Hulk would read as mana value 1. Also, stack entries of abilities from a back-face-up
+permanent still show the front art, and `ConditionContext.forStackEntry` passes only the source's last-known snapshot as
+`sourcePermanent` (no card known to read mana spent through it). Read from the code, not reproduced.

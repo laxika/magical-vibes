@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.networking.service;
 
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -37,10 +38,42 @@ public class StackEntryViewFactory {
      * Creates a StackEntryView with additional granted subtypes applied to creature spells.
      */
     public StackEntryView create(StackEntry entry, List<CardSubtype> grantedSubtypes) {
-        CardView cardView = entry.getCard() == null ? null : grantedSubtypes.isEmpty()
-                ? cardViewFactory.create(entry.getCard())
-                : cardViewFactory.create(entry.getCard(), grantedSubtypes);
+        Card backFace = castBackFace(entry);
+        Card card = shownCard(entry, backFace);
+        CardView cardView = card == null ? null : grantedSubtypes.isEmpty()
+                ? cardViewFactory.create(card)
+                : cardViewFactory.create(card, grantedSubtypes);
+        if (cardView != null && backFace != null) {
+            cardView = cardView.toBuilder().backFaceUp(true).build();
+        }
         return createView(entry, cardView, entry.getDescription());
+    }
+
+    /**
+     * The back face {@code entry}'s spell has up, or null when it has its front face up: a double-faced card cast
+     * transformed, with disturb among them, is put on the stack back face up (CR 712.8a, 702.146a), and a modal
+     * double-faced card cast as its back face has only that face's characteristics (CR 712.6e).
+     */
+    private static Card castBackFace(StackEntry entry) {
+        Card card = entry.getCard();
+        Card physical = entry.getPhysicalCard();
+        Card backFace = physical == null ? null : physical.getBackFaceCard();
+        if (card == null || backFace == null) {
+            return null;
+        }
+        boolean backFaceUp = entry.isCastWithDisturb() || entry.isCastTransformed()
+                || physical.isModalDoubleFaced() && backFace.getName().equals(card.getName());
+        return backFaceUp ? backFace : null;
+    }
+
+    /**
+     * The card {@code entry}'s spell is shown as: a spell cast transformed that still holds its card front face up
+     * (disturb) shows its back face's characteristics under the card's own id and printing (CR 712.6b).
+     */
+    private static Card shownCard(StackEntry entry, Card backFace) {
+        Card card = entry.getCard();
+        return backFace == null || backFace.getName().equals(card.getName())
+                ? card : card.createRuntimeCopyWithFace(backFace);
     }
 
     /** A spell cast face down, as a player who may not look at it sees it (CR 708.2, 708.4). */
