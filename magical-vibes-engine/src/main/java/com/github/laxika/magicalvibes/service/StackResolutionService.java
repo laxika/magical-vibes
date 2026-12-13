@@ -1030,7 +1030,10 @@ public class StackResolutionService {
             if (subtypeChoice != null) {
                 List<Permanent> bf = gameData.playerBattlefields.get(controllerId);
                 Permanent justEntered = bf.get(bf.size() - 1);
-                playerInputService.beginSubtypeChoice(gameData, controllerId, justEntered.getId(), subtypeChoice);
+                if (justEntered.getChosenSubtype() == null) {
+                    playerInputService.beginSubtypeChoice(gameData, controllerId, justEntered.getId(),
+                            subtypeChoice);
+                }
             }
 
             // Check if enchantment has "as enters, choose odd or even" (Ashling's Prerogative)
@@ -1148,7 +1151,9 @@ public class StackResolutionService {
         if (subtypeChoice != null && !gameData.interaction.isAwaitingInput()) {
             List<Permanent> bf = gameData.playerBattlefields.get(controllerId);
             Permanent justEntered = bf.get(bf.size() - 1);
-            playerInputService.beginSubtypeChoice(gameData, controllerId, justEntered.getId(), subtypeChoice);
+            if (justEntered.getChosenSubtype() == null) {
+                playerInputService.beginSubtypeChoice(gameData, controllerId, justEntered.getId(), subtypeChoice);
+            }
         }
 
         // Check if artifact creature has "as this creature enters, it becomes your choice of ..."

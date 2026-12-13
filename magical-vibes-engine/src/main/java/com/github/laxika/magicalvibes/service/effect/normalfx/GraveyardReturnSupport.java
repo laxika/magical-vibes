@@ -996,9 +996,24 @@ public class GraveyardReturnSupport {
                 .anyMatch(LosesAllAbilitiesEffect.class::isInstance);
     }
 
+    /**
+     * Whether {@code effect} is "put all [cards] from [graveyards] onto the battlefield", with at most "under their
+     * owners' control" and "tapped": its cards enter as one batch ({@link BattlefieldEntryBatchSupport}), so each one's
+     * pre-entry choices are asked in turn before any of them moves (CR 614.12). A return with any other rider keeps
+     * placing its cards one by one.
+     */
+    private static boolean isPlainBattlefieldReturnAll(ReturnCardFromGraveyardEffect effect) {
+        return !(effect.filter() instanceof com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate)
+                && effect.toBuilder().filter(null).source(GraveyardSearchScope.CONTROLLERS_GRAVEYARD)
+                .underOwnersControl(false).enterTapped(false).build()
+                .equals(ReturnCardFromGraveyardEffect.builder()
+                        .destination(GraveyardChoiceDestination.BATTLEFIELD).returnAll(true).build());
+    }
+
     public void resolveReturnAll(GameData gameData, StackEntry entry, ReturnCardFromGraveyardEffect effect,
                                   UUID controllerId, UUID sourceCardId) {
-        if (effect.destination() == GraveyardChoiceDestination.BATTLEFIELD && effect.chooseAuraAttachment()) {
+        if (effect.destination() == GraveyardChoiceDestination.BATTLEFIELD
+                && (effect.chooseAuraAttachment() || isPlainBattlefieldReturnAll(effect))) {
             List<BattlefieldEntryCard> cards = new ArrayList<>();
             for (var graveyard : gameData.playerGraveyards.entrySet()) {
                 if (effect.source() != GraveyardSearchScope.ALL_GRAVEYARDS

@@ -48,35 +48,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 39. Post-entry as-enters counter choices still put their counters as separate events
-
-**Status:** open, Rescuer Sphinx's return landed 2026-12-12 (a static `UnlessPaysEffect` with an `EnterWithCountersEffect`
-"if you do", asked by `PreEntryChoiceSupport`; ledger step `entry 49 9`) · **Found:** 2026-11-30, doing entry 36
-
-**Problem.** Some as-enters choices are still asked after the permanent is on the battlefield and put their counters
-there, apart from the placement's one entry event: `ChooseCounterTypeOnEnterEffect` (escape's "with your choice of"
-counters; `AsEntersInteractionService` → `applyAsEntersChosenCounterType`, one placement per counter), tribute
-(`TributeHandler`) and the subtype-dependent counters of `BattlefieldPlacementService.applyDeferredEnterWithCounters`.
-
-**Why it matters.** Each is its own counter event, so Hardened Scales adds again and another source's entry counter
-(Grumgully, the Generous) is a separate event; the choice is also made after the permanent entered rather than before
-(CR 614.12a).
-
-**Proposed direction.** Ask them in `PreEntryChoiceSupport` before the permanent enters, as entry 36 did for devour and
-the graveyard exiles (`ChoiceContext.AsEntersCounterTypeChoice.beforeEntry` already instructs the entering permanent),
-and instruct the counters with `Permanent.enterWithCounters`.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 39: ask the remaining post-entry counter choices (ChooseCounterTypeOnEnterEffect, tribute,
-subtype-dependent entry counters) before the permanent enters via PreEntryChoiceSupport and instruct their counters.
-Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then agent-docs/architecture/entry.md. Start with failing Hardened Scales + Grumgully, the Generous card tests for a tribute
-creature whose opponent pays tribute. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 40. A graveyard return's "put N counters on it" is put as an entry counter
 
 **Status:** open · **Found:** 2026-11-30, doing entry 36 (graveyard return riders instructed before entry)
@@ -568,6 +539,40 @@ agent-docs/ARCHITECTURE.md first, then how ResolutionCostPaymentService raises A
 opponent with the amount they paid; the controller's own payment is no tax. Add tests to TaxTakerTest: an opponent pays 2 into
 the Tax Taker controller's Minds Aglow and the controller creates two Treasures; paying 0 creates none; the controller's own
 payment creates none. Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 59. Graveyard returns that place their cards one by one lose a card when two pause for a pre-entry choice
+
+**Status:** open · **Found:** 2026-12-13, doing entry 39 (Rise of the Dark Realms returning two Adaptive Automatons)
+
+**Problem.** Several multi-card returns in `GraveyardReturnSupport` still put each card through
+`putCardOntoBattlefield` / `BattlefieldEntryService.putPermanentOntoBattlefield` in a loop: `resolveReturnAll` when the
+effect has riders (haste, end-step exile, counters, granted colour or types, entering attacking), the tracked "this turn"
+returns (`returnTrackedCardsFromAllGraveyards` and the controller-only branch of `resolveReturnAll`),
+`resolveReturnAllWithAttachments` and `putCardsFromGraveyardAndExileOntoBattlefieldSimultaneously`. When a card's entry
+pauses for a `PreEntryChoiceSupport` choice (devour, "you may have it enter tapped", a creature-type choice that shapes
+entry counters, "enters with your choice of" counters, tribute), the loop goes on, and the next paused card's prompt
+replaces the first one's: the first card has left the graveyard but is never placed. A paused card also enters after
+the rest rather than with them. A plain return-all already enters as one batch through `BattlefieldEntryBatchSupport`
+(`isPlainBattlefieldReturnAll`), as does every return with `chooseAuraAttachment`.
+
+**Why it matters.** A card vanishes (two Tributes returned by a haste-granting mass return; two devour creatures from a
+tracked return), and a paused card's entry triggers don't see the others it entered with (CR 614.12, 603.6a).
+
+**Proposed direction.** Route these returns through `BattlefieldEntryBatchSupport` too, carrying their riders on each
+`BattlefieldEntryCard` (or as after-entry steps) the way `applyEnteringAs` carries counters and attack sides, then
+remove the per-card loops.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 59: make the remaining multi-card graveyard returns enter as one batch through
+BattlefieldEntryBatchSupport. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then agent-docs/architecture/entry.md.
+Start with failing card tests: a rider return-all (haste or end-step exile) and a tracked "this turn" return, each
+returning two creatures with a pre-entry choice (tribute, devour), asserting both enter and both choices are asked.
+Run only the touched test classes by FQCN. Don't commit.
 ```
 
 ---

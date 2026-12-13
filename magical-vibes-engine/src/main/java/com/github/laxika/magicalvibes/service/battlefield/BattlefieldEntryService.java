@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -245,10 +244,6 @@ public class BattlefieldEntryService {
         placementService.completeDiscardCardToEnter(gameData, controllerId, permanent, discarded);
     }
 
-    public void applyDeferredEnterWithCounters(GameData gameData, UUID controllerId, Permanent permanent) {
-        placementService.applyDeferredEnterWithCounters(gameData, controllerId, permanent);
-    }
-
     public boolean permanentWouldHaveSubtype(
             GameData gameData, Permanent entering, UUID controllerId, CardSubtype subtype) {
         return placementService.permanentWouldHaveSubtype(
@@ -333,13 +328,6 @@ public class BattlefieldEntryService {
         interactionService.handleCreatureEnteredBattlefield(
                 gameData, controllerId, card, targetId, wasCastFromHand, etbMode, xValue, kicked,
                 targetIds, repeatedAdditionalCosts, convokeCreatureIds);
-    }
-
-    public void applyAsEntersChosenCounterType(
-            GameData gameData, UUID controllerId, UUID enteringPermanentId,
-            CounterType counterType, int count) {
-        interactionService.applyAsEntersChosenCounterType(
-                gameData, controllerId, enteringPermanentId, counterType, count);
     }
 
     public void processCreatureETBEffects(

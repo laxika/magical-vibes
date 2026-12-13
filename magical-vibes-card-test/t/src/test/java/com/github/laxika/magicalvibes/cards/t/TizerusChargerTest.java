@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.g.GrumgullyTheGenerous;
+import com.github.laxika.magicalvibes.cards.h.HardenedScales;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -8,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -15,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed(TizerusCharger.class)
+@CardUsed({TizerusCharger.class, GrumgullyTheGenerous.class, HardenedScales.class})
 class TizerusChargerTest extends BaseCardTest {
 
     @Test
@@ -94,6 +97,31 @@ class TizerusChargerTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(6);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The escape counter is chosen before Tizerus Charger is on the battlefield")
+    void escapeCounterIsChosenBeforeItEnters() {
+        prepareEscape();
+        harness.castFromGraveyard(player1, 0, List.of(1, 2, 3, 4, 5));
+        harness.passBothPriorities();
+
+        assertCounterChoice();
+        assertThat(findPermanents(player1, "Tizerus Charger")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Its escape +1/+1 counter and Grumgully's are one event, so Hardened Scales adds one")
+    void escapeCounterJoinsTheOtherEntryCounters() {
+        harness.addToBattlefield(player1, new GrumgullyTheGenerous());
+        harness.addToBattlefield(player1, new HardenedScales());
+        prepareEscape();
+        harness.castFromGraveyard(player1, 0, List.of(1, 2, 3, 4, 5));
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "+1/+1");
+
+        assertThat(findPermanent(player1, "Tizerus Charger").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(3);
     }
 
     private List<Card> prepareEscape() {

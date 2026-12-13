@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.input;
 import com.github.laxika.magicalvibes.cards.CardCatalog;
 import com.github.laxika.magicalvibes.cards.CardPrinting;
 import com.github.laxika.magicalvibes.cards.CardSet;
+import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -1589,7 +1590,23 @@ public class PlayerInputService {
                                     boolean continueGameStart, boolean buddyListChoice) {
         ChoiceContext.SubtypeChoice choiceContext =
                 new ChoiceContext.SubtypeChoice(permanentId, landPlay, continueGameStart, buddyListChoice);
+        beginSubtypeChoice(gameData, playerId, choiceContext, allowedSubtypes, prompt);
+    }
 
+    /**
+     * Asks {@code playerId} the creature-type choice of {@code request}'s permanent before it enters (CR 614.12a); the
+     * answer is the permanent's chosen type, and its entry resumes.
+     */
+    public void beginAsEntersSubtypeChoice(GameData gameData, UUID playerId, BattlefieldEntryRequest request,
+                                           SubtypeChoiceOnEnterEffect choiceEffect) {
+        beginSubtypeChoice(gameData, playerId, ChoiceContext.SubtypeChoice.beforeEntry(request),
+                choiceEffect.allowedSubtypes(), choiceEffect.choicePrompt());
+    }
+
+    private void beginSubtypeChoice(GameData gameData, UUID playerId, ChoiceContext.SubtypeChoice choiceContext,
+                                    List<CardSubtype> allowedSubtypes, String prompt) {
+        UUID permanentId = choiceContext.permanentId();
+        boolean buddyListChoice = choiceContext.buddyListChoice();
         List<CardSubtype> choices = allowedSubtypes == null || allowedSubtypes.isEmpty()
                 ? Arrays.stream(CardSubtype.values())
                 .filter(s -> !NON_CREATURE_SUBTYPES.contains(s))
@@ -1603,7 +1620,6 @@ public class PlayerInputService {
                 Permanent permanent = findPermanentById(gameData, permanentId);
                 if (permanent != null) {
                     permanent.setBuddyListChoiceMade(true);
-                    battlefieldEntryService.applyDeferredEnterWithCounters(gameData, playerId, permanent);
                     battlefieldEntryService.processCreatureETBEffects(
                             gameData, playerId, permanent.getCard(), null, true);
                 }

@@ -6411,7 +6411,7 @@ public class GameQueryService {
         if (counterReplacementOrderMatters(gameData, counterType, count, replacements)) {
             permanent.getPendingEntryCounterPlacements().add(
                     new com.github.laxika.magicalvibes.model.ChoiceContext.EntryCounterPlacement(
-                            counterType, count, placed, replacements));
+                            counterType, count, placed, replacements, placingPlayerId));
         }
         return placed;
     }

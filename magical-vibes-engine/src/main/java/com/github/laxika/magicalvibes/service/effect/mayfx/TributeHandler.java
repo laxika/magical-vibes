@@ -1,34 +1,36 @@
 package com.github.laxika.magicalvibes.service.effect.mayfx;
 
+import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.TributeEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.input.InputCompletionService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
+import com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
-/** Resolves the opponent's tribute choice and resumes the entering creature's ETB triggers. */
+/**
+ * Resolves the chosen opponent's tribute choice, asked before the creature enters (CR 702.104a): paying instructs it
+ * to enter with the counters, put by that opponent as their own placement during the entry, and the paused entry
+ * resumes. "If tribute wasn't paid" reads the choice (CR 702.104b), not the count put: a replacement that changes how
+ * many counters are put doesn't undo it, and a creature that can't have +1/+1 counters can't be paid tribute.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class TributeHandler implements MayEffectHandlerBean {
 
-    private final BattlefieldEntryService battlefieldEntryService;
     private final GameLogService gameLogService;
     private final GameQueryService gameQueryService;
-    private final InputCompletionService inputCompletionService;
-    private final PermanentCounterSupport permanentCounterSupport;
+    private final ObjectProvider<PreEntryChoiceSupport> preEntryChoiceSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -42,42 +44,24 @@ public class TributeHandler implements MayEffectHandlerBean {
                 .map(TributeEffect.class::cast)
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("Tribute choice is missing its effect"));
-        Permanent source = ability.sourcePermanentId() == null
-                ? null : gameQueryService.findPermanentById(gameData, ability.sourcePermanentId());
-
-        // "If tribute wasn't paid" reads the chosen opponent's choice (CR 702.104b), not the count placed: a
-        // replacement that changes how many counters are put (Halving Season) doesn't undo the choice to pay.
-        boolean paid = source != null && accepted && !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, source);
+        BattlefieldEntryRequest request = tribute.entryRequest();
+        if (request == null) {
+            throw new IllegalStateException("The tribute question has no paused entry");
+        }
+        Permanent entering = request.permanent();
+        entering.answerEntryChoice(TributeEffect.class);
+        boolean paid = accepted && !gameQueryService.cantHavePlusOnePlusOneCounters(
+                gameData, entering, request.controllerId());
         if (paid) {
-            // The chosen opponent puts the counters (CR 702.104a), so "if you / an opponent would put" judge them.
-            int placed = gameQueryService.replaceCounters(gameData, source, CounterType.PLUS_ONE_PLUS_ONE,
-                    tribute.counterCount(), player.getId());
-            if (placed > 0) {
-                source.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                        source.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + placed);
-                permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnCreature(
-                        gameData, source, player.getId());
-                permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
-                        gameData, source, placed);
-            }
+            entering.enterWithCountersPutBy(player.getId(), CounterType.PLUS_ONE_PLUS_ONE, tribute.counterCount());
         }
-        if (source != null) {
-            source.setTributePaid(paid);
-        }
+        entering.setTributePaid(paid);
 
-        if (paid) {
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " pays tribute to ", ability.sourceCard(), "."));
-        } else {
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " declines tribute for ", ability.sourceCard(), "."));
-        }
+        gameLogService.append(gameData, GameLog.textCardText(player.getUsername()
+                + (paid ? " pays tribute to " : " declines tribute for "), ability.sourceCard(), "."));
         log.info("Game {} - {} {} tribute for {}", gameData.id, player.getUsername(),
                 paid ? "pays" : "declines", ability.sourceCard().getName());
 
-        boolean wasCastFromHand = source != null && source.isCast() && source.wasCastFrom(Zone.HAND);
-        battlefieldEntryService.processCreatureETBEffects(
-                gameData, ability.controllerId(), ability.sourceCard(), null, wasCastFromHand);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        preEntryChoiceSupport.getObject().resumeEntry(gameData, request);
     }
 }

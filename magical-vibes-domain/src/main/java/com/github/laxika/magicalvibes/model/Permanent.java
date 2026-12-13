@@ -11,6 +11,7 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -90,6 +91,14 @@ public class Permanent {
      *  ({@link #enterWithCounters}). */
     @Getter(AccessLevel.NONE)
     private final Map<CounterType, Integer> instructedEntryCounters = new EnumMap<>(CounterType.class);
+    /** Counters another player is to put on this permanent as it enters, by that player, not yet put on it
+     *  ({@link #enterWithCountersPutBy}). */
+    @Getter(AccessLevel.NONE)
+    private final Map<UUID, Map<CounterType, Integer>> entryCountersPutByOtherPlayers = new LinkedHashMap<>();
+    /** The counters each other player put on this permanent as it entered, once replaced, until its entry reports
+     *  them ({@link #recordEntryCountersPlacedBy}). */
+    @Getter(AccessLevel.NONE)
+    private final Map<UUID, Map<CounterType, Integer>> entryCountersPlacedByOtherPlayers = new LinkedHashMap<>();
     private boolean attacking;
     /** The UUID of the player or planeswalker this creature is attacking. Null when not attacking. */
     private UUID attackTarget;
@@ -640,6 +649,10 @@ public class Permanent {
         this.copyEntryResolved = source.copyEntryResolved;
         this.pendingEntryCounterPlacements.addAll(source.pendingEntryCounterPlacements);
         this.instructedEntryCounters.putAll(source.instructedEntryCounters);
+        source.entryCountersPutByOtherPlayers.forEach((playerId, counters) ->
+                this.entryCountersPutByOtherPlayers.put(playerId, new EnumMap<>(counters)));
+        source.entryCountersPlacedByOtherPlayers.forEach((playerId, counters) ->
+                this.entryCountersPlacedByOtherPlayers.put(playerId, new EnumMap<>(counters)));
         this.attacking = source.attacking;
         this.attackTarget = source.attackTarget;
         this.attackedThisTurn = source.attackedThisTurn;
@@ -1248,6 +1261,64 @@ public class Permanent {
                     "Counter type " + counterType + " is not a concrete permanent counter");
         }
         instructedEntryCounters.merge(counterType, Math.max(0, count), SaturatingMath::add);
+    }
+
+    /**
+     * Instructs this permanent, before it enters, that {@code placingPlayerId}, another player than its controller,
+     * puts {@code count} more {@code counterType} counters on it as it enters (a paid tribute, CR 702.104a). They are
+     * put as that player's own placement during the entry, so the counter replacements and "whenever you put counters"
+     * abilities that ask who puts counters see that player (the 2017-04-18 tribute ruling).
+     */
+    public void enterWithCountersPutBy(UUID placingPlayerId, CounterType counterType, int count) {
+        if (counterType == CounterType.ANY || counterType == CounterType.SILVER) {
+            throw new IllegalArgumentException(
+                    "Counter type " + counterType + " is not a concrete permanent counter");
+        }
+        if (count > 0) {
+            entryCountersPutByOtherPlayers.computeIfAbsent(placingPlayerId, ignored -> new EnumMap<>(CounterType.class))
+                    .merge(counterType, count, SaturatingMath::add);
+        }
+    }
+
+    /** The counters {@link #enterWithCountersPutBy} instructed other players to put, by player, which this forgets. */
+    public Map<UUID, Map<CounterType, Integer>> takeEntryCountersPutByOtherPlayers() {
+        Map<UUID, Map<CounterType, Integer>> instructed = copyByPlayer(entryCountersPutByOtherPlayers);
+        entryCountersPutByOtherPlayers.clear();
+        return instructed;
+    }
+
+    /**
+     * Records that {@code placingPlayerId} put {@code placed} {@code counterType} counters on this permanent as it
+     * entered, after their replacements; a negative {@code placed} corrects an earlier record (a replacement order its
+     * controller chose afterwards).
+     */
+    public void recordEntryCountersPlacedBy(UUID placingPlayerId, CounterType counterType, int placed) {
+        Map<CounterType, Integer> counters = entryCountersPlacedByOtherPlayers
+                .computeIfAbsent(placingPlayerId, ignored -> new EnumMap<>(CounterType.class));
+        int total = Math.max(0, counters.getOrDefault(counterType, 0) + placed);
+        if (total == 0) {
+            counters.remove(counterType);
+        } else {
+            counters.put(counterType, total);
+        }
+    }
+
+    /** The counters other players put on this permanent as it entered ({@link #recordEntryCountersPlacedBy}), by
+     *  player, which this forgets. */
+    public Map<UUID, Map<CounterType, Integer>> takeEntryCountersPlacedByOtherPlayers() {
+        Map<UUID, Map<CounterType, Integer>> placed = copyByPlayer(entryCountersPlacedByOtherPlayers);
+        entryCountersPlacedByOtherPlayers.clear();
+        return placed;
+    }
+
+    private static Map<UUID, Map<CounterType, Integer>> copyByPlayer(Map<UUID, Map<CounterType, Integer>> counters) {
+        Map<UUID, Map<CounterType, Integer>> copy = new LinkedHashMap<>();
+        counters.forEach((playerId, byType) -> {
+            if (!byType.isEmpty()) {
+                copy.put(playerId, new EnumMap<>(byType));
+            }
+        });
+        return copy;
     }
 
     /** Whether this entry already answered the as-enters choice of the {@code choice} effect type. */

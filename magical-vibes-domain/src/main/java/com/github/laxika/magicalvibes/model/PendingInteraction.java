@@ -2414,14 +2414,11 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                 return withContext(new ChoiceContext.LandManaDrainAbilityChoice(drain.entry(), drain.playerId(),
                         drain.landId(), drain.abilityIndices(), drain.remainingLandIds(), drain.delayedColorless()));
             }
-            if (context instanceof ChoiceContext.AsEntersCounterTypeChoice counterType
-                    && counterType.entryRequest() != null) {
-                return withContext(new ChoiceContext.AsEntersCounterTypeChoice(
-                        counterType.permanentId(), counterType.controllerId(), counterType.card(),
-                        counterType.targetId(), counterType.wasCastFromHand(), counterType.etbMode(),
-                        counterType.xValue(), counterType.kicked(), counterType.targetIds(),
-                        counterType.exiledCardCount(), counterType.counterTypes(),
-                        counterType.requireDifferentCounterTypes(), counterType.entryRequest().deepCopy()));
+            if (context instanceof ChoiceContext.SubtypeChoice subtype && subtype.entryRequest() != null) {
+                return withContext(ChoiceContext.SubtypeChoice.beforeEntry(subtype.entryRequest().deepCopy()));
+            }
+            if (context instanceof ChoiceContext.AsEntersCounterTypeChoice counterType) {
+                return withContext(counterType.withEntryRequest(counterType.entryRequest().deepCopy()));
             }
             if (context instanceof ChoiceContext.TappedEntryStateChoice tapped) {
                 return withContext(new ChoiceContext.TappedEntryStateChoice(tapped.request().deepCopy()));

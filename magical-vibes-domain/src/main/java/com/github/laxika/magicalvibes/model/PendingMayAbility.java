@@ -389,7 +389,13 @@ public record PendingMayAbility(
                         : effect instanceof com.github.laxika.magicalvibes.model.effect.RiotEffect riot
                         && riot.entryRequest() != null
                         ? new com.github.laxika.magicalvibes.model.effect.RiotEffect(riot.entryRequest().deepCopy(),
-                                riot.remainingChoices(), riot.counterChoices(), riot.hasteChosen()) : effect).toList();
+                                riot.remainingChoices(), riot.counterChoices(), riot.hasteChosen())
+                        : effect instanceof com.github.laxika.magicalvibes.model.effect.TributeEffect tribute
+                        && tribute.entryRequest() != null
+                        ? tribute.forEntry(tribute.entryRequest().deepCopy())
+                        : effect instanceof com.github.laxika.magicalvibes.model.effect.MayHaveItEnterTappedEffect tapped
+                        && tapped.entryRequest() != null
+                        ? tapped.forEntry(tapped.entryRequest().deepCopy()) : effect).toList();
         return new PendingMayAbility(sourceCard, controllerId, copiedEffects, description, targetCardId,
                 manaCost, sourcePermanentId, lifeCost, additionalLifeCost,
                 attackedTargetId, activePlayerId, choicePlayerId, sourcePermanentSnapshot,

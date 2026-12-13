@@ -19,9 +19,7 @@ class ThunderBruteTest extends BaseCardTest {
     @Test
     @DisplayName("The opponent pays tribute and Thunder Brute enters with three +1/+1 counters")
     void opponentPaysTribute() {
-        Permanent brute = castThunderBrute();
-
-        harness.handleMayAbilityChosen(player2, true);
+        Permanent brute = castThunderBrute(true);
 
         assertThat(brute.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, brute, Keyword.HASTE)).isFalse();
@@ -30,9 +28,7 @@ class ThunderBruteTest extends BaseCardTest {
     @Test
     @DisplayName("Declining tribute gives Thunder Brute haste until end of turn")
     void opponentDeclinesTribute() {
-        Permanent brute = castThunderBrute();
-
-        harness.handleMayAbilityChosen(player2, false);
+        Permanent brute = castThunderBrute(false);
         harness.passBothPriorities();
 
         assertThat(brute.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -42,9 +38,7 @@ class ThunderBruteTest extends BaseCardTest {
     @Test
     @DisplayName("Haste is granted only when the unpaid-tribute trigger resolves")
     void hasteWaitsForTriggerResolution() {
-        Permanent brute = castThunderBrute();
-
-        harness.handleMayAbilityChosen(player2, false);
+        Permanent brute = castThunderBrute(false);
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gqs.hasKeyword(gd, brute, Keyword.HASTE)).isFalse();
@@ -58,8 +52,7 @@ class ThunderBruteTest extends BaseCardTest {
     @Test
     @DisplayName("Haste from unpaid tribute expires at cleanup")
     void hasteExpiresAtCleanup() {
-        Permanent brute = castThunderBrute();
-        harness.handleMayAbilityChosen(player2, false);
+        Permanent brute = castThunderBrute(false);
         resolveAllTriggers();
 
         assertThat(gqs.hasKeyword(gd, brute, Keyword.HASTE)).isTrue();
@@ -75,8 +68,7 @@ class ThunderBruteTest extends BaseCardTest {
     @Test
     @DisplayName("Paid tribute creates no haste trigger and its counters persist after cleanup")
     void paidTributeDoesNotTriggerAndCountersPersist() {
-        Permanent brute = castThunderBrute();
-        harness.handleMayAbilityChosen(player2, true);
+        Permanent brute = castThunderBrute(true);
 
         assertThat(gd.stack).isEmpty();
 
@@ -92,16 +84,14 @@ class ThunderBruteTest extends BaseCardTest {
     @DisplayName("Tribute halved by Halving Season still counts as paid, so no haste trigger")
     void halvedTributeStillCountsAsPaid() {
         harness.addToBattlefield(player1, new HalvingSeason());
-        Permanent brute = castThunderBrute();
-
-        harness.handleMayAbilityChosen(player2, true);
+        Permanent brute = castThunderBrute(true);
 
         assertThat(brute.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.hasKeyword(gd, brute, Keyword.HASTE)).isFalse();
     }
 
-    private Permanent castThunderBrute() {
+    private Permanent castThunderBrute(boolean payTribute) {
         harness.setHand(player1, java.util.List.of(new ThunderBrute()));
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
@@ -110,6 +100,7 @@ class ThunderBruteTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, payTribute);
         return findPermanent(player1, "Thunder Brute");
     }
 }

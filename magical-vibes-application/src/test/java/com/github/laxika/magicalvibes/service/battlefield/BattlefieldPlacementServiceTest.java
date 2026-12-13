@@ -119,6 +119,8 @@ class BattlefieldPlacementServiceTest {
                 .thenAnswer(invocation -> invocation.<Supplier<?>>getArgument(1).get());
         lenient().when(gameQueryService.withQueryScope(any(), any()))
                 .thenAnswer(invocation -> invocation.<Supplier<?>>getArgument(1).get());
+        lenient().when(gameQueryService.withEnteringPermanent(any(), any(), any(), any()))
+                .thenAnswer(invocation -> invocation.<Supplier<?>>getArgument(3).get());
         lenient().when(gameQueryService.resolveGatherSpecimensController(any(), any()))
                 .thenAnswer(invocation -> invocation.getArgument(1));
         lenient().when(gameQueryService.resolveTokenCreationController(any(), any(), anyBoolean()))

@@ -116,6 +116,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -415,12 +416,12 @@ public class BattlefieldPlacementService {
                     entryCounters);
             applyControlledPermanentEntryReplacements(gameData, controllerId, permanent, entryCounters);
             applyControlledCreaturesEnterWithAdditionalCounters(gameData, controllerId, permanent, simultaneouslyEntered,
-                    false, entryCounters);
+                    entryCounters);
             applyAdditionalEnterCountersThisTurn(gameData, controllerId, permanent, entryCounters);
             applyNextEnchantmentCreatureEntryCounters(gameData, controllerId, permanent, simultaneouslyEntered,
                     entryCounters);
             applyControlledCreaturesEnterWithSourcePowerCounters(gameData, controllerId, permanent, entryCounters);
-            applyInstructedAndIntrinsicEntryCounters(permanent, entryCounters);
+            applyInstructedAndIntrinsicEntryCounters(controllerId, permanent, entryCounters);
             putEntryCounters(gameData, controllerId, permanent, entryCounters);
             if (!gameData.losesAllAbilitiesByEffect(permanent.getId())) {
                 becomeDayAsEntersEffectHandler.applyIfPresent(gameData, permanent);
@@ -459,17 +460,38 @@ public class BattlefieldPlacementService {
         int plusOnePlusOneCountersBeforeEntry = countersBeforeEntry.getOrDefault(CounterType.PLUS_ONE_PLUS_ONE, 0);
         int counterCountAfterEntry = permanent.getCounters().values().stream().mapToInt(Integer::intValue).sum();
         int plusOnePlusOneCountersAfterEntry = permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE);
-        if (counterCountAfterEntry > counterCountBeforeEntry && gameQueryService.isCreature(gameData, permanent)) {
+        // What other players put on it as it entered (a paid tribute) is theirs to report; the rest is its controller's.
+        Map<UUID, Map<CounterType, Integer>> putByOtherPlayers = permanent.takeEntryCountersPlacedByOtherPlayers();
+        Map<CounterType, Integer> putByOthers = new EnumMap<>(CounterType.class);
+        putByOtherPlayers.values().forEach(counters -> counters.forEach((counterType, count) ->
+                putByOthers.merge(counterType, count, Integer::sum)));
+        int countersPutByOthers = putByOthers.values().stream().mapToInt(Integer::intValue).sum();
+        int plusOnePlusOneCountersPutByOthers = putByOthers.getOrDefault(CounterType.PLUS_ONE_PLUS_ONE, 0);
+        boolean enteringCreature = gameQueryService.isCreature(gameData, permanent);
+        if (counterCountAfterEntry - counterCountBeforeEntry > countersPutByOthers && enteringCreature) {
             gameData.playersWhoPutCountersOnCreaturesThisTurn.add(controllerId);
         }
-        if (plusOnePlusOneCountersAfterEntry > plusOnePlusOneCountersBeforeEntry
-                || (plusOnePlusOneCountersBeforeEntry > 0 && plusOnePlusOneCountersAfterEntry > 0)) {
+        int ownPlusOnePlusOneCounters = plusOnePlusOneCountersAfterEntry - plusOnePlusOneCountersBeforeEntry
+                - plusOnePlusOneCountersPutByOthers;
+        if (ownPlusOnePlusOneCounters > 0 || (plusOnePlusOneCountersPutByOthers == 0
+                && plusOnePlusOneCountersBeforeEntry > 0 && plusOnePlusOneCountersAfterEntry > 0)) {
             permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnCreature(
                     gameData, permanent, controllerId);
             permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
-                    gameData, permanent, controllerId,
-                    Math.max(1, plusOnePlusOneCountersAfterEntry - plusOnePlusOneCountersBeforeEntry));
+                    gameData, permanent, controllerId, Math.max(1, ownPlusOnePlusOneCounters));
         }
+        putByOtherPlayers.forEach((placingPlayerId, counters) -> {
+            if (enteringCreature) {
+                gameData.playersWhoPutCountersOnCreaturesThisTurn.add(placingPlayerId);
+            }
+            int plusOnePlusOneCounters = counters.getOrDefault(CounterType.PLUS_ONE_PLUS_ONE, 0);
+            if (plusOnePlusOneCounters > 0) {
+                permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnCreature(
+                        gameData, permanent, placingPlayerId);
+                permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
+                        gameData, permanent, controllerId, plusOnePlusOneCounters, placingPlayerId);
+            }
+        });
         // CR 613.7d: an object receives its timestamp as it enters a zone.
         permanent.setTimestamp(gameData.nextTimestamp());
         // The counters it was readied with and lost again before it entered (an enter-as-copy resetting them) were
@@ -534,10 +556,11 @@ public class BattlefieldPlacementService {
         if (storiedEffectHandler != null) {
             storiedEffectHandler.checkPermanentStoried(gameData, controllerId);
         }
-        int countersPlacedOnEntry = counterCountAfterEntry - counterCountBeforeEntry;
+        int countersPlacedOnEntry = counterCountAfterEntry - counterCountBeforeEntry - countersPutByOthers;
         if (countersPlacedOnEntry > 0) {
             int loreCountersPlacedOnEntry = permanent.getCounterCount(CounterType.LORE)
-                    - countersBeforeEntry.getOrDefault(CounterType.LORE, 0);
+                    - countersBeforeEntry.getOrDefault(CounterType.LORE, 0)
+                    - putByOthers.getOrDefault(CounterType.LORE, 0);
             for (int i = 0; i < loreCountersPlacedOnEntry; i++) {
                 gameData.rulesEvents.occur(CounterChangeEvent.of(CounterChangeEvent.Kind.YOU_PUT_LORE_COUNTER,
                         permanent, controllerId, CounterType.LORE, 1));
@@ -545,19 +568,36 @@ public class BattlefieldPlacementService {
             gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.YOU_PUT_COUNTERS,
                     controllerId, countersPlacedOnEntry));
             for (Map.Entry<CounterType, Integer> counter : permanent.getCounters().entrySet()) {
-                int added = counter.getValue() - countersBeforeEntry.getOrDefault(counter.getKey(), 0);
+                int added = counter.getValue() - countersBeforeEntry.getOrDefault(counter.getKey(), 0)
+                        - putByOthers.getOrDefault(counter.getKey(), 0);
                 if (added > 0) {
                     permanentCounterSupport.fireYouPutCountersOnAnotherCreatureTriggers(
                             gameData, permanent, counter.getKey(), added, controllerId);
                 }
             }
         }
-        if (permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) > 0) {
-            int plusOneCountersOnEntry = Math.max(1, permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)
-                    - countersBeforeEntry.getOrDefault(CounterType.PLUS_ONE_PLUS_ONE, 0));
+        putByOtherPlayers.forEach((placingPlayerId, counters) -> {
+            gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.YOU_PUT_COUNTERS,
+                    placingPlayerId, counters.values().stream().mapToInt(Integer::intValue).sum()));
+            counters.forEach((counterType, count) -> permanentCounterSupport
+                    .fireYouPutCountersOnAnotherCreatureTriggers(gameData, permanent, counterType, count,
+                            placingPlayerId));
+        });
+        int ownPlusOneCountersOnEntry = permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)
+                - countersBeforeEntry.getOrDefault(CounterType.PLUS_ONE_PLUS_ONE, 0)
+                - plusOnePlusOneCountersPutByOthers;
+        if (ownPlusOneCountersOnEntry > 0 || (plusOnePlusOneCountersPutByOthers == 0
+                && permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) > 0)) {
             permanentCounterSupport.firePlusOnePlusOneCounterTriggers(
-                    gameData, permanent, controllerId, simultaneouslyEntered, plusOneCountersOnEntry);
+                    gameData, permanent, controllerId, simultaneouslyEntered, Math.max(1, ownPlusOneCountersOnEntry));
         }
+        putByOtherPlayers.forEach((placingPlayerId, counters) -> {
+            int plusOnePlusOneCounters = counters.getOrDefault(CounterType.PLUS_ONE_PLUS_ONE, 0);
+            if (plusOnePlusOneCounters > 0) {
+                permanentCounterSupport.firePlusOnePlusOneCounterTriggers(
+                        gameData, permanent, placingPlayerId, simultaneouslyEntered, plusOnePlusOneCounters);
+            }
+        });
         // "Whenever a -1/-1 counter is put on a creature" (Flourishing Defenses) also sees a creature
         // that enters with -1/-1 counters (e.g. Leech Bonder, or persist) — CR ruling.
         permanentCounterSupport.fireMinusOneMinusOneCounterPutOnCreatureTriggers(
@@ -567,7 +607,8 @@ public class BattlefieldPlacementService {
                     || counter.getKey() == CounterType.MINUS_ONE_MINUS_ONE) {
                 continue;
             }
-            int added = counter.getValue() - countersBeforeEntry.getOrDefault(counter.getKey(), 0);
+            int added = counter.getValue() - countersBeforeEntry.getOrDefault(counter.getKey(), 0)
+                    - putByOthers.getOrDefault(counter.getKey(), 0);
             if (counter.getKey() == CounterType.TIME && added > 0) {
                 gameData.rulesEvents.occur(CounterChangeEvent.of(CounterChangeEvent.Kind.YOU_PUT_TIME_COUNTERS,
                         permanent, controllerId, CounterType.TIME, added));
@@ -575,6 +616,12 @@ public class BattlefieldPlacementService {
             permanentCounterSupport.fireCounterPutOnControlledCreatureTriggers(
                         gameData, permanent, added, controllerId);
         }
+        putByOtherPlayers.forEach((placingPlayerId, counters) -> counters.forEach((counterType, count) -> {
+            if (counterType != CounterType.PLUS_ONE_PLUS_ONE && counterType != CounterType.MINUS_ONE_MINUS_ONE) {
+                permanentCounterSupport.fireCounterPutOnControlledCreatureTriggers(
+                        gameData, permanent, count, placingPlayerId);
+            }
+        }));
         Card enteredCharacteristics = permanent.getCard().createRuntimeCopy();
         java.util.Set<CardType> entryTypes = gameQueryService.getEffectiveCardTypes(gameData, permanent);
         enteredCharacteristics.setType(entryTypes.stream().findFirst().orElse(null));
@@ -589,9 +636,10 @@ public class BattlefieldPlacementService {
                 .collect(java.util.stream.Collectors.toCollection(() -> EnumSet.noneOf(Keyword.class))));
         enteredCharacteristics.freeze();
         for (Map.Entry<CounterType, Integer> counter : permanent.getCounters().entrySet()) {
-            if (counter.getValue() > 0) {
+            int ownCounters = counter.getValue() - putByOthers.getOrDefault(counter.getKey(), 0);
+            if (ownCounters > 0) {
                 permanentCounterSupport.fireOpponentPutsCountersOnControlledCreatureTriggers(
-                        gameData, permanent, counter.getKey(), counter.getValue(), controllerId);
+                        gameData, permanent, counter.getKey(), ownCounters, controllerId);
             }
         }
         permanent.setEnteredBattlefieldTurnNumber(gameData.turnNumber);
@@ -725,6 +773,9 @@ public class BattlefieldPlacementService {
         int placed = gameQueryService.limitCounters(gameData, permanent, order.controllerId(), type, count);
         permanent.setCounterCount(type,
                 Math.max(0, permanent.getCounterCount(type) + placed - placement.placedCount()));
+        if (placement.placingPlayerId() != null && !placement.placingPlayerId().equals(order.controllerId())) {
+            permanent.recordEntryCountersPlacedBy(placement.placingPlayerId(), type, placed - placement.placedCount());
+        }
         log.info("Game {} - {} enters with {} {} counter(s) after its controller ordered the replacements",
                 gameData.id, permanent.getCard().getName(), placed, type);
         var later = order.placements().subList(1, order.placements().size());
@@ -2047,8 +2098,7 @@ public class BattlefieldPlacementService {
                     continue;
                 }
 
-                if (!matchesEnterWithCountersPredicate(gameData, controllerId, card, enterWith)
-                        || (permanent.getChosenSubtype() == null && isChosenSubtypeDependent(enterWith))) continue;
+                if (!matchesEnterWithCountersPredicate(gameData, controllerId, card, enterWith)) continue;
                 applyEnterWithCountersEffect(gameData, controllerId, permanent, enterWith, xValue,
                         repeatedAdditionalCosts, convokeCreatureCount, card, sourceStackEntry, entryCounters);
             }
@@ -2169,51 +2219,6 @@ public class BattlefieldPlacementService {
         }
     }
 
-    /**
-     * Applies entry counters whose amount depends on the subtype chosen for the entering permanent.
-     * The permanent is already on the battlefield when the choice is answered, but this runs before
-     * its ETB effects are collected, preserving the card's entry-time behavior.
-     */
-    public void applyDeferredEnterWithCounters(GameData gameData, UUID controllerId, Permanent permanent) {
-        if (gameData.losesAllAbilitiesByEffect(permanent.getId())
-                || permanent.getChosenSubtype() == null
-                || gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) return;
-
-        Map<CounterType, Integer> countersBefore = new EnumMap<>(permanent.getCounters());
-        int countersBeforeTotal = countersBefore.values().stream().mapToInt(Integer::intValue).sum();
-        int loreCountersBefore = permanent.getCounterCount(CounterType.LORE);
-        EntryCounters entryCounters = new EntryCounters();
-        for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-            if (effect instanceof EnterWithCountersEffect enterWith
-                    && matchesEnterWithCountersPredicate(gameData, controllerId, permanent.getCard(), enterWith)
-                    && isChosenSubtypeDependent(enterWith)) {
-                applyEnterWithCountersEffect(gameData, controllerId, permanent, enterWith, 0,
-                        List.of(), 0, permanent.getCard(), null, entryCounters);
-            }
-        }
-        applyControlledCreaturesEnterWithAdditionalCounters(gameData, controllerId, permanent, List.of(), true,
-                entryCounters);
-        putEntryCounters(gameData, controllerId, permanent, entryCounters);
-        int countersPlaced = permanent.getCounters().values().stream().mapToInt(Integer::intValue).sum()
-                - countersBeforeTotal;
-        if (countersPlaced > 0) {
-            int loreCountersPlaced = permanent.getCounterCount(CounterType.LORE) - loreCountersBefore;
-            for (int i = 0; i < loreCountersPlaced; i++) {
-                gameData.rulesEvents.occur(CounterChangeEvent.of(CounterChangeEvent.Kind.YOU_PUT_LORE_COUNTER,
-                        permanent, controllerId, CounterType.LORE, 1));
-            }
-            gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.YOU_PUT_COUNTERS,
-                    controllerId, countersPlaced));
-            for (Map.Entry<CounterType, Integer> counter : permanent.getCounters().entrySet()) {
-                int added = counter.getValue() - countersBefore.getOrDefault(counter.getKey(), 0);
-                if (added > 0) {
-                    permanentCounterSupport.fireYouPutCountersOnAnotherCreatureTriggers(
-                            gameData, permanent, counter.getKey(), added, controllerId);
-                }
-            }
-        }
-    }
-
     private void applyEnterWithCountersEffect(GameData gameData, UUID controllerId, Permanent permanent,
                                               EnterWithCountersEffect enterWith, int xValue,
                                               List<String> repeatedAdditionalCosts, int convokeCreatureCount,
@@ -2279,21 +2284,44 @@ public class BattlefieldPlacementService {
      */
     private static final class EntryCounters {
         private final Map<CounterType, Integer> counts = new EnumMap<>(CounterType.class);
+        /** The counters other players put on it as it enters (a paid tribute), by player: each one's own placement. */
+        private final Map<UUID, Map<CounterType, Integer>> putByOtherPlayers = new LinkedHashMap<>();
 
         void add(CounterType counterType, int count) {
             if (counterType != null && count > 0) {
                 counts.merge(counterType, count, SaturatingMath::add);
             }
         }
+
+        void addPutBy(UUID placingPlayerId, CounterType counterType, int count) {
+            if (counterType != null && count > 0) {
+                putByOtherPlayers.computeIfAbsent(placingPlayerId, ignored -> new EnumMap<>(CounterType.class))
+                        .merge(counterType, count, SaturatingMath::add);
+            }
+        }
+
+        boolean isEmpty() {
+            return counts.isEmpty() && putByOtherPlayers.isEmpty();
+        }
     }
 
     /**
      * Adds the counters the entering {@code permanent} was instructed to enter with ({@link
-     * Permanent#enterWithCounters}: a return's or a cast permission's counters, an entry replacement's own), and the
+     * Permanent#enterWithCounters}: a return's or a cast permission's counters, an entry replacement's own; those
+     * another player puts, {@link Permanent#enterWithCountersPutBy}, as that player's placement), and the
      * loyalty or defense counters a planeswalker or battle enters with for its printed number (CR 306.5b, 310.4b)
      * unless it already has them (an enter-as-copy's) or an instructed starting loyalty replaces them.
      */
-    private void applyInstructedAndIntrinsicEntryCounters(Permanent permanent, EntryCounters entryCounters) {
+    private void applyInstructedAndIntrinsicEntryCounters(UUID controllerId, Permanent permanent,
+                                                          EntryCounters entryCounters) {
+        permanent.takeEntryCountersPutByOtherPlayers().forEach((placingPlayerId, counters) ->
+                counters.forEach((counterType, count) -> {
+                    if (placingPlayerId.equals(controllerId)) {
+                        entryCounters.add(counterType, count);
+                    } else {
+                        entryCounters.addPutBy(placingPlayerId, counterType, count);
+                    }
+                }));
         Map<CounterType, Integer> instructed = permanent.takeInstructedEntryCounters();
         Card card = permanent.getCard();
         boolean planeswalker = !permanent.isFaceDown() && card.hasType(CardType.PLANESWALKER);
@@ -2320,20 +2348,24 @@ public class BattlefieldPlacementService {
 
     /**
      * Puts the gathered {@code entryCounters} on the entering {@code permanent}, none if it can't have
-     * counters (Solemnity), each kind with its counter replacements applied once.
+     * counters (Solemnity), each kind with its counter replacements applied once; the counters another player puts
+     * are that player's own placement of each kind, judged by the replacements that ask who puts counters, and are
+     * recorded on the permanent for {@link #completePlacement} to report as theirs.
      */
     private void putEntryCounters(GameData gameData, UUID controllerId, Permanent permanent,
                                   EntryCounters entryCounters) {
-        if (entryCounters.counts.isEmpty()
+        if (entryCounters.isEmpty()
                 || gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) {
             return;
         }
         entryCounters.counts.forEach((counterType, count) ->
-                putEntryCounters(gameData, controllerId, permanent, counterType, count));
+                putEntryCounters(gameData, controllerId, permanent, counterType, count, controllerId));
+        entryCounters.putByOtherPlayers.forEach((placingPlayerId, counters) -> counters.forEach((counterType, count) ->
+                putEntryCounters(gameData, controllerId, permanent, counterType, count, placingPlayerId)));
     }
 
     private void putEntryCounters(GameData gameData, UUID controllerId, Permanent permanent,
-                                  CounterType counterType, int count) {
+                                  CounterType counterType, int count, UUID placingPlayerId) {
         if (counterType == CounterType.MINUS_ONE_MINUS_ONE
                 && gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent)) {
             count = 0;
@@ -2341,33 +2373,25 @@ public class BattlefieldPlacementService {
                 && gameQueryService.cantHavePlusOnePlusOneCounters(gameData, permanent, controllerId)) {
             count = 0;
         }
-        count = gameQueryService.replaceCounters(gameData, permanent, controllerId, counterType, count);
+        boolean putByOtherPlayer = !placingPlayerId.equals(controllerId);
+        count = putByOtherPlayer
+                ? gameQueryService.replaceCounters(gameData, permanent, controllerId, counterType, count,
+                        placingPlayerId)
+                : gameQueryService.replaceCounters(gameData, permanent, controllerId, counterType, count);
         if (count > 0) {
             permanent.setCounterCount(counterType, permanent.getCounterCount(counterType) + count);
+            if (putByOtherPlayer) {
+                permanent.recordEntryCountersPlacedBy(placingPlayerId, counterType, count);
+            }
             // CR 613.7c: each counter receives a timestamp as it's put on an object (a keyword counter's layer order).
             permanent.setCounterTimestamp(counterType, gameData.nextTimestamp());
             log.info("Game {} - {} enters with {} {} counter(s)",
                     gameData.id, permanent.getCard().getName(), count, counterType);
             if (counterType == CounterType.PLUS_ONE_PLUS_ONE) {
                 permanentCounterSupport.firePlusOnePlusOneCountersPutOnAnotherCreatureTriggers(
-                        gameData, permanent, count, controllerId);
+                        gameData, permanent, count, placingPlayerId);
             }
         }
-    }
-
-    private boolean isChosenSubtypeDependent(EnterWithCountersEffect enterWith) {
-        return enterWith.count() instanceof PermanentCount count
-                && containsChosenSubtypePredicate(count.filter());
-    }
-
-    private boolean containsChosenSubtypePredicate(PermanentPredicate predicate) {
-        return switch (predicate) {
-            case PermanentHasSourceChosenSubtypePredicate ignored -> true;
-            case PermanentAllOfPredicate all -> all.predicates().stream().anyMatch(this::containsChosenSubtypePredicate);
-            case PermanentAnyOfPredicate any -> any.predicates().stream().anyMatch(this::containsChosenSubtypePredicate);
-            case PermanentNotPredicate not -> containsChosenSubtypePredicate(not.predicate());
-            default -> false;
-        };
     }
 
     /**
@@ -2598,13 +2622,9 @@ public class BattlefieldPlacementService {
      * battlefield, and a source entering simultaneously does not apply its effect (CR 614.12).
      *
      * @param simultaneouslyEntered permanents to exclude from subtype lookahead (see CR 614.12)
-     * @param afterSubtypeChoice    true when the entering permanent is already on the battlefield and has just
-     *                              made its "as this enters, choose a creature type" choice; only counters
-     *                              that the chosen type newly qualifies it for are then applied
      */
     private void applyControlledCreaturesEnterWithAdditionalCounters(GameData gameData, UUID controllerId,
                                                                      Permanent permanent, List<Permanent> simultaneouslyEntered,
-                                                                     boolean afterSubtypeChoice,
                                                                      EntryCounters entryCounters) {
         if (gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) return;
 
@@ -2625,41 +2645,20 @@ public class BattlefieldPlacementService {
                         active.effect().count(),
                         active.effect().allCreatures(),
                         active.effect().allCreatures() || active.effect().creaturesOfSubtypeOnly()))
-                .filter(sourced -> sourced.allCreatures() ? !afterSubtypeChoice : sourced.subtype() != null)
+                .filter(sourced -> sourced.allCreatures() || sourced.subtype() != null)
                 .toList();
         // "Each other creature" and "each other [type] creature you control" count only a permanent that is a creature
         // as it would exist on the battlefield (CR 614.12), so a noncreature Kindred permanent of the type gets none;
         // "each other Vampire you control" counts it.
         if (effects.stream().anyMatch(SourcedCounters::creaturesOnly)
-                && !(afterSubtypeChoice ? gameQueryService.isCreature(gameData, permanent)
-                : isCreatureAsEntering(gameData, controllerId, permanent))) {
+                && !isCreatureAsEntering(gameData, controllerId, permanent)) {
             effects = effects.stream().filter(sourced -> !sourced.creaturesOnly()).toList();
         }
         if (effects.isEmpty()) return;
 
-        EnteringSubtypes resolved;
-        EnteringSubtypes resolvedBeforeChoice = null;
-        if (afterSubtypeChoice) {
-            boolean wasOnBattlefield = battlefield.remove(permanent);
-            CardSubtype chosenSubtype = permanent.getChosenSubtype();
-            try {
-                resolved = resolveEnteringSubtypes(gameData, permanent, controllerId, simultaneouslyEntered);
-                permanent.setChosenSubtype(null);
-                resolvedBeforeChoice = resolveEnteringSubtypes(gameData, permanent, controllerId, simultaneouslyEntered);
-            } finally {
-                permanent.setChosenSubtype(chosenSubtype);
-                if (wasOnBattlefield) {
-                    battlefield.add(permanent);
-                }
-            }
-        } else {
-            resolved = resolveEnteringSubtypes(gameData, permanent, controllerId, simultaneouslyEntered);
-        }
-        EnteringSubtypes beforeChoice = resolvedBeforeChoice;
+        EnteringSubtypes resolved = resolveEnteringSubtypes(gameData, permanent, controllerId, simultaneouslyEntered);
         int additionalCounters = effects.stream()
                 .filter(sourced -> sourced.allCreatures() || hasSubtype(resolved, sourced.subtype()))
-                .filter(sourced -> beforeChoice == null
-                        || (!sourced.allCreatures() && !hasSubtype(beforeChoice, sourced.subtype())))
                 .mapToInt(sourced -> amountEvaluationService.evaluate(gameData, sourced.count(),
                         new AmountContext(controllerId, sourced.source(), null, 0, 0)))
                 .sum();
@@ -2682,8 +2681,10 @@ public class BattlefieldPlacementService {
                     .withSourceControllerId(controllerId)
                     .withSourcePermanentSnapshot(source)
                     .withSourcePermanentId(source.getId());
-            if (predicateEvaluationService.matchesPermanentPredicate(
-                    permanent, replacement.enteringPermanentPredicate(), sourceContext)) {
+            // Judged as it would exist on the battlefield, with its own static abilities (CR 614.12): a Metallic Mimic
+            // that chose Human is a Human for "each other non-Human creature".
+            if (entersMatching(gameData, controllerId, permanent, replacement.enteringPermanentPredicate(),
+                    sourceContext)) {
                 DynamicAmount dynamicAmount = replacement.additionalCounterAmount();
                 if (dynamicAmount == null) {
                     replacement.additionalCounters(gameData, source, permanent).forEach(

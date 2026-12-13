@@ -7,6 +7,18 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.SourceWasCastWithEscape;
+import com.github.laxika.magicalvibes.model.effect.ChooseCounterTypeOnEnterEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeOnEnterEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantChosenSubtypeToOwnCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.TributeEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSourceChosenSubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.effect.AsEntersGraveyardExileEffect;
 import com.github.laxika.magicalvibes.model.effect.AsEntersOpponentExileToGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileUpToXCreatureCardsFromGraveyardOnEnterWithCountersEffect;
@@ -54,14 +66,16 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 /**
- * The as-enters choices that sacrifice permanents or remove their counters for the entering permanent: devour
+ * The as-enters choices asked before the permanent enters: devour
  * (CR 702.82a), "as this enters, sacrifice any number of [permanents]" ({@link
  * SacrificePermanentsAsEntersForCountersEffect}) and "as this enters, remove all counters from any number of
  * [permanents]" or "from all permanents" ({@link RemoveAllCountersAsEntersForCountersEffect}, the latter with no
  * choice to ask), "you may have this permanent enter tapped. If you do, [effect]" ({@link
- * MayHaveItEnterTappedEffect}, CR 614.1d), whose answer instructs the permanent to enter tapped, and "as this enters,
+ * MayHaveItEnterTappedEffect}, CR 614.1d), whose answer instructs the permanent to enter tapped, "as this enters,
  * you may return [permanents] to their owner's hand. If you do, it enters with [counters]" (a static {@link
- * UnlessPaysEffect} paid by you whose "if you do" is an {@link EnterWithCountersEffect}).
+ * UnlessPaysEffect} paid by you whose "if you do" is an {@link EnterWithCountersEffect}), "this creature enters
+ * with your choice of [counters]" ({@link ChooseCounterTypeOnEnterEffect}), tribute ({@link TributeEffect}), and
+ * "as this enters, choose a creature type" when the type can change its entry counters.
  *
  * <p>They are replacement effects that modify how the permanent enters (CR 614.1c), so {@link #begin} asks them
  * while it is still outside the battlefield and pauses its {@link BattlefieldEntryRequest}. Each answer instructs
@@ -95,7 +109,7 @@ public class PreEntryChoiceSupport {
     private BattlefieldEntryService battlefieldEntryService;
 
     /**
-     * Asks the next unanswered sacrifice or counter-removal choice of the entering {@code request} permanent.
+     * Asks the next unanswered as-enters choice of the entering {@code request} permanent.
      *
      * @return {@code true} if a choice was begun and the entry must wait for its answer
      */
@@ -108,13 +122,121 @@ public class PreEntryChoiceSupport {
                 gameData, request.controllerId(), entering);
         boolean printedAbilitiesApply = !gameQueryService.hasLostPrintedAbilitiesAsEntering(
                 gameData, controllerId, entering);
-        return beginDevourChoice(gameData, request, controllerId, printedAbilitiesApply)
+        return printedAbilitiesApply && beginSubtypeChoice(gameData, request, controllerId)
+                || beginDevourChoice(gameData, request, controllerId, printedAbilitiesApply)
                 || printedAbilitiesApply && beginSacrificeChoice(gameData, request, controllerId)
                 || printedAbilitiesApply && beginCounterRemovalChoice(gameData, request, controllerId)
                 || printedAbilitiesApply && beginOpponentExileChoice(gameData, request, controllerId)
                 || printedAbilitiesApply && beginGraveyardExileChoice(gameData, request, controllerId)
                 || printedAbilitiesApply && beginEnterTappedChoice(gameData, request, controllerId)
-                || printedAbilitiesApply && beginAsEntersPayment(gameData, request, controllerId);
+                || printedAbilitiesApply && beginAsEntersPayment(gameData, request, controllerId)
+                || printedAbilitiesApply && beginCounterTypeChoice(gameData, request, controllerId)
+                || printedAbilitiesApply && beginTributeChoice(gameData, request, controllerId);
+    }
+
+    /**
+     * "As this enters, choose a creature type" ({@link ChooseSubtypeOnEnterEffect}) when the type chosen can change
+     * the counters the permanent enters with ({@link #subtypeChoiceShapesEntryCounters}): its controller chooses
+     * before it enters, so its entry counters, its own and other sources', are counted with the chosen type as one
+     * event. Answered by {@code ChoiceHandlerService}, which sets the chosen type and resumes the entry. Other
+     * creature-type choices, and one an opponent makes, are still asked once the permanent is on the battlefield.
+     */
+    private boolean beginSubtypeChoice(GameData gameData, BattlefieldEntryRequest request, UUID controllerId) {
+        Permanent entering = request.permanent();
+        if (entering.getChosenSubtype() != null) {
+            return false;
+        }
+        ChooseSubtypeOnEnterEffect choice = firstStaticEffect(entering.getCard(), ChooseSubtypeOnEnterEffect.class);
+        if (choice == null || choice.opponentChooses() || !subtypeChoiceShapesEntryCounters(entering.getCard())) {
+            return false;
+        }
+        playerInputService.beginAsEntersSubtypeChoice(gameData, controllerId, request.withControllerId(controllerId),
+                choice);
+        return true;
+    }
+
+    /**
+     * Whether the creature type {@code card} chooses as it enters can change the counters it enters with: an "enters
+     * with a counter for each [creature of the chosen type]" amount (Banner of Kinship), or a creature that is the
+     * chosen type and so may or may not get another source's counters for a type (Metallic Mimic under Grumgully,
+     * the Generous).
+     */
+    static boolean subtypeChoiceShapesEntryCounters(Card card) {
+        return card.getStaticEffects().stream().anyMatch(effect ->
+                effect instanceof EnterWithCountersEffect enterWith && dependsOnChosenSubtype(enterWith)
+                        || effect instanceof GrantChosenSubtypeToOwnCreaturesEffect
+                        && card.hasType(CardType.CREATURE));
+    }
+
+    /** Whether {@code enterWith}'s amount counts permanents of the source's chosen creature type. */
+    private static boolean dependsOnChosenSubtype(EnterWithCountersEffect enterWith) {
+        return enterWith.count() instanceof PermanentCount count && containsChosenSubtypePredicate(count.filter());
+    }
+
+    private static boolean containsChosenSubtypePredicate(PermanentPredicate predicate) {
+        return switch (predicate) {
+            case PermanentHasSourceChosenSubtypePredicate ignored -> true;
+            case PermanentAllOfPredicate all -> all.predicates().stream()
+                    .anyMatch(PreEntryChoiceSupport::containsChosenSubtypePredicate);
+            case PermanentAnyOfPredicate any -> any.predicates().stream()
+                    .anyMatch(PreEntryChoiceSupport::containsChosenSubtypePredicate);
+            case PermanentNotPredicate not -> containsChosenSubtypePredicate(not.predicate());
+            case null, default -> false;
+        };
+    }
+
+    /**
+     * "This creature enters with your choice of [counters]", or "escapes with" them when it escaped
+     * ({@link ChooseCounterTypeOnEnterEffect}, CR 702.138c): its controller chooses before it enters, and each answer
+     * instructs it to enter with that counter ({@code ChoiceHandlerService}), the last resuming the entry.
+     */
+    private boolean beginCounterTypeChoice(GameData gameData, BattlefieldEntryRequest request, UUID controllerId) {
+        Permanent entering = request.permanent();
+        if (entering.isEntryChoiceAnswered(ChooseCounterTypeOnEnterEffect.class)) {
+            return false;
+        }
+        ChooseCounterTypeOnEnterEffect choice = entering.getCard().getStaticEffects().stream()
+                .map(effect -> effect instanceof ConditionalEffect conditional
+                        && conditional.condition() instanceof SourceWasCastWithEscape
+                        && entering.isEscaped() ? conditional.wrapped() : effect)
+                .filter(ChooseCounterTypeOnEnterEffect.class::isInstance)
+                .map(ChooseCounterTypeOnEnterEffect.class::cast)
+                .findFirst().orElse(null);
+        if (choice == null) {
+            return false;
+        }
+        entering.answerEntryChoice(ChooseCounterTypeOnEnterEffect.class);
+        playerInputService.beginAsEntersCounterTypeChoice(gameData, new ChoiceContext.AsEntersCounterTypeChoice(
+                controllerId, choice.choicesRequired(), choice.counterTypes(), true,
+                request.withControllerId(controllerId)));
+        return true;
+    }
+
+    /**
+     * Tribute N (CR 702.104a): the opponent chosen is asked before the creature enters whether to put N +1/+1
+     * counters on it, answered by {@code TributeHandler}. With no opponent nothing is asked and tribute isn't paid.
+     */
+    private boolean beginTributeChoice(GameData gameData, BattlefieldEntryRequest request, UUID controllerId) {
+        Permanent entering = request.permanent();
+        if (entering.isEntryChoiceAnswered(TributeEffect.class)) {
+            return false;
+        }
+        TributeEffect tribute = firstStaticEffect(entering.getCard(), TributeEffect.class);
+        if (tribute == null) {
+            return false;
+        }
+        UUID opponentId = gameQueryService.getOpponentId(gameData, controllerId);
+        if (opponentId == null) {
+            entering.answerEntryChoice(TributeEffect.class);
+            return false;
+        }
+        gameData.pendingMayAbilities.add(new PendingMayAbility(entering.getCard(), controllerId,
+                List.of(tribute.forEntry(request.withControllerId(controllerId))),
+                GameText.builder().ref(FaceDownVisibility.ref(gameData, entering))
+                        .text(" — Put " + tribute.counterCount() + " +1/+1 counter(s) on it to pay tribute?").build(),
+                null, null, entering.getId(), 0, 0, null, null, opponentId, null));
+        playerInputService.processNextMayAbility(gameData);
+        return true;
     }
 
     /**
@@ -487,9 +609,8 @@ public class PreEntryChoiceSupport {
         entering.answerEntryChoice(AsEntersGraveyardExileEffect.class);
         entering.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, exiledCount * context.countersPerCard());
         if (!context.counterTypes().isEmpty() && exiledCount > 0) {
-            playerInputService.beginAsEntersCounterTypeChoice(gameData,
-                    ChoiceContext.AsEntersCounterTypeChoice.beforeEntry(request, context.controllerId(), exiledCount,
-                            context.counterTypes()));
+            playerInputService.beginAsEntersCounterTypeChoice(gameData, new ChoiceContext.AsEntersCounterTypeChoice(
+                    context.controllerId(), exiledCount, context.counterTypes(), false, request));
             return;
         }
         resumeEntry(gameData, request);

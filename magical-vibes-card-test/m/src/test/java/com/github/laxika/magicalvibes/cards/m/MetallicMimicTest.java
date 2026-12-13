@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.g.GrumgullyTheGenerous;
+import com.github.laxika.magicalvibes.cards.h.HardenedScales;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({MetallicMimic.class, FugitiveWizard.class, GrizzlyBears.class})
+@CardUsed({MetallicMimic.class, FugitiveWizard.class, GrizzlyBears.class, GrumgullyTheGenerous.class,
+        HardenedScales.class})
 class MetallicMimicTest extends BaseCardTest {
 
     @Test
@@ -180,6 +183,54 @@ class MetallicMimicTest extends BaseCardTest {
                 .filter(permanent -> !permanent.getId().equals(first.getId()))
                 .findFirst().orElseThrow();
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("The creature type is chosen before Metallic Mimic is on the battlefield")
+    void typeIsChosenBeforeTheMimicEnters() {
+        harness.setHand(player1, List.of(new MetallicMimic()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Metallic Mimic")).isEmpty();
+        harness.handleListChoice(player1, "WIZARD");
+        assertThat(findPermanent(player1, "Metallic Mimic").getChosenSubtype()).isEqualTo(CardSubtype.WIZARD);
+    }
+
+    @Test
+    @DisplayName("A Mimic that chooses Human enters as a Human, so Grumgully, the Generous gives it no counter")
+    void choosingHumanKeepsGrumgullysCounterOff() {
+        harness.addToBattlefield(player1, new GrumgullyTheGenerous());
+        harness.setHand(player1, List.of(new MetallicMimic()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "HUMAN");
+
+        assertThat(findPermanent(player1, "Metallic Mimic").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isZero();
+    }
+
+    @Test
+    @DisplayName("Counters from its chosen type and from Grumgully are one event, so Hardened Scales adds one")
+    void chosenTypeCountersJoinTheOtherEntryCounters() {
+        Permanent first = addMimic(player1, CardSubtype.WIZARD);
+        harness.addToBattlefield(player1, new GrumgullyTheGenerous());
+        harness.addToBattlefield(player1, new HardenedScales());
+        harness.setHand(player1, List.of(new MetallicMimic()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "WIZARD");
+
+        Permanent second = findPermanents(player1, "Metallic Mimic").stream()
+                .filter(permanent -> !permanent.getId().equals(first.getId()))
+                .findFirst().orElseThrow();
+        assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
     }
 
     private Permanent addMimic(Player player, CardSubtype chosen) {

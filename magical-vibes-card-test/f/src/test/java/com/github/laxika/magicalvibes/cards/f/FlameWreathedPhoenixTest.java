@@ -17,8 +17,7 @@ class FlameWreathedPhoenixTest extends BaseCardTest {
     @Test
     @DisplayName("Paying tribute puts two +1/+1 counters on Flame-Wreathed Phoenix without granting haste")
     void tributePaid() {
-        Permanent phoenix = castPhoenix();
-        harness.handleMayAbilityChosen(player2, true);
+        Permanent phoenix = castPhoenix(true);
 
         assertThat(phoenix.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, phoenix, Keyword.HASTE)).isFalse();
@@ -27,9 +26,8 @@ class FlameWreathedPhoenixTest extends BaseCardTest {
     @Test
     @DisplayName("Declining tribute grants haste and returns the Phoenix to its owner's hand when it dies")
     void tributeNotPaidReturnsToHand() {
-        Permanent phoenix = castPhoenix();
+        Permanent phoenix = castPhoenix(false);
         var phoenixId = phoenix.getCard().getId();
-        harness.handleMayAbilityChosen(player2, false);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, phoenix, Keyword.HASTE)).isTrue();
@@ -47,9 +45,8 @@ class FlameWreathedPhoenixTest extends BaseCardTest {
     @Test
     @DisplayName("Paying tribute does not return the Phoenix from its owner's graveyard when it dies")
     void tributePaidDoesNotReturnToHand() {
-        Permanent phoenix = castPhoenix();
+        Permanent phoenix = castPhoenix(true);
         var phoenixId = phoenix.getCard().getId();
-        harness.handleMayAbilityChosen(player2, true);
 
         phoenix.setMarkedDamage(gqs.getEffectiveToughness(gd, phoenix));
         harness.runStateBasedActions();
@@ -64,8 +61,7 @@ class FlameWreathedPhoenixTest extends BaseCardTest {
     @Test
     @DisplayName("Dying before the enters trigger resolves does not return the Phoenix to hand")
     void diesBeforeGainingReturnAbility() {
-        Permanent phoenix = castPhoenix();
-        harness.handleMayAbilityChosen(player2, false);
+        Permanent phoenix = castPhoenix(false);
 
         assertThat(gqs.hasKeyword(gd, phoenix, Keyword.HASTE)).isFalse();
         phoenix.setMarkedDamage(gqs.getEffectiveToughness(gd, phoenix));
@@ -79,8 +75,7 @@ class FlameWreathedPhoenixTest extends BaseCardTest {
     @Test
     @DisplayName("The granted haste and death ability last beyond the turn of entry")
     void grantedAbilitiesPersistAcrossTurns() {
-        Permanent phoenix = castPhoenix();
-        harness.handleMayAbilityChosen(player2, false);
+        Permanent phoenix = castPhoenix(false);
         harness.passBothPriorities();
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
 
@@ -96,8 +91,7 @@ class FlameWreathedPhoenixTest extends BaseCardTest {
     @Test
     @DisplayName("Recasting the returned Phoenix with tribute paid does not retain its granted abilities")
     void recastDoesNotRetainGrantedAbilities() {
-        Permanent phoenix = castPhoenix();
-        harness.handleMayAbilityChosen(player2, false);
+        Permanent phoenix = castPhoenix(false);
         harness.passBothPriorities();
         phoenix.setMarkedDamage(gqs.getEffectiveToughness(gd, phoenix));
         harness.runStateBasedActions();
@@ -122,12 +116,13 @@ class FlameWreathedPhoenixTest extends BaseCardTest {
         harness.assertNotInHand(player1, "Flame-Wreathed Phoenix");
     }
 
-    private Permanent castPhoenix() {
+    private Permanent castPhoenix(boolean payTribute) {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
         harness.castFromHand(player1, new FlameWreathedPhoenix(), "{2}{R}{R}");
         harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, payTribute);
         return findPermanent(player1, "Flame-Wreathed Phoenix");
     }
 }

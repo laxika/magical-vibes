@@ -122,9 +122,9 @@ class DocSamsonSuperPsychiatristTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.castFromHand(player1, new FanaticOfXenagos(), "{1}{R}{G}");
         harness.passBothPriorities();
-        Permanent fanatic = findPermanent(player1, "Fanatic of Xenagos");
 
         harness.handleMayAbilityChosen(player2, true);
+        Permanent fanatic = findPermanent(player1, "Fanatic of Xenagos");
 
         assertThat(fanatic.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }

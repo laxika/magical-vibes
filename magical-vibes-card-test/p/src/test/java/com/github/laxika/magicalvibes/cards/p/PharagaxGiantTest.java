@@ -20,9 +20,7 @@ class PharagaxGiantTest extends BaseCardTest {
     void tributePaid() {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
-        Permanent giant = castGiant();
-
-        harness.handleMayAbilityChosen(player2, true);
+        Permanent giant = castGiant(true);
 
         assertThat(giant.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
@@ -34,9 +32,7 @@ class PharagaxGiantTest extends BaseCardTest {
     void tributeNotPaidDealsDamageToEachOpponent() {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
-        Permanent giant = castGiant();
-
-        harness.handleMayAbilityChosen(player2, false);
+        Permanent giant = castGiant(false);
         harness.passBothPriorities();
 
         assertThat(giant.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -49,8 +45,7 @@ class PharagaxGiantTest extends BaseCardTest {
     void damageTriggerSurvivesSourceRemoval() {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
-        Permanent giant = castGiant();
-        harness.handleMayAbilityChosen(player2, false);
+        Permanent giant = castGiant(false);
 
         assertThat(gd.stack).hasSize(1);
         harness.assertLife(player2, 20);
@@ -78,9 +73,9 @@ class PharagaxGiantTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.castFromHand(player2, new PharagaxGiant(), "{4}{R}");
         harness.passBothPriorities();
-        Permanent giant = findPermanent(player2, "Pharagax Giant");
 
         harness.handleMayAbilityChosen(player1, false);
+        Permanent giant = findPermanent(player2, "Pharagax Giant");
         harness.passBothPriorities();
 
         assertThat(giant.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -88,12 +83,13 @@ class PharagaxGiantTest extends BaseCardTest {
         harness.assertLife(player2, 20);
     }
 
-    private Permanent castGiant() {
+    private Permanent castGiant(boolean payTribute) {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
         harness.castFromHand(player1, new PharagaxGiant(), "{4}{R}");
         harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, payTribute);
         return findPermanent(player1, "Pharagax Giant");
     }
 }

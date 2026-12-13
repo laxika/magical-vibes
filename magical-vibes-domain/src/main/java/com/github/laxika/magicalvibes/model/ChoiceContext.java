@@ -276,10 +276,10 @@ public sealed interface ChoiceContext {
     /**
      * A counter placement on an entering permanent that was applied with the default replacement
      * order, although the order of {@code replacements} changes how many counters it enters with.
-     * {@code placedCount} is the number the default order put on it.
+     * {@code placedCount} is the number the default order put on it; {@code placingPlayerId} put them.
      */
     record EntryCounterPlacement(CounterType type, int count, int placedCount,
-                                 List<CounterReplacement> replacements) {
+                                 List<CounterReplacement> replacements, UUID placingPlayerId) {
         public EntryCounterPlacement {
             replacements = List.copyOf(replacements);
         }
@@ -1692,12 +1692,24 @@ public sealed interface ChoiceContext {
     record PreventDamageToTargetFromChosenColorChoice(UUID targetId) implements ChoiceContext {}
 
 
+    /**
+     * A creature type chosen for {@code permanentId}'s as-enters choice. One asked before the permanent enters carries
+     * its paused {@code entryRequest}: the answer is the entering permanent's chosen type, and the entry resumes.
+     */
     record SubtypeChoice(UUID permanentId, boolean landPlay, boolean continueGameStart,
-                         boolean buddyListChoice) implements ChoiceContext {
+                         boolean buddyListChoice, BattlefieldEntryRequest entryRequest) implements ChoiceContext {
         public SubtypeChoice(UUID permanentId) {
             this(permanentId, false, false, false);
         }
 
+        public SubtypeChoice(UUID permanentId, boolean landPlay, boolean continueGameStart, boolean buddyListChoice) {
+            this(permanentId, landPlay, continueGameStart, buddyListChoice, null);
+        }
+
+        /** The choice for {@code entryRequest}'s permanent, asked before it enters. */
+        public static SubtypeChoice beforeEntry(BattlefieldEntryRequest entryRequest) {
+            return new SubtypeChoice(entryRequest.permanent().getId(), false, false, false, entryRequest);
+        }
     }
 
     /** The controller chooses one of the newly encountered creature types for their buddy list. */
@@ -1784,44 +1796,35 @@ public sealed interface ChoiceContext {
                                       boolean kicked) implements ChoiceContext {}
 
     /**
-     * The controller chooses counter types for a creature's as-enters replacement, {@code exiledCardCount} more times.
-     * A choice asked before the permanent enters carries its paused {@code entryRequest}: each answer instructs the
-     * permanent to enter with that counter, and the last resumes the entry. Without one the permanent is already on
-     * the battlefield and each answer puts the counter on it.
+     * The controller chooses counter types for the as-enters replacement of {@code entryRequest}'s permanent, asked
+     * before it enters (CR 614.12a), {@code choicesLeft} more times. Each answer instructs the permanent to enter with
+     * one counter of the chosen type, and the last resumes the paused entry, so the chosen counters are put with its
+     * other entry counters as one event.
      */
-    record AsEntersCounterTypeChoice(UUID permanentId, UUID controllerId, Card card, UUID targetId,
-                                     boolean wasCastFromHand, int etbMode, int xValue, boolean kicked,
-                                     List<UUID> targetIds, int exiledCardCount,
-                                     List<CounterType> counterTypes,
+    record AsEntersCounterTypeChoice(UUID controllerId, int choicesLeft, List<CounterType> counterTypes,
                                      boolean requireDifferentCounterTypes,
                                      BattlefieldEntryRequest entryRequest) implements ChoiceContext {
-        public AsEntersCounterTypeChoice(UUID permanentId, UUID controllerId, Card card, UUID targetId,
-                                         boolean wasCastFromHand, int etbMode, int xValue, boolean kicked,
-                                         List<UUID> targetIds, int exiledCardCount,
-                                         List<CounterType> counterTypes, boolean requireDifferentCounterTypes) {
-            this(permanentId, controllerId, card, targetId, wasCastFromHand, etbMode, xValue, kicked,
-                    targetIds, exiledCardCount, counterTypes, requireDifferentCounterTypes, null);
+
+        public AsEntersCounterTypeChoice {
+            counterTypes = List.copyOf(counterTypes);
+            java.util.Objects.requireNonNull(entryRequest, "entryRequest");
         }
 
-        /** A choice asked before {@code entryRequest}'s permanent enters. */
-        public static AsEntersCounterTypeChoice beforeEntry(BattlefieldEntryRequest entryRequest, UUID controllerId,
-                                                            int choicesLeft, List<CounterType> counterTypes) {
-            Permanent entering = entryRequest.permanent();
-            return new AsEntersCounterTypeChoice(entering.getId(), controllerId, entering.getCard(), null, false, 0,
-                    entryRequest.xValue(), entryRequest.kicked(), List.of(), choicesLeft, counterTypes, false,
-                    entryRequest);
+        /** The entering card the counters are chosen for. */
+        public Card card() {
+            return entryRequest.permanent().getCard();
         }
 
         /** The next of this choice's answers, offering {@code counterTypes}. */
         public AsEntersCounterTypeChoice next(List<CounterType> counterTypes) {
-            return new AsEntersCounterTypeChoice(permanentId, controllerId, card, targetId, wasCastFromHand, etbMode,
-                    xValue, kicked, targetIds, exiledCardCount - 1, counterTypes, requireDifferentCounterTypes,
-                    entryRequest);
+            return new AsEntersCounterTypeChoice(controllerId, choicesLeft - 1, counterTypes,
+                    requireDifferentCounterTypes, entryRequest);
         }
 
-        public AsEntersCounterTypeChoice {
-            targetIds = List.copyOf(targetIds);
-            counterTypes = List.copyOf(counterTypes);
+        /** This choice for a copy of its paused entry (an AI simulation's). */
+        public AsEntersCounterTypeChoice withEntryRequest(BattlefieldEntryRequest entryRequest) {
+            return new AsEntersCounterTypeChoice(controllerId, choicesLeft, counterTypes,
+                    requireDifferentCounterTypes, entryRequest);
         }
 
         public static String label(CounterType counterType) {

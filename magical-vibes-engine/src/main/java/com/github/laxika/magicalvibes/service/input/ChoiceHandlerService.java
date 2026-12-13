@@ -1362,7 +1362,7 @@ public class ChoiceHandlerService {
                     .map(SubtypeChoiceOnEnterEffect.class::cast)
                     .findFirst()
                     .orElse(null);
-            if (subtypeChoice != null) {
+            if (subtypeChoice != null && perm.getChosenSubtype() == null) {
                 playerInputService.beginSubtypeChoice(gameData, player.getId(), perm.getId(), subtypeChoice);
                 return;
             }
@@ -4519,6 +4519,18 @@ public class ChoiceHandlerService {
 
         gameData.interaction.clearAwaitingInput();
 
+        if (ctx.entryRequest() != null) {
+            // Asked before it enters: the entering permanent enters with the chosen type.
+            Permanent entering = ctx.entryRequest().permanent();
+            entering.setChosenSubtype(subtype);
+            gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " chooses "
+                    + subtype.getDisplayName() + " for ", entering.getCard(), "."));
+            log.info("Game {} - {} chooses creature type {} for {} as it enters", gameData.id,
+                    player.getUsername(), subtype, entering.getCard().getName());
+            preEntryChoiceSupport.resumeEntry(gameData, ctx.entryRequest());
+            return;
+        }
+
         Permanent perm = gameQueryService.findPermanentById(gameData, ctx.permanentId());
         if (perm != null) {
             UUID controllerId = gameQueryService.findPermanentController(gameData, perm.getId());
@@ -4532,7 +4544,6 @@ public class ChoiceHandlerService {
             } else {
                 perm.setChosenSubtype(subtype);
             }
-            battlefieldEntryService.applyDeferredEnterWithCounters(gameData, controllerId, perm);
 
             String choiceDescription = ctx.buddyListChoice()
                     ? player.getUsername() + " writes " + subtype.getDisplayName() + " on their buddy list."
@@ -4641,7 +4652,6 @@ public class ChoiceHandlerService {
             log.info("Game {} - {} secretly chooses creature type {} for {}", gameData.id,
                     player.getUsername(), subtype, source.getCard().getName());
             if (gameData.pendingEffectResolutionEntry == null) {
-                battlefieldEntryService.applyDeferredEnterWithCounters(gameData, player.getId(), source);
                 battlefieldEntryService.processCreatureETBEffects(
                         gameData, player.getId(), source.getCard(), null, true);
             }
@@ -5001,17 +5011,12 @@ public class ChoiceHandlerService {
                 .orElseThrow(() -> new IllegalArgumentException("Invalid counter type choice: " + choice));
 
         gameData.interaction.clearAwaitingInput();
-        if (ctx.entryRequest() != null) {
-            // Asked before it enters: the placement puts the chosen counters with its other entry counters.
-            ctx.entryRequest().permanent().enterWithCounters(counterType, 1);
-        } else {
-            battlefieldEntryService.applyAsEntersChosenCounterType(gameData, ctx.controllerId(),
-                    ctx.permanentId(), counterType, 1);
-        }
+        // Asked before it enters: the placement puts the chosen counters with its other entry counters.
+        ctx.entryRequest().permanent().enterWithCounters(counterType, 1);
         gameLogService.append(gameData, GameLog.textCardText(
                 player.getUsername() + " chooses a " + choice + " counter for ", ctx.card(), "."));
 
-        if (ctx.exiledCardCount() > 1) {
+        if (ctx.choicesLeft() > 1) {
             List<CounterType> remainingCounterTypes = ctx.counterTypes();
             if (ctx.requireDifferentCounterTypes()) {
                 remainingCounterTypes = remainingCounterTypes.stream()
@@ -5021,16 +5026,7 @@ public class ChoiceHandlerService {
             playerInputService.beginAsEntersCounterTypeChoice(gameData, ctx.next(remainingCounterTypes));
             return;
         }
-        if (ctx.entryRequest() != null) {
-            preEntryChoiceSupport.resumeEntry(gameData, ctx.entryRequest());
-            return;
-        }
-
-        battlefieldEntryService.processCreatureETBEffects(gameData, ctx.controllerId(), ctx.card(),
-                ctx.targetId(), ctx.wasCastFromHand(), ctx.etbMode(), ctx.kicked(), ctx.targetIds());
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
+        preEntryChoiceSupport.resumeEntry(gameData, ctx.entryRequest());
     }
 
     private void handleRemoveCountersForManaChoice(GameData gameData, Player player, String numberName,

@@ -20,9 +20,7 @@ class NessianDemolokTest extends BaseCardTest {
     @DisplayName("Paying tribute puts three +1/+1 counters on Nessian Demolok and preserves the target")
     void tributePaid() {
         harness.addToBattlefield(player2, new Forest());
-        Permanent demolok = castDemolok();
-
-        harness.handleMayAbilityChosen(player2, true);
+        Permanent demolok = castDemolok(true);
 
         assertThat(demolok.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
         harness.assertOnBattlefield(player2, "Forest");
@@ -33,9 +31,7 @@ class NessianDemolokTest extends BaseCardTest {
     @DisplayName("Declining tribute destroys the targeted noncreature permanent")
     void tributeNotPaidDestroysTarget() {
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
-        Permanent demolok = castDemolok();
-
-        harness.handleMayAbilityChosen(player2, false);
+        Permanent demolok = castDemolok(false);
         harness.handlePermanentChosen(player1, forest.getId());
         harness.passBothPriorities();
 
@@ -49,8 +45,7 @@ class NessianDemolokTest extends BaseCardTest {
     void cannotTargetCreature() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new SwordwiseCentaur());
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
-        castDemolok();
-        harness.handleMayAbilityChosen(player2, false);
+        castDemolok(false);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, creature.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -63,8 +58,7 @@ class NessianDemolokTest extends BaseCardTest {
     @Test
     @DisplayName("Nessian Demolok can enter and receive tribute with no legal destruction targets")
     void tributePaidWithoutNoncreaturePermanents() {
-        Permanent demolok = castDemolok();
-        harness.handleMayAbilityChosen(player2, true);
+        Permanent demolok = castDemolok(true);
 
         assertThat(demolok.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
         assertThat(gd.stack).isEmpty();
@@ -74,8 +68,7 @@ class NessianDemolokTest extends BaseCardTest {
     @Test
     @DisplayName("Declining tribute with no legal destruction targets leaves Nessian Demolok on the battlefield")
     void tributeDeclinedWithoutNoncreaturePermanents() {
-        Permanent demolok = castDemolok();
-        harness.handleMayAbilityChosen(player2, false);
+        Permanent demolok = castDemolok(false);
 
         assertThat(demolok.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
@@ -86,8 +79,7 @@ class NessianDemolokTest extends BaseCardTest {
     @DisplayName("Declining tribute can destroy a noncreature permanent controlled by Nessian Demolok's controller")
     void tributeDeclinedDestroysOwnPermanent() {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
-        castDemolok();
-        harness.handleMayAbilityChosen(player2, false);
+        castDemolok(false);
         harness.handlePermanentChosen(player1, forest.getId());
         harness.passBothPriorities();
 
@@ -96,10 +88,11 @@ class NessianDemolokTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Nessian Demolok");
     }
 
-    private Permanent castDemolok() {
+    private Permanent castDemolok(boolean payTribute) {
         prepareCast();
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, payTribute);
         return findPermanent(player1, "Nessian Demolok");
     }
 

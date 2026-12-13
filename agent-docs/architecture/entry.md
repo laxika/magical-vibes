@@ -15,7 +15,7 @@ Owner: `BattlefieldPlacementService.restoreHiddenBattlefields`.
 Why: list order is the timestamp tiebreak, the trigger order and the wire index.
 
 ### Choose everything, then move everything (CR 603.6a, 303.4f)
-Multi-card puts collect every pick and every as-enters choice before any card leaves its zone, then enter as one batch; an answered choice resumes the batch, never one member. Auras choose among objects already on the battlefield.
+Multi-card puts collect every pick and every as-enters choice before any card leaves its zone, then enter as one batch; an answered choice resumes the batch, never one member. A plain "return all [cards] to the battlefield" takes this path too; a return-all with other riders still places its cards one by one, so a second paused pre-entry choice there would replace the first (refactors-to-do entry 59). Auras choose among objects already on the battlefield.
 Owner: `BattlefieldEntryBatchSupport`; `GameData.pendingAnyNumberHandPutCardIds`.
 Why: each entrant's triggers see the others, and zone indices stay stable while choosing.
 
@@ -62,7 +62,7 @@ Owner: `LibraryChoiceHandlerService.resumeLibraryRevealRemainder`.
 Why: the copy choice is made as the card enters, before the rest moves.
 
 ### As-enters choices pause the request (CR 614.12a)
-Riot, unleash, amplify, as-enters discards, devour, as-enters sacrifices, counter removals, graveyard/exile moves, "you may have it enter tapped" and "you may return [permanents]. If you do, it enters with [counters]" (`PreEntryChoiceSupport`), then positioning, are answered before physical placement; a paused land goes on with its land entry abilities; the paused `BattlefieldEntryRequest` resumes with its spell metadata, and a counter answer instructs the permanent (`enterWithCounters`). Only permanents already on the battlefield can be chosen.
+Riot, unleash, amplify, as-enters discards, a creature-type choice that shapes its entry counters, devour, as-enters sacrifices, counter removals, graveyard/exile moves, "you may have it enter tapped", "you may return [permanents]. If you do, it enters with [counters]", "enters (or escapes) with your choice of [counters]" and tribute (`PreEntryChoiceSupport`), then positioning, are answered before physical placement; a paused land goes on with its land entry abilities; the paused `BattlefieldEntryRequest` resumes with its spell metadata, and a counter answer instructs the permanent (`enterWithCounters`). Only permanents already on the battlefield can be chosen.
 Owner: `BattlefieldPlacementService.place`, `PreEntryChoiceSupport`, `CreaturePositioningSupport`.
 Why: the permanent enters with its counters, haste and slot already set, as one counter event.
 
@@ -92,7 +92,7 @@ Owner: `BattlefieldPlacementService`.
 Why: counters and controller are set before entry triggers are collected.
 
 ### A permanent's entry counters are one event (CR 614.1c, 122.6)
-Every source of counters a permanent enters with adds to the placement's `EntryCounters`, put on it by `putEntryCounters` once per counter kind, starting loyalty and defense included; a new source never replaces or places counters itself. A return, token or entry replacement instructs the permanent (`Permanent.enterWithCounters`), a spell's grant goes on its `StackEntry`, never a card-id map.
+Every source of counters a permanent enters with adds to the placement's `EntryCounters`, put on it by `putEntryCounters` once per counter kind, starting loyalty and defense included; a new source never replaces or places counters itself. A return, token or entry replacement instructs the permanent (`Permanent.enterWithCounters`), a spell's grant goes on its `StackEntry`, never a card-id map. Counters another player puts as it enters (tribute, CR 702.104a) are instructed with `enterWithCountersPutBy` and put as that player's own group, so placer-sensitive replacements and "you put counters" triggers see that player.
 Owner: `BattlefieldPlacementService.putEntryCounters`.
 Why: Hardened Scales adds one counter however many sources there are, and a countered or copied spell doesn't carry the grant.
 

@@ -3,14 +3,11 @@ package com.github.laxika.magicalvibes.service.battlefield;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.effect.ChooseCounterTypeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseManaValueParityOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TributeEffect;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
@@ -30,10 +27,8 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentCaptor.forClass;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -95,24 +90,6 @@ class AsEntersInteractionServiceTest {
     }
 
     @Test
-    @DisplayName("Tribute asks the opponent before the entry triggers are collected")
-    void tributePromptsOpponentBeforeCollectingEtbTriggers() {
-        UUID opponentId = UUID.randomUUID();
-        gameData.orderedPlayerIds.add(opponentId);
-        Card card = creature("Tribute Creature");
-        card.addStaticEffect(new TributeEffect(2));
-        gameData.playerBattlefields.get(controllerId).add(new Permanent(card));
-        when(gameQueryService.getOpponentId(gameData, controllerId)).thenReturn(opponentId);
-
-        service.handleCreatureEnteredBattlefield(gameData, controllerId, card, null, false);
-
-        assertThat(gameData.pendingMayAbilities).hasSize(1);
-        assertThat(gameData.pendingMayAbilities.getFirst().choicePlayerId()).isEqualTo(opponentId);
-        verify(playerInputService).processNextMayAbility(gameData);
-        verifyNoInteractions(etbTriggerService);
-    }
-
-    @Test
     @DisplayName("Choosing another creature starts before the entry triggers")
     void chooseAnotherCreatureStartsEntryChoiceBeforeEtbTriggers() {
         Card card = creature("Bodyguard");
@@ -132,25 +109,6 @@ class AsEntersInteractionServiceTest {
                 org.mockito.ArgumentMatchers.eq(gameData),
                 org.mockito.ArgumentMatchers.eq(controllerId),
                 anyList(), anyString());
-        verifyNoInteractions(etbTriggerService);
-    }
-
-    @Test
-    @DisplayName("Choosing counter types asks for the required number of distinct types")
-    void chooseCounterTypesStartsTheRequiredNumberOfDistinctChoices() {
-        Card card = creature("Grimdancer");
-        card.addStaticEffect(new ChooseCounterTypeOnEnterEffect(2,
-                        CounterType.MENACE, CounterType.DEATHTOUCH, CounterType.LIFELINK));
-        gameData.playerBattlefields.get(controllerId).add(new Permanent(card));
-
-        service.handleCreatureEnteredBattlefield(gameData, controllerId, card, null, false);
-
-        var context = forClass(ChoiceContext.AsEntersCounterTypeChoice.class);
-        verify(playerInputService).beginAsEntersCounterTypeChoice(eq(gameData), context.capture());
-        assertThat(context.getValue().exiledCardCount()).isEqualTo(2);
-        assertThat(context.getValue().counterTypes()).containsExactly(
-                CounterType.MENACE, CounterType.DEATHTOUCH, CounterType.LIFELINK);
-        assertThat(context.getValue().requireDifferentCounterTypes()).isTrue();
         verifyNoInteractions(etbTriggerService);
     }
 

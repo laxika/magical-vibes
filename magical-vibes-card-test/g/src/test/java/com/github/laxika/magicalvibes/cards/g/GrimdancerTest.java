@@ -88,10 +88,7 @@ class GrimdancerTest extends BaseCardTest {
 
     @Test
     void entersWithChosenCountersWithoutBeingCast() {
-        Grimdancer card = new Grimdancer();
-        Permanent grimdancer = harness.addToBattlefieldAndReturn(player1, card);
-        harness.inMutationScope(() -> harness.getBattlefieldEntryService()
-                .handleCreatureEnteredBattlefield(gd, player1.getId(), card, null, false));
+        Permanent grimdancer = harness.enterBattlefieldAndReturn(player1, new Grimdancer());
 
         chooseCounter("deathtouch");
         chooseCounter("lifelink");

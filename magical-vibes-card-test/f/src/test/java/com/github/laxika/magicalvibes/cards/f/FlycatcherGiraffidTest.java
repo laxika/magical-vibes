@@ -51,9 +51,7 @@ class FlycatcherGiraffidTest extends BaseCardTest {
     @ParameterizedTest
     @ValueSource(strings = {"reach", "vigilance"})
     void entersWithChosenCounterWithoutBeingCast(String counterType) {
-        Permanent giraffid = harness.addToBattlefieldAndReturn(player2, new FlycatcherGiraffid());
-        harness.inMutationScope(() -> harness.getBattlefieldEntryService().handleCreatureEnteredBattlefield(
-                gd, player2.getId(), giraffid.getCard(), null, false));
+        Permanent giraffid = harness.enterBattlefieldAndReturn(player2, new FlycatcherGiraffid());
 
         PendingInteraction.ColorChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);

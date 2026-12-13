@@ -1,9 +1,33 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.condition.SourceWasCastWithEscape;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCounterTypeOnEnterEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeOnEnterEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantChosenSubtypeToOwnCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.TributeEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSourceChosenSubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import org.springframework.test.util.ReflectionTestUtils;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
@@ -11,11 +35,25 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentCaptor.forClass;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class PreEntryChoiceSupportTest {
 
@@ -69,6 +107,170 @@ class PreEntryChoiceSupportTest {
 
             assertThatThrownBy(() -> PreEntryChoiceSupport.asEntersPayment(card))
                     .isInstanceOf(IllegalStateException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("begin: the as-enters choices asked before the permanent enters")
+    class Begin {
+
+        private final UUID controllerId = UUID.randomUUID();
+        private final UUID opponentId = UUID.randomUUID();
+        private GameQueryService gameQueryService;
+        private PlayerInputService playerInputService;
+        private GameData gameData;
+        private PreEntryChoiceSupport support;
+
+        @BeforeEach
+        void setUp() {
+            gameQueryService = mock(GameQueryService.class);
+            playerInputService = mock(PlayerInputService.class);
+            support = new PreEntryChoiceSupport(gameQueryService, playerInputService,
+                    mock(PredicateEvaluationService.class), mock(AmountEvaluationService.class),
+                    mock(DestructionSupport.class), mock(PermanentRemovalService.class),
+                    mock(PermanentCounterSupport.class), mock(GameLogService.class));
+            BattlefieldPlacementService placement = mock(BattlefieldPlacementService.class);
+            when(placement.resolveEnteringController(any(), eq(controllerId), any())).thenReturn(controllerId);
+            ReflectionTestUtils.setField(support, "battlefieldPlacementService", placement);
+            gameData = new GameData(UUID.randomUUID(), "test", controllerId, "Player");
+            gameData.orderedPlayerIds.add(controllerId);
+            gameData.playerBattlefields.put(controllerId, Collections.synchronizedList(new ArrayList<>()));
+        }
+
+        private Card creature(CardEffect... effects) {
+            Card card = new Card();
+            card.setName("Entering Creature");
+            card.setType(CardType.CREATURE);
+            for (CardEffect effect : effects) {
+                card.addStaticEffect(effect);
+            }
+            return card;
+        }
+
+        private BattlefieldEntryRequest request(Permanent permanent) {
+            return new BattlefieldEntryRequest(controllerId, permanent, Set.of(), List.of(), 0, false, List.of(),
+                    0, null, null, null, null);
+        }
+
+        @Test
+        @DisplayName("Tribute asks the chosen opponent before the creature enters, carrying the paused entry")
+        void tributeAsksTheOpponentBeforeEntry() {
+            Permanent entering = new Permanent(creature(new TributeEffect(2)));
+            when(gameQueryService.getOpponentId(gameData, controllerId)).thenReturn(opponentId);
+
+            boolean asked = support.begin(gameData, request(entering));
+
+            assertThat(asked).isTrue();
+            assertThat(gameData.pendingMayAbilities).hasSize(1);
+            PendingMayAbility question = gameData.pendingMayAbilities.getFirst();
+            assertThat(question.choicePlayerId()).isEqualTo(opponentId);
+            TributeEffect tribute = (TributeEffect) question.effects().getFirst();
+            assertThat(tribute.counterCount()).isEqualTo(2);
+            assertThat(tribute.entryRequest().permanent()).isSameAs(entering);
+            verify(playerInputService).processNextMayAbility(gameData);
+        }
+
+        @Test
+        @DisplayName("With no opponent to choose, tribute isn't asked and the entry goes on")
+        void tributeWithoutOpponentIsNotAsked() {
+            Permanent entering = new Permanent(creature(new TributeEffect(1)));
+
+            boolean asked = support.begin(gameData, request(entering));
+
+            assertThat(asked).isFalse();
+            assertThat(gameData.pendingMayAbilities).isEmpty();
+            assertThat(entering.isEntryChoiceAnswered(TributeEffect.class)).isTrue();
+        }
+
+        @Test
+        @DisplayName("\"Enters with your choice of\" asks the required number of distinct counter types before entry")
+        void counterTypesAreAskedBeforeEntry() {
+            Permanent entering = new Permanent(creature(new ChooseCounterTypeOnEnterEffect(2,
+                    CounterType.MENACE, CounterType.DEATHTOUCH, CounterType.LIFELINK)));
+
+            boolean asked = support.begin(gameData, request(entering));
+
+            assertThat(asked).isTrue();
+            var context = forClass(ChoiceContext.AsEntersCounterTypeChoice.class);
+            verify(playerInputService).beginAsEntersCounterTypeChoice(eq(gameData), context.capture());
+            assertThat(context.getValue().choicesLeft()).isEqualTo(2);
+            assertThat(context.getValue().counterTypes()).containsExactly(
+                    CounterType.MENACE, CounterType.DEATHTOUCH, CounterType.LIFELINK);
+            assertThat(context.getValue().requireDifferentCounterTypes()).isTrue();
+            assertThat(context.getValue().entryRequest().permanent()).isSameAs(entering);
+            assertThat(support.begin(gameData, request(entering))).isFalse();
+        }
+
+        @Test
+        @DisplayName("\"Escapes with your choice of\" is asked only for a permanent that escaped")
+        void escapeCounterChoiceNeedsEscape() {
+            Card card = creature(new ConditionalEffect(new SourceWasCastWithEscape(),
+                    new ChooseCounterTypeOnEnterEffect(CounterType.PLUS_ONE_PLUS_ONE, CounterType.FLYING)));
+            Permanent cast = new Permanent(card);
+            Permanent escaped = new Permanent(card);
+            escaped.setEscaped(true);
+
+            assertThat(support.begin(gameData, request(cast))).isFalse();
+            verify(playerInputService, never()).beginAsEntersCounterTypeChoice(any(), any());
+            assertThat(support.begin(gameData, request(escaped))).isTrue();
+        }
+
+        @Test
+        @DisplayName("A creature that is the chosen type chooses its creature type before it enters")
+        void subtypeChoiceShapingEntryCountersIsAskedBeforeEntry() {
+            ChooseSubtypeOnEnterEffect choice = new ChooseSubtypeOnEnterEffect();
+            Permanent entering = new Permanent(creature(choice, GrantChosenSubtypeToOwnCreaturesEffect.toSelf()));
+
+            boolean asked = support.begin(gameData, request(entering));
+
+            assertThat(asked).isTrue();
+            verify(playerInputService).beginAsEntersSubtypeChoice(eq(gameData), eq(controllerId),
+                    any(BattlefieldEntryRequest.class), eq(choice));
+        }
+
+        @Test
+        @DisplayName("A creature type an opponent chooses is still asked once the permanent is on the battlefield")
+        void opponentsSubtypeChoiceIsNotAskedBeforeEntry() {
+            Permanent entering = new Permanent(creature(new ChooseSubtypeOnEnterEffect(true),
+                    GrantChosenSubtypeToOwnCreaturesEffect.toSelf()));
+
+            assertThat(support.begin(gameData, request(entering))).isFalse();
+            verify(playerInputService, never()).beginAsEntersSubtypeChoice(any(), any(), any(), any());
+        }
+    }
+
+    @Nested
+    @DisplayName("subtypeChoiceShapesEntryCounters: whether the creature type chosen can change the entry counters")
+    class SubtypeChoiceShapesEntryCounters {
+
+        @Test
+        @DisplayName("An \"enters with a counter for each creature of the chosen type\" amount depends on it")
+        void chosenTypeCountDependsOnIt() {
+            Card banner = cardWithStatic(new ChooseSubtypeOnEnterEffect());
+            banner.addStaticEffect(new EnterWithCountersEffect(CounterType.FELLOWSHIP, new PermanentCount(
+                    new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),
+                            new PermanentHasSourceChosenSubtypePredicate())), CountScope.CONTROLLER)));
+
+            assertThat(PreEntryChoiceSupport.subtypeChoiceShapesEntryCounters(banner)).isTrue();
+        }
+
+        @Test
+        @DisplayName("A creature that is the chosen type depends on it; a noncreature granting the type doesn't")
+        void selfGrantDependsOnItOnlyForACreature() {
+            Card creature = cardWithStatic(GrantChosenSubtypeToOwnCreaturesEffect.toSelf());
+            creature.setType(CardType.CREATURE);
+            Card enchantment = cardWithStatic(new GrantChosenSubtypeToOwnCreaturesEffect());
+            enchantment.setType(CardType.ENCHANTMENT);
+
+            assertThat(PreEntryChoiceSupport.subtypeChoiceShapesEntryCounters(creature)).isTrue();
+            assertThat(PreEntryChoiceSupport.subtypeChoiceShapesEntryCounters(enchantment)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A creature-type choice nothing about its entry counters reads doesn't")
+        void plainChoiceDoesNot() {
+            assertThat(PreEntryChoiceSupport.subtypeChoiceShapesEntryCounters(
+                    cardWithStatic(new ChooseSubtypeOnEnterEffect()))).isFalse();
         }
     }
 }

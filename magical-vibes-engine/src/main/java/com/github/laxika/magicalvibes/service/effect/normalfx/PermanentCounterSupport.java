@@ -1227,7 +1227,11 @@ public class PermanentCounterSupport {
         recordPlusOnePlusOneCounterPlacedOnControlledPermanent(gameData, target, controllerId, count, controllerId);
     }
 
-    private void recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
+    /**
+     * Records that {@code placingPlayerId} put {@code count} +1/+1 counters on {@code target}, which {@code controllerId}
+     * controls (an entering permanent isn't on the battlefield yet to look its controller up).
+     */
+    public void recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
             GameData gameData, Permanent target, UUID controllerId, int count, UUID placingPlayerId) {
         if (target != null && count > 0 && placingPlayerId != null) {
             gameData.permanentsWithPlusOneCountersPutByPlayerThisTurn

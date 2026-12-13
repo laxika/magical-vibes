@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.battlefield;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
-import com.github.laxika.magicalvibes.model.condition.SourceWasCastWithEscape;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentOnEnterEffect;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -20,8 +19,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseEquipmentAttachmentOnEn
 import com.github.laxika.magicalvibes.model.effect.ChooseModeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseIndependentModesOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePrimalClayFormOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseCounterTypeOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseManaValueParityOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.SubtypeChoiceOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.PowerToughnessFormChoiceEffect;
@@ -29,10 +26,6 @@ import com.github.laxika.magicalvibes.model.effect.NumberChoiceEffect;
 import com.github.laxika.magicalvibes.model.effect.PayAnyAmountOfLifeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.PutPhylacteryCounterOnTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.TurnOtherNontokenCreaturesFaceDownOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.TributeEffect;
-import com.github.laxika.magicalvibes.model.PendingMayAbility;
-import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -289,39 +282,6 @@ public class AsEntersInteractionService {
             justEnteredPerm.setKicked(true);
         }
 
-        // Tribute is chosen by an opponent as the creature enters. The choice is presented after
-        // the permanent is placed so the shared may-ability interaction can carry it, but before
-        // any ETB trigger is collected.
-        TributeEffect tribute = card.getStaticEffects().stream()
-                .filter(e -> e instanceof TributeEffect)
-                .map(TributeEffect.class::cast)
-                .findFirst().orElse(null);
-        if (tribute != null) {
-            Permanent justEntered = enteringPermanent;
-            UUID opponentId = gameQueryService.getOpponentId(gameData, controllerId);
-            if (opponentId != null) {
-                gameData.pendingMayAbilities.add(new PendingMayAbility(
-                        card,
-                        controllerId,
-                        List.of(tribute),
-                        GameText.builder()
-                                .ref(FaceDownVisibility.ref(gameData, card))
-                                .text(" — Put " + tribute.counterCount() + " +1/+1 counter(s) on it to pay tribute?")
-                                .build(),
-                        null,
-                        null,
-                        justEntered.getId(),
-                        0,
-                        0,
-                        null,
-                        null,
-                        opponentId,
-                        null));
-                playerInputService.processNextMayAbility(gameData);
-                return;
-            }
-        }
-
         if (upgradeSupport != null && upgradeSupport.isUpgrade(card)) {
             Permanent justEntered = enteringPermanent;
             List<UUID> validIds = gameQueryService.choosablePermanentIds(gameData,
@@ -544,28 +504,6 @@ public class AsEntersInteractionService {
             return;
         }
 
-        // "Escapes with your choice of ..." (CR 702.138a): the choice is offered only when the entering
-        // permanent was cast with escape, so the counter choice is unwrapped from its escape gate here.
-        boolean enteredWithEscape = !gameData.playerBattlefields.get(controllerId).isEmpty()
-                && enteringPermanent.isEscaped();
-        ChooseCounterTypeOnEnterEffect counterTypeChoice = card.getStaticEffects().stream()
-                .map(effect -> effect instanceof ConditionalEffect conditional
-                        && conditional.condition() instanceof SourceWasCastWithEscape
-                        && enteredWithEscape ? conditional.wrapped() : effect)
-                .filter(ChooseCounterTypeOnEnterEffect.class::isInstance)
-                .map(ChooseCounterTypeOnEnterEffect.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (counterTypeChoice != null) {
-            Permanent justEntered = enteringPermanent;
-            playerInputService.beginAsEntersCounterTypeChoice(gameData,
-                    new ChoiceContext.AsEntersCounterTypeChoice(
-                            justEntered.getId(), controllerId, card, targetId, wasCastFromHand,
-                            etbMode, xValue, kicked, targetIds, counterTypeChoice.choicesRequired(),
-                            counterTypeChoice.counterTypes(), true));
-            return;
-        }
-
         // "As this creature enters, pay any amount of life" (Minion of the Wastes). The payment is a
         // choice made during entry, before ETB triggers; the amount is stored on the permanent so a
         // characteristic-defining power/toughness can read it back.
@@ -609,31 +547,6 @@ public class AsEntersInteractionService {
 
         etbTriggerService.processCreatureETBEffects(gameData, controllerId, card, targetId, wasCastFromHand,
                 etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts, convokeCreatureIds);
-    }
-
-    public void applyAsEntersChosenCounterType(GameData gameData, UUID controllerId,
-                                                UUID enteringPermanentId, CounterType counterType,
-                                                int exiledCardCount) {
-        Permanent permanent = gameQueryService.findPermanentById(gameData, enteringPermanentId);
-        if (permanent == null || exiledCardCount <= 0
-                || gameQueryService.cantHaveCountersForController(gameData, permanent, controllerId)) {
-            return;
-        }
-
-        int count = gameQueryService.replaceCounters(gameData, permanent, counterType, exiledCardCount);
-        if (count <= 0) {
-            return;
-        }
-        permanent.setCounterCount(counterType, permanent.getCounterCount(counterType) + count);
-        permanentCounterSupport.notifyCountersPlaced(gameData, null, permanent, counterType, count);
-        permanentCounterSupport.recordCounterPlacedOnCreature(gameData, permanent, controllerId);
-        if (counterType == CounterType.PLUS_ONE_PLUS_ONE) {
-            permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnCreature(
-                    gameData, permanent, controllerId);
-            permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
-                    gameData, permanent, count, controllerId);
-            permanentCounterSupport.firePlusOnePlusOneCounterTriggers(gameData, permanent, controllerId);
-        }
     }
 
     private UUID resolveTokenControllerForEntry(GameData gameData, UUID controllerId, Card card) {
