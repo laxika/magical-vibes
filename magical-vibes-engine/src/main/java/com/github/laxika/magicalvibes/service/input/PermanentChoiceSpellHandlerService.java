@@ -928,6 +928,38 @@ public class PermanentChoiceSpellHandlerService {
     }
 
     /**
+     * The spell a graveyard cast puts on the stack, with {@code permanentId} as its one target or {@code targets}, when
+     * not null, as its every target.
+     */
+    private StackEntry graveyardCastEntry(PermanentChoiceContext.GraveyardCastSpellTarget gct, Card spellCard,
+                                          UUID permanentId, PermanentChoiceContext.FreeCastTargets targets,
+                                          boolean isGraveyardTarget, boolean isSpellTarget) {
+        StackEntry entry = targets != null
+                ? multiTargetEntry(gct.spellType(), gct.cardToCast(), gct.controllerId(), spellCard.getName(),
+                        gct.spellEffects(), gct.xValue(), targets)
+                : new StackEntry(
+                gct.spellType(),
+                gct.cardToCast(),
+                gct.controllerId(),
+                spellCard.getName(),
+                new ArrayList<>(gct.spellEffects()),
+                gct.xValue(),
+                permanentId,
+                null
+        );
+        if (isGraveyardTarget) entry.setTargetZone(Zone.GRAVEYARD);
+        if (isSpellTarget) entry.setTargetZone(Zone.STACK);
+        entry.setCastWithAdventure(gct.castWithAdventure());
+        if (gct.modalDoubleFacedCard() != null) {
+            entry.setPhysicalCard(gct.modalDoubleFacedCard());
+        }
+        entry.setExileInsteadOfGraveyard(gct.exileInsteadOfGraveyard());
+        entry.setOwnerIdOverride(gct.ownerId());
+        entry.setSourceZone(Zone.GRAVEYARD);
+        return entry;
+    }
+
+    /**
      * Completes a graveyard cast's target choice: with {@code permanentId}, its one target; with {@code targets},
      * every target of a spell that takes more.
      */
@@ -956,8 +988,18 @@ public class PermanentChoiceSpellHandlerService {
         boolean chosenBeforePayment = gameData.freeCastTargetsChosenBeforePayment.remove(gct.cardToCast().getId());
         if (chosenBeforePayment || target != null || isPlayerTarget || isGraveyardTarget || isSpellTarget
                 || multiTarget && freeCastTargetsLegal(gameData, spellCard, targets)) {
+            String tieredManaCost = gct.tieredManaCost() == null ? "" : gct.tieredManaCost();
+            UUID castCardId = gct.cardToCast().getId();
+            if (!chosenBeforePayment && gct.withoutPayingManaCost() && tieredManaCost.isEmpty()
+                    && !gameData.alternativeCostPaymentsAfterTargets.containsKey(castCardId)
+                    && freeCastCostIncreaseSupport.paysAfterTargets(gameData, castCardId)
+                    && spellCastingService.beginResolutionCastGraveyardTargetChoice(gameData, graveyardCastEntry(
+                            gct, spellCard, permanentId, targets, isGraveyardTarget, isSpellTarget))) {
+                // Its graveyard card targets are chosen before its cost increases are paid (CR 601.2c, 601.2h).
+                return;
+            }
             if (freeCastCostIncreaseSupport.askAfterTargets(gameData, gct.controllerId(), spellCard,
-                    gct.cardToCast().getId(), multiTarget ? targets : gct, permanentId)) {
+                    castCardId, multiTarget ? targets : gct, permanentId)) {
                 return;
             }
             AlternativeCostPaymentSupport.Paid paid = alternativeCostPaymentSupport.pay(gameData, gct.controllerId(),
@@ -975,7 +1017,6 @@ public class PermanentChoiceSpellHandlerService {
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
                 return;
             }
-            String tieredManaCost = gct.tieredManaCost() == null ? "" : gct.tieredManaCost();
             if (!gct.withoutPayingManaCost() || !tieredManaCost.isEmpty()) {
                 try {
                     // CR 702.183a: a chosen tier's cost is an additional cost, paid even for a free cast.
@@ -997,28 +1038,8 @@ public class PermanentChoiceSpellHandlerService {
                 gameData.clearSpellCastManaSpent(spellCard.getId());
                 gameData.addSpellCastManaSpent(gct.cardToCast().getId(), manaSpent);
             }
-            StackEntry entry = multiTarget
-                    ? multiTargetEntry(gct.spellType(), gct.cardToCast(), gct.controllerId(), spellCard.getName(),
-                            gct.spellEffects(), gct.xValue(), targets)
-                    : new StackEntry(
-                    gct.spellType(),
-                    gct.cardToCast(),
-                    gct.controllerId(),
-                    spellCard.getName(),
-                    new ArrayList<>(gct.spellEffects()),
-                    gct.xValue(),
-                    permanentId,
-                    null
-            );
-            if (isGraveyardTarget) entry.setTargetZone(Zone.GRAVEYARD);
-            if (isSpellTarget) entry.setTargetZone(Zone.STACK);
-            entry.setCastWithAdventure(gct.castWithAdventure());
-            if (gct.modalDoubleFacedCard() != null) {
-                entry.setPhysicalCard(gct.modalDoubleFacedCard());
-            }
-            entry.setExileInsteadOfGraveyard(gct.exileInsteadOfGraveyard());
-            entry.setOwnerIdOverride(gct.ownerId());
-            entry.setSourceZone(Zone.GRAVEYARD);
+            StackEntry entry = graveyardCastEntry(gct, spellCard, permanentId, targets, isGraveyardTarget,
+                    isSpellTarget);
             try {
                 if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
             } catch (IllegalStateException ex) {

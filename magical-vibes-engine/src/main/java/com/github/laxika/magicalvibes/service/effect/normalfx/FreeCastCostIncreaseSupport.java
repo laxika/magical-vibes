@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -17,6 +18,7 @@ import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -125,6 +127,31 @@ public class FreeCastCostIncreaseSupport {
      */
     public boolean askAfterTargets(GameData gameData, UUID casterId, Card card, UUID cardId,
                                    PermanentChoiceContext targetChoice, UUID chosenId) {
+        return payOrAskDeferred(gameData, casterId, card, cardId,
+                origin -> new PayFreeCastCostIncreaseEffect.AfterTargets(origin, targetChoice, chosenId));
+    }
+
+    /** Whether the cast of the card with id {@code cardId} still waits for its targets to pay ({@link #payOrDefer}). */
+    public boolean paysAfterTargets(GameData gameData, UUID cardId) {
+        return gameData.freeCastCostIncreasesAfterTargets.containsKey(cardId);
+    }
+
+    /**
+     * As {@link #askAfterTargets}, for a prepared spell whose target choice left the payment for its graveyard card
+     * targets, chosen after its other targets: every target is chosen before the total cost is paid (CR 601.2c,
+     * 601.2h). Its answer goes on with {@code entry}'s cast ({@link PayFreeCastCostIncreaseEffect.AfterGraveyardTargets}).
+     *
+     * @return whether the cast paused on the question
+     */
+    public boolean askAfterGraveyardTargets(GameData gameData, StackEntry entry) {
+        Card card = entry.isCastWithAdventure() ? entry.getCard().getBackFaceCard() : entry.getCard();
+        return payOrAskDeferred(gameData, entry.getControllerId(), card, entry.getCard().getId(),
+                origin -> new PayFreeCastCostIncreaseEffect.AfterGraveyardTargets(origin, entry));
+    }
+
+    private boolean payOrAskDeferred(GameData gameData, UUID casterId, Card card, UUID cardId,
+                                     Function<PayFreeCastCostIncreaseEffect.PausedCast,
+                                             PayFreeCastCostIncreaseEffect.PausedCast> pausedAfterTargets) {
         PayFreeCastCostIncreaseEffect.Deferred deferred = gameData.freeCastCostIncreasesAfterTargets.remove(cardId);
         if (deferred == null) {
             return false;
@@ -134,8 +161,7 @@ public class FreeCastCostIncreaseSupport {
             leaveZone(gameData, cardId, deferred.zone(), deferred.origin());
             return false;
         }
-        ask(gameData, casterId, card, cardId, deferred.zone(),
-                new PayFreeCastCostIncreaseEffect.AfterTargets(deferred.origin(), targetChoice, chosenId));
+        ask(gameData, casterId, card, cardId, deferred.zone(), pausedAfterTargets.apply(deferred.origin()));
         return true;
     }
 

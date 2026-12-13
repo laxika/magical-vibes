@@ -226,6 +226,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -1087,6 +1088,26 @@ public class SpellCastingService {
                 || !cannotBeMadeAgain && !castStart.equals(CastStartState.of(gameData, playerId))) {
             return;
         }
+        if (cannotBeMadeAgain) {
+            if (!beginGraveyardTargetChoiceWithoutCastCard(sourceGraveyard, sourceCardId,
+                    () -> hasRequiredGraveyardTargets(gameData, playerId, card, effects, xValue, targetId))) {
+                throw new IllegalStateException("Not enough legal graveyard targets");
+            }
+            return;
+        }
+        if (beginGraveyardTargetChoiceWithoutCastCard(sourceGraveyard, sourceCardId,
+                () -> beginZoneCastGraveyardTargetChoice(gameData, playerId, card, effects, xValue, targetId, true))) {
+            throw new CastStoppedForGraveyardTargets();
+        }
+    }
+
+    /**
+     * Runs {@code beginChoice} with the card {@code sourceCardId} out of {@code sourceGraveyard} (null when the spell
+     * isn't cast from a graveyard): the spell has moved to the stack before its targets are chosen (CR 601.2a), an
+     * illegal target for itself (CR 115.5), though the cast flow leaves the card there until its cost is paid.
+     */
+    private static boolean beginGraveyardTargetChoiceWithoutCastCard(List<Card> sourceGraveyard, UUID sourceCardId,
+                                                                    BooleanSupplier beginChoice) {
         int sourceIndex = -1;
         Card castCard = null;
         for (int i = 0; sourceGraveyard != null && i < sourceGraveyard.size(); i++) {
@@ -1096,22 +1117,12 @@ public class SpellCastingService {
                 break;
             }
         }
-        boolean began;
         try {
-            if (cannotBeMadeAgain) {
-                if (!hasRequiredGraveyardTargets(gameData, playerId, card, effects, xValue, targetId)) {
-                    throw new IllegalStateException("Not enough legal graveyard targets");
-                }
-                return;
-            }
-            began = beginZoneCastGraveyardTargetChoice(gameData, playerId, card, effects, xValue, targetId, true);
+            return beginChoice.getAsBoolean();
         } finally {
             if (castCard != null) {
                 sourceGraveyard.add(sourceIndex, castCard);
             }
-        }
-        if (began) {
-            throw new CastStoppedForGraveyardTargets();
         }
     }
 
@@ -1120,7 +1131,8 @@ public class SpellCastingService {
      * yet paid for, for the graveyard cards it targets, as a cast from hand asks for them. Such a cast can't be stopped
      * and made again, so the prepared spell waits in {@code graveyardTargetOperation.freeCastEntry}; the answer names
      * the chosen cards on it and the cast goes on with its additional costs. Nothing is asked when its targets are
-     * already chosen, when it has none to choose this way, or when the choice can't begin.
+     * already chosen, when it has none to choose this way, or when the choice can't begin. A spell cast from a
+     * graveyard it is still in is no candidate.
      *
      * @return whether the choice began and the cast waits for it
      */
@@ -1129,10 +1141,16 @@ public class SpellCastingService {
                 || (entry.getTargetId() != null && entry.getTargetZone() == Zone.GRAVEYARD)) {
             return false;
         }
+        UUID castCardId = entry.getPhysicalCard() != null ? entry.getPhysicalCard().getId() : entry.getCard().getId();
+        List<Card> sourceGraveyard = entry.getSourceZone() != Zone.GRAVEYARD ? null
+                : gameData.playerGraveyards.values().stream()
+                .filter(graveyard -> graveyard.stream().anyMatch(c -> c.getId().equals(castCardId)))
+                .findFirst().orElse(null);
         boolean began;
         try {
-            began = beginZoneCastGraveyardTargetChoice(gameData, entry.getControllerId(), entry.getCard(),
-                    entry.getEffectsToResolve(), entry.getXValue(), entry.getTargetId(), true);
+            began = beginGraveyardTargetChoiceWithoutCastCard(sourceGraveyard, castCardId,
+                    () -> beginZoneCastGraveyardTargetChoice(gameData, entry.getControllerId(), entry.getCard(),
+                            entry.getEffectsToResolve(), entry.getXValue(), entry.getTargetId(), true));
         } catch (IllegalStateException noLegalTargets) {
             return false;
         }

@@ -33,7 +33,7 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
     /** The cast flow the payment paused. */
     public sealed interface PausedCast permits ExileCast, QueueCast, HandCast, HandOfferCast, LibraryCast,
             RevealedCast, SplitCast, LibraryTopCast, GraveyardCardCast, GraveyardPlay, AfterTargets,
-            AfterModes, QueueEntryCast, CopyCast, ParadigmCast {
+            AfterGraveyardTargets, AfterModes, QueueEntryCast, CopyCast, ParadigmCast {
 
         /**
          * The generic mana the spell is cast for rather than its mana cost (CR 118.9), its cost increases and
@@ -99,6 +99,27 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
             Objects.requireNonNull(origin, "origin");
             Objects.requireNonNull(targetChoice, "targetChoice");
             Objects.requireNonNull(chosenId, "chosenId");
+        }
+
+        @Override
+        public int baseGenericCost() {
+            return origin.baseGenericCost();
+        }
+    }
+
+    /**
+     * A free cast paused on its cost-increase payment ({@link Deferred}) after its graveyard card targets, chosen once
+     * its other targets were, all its targets being chosen before its total cost is paid (CR 601.2c, 601.2g, 601.2h).
+     * Paid, the prepared spell's cast goes on with those cards as its targets; declined, {@code origin} is answered as
+     * declined.
+     *
+     * @param origin the cast flow that deferred the payment
+     * @param entry  the prepared spell, its graveyard card targets named on it
+     */
+    public record AfterGraveyardTargets(PausedCast origin, StackEntry entry) implements PausedCast {
+        public AfterGraveyardTargets {
+            Objects.requireNonNull(origin, "origin");
+            Objects.requireNonNull(entry, "entry");
         }
 
         @Override

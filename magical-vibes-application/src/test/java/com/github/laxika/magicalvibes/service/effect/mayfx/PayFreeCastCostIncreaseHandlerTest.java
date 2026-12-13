@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.MayCastFromHandWithoutPayingManaCostEffect;
@@ -13,6 +14,8 @@ import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CastCardWithoutPayingManaCostIfAbleEffectHandler;
+import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport;
 import com.github.laxika.magicalvibes.service.input.MayCastHandlerService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +33,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * A free cast's payment asked once its targets were chosen and then declined answers the cast flow it came from as
@@ -44,6 +48,8 @@ class PayFreeCastCostIncreaseHandlerTest {
     @Mock private SpellCastingService spellCastingService;
     @Mock private MayCastHandlerService mayCastHandlerService;
     @Mock private CastCardWithoutPayingManaCostIfAbleEffectHandler castCardWithoutPayingManaCostIfAbleEffectHandler;
+    @Mock private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    @Mock private FreeCastCostIncreaseSupport freeCastCostIncreaseSupport;
 
     private PayFreeCastCostIncreaseHandler handler;
     private GameData gd;
@@ -57,6 +63,8 @@ class PayFreeCastCostIncreaseHandlerTest {
         ReflectionTestUtils.setField(handler, "mayCastHandlerService", mayCastHandlerService);
         ReflectionTestUtils.setField(handler, "castCardWithoutPayingManaCostIfAbleEffectHandler",
                 castCardWithoutPayingManaCostIfAbleEffectHandler);
+        ReflectionTestUtils.setField(handler, "exileFreeCastQueueSupport", exileFreeCastQueueSupport);
+        ReflectionTestUtils.setField(handler, "freeCastCostIncreaseSupport", freeCastCostIncreaseSupport);
         gd = new GameData(UUID.randomUUID(), "test-game", PLAYER_ID, "Alice");
         player = new Player(PLAYER_ID, "Alice");
         card = new Card();
@@ -100,5 +108,44 @@ class PayFreeCastCostIncreaseHandlerTest {
         verify(castCardWithoutPayingManaCostIfAbleEffectHandler).resumeAfterCostIncreaseDecision(gd, player, card,
                 false);
         verify(mayCastHandlerService, never()).declineHandOfferAfterTargets(any(), any(), any(), any());
+    }
+
+    private StackEntry graveyardCastEntry() {
+        StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, card, PLAYER_ID, card.getName(), List.of(), 0,
+                PLAYER_ID, null);
+        entry.setTargetCardIds(List.of(UUID.randomUUID()));
+        return entry;
+    }
+
+    private PendingMayAbility questionAfterGraveyardTargets(StackEntry entry) {
+        return new PendingMayAbility(card, PLAYER_ID, List.of(new PayFreeCastCostIncreaseEffect(card.getId(),
+                Zone.GRAVEYARD, new PayFreeCastCostIncreaseEffect.AfterGraveyardTargets(
+                        new PayFreeCastCostIncreaseEffect.HandCast(), entry))), GameText.plain("Pay {1}?"));
+    }
+
+    @Test
+    @DisplayName("Paying after the graveyard card targets moves the card out of its graveyard and goes on with the cast")
+    void payingAfterGraveyardTargetsGoesOnWithTheCast() {
+        StackEntry entry = graveyardCastEntry();
+        when(spellCastingService.canPayFreeCastCostIncreases(gd, PLAYER_ID, card, Zone.GRAVEYARD, 0)).thenReturn(true);
+
+        handler.handle(gd, player, true, questionAfterGraveyardTargets(entry));
+
+        verify(spellCastingService).payFreeCastCostIncreases(gd, PLAYER_ID, card, Zone.GRAVEYARD, 0);
+        verify(freeCastCostIncreaseSupport).leaveZone(gd, card.getId(), Zone.GRAVEYARD,
+                new PayFreeCastCostIncreaseEffect.HandCast());
+        verify(exileFreeCastQueueSupport).completeCastAfterGraveyardTargets(gd, entry, entry.getTargetCardIds());
+    }
+
+    @Test
+    @DisplayName("Declining after the graveyard card targets answers the cast it came from as declined")
+    void decliningAfterGraveyardTargetsDeclinesTheCast() {
+        StackEntry entry = graveyardCastEntry();
+
+        handler.handle(gd, player, false, questionAfterGraveyardTargets(entry));
+
+        verify(castCardWithoutPayingManaCostIfAbleEffectHandler).resumeAfterCostIncreaseDecision(gd, player, card,
+                false);
+        verify(exileFreeCastQueueSupport, never()).completeCastAfterGraveyardTargets(any(), any(), any());
     }
 }

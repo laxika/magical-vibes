@@ -6,8 +6,11 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.VirtualManaPool;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
+import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -20,6 +23,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,6 +40,7 @@ class FreeCastCostIncreaseSupportTest {
     @Mock private PotentialManaService potentialManaService;
     @Mock private SpellCastingService spellCastingService;
     @Mock private PlayerInputService playerInputService;
+    @Mock private PermanentRemovalService permanentRemovalService;
 
     private FreeCastCostIncreaseSupport support;
     private GameData gd;
@@ -47,6 +52,7 @@ class FreeCastCostIncreaseSupportTest {
         support = new FreeCastCostIncreaseSupport(castingCostService, potentialManaService);
         ReflectionTestUtils.setField(support, "spellCastingService", spellCastingService);
         ReflectionTestUtils.setField(support, "playerInputService", playerInputService);
+        ReflectionTestUtils.setField(support, "permanentRemovalService", permanentRemovalService);
         casterId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", casterId, "Player1");
         card = new Card();
@@ -158,5 +164,55 @@ class FreeCastCostIncreaseSupportTest {
 
         assertThat(payment).isEqualTo(FreeCastCostIncreaseSupport.Payment.PAID);
         assertThat(gd.freeCastCostIncreasesAfterTargets).isEmpty();
+    }
+
+    private StackEntry graveyardCastEntry() {
+        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card, casterId, card.getName(), List.of(), 0,
+                casterId, null);
+        entry.setTargetCardIds(List.of(UUID.randomUUID()));
+        gd.freeCastCostIncreasesAfterTargets.put(card.getId(), new PayFreeCastCostIncreaseEffect.Deferred(
+                Zone.GRAVEYARD, new PayFreeCastCostIncreaseEffect.HandCast()));
+        return entry;
+    }
+
+    @Test
+    @DisplayName("A payment left for the graveyard card targets is asked once they are chosen, resuming that cast")
+    void paymentLeftForGraveyardTargetsIsAskedAfterThem() {
+        StackEntry entry = graveyardCastEntry();
+        when(spellCastingService.payFreeCastCostIncreases(gd, casterId, card, Zone.GRAVEYARD, 0)).thenReturn(false);
+        when(castingCostService.getCastCostModifier(gd, casterId, card, 0, Zone.GRAVEYARD)).thenReturn(1);
+
+        boolean asked = support.askAfterGraveyardTargets(gd, entry);
+
+        assertThat(asked).isTrue();
+        assertThat(gd.freeCastCostIncreasesAfterTargets).isEmpty();
+        PayFreeCastCostIncreaseEffect question = (PayFreeCastCostIncreaseEffect)
+                gd.pendingMayAbilities.getFirst().effects().getFirst();
+        assertThat(question.paused()).isEqualTo(new PayFreeCastCostIncreaseEffect.AfterGraveyardTargets(
+                new PayFreeCastCostIncreaseEffect.HandCast(), entry));
+        verify(permanentRemovalService, never()).removeCardFromGraveyardById(any(), any());
+    }
+
+    @Test
+    @DisplayName("A payment left for the graveyard card targets that the pool covers is paid and the card leaves its graveyard")
+    void poolPaysThePaymentLeftForGraveyardTargets() {
+        StackEntry entry = graveyardCastEntry();
+        when(spellCastingService.payFreeCastCostIncreases(gd, casterId, card, Zone.GRAVEYARD, 0)).thenReturn(true);
+
+        boolean asked = support.askAfterGraveyardTargets(gd, entry);
+
+        assertThat(asked).isFalse();
+        assertThat(gd.pendingMayAbilities).isEmpty();
+        verify(permanentRemovalService).removeCardFromGraveyardById(gd, card.getId());
+    }
+
+    @Test
+    @DisplayName("A spell with no payment left for its targets asks nothing after its graveyard card targets")
+    void nothingLeftAsksNothingAfterGraveyardTargets() {
+        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card, casterId, card.getName(), List.of(), 0,
+                casterId, null);
+
+        assertThat(support.askAfterGraveyardTargets(gd, entry)).isFalse();
+        verify(spellCastingService, never()).payFreeCastCostIncreases(any(), any(), any(), any(), anyInt());
     }
 }

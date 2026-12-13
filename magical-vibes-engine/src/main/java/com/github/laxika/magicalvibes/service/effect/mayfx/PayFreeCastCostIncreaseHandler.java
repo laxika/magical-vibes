@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -95,6 +96,8 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
         switch (paused) {
             case PayFreeCastCostIncreaseEffect.AfterTargets afterTargets -> resumeAfterTargets(gameData, player,
                     ability, payment, afterTargets, paid);
+            case PayFreeCastCostIncreaseEffect.AfterGraveyardTargets afterGraveyardTargets ->
+                    resumeAfterGraveyardTargets(gameData, player, ability, payment, afterGraveyardTargets, paid);
             case PayFreeCastCostIncreaseEffect.AfterModes afterModes -> resumeAfterModes(gameData, player, ability,
                     payment, afterModes, paid);
             case PayFreeCastCostIncreaseEffect.QueueEntryCast queued -> exileFreeCastQueueSupport
@@ -150,6 +153,29 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
                     .completeLibraryFreeCastModeChoice(gameData, player, afterModes.chosenLabel(), choice);
             default -> throw new IllegalStateException("Not a free-cast mode choice: " + afterModes.modeChoice());
         }
+    }
+
+    /**
+     * Paid, the spell's cost increases are paid from the pool, the card leaves its zone as it is cast (CR 601.2a) and
+     * the prepared spell's cast goes on with the graveyard cards it targets (CR 601.2h). Declined, the cast flow it
+     * came from is answered as declined, the card still where that flow left it.
+     */
+    private void resumeAfterGraveyardTargets(GameData gameData, Player player, PendingMayAbility ability,
+                                             PayFreeCastCostIncreaseEffect payment,
+                                             PayFreeCastCostIncreaseEffect.AfterGraveyardTargets afterGraveyardTargets,
+                                             boolean paid) {
+        if (!paid) {
+            gameData.spellsGrantedHasteOnEntry.remove(payment.cardId());
+            gameData.spellsGrantedSuspendHasteOnEntry.remove(payment.cardId());
+            resume(gameData, player, ability, payment, afterGraveyardTargets.origin(), false);
+            return;
+        }
+        spellCastingService.payFreeCastCostIncreases(gameData, player.getId(), ability.sourceCard(), payment.zone(),
+                afterGraveyardTargets.baseGenericCost());
+        freeCastCostIncreaseSupport.leaveZone(gameData, payment.cardId(), payment.zone(),
+                afterGraveyardTargets.origin());
+        StackEntry entry = afterGraveyardTargets.entry();
+        exileFreeCastQueueSupport.completeCastAfterGraveyardTargets(gameData, entry, entry.getTargetCardIds());
     }
 
     /**

@@ -7,19 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 84. A graveyard cast's tax is asked between its target player and its target cards
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 82 (the base-0 hand offer under a tax): probing Memory's Journey cast by
-Torrential Gearhulk under Thalia, Guardian of Thraben
-
-**Failing tests:**
-- None yet. Add to `TorrentialGearhulkTest`: Memory's Journey under Thalia chooses its target player and its up to three target
-  cards before the "Pay {1}" question.
-
-**What the rules require.** CR 601.2c, 601.2g and 601.2h: all targets are chosen before the total cost is paid. Memory's Journey
-cast by Torrential Gearhulk under Thalia asks "Pay {1}" after its target player and before its target cards (the graveyard cast
-path). Read from a probe.
-
 ## 85. Hand and paid resolution casts pay before their graveyard targets, and some cast gates skip the targets check
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 83 (resolution casts without enough graveyard targets): reading
@@ -39,3 +26,21 @@ paid resolution casts (Chandra, miracle, madness) park `freeCastEntry` before pa
 `simulationFrameCopy`'s `graveyardTargetOperation` misses fields (`independentTarget*`, `spellXValueOverride`,
 `chosenCreatureType`, `totalManaValueCap`, `attackedTargetId`, `chapterName`, the Wake to Slaughter, Scrounge and Dawnbreak
 resumes). Read from the code, not reproduced.
+
+## 86. A paused graveyard cast finishes through the exile path, and paid graveyard casts pay before their card targets
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 84 (a graveyard cast's tax before its card targets): reading
+`ExileFreeCastQueueSupport.putPausedCastOnStack`, `PermanentChoiceSpellHandlerService.completeGraveyardCast` and
+`putPreparedSpellOnStack`
+
+**Failing tests:**
+- None yet. Add to a graveyard free-cast test whose spell is copied on cast (a copy-on-cast effect) or restricts later spells,
+  with graveyard-card targets: the copy is made and the restriction applies after the paused choice. Add a paid graveyard cast
+  with a tier or alternative cost and graveyard-card targets: the cost is paid after the targets.
+
+**What the rules require.** CR 601.2c, 601.2h and 601.2i: targets are chosen before costs are paid, and the spell then becomes
+cast with everything that comes with it. A graveyard cast paused for its card targets finishes through `putPausedCastOnStack`,
+built for exile casts, which skips the direct graveyard path's copy (`copySupport.copyGraveyardCastSpell`), after-cast effect,
+cast-with-adventure characteristics, `restrictAdditionalSpellsThisTurn`, the targets log and `checkBecomesTargetOfSpellTriggers`,
+and calls `castNextFromQueue`. A paid graveyard cast's tier cost and alternative-cost payment are paid before its card targets;
+the exile queue's `putPreparedSpellOnStack` may ask the cost increase before the card targets (untested). Read from the code.

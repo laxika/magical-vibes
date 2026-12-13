@@ -1017,12 +1017,13 @@ public class ExileFreeCastQueueSupport {
 
     /**
      * Goes on with the prepared spell that paused to ask for its graveyard targets, once {@code chosenCardIds} are
-     * chosen ({@link SpellCastingService#beginResolutionCastGraveyardTargetChoice}): it pays its additional costs and
-     * is put onto the stack.
+     * chosen ({@link SpellCastingService#beginResolutionCastGraveyardTargetChoice}): it pays the cost increases its
+     * target choice left for them ({@link FreeCastCostIncreaseSupport#askAfterGraveyardTargets}), then its additional
+     * costs, and is put onto the stack.
      */
     public void completeCastAfterGraveyardTargets(GameData gameData, StackEntry entry, List<UUID> chosenCardIds) {
         entry.setTargetCardIds(new ArrayList<>(chosenCardIds));
-        if (beginCosts(gameData, entry)) {
+        if (freeCastCostIncreaseSupport.askAfterGraveyardTargets(gameData, entry) || beginCosts(gameData, entry)) {
             return;
         }
         putPausedCastOnStack(gameData, entry);

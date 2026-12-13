@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.f.FallingTimber;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IncendiarySabotage;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.m.MemorysJourney;
 import com.github.laxika.magicalvibes.cards.m.MeteorCrater;
 import com.github.laxika.magicalvibes.cards.n.NoxiousRevival;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -129,6 +130,66 @@ class TorrentialGearhulkTest extends BaseCardTest {
         assertThat(cast.getCard().getId()).isEqualTo(revival.getId());
         assertThat(cast.getTargetId()).isEqualTo(bears.getId());
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(revival);
+    }
+
+    @Test
+    @CardUsed({MemorysJourney.class, ThaliaGuardianOfThraben.class, Island.class})
+    @DisplayName("A taxed instant chooses its target player and its graveyard card targets before its tax is asked")
+    void taxedInstantChoosesAllItsTargetsBeforeItsTax() {
+        MemorysJourney journey = new MemorysJourney();
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(journey, bears));
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Permanent island = harness.addToBattlefieldAndReturn(player1, new Island());
+        harness.setHand(player1, List.of(new TorrentialGearhulk()));
+        harness.addMana(player1, ManaColor.BLUE, 6);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(journey.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player1.getId());
+
+        PendingInteraction.MultiGraveyardChoice cards =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(cards).isNotNull();
+        assertThat(cards.validCardIds()).contains(bears.getId()).doesNotContain(journey.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+        assertThat(harness.promptText(player1)).contains("{1}");
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(island));
+        harness.handleMayAbilityChosen(player1, true);
+
+        StackEntry cast = gd.stack.getLast();
+        assertThat(cast.getCard().getId()).isEqualTo(journey.getId());
+        assertThat(cast.getTargetId()).isEqualTo(player1.getId());
+        assertThat(cast.getTargetCardIds()).containsExactly(bears.getId());
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(journey);
+    }
+
+    @Test
+    @CardUsed({MemorysJourney.class, ThaliaGuardianOfThraben.class, Island.class})
+    @DisplayName("Declining a taxed instant's tax after its graveyard card targets leaves it uncast in the graveyard")
+    void decliningTheTaxAfterTheGraveyardTargetsLeavesTheInstantUncast() {
+        MemorysJourney journey = new MemorysJourney();
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(journey, bears));
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.addToBattlefield(player1, new Island());
+        harness.setHand(player1, List.of(new TorrentialGearhulk()));
+        harness.addMana(player1, ManaColor.BLUE, 6);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(journey.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(journey.getId()));
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(journey, bears);
     }
 
     @Test
