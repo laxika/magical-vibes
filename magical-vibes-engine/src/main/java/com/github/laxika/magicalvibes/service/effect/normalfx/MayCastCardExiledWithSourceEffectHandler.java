@@ -11,13 +11,17 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastCardExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithNormalCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardMinManaValuePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -42,6 +46,7 @@ public class MayCastCardExiledWithSourceEffectHandler implements NormalEffectHan
     private final GameLogService gameLogService;
     private final AmountEvaluationService amountEvaluationService;
     private final PredicateEvaluationService predicateEvaluationService;
+    private final ExileFreeCastSupport exileFreeCastSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -55,18 +60,14 @@ public class MayCastCardExiledWithSourceEffectHandler implements NormalEffectHan
         if (sourcePermanentId == null) return;
 
         MayCastCardExiledWithSourceEffect castEffect = (MayCastCardExiledWithSourceEffect) effect;
-        Integer manaValue = castEffect.manaValue() == null
-                ? null
-                : amountEvaluationService.evaluate(gameData, castEffect.manaValue(),
-                        AmountContext.forStackEntry(entry, null));
+        CardPredicate spellFilter = spellFilter(gameData, entry, castEffect);
         List<Card> exiled = gameData.getCardsExiledWith(sourcePermanentId, entry.getCard()).stream()
                 .filter(card -> !castEffect.ownOnly()
                         || controllerId.equals(gameData.findExiledCard(card.getId()).ownerId()))
-                .filter(card -> castEffect.filter() == null
+                .filter(card -> spellFilter == null
                         ? !card.hasType(CardType.LAND)
-                        : predicateEvaluationService.matchesCardPredicate(card, castEffect.filter(), null, gameData)
-                        || matchesAsOtherFace(gameData, card, castEffect))
-                .filter(card -> manaValue == null || gameData.manaValueOf(card) == manaValue)
+                        : exileFreeCastSupport.admitsSomeSpell(gameData, controllerId, card, face ->
+                        predicateEvaluationService.matchesCardPredicate(face, spellFilter, null, gameData)))
                 .toList();
         if (exiled.isEmpty()) {
             gameLogService.append(gameData,
@@ -83,9 +84,9 @@ public class MayCastCardExiledWithSourceEffectHandler implements NormalEffectHan
             CardEffect offer = castEffect.withoutPayingManaCost()
                     ? new MayPlayExiledCardWithoutPayingManaCostEffect(
                             !castEffect.offerEveryCard(), false, castEffect.returnSourceToHandIfCast())
-                            .castingOnly(castEffect.filter())
+                            .castingOnly(spellFilter)
                     : new MayCastExiledCardWithNormalCostEffect(
-                            offerGroupId, false, false, castEffect.genericCostReduction(), castEffect.filter());
+                            offerGroupId, false, false, castEffect.genericCostReduction(), spellFilter);
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                     card, controllerId,
                     List.of(offer),
@@ -104,13 +105,24 @@ public class MayCastCardExiledWithSourceEffectHandler implements NormalEffectHan
     }
 
     /**
-     * An exiled card may be cast as its Adventure or a modal double-faced card as its nonland back face, so that
-     * spell's characteristics count (CR 716.3a, 712.8c); the offer casts only a face its filter admits.
+     * What the spell cast must be: the effect's filter, and "a spell with mana value X" with X evaluated now. Each is
+     * judged by the spell cast, so a card is offered when one face or split half it may be cast as is admitted, and
+     * the offer casts only such a face or half (CR 709.3a, 712.8c, 716.3a); {@code null} for any spell.
      */
-    private boolean matchesAsOtherFace(GameData gameData, Card card, MayCastCardExiledWithSourceEffect castEffect) {
-        Card otherFace = CastingPermissionService.otherFaceSpellCharacteristics(card);
-        return otherFace != null
-                && predicateEvaluationService.matchesCardPredicate(otherFace, castEffect.filter(), null, gameData);
+    private CardPredicate spellFilter(GameData gameData, StackEntry entry,
+                                      MayCastCardExiledWithSourceEffect castEffect) {
+        if (castEffect.manaValue() == null) {
+            return castEffect.filter();
+        }
+        int manaValue = amountEvaluationService.evaluate(gameData, castEffect.manaValue(),
+                AmountContext.forStackEntry(entry, null));
+        List<CardPredicate> parts = new ArrayList<>();
+        if (castEffect.filter() != null) {
+            parts.add(castEffect.filter());
+        }
+        parts.add(new CardMinManaValuePredicate(manaValue));
+        parts.add(new CardMaxManaValuePredicate(manaValue));
+        return new CardAllOfPredicate(parts);
     }
 
     /**

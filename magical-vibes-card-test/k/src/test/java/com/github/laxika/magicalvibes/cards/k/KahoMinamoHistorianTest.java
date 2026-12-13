@@ -3,9 +3,11 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.a.AetherShockwave;
 import com.github.laxika.magicalvibes.cards.c.CurtainOfLight;
 import com.github.laxika.magicalvibes.cards.d.DosanTheFallingLeaf;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IdeasUnbound;
 import com.github.laxika.magicalvibes.cards.o.OppressiveWill;
 import com.github.laxika.magicalvibes.cards.s.SpiritualVisit;
+import com.github.laxika.magicalvibes.cards.t.ThrashThreat;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -143,6 +145,68 @@ class KahoMinamoHistorianTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Spirit");
         assertThat(gd.getCardsExiledByPermanent(kaho.getId())).containsExactly(visit);
+    }
+
+    @Test
+    @CardUsed(ThrashThreat.class)
+    @DisplayName("A split card is cast only as the half whose mana value is X, not judged by its combined mana value")
+    void castsOnlySplitHalfWithManaValueX() {
+        Permanent kaho = harness.addToBattlefieldAndReturn(player1, new KahoMinamoHistorian());
+        kaho.setSummoningSick(false);
+        ThrashThreat thrashThreat = new ThrashThreat();
+        gd.addToExile(player1.getId(), thrashThreat, kaho.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.activateAbility(player1, 0, 0, 4, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        // Thrash's mana value is 2, Threat's 4 and the whole card's 6 (CR 709.3a, 709.4).
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Threat — Create a 4/4 red and green Beast creature token with trample");
+        harness.handleListChoice(player1, "Threat — Create a 4/4 red and green Beast creature token with trample");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Beast");
+        assertThat(gd.getCardsExiledByPermanent(kaho.getId())).isEmpty();
+    }
+
+    @Test
+    @CardUsed({ThrashThreat.class, GrizzlyBears.class})
+    @DisplayName("A split card isn't cast as its half whose mana value isn't X")
+    void doesNotCastSplitHalfWithOtherManaValue() {
+        Permanent kaho = harness.addToBattlefieldAndReturn(player1, new KahoMinamoHistorian());
+        kaho.setSummoningSick(false);
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        ThrashThreat thrashThreat = new ThrashThreat();
+        gd.addToExile(player1.getId(), thrashThreat, kaho.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, 0, 2, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Thrash — Target creature you control deals damage equal to its power to target "
+                        + "creature or planeswalker you don't control");
+    }
+
+    @Test
+    @CardUsed(ThrashThreat.class)
+    @DisplayName("A split card isn't offered for X equal to its combined mana value, which no half has")
+    void doesNotOfferSplitCardForCombinedManaValue() {
+        Permanent kaho = harness.addToBattlefieldAndReturn(player1, new KahoMinamoHistorian());
+        kaho.setSummoningSick(false);
+        ThrashThreat thrashThreat = new ThrashThreat();
+        gd.addToExile(player1.getId(), thrashThreat, kaho.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+
+        harness.activateAbility(player1, 0, 0, 6, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.getCardsExiledByPermanent(kaho.getId())).containsExactly(thrashThreat);
     }
 
     @Test

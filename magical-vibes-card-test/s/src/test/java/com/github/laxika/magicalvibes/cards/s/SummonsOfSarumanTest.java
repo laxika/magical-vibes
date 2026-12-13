@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.cards.w.WearTear;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -200,5 +201,34 @@ class SummonsOfSarumanTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.findExiledCard(target.getCard().getId())).isNotNull();
+    }
+
+    @Test
+    @CardUsed({SanctifierEnVec.class, WearTear.class, Opt.class})
+    @DisplayName("A milled split card a replacement exiled stays exiled when no half can be cast")
+    void exiledSplitCardWithNoCastableHalfStaysExiled() {
+        harness.addToBattlefield(player1, new SanctifierEnVec());
+        WearTear wearTear = new WearTear();
+        Opt opt = new Opt();
+        harness.setLibrary(player1, List.of(wearTear, opt));
+        harness.setHand(player1, List.of(new SummonsOfSaruman()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castAndResolveSorcery(player1, 0, 2);
+
+        assertThat(gd.findExiledCard(wearTear.getId())).isNotNull();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(opt);
+        while (!gd.pendingMayAbilities.isEmpty()
+                && !gd.pendingMayAbilities.getFirst().sourceCard().getId().equals(wearTear.getId())) {
+            harness.handleMayAbilityChosen(player1, false);
+        }
+        // Neither Wear nor Tear has a target: the card isn't cast, and nothing puts it into a hand.
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.findExiledCard(wearTear.getId())).isNotNull();
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(wearTear);
     }
 }

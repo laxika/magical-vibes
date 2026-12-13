@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
+import com.github.laxika.magicalvibes.model.OracleData;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -52,6 +53,7 @@ import com.github.laxika.magicalvibes.model.condition.MaxSpeed;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsHistoricPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -1542,6 +1544,53 @@ class CastingPermissionServiceTest {
             assertThat(svc.exilePlayPermissionAdmits(gd, player1Id, card.getId(), card, false)).isFalse();
             assertThat(svc.exilePlayPermissionAdmits(gd, player1Id, card.getId(), adventure, true)).isTrue();
             assertThat(svc.exilePlayPermissionAdmits(gd, player2Id, card.getId(), adventure, true)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A permission's spell filter admits a split card when it admits either half alone")
+        void spellFilterAdmitsASplitCardByEitherHalf() {
+            Card split = splitCard();
+            gd.addToExile(player1Id, split);
+            CardPredicate sorcery = new CardTypePredicate(CardType.SORCERY);
+            gd.grantExilePlayPermission(split.getId(),
+                    new ExilePlayPermissionEffect(player1Id).withSpellFilter(sorcery), null, player1Id,
+                    Duration.PERMANENT);
+            when(predicateEvaluationService.matchesCardPredicate(any(Card.class), eq(sorcery), eq(null), eq(gd),
+                    eq(player1Id))).thenAnswer(call -> ((Card) call.getArgument(0)).hasType(CardType.SORCERY));
+
+            assertThat(svc.exilePlayPermissionAdmitsSomeSpell(gd, player1Id, split.getId(), split)).isTrue();
+        }
+
+        @Test
+        @DisplayName("A permission's spell filter refuses a split card when it admits neither half alone")
+        void spellFilterRefusesASplitCardWhenNoHalfFits() {
+            Card split = splitCard();
+            gd.addToExile(player1Id, split);
+            CardPredicate named = new CardNamedPredicate("Instant Half // Sorcery Half");
+            gd.grantExilePlayPermission(split.getId(),
+                    new ExilePlayPermissionEffect(player1Id).withSpellFilter(named), null, player1Id,
+                    Duration.PERMANENT);
+            when(predicateEvaluationService.matchesCardPredicate(any(Card.class), eq(named), eq(null), eq(gd),
+                    eq(player1Id))).thenAnswer(call -> ((Card) call.getArgument(0)).getName()
+                    .equals("Instant Half // Sorcery Half"));
+
+            assertThat(svc.exilePlayPermissionAdmitsSomeSpell(gd, player1Id, split.getId(), split)).isFalse();
+        }
+
+        /** A split card whose halves are an instant and a sorcery, combined as it is in exile (CR 709.4). */
+        private Card splitCard() {
+            Card split = new Card();
+            split.setName("Instant Half // Sorcery Half");
+            split.setType(CardType.INSTANT);
+            split.setAdditionalTypes(Set.of(CardType.SORCERY));
+            split.setSplitHalves(List.of(half("Instant Half", CardType.INSTANT),
+                    half("Sorcery Half", CardType.SORCERY)));
+            return split;
+        }
+
+        private static OracleData half(String name, CardType type) {
+            return new OracleData(name, type, Set.of(), "{1}", null, List.of(), List.of(), Set.of(), List.of(), null,
+                    null, null, Set.of(), null, null, null);
         }
     }
 

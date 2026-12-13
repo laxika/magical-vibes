@@ -991,6 +991,12 @@ public class GameViewProjectionFactory {
                     continue;
                 }
 
+                // A permission that casts only some spells must admit this face, or one half of a split card
+                // (CR 601.3e, 709.3a): Discord's copy named for an Adventure is offered only as that Adventure.
+                boolean permittedOnlyByExilePlayPermission = !fromOutsideGame && !foretellPermission && !hasExileCast
+                        && !castableFromExileWithSource.contains(card.getId());
+                if (permittedOnlyByExilePlayPermission && !castingPermissionService
+                        .exilePlayPermissionAdmitsSomeSpell(gameData, playerId, card.getId(), card)) continue;
                 if (gameData.baseManaCostOf(card) == null
                         || castingPermissionService.isSpellLimitReached(gameData, playerId, card)
                         || cantCastDueToAttackExile) continue;

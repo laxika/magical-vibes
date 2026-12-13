@@ -229,6 +229,19 @@ public class ExileFreeCastSupport {
         return faces;
     }
 
+    /**
+     * Whether some spell {@code card} may be cast as is one {@code admits} accepts, each judged by its own
+     * characteristics: a split card's halves (CR 709.3a), else the card unless it is a land, an adventurer card's
+     * Adventure or a modal double-faced card's nonland back face (CR 712.8c, 716.3a).
+     */
+    public boolean admitsSomeSpell(GameData gameData, UUID playerId, Card card,
+                                   java.util.function.Predicate<Card> admits) {
+        if (SplitCardCastSupport.isSplitCard(card)) {
+            return !splitCardCastSupport.modesMatching(gameData, card, playerId, admits).isEmpty();
+        }
+        return !admittedSpellFaces(gameData, card, Integer.MAX_VALUE, admits).isEmpty();
+    }
+
     /** Whether {@code face} has one of {@code castableTypes}; any face does when they are null or empty. */
     public static boolean hasCastableType(Card face, java.util.Set<CardType> castableTypes) {
         return castableTypes == null || castableTypes.isEmpty() || castableTypes.stream().anyMatch(face::hasType);
@@ -256,8 +269,8 @@ public class ExileFreeCastSupport {
     }
 
     /**
-     * As above, offering only the faces that have one of {@code castableTypes} (any face when null or empty): "if it's
-     * an instant spell" judges the spell the face becomes (CR 712.8c, 716.3a).
+     * As above, offering only the faces and split halves that have one of {@code castableTypes} (any face when null or
+     * empty): "if it's an instant spell" judges the spell the face or half becomes (CR 709.3a, 712.8c, 716.3a).
      */
     public void castWithManaValueLimit(GameData gameData, Player player, UUID exileCardId, Integer maxManaValue,
                                        java.util.Set<CardType> castableTypes, boolean returnToHandIfUnable,
@@ -267,10 +280,6 @@ public class ExileFreeCastSupport {
             castFromExile(gameData, player, exileCardId, false, returnToHandIfUnable, false, true, baseGenericCost);
             return;
         }
-        if (SplitCardCastSupport.isSplitCard(exiled.card())) {
-            castSplitCard(gameData, player, exiled.card(), true, true, maxManaValue, baseGenericCost);
-            return;
-        }
         castAdmittedFace(gameData, player, exiled.card(), maxManaValue, face -> hasCastableType(face, castableTypes),
                 false, returnToHandIfUnable, baseGenericCost);
     }
@@ -278,8 +287,8 @@ public class ExileFreeCastSupport {
     /**
      * Casts an exiled card without paying its mana cost (or for {@code baseGenericCost}, CR 118.9) as a spell
      * {@code spellFilter} admits ("an artifact, instant, or sorcery spell"), offering only the faces it admits whose
-     * mana value is at most {@code maxManaValue} (any when null), each judged by its own characteristics (CR 601.3e,
-     * 712.8c, 716.3a). A card with no such face stays exiled.
+     * mana value is at most {@code maxManaValue} (any when null), each face and split half judged by its own
+     * characteristics (CR 601.3e, 709.3a, 712.8c, 716.3a). A card with no such face stays exiled.
      */
     public void castAsAdmittedSpell(GameData gameData, Player player, UUID exileCardId, Integer maxManaValue,
                                     CardPredicate spellFilter, boolean grantHaste, int baseGenericCost) {
@@ -298,7 +307,7 @@ public class ExileFreeCastSupport {
                                   boolean returnToHandIfUnable, int baseGenericCost) {
         UUID exileCardId = card.getId();
         if (SplitCardCastSupport.isSplitCard(card)) {
-            castSplitCard(gameData, player, card, returnToHandIfUnable, true, maxManaValue, baseGenericCost);
+            castSplitCard(gameData, player, card, returnToHandIfUnable, true, maxManaValue, admits, baseGenericCost);
             return;
         }
         java.util.Map<String, Integer> faces = admittedSpellFaces(gameData, card, maxManaValue, admits);
@@ -354,7 +363,7 @@ public class ExileFreeCastSupport {
         }
         if (face == 0 && SplitCardCastSupport.isSplitCard(physicalCard)) {
             castSplitCard(gameData, player, physicalCard, returnToHandIfUnable, completeInput, Integer.MAX_VALUE,
-                    baseGenericCost);
+                    null, baseGenericCost);
             return;
         }
         Card modalBackFace = physicalCard.isModalDoubleFaced() ? physicalCard.getBackFaceCard() : null;
@@ -640,10 +649,12 @@ public class ExileFreeCastSupport {
 
     /**
      * Casts an exiled split card as one half, chosen with its targets before it is put onto the stack
-     * (CR 709.3); only a half whose mana value is at most {@code maxManaValue} is offered (CR 709.3a).
+     * (CR 709.3); only a half whose mana value is at most {@code maxManaValue} and that {@code admits} accepts (any
+     * when null) is offered, judged alone (CR 709.3a).
      */
     private void castSplitCard(GameData gameData, Player player, Card card, boolean returnToHandIfUnable,
-                               boolean completeInput, int maxManaValue, int baseGenericCost) {
+                               boolean completeInput, int maxManaValue, java.util.function.Predicate<Card> admits,
+                               int baseGenericCost) {
         SplitCardCast.ExileCast exileCast = returnToHandIfUnable
                 ? SplitCardCast.ExileCast.ofCard().puttingIntoHandIfNotCast()
                 : SplitCardCast.ExileCast.ofCard();
@@ -652,8 +663,10 @@ public class ExileFreeCastSupport {
             if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
+        List<Integer> admittedHalves = admits == null ? null
+                : splitCardCastSupport.modesMatching(gameData, card, player.getId(), admits);
         if (!splitCardCastSupport.beginFromExile(gameData, player.getId(), card, false, exileCast, maxManaValue,
-                null, null, baseGenericCost)) {
+                null, null, baseGenericCost, admittedHalves)) {
             if (!returnToHandIfUnable) {
                 gameLogService.append(gameData, GameLog.cardThenUnlessHidden(gameData, card,
                         " has no half that can be cast and stays exiled."));

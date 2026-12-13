@@ -42,23 +42,6 @@ put a payment record (mana cost, X, generic tax, life, convoke creatures and con
 `completeHandCastDistribution` and `completeGraveyardCast` after `askAfterTargets`; give Lich's Duel Mastery's
 `askCastLifeCostFirst` a replay that resumes target completion; move the convoke tap triggers into completion.
 
-## 67. Filtered exile casts don't judge split halves, and the exile view shows casts the server rejects
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 61 (free filtered offers, Discord's names): reading `SplitCardCast`,
-`ExileFreeCastSupport.castWithManaValueLimit`, Kaho, Minamo Historian's offer and `GameViewProjectionFactory.getPlayableExileCards`
-
-**Failing tests:**
-- None yet. Add to `SkywayRobberTest` or a sorcery-only exile offer test: a split card whose filter admits only one half casts
-  only that half. Add to `DiscordLordOfDisharmonyTest`: a copy named "Stomp" isn't shown as playable as Bonecrusher Giant.
-
-**What the rules require.** CR 709.3a and 601.3e: a cast limited to certain spells judges the half being cast. Neither the free nor
-the paid filtered path judges a split card's halves against the filter (`SplitCardCast` carries no filter).
-`castWithManaValueLimit` always calls `castSplitCard(..., true, ...)`, ignoring `returnToHandIfUnable`. Kaho's "spell with mana
-value X" is judged on the front face only, not on the face cast. The exile view doesn't apply a filtered permission to the front
-face or each split half, so a Discord "Stomp" copy may still show Bonecrusher Giant as playable though the server rejects it.
-Unchecked: whether `CatalogEntry.backFace()` is filled for adventurer cards in the real catalog, which Discord's pool now reads.
-Read from the code, not reproduced.
-
 ## 68. A spell with graveyard-card targets cast from exile, the library top or the graveyard never chooses its targets
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 64 (an MDFC front face's X on zone casts): probing Agadeem's Awakening
@@ -90,3 +73,19 @@ tap or return permanents), `confirmAdditionalSacrifice` and `confirmAlternateCos
 buyback, and the first two send without targets. The forced no-payment branch asks for X from the card's mana cost (the server's
 answer decides whether that X is used; check it). After a cancel the client keeps some pending fields
 (`pendingAlternateExileHandIndex`, `pendingKicked`). Read from the code, not reproduced.
+
+## 71. Some exile cast offers drop their filter, and the exile view prices a split card by its combined cost
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 67 (split halves under filters): reading
+`CastCardEffectHandler.offerCastFromExile`, `CastCardsWithoutPayingManaCostEffectHandler` and
+`GameViewProjectionFactory.getPlayableExileCards`
+
+**Failing tests:**
+- None yet. Add to the test of a card whose `CastCardEffect` has a filter and offers its cast from exile: a card the filter
+  rejects isn't castable. Add a view test: a split card in exile with a play permission is playable when only one half is
+  affordable.
+
+**What the rules require.** CR 601.3e and 709.3a: a cast limited to certain spells judges the half or face being cast, and only
+the chosen half is evaluated. `CastCardEffectHandler.offerCastFromExile` doesn't pass the effect's `filter` to the exile offer,
+and `CastCardsWithoutPayingManaCostEffectHandler` drops `spellFilter` on its exile offers in mixed graveyard/exile rounds. The
+exile view still checks a split card's combined cost, not each half's. Read from the code, not reproduced.

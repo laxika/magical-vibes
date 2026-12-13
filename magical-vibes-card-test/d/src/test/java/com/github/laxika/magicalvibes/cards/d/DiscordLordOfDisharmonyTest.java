@@ -236,6 +236,33 @@ class DiscordLordOfDisharmonyTest extends BaseCardTest {
                 });
     }
 
+    @Test
+    @DisplayName("A copy named for an Adventure is shown as playable only as that Adventure")
+    void adventureNamedCopyIsShownOnlyAsItsAdventure() {
+        Permanent discord = harness.addToBattlefieldAndReturn(player1, new DiscordLordOfDisharmony());
+        Card copy = prepareNamedCopy(discord, new BonecrusherGiant(), "Stomp");
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        assertThat(harness.publishedGameState(player1).playableExileCards())
+                .singleElement()
+                .satisfies(view -> {
+                    assertThat(view.id()).isEqualTo(copy.getId());
+                    assertThat(view.castAsAdventure()).isTrue();
+                });
+    }
+
+    @Test
+    @DisplayName("A copy named for a split card's half is shown as playable")
+    void splitHalfNamedCopyIsShownAsPlayable() {
+        Permanent discord = harness.addToBattlefieldAndReturn(player1, new DiscordLordOfDisharmony());
+        Card copy = prepareNamedCopy(discord, new FireIce(), "Ice");
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        assertThat(harness.publishedGameState(player1).playableExileCards())
+                .singleElement()
+                .satisfies(view -> assertThat(view.id()).isEqualTo(copy.getId()));
+    }
+
     /** A Discord copy of {@code original} as the ability exiles one named for part of it: castable only as that. */
     private Card prepareNamedCopy(Permanent discord, Card original, String name) {
         Card copy = new CopySupport().createCopyCardWithAdventure(original);

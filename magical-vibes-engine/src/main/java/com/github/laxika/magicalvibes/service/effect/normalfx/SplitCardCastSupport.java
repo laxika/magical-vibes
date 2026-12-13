@@ -203,6 +203,18 @@ public class SplitCardCastSupport {
                                   SplitCardCast.ExileCast exileCast, int maxManaValue,
                                   CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId,
                                   int baseGenericCost) {
+        return beginFromExile(gameData, controllerId, card, payManaCost, exileCast, maxManaValue,
+                afterSuccessfulCastEffect, sourcePermanentId, baseGenericCost, null);
+    }
+
+    /**
+     * As above, offering only {@code allowedModes} of the card's modal spell ({@link #modesMatching}: the halves a
+     * filtered permission admits, CR 709.3a), or any when null.
+     */
+    public boolean beginFromExile(GameData gameData, UUID controllerId, Card card, boolean payManaCost,
+                                  SplitCardCast.ExileCast exileCast, int maxManaValue,
+                                  CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId,
+                                  int baseGenericCost, List<Integer> allowedModes) {
         UUID cardId = card.getId();
         ExiledCardEntry exiledEntry = gameData.findExiledCard(cardId);
         exileCast = exileCast
@@ -216,7 +228,7 @@ public class SplitCardCastSupport {
                 gameData.exilesInsteadOfGraveyard(cardId), maxManaValue,
                 afterSuccessfulCastEffect, sourcePermanentId, payManaCost,
                 castingPermissionService.hasAnyManaTypePermission(gameData, controllerId, cardId),
-                0, false, null, exileCast, null, payManaCost ? 0 : baseGenericCost);
+                0, false, allowedModes, exileCast, null, payManaCost ? 0 : baseGenericCost);
         // Only the half being cast is evaluated (CR 709.3a): each half is judged as it is offered.
         if (exiledEntry == null) {
             returnToSourceZone(gameData, cast);

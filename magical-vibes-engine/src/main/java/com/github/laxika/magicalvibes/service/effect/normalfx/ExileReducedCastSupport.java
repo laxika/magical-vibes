@@ -151,8 +151,9 @@ public class ExileReducedCastSupport {
      *                    double-faced card's back face, or {@code null} when not chosen yet: each face is judged by its
      *                    own characteristics (CR 716.3a, 712.8c); with both castable the controller chooses (CR 716.3,
      *                    712.8b), with one that one is cast
-     * @param spellFilter what the spell cast must be, or {@code null} for any spell: a face it rejects isn't cast. Once
-     *                    a face is chosen it was already admitted, so a resumed cast passes {@code null}
+     * @param spellFilter what the spell cast must be, or {@code null} for any spell: a face or split half it rejects
+     *                    isn't cast. Once a face is chosen it was already admitted, so a resumed cast passes
+     *                    {@code null}
      */
     private void castFromExileWithCostReduction(GameData gameData, Player player, UUID exileCardId,
                                                 int genericCostReduction,
@@ -167,8 +168,13 @@ public class ExileReducedCastSupport {
         Card physicalCard = exiledEntry.card();
         UUID playerId = player.getId();
         Card otherFace = CastingPermissionService.otherFaceSpellCharacteristics(physicalCard);
+        // A split card's halves are each judged alone (CR 709.3a): only those the filter admits are offered.
+        List<Integer> admittedHalves = spellFilter != null && SplitCardCastSupport.isSplitCard(physicalCard)
+                ? splitCardCastSupport.modesMatching(gameData, physicalCard, playerId,
+                face -> admits(gameData, spellFilter, face))
+                : null;
         boolean cardCastable = !physicalCard.hasType(CardType.LAND)
-                && admits(gameData, spellFilter, physicalCard)
+                && (admittedHalves != null ? !admittedHalves.isEmpty() : admits(gameData, spellFilter, physicalCard))
                 && exileFreeCastQueueSupport.castableFromExile(gameData, playerId, physicalCard);
         boolean otherFaceCastable = otherFace != null
                 && admits(gameData, spellFilter, otherFace)
@@ -199,7 +205,7 @@ public class ExileReducedCastSupport {
             SplitCardCast.ExileCast exileCast = SplitCardCast.ExileCast.ofCard()
                     .puttingOnLibraryBottom(putOnBottomOfOwnersLibraryInsteadOfGraveyard);
             if (!splitCardCastSupport.beginFromExile(gameData, playerId, card, true, exileCast,
-                    Integer.MAX_VALUE, null, null)) {
+                    Integer.MAX_VALUE, null, null, 0, admittedHalves)) {
                 gameLogService.append(gameData, GameLog.cardThen(card,
                         " has no half that can be cast and stays exiled."));
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);

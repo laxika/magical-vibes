@@ -3083,6 +3083,25 @@ public class CastingPermissionService {
                 playerId);
     }
 
+    /**
+     * Whether the player's own permission to play the exiled card {@code cardId} ({@link #exilePlayPermissionAdmits})
+     * lets {@code card} be cast as some spell other than an Adventure: a split card as either half, each judged alone
+     * (CR 709.3a), its aftermath half excepted, which is cast only from a graveyard (CR 702.127a); any other card as
+     * itself.
+     */
+    public boolean exilePlayPermissionAdmitsSomeSpell(GameData gameData, UUID playerId, UUID cardId, Card card) {
+        if (!isWholeSplitCard(card)) {
+            return exilePlayPermissionAdmits(gameData, playerId, cardId, card, false);
+        }
+        List<OracleData> halves = card.isAftermathSplitCard()
+                ? card.getSplitHalves().subList(0, 1) : card.getSplitHalves();
+        return halves.stream().anyMatch(half -> {
+            Card spell = card.createRuntimeCopy();
+            spell.applySplitHalf(half);
+            return exilePlayPermissionAdmits(gameData, playerId, cardId, spell, false);
+        });
+    }
+
     /** Returns whether the player's temporary exile permission also offers the mana-value life alternative. */
     public boolean hasExilePlayForLifeEqualToManaValuePermission(
             GameData gameData, UUID playerId, UUID cardId) {
