@@ -250,6 +250,7 @@ export class TargetingChoiceService {
     this.additionalCostCardName = '';
     this.additionalCostLifePayment = 0;
     this.additionalCostManaCost = '';
+    this.additionalCostPaysManaCost = true;
     this.choosingAdditionalSacrifice = false;
     this.additionalSacrificeCardIndex = -1;
     this.additionalSacrificeCardName = '';
@@ -596,6 +597,8 @@ export class TargetingChoiceService {
   additionalCostCardName = '';
   additionalCostLifePayment = 0;
   additionalCostManaCost = '';
+  /** The cast waiting on its life-or-mana answer pays its mana cost, so its Phyrexian mana is asked next. */
+  private additionalCostPaysManaCost = true;
   private pendingPayLifeForAdditionalCost: boolean | null = null;
 
   choosingAdditionalSacrifice = false;
@@ -945,24 +948,32 @@ export class TargetingChoiceService {
     return card.modalDoubleFaced && face === 1 && card.backFace ? card.backFace : card;
   }
 
-  /** Goes on with a hand or command-zone cast once its alternative cost is settled: Phyrexian mana, kicker and
-      buyback, then the rest of the cast (CR 601.2b). How the Phyrexian mana is paid is asked only when
-      {@code paysManaCost}: a free cast or one for an alternative cost doesn't pay the mana cost it is part of
-      (CR 118.9). */
+  /** Goes on with a hand or command-zone cast once its alternative cost is settled: its life-or-mana additional
+      cost, Phyrexian mana, kicker and buyback, then the rest of the cast (CR 601.2b). How the Phyrexian mana is paid
+      is asked only when {@code paysManaCost}: a free cast or one for an alternative cost doesn't pay the mana cost
+      it is part of (CR 118.9). */
   private continueAfterAlternativeCost(index: number, paysManaCost = !this.pendingFreeCast): void {
     const card = this.castingCard(index);
     if (!card) return;
     const face = this.castFaceView(card);
-    // Check for Phyrexian mana — show chooser before anything else
     if ((face.additionalCostLifePayment ?? 0) > 0 && face.additionalCostManaCost) {
       this.choosingAdditionalCost = true;
       this.additionalCostCardIndex = index;
       this.additionalCostCardName = card.name;
       this.additionalCostLifePayment = face.additionalCostLifePayment ?? 0;
       this.additionalCostManaCost = face.additionalCostManaCost;
+      this.additionalCostPaysManaCost = paysManaCost;
       return;
     }
+    this.offerPhyrexianPayment(index, paysManaCost);
+  }
 
+  /** Asks how the Phyrexian mana of the hand or command-zone card at {@code index} is paid when the cast
+      {@code paysManaCost}, then offers its kicker and buyback (CR 601.2b). */
+  private offerPhyrexianPayment(index: number, paysManaCost: boolean): void {
+    const card = this.castingCard(index);
+    if (!card) return;
+    const face = this.castFaceView(card);
     if (paysManaCost && face.hasPhyrexianMana && face.phyrexianManaCount > 0) {
       this.choosingPhyrexianPayment = true;
       this.phyrexianCardIndex = index;
@@ -4109,19 +4120,22 @@ export class TargetingChoiceService {
   }
 
   choosePayLifeForAdditionalCost(): void {
-    if (!this.choosingAdditionalCost) return;
-    const savedIndex = this.additionalCostCardIndex;
-    this.pendingPayLifeForAdditionalCost = true;
-    this.resetAdditionalCostState();
-    this.continuePlayCard(savedIndex);
+    this.answerAdditionalCost(true);
   }
 
   choosePayManaForAdditionalCost(): void {
+    this.answerAdditionalCost(false);
+  }
+
+  /** Records how the life-or-mana additional cost is paid, then goes on to the Phyrexian mana, kicker and buyback
+      offers (CR 601.2b). */
+  private answerAdditionalCost(payLife: boolean): void {
     if (!this.choosingAdditionalCost) return;
     const savedIndex = this.additionalCostCardIndex;
-    this.pendingPayLifeForAdditionalCost = false;
+    const paysManaCost = this.additionalCostPaysManaCost;
+    this.pendingPayLifeForAdditionalCost = payLife;
     this.resetAdditionalCostState();
-    this.continuePlayCard(savedIndex);
+    this.offerPhyrexianPayment(savedIndex, paysManaCost);
   }
 
   cancelAdditionalCost(): void {
@@ -4138,6 +4152,7 @@ export class TargetingChoiceService {
     this.additionalCostCardName = '';
     this.additionalCostLifePayment = 0;
     this.additionalCostManaCost = '';
+    this.additionalCostPaysManaCost = true;
   }
 
   /** Offers the ways to pay the "[A] or [B]" additional cost of the face of the card being cast, or goes straight to

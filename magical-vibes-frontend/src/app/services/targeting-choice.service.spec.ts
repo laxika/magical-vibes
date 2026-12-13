@@ -1216,6 +1216,61 @@ describe('TargetingChoiceService alternative cost choice', () => {
       alternateCostSacrificePermanentIds: ['goblin'], kicked: true });
     expect(service.convoking).toBe(false);
   });
+  const lifeOrMana = { additionalCostLifePayment: 2, additionalCostManaCost: '{2}' } as Partial<Card>;
+
+  it('asks for the kicker and then the buyback of a card after its life-or-mana answer, and sends all three', () => {
+    const { service, sent } = handService([option('printed', 'Alternative cost', '{W/B}')],
+      { ...lifeOrMana, kickerCost: '{1}', buybackCost: '{3}' } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayAlternateCost();
+    expect(service.choosingAdditionalCost).toBe(true);
+
+    service.choosePayLifeForAdditionalCost();
+    expect(service.choosingKicker).toBe(true);
+    service.confirmKicker();
+    expect(service.choosingBuyback).toBe(true);
+    expect(sent.filter(message => message.type === MessageType.PLAY_CARD)).toEqual([]);
+    service.confirmBuyback();
+
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, alternateCost: true,
+      payLifeForAdditionalCost: true, kicked: true, buyback: true });
+    expect(service.choosingAdditionalCost).toBe(false);
+  });
+
+  it('asks for the buyback of a card without kicker after its life-or-mana answer', () => {
+    const { service, sent } = handService([option('printed', 'Alternative cost', '{W/B}')],
+      { ...lifeOrMana, buybackCost: '{3}' } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayAlternateCost();
+    service.choosePayManaForAdditionalCost();
+    expect(service.choosingBuyback).toBe(true);
+    expect(service.choosingAdditionalCost).toBe(false);
+    expect(sent.filter(message => message.type === MessageType.PLAY_CARD)).toEqual([]);
+  });
+
+  it('asks how the Phyrexian mana of a card paying its mana cost is paid after its life-or-mana answer', () => {
+    const { service, sent } = handService([option('printed', 'Alternative cost', '{W/B}')],
+      { ...lifeOrMana, hasPhyrexianMana: true, phyrexianManaCount: 1, kickerCost: '{1}' } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayMana();
+    service.choosePayManaForAdditionalCost();
+    expect(service.choosingPhyrexianPayment).toBe(true);
+    expect(sent.filter(message => message.type === MessageType.PLAY_CARD)).toEqual([]);
+
+    service.confirmPhyrexianPayment();
+    expect(service.choosingKicker).toBe(true);
+    expect(service.choosingAdditionalCost).toBe(false);
+  });
+
+  it('skips the Phyrexian mana of a card cast for an alternative cost after its life-or-mana answer', () => {
+    const { service } = handService([option('printed', 'Alternative cost', '{W/B}')],
+      { ...lifeOrMana, hasPhyrexianMana: true, phyrexianManaCount: 1, kickerCost: '{1}' } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayAlternateCost();
+    service.choosePayLifeForAdditionalCost();
+    expect(service.choosingPhyrexianPayment).toBe(false);
+    expect(service.choosingKicker).toBe(true);
+  });
 });
 
 describe('TargetingChoiceService "[A] or [B]" additional cost choice', () => {

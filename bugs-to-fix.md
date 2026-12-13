@@ -72,17 +72,3 @@ exile view still checks a split card's combined cost, not each half's. Read from
 Resolution-time casts (`cannotBeMadeAgain`) still skip the graveyard-target choice. The hand path's completion after a graveyard
 choice skips some `finishSpellCast` work (check which: cast triggers, cast records). Agadeem's Awakening's zone-cast target tests
 cover only X 0. Read from the code, not reproduced.
-
-## 74. The client's life-or-mana additional cost prompt skips Phyrexian mana, kicker and buyback
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 72 (kicker and convoke prompts): reading `targeting-choice.service.ts`
-(`choosePayLifeForAdditionalCost`, `choosePayManaForAdditionalCost`)
-
-**Failing tests:**
-- None yet. Add to `targeting-choice.service.spec.ts`: a card with a pay-life-or-mana additional cost and kicker is asked about
-  kicker after the life-or-mana answer.
-
-**What the rules require.** CR 601.2b: the caster announces every optional additional cost and how Phyrexian mana is paid.
-`choosePayLifeForAdditionalCost` and `choosePayManaForAdditionalCost` go straight to `continuePlayCard`, skipping the Phyrexian,
-kicker and buyback offers; the Phyrexian step needs `paysManaCost` carried across the prompt. No known card has both. Read from
-the code, not reproduced.
