@@ -48,40 +48,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 41. A few cost validators and hints still count permanents that can't be chosen
-
-**Status:** open · **Found:** 2026-11-30, entry 24's caller sweep
-
-**Problem.** Entry 24 made the prompt callers, the activation cost handlers, the resolution cost payments and the shared
-candidate helpers drop a permanent that can't be chosen (`GameQueryService.cantBeChosen` / `choosablePermanentIds`) before
-they count, auto-pick or prompt. These still count it:
-- `AdditionalSpellCostService`: the `BeholdAndExileCost` and `BeholdCost` cases of `satisfiableWithoutManaCost`, both
-  `validateBeholdCost` methods, `validateTapAnyNumberOfPermanentsCost`, `validateSingleTapCost`, `validateTeamworkCost`.
-- The waterbend "playable" hints: `GameActionAvailabilityService.canPayWaterbendCost`,
-  `GameViewProjectionFactory.canPayWaterbendFromExile` (the cast itself now agrees with the cost).
-- Convoke, ordinary and madness (`MayCastHandlerService` `madnessConvokeCandidates`): a lone Glimpse opens a
-  decline-only prompt instead of the cannot-pay branch.
-- `CreateTokenCopyOfTargetPermanentEffectHandler`, target subject: with no targets and the filtered group down to one, it
-  falls back to `targetIds()`, not the group.
-- Target choices: valid-target computation (`ValidTargetService`, `TargetLegalityService`, `TriggerTargetCollector`,
-  `ExileCastTargetSupport`) doesn't ask `cantBeChosen`; several callers filter the result themselves.
-
-**Why it matters.** Only Glimpse, the Unthinkable (a playtest card, with shroud) has the ability, so targets are moot and
-the rest only shows with Glimpse paying one of these costs. The next permanent that can't be chosen would hit them.
-
-**Proposed direction.** Filter at each helper, as entry 24 did for the cost handlers; for targets, one check next to shroud
-in the shared target legality.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 41: make the remaining cost validators, playable hints, convoke, Tariff and the
-token-copy target fallback drop permanents that can't be chosen (GameQueryService.cantBeChosen / choosablePermanentIds),
-and decide whether target legality should ask it too. Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Pin each with a
-Glimpse, the Unthinkable (playtest) test in GlimpseTheUnthinkablePlaytestTest. Run only the touched test classes by FQCN.
-Don't commit.
-```
-
 ## 42. Linked abilities gained from another object read the gainer's own choices
 
 **Status:** open · **Found:** 2026-11-30, refactors entry 20 (linked choices keyed by pair and copy scope)

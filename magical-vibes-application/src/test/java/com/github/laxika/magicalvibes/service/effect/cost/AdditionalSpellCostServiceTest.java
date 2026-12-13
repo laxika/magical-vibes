@@ -3,6 +3,11 @@ package com.github.laxika.magicalvibes.service.effect.cost;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
+import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrWarpedCardCost;
+import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrRevealCreatureCardCost;
+import com.github.laxika.magicalvibes.model.effect.BeholdAndExileCost;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -11,6 +16,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.GrantOffspringToCreatureSpellsEffect;
@@ -453,6 +459,79 @@ class AdditionalSpellCostServiceTest {
                     List.of(permanent.getId())))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("does not match");
+        }
+    }
+
+    @Nested
+    @DisplayName("Permanents that can't be chosen")
+    class UnchoosablePermanents {
+
+        private final UUID playerId = UUID.randomUUID();
+
+        private Card spellWith(CostEffect cost) {
+            Card spell = new Card();
+            spell.addCastingCost(cost);
+            gd.playerBattlefields.put(playerId, new ArrayList<>(List.of(permanent)));
+            return spell;
+        }
+
+        @Test
+        @DisplayName("A behold-and-exile cost can't be paid when the only matching permanent can't be chosen")
+        void beholdAndExileSkipsUnchoosable() {
+            Card spell = spellWith(new BeholdAndExileCost(CardSubtype.GOBLIN));
+            when(predicateEvaluationService.matchesPermanentPredicate(gd, permanent,
+                    new PermanentHasSubtypePredicate(CardSubtype.GOBLIN))).thenReturn(true);
+            when(gameQueryService.cantBeChosen(gd, permanent)).thenReturn(true);
+
+            assertThat(svc.satisfiable(gd, playerId, spell)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A behold-and-exile cost can be paid with a matching permanent that can be chosen")
+        void beholdAndExileTakesChoosable() {
+            Card spell = spellWith(new BeholdAndExileCost(CardSubtype.GOBLIN));
+            when(predicateEvaluationService.matchesPermanentPredicate(gd, permanent,
+                    new PermanentHasSubtypePredicate(CardSubtype.GOBLIN))).thenReturn(true);
+
+            assertThat(svc.satisfiable(gd, playerId, spell)).isTrue();
+        }
+
+        @Test
+        @DisplayName("A choose-a-creature-or-reveal cost can't be paid when the only creature can't be chosen")
+        void chooseCreatureOrRevealSkipsUnchoosable() {
+            Card spell = spellWith(new ChooseCreatureOrRevealCreatureCardCost());
+            when(gameQueryService.isCreature(gd, permanent)).thenReturn(true);
+            when(gameQueryService.cantBeChosen(gd, permanent)).thenReturn(true);
+
+            assertThat(svc.satisfiable(gd, playerId, spell)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A choose-a-creature-or-warped-card cost can't be paid when the only creature can't be chosen")
+        void chooseCreatureOrWarpedSkipsUnchoosable() {
+            Card spell = spellWith(new ChooseCreatureOrWarpedCardCost());
+            when(gameQueryService.isCreature(gd, permanent)).thenReturn(true);
+            when(gameQueryService.cantBeChosen(gd, permanent)).thenReturn(true);
+
+            assertThat(svc.satisfiable(gd, playerId, spell)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A permanent that can't be chosen can't be returned for a return-any-number cost")
+        void returnAnyNumberRefusesUnchoosable() {
+            Player player = new Player(playerId, "Player1");
+            ReturnPermanentToHandCost anyNumber =
+                    ReturnPermanentToHandCost.anyNumberYouControl(new PermanentIsLandPredicate());
+            when(gameQueryService.findPermanentById(gd, permanent.getId())).thenReturn(permanent);
+            when(gameQueryService.findPermanentController(gd, permanent.getId())).thenReturn(playerId);
+            when(predicateEvaluationService.matchesPermanentPredicate(gd, permanent, anyNumber.filter()))
+                    .thenReturn(true);
+            when(gameQueryService.cantBeChosen(gd, permanent)).thenReturn(true);
+
+            assertThatThrownBy(() -> svc.validateReturnAnyNumberOfPermanentsToHandCost(gd, player, new Card(),
+                    anyNumber, List.of(permanent.getId())))
+                    .isInstanceOf(GameActionException.class)
+                    .hasMessageContaining("can't be chosen");
         }
     }
 

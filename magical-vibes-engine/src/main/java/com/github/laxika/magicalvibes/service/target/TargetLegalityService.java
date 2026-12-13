@@ -5164,6 +5164,10 @@ public class TargetLegalityService {
                 && !gameData.mayTargetIgnoringShroud(target.getId(), sourcePlayerId)) {
             return GameText.of(FaceDownVisibility.ref(gameData, target), " has shroud and can't be targeted");
         }
+        if (gameQueryService.cantBeChosen(gameData, target)) {
+            // Targets are chosen (CR 601.2c).
+            return GameText.of(FaceDownVisibility.ref(gameData, target), " can't be chosen");
+        }
         UUID targetController = gameQueryService.findPermanentController(gameData, target.getId());
         if (gameQueryService.cantBeTargetedByOpponentSpellsOrAbilities(gameData, target, sourcePlayerId)) {
             return GameText.of(FaceDownVisibility.ref(gameData, target),

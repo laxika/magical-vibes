@@ -2528,7 +2528,8 @@ public class MayCastHandlerService {
         }
         List<Permanent> creatures = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                 .filter(permanent -> gameQueryService.isCreature(gameData, permanent)
-                        && !permanent.isTapped() && !permanent.isTapRestrictedUnlessAttacking())
+                        && !permanent.isTapped() && !permanent.isTapRestrictedUnlessAttacking()
+                        && !gameQueryService.cantBeChosen(gameData, permanent))
                 .toList();
         if (madnessConvokeContributions(gameData, playerId, cost, costModifier, creatures) == null) {
             return List.of();
@@ -2549,7 +2550,8 @@ public class MayCastHandlerService {
             Permanent creature = gameQueryService.findPermanentById(gameData, creatureId);
             if (creature == null || !playerId.equals(gameQueryService.findPermanentController(gameData, creatureId))
                     || !gameQueryService.isCreature(gameData, creature)
-                    || creature.isTapped() || creature.isTapRestrictedUnlessAttacking()) {
+                    || creature.isTapped() || creature.isTapRestrictedUnlessAttacking()
+                    || gameQueryService.cantBeChosen(gameData, creature)) {
                 return null;
             }
             creatures.add(creature);

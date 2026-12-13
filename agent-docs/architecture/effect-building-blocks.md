@@ -190,7 +190,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   before any left (CR 608.2h).
 - A choice with one possible answer is made unasked; a permanent that can't be chosen is neither offered, counted nor drawn at random
   (CR 608.2d): a caller drops it where it builds its candidates (`GameQueryService.cantBeChosen` / `choosablePermanentIds`) before it
-  counts or auto-picks, and the shared prompts drop it again as a backstop. A choice a game rule makes (legend rule, an Aura's host
+  counts or auto-picks, and the shared prompts drop it again as a backstop; cost validators, playable hints and the shared target
+  legality (next to shroud, CR 601.2c) refuse it too. A choice a game rule makes (legend rule, an Aura's host
   under CR 303.4f, an attack target under CR 508.4, an order, a pile separation) uses the `beginRule…` prompts, which don't. A `MayEffect` whose leading step can do nothing isn't asked (a `source()` counter step whose source is gone or can't have the
   counters, a `controllerOf(...)` sacrifice its chooser can't make, a search its searcher can't make; CR 608.2d), nor a "you may mill
   N" with fewer than N cards in the controller's library (CR 701.17b); gone with no else effect, a source counter `MayEffect` still
@@ -552,7 +553,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   "target player [verb]s a card from their graveyard" is `cardsInGraveyards(targetPlayer(), filter)` (it declares the target) with
   `.by(targetPlayerDeclaredElsewhere())`, "that player may ..." `upTo` 1, and "if they don't" `NotCondition(HappenedThisWay.exiled())`
   after the verb (Gravestorm, Web of Inertia; entry 16 C25);
-  `ChoosePermanentsEffect` (`exactly`, `upTo`, `anyNumber`, `atRandom`, `chosenBy(player)`, `oneForEach`, `upToOneForEach`, `eachChoosesOne`, `eachChoosesOneOf` / `eachChoosesOneTheyDontControl` (`startingWith`, `eachMayChooseNone`, `offeringEachOnce`), `eachChooses` / `eachChoosesUpTo` / `eachChoosesAnyNumber`, `eachChoosesOneOfEach` / `eachChoosesUpToOneOfEach` (`offeringEachOnce`), `withTotalPowerAtMost`, `payingForEach` / `eachChoosesWhichToPayFor`, `forEachVote`, `toSacrifice()`
+  `ChoosePermanentsEffect` (`exactly`, `upTo`, `anyNumber`, `atRandom`, `chosenBy(player)`, `oneForEach`, `upToOneForEach`, `eachChoosesOne`, `eachChoosesOneOf` / `eachChoosesOneTheyDontControl` (`startingWith`, `eachMayChooseNone`, `offeringEachOnce`, `breakingTies` for "the one with the greatest …; if tied, that player chooses one"), `eachChooses` / `eachChoosesUpTo` / `eachChoosesAnyNumber`, `eachChoosesOneOfEach` / `eachChoosesUpToOneOfEach` (`offeringEachOnce`), `withTotalPowerAtMost`, `payingForEach` / `eachChoosesWhichToPayFor`, `forEachVote`, `toSacrifice()`
   (only candidates the chooser could sacrifice, CR 608.2d, 701.21a; a `MayEffect` it leads isn't asked when none could be,
   `ChoosePermanentsEffectHandler.couldSacrificeAny`), `toBeSacrificedBy(player)` (another player chooses which of their
   permanents `player` sacrifices, "a land of an opponent's choice"), `upToOneForEachHost` (one choice per host, each candidate for one host only, each `StepOutcome.Choice` naming its

@@ -6269,6 +6269,10 @@ public class SpellCastingService {
                     throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
                             " can't become tapped unless it is attacking"));
                 }
+                if (gameQueryService.cantBeChosen(gameData, creature)) {
+                    throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
+                            " can't be chosen"));
+                }
                 if (spellColors != null && !spellColors.isEmpty()) {
                     Set<CardColor> creatureColors = gameQueryService.getEffectiveColors(gameData, creature);
                     if (spellColors.stream().noneMatch(creatureColors::contains)) {
@@ -15826,6 +15830,10 @@ public class SpellCastingService {
                 throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
                         " can't become tapped unless it is attacking"));
             }
+            if (gameQueryService.cantBeChosen(gameData, creature)) {
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
+                        " can't be chosen"));
+            }
             if (hasImprovise && isArtifact && (!hasConvoke || !isCreature)) {
                 contributions.add(null);
                 convokeColors.add(Set.of());
@@ -18916,6 +18924,9 @@ public class SpellCastingService {
         }
         if (!gameQueryService.isCreature(gameData, permanent) || permanent.isTapped()) {
             throw new IllegalStateException("Harmonize requires an untapped creature you control");
+        }
+        if (gameQueryService.cantBeChosen(gameData, permanent)) {
+            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, permanent), " can't be chosen"));
         }
     }
 

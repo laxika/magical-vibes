@@ -1377,7 +1377,8 @@ public class GameActionAvailabilityService {
             if (ctx.battlefield() != null) {
                 for (Permanent perm : ctx.battlefield()) {
                     if (gameQueryService.isCreature(gameData, perm) && !perm.isTapped()
-                            && !perm.isTapRestrictedUnlessAttacking()) {
+                            && !perm.isTapRestrictedUnlessAttacking()
+                            && !gameQueryService.cantBeChosen(gameData, perm)) {
                         convokeColors.add(gameQueryService.getEffectiveColors(gameData, perm).stream()
                                 .map(color -> ManaColor.fromCode(color.getCode()))
                                 .filter(Objects::nonNull).collect(java.util.stream.Collectors.toSet()));
@@ -1395,7 +1396,8 @@ public class GameActionAvailabilityService {
             int untappedArtifactCount = 0;
             if (ctx.battlefield() != null) {
                 for (Permanent perm : ctx.battlefield()) {
-                    if (gameQueryService.isArtifact(gameData, perm) && !perm.isTapped()) {
+                    if (gameQueryService.isArtifact(gameData, perm) && !perm.isTapped()
+                            && !gameQueryService.cantBeChosen(gameData, perm)) {
                         untappedArtifactCount++;
                     }
                 }
@@ -1588,7 +1590,8 @@ public class GameActionAvailabilityService {
             return contributions;
         }
         for (Permanent permanent : battlefield) {
-            if (!gameQueryService.isCreature(gameData, permanent) || permanent.isTapped()) {
+            if (!gameQueryService.isCreature(gameData, permanent) || permanent.isTapped()
+                    || gameQueryService.cantBeChosen(gameData, permanent)) {
                 continue;
             }
             Set<CardColor> colors = gameQueryService.getEffectiveColors(gameData, permanent);
@@ -1639,6 +1642,7 @@ public class GameActionAvailabilityService {
                 .filter(permanent -> !permanent.isTapped())
                 .filter(permanent -> gameQueryService.isArtifact(gameData, permanent)
                         || gameQueryService.isCreature(gameData, permanent))
+                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                 .count();
         List<ManaColor> contributions = Collections.nCopies(
                 Math.min(amount, eligibleCount), null);
@@ -2085,7 +2089,8 @@ public class GameActionAvailabilityService {
             }
             if (isHarmonize) {
                 canPayMana = canPayMana || gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                        .filter(permanent -> !permanent.isTapped() && gameQueryService.isCreature(gameData, permanent))
+                        .filter(permanent -> !permanent.isTapped() && gameQueryService.isCreature(gameData, permanent)
+                                && !gameQueryService.cantBeChosen(gameData, permanent))
                         .mapToInt(permanent -> Math.max(0, gameQueryService.getEffectivePower(gameData, permanent)))
                         .anyMatch(power -> cost.canPayFromGraveyard(finalPaymentPool, 0, additionalCost - power));
             }

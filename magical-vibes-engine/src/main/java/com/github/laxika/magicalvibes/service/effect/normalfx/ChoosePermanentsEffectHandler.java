@@ -86,11 +86,14 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var choose = (ChoosePermanentsEffect) effect;
-        // "For each [object] … unless they pay" asks about every one; it chooses none of them among permanents.
+        // "For each [object] … unless they pay" asks about every one; it chooses none of them among permanents. A
+        // tie-break leaves out the ones that can't be chosen only for a player who has several.
         boolean eachAskedAbout = choose.paidFor() != null && choose.paidFor().eachAskedAbout();
+        boolean tieBreak = choose.eachChoice() != null && choose.eachChoice().tieBreak();
         List<Permanent> candidates = attachFits(gameData, entry, choose,
                 subjectResolutionService.permanents(gameData, entry, effect, choose.candidates()).stream()
-                        .filter(permanent -> eachAskedAbout || !gameQueryService.cantBeChosen(gameData, permanent))
+                        .filter(permanent -> eachAskedAbout || tieBreak
+                                || !gameQueryService.cantBeChosen(gameData, permanent))
                         .toList());
         // The chooser and sacrificer may be the players an earlier CHOOSE step chose ("of an opponent's choice"): this
         // step's own outcome replaces that one only once it is made (record), or here when nothing is chosen.
@@ -150,10 +153,12 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
             List<Offer> choices = new ArrayList<>();
             for (UUID playerId : chooserOrder(gameData, entry, choose,
                     subjectResolutionService.players(gameData, entry, effect, choose.oneForEach()))) {
-                List<UUID> offered = candidates.stream()
+                List<UUID> theirCandidates = candidates.stream()
                         .map(Permanent::getId)
                         .filter(id -> among.offers(playerId, gameQueryService.findPermanentController(gameData, id)))
                         .toList();
+                List<UUID> offered = tieBreak && theirCandidates.size() > 1
+                        ? gameQueryService.choosablePermanentIds(gameData, theirCandidates) : theirCandidates;
                 if (!choose.qualities().isEmpty()) {
                     // Each player chooses their own one of each quality, or the controller chooses for that player.
                     UUID qualityChooserId = choose.chosenByEach() ? playerId : entry.getControllerId();

@@ -1192,6 +1192,7 @@ public class GameViewProjectionFactory {
                 .filter(permanent -> !permanent.isTapped())
                 .filter(permanent -> gameQueryService.isArtifact(gameData, permanent)
                         || gameQueryService.isCreature(gameData, permanent))
+                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                 .count();
         return untappedEligible >= amount - availableMana;
     }

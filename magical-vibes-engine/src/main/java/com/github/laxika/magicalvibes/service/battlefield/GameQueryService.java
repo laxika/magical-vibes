@@ -14454,13 +14454,16 @@ public class GameQueryService {
 
     /**
      * Whether a static "can't be chosen" ability keeps the permanent out of every choice a spell or
-     * ability asks a player to make among permanents (Glimpse, the Unthinkable). A choice a game rule
-     * makes (the legend rule, CR 704.5j; what an Aura put onto the battlefield enchants, CR 303.4f)
-     * isn't affected.
+     * ability asks a player to make among permanents (Glimpse, the Unthinkable): its targets (CR 601.2c,
+     * checked next to shroud in the shared target legality), the permanents that pay its costs (tapped for
+     * convoke, improvise, conspire or harmonize too) and the ones it has a player choose as it resolves. A
+     * choice a game rule makes (the legend rule, CR 704.5j; what an Aura put onto the battlefield enchants,
+     * CR 303.4f) isn't affected, nor is "the one" an effect designates without a choice (Tariff's lone
+     * creature with the greatest mana value).
      *
      * <p>A caller that counts or auto-picks its candidates before prompting drops these first, with
      * {@link #choosablePermanentIds} or this check in the predicate that builds its list, so counting,
-     * auto-picking and the prompt see the same candidates.
+     * auto-picking, playable hints and the prompt see the same candidates.
      */
     public boolean cantBeChosen(GameData gameData, Permanent permanent) {
         return !permanent.isFaceDown()

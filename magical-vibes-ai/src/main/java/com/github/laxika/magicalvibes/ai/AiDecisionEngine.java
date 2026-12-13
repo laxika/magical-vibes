@@ -2814,6 +2814,9 @@ public abstract class AiDecisionEngine {
 
         PermanentPredicate permanentFilter = cost == null ? null : new PermanentHasSubtypePredicate(cost.subtype());
         for (Permanent permanent : gameData.playerBattlefields.getOrDefault(aiPlayer.getId(), List.of())) {
+            if (gameQueryService.cantBeChosen(gameData, permanent)) {
+                continue;
+            }
             if (chooseCreatureOrRevealCreatureCard
                     ? gameQueryService.isCreature(gameData, permanent)
                     : predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, permanentFilter)) {
@@ -3473,6 +3476,7 @@ public abstract class AiDecisionEngine {
                     && cost.count() instanceof Fixed fixed) {
                 List<UUID> chosen = battlefield.stream()
                         .filter(p -> !p.isTapped())
+                        .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                         .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
                         .limit(fixed.value())
                         .map(Permanent::getId)
@@ -3484,6 +3488,7 @@ public abstract class AiDecisionEngine {
                 List<UUID> chosen = new ArrayList<>();
                 List<Permanent> candidates = battlefield.stream()
                         .filter(p -> !p.isTapped())
+                        .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                         .filter(p -> gameQueryService.isCreature(gameData, p))
                         .sorted(Comparator.comparingInt(
                                 (Permanent p) -> gameQueryService.getEffectivePower(gameData, p)).reversed())
@@ -3500,6 +3505,7 @@ public abstract class AiDecisionEngine {
             if (effect instanceof WaterbendCost cost) {
                 return battlefield.stream()
                         .filter(p -> !p.isTapped())
+                        .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                         .filter(p -> gameQueryService.isArtifact(gameData, p)
                                 || gameQueryService.isCreature(gameData, p))
                         .limit(cost.amount())
@@ -3509,6 +3515,7 @@ public abstract class AiDecisionEngine {
             if (effect instanceof TapAnyNumberOfPermanentsCost cost) {
                 return battlefield.stream()
                         .filter(p -> !p.isTapped())
+                        .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                         .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
                         .map(Permanent::getId)
                         .toList();
@@ -3516,6 +3523,7 @@ public abstract class AiDecisionEngine {
             if (effect instanceof TapMultiplePermanentsCost cost && cost.count() instanceof Fixed fixed) {
                 List<UUID> chosen = battlefield.stream()
                         .filter(p -> !p.isTapped())
+                        .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                         .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
                         .limit(fixed.value())
                         .map(Permanent::getId)
@@ -3525,6 +3533,7 @@ public abstract class AiDecisionEngine {
             if (effect instanceof ReturnPermanentToHandCost cost && cost.anyNumber()) {
                 return battlefield.stream()
                         .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
+                        .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                         .map(Permanent::getId)
                         .toList();
             }

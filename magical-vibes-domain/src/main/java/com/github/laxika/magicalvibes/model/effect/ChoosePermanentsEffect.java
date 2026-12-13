@@ -164,8 +164,11 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
      * @param inFull      whether each player chooses a different permanent for every quality or none at all
      *                    ({@link #inFullOrNotAtAll}): only a permanent that leaves one for each later quality is
      *                    offered, and a player who couldn't choose one for each chooses none
+     * @param tieBreak    whether each player chooses only to break a tie ({@link #breakingTies}): a player's lone
+     *                    candidate is "the one", not chosen, so it is theirs even if it can't be chosen
      */
-    public record EachChoice(Among among, FirstChooser first, List<Each> each, boolean offeredOnce, boolean inFull) {
+    public record EachChoice(Among among, FirstChooser first, List<Each> each, boolean offeredOnce, boolean inFull,
+                             boolean tieBreak) {
 
         public EachChoice {
             Objects.requireNonNull(among, "among");
@@ -182,10 +185,13 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
                 throw new IllegalArgumentException("Only a choice of a different permanent for each quality is made"
                         + " in full or not at all");
             }
+            if (tieBreak && !each.isEmpty()) {
+                throw new IllegalArgumentException("Only one choice per player breaks a tie");
+            }
         }
 
         public EachChoice(Among among, FirstChooser first, List<Each> each, boolean offeredOnce) {
-            this(among, first, each, offeredOnce, false);
+            this(among, first, each, offeredOnce, false, false);
         }
 
         /** One choice per player, of no particular quality. */
@@ -656,7 +662,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs,
                 new EachChoice(eachChoice.among(), eachChoice.first(), eachChoice.each(), true,
-                        eachChoice.inFull()),
+                        eachChoice.inFull(), eachChoice.tieBreak()),
                 totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost);
     }
 
@@ -675,7 +681,8 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         }
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs,
-                new EachChoice(eachChoice.among(), eachChoice.first(), eachChoice.each(), true, true),
+                new EachChoice(eachChoice.among(), eachChoice.first(), eachChoice.each(), true, true,
+                        eachChoice.tieBreak()),
                 totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost);
     }
 
@@ -713,7 +720,22 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs,
                 new EachChoice(eachChoice.among(), first, eachChoice.each(), eachChoice.offeredOnce(),
-                        eachChoice.inFull()),
+                        eachChoice.inFull(), eachChoice.tieBreak()),
+                totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost);
+    }
+
+    /**
+     * The same choice by each player, made only to break a tie ("the creature they control with the greatest mana
+     * value … If two or more creatures a player controls are tied for greatest, that player chooses one", Tariff): a
+     * player with one candidate has it as "the one" without choosing it, so even one that can't be chosen is theirs;
+     * a player with several chooses among those that can be chosen.
+     */
+    public ChoosePermanentsEffect breakingTies() {
+        requireEachChoice();
+        return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
+                forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs,
+                new EachChoice(eachChoice.among(), eachChoice.first(), eachChoice.each(), eachChoice.offeredOnce(),
+                        eachChoice.inFull(), true),
                 totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost);
     }
 

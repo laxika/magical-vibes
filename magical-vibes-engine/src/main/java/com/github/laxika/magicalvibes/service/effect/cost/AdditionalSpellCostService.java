@@ -1130,8 +1130,8 @@ public class AdditionalSpellCostService {
                 if (!cost.optional() && revealCardIndices(gameData, playerId, card, cost).isEmpty()) return false;
             }
             case ChooseCreatureOrRevealCreatureCardCost ignored -> {
-                boolean hasCreature = battlefield.stream().anyMatch(
-                        permanent -> gameQueryService.isCreature(gameData, permanent));
+                boolean hasCreature = battlefield.stream()
+                        .anyMatch(permanent -> isChoosableCreature(gameData, permanent));
                 boolean hasCreatureCard = hand.stream()
                         .filter(candidate -> !candidate.getId().equals(card.getId()))
                         .anyMatch(candidate -> candidate.hasType(CardType.CREATURE));
@@ -1166,7 +1166,8 @@ public class AdditionalSpellCostService {
             case BeholdAndExileCost cost -> {
                 boolean hasPermanent = battlefield.stream().anyMatch(p ->
                         predicateEvaluationService.matchesPermanentPredicate(
-                                gameData, p, new PermanentHasSubtypePredicate(cost.subtype())));
+                                gameData, p, new PermanentHasSubtypePredicate(cost.subtype()))
+                                && !gameQueryService.cantBeChosen(gameData, p));
                 boolean hasHandCard = hand.stream().anyMatch(c ->
                         !c.getId().equals(card.getId())
                                 && predicateEvaluationService.matchesCardPredicate(
@@ -1179,7 +1180,8 @@ public class AdditionalSpellCostService {
                 if (cost.alternativeManaCost() != null) {
                     boolean canBehold = battlefield.stream().anyMatch(permanent ->
                             predicateEvaluationService.matchesPermanentPredicate(gameData, permanent,
-                                    new PermanentHasSubtypePredicate(cost.subtype())))
+                                    new PermanentHasSubtypePredicate(cost.subtype()))
+                                    && !gameQueryService.cantBeChosen(gameData, permanent))
                             || hand.stream().anyMatch(candidate -> !candidate.getId().equals(card.getId())
                             && predicateEvaluationService.matchesCardPredicate(candidate,
                                     new CardSubtypePredicate(cost.subtype()), candidate.getId(), gameData));
@@ -1190,6 +1192,7 @@ public class AdditionalSpellCostService {
                     long matchingPermanents = battlefield.stream()
                             .filter(p -> predicateEvaluationService.matchesPermanentPredicate(
                                     gameData, p, new PermanentHasSubtypePredicate(cost.subtype())))
+                            .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
                             .count();
                     long matchingHandCards = hand.stream()
                             .filter(c -> !c.getId().equals(card.getId()))
@@ -1201,7 +1204,7 @@ public class AdditionalSpellCostService {
             }
             case ChooseCreatureOrWarpedCardCost ignored -> {
                 boolean hasCreature = battlefield.stream()
-                        .anyMatch(permanent -> gameQueryService.isCreature(gameData, permanent));
+                        .anyMatch(permanent -> isChoosableCreature(gameData, permanent));
                 boolean hasWarpedCreatureCard = gameData.exiledCards.stream()
                         .filter(entry -> playerId.equals(entry.ownerId()) && !entry.faceDown())
                         .map(ExiledCardEntry::card)
@@ -1536,6 +1539,7 @@ public class AdditionalSpellCostService {
                     || !gameQueryService.isCreature(gameData, permanent)) {
                 throw new IllegalStateException("Must choose a creature you control to cast " + card.getName());
             }
+            rejectUnchoosable(gameData, permanent);
             return new ChosenCreatureOrWarpedCard(permanent.getId(), null,
                     Math.max(0, gameQueryService.getEffectivePower(gameData, permanent)));
         }
@@ -1577,6 +1581,7 @@ public class AdditionalSpellCostService {
                     gameData, permanent, new PermanentHasSubtypePredicate(cost.subtype()))) {
                 throw new IllegalStateException("Beheld permanent must be a " + cost.subtype().name().toLowerCase());
             }
+            rejectUnchoosable(gameData, permanent);
             return permanent.getOriginalCard();
         }
 
@@ -1632,6 +1637,7 @@ public class AdditionalSpellCostService {
                     gameData, permanent, new PermanentHasSubtypePredicate(cost.subtype()))) {
                 throw new IllegalStateException("Beheld permanent must be a " + cost.subtype().name().toLowerCase());
             }
+            rejectUnchoosable(gameData, permanent);
         }
 
         List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
@@ -1686,6 +1692,7 @@ public class AdditionalSpellCostService {
                     gameData, permanent, new PermanentHasSubtypePredicate(chosenSubtype))) {
                 throw new IllegalStateException("Beheld permanents must be creatures you control of the chosen type");
             }
+            rejectUnchoosable(gameData, permanent);
         }
 
         List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
@@ -2086,10 +2093,7 @@ public class AdditionalSpellCostService {
             }
             throw new IllegalStateException("Players can't sacrifice nonland permanents to cast " + sourceCard.getName());
         }
-        if (gameQueryService.cantBeChosen(gameData, toSacrifice)) {
-            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, toSacrifice),
-                    " can't be chosen"));
-        }
+        rejectUnchoosable(gameData, toSacrifice);
         return toSacrifice;
     }
 
@@ -2405,6 +2409,7 @@ public class AdditionalSpellCostService {
             if (!predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, cost.filter())) {
                 throw new IllegalStateException("Permanent does not match the tap cost of " + card.getName());
             }
+            rejectUnchoosable(gameData, permanent);
             chosen.add(permanent);
         }
         return chosen;
@@ -2452,10 +2457,7 @@ public class AdditionalSpellCostService {
             if (!predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, cost.filter())) {
                 throw new IllegalStateException("Permanent does not match the tap cost of " + card.getName());
             }
-            if (gameQueryService.cantBeChosen(gameData, permanent)) {
-                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, permanent),
-                        " can't be chosen"));
-            }
+            rejectUnchoosable(gameData, permanent);
             chosen.add(permanent);
         }
         return chosen;
@@ -2490,6 +2492,7 @@ public class AdditionalSpellCostService {
             if (!gameQueryService.isCreature(gameData, permanent)) {
                 throw new IllegalStateException("Teamwork can tap only creatures");
             }
+            rejectUnchoosable(gameData, permanent);
             totalPower += gameQueryService.getEffectivePower(gameData, permanent);
             chosen.add(permanent);
         }
@@ -2538,10 +2541,7 @@ public class AdditionalSpellCostService {
                     && !gameQueryService.isCreature(gameData, permanent)) {
                 throw new IllegalStateException("Waterbend can tap only artifacts or creatures");
             }
-            if (gameQueryService.cantBeChosen(gameData, permanent)) {
-                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, permanent),
-                        " can't be chosen"));
-            }
+            rejectUnchoosable(gameData, permanent);
             chosen.add(permanent);
         }
         return chosen;
@@ -2587,6 +2587,7 @@ public class AdditionalSpellCostService {
         if (!predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, filter)) {
             throw new IllegalStateException("Permanent does not match the tap cost of " + card.getName());
         }
+        rejectUnchoosable(gameData, permanent);
         return permanent;
     }
 
@@ -2623,6 +2624,7 @@ public class AdditionalSpellCostService {
             if (!predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, cost.filter())) {
                 throw new IllegalStateException("Permanent does not match the return cost of " + card.getName());
             }
+            rejectUnchoosable(gameData, permanent);
             chosen.add(permanent);
         }
         return chosen;
@@ -2651,9 +2653,7 @@ public class AdditionalSpellCostService {
         if (!predicateEvaluationService.matchesPermanentPredicate(gameData, toReturn, cost.filter())) {
             throw new IllegalStateException("Return target does not match the return cost");
         }
-        if (gameQueryService.cantBeChosen(gameData, toReturn)) {
-            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, toReturn), " can't be chosen"));
-        }
+        rejectUnchoosable(gameData, toReturn);
         return toReturn;
     }
 
@@ -2686,10 +2686,15 @@ public class AdditionalSpellCostService {
             throw new IllegalStateException("Creature cannot have " + counterType + " counters put on it to cast "
                     + card.getName());
         }
-        if (gameQueryService.cantBeChosen(gameData, creature)) {
-            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature), " can't be chosen"));
-        }
+        rejectUnchoosable(gameData, creature);
         return creature;
+    }
+
+    /** Refuses a permanent chosen to pay a cost that {@link GameQueryService#cantBeChosen can't be chosen}. */
+    private void rejectUnchoosable(GameData gameData, Permanent permanent) {
+        if (gameQueryService.cantBeChosen(gameData, permanent)) {
+            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, permanent), " can't be chosen"));
+        }
     }
 
     /** Whether {@code permanent} is a creature a player can choose to put counters on to pay a cost. */
@@ -3045,6 +3050,7 @@ public class AdditionalSpellCostService {
                     || !gameQueryService.isCreature(gameData, chosen)) {
                 throw new IllegalStateException("Must choose a creature you control to cast " + card.getName());
             }
+            rejectUnchoosable(gameData, chosen);
             return new CreatureOrRevealedCardChoice(permanentId, chosen.getCard());
         }
 

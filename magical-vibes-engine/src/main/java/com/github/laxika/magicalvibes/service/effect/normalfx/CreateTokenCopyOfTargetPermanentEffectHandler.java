@@ -66,9 +66,8 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
             return;
         }
 
-        boolean oneOfSeveral = subject instanceof PermanentSubject.Triggering
-                || subject instanceof PermanentSubject.Target && entry.getTargetIds().isEmpty();
-        if (oneOfSeveral) {
+        // "A copy of one of them" (a triggering subject; a target subject copies only its targets).
+        if (subject instanceof PermanentSubject.Triggering) {
             List<UUID> group = triggeringPermanentIds(gameData, entry, effect);
             if (group.size() > 1) {
                 List<UUID> candidates = gameQueryService.choosablePermanentIds(gameData, group).stream()

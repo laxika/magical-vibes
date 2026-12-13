@@ -873,6 +873,9 @@ public class GameSimulator {
 
         PermanentPredicate permanentFilter = cost == null ? null : new PermanentHasSubtypePredicate(cost.subtype());
         for (Permanent permanent : gd.playerBattlefields.getOrDefault(playerId, List.of())) {
+            if (gameQueryService.cantBeChosen(gd, permanent)) {
+                continue;
+            }
             if (chooseCreatureOrRevealCreatureCard
                     ? gameQueryService.isCreature(gd, permanent)
                     : predicateEvaluationService.matchesPermanentPredicate(gd, permanent, permanentFilter)) {
@@ -1520,6 +1523,7 @@ public class GameSimulator {
                     && cost.count() instanceof Fixed fixed) {
                 List<UUID> chosen = battlefield.stream()
                         .filter(p -> !p.isTapped())
+                        .filter(p -> !gameQueryService.cantBeChosen(gd, p))
                         .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gd, p, cost.filter()))
                         .limit(fixed.value())
                         .map(Permanent::getId)
@@ -1529,6 +1533,7 @@ public class GameSimulator {
             if (effect instanceof WaterbendCost cost) {
                 return battlefield.stream()
                         .filter(p -> !p.isTapped())
+                        .filter(p -> !gameQueryService.cantBeChosen(gd, p))
                         .filter(p -> gameQueryService.isArtifact(gd, p)
                                 || gameQueryService.isCreature(gd, p))
                         .limit(cost.amount())
@@ -1538,6 +1543,7 @@ public class GameSimulator {
             if (effect instanceof TapAnyNumberOfPermanentsCost cost) {
                 return battlefield.stream()
                         .filter(p -> !p.isTapped())
+                        .filter(p -> !gameQueryService.cantBeChosen(gd, p))
                         .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gd, p, cost.filter()))
                         .map(Permanent::getId)
                         .toList();
@@ -1545,6 +1551,7 @@ public class GameSimulator {
             if (effect instanceof TapMultiplePermanentsCost cost && cost.count() instanceof Fixed fixed) {
                 List<UUID> chosen = battlefield.stream()
                         .filter(p -> !p.isTapped())
+                        .filter(p -> !gameQueryService.cantBeChosen(gd, p))
                         .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gd, p, cost.filter()))
                         .limit(fixed.value())
                         .map(Permanent::getId)
@@ -1556,6 +1563,7 @@ public class GameSimulator {
                 List<UUID> chosen = new ArrayList<>();
                 List<Permanent> candidates = battlefield.stream()
                         .filter(p -> !p.isTapped())
+                        .filter(p -> !gameQueryService.cantBeChosen(gd, p))
                         .filter(p -> gameQueryService.isCreature(gd, p))
                         .sorted(Comparator.comparingInt(
                                 (Permanent p) -> gameQueryService.getEffectivePower(gd, p)).reversed())
@@ -1572,6 +1580,7 @@ public class GameSimulator {
             if (effect instanceof ReturnPermanentToHandCost cost && cost.anyNumber()) {
                 return battlefield.stream()
                         .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gd, p, cost.filter()))
+                        .filter(p -> !gameQueryService.cantBeChosen(gd, p))
                         .map(Permanent::getId)
                         .toList();
             }

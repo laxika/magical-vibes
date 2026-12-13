@@ -25,7 +25,7 @@ public class Tariff extends Card {
         addSpellEffect(ChoosePermanentsEffect.eachChoosesOne(Subjects.eachPlayer(),
                 Subjects.controlledBy(Subjects.eachPlayer(), new PermanentAllOfPredicate(List.of(creature,
                         new PermanentHasGreatestManaValueAmongControllerPermanentsPredicate(creature)))),
-                "the creature with the greatest mana value"));
+                "the creature with the greatest mana value").breakingTies());
         PermanentSubject chosen = Subjects.thisWay(StepKind.CHOOSE);
         addSpellEffect(UnlessPaysEffect.forEach(chosen, Subjects.controllerOf(chosen),
                 PayManaCost.ofObjectAskedAbout(),

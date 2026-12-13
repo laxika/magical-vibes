@@ -4,43 +4,62 @@ import com.github.laxika.magicalvibes.cards.a.AbzanAdvantage;
 import com.github.laxika.magicalvibes.cards.a.ArchfiendOfDepravity;
 import com.github.laxika.magicalvibes.cards.a.AshayaSoulOfTheWild;
 import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
+import com.github.laxika.magicalvibes.cards.a.AtlantisAttacks;
 import com.github.laxika.magicalvibes.cards.a.AuntieOolCursewretch;
+import com.github.laxika.magicalvibes.cards.b.BloodTribute;
 import com.github.laxika.magicalvibes.cards.b.BoneSplinters;
+import com.github.laxika.magicalvibes.cards.b.BurnAtTheStake;
+import com.github.laxika.magicalvibes.cards.c.CausticExhale;
+import com.github.laxika.magicalvibes.cards.c.CelestialReunion;
+import com.github.laxika.magicalvibes.cards.c.ChampionOfTheWeird;
+import com.github.laxika.magicalvibes.cards.c.ChanneledDragonfire;
+import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
 import com.github.laxika.magicalvibes.cards.c.CouncilsJudgment;
 import com.github.laxika.magicalvibes.cards.c.CrawWurm;
 import com.github.laxika.magicalvibes.cards.c.Curfew;
 import com.github.laxika.magicalvibes.cards.d.DesecrationDemon;
 import com.github.laxika.magicalvibes.cards.d.DiabolicEdict;
+import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.d.DivineReckoning;
 import com.github.laxika.magicalvibes.cards.d.Duneblast;
 import com.github.laxika.magicalvibes.cards.e.Expropriate;
 import com.github.laxika.magicalvibes.cards.f.FinalShowdown;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.h.HamaTheBloodbender;
 import com.github.laxika.magicalvibes.cards.h.HatchetBully;
 import com.github.laxika.magicalvibes.cards.h.HighPerfectMorcant;
+import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.h.HumbleDefector;
 import com.github.laxika.magicalvibes.cards.i.ImperialEdict;
+import com.github.laxika.magicalvibes.cards.i.InfernalHarvest;
 import com.github.laxika.magicalvibes.cards.i.InnocentBlood;
 import com.github.laxika.magicalvibes.cards.k.KillingWave;
+import com.github.laxika.magicalvibes.cards.m.MarkovBaron;
 import com.github.laxika.magicalvibes.cards.m.MasterOfTheWildHunt;
+import com.github.laxika.magicalvibes.cards.m.MemorySluice;
+import com.github.laxika.magicalvibes.cards.m.MonstrousEmergence;
 import com.github.laxika.magicalvibes.cards.n.Nevermore;
 import com.github.laxika.magicalvibes.cards.n.NulltreadGargantuan;
 import com.github.laxika.magicalvibes.cards.p.PathOfPeace;
 import com.github.laxika.magicalvibes.cards.p.PatternMatcher;
 import com.github.laxika.magicalvibes.cards.p.PromiseOfLoyalty;
 import com.github.laxika.magicalvibes.cards.r.RavenousVampire;
+import com.github.laxika.magicalvibes.cards.r.RavensCrime;
 import com.github.laxika.magicalvibes.cards.r.RedHerringPlaytest;
 import com.github.laxika.magicalvibes.cards.s.ScarscaleRitual;
 import com.github.laxika.magicalvibes.cards.s.ShadowUrchin;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SickleRipper;
 import com.github.laxika.magicalvibes.cards.s.SlipOnTheRing;
 import com.github.laxika.magicalvibes.cards.s.SoulImmolation;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
+import com.github.laxika.magicalvibes.cards.t.Tariff;
 import com.github.laxika.magicalvibes.cards.t.TheDiningCar;
 import com.github.laxika.magicalvibes.cards.t.ThelonsChant;
 import com.github.laxika.magicalvibes.cards.t.TrapTheTrespassers;
 import com.github.laxika.magicalvibes.cards.t.TurfWar;
 import com.github.laxika.magicalvibes.cards.v.Vault11VotersDilemma;
+import com.github.laxika.magicalvibes.cards.w.WaterWhip;
 import com.github.laxika.magicalvibes.cards.w.WildUnraveling;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -51,17 +70,23 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.AllowTargetPlayerToTargetSourceIgnoringShroudEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
-import com.github.laxika.magicalvibes.service.turn.StepTriggerService;
 import com.github.laxika.magicalvibes.service.JacksonConfig;
+import com.github.laxika.magicalvibes.service.turn.StepTriggerService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -75,7 +100,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         Shock.class, ScarscaleRitual.class, SoulImmolation.class, GristleGlutton.class, HatchetBully.class,
         WildUnraveling.class, ThelonsChant.class, Swamp.class, CouncilsJudgment.class, TrapTheTrespassers.class,
         HumbleDefector.class, Vault11VotersDilemma.class, Expropriate.class, RedHerringPlaytest.class,
-        PatternMatcher.class, FinalShowdown.class, KillingWave.class, MasterOfTheWildHunt.class, CrawWurm.class})
+        PatternMatcher.class, FinalShowdown.class, KillingWave.class, MasterOfTheWildHunt.class, CrawWurm.class,
+        ChampionOfTheWeird.class, CausticExhale.class, CelestialReunion.class, MonstrousEmergence.class,
+        CloseEncounter.class, BurnAtTheStake.class, BloodTribute.class, AtlantisAttacks.class, InfernalHarvest.class,
+        MarkovBaron.class, RavensCrime.class, SickleRipper.class, MemorySluice.class, ChanneledDragonfire.class,
+        WaterWhip.class, HamaTheBloodbender.class, Divination.class, Tariff.class, HillGiant.class})
 class GlimpseTheUnthinkablePlaytestTest extends BaseCardTest {
 
     @Test
@@ -887,6 +916,318 @@ class GlimpseTheUnthinkablePlaytestTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Glimpse, the Unthinkable");
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(18);
+    }
+
+    @Test
+    @DisplayName("Glimpse can't be beheld to pay a behold-and-exile cost")
+    void beholdAndExileCostCannotChooseGlimpse() {
+        Permanent glimpse = harness.addToBattlefieldAndReturn(player1, new GlimpseTheUnthinkablePlaytest());
+        grantSubtypeUntilEndOfTurn(glimpse, CardSubtype.GOBLIN, false);
+        harness.setHand(player1, List.of(new ChampionOfTheWeird()));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+
+        assertThatThrownBy(() -> harness.castCreatureWithBeholdPermanent(player1, 0, glimpse.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be chosen");
+        harness.assertOnBattlefield(player1, "Glimpse, the Unthinkable");
+    }
+
+    @Test
+    @DisplayName("Glimpse can't be beheld for a behold-or-pay cost")
+    void beholdOrPayCostCannotChooseGlimpse() {
+        Permanent glimpse = harness.addToBattlefieldAndReturn(player1, new GlimpseTheUnthinkablePlaytest());
+        grantSubtypeUntilEndOfTurn(glimpse, CardSubtype.DRAGON, false);
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new CausticExhale()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        assertThatThrownBy(() -> harness.castInstantWithBehold(player1, 0, target.getId(),
+                List.of(glimpse.getId()), List.of()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be chosen");
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Glimpse can't be one of the creatures of the chosen type beheld for Celestial Reunion")
+    void chosenTypeBeholdCannotChooseGlimpse() {
+        Permanent glimpse = harness.addToBattlefieldAndReturn(player1, new GlimpseTheUnthinkablePlaytest());
+        Permanent rogue = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        grantSubtypeUntilEndOfTurn(rogue, CardSubtype.ROGUE, false);
+        harness.setHand(player1, List.of(new CelestialReunion()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        assertThatThrownBy(() -> harness.castSorceryWithBehold(player1, 0, 2, CardSubtype.ROGUE,
+                List.of(glimpse.getId(), rogue.getId()), List.of()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be chosen");
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Glimpse can't be chosen as the creature for a choose-a-creature-or-reveal cost")
+    void chooseCreatureOrRevealCostCannotChooseGlimpse() {
+        Permanent glimpse = harness.addToBattlefieldAndReturn(player1, new GlimpseTheUnthinkablePlaytest());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new MonstrousEmergence()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.castInstantWithBehold(player1, 0, target.getId(),
+                List.of(glimpse.getId()), List.of()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be chosen");
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Glimpse can't be chosen as the creature for a choose-a-creature-or-warped-card cost")
+    void chooseCreatureOrWarpedCostCannotChooseGlimpse() {
+        Permanent glimpse = harness.addToBattlefieldAndReturn(player1, new GlimpseTheUnthinkablePlaytest());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new CloseEncounter()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.castInstantWithChosenAdditionalCostObject(player1, 0, target.getId(),
+                glimpse.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be chosen");
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Glimpse can't be tapped for a tap-any-number-of-creatures cost")
+    void tapAnyNumberCostCannotChooseGlimpse() {
+        Permanent glimpse = harness.addToBattlefieldAndReturn(player1, new GlimpseTheUnthinkablePlaytest());
+        harness.setHand(player1, List.of(new BurnAtTheStake()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> harness.castSorceryTappingPermanents(player1, 0, player2.getId(),
+                List.of(glimpse.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be chosen");
+        assertThat(glimpse.isTapped()).isFalse();
+        harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Glimpse can't be tapped to pay a kicker that taps a creature")
+    void tapKickerCannotChooseGlimpse() {
+        Permanent glimpse = harness.addToBattlefieldAndReturn(player1, new GlimpseTheUnthinkablePlaytest());
+        grantSubtypeUntilEndOfTurn(glimpse, CardSubtype.VAMPIRE, false);
+        harness.setHand(player1, List.of(new BloodTribute()));
+        harness.addMana(player1, ManaColor.BLACK, 6);
+
+        assertThatThrownBy(() -> harness.castKickedSorceryWithTap(player1, 0, player2.getId(), glimpse.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be chosen");
+        assertThat(glimpse.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Glimpse can't be tapped for teamwork")
+    void teamworkCannotChooseGlimpse() {
+        Permanent glimpse = harness.addToBattlefieldAndReturn(player1, new GlimpseTheUnthinkablePlaytest());
+        Permanent bounced = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AtlantisAttacks()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+
+        assertThatThrownBy(() -> harness.castModalSorceryWithModesAndTaps(player1, 0, 1, 2, new int[]{0, 1},
+                List.of(player2.getId(), bounced.getId()), List.of(glimpse.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be chosen");
+        assertThat(glimpse.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Glimpse can't be returned to pay a return-any-number-of-permanents cost")
+    void returnAnyNumberCostCannotChooseGlimpse() {
+        Permanent glimpse = harness.addToBattlefieldAndReturn(player1, new GlimpseTheUnthinkablePlaytest());
+        grantSubtypeUntilEndOfTurn(glimpse, CardSubtype.SWAMP, false);
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new InfernalHarvest()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.castSorceryReturningPermanents(player1, 0, Map.of(target.getId(), 1),
+                List.of(glimpse.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be chosen");
+        harness.assertOnBattlefield(player1, "Glimpse, the Unthinkable");
+    }
+
+    @Test
+    @DisplayName("Glimpse can't be tapped for convoke")
+    void convokeCannotTapGlimpse() {
+        Permanent glimpse = harness.addToBattlefieldAndReturn(player1, new GlimpseTheUnthinkablePlaytest());
+        harness.setHand(player1, List.of(new MarkovBaron()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        assertThatThrownBy(() -> harness.castInstantWithConvoke(player1, 0, List.of(), List.of(glimpse.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be chosen");
+        assertThat(glimpse.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A convoke spell the mana pool can pay only with Glimpse tapped isn't playable")
+    void convokeSpellNotPlayableThroughGlimpse() {
+        harness.addToBattlefield(player1, new GlimpseTheUnthinkablePlaytest());
+        harness.setHand(player1, List.of(new MarkovBaron()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        assertThat(playableHandIndices()).doesNotContain(0);
+
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        assertThat(playableHandIndices()).contains(0);
+    }
+
+    @Test
+    @DisplayName("A madness cast the mana pool can't pay goes to the graveyard unasked when only Glimpse could convoke")
+    void madnessConvokeSkipsGlimpse() {
+        Permanent glimpse = harness.addToBattlefieldAndReturn(player1, new GlimpseTheUnthinkablePlaytest());
+        discardMarkovBaronViaRavensCrime();
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.assertInGraveyard(player1, "Markov Baron");
+        assertThat(glimpse.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Glimpse can't be tapped to pay conspire")
+    void conspireCannotTapGlimpse() {
+        Permanent glimpse = addCreatureReady(player1, new GlimpseTheUnthinkablePlaytest());
+        Permanent ripper = addCreatureReady(player1, new SickleRipper());
+        harness.setHand(player1, List.of(new MemorySluice()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        assertThatThrownBy(() -> harness.castWithConspire(player1, 0, player2.getId(),
+                List.of(glimpse.getId(), ripper.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be chosen");
+        assertThat(glimpse.isTapped()).isFalse();
+        assertThat(ripper.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Glimpse can't be tapped to harmonize")
+    void harmonizeCannotTapGlimpse() {
+        Permanent glimpse = harness.addToBattlefieldAndReturn(player1, new GlimpseTheUnthinkablePlaytest());
+        harness.setGraveyard(player1, List.of(new ChanneledDragonfire()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+
+        assertThatThrownBy(() -> harness.castFlashbackWithTapCost(player1, 0, player2.getId(),
+                List.of(glimpse.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be chosen");
+        assertThat(glimpse.isTapped()).isFalse();
+        harness.assertInGraveyard(player1, "Channeled Dragonfire");
+    }
+
+    @Test
+    @DisplayName("A waterbend spell the mana pool can pay only with Glimpse tapped isn't playable")
+    void waterbendSpellNotPlayableThroughGlimpse() {
+        harness.addToBattlefield(player1, new GlimpseTheUnthinkablePlaytest());
+        harness.setHand(player1, List.of(new WaterWhip()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        assertThat(playableHandIndices()).doesNotContain(0);
+
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        assertThat(playableHandIndices()).contains(0);
+    }
+
+    @Test
+    @DisplayName("A card cast from exile by waterbending isn't shown playable when it needs Glimpse tapped")
+    void waterbendExileCastNotPlayableThroughGlimpse() {
+        Permanent hama = addCreatureReady(player1, new HamaTheBloodbender());
+        addCreatureReady(player1, new GlimpseTheUnthinkablePlaytest());
+        Card exiled = new Divination();
+        gd.addToExile(player2.getId(), exiled, hama.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThat(playableExileCardsShown()).doesNotContain(exiled.getId().toString());
+
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        assertThat(playableExileCardsShown()).contains(exiled.getId().toString());
+    }
+
+    @Test
+    @DisplayName("Glimpse can't be targeted even by a player who may target it as though it didn't have shroud")
+    void cannotBeTargetedWithoutShroud() {
+        Permanent glimpse = harness.addToBattlefieldAndReturn(player1, new GlimpseTheUnthinkablePlaytest());
+        gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
+                new AllowTargetPlayerToTargetSourceIgnoringShroudEffect(player2.getId()), glimpse.getId(),
+                Duration.UNTIL_END_OF_TURN));
+        harness.setHand(player2, List.of(new PathOfPeace()));
+        harness.addMana(player2, ManaColor.WHITE, 4);
+
+        assertThatThrownBy(() -> harness.castSorcery(player2, 0, glimpse.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't be chosen");
+        harness.assertOnBattlefield(player1, "Glimpse, the Unthinkable");
+    }
+
+    @Test
+    @DisplayName("Tariff sacrifices Glimpse when it alone has the greatest mana value, since that isn't choosing it")
+    void tariffTakesGlimpseWithTheGreatestManaValue() {
+        harness.addToBattlefield(player1, new GlimpseTheUnthinkablePlaytest());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+
+        harness.castFromHand(player1, new Tariff(), "{1}{W}");
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.assertInGraveyard(player1, "Glimpse, the Unthinkable");
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Tariff's tie-break can't choose Glimpse, so the creature tied with it is taken without a prompt")
+    void tariffTieBreakSkipsGlimpse() {
+        harness.addToBattlefield(player1, new GlimpseTheUnthinkablePlaytest());
+        harness.addToBattlefield(player1, new HillGiant());
+
+        harness.castFromHand(player1, new Tariff(), "{1}{W}");
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        harness.assertOnBattlefield(player1, "Glimpse, the Unthinkable");
+        harness.assertInGraveyard(player1, "Hill Giant");
+    }
+
+    private List<Integer> playableHandIndices() {
+        return harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId());
+    }
+
+    private String playableExileCardsShown() {
+        harness.clearMessages();
+        harness.publishState();
+        JsonMapper mapper = JsonMapper.builder().build();
+        return harness.getConn1().getSentMessages().stream()
+                .map(message -> mapper.readTree(message).get("playableExileCards"))
+                .filter(Objects::nonNull)
+                .map(Object::toString)
+                .reduce("", String::concat);
+    }
+
+    private void discardMarkovBaronViaRavensCrime() {
+        harness.setHand(player1, List.of(new MarkovBaron()));
+        harness.setHand(player2, List.of(new RavensCrime()));
+        harness.addMana(player2, ManaColor.BLACK, 1);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castSorcery(player2, 0, player1.getId());
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
     }
 
     private void castFinalShowdownChooseCreatureMode() {

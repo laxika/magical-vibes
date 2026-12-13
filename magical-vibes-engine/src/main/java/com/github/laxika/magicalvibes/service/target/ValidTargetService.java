@@ -2392,8 +2392,9 @@ public class ValidTargetService {
     }
 
     /**
-     * Checks shroud, hexproof, and granted hexproof (TargetingRestrictionEffect) on a permanent.
-     * Returns true if the permanent is blocked from being targeted by the given controller.
+     * Checks shroud, "can't be chosen" (a target is chosen, CR 601.2c), hexproof, and granted hexproof
+     * (TargetingRestrictionEffect) on a permanent. Returns true if the permanent is blocked from being targeted by the
+     * given controller.
      */
     public boolean isBlockedByHexproofOrGrantedEffect(GameData gameData, Permanent perm, UUID controllerId) {
         if (gameQueryService.cantBeAffectedByOwnEffects(gameData, perm, controllerId)) {
@@ -2403,6 +2404,10 @@ public class ValidTargetService {
         // Shroud (Autumn Willow can hand out a per-player exemption for the turn)
         if (gameQueryService.hasKeyword(gameData, perm, Keyword.SHROUD)
                 && !gameData.mayTargetIgnoringShroud(perm.getId(), controllerId)) {
+            return true;
+        }
+
+        if (gameQueryService.cantBeChosen(gameData, perm)) {
             return true;
         }
 
