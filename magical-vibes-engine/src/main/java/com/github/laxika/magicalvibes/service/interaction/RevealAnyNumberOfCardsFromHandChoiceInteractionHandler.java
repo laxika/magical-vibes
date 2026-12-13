@@ -32,7 +32,7 @@ public class RevealAnyNumberOfCardsFromHandChoiceInteractionHandler
     private final com.github.laxika.magicalvibes.service.ability.AbilityActivationService abilityActivationService;
     private final PermanentControlSupport permanentControlSupport;
     private final com.github.laxika.magicalvibes.service.battlefield.BattlefieldPlacementService battlefieldPlacementService;
-    private final com.github.laxika.magicalvibes.service.battlefield.AsEntersInteractionService asEntersInteractionService;
+    private final com.github.laxika.magicalvibes.service.battlefield.ResolvedPermanentSpellEntrySupport resolvedPermanentSpellEntrySupport;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
@@ -120,9 +120,7 @@ public class RevealAnyNumberOfCardsFromHandChoiceInteractionHandler
                 return;
             }
             battlefieldPlacementService.place(gameData, request);
-            asEntersInteractionService.handleCreatureEnteredBattlefield(gameData, request.controllerId(),
-                    permanent.getCard(), null, permanent.wasCastFrom(com.github.laxika.magicalvibes.model.Zone.HAND),
-                    request.xValue(), request.xValue(), request.kicked(), List.of(), request.repeatedAdditionalCosts());
+            resolvedPermanentSpellEntrySupport.finishResumedEntry(gameData, request);
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
             return;
         }

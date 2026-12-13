@@ -51,6 +51,19 @@ class SkullmulcherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Logs its entry after its devour choice is made")
+    void logsEntryAfterDevourChoice() {
+        Permanent fodder = harness.addToBattlefieldAndReturn(player1, new CylianElf());
+        castSkullmulcher();
+        harness.passBothPriorities();
+
+        assertThat(gameLogContains("Skullmulcher enters the battlefield")).isFalse();
+        harness.handleMultiplePermanentsChosen(player1, List.of(fodder.getId()));
+
+        assertThat(gameLogContains("Skullmulcher enters the battlefield under")).isTrue();
+    }
+
+    @Test
     @DisplayName("Devouring nothing enters with no counters and draws nothing")
     void devourNoneNoCountersNoDraw() {
         harness.addToBattlefieldAndReturn(player1, new CylianElf());

@@ -94,6 +94,7 @@ class BattlefieldPlacementServiceTest {
     @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.BecomeDayAsEntersEffectHandler becomeDayAsEntersEffectHandler;
     @Mock private AsEntersDiscardSupport asEntersDiscardSupport;
     @Mock private PreEntryChoiceSupport preEntryChoiceSupport;
+    @Mock private ResolvedPermanentSpellEntrySupport resolvedPermanentSpellEntrySupport;
 
     private BattlefieldPlacementService service;
     private GameData gd;
@@ -137,6 +138,8 @@ class BattlefieldPlacementServiceTest {
                 counterSupport, graveyardService, permanentRemovalService, becomeDayAsEntersEffectHandler);
         ReflectionTestUtils.setField(placementService, "asEntersDiscardSupport", asEntersDiscardSupport);
         ReflectionTestUtils.setField(placementService, "preEntryChoiceSupport", preEntryChoiceSupport);
+        ReflectionTestUtils.setField(placementService, "resolvedPermanentSpellEntrySupport",
+                resolvedPermanentSpellEntrySupport);
         return placementService;
     }
 
@@ -158,6 +161,60 @@ class BattlefieldPlacementServiceTest {
             Set<CardType> enterTappedTypes, List<Permanent> simultaneouslyEntered) {
         target.place(gameData, new BattlefieldEntryRequest(controllerId, permanent,
                 enterTappedTypes, simultaneouslyEntered, 0, false, List.of()));
+    }
+
+    @Nested
+    @DisplayName("A resolving permanent spell's cast context")
+    class SpellCastContext {
+
+        private Permanent enteringSpellPermanent() {
+            Card creature = new Card();
+            creature.setName("Resolving creature");
+            creature.setType(CardType.CREATURE);
+            creature.setOwnerId(player1Id);
+            return new Permanent(creature);
+        }
+
+        private BattlefieldEntryRequest spellRequest(Permanent permanent, StackEntry spell) {
+            return new BattlefieldEntryRequest(player1Id, permanent, service.snapshotEnterTappedTypes(gd),
+                    List.of(), 0, false, List.of(), 0, null, null, null, spell);
+        }
+
+        @Test
+        @DisplayName("Is handed to the permanent as it enters")
+        void handedToThePermanentAsItEnters() {
+            Permanent permanent = enteringSpellPermanent();
+            StackEntry spell = new StackEntry(StackEntryType.CREATURE_SPELL, permanent.getCard(), player1Id,
+                    permanent.getCard().getName(), List.of());
+
+            service.place(gd, spellRequest(permanent, spell));
+
+            assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(permanent);
+            verify(resolvedPermanentSpellEntrySupport).applyCastContext(gd, player1Id, permanent, spell);
+        }
+
+        @Test
+        @DisplayName("Waits while the entry is paused for a choice made before it enters")
+        void waitsWhileTheEntryIsPaused() {
+            Permanent permanent = enteringSpellPermanent();
+            StackEntry spell = new StackEntry(StackEntryType.CREATURE_SPELL, permanent.getCard(), player1Id,
+                    permanent.getCard().getName(), List.of());
+            BattlefieldEntryRequest request = spellRequest(permanent, spell);
+            when(preEntryChoiceSupport.begin(gd, request)).thenReturn(true);
+
+            service.place(gd, request);
+
+            assertThat(gd.playerBattlefields.get(player1Id)).isEmpty();
+            verify(resolvedPermanentSpellEntrySupport, never()).applyCastContext(any(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Is not asked for an entry that no spell made")
+        void notAskedWithoutASpell() {
+            putPermanentOntoBattlefield(service, gd, player1Id, enteringSpellPermanent());
+
+            verify(resolvedPermanentSpellEntrySupport, never()).applyCastContext(any(), any(), any(), any());
+        }
     }
 
     @Test

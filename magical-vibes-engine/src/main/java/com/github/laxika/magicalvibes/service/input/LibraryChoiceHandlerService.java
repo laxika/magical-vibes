@@ -199,7 +199,7 @@ public class LibraryChoiceHandlerService
     private com.github.laxika.magicalvibes.service.battlefield.BattlefieldPlacementService battlefieldPlacementService;
 
     @Autowired @Lazy
-    private com.github.laxika.magicalvibes.service.battlefield.AsEntersInteractionService asEntersInteractionService;
+    private com.github.laxika.magicalvibes.service.battlefield.ResolvedPermanentSpellEntrySupport resolvedPermanentSpellEntrySupport;
 
     @Autowired @Lazy
     private SpellCastingService spellCastingService;
@@ -2861,14 +2861,7 @@ public class LibraryChoiceHandlerService
 
     private void finishResumedEntry(GameData gameData,
             com.github.laxika.magicalvibes.model.BattlefieldEntryRequest request) {
-        StackEntry sourceEntry = request.sourceStackEntry();
-        int etbMode = request.xValue();
-        asEntersInteractionService.handleCreatureEnteredBattlefield(gameData, request.controllerId(),
-                request.permanent().getCard(), sourceEntry == null ? null : sourceEntry.getTargetId(),
-                request.permanent().wasCastFrom(Zone.HAND),
-                etbMode, request.xValue(), request.kicked(),
-                sourceEntry == null ? List.of() : sourceEntry.getTargetIds(), request.repeatedAdditionalCosts(),
-                sourceEntry == null ? List.of() : sourceEntry.getConvokeCreatureIds());
+        resolvedPermanentSpellEntrySupport.finishResumedEntry(gameData, request);
         inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 

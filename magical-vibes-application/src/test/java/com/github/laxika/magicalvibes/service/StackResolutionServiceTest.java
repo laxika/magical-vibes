@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service;
 
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import static org.mockito.ArgumentMatchers.argThat;
@@ -35,6 +34,7 @@ import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.service.battlefield.ResolvedPermanentSpellEntrySupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.CloneService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
@@ -136,7 +136,8 @@ class StackResolutionServiceTest {
                 battlefieldEntryService, sagaChapterService, cloneService, graveyardService,
                 legendRuleService, stateBasedActionService, gameQueryService, targetLegalityService,
                 gameLogService, effectResolutionService, playerInputService, triggeredAbilityQueueService,
-                creatureControlService, stateTriggerService, exileService, null,
+                creatureControlService, stateTriggerService, exileService,
+                new ResolvedPermanentSpellEntrySupport(gameQueryService, gameLogService),
                 mutationCoordinator, null, attachmentTriggers, null);
         gd = new GameData(UUID.randomUUID(), "test-game", PLAYER1_ID, "Player1");
         gd.playerIds.addAll(List.of(PLAYER1_ID, PLAYER2_ID));
@@ -508,24 +509,6 @@ class StackResolutionServiceTest {
             verify(battlefieldEntryService).putPermanentOntoBattlefield(
                     eq(gd), eq(PLAYER1_ID), permanentCaptor.capture(), eq(0), eq(false), any(StackEntry.class));
             assertThat(permanentCaptor.getValue().getCard().getName()).isEqualTo("Test Enchantment");
-        }
-
-        @Test
-        @DisplayName("Warped enchantment schedules exile at the next end step")
-        void warpedEnchantmentSchedulesExile() {
-            Card card = createEnchantment("Warped Enchantment");
-            StackEntry entry = new StackEntry(StackEntryType.ENCHANTMENT_SPELL, card,
-                    PLAYER1_ID, card.getName(), List.of());
-            entry.setCastWithWarp(true);
-            gd.stack.addLast(entry);
-            when(gameQueryService.findPermanentById(eq(gd), any())).thenReturn(new Permanent(card));
-
-            svc.resolveTopOfStack(gd);
-
-            verify(battlefieldEntryService).putPermanentOntoBattlefield(
-                    eq(gd), eq(PLAYER1_ID), permanentCaptor.capture(), eq(0), eq(false), any(StackEntry.class));
-            assertThat(DelayedPermanentMoves.waiting(gd))
-                    .anyMatch(action -> action.permanentId().equals(permanentCaptor.getValue().getId()));
         }
 
         @Test

@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldPlacementService;
-import com.github.laxika.magicalvibes.service.battlefield.AsEntersInteractionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import lombok.RequiredArgsConstructor;
@@ -39,7 +38,7 @@ public class RiotHandler implements MayEffectHandlerBean {
     private BattlefieldPlacementService battlefieldPlacementService;
 
     @Autowired @Lazy
-    private AsEntersInteractionService asEntersInteractionService;
+    private com.github.laxika.magicalvibes.service.battlefield.ResolvedPermanentSpellEntrySupport resolvedPermanentSpellEntrySupport;
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
 
@@ -72,14 +71,7 @@ public class RiotHandler implements MayEffectHandlerBean {
                 return;
             }
             battlefieldPlacementService.place(gameData, request);
-            var spell = request.sourceStackEntry();
-            asEntersInteractionService.handleCreatureEnteredBattlefield(gameData, request.controllerId(),
-                    request.permanent().getCard(), spell == null ? null : spell.getTargetId(),
-                    request.permanent().wasCastFrom(com.github.laxika.magicalvibes.model.Zone.HAND),
-                    request.xValue(),
-                    request.xValue(), request.kicked(), spell == null ? java.util.List.of() : spell.getTargetIds(),
-                    request.repeatedAdditionalCosts(),
-                    spell == null ? java.util.List.of() : spell.getConvokeCreatureIds());
+            resolvedPermanentSpellEntrySupport.finishResumedEntry(gameData, request);
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
             return;
         }

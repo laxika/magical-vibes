@@ -7,13 +7,12 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEqualToLifeTotalAsEntersEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.StackResolutionService;
-import com.github.laxika.magicalvibes.service.battlefield.AsEntersInteractionService;
+import com.github.laxika.magicalvibes.service.battlefield.ResolvedPermanentSpellEntrySupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldPlacementService;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
@@ -51,7 +50,7 @@ public class LoseLifeEqualToLifeTotalAsEntersEffectHandler implements EntryRepla
     private final ObjectProvider<StackResolutionService> stackResolutionService;
     private final ObjectProvider<BattlefieldPlacementService> battlefieldPlacementService;
     private final ObjectProvider<BattlefieldEntryBatchSupport> battlefieldEntryBatchSupport;
-    private final ObjectProvider<AsEntersInteractionService> asEntersInteractionService;
+    private final ObjectProvider<ResolvedPermanentSpellEntrySupport> resolvedPermanentSpellEntrySupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -153,14 +152,7 @@ public class LoseLifeEqualToLifeTotalAsEntersEffectHandler implements EntryRepla
         if (gameQueryService.findPermanentById(gameData, entering.getId()) == null) {
             return;
         }
-        StackEntry spell = request.sourceStackEntry();
-        asEntersInteractionService.getObject().handleCreatureEnteredBattlefield(gameData, request.controllerId(),
-                entering.getCard(), spell == null ? null : spell.getTargetId(),
-                entering.wasCastFrom(Zone.HAND),
-                request.xValue(),
-                request.xValue(), request.kicked(), spell == null ? List.of() : spell.getTargetIds(),
-                request.repeatedAdditionalCosts(),
-                spell == null ? List.of() : spell.getConvokeCreatureIds());
+        resolvedPermanentSpellEntrySupport.getObject().finishResumedEntry(gameData, request);
     }
 
     /** The sacrifice that would replace {@code playerId} losing life equal to their life total now, or null. */

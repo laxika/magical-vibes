@@ -180,6 +180,9 @@ public class BattlefieldPlacementService {
     @Autowired
     @Lazy
     private CreaturePositioningSupport creaturePositioningSupport;
+    @Autowired
+    @Lazy
+    private ResolvedPermanentSpellEntrySupport resolvedPermanentSpellEntrySupport;
     private com.github.laxika.magicalvibes.service.effect.normalfx.ChooseOpponentGainsControlOfSourceEffectHandler opponentEntryControlHandler;
     private com.github.laxika.magicalvibes.service.effect.EffectResolutionService effectResolutionService;
     private com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
@@ -634,6 +637,11 @@ public class BattlefieldPlacementService {
             DelayedPermanentActions.scheduleOwn(gameData, controllerId, permanent,
                     new DelayedPermanentAction(permanent.getId(), DelayedPermanentActionKind.SACRIFICE_AT_END_STEP),
                     ActivePlayer.ANY);
+        }
+        // A resolving permanent spell's cast context, here so an entry resumed after a pre-entry choice gets it too.
+        if (request.sourceStackEntry() != null && resolvedPermanentSpellEntrySupport != null) {
+            resolvedPermanentSpellEntrySupport.applyCastContext(gameData, controllerId, permanent,
+                    request.sourceStackEntry());
         }
         // "As this enters, you may reveal a [subtype] card from your hand; if you don't, it enters
         // tapped." Must run after the permanent is on the battlefield so we can reference/tap it.

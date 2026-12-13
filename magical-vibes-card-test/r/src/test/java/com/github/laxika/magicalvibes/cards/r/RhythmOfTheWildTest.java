@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.MarduScout;
 import com.github.laxika.magicalvibes.cards.m.MightOfOaks;
 import com.github.laxika.magicalvibes.cards.w.Willbender;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -19,7 +20,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({RhythmOfTheWild.class, GrizzlyBears.class, Cancel.class, MightOfOaks.class, Willbender.class})
+@CardUsed({RhythmOfTheWild.class, GrizzlyBears.class, Cancel.class, MightOfOaks.class, Willbender.class,
+        MarduScout.class})
 class RhythmOfTheWildTest extends BaseCardTest {
 
     @Test
@@ -153,6 +155,32 @@ class RhythmOfTheWildTest extends BaseCardTest {
         Permanent creature = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(Permanent::isFaceDown).findFirst().orElseThrow();
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A creature cast with dash whose entry waited for its riot choice still returns at end step")
+    void dashedCreatureWithRiotReturnsAtEndStep() {
+        harness.addToBattlefield(player1, new RhythmOfTheWild());
+        harness.setHand(player1, List.of(new MarduScout()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.castWithAlternateCost(player1, 0, (java.util.UUID) null);
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+        Permanent scout = findPermanent(player1, "Mardu Scout");
+        assertThat(scout.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gqs.hasKeyword(gd, scout, Keyword.HASTE)).isTrue();
+
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        resolveAllTriggers();
+
+        harness.assertInHand(player1, "Mardu Scout");
+        harness.assertNotOnBattlefield(player1, "Mardu Scout");
     }
 
     private Permanent castBears(boolean... counterChoices) {

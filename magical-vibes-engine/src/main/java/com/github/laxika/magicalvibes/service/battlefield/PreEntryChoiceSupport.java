@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.DevourEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersAsEntersForCountersEffect;
@@ -89,7 +88,7 @@ public class PreEntryChoiceSupport {
     @Autowired @Lazy
     private BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     @Autowired @Lazy
-    private AsEntersInteractionService asEntersInteractionService;
+    private ResolvedPermanentSpellEntrySupport resolvedPermanentSpellEntrySupport;
     @Autowired @Lazy
     private InputCompletionService inputCompletionService;
     @Autowired @Lazy
@@ -658,12 +657,7 @@ public class PreEntryChoiceSupport {
                     && !entering.getCard().hasType(CardType.CREATURE)) {
                 continueLandEntry(gameData, request);
             } else {
-                var spell = request.sourceStackEntry();
-                asEntersInteractionService.handleCreatureEnteredBattlefield(gameData, request.controllerId(),
-                        entering.getCard(), spell == null ? null : spell.getTargetId(),
-                        entering.wasCastFrom(Zone.HAND), request.xValue(), request.xValue(), request.kicked(),
-                        spell == null ? List.of() : spell.getTargetIds(), request.repeatedAdditionalCosts(),
-                        spell == null ? List.of() : spell.getConvokeCreatureIds());
+                resolvedPermanentSpellEntrySupport.finishResumedEntry(gameData, request);
             }
         }
         if (!gameData.interaction.isAwaitingInput()) {

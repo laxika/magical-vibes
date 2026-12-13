@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.PlayerSourceNextDamageShield;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentActions;
 import com.github.laxika.magicalvibes.service.effect.DelayedExiledCardReturns;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReboundCastFromExileEffectHandler;
 import com.github.laxika.magicalvibes.model.Card;
@@ -24,11 +23,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
-import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
-import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseBasicLandTypeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameOnEnterEffect;
@@ -36,10 +31,8 @@ import com.github.laxika.magicalvibes.model.effect.ChooseCardTypeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseManaValueParityOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePrimalClayFormOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlEnchantedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.FlashCastWithCleanupSacrificeEffect;
@@ -54,19 +47,18 @@ import com.github.laxika.magicalvibes.model.rules.RoomEvent;
 import com.github.laxika.magicalvibes.model.rules.SagaEvent;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
-import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.CloneService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.battlefield.ResolvedPermanentSpellEntrySupport;
 import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
 import com.github.laxika.magicalvibes.service.battlefield.SagaChapterService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers;
 import com.github.laxika.magicalvibes.service.effect.CardAdvantagePostResolutionService;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CounterSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.event.VisualCueService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
@@ -137,7 +129,7 @@ public class StackResolutionService {
 
     private final ParadigmService paradigmService;
 
-    private final GraveyardReturnSupport graveyardReturnSupport;
+    private final ResolvedPermanentSpellEntrySupport resolvedPermanentSpellEntrySupport;
 
 
     private final GameMutationCoordinator mutationCoordinator;
@@ -164,7 +156,7 @@ public class StackResolutionService {
                                   CreatureControlService creatureControlService,
                                   StateTriggerService stateTriggerService,
                                   ExileService exileService,
-                                  GraveyardReturnSupport graveyardReturnSupport,
+                                  ResolvedPermanentSpellEntrySupport resolvedPermanentSpellEntrySupport,
                                   GameMutationCoordinator mutationCoordinator,
                                   CardRevealService cardRevealService,
                                   @Lazy AttachmentTriggers attachmentTriggers,
@@ -184,7 +176,7 @@ public class StackResolutionService {
         this.creatureControlService = creatureControlService;
         this.stateTriggerService = stateTriggerService;
         this.exileService = exileService;
-        this.graveyardReturnSupport = graveyardReturnSupport;
+        this.resolvedPermanentSpellEntrySupport = resolvedPermanentSpellEntrySupport;
         this.mutationCoordinator = mutationCoordinator;
         this.cardRevealService = cardRevealService;
         this.attachmentTriggers = attachmentTriggers;
@@ -490,22 +482,6 @@ public class StackResolutionService {
         return perm;
     }
 
-    /**
-     * A permanent spell controlled by someone other than its owner (cast from an opponent's hand via Sen Triplets,
-     * or a spell whose control changed) enters under its controller's control (CR 110.2): record the owner and the
-     * control effect that keeps it there, so it doesn't fall back to its owner when another control effect ends.
-     */
-    private void keepWithNonOwnerController(GameData gameData, UUID controllerId, Permanent permanent,
-                                            StackEntry entry) {
-        UUID ownerId = entry.getOwnerIdOverride();
-        if (entry.isCopy() || ownerId == null || ownerId.equals(controllerId)
-                || !gameData.playerIds.contains(ownerId)
-                || gameData.stolenCreatures.containsKey(permanent.getId())) {
-            return;
-        }
-        graveyardReturnSupport.trackStolenCreature(gameData, permanent.getId(), controllerId, ownerId);
-    }
-
     private void putResolvedPermanentOntoBattlefield(GameData gameData, UUID controllerId,
                                                      Permanent permanent, StackEntry entry) {
         if (entry.isEntersTapped()) {
@@ -532,33 +508,6 @@ public class StackResolutionService {
                     entry.getXValue(), entry.isKicked(), entry.getRepeatedAdditionalCosts(),
                     entry.getConvokeCreatureIds().size(), entry);
         }
-        if (gameQueryService.findPermanentById(gameData, permanent.getId()) == null) {
-            return;
-        }
-        keepWithNonOwnerController(gameData, controllerId, permanent, entry);
-        if (entry.isSuspendHasteOnEntry()) {
-            gameData.addFloatingEffect(new com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect(
-                    UUID.randomUUID(), entry.isCastFaceDown() ? StackEntry.FACE_DOWN_SPELL : entry.getCard().getName(),
-                    permanent.getId(), controllerId,
-                    new com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect(
-                            Keyword.HASTE, com.github.laxika.magicalvibes.model.effect.Subjects.target(),
-                            Duration.UNTIL_CONTROL_LOST),
-                    permanent.getId(), null, null, Duration.UNTIL_CONTROL_LOST, 0));
-        }
-        if (entry.isDashCostPaid() && entry.getCard().getKeywords().contains(Keyword.DASH)) {
-            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(Triggers.endStep(
-                    ActivePlayer.ANY), entry.getControllerId(), entry.getCard(), permanent.getId(), permanent.getId(),
-                    com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect.self()));
-        }
-    }
-
-    private void queueWarpExileIfPresent(GameData gameData, StackEntry entry, Permanent permanent) {
-        if (entry.isCastWithWarp()
-                && gameQueryService.findPermanentById(gameData, permanent.getId()) != null) {
-            DelayedPermanentActions.schedule(gameData, entry,
-                    new DelayedPermanentAction(permanent.getId(), DelayedPermanentActionKind.EXILE_WARPED_AT_END_STEP),
-                    ActivePlayer.ANY);
-        }
     }
 
     private void handleResolvedPermanentEtb(GameData gameData, UUID controllerId, Card card,
@@ -576,15 +525,7 @@ public class StackResolutionService {
                     targetId, true, etbMode, entry.getXValue(), entry.isKicked(), entry.getTargetIds(),
                     entry.getRepeatedAdditionalCosts(), entry.getConvokeCreatureIds());
         }
-        carrySacrificedCardToEtbEntries(gameData, card, entry, stackSizeBeforeEtb);
-        if (entry.isGiftPromised()) {
-            for (int i = stackSizeBeforeEtb; i < gameData.stack.size(); i++) {
-                StackEntry triggeredEntry = gameData.stack.get(i);
-                if (triggeredEntry.getCard() != null && card.getId().equals(triggeredEntry.getCard().getId())) {
-                    triggeredEntry.setGiftPromised(true);
-                }
-            }
-        }
+        resolvedPermanentSpellEntrySupport.carryCastContextToEntryTriggers(gameData, card, entry, stackSizeBeforeEtb);
     }
 
     private void processResolvedPermanentEtb(GameData gameData, UUID controllerId, Card card,
@@ -618,32 +559,7 @@ public class StackResolutionService {
                     true, entry.getXValue(), entry.getXValue(), entry.isKicked(), entry.getTargetIds(),
                     entry.getRepeatedAdditionalCosts(), entry.getConvokeCreatureIds());
         }
-        carrySacrificedCardToEtbEntries(gameData, card, entry, stackSizeBeforeEtb);
-        if (entry.isGiftPromised()) {
-            for (int i = stackSizeBeforeEtb; i < gameData.stack.size(); i++) {
-                StackEntry triggeredEntry = gameData.stack.get(i);
-                if (triggeredEntry.getCard() != null && card.getId().equals(triggeredEntry.getCard().getId())) {
-                    triggeredEntry.setGiftPromised(true);
-                }
-            }
-        }
-    }
-
-    private void carrySacrificedCardToEtbEntries(GameData gameData, Card card,
-                                                  StackEntry sourceEntry, int stackSizeBeforeEtb) {
-        Card sacrificedCard = sourceEntry.getSacrificedCard() != null
-                ? sourceEntry.getSacrificedCard() : sourceEntry.getSacrificedCardSnapshot();
-        if (sacrificedCard == null) {
-            return;
-        }
-        for (int i = stackSizeBeforeEtb; i < gameData.stack.size(); i++) {
-            StackEntry triggeredEntry = gameData.stack.get(i);
-            if (triggeredEntry.getCard() != null && card.getId().equals(triggeredEntry.getCard().getId())) {
-                triggeredEntry.setSacrificedCardId(sourceEntry.getSacrificedCardId());
-                triggeredEntry.setSacrificedCardSnapshot(sacrificedCard);
-                triggeredEntry.setSacrificedCard(sacrificedCard);
-            }
-        }
+        resolvedPermanentSpellEntrySupport.carryCastContextToEntryTriggers(gameData, card, entry, stackSizeBeforeEtb);
     }
 
     /**
@@ -795,43 +711,12 @@ public class StackResolutionService {
         if (gameQueryService.findPermanentById(gameData, perm.getId()) == null) {
             return;
         }
-        if (entry.isCastWithEscape()) {
-            entry.getEscapeExiledCardIds().forEach(cardId ->
-                    gameData.associateExiledCardWithSource(cardId, perm.getId()));
-        }
-        applySneakAttackState(perm, entry);
-        if (entry.isCastWithWarp()) {
-            DelayedPermanentActions.schedule(gameData, entry,
-                    new DelayedPermanentAction(perm.getId(), DelayedPermanentActionKind.EXILE_WARPED_AT_END_STEP),
-                    ActivePlayer.ANY);
-        }
-        gameData.transferCardsExiledByPermanent(entry.getPhysicalCard().getId(), perm.getId());
-        registerBeheldCardReturn(gameData, entry, perm);
-        // Carry evoke cast context to the permanent so its evoke sacrifice ETB trigger can gate on it.
-        perm.setEvoked(entry.isEvoked());
-        // Carry prowl cast context so an "if its prowl cost was paid" ETB trigger can gate on it.
-        perm.setProwl(entry.isProwl());
-        perm.setMadness(entry.isMadness());
-        // Carry spectacle cast context so spectacle-dependent ETB effects can select their branch.
-        perm.setSpectacle(entry.isSpectacle());
 
         // After putPermanentOntoBattlefield, the permanent's card may have been replaced by
         // a copy (e.g. Essence of the Wild). Use the permanent's current card for ETB processing
         // and logging so that the copy's characteristics are used, not the original's.
         Card enteredCard = perm.getCard();
-
-        String playerName = gameData.playerIdToName.get(controllerId);
-        if (perm.isFaceDown()) {
-            gameLogService.append(gameData, GameLog.text(playerName + " puts a card onto the battlefield face down."));
-        } else if (hasEnterWithCountersEffect(enteredCard, CounterType.PLUS_ONE_PLUS_ONE) && perm.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) > 0) {
-            gameLogService.append(gameData, GameLog.entersBattlefieldWithUnder(
-                    enteredCard, perm.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + " +1/+1 counters", playerName));
-        } else if (perm.getCounterCount(CounterType.WISH) > 0) {
-            gameLogService.append(gameData, GameLog.entersBattlefieldWithUnder(
-                    enteredCard, perm.getCounterCount(CounterType.WISH) + " wish counters", playerName));
-        } else {
-            logEnterBattlefield(gameData, enteredCard, controllerId);
-        }
+        resolvedPermanentSpellEntrySupport.logEntry(gameData, perm, controllerId);
 
         NumberChoiceEffect numberChoice = enteredCard.getStaticEffects().stream()
                 .filter(NumberChoiceEffect.class::isInstance)
@@ -857,39 +742,6 @@ public class StackResolutionService {
         checkLegendRuleIfIdle(gameData, controllerId);
     }
 
-    private void applySneakAttackState(Permanent permanent, StackEntry entry) {
-        if (entry.isAlternateCost() && entry.getAttackedTargetId() != null) {
-            permanent.setAttacking(true);
-            permanent.setAttackTarget(entry.getAttackedTargetId());
-        }
-    }
-
-    private void registerBeheldCardReturn(GameData gameData, StackEntry entry, Permanent source) {
-        Card beheldCard = entry.getBeheldCard();
-        if (beheldCard == null || gameData.findExiledCard(beheldCard.getId()) == null) {
-            return;
-        }
-        UUID ownerId = entry.getBeheldCardOwnerId() != null
-                ? entry.getBeheldCardOwnerId() : entry.getControllerId();
-        gameData.addExileReturnOnPermanentLeave(source.getId(),
-                new PendingExileReturn(beheldCard, ownerId, false, true));
-        entry.setBeheldCard(null);
-        entry.setBeheldCardOwnerId(null);
-    }
-
-    /**
-     * Whether the card has an "enters with … counters" replacement effect of the given counter
-     * type, bare or wrapped in a {@link ConditionalEffect} ("if kicked", "Raid —"). Used only to
-     * pick the entry log message; the counters themselves are applied during battlefield entry.
-     */
-    private boolean hasEnterWithCountersEffect(Card card, CounterType type) {
-        return card.getStaticEffects().stream()
-                .anyMatch(e -> (e instanceof EnterWithCountersEffect enterWith && enterWith.type() == type)
-                        || (e instanceof ConditionalEffect conditional
-                        && conditional.wrapped() instanceof EnterWithCountersEffect wrapped
-                        && wrapped.type() == type));
-    }
-
     /**
      * Resolves a reanimation Aura spell by putting it onto the battlefield attached to its creature
      * card in a graveyard. Its enter-the-battlefield ability performs the reanimation later.
@@ -911,7 +763,6 @@ public class StackResolutionService {
         Permanent auraPerm = createEnteringPermanent(gameData, entry, card, card);
         auraPerm.setAttachedTo(graveyardCard.getId());
         putResolvedPermanentOntoBattlefield(gameData, controllerId, auraPerm, entry);
-        queueWarpExileIfPresent(gameData, entry, auraPerm);
 
         String playerName = gameData.playerIdToName.get(controllerId);
         gameLogService.append(gameData, GameLog.builder()
@@ -987,7 +838,6 @@ public class StackResolutionService {
                 Permanent aura = createEnteringPermanent(gameData, entry, card, characteristics);
                 aura.setAttachedTo(handCard.getId());
                 putResolvedPermanentOntoBattlefield(gameData, controllerId, aura, entry);
-                queueWarpExileIfPresent(gameData, entry, aura);
                 processResolvedPermanentEtb(gameData, controllerId, characteristics, entry.getTargetId(), entry);
             }
             return;
@@ -1036,7 +886,6 @@ public class StackResolutionService {
                 Permanent perm = createEnteringPermanent(gameData, entry, card, characteristics);
                 perm.setAttachedTo(targetPlayerId);
                 putResolvedPermanentOntoBattlefield(gameData, controllerId, perm, entry);
-                queueWarpExileIfPresent(gameData, entry, perm);
 
                 String targetPlayerName = gameData.playerIdToName.get(targetPlayerId);
                 String playerName = gameData.playerIdToName.get(controllerId);
@@ -1067,7 +916,6 @@ public class StackResolutionService {
                         gameData, entry, card, characteristics, entry.getBestowOriginalCard() != null);
                 perm.setAttachedTo(entry.getTargetId());
                 putResolvedPermanentOntoBattlefield(gameData, controllerId, perm, entry);
-                queueWarpExileIfPresent(gameData, entry, perm);
 
                 String playerName = gameData.playerIdToName.get(controllerId);
                 gameLogService.append(gameData, GameLog.builder()
@@ -1150,7 +998,6 @@ public class StackResolutionService {
             if (card.getSelectedRoomDoor() != null) {
                 gameData.rulesEvents.occur(new RoomEvent.DoorUnlocked(enchPerm, controllerId, card.getSelectedRoomDoor()));
             }
-            queueWarpExileIfPresent(gameData, entry, enchPerm);
             Card enteredCard = enchPerm.getCard();
             logEnterBattlefield(gameData, enteredCard, controllerId);
 
@@ -1214,7 +1061,6 @@ public class StackResolutionService {
         Permanent perm = createEnteringPermanent(gameData, entry, card, card);
         controllerId = battlefieldEntryService.resolveEnteringController(gameData, controllerId, perm);
         putResolvedPermanentOntoBattlefield(gameData, controllerId, perm, entry);
-        queueWarpExileIfPresent(gameData, entry, perm);
         Card enteredCard = perm.getCard();
         logEnterBattlefield(gameData, enteredCard, controllerId);
         handleResolvedPermanentEtb(gameData, controllerId, enteredCard, null, entry.getXValue(), entry);
@@ -1260,19 +1106,6 @@ public class StackResolutionService {
         if (gameQueryService.findPermanentById(gameData, perm.getId()) == null) {
             return;
         }
-        if (entry.isCastWithWarp()) {
-            DelayedPermanentActions.schedule(gameData, entry,
-                    new DelayedPermanentAction(perm.getId(), DelayedPermanentActionKind.EXILE_WARPED_AT_END_STEP),
-                    ActivePlayer.ANY);
-        }
-        applySneakAttackState(perm, entry);
-        // Carry evoke cast context to the permanent so its evoke sacrifice ETB trigger can gate on it.
-        perm.setEvoked(entry.isEvoked());
-        // Carry prowl cast context so an "if its prowl cost was paid" ETB trigger can gate on it.
-        perm.setProwl(entry.isProwl());
-        perm.setMadness(entry.isMadness());
-        perm.setSpectacle(entry.isSpectacle());
-
         // After putPermanentOntoBattlefield, the permanent's card may have been replaced by
         // a copy (e.g. Essence of the Wild). Use the permanent's current card for ETB processing
         // and logging so that the copy's characteristics are used, not the original's.
@@ -1382,7 +1215,7 @@ public class StackResolutionService {
         perm.setSummoningSick(false);
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, perm);
         if (gameQueryService.findPermanentById(gameData, perm.getId()) != null) {
-            keepWithNonOwnerController(gameData, controllerId, perm, entry);
+            resolvedPermanentSpellEntrySupport.applyCastContext(gameData, controllerId, perm, entry);
         }
 
         String playerName = gameData.playerIdToName.get(controllerId);
@@ -1413,7 +1246,7 @@ public class StackResolutionService {
         perm.setProtectorPlayerId(opponentId);
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, perm);
         if (gameQueryService.findPermanentById(gameData, perm.getId()) != null) {
-            keepWithNonOwnerController(gameData, controllerId, perm, entry);
+            resolvedPermanentSpellEntrySupport.applyCastContext(gameData, controllerId, perm, entry);
         }
 
         String playerName = gameData.playerIdToName.get(controllerId);

@@ -66,6 +66,11 @@ Riot, unleash, amplify, as-enters discards, devour, as-enters sacrifices, counte
 Owner: `BattlefieldPlacementService.place`, `PreEntryChoiceSupport`, `CreaturePositioningSupport`.
 Why: the permanent enters with its counters, haste and slot already set, as one counter event.
 
+### A permanent spell's after-entry steps run as its permanent enters (CR 614.12a)
+What a resolving permanent spell hands its permanent (non-owner control, suspend haste, dash, escape links, sneak attack, warp, behold, evoke/prowl/madness/spectacle) runs inside placement for the request's `sourceStackEntry`; a paused entry resumes through `finishResumedEntry` (log, entry abilities, gift and sacrificed card on the triggers), never its own `place` + `handleCreatureEnteredBattlefield`.
+Owner: `ResolvedPermanentSpellEntrySupport`, `BattlefieldPlacementService.completePlacement`.
+Why: steps left in stack resolution were skipped when riot or devour paused the entry (a dashed riot creature stayed).
+
 ### One as-enters player choice (CR 614.1c)
 "Choose a player / an opponent / two players" is one `ChoosePlayerOnEnterEffect`: a forced choice is made unasked as the permanent is placed, the rest asked before its entry abilities; the chosen players are the permanent's `chosenPlayerIds`. Every entry path reads it through the support; none checks the record itself.
 Owner: `AsEntersPlayerChoiceSupport`, `AsEntersInteractionService.beginPlayerChoiceAsEnters`.

@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.AsEntersDiscardEntry;
 import com.github.laxika.magicalvibes.model.effect.DiscardCreatureCardsAsEntersForKeywordCountersEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -55,7 +54,7 @@ public class AsEntersDiscardSupport {
     @Autowired @Lazy
     private BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     @Autowired @Lazy
-    private AsEntersInteractionService asEntersInteractionService;
+    private ResolvedPermanentSpellEntrySupport resolvedPermanentSpellEntrySupport;
     @Autowired @Lazy
     private InputCompletionService inputCompletionService;
 
@@ -152,14 +151,7 @@ public class AsEntersDiscardSupport {
             return;
         }
         battlefieldPlacementService.place(gameData, request);
-        var spell = request.sourceStackEntry();
-        asEntersInteractionService.handleCreatureEnteredBattlefield(gameData, request.controllerId(),
-                entering.getCard(), spell == null ? null : spell.getTargetId(),
-                entering.wasCastFrom(Zone.HAND),
-                request.xValue(),
-                request.xValue(), request.kicked(), spell == null ? List.of() : spell.getTargetIds(),
-                request.repeatedAdditionalCosts(),
-                spell == null ? List.of() : spell.getConvokeCreatureIds());
+        resolvedPermanentSpellEntrySupport.finishResumedEntry(gameData, request);
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 

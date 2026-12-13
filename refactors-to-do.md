@@ -48,39 +48,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 38. A resolving permanent spell whose entry pauses skips its after-entry bookkeeping
-
-**Status:** open · **Found:** 2026-11-30, doing entry 36 (devour and the as-enters sacrifices asked before entry)
-
-**Problem.** `StackResolutionService` puts a resolving permanent spell onto the battlefield and then, only if the
-permanent is already there (`findPermanentById(...) == null` returns early), does the rest of its entry: the
-non-owner control tracking (`keepWithNonOwnerController`), suspend haste, dash's return, escape's exiled-card link,
-sneak attack state, warp's exile, beheld returns, the evoke / prowl / madness / spectacle flags, the "enters the
-battlefield" log, the carried sacrificed card and gift on its entry triggers. An entry paused by a choice made before
-it enters (CR 614.12a: riot, unleash, amplify, as-enters discards, life loss, positioning, and now devour, the
-as-enters sacrifices, counter removals and graveyard/exile moves in `PreEntryChoiceSupport`) resumes through
-`place` + `handleCreatureEnteredBattlefield` and never runs those steps.
-
-**Why it matters.** A riot or devour creature cast with dash isn't returned at end of turn; an evoked or
-escaped one loses its flag; casting an opponent's devour creature doesn't track it as stolen; the resolution logs no
-entry.
-
-**Proposed direction.** Move the after-entry steps into one continuation keyed on the spell's `StackEntry` that the
-placement runs when the request's `sourceStackEntry` permanent finishes entering (directly or after a pause), so every
-resumption gets them once.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 38: run a resolving permanent spell's after-entry bookkeeping (StackResolutionService's
-steps after putResolvedPermanentOntoBattlefield) also when its entry paused for a pre-entry choice and resumed. Read
-AGENTS.md and agent-docs/ARCHITECTURE.md first, then agent-docs/architecture/entry.md and casting-stack.md. Start with
-failing card tests: a riot creature cast with dash returns to hand at end step, and a devour creature that devoured
-logs its entry. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 39. Post-entry as-enters counter choices still put their counters as separate events
 
 **Status:** open, Rescuer Sphinx's return landed 2026-12-12 (a static `UnlessPaysEffect` with an `EnterWithCountersEffect`
