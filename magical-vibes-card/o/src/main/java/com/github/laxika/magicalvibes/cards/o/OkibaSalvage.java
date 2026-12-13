@@ -2,6 +2,10 @@ package com.github.laxika.magicalvibes.cards.o;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
@@ -33,8 +37,8 @@ public class OkibaSalvage extends Card {
                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                 .filter(creatureOrVehicle)
                 .targetGraveyard(true)
-                .plusOneCountersIfCondition(controlsArtifactAndEnchantment)
-                .plusOneCounterCount(2)
                 .build());
+        addSpellEffect(new ConditionalEffect(controlsArtifactAndEnchantment,
+                new PutCountersEffect(Subjects.returned(), CounterType.PLUS_ONE_PLUS_ONE, 2)));
     }
 }

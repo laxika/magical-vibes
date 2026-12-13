@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
@@ -31,12 +33,13 @@ public class KardursViciousReturn extends Card {
 
         addTrigger(Triggers.chapter(2), new DiscardEffect(1, Subjects.eachPlayer()));
 
-        addTrigger(Triggers.chapter(3), ReturnCardFromGraveyardEffect.builder()
-                .destination(GraveyardChoiceDestination.BATTLEFIELD)
-                .filter(new CardTypePredicate(CardType.CREATURE))
-                .targetGraveyard(true)
-                .plusOneCounterCount(1)
-                .grantHasteUntilNextTurn(true)
-                .build());
+        addTrigger(Triggers.chapter(3), SequenceEffect.of(
+                ReturnCardFromGraveyardEffect.builder()
+                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
+                        .filter(new CardTypePredicate(CardType.CREATURE))
+                        .targetGraveyard(true)
+                        .grantHasteUntilNextTurn(true)
+                        .build(),
+                new PutCountersEffect(Subjects.returned(), CounterType.PLUS_ONE_PLUS_ONE)));
     }
 }

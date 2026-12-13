@@ -223,11 +223,10 @@ import lombok.Builder;
  *                             instead" replacement (e.g. Can't Stay Away); unlike
  *                             {@link #exileIfLeavesBattlefield}, this does not replace moves to hand or
  *                             library
- * @param plusOneCountersIfSubtype when non-null, {@link #plusOneCounterCount} +1/+1 counters are put on
- *                             the returned permanent only if the returned card has this subtype (e.g. Defy
- *                             Death — "If it's an Angel, put two +1/+1 counters on it"); when null,
- *                             {@link #plusOneCounterCount} alone is an unconditional rider (e.g.
- *                             Miraculous Recovery — "Put a +1/+1 counter on it"); only meaningful for
+ * @param plusOneCountersIfSubtype when non-null, the returned permanent enters with {@link #plusOneCounterCount}
+ *                             +1/+1 counters only if the returned card has this subtype (e.g. Heroic Return — "If a
+ *                             Hero enters this way, it enters with two additional +1/+1 counters on it"); when null,
+ *                             {@link #plusOneCounterCount} alone is an unconditional rider; only meaningful for
  *                             {@code BATTLEFIELD}
  * @param counterIfExiledCostCardHasSubtype counter type put on the returned permanent after it enters, a
  *                             separate event (Soul Exchange's "put a +2/+2 counter on that creature"), when the
@@ -245,8 +244,8 @@ import lombok.Builder;
  *                             and/or sorcery cards in your graveyard, that creature enters with two
  *                             additional +1/+1 counters on it"); combines with
  *                             {@link #plusOneCountersIfSubtype} as an AND when both are set
- * @param plusOneCounterCount  number of +1/+1 counters the returned permanent enters with, part of its one
- *                             entry event (CR 122.6); gated by
+ * @param plusOneCounterCount  number of +1/+1 counters the returned permanent enters with ("returns ... with an
+ *                             additional +1/+1 counter on it"), part of its one entry event (CR 122.6); gated by
  *                             {@link #plusOneCountersIfSubtype} / {@link #plusOneCountersIfCardType} /
  *                             {@link #plusOneCountersIfCondition} when
  *                             those fields are non-null
@@ -257,8 +256,11 @@ import lombok.Builder;
  *                             permanent enters if the returned card has this subtype
  * @param createTokensEffect token-creation effect for the {@link #createTokensIfSubtype} rider
  * @param enterWithCounter     when non-null, the returned permanent enters with {@link #enterWithCounterCount}
- *                             counters of that type (e.g. a finality counter);
- *                             only meaningful for {@code BATTLEFIELD}
+ *                             counters of that type (e.g. "with a finality counter on it");
+ *                             only meaningful for {@code BATTLEFIELD}. Every counter field is an entry counter: "Return
+ *                             it. Put a +1/+1 counter on it" is a separate event after the return, a
+ *                             {@link PutCountersEffect} on {@link Subjects#returned()} in the next step (Miraculous
+ *                             Recovery)
  * @param enterWithCounterCount number of {@link #enterWithCounter} counters to place; ignored when
  *                             {@code enterWithCounter} is null (defaults to {@code 0})
  * @param enterWithCounters     counter types to put on the returned permanent as it enters; one

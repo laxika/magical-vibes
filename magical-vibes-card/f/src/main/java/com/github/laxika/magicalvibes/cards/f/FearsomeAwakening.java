@@ -2,6 +2,11 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
@@ -18,8 +23,8 @@ public class FearsomeAwakening extends Card {
                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                 .filter(new CardTypePredicate(CardType.CREATURE))
                 .targetGraveyard(true)
-                .plusOneCountersIfSubtype(CardSubtype.DRAGON)
-                .plusOneCounterCount(2)
                 .build());
+        addSpellEffect(new PutCountersEffect(Subjects.returned(), CounterType.PLUS_ONE_PLUS_ONE, new Fixed(2),
+                new PermanentHasSubtypePredicate(CardSubtype.DRAGON)));
     }
 }

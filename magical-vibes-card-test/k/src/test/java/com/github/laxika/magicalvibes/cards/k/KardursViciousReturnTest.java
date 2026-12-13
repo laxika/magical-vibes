@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FearlessPup;
+import com.github.laxika.magicalvibes.cards.g.GrumgullyTheGenerous;
+import com.github.laxika.magicalvibes.cards.h.HardenedScales;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -16,7 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({KardursViciousReturn.class, Forest.class, FearlessPup.class})
+@CardUsed({KardursViciousReturn.class, Forest.class, FearlessPup.class, GrumgullyTheGenerous.class,
+        HardenedScales.class})
 class KardursViciousReturnTest extends BaseCardTest {
 
     @Test
@@ -84,6 +87,24 @@ class KardursViciousReturnTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, returned, Keyword.HASTE)).isTrue();
         harness.passUntilWithNoAttackers(player1, TurnStep.UPKEEP);
         assertThat(gqs.hasKeyword(gd, returned, Keyword.HASTE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Chapter III puts its counter after the return, so entry and put counters are modified separately")
+    void chapterIIIPutsCounterAfterTheReturn() {
+        addSaga(2);
+        harness.addToBattlefield(player1, new GrumgullyTheGenerous());
+        harness.addToBattlefield(player1, new HardenedScales());
+        FearlessPup creatureCard = new FearlessPup();
+        harness.setGraveyard(player1, List.of(creatureCard));
+
+        advanceToChapter();
+        harness.handleMultipleCardsChosen(player1, List.of(creatureCard.getId()));
+        harness.passBothPriorities();
+
+        // Enters with Grumgully's counter plus Hardened Scales' one, then gets the put counter plus Scales' one.
+        Permanent returned = findPermanent(player1, "Fearless Pup");
+        assertThat(returned.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
     }
 
     private Permanent addSaga(int loreCounters) {

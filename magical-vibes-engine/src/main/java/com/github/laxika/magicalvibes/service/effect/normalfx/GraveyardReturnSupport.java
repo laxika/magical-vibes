@@ -902,8 +902,8 @@ public class GraveyardReturnSupport {
      * Whether the returning {@code card} enters with {@code effect}'s +1/+1 counters, judged before it enters: it has
      * the gating card type and subtype (perpetual and all-zone type changes included, so Conspiracy's replaced types
      * don't count), the exiled cost card has the gating subtype, and the condition is met. A card that misses only
-     * because of what the return itself changes (a subtype granted on the battlefield, Okiba Salvage's returned
-     * Vehicle supplying the artifact) gets the counters after it enters ({@link #applyBattlefieldReturnRiders}).
+     * because of what the return itself changes (a subtype or card type granted on the battlefield) gets the
+     * counters after it enters ({@link #applyBattlefieldReturnRiders}).
      */
     private boolean entersWithPlusOneCounters(GameData gameData, Card card, UUID cardOwnerId, UUID controllerId,
                                               ReturnCardFromGraveyardEffect effect, StackEntry entry) {

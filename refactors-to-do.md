@@ -48,37 +48,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 40. A graveyard return's "put N counters on it" is put as an entry counter
-
-**Status:** open · **Found:** 2026-11-30, doing entry 36 (graveyard return riders instructed before entry)
-
-**Problem.** `ReturnCardFromGraveyardEffect` can't tell "returns with / enters with N counters" (an entry counter,
-CR 614.1c, 122.6) from "Return it. Put N counters on it" (a separate event after the return). `GraveyardReturnSupport`
-instructs the +1/+1 rider before entry (`instructReturnCounters`) for both, so Miraculous Recovery (VIS 13, "Put a
-+1/+1 counter on it"), Defy Death (AVR 16), Fearsome Awakening (FRF 69), Kardur's Vicious Return chapter III
-(KHM 217), Okiba Salvage (NEO 118, when its condition already holds) and Call a Surprise Witness (MKM 6, flying
-counter) put their counters as part of the entry event. Soul Exchange's +2/+2 counter is already a separate event.
-
-**Why it matters.** Miraculous Recovery returning a non-Human creature under Grumgully, the Generous and Hardened
-Scales should give four counters (entry 1 + 1, then put 1 + 1); the engine gives three. Entry triggers also see the
-counters too early.
-
-**Proposed direction.** Split the "put" wording out of the record: the "put" cards resolve a `PutCountersEffect` on the
-returned permanent as a step after the return (compose with `SequenceEffect`), and only "returns/enters with" riders stay
-on `ReturnCardFromGraveyardEffect` and are instructed before entry.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 40: make the graveyard returns worded "Return ... Put N counters on it" put their counters
-as a separate event after the return instead of instructing them as entry counters. Read AGENTS.md and
-agent-docs/ARCHITECTURE.md first, then agent-docs/architecture/entry.md. Check each card's Oracle text with the Scryfall
-MCP. Start with a failing card test: Miraculous Recovery returning a non-Human creature under Grumgully, the Generous
-and Hardened Scales gives four +1/+1 counters. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 41. A few cost validators and hints still count permanents that can't be chosen
 
 **Status:** open · **Found:** 2026-11-30, entry 24's caller sweep

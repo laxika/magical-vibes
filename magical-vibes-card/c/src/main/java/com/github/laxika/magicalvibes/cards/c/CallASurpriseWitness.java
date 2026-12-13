@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -27,9 +29,8 @@ public class CallASurpriseWitness extends Card {
                         new CardMaxManaValuePredicate(3)
                 )))
                 .targetGraveyard(true)
-                .enterWithCounter(CounterType.FLYING)
-                .enterWithCounterCount(1)
                 .grantSubtype(CardSubtype.SPIRIT)
                 .build());
+        addSpellEffect(new PutCountersEffect(Subjects.returned(), CounterType.FLYING));
     }
 }

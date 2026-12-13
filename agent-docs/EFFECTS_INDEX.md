@@ -2500,6 +2500,8 @@ ReturnCardFromGraveyardEffect.builder()
     .grantColor(CardColor)                     // non-null = permanently grant this color "in addition to" (default: null)
     .grantSubtype(CardSubtype)                 // non-null = permanently grant this subtype "in addition to" (default: null)
     .enterWithCounters(Set<CounterType>)       // one counter of each listed type is placed on the returned permanent as it enters
+                                               //   every counter field here is an entry counter ("returns ... with N counters on it"); "Return it. Put N counters on it"
+                                               //   is a separate event: add PutCountersEffect(Subjects.returned(), ...) as the next step (Miraculous Recovery)
     .enterTapped(boolean)                      // true = enters the battlefield tapped (default: false)
     .underOwnersControl(boolean)               // true = put each card onto battlefield under its owner's control (default: false)
     .returnAtRandom(boolean)                   // true = return a random matching card instead of player choice (default: false)

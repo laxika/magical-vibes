@@ -55,6 +55,20 @@ class OkibaSalvageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The returned Vehicle counts as the artifact, since the condition is checked after the return")
+    void returnedVehicleSuppliesTheArtifact() {
+        Card vehicle = new MobilizerMech();
+        harness.setGraveyard(player1, List.of(vehicle));
+        harness.addToBattlefield(player1, new GloriousAnthem());
+        harness.setHand(player1, List.of(new OkibaSalvage()));
+        harness.addMana(player1, ManaColor.BLACK, 5);
+
+        harness.castAndResolveSorcery(player1, 0, vehicle.getId());
+
+        assertThat(findReturned(vehicle).getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("Returns a creature without counters when the artifact and enchantment condition is not met")
     void returnsCreatureWithoutCountersWithoutArtifactAndEnchantment() {
         Card creature = new GrizzlyBears();

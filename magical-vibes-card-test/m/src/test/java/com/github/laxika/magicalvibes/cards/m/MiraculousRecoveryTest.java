@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.g.GrumgullyTheGenerous;
+import com.github.laxika.magicalvibes.cards.h.HardenedScales;
 import com.github.laxika.magicalvibes.cards.j.JamuraanLion;
 import com.github.laxika.magicalvibes.cards.p.PhyrexianMarauder;
 import com.github.laxika.magicalvibes.model.Card;
@@ -16,7 +18,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({MiraculousRecovery.class, JamuraanLion.class, PhyrexianMarauder.class})
+@CardUsed({MiraculousRecovery.class, JamuraanLion.class, PhyrexianMarauder.class, GrumgullyTheGenerous.class,
+        HardenedScales.class})
 class MiraculousRecoveryTest extends BaseCardTest {
 
     @Test
@@ -47,6 +50,23 @@ class MiraculousRecoveryTest extends BaseCardTest {
         Permanent returned = findPermanent(player1, creature.getName());
         assertThat(returned.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         harness.assertNotInGraveyard(player1, creature.getName());
+    }
+
+    @Test
+    @DisplayName("The counter is put after the return, so entry and put counters are modified separately")
+    void counterIsPutAfterTheReturnAsASeparateEvent() {
+        harness.addToBattlefield(player1, new GrumgullyTheGenerous());
+        harness.addToBattlefield(player1, new HardenedScales());
+        Card creature = new JamuraanLion();
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setHand(player1, List.of(new MiraculousRecovery()));
+        harness.addMana(player1, ManaColor.WHITE, 5);
+
+        harness.castAndResolveInstant(player1, 0, creature.getId());
+
+        // Enters with Grumgully's counter plus Hardened Scales' one, then gets the put counter plus Scales' one.
+        Permanent returned = findPermanent(player1, creature.getName());
+        assertThat(returned.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
     }
 
     @Test
