@@ -42,6 +42,14 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
         default int baseGenericCost() {
             return 0;
         }
+
+        /**
+         * The spell's chosen targets, which its targeting cost changes are judged for (Icefall Regent, CR 601.2f);
+         * empty before they are chosen.
+         */
+        default List<UUID> targetIds() {
+            return List.of();
+        }
     }
 
     /**
@@ -92,13 +100,15 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
      * @param origin       the cast flow that deferred the payment
      * @param targetChoice the completed target choice
      * @param chosenId     the target chosen last
+     * @param targetIds    every chosen target
      */
-    public record AfterTargets(PausedCast origin, PermanentChoiceContext targetChoice, UUID chosenId)
-            implements PausedCast {
+    public record AfterTargets(PausedCast origin, PermanentChoiceContext targetChoice, UUID chosenId,
+                               List<UUID> targetIds) implements PausedCast {
         public AfterTargets {
             Objects.requireNonNull(origin, "origin");
             Objects.requireNonNull(targetChoice, "targetChoice");
             Objects.requireNonNull(chosenId, "chosenId");
+            targetIds = List.copyOf(targetIds);
         }
 
         @Override
@@ -113,13 +123,16 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
      * Paid, the prepared spell's cast goes on with those cards as its targets; declined, {@code origin} is answered as
      * declined.
      *
-     * @param origin the cast flow that deferred the payment
-     * @param entry  the prepared spell, its graveyard card targets named on it
+     * @param origin    the cast flow that deferred the payment
+     * @param entry     the prepared spell, its graveyard card targets named on it
+     * @param targetIds its targets other than those graveyard cards
      */
-    public record AfterGraveyardTargets(PausedCast origin, StackEntry entry) implements PausedCast {
+    public record AfterGraveyardTargets(PausedCast origin, StackEntry entry, List<UUID> targetIds)
+            implements PausedCast {
         public AfterGraveyardTargets {
             Objects.requireNonNull(origin, "origin");
             Objects.requireNonNull(entry, "entry");
+            targetIds = List.copyOf(targetIds);
         }
 
         @Override

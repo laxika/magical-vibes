@@ -36,6 +36,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -84,8 +86,9 @@ class PayFreeCastCostIncreaseHandlerTest {
     }
 
     private PendingMayAbility question(PayFreeCastCostIncreaseEffect.PausedCast origin) {
+        UUID targetId = UUID.randomUUID();
         PayFreeCastCostIncreaseEffect.AfterTargets afterTargets = new PayFreeCastCostIncreaseEffect.AfterTargets(
-                origin, handCastTarget(), UUID.randomUUID());
+                origin, handCastTarget(), targetId, List.of(targetId));
         return new PendingMayAbility(card, PLAYER_ID,
                 List.of(new PayFreeCastCostIncreaseEffect(card.getId(), Zone.HAND, afterTargets)),
                 GameText.plain("Pay {3}?"));
@@ -116,6 +119,31 @@ class PayFreeCastCostIncreaseHandlerTest {
         verify(mayCastHandlerService, never()).declineHandOfferAfterTargets(any(), any(), any(), any());
     }
 
+    @Test
+    @DisplayName("A cost unpayable once its targets are chosen answers the cast as declined, without asking")
+    void unpayableAfterTargetsAnswersTheCastAsDeclined() {
+        handler.abandonUnpayable(gd, PLAYER_ID, question(new PayFreeCastCostIncreaseEffect.HandCast()));
+
+        verify(castCardWithoutPayingManaCostIfAbleEffectHandler).resumeAfterCostIncreaseDecision(eq(gd),
+                argThat(caster -> caster.getId().equals(PLAYER_ID)), eq(card), eq(false));
+        verify(spellCastingService, never()).payFreeCastCostIncreases(any(), any(), any(), any(), anyInt(), any());
+    }
+
+    @Test
+    @DisplayName("Accepting a payment its pool can't cover with its targets' tax answers the cast as declined")
+    void acceptingWithoutTheTargetingTaxDeclinesTheCast() {
+        PendingMayAbility question = question(new PayFreeCastCostIncreaseEffect.HandCast());
+        PayFreeCastCostIncreaseEffect.AfterTargets afterTargets = (PayFreeCastCostIncreaseEffect.AfterTargets)
+                ((PayFreeCastCostIncreaseEffect) question.effects().getFirst()).paused();
+        when(spellCastingService.canPayFreeCastCostIncreases(gd, PLAYER_ID, card, Zone.HAND, 0,
+                afterTargets.targetIds())).thenReturn(false);
+
+        handler.handle(gd, player, true, question);
+
+        verify(castCardWithoutPayingManaCostIfAbleEffectHandler).resumeAfterCostIncreaseDecision(gd, player, card,
+                false);
+    }
+
     private StackEntry graveyardCastEntry() {
         StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, card, PLAYER_ID, card.getName(), List.of(), 0,
                 PLAYER_ID, null);
@@ -126,18 +154,19 @@ class PayFreeCastCostIncreaseHandlerTest {
     private PendingMayAbility questionAfterGraveyardTargets(StackEntry entry) {
         return new PendingMayAbility(card, PLAYER_ID, List.of(new PayFreeCastCostIncreaseEffect(card.getId(),
                 Zone.GRAVEYARD, new PayFreeCastCostIncreaseEffect.AfterGraveyardTargets(
-                        new PayFreeCastCostIncreaseEffect.HandCast(), entry))), GameText.plain("Pay {1}?"));
+                        new PayFreeCastCostIncreaseEffect.HandCast(), entry, List.of()))), GameText.plain("Pay {1}?"));
     }
 
     @Test
     @DisplayName("Paying after the graveyard card targets moves the card out of its graveyard and goes on with the cast")
     void payingAfterGraveyardTargetsGoesOnWithTheCast() {
         StackEntry entry = graveyardCastEntry();
-        when(spellCastingService.canPayFreeCastCostIncreases(gd, PLAYER_ID, card, Zone.GRAVEYARD, 0)).thenReturn(true);
+        when(spellCastingService.canPayFreeCastCostIncreases(gd, PLAYER_ID, card, Zone.GRAVEYARD, 0, List.of()))
+                .thenReturn(true);
 
         handler.handle(gd, player, true, questionAfterGraveyardTargets(entry));
 
-        verify(spellCastingService).payFreeCastCostIncreases(gd, PLAYER_ID, card, Zone.GRAVEYARD, 0);
+        verify(spellCastingService).payFreeCastCostIncreases(gd, PLAYER_ID, card, Zone.GRAVEYARD, 0, List.of());
         verify(freeCastCostIncreaseSupport).leaveZone(gd, card.getId(), Zone.GRAVEYARD,
                 new PayFreeCastCostIncreaseEffect.HandCast());
         verify(exileFreeCastQueueSupport).completeCastAfterGraveyardTargets(gd, entry, entry.getTargetCardIds());
@@ -190,7 +219,7 @@ class PayFreeCastCostIncreaseHandlerTest {
         entry.setCopy(true);
         PendingMayAbility question = new PendingMayAbility(card, PLAYER_ID, List.of(new PayFreeCastCostIncreaseEffect(
                 card.getId(), Zone.EXILE, new PayFreeCastCostIncreaseEffect.AfterGraveyardTargets(
-                        new PayFreeCastCostIncreaseEffect.QueueCast(), entry))), GameText.plain("Pay {1}?"));
+                        new PayFreeCastCostIncreaseEffect.QueueCast(), entry, List.of()))), GameText.plain("Pay {1}?"));
 
         handler.handle(gd, player, false, question);
 
@@ -220,12 +249,14 @@ class PayFreeCastCostIncreaseHandlerTest {
     }
 
     /** Has the mocked cost increase payment spend the one colorless mana in the caster's pool. */
-    private void payingSpendsThePool() {
+    private void payingSpendsThePool(List<UUID> targetIds) {
         ManaPool pool = new ManaPool();
         pool.add(ManaColor.COLORLESS, 1);
         gd.playerManaPools.put(PLAYER_ID, pool);
-        when(spellCastingService.canPayFreeCastCostIncreases(gd, PLAYER_ID, card, Zone.GRAVEYARD, 0)).thenReturn(true);
-        when(spellCastingService.payFreeCastCostIncreases(gd, PLAYER_ID, card, Zone.GRAVEYARD, 0)).thenAnswer(call -> {
+        when(spellCastingService.canPayFreeCastCostIncreases(gd, PLAYER_ID, card, Zone.GRAVEYARD, 0, targetIds))
+                .thenReturn(true);
+        when(spellCastingService.payFreeCastCostIncreases(gd, PLAYER_ID, card, Zone.GRAVEYARD, 0, targetIds))
+                .thenAnswer(call -> {
             gd.playerManaPools.put(PLAYER_ID, new ManaPool());
             return true;
         });
@@ -236,7 +267,7 @@ class PayFreeCastCostIncreaseHandlerTest {
     void payingAfterGraveyardTargetsRecordsThePaymentOnThePausedCast() {
         StackEntry entry = graveyardCastEntry();
         gd.pausedGraveyardCasts.put(card.getId(), new GameData.PausedGraveyardCast(graveyardCastTarget(), null, false));
-        payingSpendsThePool();
+        payingSpendsThePool(List.of());
 
         handler.handle(gd, player, true, questionAfterGraveyardTargets(entry));
 
@@ -249,12 +280,12 @@ class PayFreeCastCostIncreaseHandlerTest {
         PermanentChoiceSpellHandlerService permanentChoiceSpellHandlerService =
                 mock(PermanentChoiceSpellHandlerService.class);
         ReflectionTestUtils.setField(handler, "permanentChoiceSpellHandlerService", permanentChoiceSpellHandlerService);
-        payingSpendsThePool();
         UUID chosenId = UUID.randomUUID();
+        payingSpendsThePool(List.of(chosenId));
         PendingMayAbility question = new PendingMayAbility(card, PLAYER_ID,
                 List.of(new PayFreeCastCostIncreaseEffect(card.getId(), Zone.GRAVEYARD,
                         new PayFreeCastCostIncreaseEffect.AfterTargets(new PayFreeCastCostIncreaseEffect.HandCast(),
-                                graveyardCastTarget(), chosenId))),
+                                graveyardCastTarget(), chosenId, List.of(chosenId)))),
                 GameText.plain("Pay {1}?"));
 
         handler.handle(gd, player, true, question);

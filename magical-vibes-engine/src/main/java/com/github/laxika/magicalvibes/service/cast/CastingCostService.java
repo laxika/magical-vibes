@@ -980,6 +980,24 @@ public class CastingCostService {
         return -targetingCostChange(gameData, playerId, card, null, null, targetsOf(null, targetIds), true);
     }
 
+    /**
+     * Whether the targets {@code casterId} chooses for {@code card} could make it cost more (CR 601.2f): its own
+     * targeting surcharge, a {@link ModifyCostForTargetingEffect} increase naming them, or an opponent's targeting tax
+     * ({@link IncreaseOpponentCostForTargetingControlledPermanentEffect}, Icefall Regent) on the battlefield.
+     */
+    public boolean mayIncreaseSpellCostForTargets(GameData gameData, UUID casterId, Card card) {
+        return hasTargetBasedCostIncrease(card)
+                || gameQueryService.activeStaticEffects(gameData, ModifyCostForTargetingEffect.class).stream()
+                .anyMatch(active -> active.effect().amount() > 0 && active.effect().spellFilter() != null
+                        && active.effect().scope().names(active.controllerId(), casterId))
+                || java.util.stream.Stream.concat(
+                        gameQueryService.activeStaticEffects(gameData,
+                                IncreaseOpponentCostForTargetingControlledPermanentEffect.class).stream(),
+                        gameQueryService.grantedStaticEffects(gameData,
+                                IncreaseOpponentCostForTargetingControlledPermanentEffect.class).stream())
+                .anyMatch(active -> !active.controllerId().equals(casterId));
+    }
+
     /** Whether some {@link ModifyCostForTargetingEffect} on the battlefield could make {@code playerId}'s spells cheaper. */
     public boolean hasTargetingSpellCostReduction(GameData gameData, UUID playerId) {
         return gameQueryService.activeStaticEffects(gameData, ModifyCostForTargetingEffect.class).stream()

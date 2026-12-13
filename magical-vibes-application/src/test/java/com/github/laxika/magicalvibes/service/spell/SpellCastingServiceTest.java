@@ -2337,6 +2337,40 @@ class SpellCastingServiceTest {
             verify(castingCostService, never()).getOpponentSpellTaxByController(
                     any(), any(), any(), anyInt(), any(), anyBoolean(), anyBoolean());
         }
+
+        @Test
+        @DisplayName("A spell cast without paying its mana cost pays its chosen target's tax and tells that it was paid")
+        void targetingTaxIsPaidAndNotified() {
+            Card card = createInstant("Free Bolt", "{R}");
+            UUID targetId = UUID.randomUUID();
+            addMana(player1Id, ManaColor.COLORLESS, 2);
+            when(castingCostService.getTargetingSpellCostModifier(gd, player1Id, card, null, List.of(targetId)))
+                    .thenReturn(2);
+            when(castingCostService.getTargetingSubtypeTaxByController(gd, player1Id, null, List.of(targetId), false))
+                    .thenReturn(Map.of(player2Id, 2));
+
+            boolean paid = svc.payFreeCastCostIncreases(gd, player1Id, card, Zone.HAND, 0, List.of(targetId));
+
+            assertThat(paid).isTrue();
+            assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
+            assertThat(rulesEvents(gd)).contains(new ActionEvent.TaxPaid(player1Id, player2Id, 2));
+        }
+
+        @Test
+        @DisplayName("A chosen target's tax the pool can't cover can't be paid, and nothing is paid")
+        void targetingTaxBeyondThePoolIsUnpayable() {
+            Card card = createInstant("Free Bolt", "{R}");
+            UUID targetId = UUID.randomUUID();
+            addMana(player1Id, ManaColor.COLORLESS, 1);
+            when(castingCostService.getTargetingSpellCostModifier(gd, player1Id, card, null, List.of(targetId)))
+                    .thenReturn(2);
+
+            assertThat(svc.canPayFreeCastCostIncreases(gd, player1Id, card, Zone.HAND, 0, List.of(targetId)))
+                    .isFalse();
+            assertThat(svc.payFreeCastCostIncreases(gd, player1Id, card, Zone.HAND, 0, List.of(targetId))).isFalse();
+            assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(1);
+            assertThat(rulesEvents(gd)).noneMatch(ActionEvent.TaxPaid.class::isInstance);
+        }
     }
 
     @Nested

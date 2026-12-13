@@ -335,7 +335,8 @@ public class PermanentChoiceSpellHandlerService {
         if (chosenBeforePayment || target != null || isPlayerTarget || isSpellTarget
                 || multiTarget && freeCastTargetsLegal(gameData, lct.cardToCast(), targets)) {
             if (freeCastCostIncreaseSupport.askAfterTargets(gameData, lct.controllerId(), lct.cardToCast(),
-                    lct.cardToCast().getId(), multiTarget ? targets : lct, permanentId)) {
+                    lct.cardToCast().getId(), multiTarget ? targets : lct, permanentId,
+                    multiTarget ? targets.chosenTargets() : List.of(permanentId))) {
                 return;
             }
             StackEntry entry = multiTarget
@@ -465,7 +466,7 @@ public class PermanentChoiceSpellHandlerService {
 
         if (chosenBeforePayment || target != null || isLegalPlayerTarget || isGraveyardTarget || isSpellTarget) {
             if (freeCastCostIncreaseSupport.askAfterTargets(gameData, ect.controllerId(), ect.cardToCast(),
-                    ect.cardToCast().getId(), ect, permanentId)) {
+                    ect.cardToCast().getId(), ect, permanentId, List.of(permanentId))) {
                 return;
             }
             if (ect.resolutionCast() || ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard()) {
@@ -765,7 +766,7 @@ public class PermanentChoiceSpellHandlerService {
         Card card = ect.cardToCast();
         gameData.freeCastTargetsChosenBeforePayment.remove(card.getId());
         if (freeCastCostIncreaseSupport.askAfterTargets(gameData, ect.controllerId(), card, card.getId(),
-                targetChoice, lastTargetId)) {
+                targetChoice, lastTargetId, chosen)) {
             return;
         }
         if (castsOtherFace(ect) && (ect.resolutionCast() || ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard()
@@ -1015,7 +1016,8 @@ public class PermanentChoiceSpellHandlerService {
             ExileFreeCastQueueSupport.PaymentSnapshot beforeCosts =
                     ExileFreeCastQueueSupport.beforePayment(gameData, gct.controllerId());
             if (freeCastCostIncreaseSupport.askAfterTargets(gameData, gct.controllerId(), spellCard,
-                    castCardId, multiTarget ? targets : gct, permanentId)) {
+                    castCardId, multiTarget ? targets : gct, permanentId,
+                    multiTarget ? targets.chosenTargets() : List.of(permanentId))) {
                 return;
             }
             AlternativeCostPaymentSupport.Paid paid = alternativeCostPaymentSupport.pay(gameData, gct.controllerId(),
@@ -1108,7 +1110,8 @@ public class PermanentChoiceSpellHandlerService {
         if (chosenBeforePayment || isPermanentOrPlayerTarget || isGraveyardTarget || isSpellTarget
                 || multiTarget && freeCastTargetsLegal(gameData, hct.cardToCast(), targets)) {
             if (freeCastCostIncreaseSupport.askAfterTargets(gameData, hct.controllerId(), hct.cardToCast(),
-                    hct.cardToCast().getId(), multiTarget ? targets : hct, permanentId)) {
+                    hct.cardToCast().getId(), multiTarget ? targets : hct, permanentId,
+                    multiTarget ? targets.chosenTargets() : List.of(permanentId))) {
                 return;
             }
             var distribution = multiTarget ? null : hct.spellEffects().stream()

@@ -1698,6 +1698,36 @@ class CastingCostServiceTest {
         }
 
         @Test
+        @DisplayName("Targets may raise a spell's cost only with an increase that names its caster")
+        void mayIncreaseSpellCostForTargetsFollowsScope() {
+            addModifier(player1Id,
+                    ModifyCostForTargetingEffect.spellsTargeting(null, 1, CostModificationScope.OPPONENT));
+
+            assertThat(svc.mayIncreaseSpellCostForTargets(gd, player2Id, new Card())).isTrue();
+            assertThat(svc.mayIncreaseSpellCostForTargets(gd, player1Id, new Card())).isFalse();
+        }
+
+        @Test
+        @DisplayName("An opponent's targeting tax lets targets raise a spell's cost, not its controller's own")
+        void mayIncreaseSpellCostForTargetsWithAnOpponentsTax() {
+            Card regent = new Card();
+            regent.addStaticEffect(new IncreaseOpponentCostForTargetingControlledPermanentEffect(
+                    new PermanentHasSubtypePredicate(CardSubtype.DRAGON), 2));
+            gd.playerBattlefields.get(player1Id).add(new Permanent(regent));
+
+            assertThat(svc.mayIncreaseSpellCostForTargets(gd, player2Id, new Card())).isTrue();
+            assertThat(svc.mayIncreaseSpellCostForTargets(gd, player1Id, new Card())).isFalse();
+        }
+
+        @Test
+        @DisplayName("A reduction alone doesn't let targets raise a spell's cost")
+        void reductionDoesNotIncreaseSpellCostForTargets() {
+            addModifier(player1Id, ModifyCostForTargetingEffect.spellsTargeting(null, -1, CostModificationScope.SELF));
+
+            assertThat(svc.mayIncreaseSpellCostForTargets(gd, player1Id, new Card())).isFalse();
+        }
+
+        @Test
         @DisplayName("An ability modifier must reduce, and a modifier must change spells or abilities")
         void rejectsUnreadModifiers() {
             assertThatThrownBy(() -> ModifyCostForTargetingEffect.abilitiesTargeting(

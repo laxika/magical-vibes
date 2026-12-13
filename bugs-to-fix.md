@@ -7,19 +7,18 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 100. A free cast made during a resolution doesn't pay its targeting tax
+## 101. A bestowed spell's tax is judged from its creature card, and face-down casts report no paid tax
 
-**Status:** open · **Found:** 2026-12-13, fixing entry 99 (free casts reporting a paid tax): probing Kari Zev's Expertise and
-Finale of Promise casting Shock at Icefall Regent
+**Status:** open · **Found:** 2026-12-13, fixing entry 100 (free casts paying targeting taxes): reading
+`SpellCastingService.payBestowCastingCost` and the face-down cast payment
 
 **Failing tests:**
-- None yet. Add to `IcefallRegentTest`: an opponent's Kari Zev's Expertise (and Finale of Promise) casting Shock at Icefall
-  Regent must pay {2}; with no mana it can't target it. Add the same for Mind's Desire's free exile cast.
+- None yet. Add to a bestow card test (e.g. `BoonSatyrTest` or another bestow card): cast bestowed under Thalia, Guardian of
+  Thraben it costs {1} more, and an opponent's Tax Taker makes a Treasure; cast as a creature it costs no more. Add a face-down
+  (morph) cast under Grand Arbiter Augustin IV or another tax that applies to it: Tax Taker makes a Treasure.
 
-**What the rules require.** CR 601.2f: the total cost includes every cost increase, and a spell's targets are chosen before
-it (CR 601.2c), so a "spells that target this cost more" increase applies to a free cast too. Kari Zev's Expertise or Finale of
-Promise casting Shock at Icefall Regent leaves the caster's pool untouched: neither `payOrDefer` nor `payFreeCastCostIncreases`
-knows the targets, and Mind's Desire's free exile cast (`playWithoutPaying`) skips them too. Hand alternative costs that include
-mana (dash, evoke, blitz, morph, bestow) also report no paid tax to Tax Taker; for morph and bestow the tax lookup would read the
-wrong characteristics. Also, a refunded life payment leaves `playersWhoseSpeedIncreasedThisTurn` set (no real card found).
-Read from a probe and the code.
+**What the rules require.** CR 702.103b: as a spell cast bestowed is put on the stack it becomes an Aura enchantment spell, so
+"noncreature spells cost {1} more" taxes it. `payBestowCastingCost` works out the tax from the creature card, and the bestowed
+cast reports no tax to Tax Taker. Face-down casts (CR 708) report no paid tax either. Also, when a free cast's tax becomes
+unpayable after its targets, the log reads "<card> can't be cast: its cost can't be paid." rather than that the player doesn't
+pay it. Read from the code, not reproduced.

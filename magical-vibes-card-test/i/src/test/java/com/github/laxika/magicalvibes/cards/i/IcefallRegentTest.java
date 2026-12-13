@@ -1,9 +1,15 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.f.FinaleOfPromise;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.k.KariZevsExpertise;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.l.LoseCalm;
+import com.github.laxika.magicalvibes.cards.m.MindsDesire;
+import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -166,6 +172,145 @@ class IcefallRegentTest extends BaseCardTest {
         harness.performUntapStep(player2);
 
         assertThat(bears.isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed({KariZevsExpertise.class, Shock.class})
+    @DisplayName("An opponent's spell cast from hand without paying its mana cost pays {2} to target Icefall Regent")
+    void freeHandCastTargetingRegentPaysTheTax() {
+        Permanent regent = addCreatureReady(player2, new IcefallRegent());
+        Shock shock = new Shock();
+        castKariZevsExpertise(shock, 2);
+
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, regent.getId());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(shock);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @CardUsed({KariZevsExpertise.class, Shock.class})
+    @DisplayName("Without mana for the tax, a spell cast from hand without paying its mana cost isn't cast at Icefall Regent")
+    void freeHandCastTargetingRegentWithoutManaIsNotCast() {
+        Permanent regent = addCreatureReady(player2, new IcefallRegent());
+        Shock shock = new Shock();
+        castKariZevsExpertise(shock, 0);
+
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, regent.getId());
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(shock);
+        assertThat(regent.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @CardUsed({KariZevsExpertise.class, Shock.class, Mountain.class})
+    @DisplayName("The tax of a spell cast from hand without paying its mana cost may be paid by tapping lands after its target")
+    void freeHandCastTargetingRegentAsksForTheTaxAfterItsTarget() {
+        Permanent regent = addCreatureReady(player2, new IcefallRegent());
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Shock shock = new Shock();
+        castKariZevsExpertise(shock, 0);
+
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, regent.getId());
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(first));
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(second));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(shock);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @CardUsed({FinaleOfPromise.class, Shock.class})
+    @DisplayName("An opponent's spell cast from a graveyard without paying its mana cost pays {2} to target Icefall Regent")
+    void freeGraveyardCastTargetingRegentPaysTheTax() {
+        Permanent regent = addCreatureReady(player2, new IcefallRegent());
+        Shock shock = new Shock();
+        castFinaleOfPromise(shock, 2);
+
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, regent.getId());
+        harness.passBothPriorities();
+
+        assertThat(regent.getMarkedDamage()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @CardUsed({FinaleOfPromise.class, Shock.class})
+    @DisplayName("Without mana for the tax, a spell cast from a graveyard without paying its mana cost isn't cast at Icefall Regent")
+    void freeGraveyardCastTargetingRegentWithoutManaIsNotCast() {
+        Permanent regent = addCreatureReady(player2, new IcefallRegent());
+        Shock shock = new Shock();
+        castFinaleOfPromise(shock, 0);
+
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, regent.getId());
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock);
+        assertThat(regent.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @CardUsed({MindsDesire.class, Shock.class})
+    @DisplayName("An opponent's spell cast from exile without paying its mana cost pays {2} to target Icefall Regent")
+    void freeExileCastTargetingRegentPaysTheTax() {
+        Permanent regent = addCreatureReady(player2, new IcefallRegent());
+        Shock shock = exileShockWithMindsDesire();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castFromExile(player1, shock.getId(), regent.getId());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(shock);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @CardUsed({MindsDesire.class, Shock.class})
+    @DisplayName("Without mana for the tax, a spell cast from exile without paying its mana cost can't target Icefall Regent")
+    void freeExileCastTargetingRegentWithoutManaIsNotCast() {
+        Permanent regent = addCreatureReady(player2, new IcefallRegent());
+        Shock shock = exileShockWithMindsDesire();
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, shock.getId(), regent.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(shock);
+    }
+
+    private void castKariZevsExpertise(Shock shock, int extraMana) {
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new KariZevsExpertise(), shock));
+        harness.addMana(player1, ManaColor.RED, 3 + extraMana);
+        harness.castSorcery(player1, 0, bears.getId());
+        harness.passBothPriorities();
+    }
+
+    private void castFinaleOfPromise(Shock shock, int extraMana) {
+        harness.setHand(player1, List.of(new FinaleOfPromise()));
+        harness.setGraveyard(player1, List.of(shock));
+        harness.addMana(player1, ManaColor.RED, 3 + extraMana);
+        harness.castSorcery(player1, 0, 1, List.of(shock.getId()));
+        harness.passBothPriorities();
+    }
+
+    private Shock exileShockWithMindsDesire() {
+        Shock shock = new Shock();
+        harness.setLibrary(player1, List.of(shock));
+        harness.castFromHand(player1, new MindsDesire(), "{4}{U}{U}");
+        resolveAllTriggers();
+        return shock;
     }
 
     private void stealRegent(Permanent regent) {

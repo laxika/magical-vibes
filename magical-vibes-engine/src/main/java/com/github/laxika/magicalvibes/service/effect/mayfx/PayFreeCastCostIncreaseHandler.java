@@ -85,13 +85,31 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
         // A graveyard cast's mana is paid, or found unpayable, as its cast goes on.
         boolean castMana = payment.paused() instanceof PayFreeCastCostIncreaseEffect.GraveyardCastMana;
         boolean paid = accepted && (castMana || spellCastingService.canPayFreeCastCostIncreases(
-                gameData, player.getId(), ability.sourceCard(), payment.zone(), payment.paused().baseGenericCost()));
+                gameData, player.getId(), ability.sourceCard(), payment.zone(), payment.paused().baseGenericCost(),
+                payment.paused().targetIds()));
         if (!paid) {
             gameLogService.append(gameData, GameLog.textCardText(player.getUsername()
                     + (castMana || payment.paused().baseGenericCost() > 0 ? " doesn't pay the cost of "
                     : " doesn't pay the cost increase of "), ability.sourceCard(), "."));
         }
         resume(gameData, player, ability, payment, payment.paused(), paid);
+    }
+
+    /**
+     * The payment question {@code ability} asks for a total cost its caster can't pay even with mana abilities, known
+     * once the spell's targets are chosen (CR 601.2f): the spell can't be cast (CR 601.2h), and the cast flow it came
+     * from is answered as if the payment were declined.
+     */
+    public void abandonUnpayable(GameData gameData, UUID casterId, PendingMayAbility ability) {
+        PayFreeCastCostIncreaseEffect payment = ability.effects().stream()
+                .filter(PayFreeCastCostIncreaseEffect.class::isInstance)
+                .map(PayFreeCastCostIncreaseEffect.class::cast)
+                .findFirst()
+                .orElseThrow();
+        gameLogService.append(gameData, GameLog.cardThen(ability.sourceCard(),
+                " can't be cast: its cost can't be paid."));
+        resume(gameData, new Player(casterId, gameData.playerIdToName.get(casterId)), ability, payment,
+                payment.paused(), false);
     }
 
     private void resume(GameData gameData, Player player, PendingMayAbility ability,
@@ -191,7 +209,7 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
         ExileFreeCastQueueSupport.PaymentSnapshot beforeIncrease =
                 ExileFreeCastQueueSupport.beforePayment(gameData, player.getId());
         spellCastingService.payFreeCastCostIncreases(gameData, player.getId(), ability.sourceCard(), payment.zone(),
-                afterGraveyardTargets.baseGenericCost());
+                afterGraveyardTargets.baseGenericCost(), afterGraveyardTargets.targetIds());
         ExileFreeCastQueueSupport.recordCostIncreasePaid(gameData, payment.cardId(), player.getId(),
                 beforeIncrease);
         freeCastCostIncreaseSupport.leaveZone(gameData, payment.cardId(), payment.zone(),
@@ -226,7 +244,7 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
         ExileFreeCastQueueSupport.PaymentSnapshot beforeIncrease =
                 ExileFreeCastQueueSupport.beforePayment(gameData, player.getId());
         spellCastingService.payFreeCastCostIncreases(gameData, player.getId(), ability.sourceCard(), payment.zone(),
-                afterTargets.baseGenericCost());
+                afterTargets.baseGenericCost(), afterTargets.targetIds());
         if (castChoice instanceof PermanentChoiceContext.GraveyardCastSpellTarget graveyardCast) {
             // The target choice's completion keeps this payment on the cast it pauses, to give it back if the cast
             // can't be finished (CR 734.1).

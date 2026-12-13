@@ -16,6 +16,9 @@ import com.github.laxika.magicalvibes.cards.k.KariZevsExpertise;
 import com.github.laxika.magicalvibes.cards.m.MindsDesire;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.v.ValgavothTerrorEater;
+import com.github.laxika.magicalvibes.cards.g.GrandArbiterAugustinIV;
+import com.github.laxika.magicalvibes.cards.m.MarduScout;
+import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.a.AlphaMyr;
 import com.github.laxika.magicalvibes.cards.a.ArcumsWhistle;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
@@ -838,5 +841,61 @@ class TaxTakerTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
         harness.assertInGraveyard(player1, "Icefall Regent");
         assertThat(countPermanents(player1, "Treasure")).isEqualTo(3);
+    }
+
+    @Test
+    @CardUsed({MarduScout.class, GrandArbiterAugustinIV.class})
+    @DisplayName("An opponent paying Grand Arbiter Augustin IV's tax for a dashed creature makes a Treasure")
+    void dashCostTaxPayment() {
+        harness.addToBattlefield(player1, new TaxTaker());
+        harness.addToBattlefield(player1, new GrandArbiterAugustinIV());
+        harness.setHand(player2, List.of(new MarduScout()));
+        prepareOpponentTurn();
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+
+        harness.castWithAlternateCost(player2, 0, (java.util.UUID) null);
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player2, "Mardu Scout");
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
+        assertThat(countPermanents(player1, "Treasure")).isOne();
+    }
+
+    @Test
+    @CardUsed({Mulldrifter.class, GrandArbiterAugustinIV.class})
+    @DisplayName("An opponent paying Grand Arbiter Augustin IV's tax for an evoked creature makes a Treasure")
+    void evokeCostTaxPayment() {
+        harness.addToBattlefield(player1, new TaxTaker());
+        harness.addToBattlefield(player1, new GrandArbiterAugustinIV());
+        harness.setHand(player2, List.of(new Mulldrifter()));
+        prepareOpponentTurn();
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+
+        harness.castCreatureWithEvoke(player2, 0, null);
+        resolveAllTriggers();
+
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
+        assertThat(countPermanents(player1, "Treasure")).isOne();
+    }
+
+    @Test
+    @CardUsed({TenaciousUnderdog.class, GrandArbiterAugustinIV.class})
+    @DisplayName("An opponent paying Grand Arbiter Augustin IV's tax for a blitzed creature makes a Treasure")
+    void blitzCostTaxPayment() {
+        harness.addToBattlefield(player1, new TaxTaker());
+        harness.addToBattlefield(player1, new GrandArbiterAugustinIV());
+        harness.setHand(player2, List.of(new TenaciousUnderdog()));
+        prepareOpponentTurn();
+        harness.addMana(player2, ManaColor.BLACK, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+
+        harness.castCreatureWithAlternateCost(player2, 0, List.of());
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player2, "Tenacious Underdog");
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
+        assertThat(countPermanents(player1, "Treasure")).isOne();
     }
 }

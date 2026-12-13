@@ -17,8 +17,10 @@ import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalServic
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
+import com.github.laxika.magicalvibes.service.effect.mayfx.PayFreeCastCostIncreaseHandler;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
@@ -38,9 +40,11 @@ import org.springframework.stereotype.Component;
  * can't cover them, the spell can't be cast.
  *
  * <p>A targeted spell's payment waits for its targets ({@link #payOrDefer}, {@link #askAfterTargets}), even one the
- * pool could make at once: its total cost is determined and paid after they are chosen (CR 601.2c, 601.2f, 601.2h),
- * so a mana ability activated while it is asked can't keep a chosen target from being targeted. A modal spell's waits
- * for its mode the same way: its flow asks once the mode is chosen, deferring to the target choice for a mode that
+ * pool could make at once or one with nothing to pay until a targeting tax applies: its total cost is determined and
+ * paid after they are chosen (CR 601.2c, 601.2f, 601.2h), its targeting taxes (Icefall Regent) included, so a mana
+ * ability activated while it is asked can't keep a chosen target from being targeted. A total cost the caster can't
+ * pay even then means the spell isn't cast, as if the payment were declined. A modal spell's waits for its mode the
+ * same way: its flow asks once the mode is chosen, deferring to the target choice for a mode that
  * needs a target ({@link PayFreeCastCostIncreaseEffect.AfterModes}).
  */
 @Component
@@ -75,6 +79,9 @@ public class FreeCastCostIncreaseSupport {
     @Autowired
     @Lazy
     private CastingPermissionService castingPermissionService;
+    @Autowired
+    @Lazy
+    private PayFreeCastCostIncreaseHandler payFreeCastCostIncreaseHandler;
 
     public FreeCastCostIncreaseSupport(CastingCostService castingCostService,
                                        PotentialManaService potentialManaService) {
@@ -102,11 +109,12 @@ public class FreeCastCostIncreaseSupport {
     }
 
     /**
-     * For a targeted spell: when {@code card}'s total cost is more than {0} and the pool, or the pool and its caster's
-     * mana abilities, could cover it, leaves the payment for its target choice's completion
-     * ({@link #askAfterTargets}), as the total cost is determined and paid only once the targets are chosen
-     * (CR 601.2c, 601.2f, 601.2h). The card stays where it is until then, so the flow doesn't move it on
-     * {@link Payment#DEFERRED}. A total cost of {0} pays nothing ({@link Payment#PAID}).
+     * For a targeted spell: when {@code card}'s total cost is more than {0}, or its targets could make it so (a
+     * targeting tax such as Icefall Regent's), and the pool, or the pool and its caster's mana abilities, could cover
+     * it without its targets' taxes, leaves the payment for its target choice's completion ({@link #askAfterTargets}),
+     * as the total cost, those taxes included, is determined and paid only once the targets are chosen (CR 601.2c,
+     * 601.2f, 601.2h). The card stays where it is until then, so the flow doesn't move it on
+     * {@link Payment#DEFERRED}. A total cost of {0} no target can raise pays nothing ({@link Payment#PAID}).
      *
      * @param cardId the id of the card its target choice casts
      * @param origin the cast flow, answered as declined when the deferred payment isn't made
@@ -114,7 +122,8 @@ public class FreeCastCostIncreaseSupport {
     public Payment payOrDefer(GameData gameData, UUID casterId, Card card, UUID cardId, Zone zone,
                               PayFreeCastCostIncreaseEffect.PausedCast origin) {
         int base = origin.baseGenericCost();
-        if (base + castingCostService.getCastCostModifier(gameData, casterId, card, 0, zone) <= 0) {
+        if (base + castingCostService.getCastCostModifier(gameData, casterId, card, 0, zone) <= 0
+                && !castingCostService.mayIncreaseSpellCostForTargets(gameData, casterId, card)) {
             return Payment.PAID;
         }
         if (!payableWithManaAbilities(gameData, casterId, card, zone, base)) {
@@ -126,18 +135,22 @@ public class FreeCastCostIncreaseSupport {
     }
 
     /**
-     * Completing the target choice of a spell whose payment {@link #payOrDefer} deferred: pays from the pool and moves
-     * the card out of its zone, or pauses the cast on the payment question, during which mana abilities may be
-     * activated (CR 601.2g). Its answer completes {@code targetChoice} again with {@code chosenId}.
+     * Completing the target choice of a spell whose payment {@link #payOrDefer} deferred: pays its total cost, the
+     * targeting taxes of {@code targetIds} included (CR 601.2f), from the pool and moves the card out of its zone, or
+     * pauses the cast on the payment question, during which mana abilities may be activated (CR 601.2g). Its answer
+     * completes {@code targetChoice} again with {@code chosenId}. A total cost not payable even with mana abilities
+     * answers the cast flow as declined: the spell isn't cast (CR 601.2h).
      *
-     * @param card   the spell whose cost increases are paid
-     * @param cardId the id of the card the target choice casts
-     * @return whether the cast paused on the question
+     * @param card      the spell whose cost increases are paid
+     * @param cardId    the id of the card the target choice casts
+     * @param targetIds every target chosen
+     * @return whether the cast paused on the question or was abandoned
      */
     public boolean askAfterTargets(GameData gameData, UUID casterId, Card card, UUID cardId,
-                                   PermanentChoiceContext targetChoice, UUID chosenId) {
-        return payOrAskDeferred(gameData, casterId, card, cardId,
-                origin -> new PayFreeCastCostIncreaseEffect.AfterTargets(origin, targetChoice, chosenId));
+                                   PermanentChoiceContext targetChoice, UUID chosenId, List<UUID> targetIds) {
+        return payOrAskDeferred(gameData, casterId, card, cardId, targetIds,
+                origin -> new PayFreeCastCostIncreaseEffect.AfterTargets(origin, targetChoice, chosenId,
+                        targetIds));
     }
 
     /** Whether the cast of the card with id {@code cardId} still waits for its targets to pay ({@link #payOrDefer}). */
@@ -150,27 +163,38 @@ public class FreeCastCostIncreaseSupport {
      * targets, chosen after its other targets: every target is chosen before the total cost is paid (CR 601.2c,
      * 601.2h). Its answer goes on with {@code entry}'s cast ({@link PayFreeCastCostIncreaseEffect.AfterGraveyardTargets}).
      *
-     * @return whether the cast paused on the question
+     * @return whether the cast paused on the question or was abandoned
      */
     public boolean askAfterGraveyardTargets(GameData gameData, StackEntry entry) {
         Card card = entry.isCastWithAdventure() ? entry.getCard().getBackFaceCard() : entry.getCard();
-        return payOrAskDeferred(gameData, entry.getControllerId(), card, entry.getCard().getId(),
-                origin -> new PayFreeCastCostIncreaseEffect.AfterGraveyardTargets(origin, entry));
+        List<UUID> targetIds = new ArrayList<>(entry.getTargetIds() == null ? List.of() : entry.getTargetIds());
+        if (entry.getTargetId() != null && !targetIds.contains(entry.getTargetId())) {
+            targetIds.add(entry.getTargetId());
+        }
+        return payOrAskDeferred(gameData, entry.getControllerId(), card, entry.getCard().getId(), targetIds,
+                origin -> new PayFreeCastCostIncreaseEffect.AfterGraveyardTargets(origin, entry, targetIds));
     }
 
-    private boolean payOrAskDeferred(GameData gameData, UUID casterId, Card card, UUID cardId,
+    private boolean payOrAskDeferred(GameData gameData, UUID casterId, Card card, UUID cardId, List<UUID> targetIds,
                                      Function<PayFreeCastCostIncreaseEffect.PausedCast,
                                              PayFreeCastCostIncreaseEffect.PausedCast> pausedAfterTargets) {
         PayFreeCastCostIncreaseEffect.Deferred deferred = gameData.freeCastCostIncreasesAfterTargets.remove(cardId);
         if (deferred == null) {
             return false;
         }
-        if (spellCastingService.payFreeCastCostIncreases(gameData, casterId, card, deferred.zone(),
-                deferred.origin().baseGenericCost())) {
+        int base = deferred.origin().baseGenericCost();
+        if (spellCastingService.payFreeCastCostIncreases(gameData, casterId, card, deferred.zone(), base,
+                targetIds)) {
             leaveZone(gameData, cardId, deferred.zone(), deferred.origin());
             return false;
         }
-        ask(gameData, casterId, card, cardId, deferred.zone(), pausedAfterTargets.apply(deferred.origin()));
+        PayFreeCastCostIncreaseEffect.PausedCast paused = pausedAfterTargets.apply(deferred.origin());
+        if (!payableWithManaAbilities(gameData, casterId, card, deferred.zone(), base, targetIds)) {
+            payFreeCastCostIncreaseHandler.abandonUnpayable(gameData, casterId,
+                    payment(gameData, casterId, card, cardId, deferred.zone(), paused));
+            return true;
+        }
+        ask(gameData, casterId, card, cardId, deferred.zone(), paused);
         return true;
     }
 
@@ -255,19 +279,24 @@ public class FreeCastCostIncreaseSupport {
 
     private void ask(GameData gameData, UUID casterId, Card card, UUID cardId, Zone zone,
                      PayFreeCastCostIncreaseEffect.PausedCast paused) {
+        gameData.pendingMayAbilities.addFirst(payment(gameData, casterId, card, cardId, zone, paused));
+        if (!gameData.interaction.isAwaitingInput()) {
+            playerInputService.processNextMayAbility(gameData);
+        }
+    }
+
+    /** The payment question of {@code paused}: its total cost, its chosen targets' taxes included (CR 601.2f). */
+    private PendingMayAbility payment(GameData gameData, UUID casterId, Card card, UUID cardId, Zone zone,
+                                      PayFreeCastCostIncreaseEffect.PausedCast paused) {
         int base = paused.baseGenericCost();
-        int total = base + castingCostService.getCastCostModifier(gameData, casterId, card, 0, zone);
-        String cost = "{" + total + "}";
-        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, casterId,
+        String cost = "{" + totalCost(gameData, casterId, card, zone, base, paused.targetIds()) + "}";
+        return new PendingMayAbility(card, casterId,
                 List.of(new PayFreeCastCostIncreaseEffect(cardId, zone, paused)),
                 GameText.builder()
                         .text("Pay " + cost + " to cast ")
                         .ref(FaceDownVisibility.ref(gameData, card))
                         .text(base > 0 ? "?" : " (its cost increase)?")
-                        .build(), cardId, cost));
-        if (!gameData.interaction.isAwaitingInput()) {
-            playerInputService.processNextMayAbility(gameData);
-        }
+                        .build(), cardId, cost);
     }
 
     /**
@@ -285,12 +314,33 @@ public class FreeCastCostIncreaseSupport {
      */
     public boolean payableWithManaAbilities(GameData gameData, UUID casterId, Card card, Zone zone,
                                             int baseGenericCost) {
-        if (spellCastingService.canPayFreeCastCostIncreases(gameData, casterId, card, zone, baseGenericCost)) {
+        return payableWithManaAbilities(gameData, casterId, card, zone, baseGenericCost, List.of());
+    }
+
+    /**
+     * As {@link #payableWithManaAbilities(GameData, UUID, Card, Zone, int)}, for a spell whose targets
+     * {@code targetIds} are chosen, their targeting cost changes included (CR 601.2f).
+     */
+    public boolean payableWithManaAbilities(GameData gameData, UUID casterId, Card card, Zone zone,
+                                            int baseGenericCost, List<UUID> targetIds) {
+        if (spellCastingService.canPayFreeCastCostIncreases(gameData, casterId, card, zone, baseGenericCost,
+                targetIds)) {
             return true;
         }
-        int total = baseGenericCost + castingCostService.getCastCostModifier(gameData, casterId, card, 0, zone);
+        int total = totalCost(gameData, casterId, card, zone, baseGenericCost, targetIds);
         return new ManaCost("{0}").canPayWithAdditionalGenericCost(
                 potentialManaService.buildManaWindowPool(gameData, casterId), 0, total);
+    }
+
+    /**
+     * The generic mana a free cast's total cost is (CR 601.2f, 118.9d): {@code baseGenericCost} with the spell's cost
+     * increases, less its reductions, those of its chosen targets {@code targetIds} included.
+     */
+    private int totalCost(GameData gameData, UUID casterId, Card card, Zone zone, int baseGenericCost,
+                          List<UUID> targetIds) {
+        return baseGenericCost + castingCostService.getCastCostModifier(gameData, casterId, card, 0, zone)
+                + (targetIds.isEmpty() ? 0
+                : castingCostService.getTargetingSpellCostModifier(gameData, casterId, card, null, targetIds));
     }
 
     /**
