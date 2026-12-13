@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.IvoryMask;
+import com.github.laxika.magicalvibes.cards.l.LeylineOfSanctity;
 import com.github.laxika.magicalvibes.cards.t.TibaltTheFiendBlooded;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -21,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BonfireOfTheDamned.class, GrizzlyBears.class, GiantSpider.class, TibaltTheFiendBlooded.class,
-        AshnodsAltar.class})
+        AshnodsAltar.class, IvoryMask.class, LeylineOfSanctity.class})
 class BonfireOfTheDamnedTest extends BaseCardTest {
 
     @Test
@@ -99,6 +101,28 @@ class BonfireOfTheDamnedTest extends BaseCardTest {
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A miracle cast with no legal target pays nothing and leaves the card in hand")
+    void miracleCastWithoutLegalTargetPaysNothing() {
+        harness.addToBattlefield(player1, new IvoryMask());
+        harness.addToBattlefield(player2, new LeylineOfSanctity());
+        BonfireOfTheDamned bonfire = new BonfireOfTheDamned();
+        harness.setLibrary(player1, List.of(bonfire));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        harness.inMutationScope(() -> harness.getPlayerInputService().processNextMayAbility(gd));
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleXValueChosen(player1, 3);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(4);
+        assertThat(gd.playerHands.get(player1.getId())).contains(bonfire);
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard() == bonfire);
     }
 
     @Test

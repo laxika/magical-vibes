@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.p.ProfaneTutor;
 import com.github.laxika.magicalvibes.cards.p.Phthisis;
+import com.github.laxika.magicalvibes.cards.p.PetrifiedPlating;
 import com.github.laxika.magicalvibes.cards.b.BenalishCommander;
 import com.github.laxika.magicalvibes.cards.j.JudoonEnforcers;
 import com.github.laxika.magicalvibes.cards.s.Silence;
@@ -21,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({TheFaceOfBoe.class, ProfaneTutor.class, JudoonEnforcers.class,
-        Phthisis.class, BenalishCommander.class, Silence.class})
+        Phthisis.class, BenalishCommander.class, Silence.class, PetrifiedPlating.class})
 class TheFaceOfBoeTest extends BaseCardTest {
 
     @Test
@@ -157,6 +158,29 @@ class TheFaceOfBoeTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(spell);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A suspended Aura with nothing to enchant stays in hand and its suspend cost isn't paid")
+    void auraWithoutLegalTargetStaysInHandWithoutPayment() {
+        TheFaceOfBoe face = new TheFaceOfBoe();
+        addCreatureReady(player1, face);
+        PetrifiedPlating plating = new PetrifiedPlating();
+        harness.setHand(player1, List.of(plating));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.forceActivePlayer(player1);
+        harness.activateAbility(player1, 0, 0, null, null);
+
+        gd.playerBattlefields.get(player1.getId()).clear();
+        harness.setGraveyard(player1, List.of(face));
+        harness.passBothPriorities();
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
+            harness.handleMayAbilityChosen(player1, true);
+        }
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(plating);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard() == plating);
     }
 
     @Test

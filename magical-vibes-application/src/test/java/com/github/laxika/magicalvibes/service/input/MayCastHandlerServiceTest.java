@@ -1150,6 +1150,29 @@ class MayCastHandlerServiceTest {
             verify(interactionHandlerRegistry, never()).begin(any(), any());
             verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
         }
+
+        @Test
+        @DisplayName("Announcing X for a spell with no legal target pays nothing and leaves the card in hand")
+        void announcingXWithoutLegalTargetPaysNothing() {
+            Card card = createSorcery("Permanent Bolt");
+            card.setManaCost("XR");
+            card.addSpellEffect(new CardEffect() {
+                @Override public TargetSpec targetSpec() { return TargetSpec.benign(TargetPredicates.permanent()); }
+            });
+            gd.playerHands.get(PLAYER1_ID).add(card);
+            gd.playerManaPools.put(PLAYER1_ID, poolWith(2, 2));
+
+            svc.completeAlternateCastXChoice(gd, player1,
+                    new com.github.laxika.magicalvibes.model.PendingInteraction.AlternateCastXValueChoice(
+                            PLAYER1_ID, card.getId(), "{X}{W}", 2, "prompt", card.getName(), "miracle"),
+                    2);
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerHands.get(PLAYER1_ID)).containsExactly(card);
+            assertThat(gd.playerManaPools.get(PLAYER1_ID).getTotal()).isEqualTo(4);
+            verify(playerInputService, never()).beginPermanentChoice(any(), any(), anyList(), anyString());
+            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+        }
     }
 
     @Nested

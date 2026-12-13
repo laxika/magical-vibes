@@ -2,11 +2,13 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.Biotransference;
 import com.github.laxika.magicalvibes.cards.c.CanoptekWraith;
+import com.github.laxika.magicalvibes.cards.e.EncroachingMycosynth;
 import com.github.laxika.magicalvibes.cards.e.EverflowingChalice;
 import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.cards.s.SisterOfSilence;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
+import com.github.laxika.magicalvibes.cards.w.WildGrowth;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -237,6 +239,27 @@ class AnrakyrTheTravellerTest extends BaseCardTest {
         harness.assertLife(player1, 10);
         harness.assertOnBattlefield(player1, "Everflowing Chalice");
         assertThat(findPermanent(player1, "Everflowing Chalice").getCounterCount(CounterType.CHARGE)).isZero();
+    }
+
+    @Test
+    @CardUsed({EncroachingMycosynth.class, WildGrowth.class})
+    @DisplayName("An artifact Aura with nothing to enchant stays in hand and no life is paid")
+    void artifactAuraWithoutLegalTargetPaysNoLife() {
+        harness.setLife(player1, 10);
+        WildGrowth wildGrowth = new WildGrowth();
+        harness.setHand(player1, List.of(wildGrowth));
+        addReadyAnrakyr();
+        harness.addToBattlefield(player1, new EncroachingMycosynth());
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
+            harness.handleMayAbilityChosen(player1, true);
+        }
+
+        harness.assertLife(player1, 10);
+        assertThat(gd.playerHands.get(player1.getId())).contains(wildGrowth);
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard() == wildGrowth);
     }
 
     private void addReadyAnrakyr() {

@@ -228,9 +228,6 @@ public class LibraryChoiceHandlerService
     private com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService additionalSpellCostService;
 
     @Autowired @Lazy
-    private ExileFreeCastSupport exileFreeCastSupport;
-
-    @Autowired @Lazy
     private SplitCardCastSupport splitCardCastSupport;
 
     @Autowired @Lazy
@@ -4520,22 +4517,10 @@ public class LibraryChoiceHandlerService
                 throw new IllegalStateException("Invalid card index: " + cardIndex);
             }
             if (cardIndex >= 0) {
-                Card hit = searchCards.get(cardIndex);
-                if (hit.getBackFaceCard() != null && hit.getCastingOption(AdventureCast.class).isPresent()) {
-                    // The caster picks which face to cast (the creature or its Adventure); the uncast cards
-                    // are put on the bottom now because the face choice ends the search flow.
-                    exileFreeCastQueueSupport.queueRemainderToLibraryBottom(gameData, sourceCards.stream()
-                            .map(Card::getId).filter(id -> !id.equals(hit.getId())).toList());
-                    exileFreeCastQueueSupport.putRemainderIntoLibraryBottom(gameData);
-                    gameData.interaction.clearAwaitingInput();
-                    exileFreeCastSupport.castWithManaValueLimit(gameData, player, hit.getId(),
-                            spellManaValueLimit);
-                    return;
-                }
-            }
-            if (cardIndex >= 0 && spellManaValueLimit < Integer.MAX_VALUE) {
-                // Only a face within the limit may be cast, each modal double-faced face by its own mana value
-                // (CR 712.8c; cascade's "if the resulting spell's mana value is less", CR 702.85a).
+                // Only a face within the limit may be cast, each adventurer and modal double-faced face by its own
+                // mana value (CR 712.8c, 716.3a; cascade's "if the resulting spell's mana value is less",
+                // CR 702.85a); the queue asks which when both can be cast. A hit that isn't cast is bottomed with
+                // the rest.
                 exileFreeCastQueueSupport.offerFaces(gameData, searchCards.get(cardIndex),
                         candidate -> gameData.manaValueOf(candidate) <= spellManaValueLimit);
             }

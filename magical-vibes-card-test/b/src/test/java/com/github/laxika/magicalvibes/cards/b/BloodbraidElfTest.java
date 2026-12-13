@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.Stifle;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
+import com.github.laxika.magicalvibes.cards.p.PettyTheft;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -303,6 +304,28 @@ class BloodbraidElfTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(valentin.getId())
                 && entry.getCard().getName().equals("Valentin, Dean of the Vein"));
+    }
+
+    @Test
+    @CardUsed({BrazenBorrower.class, PettyTheft.class})
+    @DisplayName("A cascaded adventurer whose Adventure has no legal target is cast as its creature, never put into hand")
+    void adventurerHitWithoutAdventureTargetIsCastAsCreature() {
+        setupCasterTurn();
+        BrazenBorrower hit = new BrazenBorrower();
+        Forest belowHit = new Forest();
+        harness.setLibrary(player1, List.of(hit, belowHit));
+
+        castBloodbraidElf();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.ColorChoice) {
+            harness.handleListChoice(player1, "Cast Petty Theft");
+        }
+
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(hit);
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == hit
+                && entry.getEntryType() == StackEntryType.CREATURE_SPELL);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(belowHit);
     }
 
     private void setupCasterTurn() {

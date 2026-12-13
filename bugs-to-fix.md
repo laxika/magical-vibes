@@ -22,24 +22,6 @@ drops kicker, convoke and the other announcements. An `alternateCost` request th
 "cast the Adventure or Omen face, or plot" for those cards, because the client signals those casts that way, so a card's own
 unnamed alternative cost (Fist of Suns) can't be forced onto an adventurer card. Read from the code, not reproduced.
 
-## 41. A miracle, suspend or life-cost cast pays before its targets are chosen
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 37 (failed free casts): reading
-`MayCastHandlerService.castCardFromHandPayingAlternateCost` and `LibraryChoiceHandlerService`
-
-**Failing tests:**
-- None yet. Add to a miracle X card's test (Bonfire of the Damned): a miracle cast with no legal target refunds nothing because
-  nothing was paid, and no "whenever you pay life" trigger fires for a failed life-cost cast. Add a cascade test: a cascaded
-  adventurer card whose cast fails goes to the bottom of the library.
-
-**What the rules require.** CR 601.2c and 601.2h: targets are chosen before costs are paid, and CR 734.1: a cast that can't be
-completed is reversed with no triggers from it. Miracle (with or without X) and suspend pay mana, and the life-cost artifact
-cast pays life, before `castCardFromHandPayingAlternateCost` chooses targets, so a failed cast keeps the payment and its
-triggers. The fix is to carry the alternative cost (mana, X, life) in `HandCastSpellTarget` and pay it when the targets are
-chosen, as `FreeCastCostIncreaseSupport.payOrDefer` and `askAfterTargets` already do for cost increases. Also, the cascade
-adventurer path calls `castWithManaValueLimit` with `returnToHandIfUnable` set, so a failed or declined hit goes to the hand
-instead of the bottom of the library (CR 702.85a). Reproduced for Bonfire of the Damned while fixing entry 37, test dropped.
-
 ## 43. The client asks for a modal double-faced card's alternative cost before its face
 
 **Status:** open · **Found:** 2026-12-12, fixing entries 28 and 36 (MDFC per-face costs): reading the client's
@@ -101,3 +83,21 @@ player's replacement-order prompt is open, so two players who both must order ge
 its tokens to `CREATE_TOKEN` even when the paused step is another effect that calls `applyCreateToken`. And the permanent-leave
 batch of a simultaneous step that pauses after removing permanents still splits (no real card found that does). Read from the
 code, not reproduced.
+
+## 47. An alternative-cost hand cast still pays before its targets, and Anrakyr casts a graveyard Aura untargeted
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 41 (pay-before-targets order): reading
+`MayCastHandlerService.castCardFromHandPayingAlternateCost` and `AnrakyrTheTraveller`'s graveyard cast
+
+**Failing tests:**
+- None yet. Add to `AnrakyrTheTravellerTest`: an artifact Aura cast from the graveyard asks for its enchant target. A
+  payment-order test needs a target that becomes illegal between payment and the target prompt, which a synchronous prompt
+  doesn't reach today, so the reorder is a design change rather than a visible failure.
+
+**What the rules require.** CR 601.2c and 601.2h: targets are chosen before costs are paid, and CR 303.4a: an Aura spell
+requires a target. Every alternative-cost hand cast (miracle, madness, suspend, life cost) now refuses before paying when no
+legal target exists, but still pays before the target prompt. The full fix puts a payment record (mana cost, X, generic tax,
+life, convoke creatures) on `HandCastSpellTarget` and the contexts that carry it (`CounterDistribution`, exact-N graveyard
+targeting) and pays in `completeHandCast` and `completeHandCastDistribution`, as `askAfterTargets` does for cost increases; that
+moves convoke taps, defers tap triggers and replays Lich's Duel Mastery's question. Anrakyr's graveyard path casts with no
+target at all, so an artifact Aura cast from the graveyard goes on the stack untargeted. Read from the code, not reproduced.

@@ -2143,11 +2143,8 @@ public class MayCastHandlerService {
         ManaCost cost = new ManaCost(costStr);
         ManaPool pool = gameData.playerManaPools.get(player.getId());
 
-        List<CardEffect> miracleSpellEffects = cardToCast.getCastingCostsAndSpellEffects();
-        if (!cost.hasX()
-                && (EffectResolution.needsSpellCastTarget(cardToCast) || EffectResolution.needsSpellTarget(cardToCast))
-                && buildValidSpellTargets(gameData, cardToCast, miracleSpellEffects, player.getId(), 0, false)
-                .isEmpty()) {
+        if (!cost.hasX() && hasNoLegalHandCastTarget(gameData, player.getId(), cardToCast, 0, false)) {
+            gameLogService.append(gameData, GameLog.cardThen(cardToCast, " has no valid targets and remains in hand."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
@@ -2268,6 +2265,19 @@ public class MayCastHandlerService {
         if (cardToCast.isCastOnlyFromGraveyard()) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     castFromExile ? " cannot be cast from exile." : " cannot be cast from hand."));
+            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            return;
+        }
+        if (hasNoLegalHandCastTarget(gameData, player.getId(), cardToCast, chosenX, castFromExile)) {
+            // Nothing is paid for a cast that can't be completed (CR 601.2c, 601.2h); a card that isn't cast for its
+            // madness cost goes to its owner's graveyard (CR 702.35a).
+            if (castFromExile) {
+                gameData.removeFromExile(cardToCast.getId());
+                graveyardService.addCardToGraveyard(gameData, player.getId(), cardToCast);
+            }
+            gameLogService.append(gameData, GameLog.cardThen(cardToCast, castFromExile
+                    ? " has no valid targets and is put into its owner's graveyard."
+                    : " has no valid targets and remains in hand."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
@@ -2408,12 +2418,7 @@ public class MayCastHandlerService {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
-        List<CardEffect> madnessEffects = cardToCast.hasType(CardType.INSTANT) || cardToCast.hasType(CardType.SORCERY)
-                ? cardToCast.getCastingCostsAndSpellEffects() : List.of();
-        if ((cardToCast.hasType(CardType.INSTANT) || cardToCast.hasType(CardType.SORCERY) || cardToCast.isAura())
-                && (EffectResolution.needsTarget(cardToCast) || EffectResolution.needsSpellTarget(cardToCast))
-                && !hasOnlyOptionalDeclaredTargets(cardToCast, 0)
-                && buildValidSpellTargets(gameData, cardToCast, madnessEffects, player.getId(), 0, true).isEmpty()) {
+        if (hasNoLegalHandCastTarget(gameData, player.getId(), cardToCast, 0, true)) {
             gameData.removeFromExile(cardToCast.getId());
             graveyardService.addCardToGraveyard(gameData, player.getId(), cardToCast);
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -2832,9 +2837,7 @@ public class MayCastHandlerService {
             return;
         }
 
-        if (!cardToCast.isAura() && cardToCast.getEffectiveMinTargets(0) > 0
-                && buildValidSpellTargets(gameData, cardToCast,
-                new ArrayList<>(cardToCast.getCastingCostsAndSpellEffects()), player.getId(), 0, false).isEmpty()) {
+        if (hasNoLegalHandCastTarget(gameData, player.getId(), cardToCast, 0, false)) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " has no legal targets and remains in hand."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -2896,6 +2899,12 @@ public class MayCastHandlerService {
                 return;
             }
 
+            if (hasNoLegalHandCastTarget(gameData, player.getId(), cardToCast, 0, false)) {
+                gameLogService.append(gameData, GameLog.cardThen(cardToCast,
+                        " has no valid targets and remains in hand."));
+                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                return;
+            }
             if (askCastLifeCostFirst(gameData, player, gameData.manaValueOf(cardToCast),
                     new GameData.MayPaymentReplay(player, ability))) {
                 return;
@@ -3075,10 +3084,11 @@ public class MayCastHandlerService {
         }
 
         boolean splitCard = SplitCardCastSupport.isSplitCard(cardToCast);
-        if (!splitCard && !choosesUpToZeroGraveyardTargets(cardToCast)
+        if (!splitCard && (!choosesUpToZeroGraveyardTargets(cardToCast)
                 && (EffectResolution.needsTarget(cardToCast) || EffectResolution.needsSpellTarget(cardToCast))
                 && buildValidSpellTargets(gameData, cardToCast, cardToCast.getCastingCostsAndSpellEffects(),
-                player.getId(), 0, false).isEmpty()) {
+                player.getId(), 0, false).isEmpty()
+                || hasNoLegalHandCastTarget(gameData, player.getId(), cardToCast, 0, false))) {
             queueDeclineEffect(gameData, ability);
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " has no legal targets and remains in hand."));
@@ -3305,6 +3315,63 @@ public class MayCastHandlerService {
                 sourcePermanentId, afterSuccessfulCastEffect);
     }
 
+    /** Whether a hand cast of {@code card} is a permanent spell, whose effects wait for it to enter the battlefield. */
+    private static boolean isHandCastPermanentSpell(Card card) {
+        return card.hasType(CardType.CREATURE)
+                || card.hasType(CardType.ARTIFACT)
+                || card.hasType(CardType.ENCHANTMENT)
+                || card.hasType(CardType.PLANESWALKER);
+    }
+
+    /** The effects a hand cast of {@code card} puts on the stack: none for a permanent spell. */
+    private static List<CardEffect> handCastSpellEffects(Card card) {
+        return isHandCastPermanentSpell(card) ? List.of() : new ArrayList<>(card.getCastingCostsAndSpellEffects());
+    }
+
+    private static com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect
+            xScaledGraveyardReturn(List<CardEffect> spellEffects) {
+        return spellEffects.stream()
+                .filter(com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::isInstance)
+                .map(com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::cast)
+                .filter(com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect::xScaled)
+                .findFirst().orElse(null);
+    }
+
+    /**
+     * The candidates for the first target a hand cast of {@code card} with {@code xValue} chooses (CR 601.2c), empty
+     * when it has no legal target, or {@code null} when it chooses none: a permanent spell other than an Aura, a spell
+     * without targets, one whose only targets are optional and absent, one that returns X graveyard cards, and a
+     * madness divided-damage spell with no damage to divide.
+     */
+    private List<UUID> handCastTargets(GameData gameData, Card card, List<CardEffect> spellEffects, UUID playerId,
+                                       int xValue, boolean castForMadnessCost) {
+        boolean zeroOptionalTargets = xScaledGraveyardReturn(spellEffects) != null
+                || (hasOnlyOptionalDeclaredTargets(card, xValue) || choosesUpToZeroGraveyardTargets(card))
+                && buildValidSpellTargets(gameData, card, spellEffects, playerId, xValue,
+                castForMadnessCost).isEmpty();
+        boolean zeroDividedDamage = castForMadnessCost
+                && EffectResolution.needsDamageDistribution(spellEffects)
+                && dealDividedDamageSupport.damageAssignedToSingleTarget(gameData, spellEffects, playerId, xValue, true) == 0;
+        if (zeroDividedDamage || zeroOptionalTargets || isHandCastPermanentSpell(card) && !card.isAura()
+                || !EffectResolution.needsTarget(card) && !EffectResolution.needsSpellTarget(card)) {
+            return null;
+        }
+        return freeCastTargetSupport.castableTargets(gameData, card, spellEffects, playerId, xValue, false,
+                buildValidSpellTargets(gameData, card, spellEffects, playerId, xValue, castForMadnessCost));
+    }
+
+    /**
+     * Whether a hand cast of {@code card} with {@code xValue} has no legal target, so it can't be completed
+     * (CR 601.2c). Its targets are chosen before its cost is paid (CR 601.2h), so an alternative-cost cast asks this
+     * before it pays anything, leaving no payment, and no trigger of one, to reverse (CR 734.1).
+     */
+    private boolean hasNoLegalHandCastTarget(GameData gameData, UUID playerId, Card card, int xValue,
+                                             boolean castForMadnessCost) {
+        List<UUID> targets = handCastTargets(gameData, card, handCastSpellEffects(card), playerId, xValue,
+                castForMadnessCost);
+        return targets != null && targets.isEmpty();
+    }
+
     private void castCardFromHandPayingAlternateCost(GameData gameData, Player player, Card card,
                                                      String paidCostDescription, String costLabel) {
         castCardFromHandPayingAlternateCost(gameData, player, card, paidCostDescription, costLabel, 0);
@@ -3400,21 +3467,10 @@ public class MayCastHandlerService {
             default -> throw new IllegalStateException("Unsupported card type: " + card.getType());
         };
 
-        // Permanent spells have empty SPELL effects — ETB is processed on battlefield entry
-        boolean isPermanentSpell = card.hasType(CardType.CREATURE)
-                || card.hasType(CardType.ARTIFACT)
-                || card.hasType(CardType.ENCHANTMENT)
-                || card.hasType(CardType.PLANESWALKER);
-        List<CardEffect> spellEffects = isPermanentSpell
-                ? List.of()
-                : new ArrayList<>(card.getCastingCostsAndSpellEffects());
+        List<CardEffect> spellEffects = handCastSpellEffects(card);
 
         com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect xScaledGraveyardReturn =
-                spellEffects.stream()
-                        .filter(com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::isInstance)
-                        .map(com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::cast)
-                        .filter(com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect::xScaled)
-                        .findFirst().orElse(null);
+                xScaledGraveyardReturn(spellEffects);
         if (xScaledGraveyardReturn != null && xValue > 0) {
             // "Return X target creature cards from your graveyard": exactly X graveyard targets are
             // chosen now; the spell goes on the stack once they are chosen.
@@ -3427,21 +3483,9 @@ public class MayCastHandlerService {
                     "to the battlefield", spellEffects, GraveyardSearchScope.CONTROLLERS_GRAVEYARD);
             return;
         }
-        boolean zeroOptionalTargets = xScaledGraveyardReturn != null
-                || (hasOnlyOptionalDeclaredTargets(card, xValue) || choosesUpToZeroGraveyardTargets(card))
-                && buildValidSpellTargets(gameData, card, spellEffects, playerId, xValue,
-                "madness".equals(costLabel)).isEmpty();
-        boolean zeroDividedDamage = "madness".equals(costLabel)
-                && EffectResolution.needsDamageDistribution(spellEffects)
-                && dealDividedDamageSupport.damageAssignedToSingleTarget(gameData, spellEffects, playerId, xValue, true) == 0;
-        if (!zeroDividedDamage && !zeroOptionalTargets && (!isPermanentSpell || card.isAura())
-                && (EffectResolution.needsTarget(card) || EffectResolution.needsSpellTarget(card))) {
-            boolean castForMadnessCost = "madness".equals(costLabel);
-            // It chooses every target it takes (CR 601.2c).
-            List<UUID> validTargets = freeCastTargetSupport.castableTargets(gameData, card, spellEffects, playerId,
-                    xValue, false, buildValidSpellTargets(gameData, card, spellEffects, player.getId(),
-                            xValue, castForMadnessCost));
-
+        boolean castForMadnessCost = "madness".equals(costLabel);
+        List<UUID> validTargets = handCastTargets(gameData, card, spellEffects, playerId, xValue, castForMadnessCost);
+        if (validTargets != null) {
             if (validTargets.isEmpty()) {
                 // The cast can't be completed (CR 601.2c), so the card is back where it was cast from (CR 734.1). A
                 // card cast for its madness cost then goes to its owner's graveyard, as it wasn't cast (CR 702.35a).
