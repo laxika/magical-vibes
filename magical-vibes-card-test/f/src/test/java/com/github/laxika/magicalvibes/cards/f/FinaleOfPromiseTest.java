@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.cards.i.IcefallRegent;
 import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
 import com.github.laxika.magicalvibes.cards.b.BoneSplinters;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
@@ -405,5 +406,27 @@ class FinaleOfPromiseTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(harvest);
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(harvest);
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == harvest);
+    }
+
+    @Test
+    @CardUsed({IcefallRegent.class})
+    @DisplayName("A spell that can't pay Icefall Regent's tax is logged once as not cast")
+    void unpayableTaxIsLoggedOnce() {
+        Permanent regent = harness.addToBattlefieldAndReturn(player2, new IcefallRegent());
+        Shock shock = new Shock();
+        harness.setHand(player1, List.of(new FinaleOfPromise()));
+        harness.setGraveyard(player1, List.of(shock));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castSorcery(player1, 0, 1, List.of(shock.getId()));
+        harness.passBothPriorities();
+
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, regent.getId());
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock);
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .filteredOn(line -> line.contains("can't be cast") || line.contains("declines"))
+                .containsExactly("Shock can't be cast: its cost can't be paid.");
     }
 }

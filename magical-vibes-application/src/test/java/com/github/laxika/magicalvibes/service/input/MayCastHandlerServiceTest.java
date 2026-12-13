@@ -1681,10 +1681,32 @@ class MayCastHandlerServiceTest {
 
             svc.declineHandOfferAfterTargets(gd, player1, new PayFreeCastCostIncreaseEffect.HandOfferCast(offer, 2),
                     new PermanentChoiceContext.HandCastSpellTarget(instant, PLAYER1_ID, List.of(),
-                            StackEntryType.INSTANT_SPELL, 0, false, false, Zone.HAND, null, null, null));
+                            StackEntryType.INSTANT_SPELL, 0, false, false, Zone.HAND, null, null, null), false);
 
             assertThat(gd.playerHands.get(PLAYER1_ID)).containsExactly(instant);
             assertThat(resolving.getEffectsToResolve()).containsExactly(declineEffect);
+            verify(gameLogService).append(eq(gd), any(GameLogEntry.class));
+            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+        }
+
+        @Test
+        @DisplayName("A hand offer whose uncast card is logged already declines after its target without logging it")
+        void reportedUncastCardAfterTheTargetDeclinesTheOfferWithoutALogLine() {
+            Card instant = createInstant("Returned Mill");
+            instant.setOwnerId(PLAYER1_ID);
+            CardEffect declineEffect = new DrawCardEffect(1);
+            PendingMayAbility offer = new PendingMayAbility(instant, PLAYER1_ID,
+                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false, null, declineEffect)),
+                    GameText.plain("Cast it?"));
+            StackEntry resolving = resolvingEntry();
+
+            svc.declineHandOfferAfterTargets(gd, player1, new PayFreeCastCostIncreaseEffect.HandOfferCast(offer, 0),
+                    new PermanentChoiceContext.HandCastSpellTarget(instant, PLAYER1_ID, List.of(),
+                            StackEntryType.INSTANT_SPELL, 0, false, false, Zone.HAND, null, null, null), true);
+
+            assertThat(gd.playerHands.get(PLAYER1_ID)).containsExactly(instant);
+            assertThat(resolving.getEffectsToResolve()).containsExactly(declineEffect);
+            verify(gameLogService, never()).append(any(), any(GameLogEntry.class));
             verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
         }
 

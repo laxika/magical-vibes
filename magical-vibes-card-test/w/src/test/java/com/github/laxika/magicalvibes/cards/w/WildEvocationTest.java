@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.cards.i.IcefallRegent;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
@@ -528,5 +529,25 @@ class WildEvocationTest extends BaseCardTest {
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == shock);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(shock);
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @CardUsed({IcefallRegent.class})
+    @DisplayName("A revealed spell that can't pay Icefall Regent's tax is logged once as not cast")
+    void unpayableTaxIsLoggedOnce() {
+        Permanent regent = harness.addToBattlefieldAndReturn(player2, new IcefallRegent());
+        harness.addToBattlefield(player1, new WildEvocation());
+        Shock shock = new Shock();
+        harness.setHand(player1, List.of(shock));
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, regent.getId());
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(shock);
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .filteredOn(line -> line.contains("can't be cast") || line.contains("declines"))
+                .containsExactly("Shock can't be cast: its cost increase isn't paid. It stays in " + player1.getUsername() + "'s hand.");
     }
 }

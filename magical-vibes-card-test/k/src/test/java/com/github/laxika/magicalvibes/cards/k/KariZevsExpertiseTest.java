@@ -2,12 +2,14 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.IcefallRegent;
 import com.github.laxika.magicalvibes.cards.l.LightningAxe;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SleekSchooner;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -256,6 +258,25 @@ class KariZevsExpertiseTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(mountain.isTapped()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(shock);
+    }
+
+    @Test
+    @CardUsed({IcefallRegent.class, Shock.class})
+    @DisplayName("A free spell that can't pay Icefall Regent's tax is logged once as not cast")
+    void unpayableTaxOfAFreeSpellLogsOneLine() {
+        Permanent stolen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent regent = harness.addToBattlefieldAndReturn(player2, new IcefallRegent());
+        Shock shock = new Shock();
+
+        castExpertise(stolen, List.of(new KariZevsExpertise(), shock));
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, regent.getId());
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(shock);
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .filteredOn(line -> line.contains("can't be cast") || line.contains("declines"))
+                .containsExactly("Shock can't be cast: its cost can't be paid.");
     }
 
     private void castExpertise(Permanent target, List<com.github.laxika.magicalvibes.model.Card> hand) {

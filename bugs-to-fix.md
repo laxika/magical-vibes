@@ -7,16 +7,17 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 102. An abandoned free hand cast whose tax can't be paid logs two lines
+## 103. A declined or unpayable free-cast tax still logs a second "declines" line
 
-**Status:** open · **Found:** 2026-12-13, fixing entry 101 (bestowed and face-down taxes): reading
-`PayFreeCastCostIncreaseHandler.abandonUnpayable` and `CastCardWithoutPayingManaCostIfAbleEffectHandler.logUnpaidCostIncrease`
+**Status:** open · **Found:** 2026-12-13, fixing entry 102 (an abandoned free cast's double log line): reading
+`PayFreeCastCostIncreaseHandler` and `MayCastHandlerService`'s decline paths
 
 **Failing tests:**
-- None yet. Add to a free hand cast test (e.g. `KariZevsExpertiseTest` with Shock at Icefall Regent and no mana): exactly one
-  log line says the spell isn't cast.
+- None yet. Add to `KariZevsExpertiseTest` (or another free hand offer): declining to pay Thalia, Guardian of Thraben's tax
+  after choosing targets logs one line. Add a library-top free cast whose tax can't be paid before targets: one line, and none
+  saying the player declined.
 
-**What the rules require.** Nothing in the rules; the log should say once that the spell isn't cast. `abandonUnpayable` logs
-"<card> can't be cast: its cost can't be paid." and then calls `resume(..., false)`, and some origins log their own decline;
-for a `HandCast` origin `logUnpaidCostIncrease` adds "can't be cast: its cost increase isn't paid…". Read from the code, not
-reproduced.
+**What the rules require.** Nothing in the rules; the log should say once, truthfully, why the spell isn't cast. A player who
+declines the payment after choosing targets gets "<player> doesn't pay the cost increase of X." followed by a "declines to
+cast…" line, and the library-top early-unpayable path logs "can't be cast: its cost increase can't be paid." followed by
+"declines to play X", though the player declined nothing. Read from the code.

@@ -105,8 +105,9 @@ class PayFreeCastCostIncreaseHandlerTest {
 
         handler.handle(gd, player, false, question(handOffer));
 
-        verify(mayCastHandlerService).declineHandOfferAfterTargets(gd, player, handOffer, handCastTarget());
-        verify(mayCastHandlerService, never()).resumeHandOfferAfterCostDecision(any(), any(), any(), anyBoolean());
+        verify(mayCastHandlerService).declineHandOfferAfterTargets(gd, player, handOffer, handCastTarget(), false);
+        verify(mayCastHandlerService, never()).resumeHandOfferAfterCostDecision(any(), any(), any(), anyBoolean(),
+                anyBoolean());
     }
 
     @Test
@@ -116,7 +117,8 @@ class PayFreeCastCostIncreaseHandlerTest {
 
         verify(castCardWithoutPayingManaCostIfAbleEffectHandler).resumeAfterCostIncreaseDecision(gd, player, card,
                 false);
-        verify(mayCastHandlerService, never()).declineHandOfferAfterTargets(any(), any(), any(), any());
+        verify(mayCastHandlerService, never()).declineHandOfferAfterTargets(any(), any(), any(), any(),
+                anyBoolean());
     }
 
     @Test
@@ -127,6 +129,45 @@ class PayFreeCastCostIncreaseHandlerTest {
         verify(castCardWithoutPayingManaCostIfAbleEffectHandler).resumeAfterCostIncreaseDecision(eq(gd),
                 argThat(caster -> caster.getId().equals(PLAYER_ID)), eq(card), eq(false));
         verify(spellCastingService, never()).payFreeCastCostIncreases(any(), any(), any(), any(), anyInt(), any());
+    }
+
+    @Test
+    @DisplayName("An unpayable cast whose flow logs the uncast card itself adds no line of its own")
+    void unpayableCastWhoseFlowLogsTheUncastCardLogsNothing() {
+        handler.abandonUnpayable(gd, PLAYER_ID, question(new PayFreeCastCostIncreaseEffect.HandCast()));
+
+        verify(gameLogService, never()).append(any(), any());
+    }
+
+    @Test
+    @DisplayName("An unpayable hand offer logs that its card can't be cast and declines the offer without a line")
+    void unpayableHandOfferLogsOnceAndDeclinesQuietly() {
+        PendingMayAbility offer = new PendingMayAbility(card, PLAYER_ID,
+                List.of(new MayCastFromHandWithoutPayingManaCostEffect(false)), GameText.plain("Cast it?"));
+        PayFreeCastCostIncreaseEffect.HandOfferCast handOffer =
+                new PayFreeCastCostIncreaseEffect.HandOfferCast(offer, 0);
+
+        handler.abandonUnpayable(gd, PLAYER_ID, question(handOffer));
+
+        verify(gameLogService).append(eq(gd), argThat(entry -> entry.plainText()
+                .equals("Taxed Shock can't be cast: its cost can't be paid.")));
+        verify(mayCastHandlerService).declineHandOfferAfterTargets(eq(gd),
+                argThat(caster -> caster.getId().equals(PLAYER_ID)), eq(handOffer), eq(handCastTarget()), eq(true));
+    }
+
+    @Test
+    @DisplayName("An unpayable graveyard play logs that its card can't be cast and declines it without a line")
+    void unpayableGraveyardPlayLogsOnceAndDeclinesQuietly() {
+        PayFreeCastCostIncreaseEffect.GraveyardPlay graveyardCast = new PayFreeCastCostIncreaseEffect.GraveyardPlay(
+                new PendingMayAbility(card, PLAYER_ID, List.of(), GameText.plain("Play it?")), null, PLAYER_ID,
+                false, false);
+
+        handler.abandonUnpayable(gd, PLAYER_ID, question(graveyardCast));
+
+        verify(gameLogService).append(eq(gd), argThat(entry -> entry.plainText()
+                .equals("Taxed Shock can't be cast: its cost can't be paid.")));
+        verify(mayCastHandlerService).resumeGraveyardCastAfterCostIncreaseDecision(eq(gd), any(), eq(graveyardCast),
+                eq(false), eq(true));
     }
 
     @Test

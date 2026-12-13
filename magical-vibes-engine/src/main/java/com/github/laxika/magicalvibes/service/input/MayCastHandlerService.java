@@ -544,19 +544,7 @@ public class MayCastHandlerService {
         List<Card> deck = gameData.playerDecks.get(libraryOwnerId);
 
         if (!accepted) {
-            FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToPlay.getId());
-            switch (notPlayedDestination) {
-                case HAND -> putTopCardIntoHand(gameData, libraryOwnerId, deck, cardToPlay, playerName,
-                        publiclyRevealed);
-                case EXILE -> exileTopCardFromLibrary(gameData, libraryOwnerId, deck, cardToPlay, playerName);
-                case BOTTOM_OF_LIBRARY -> bottomTopCardOfLibrary(gameData, deck, cardToPlay, playerName);
-                default -> {
-                    // Declined — the card stays on top of the library
-                    gameLogService.append(gameData, GameLog.textCardText(playerName + " declines to play ", cardToPlay, "."));
-                    log.info("Game {} - {} declines to play {}, stays on top", gameData.id, playerName, cardToPlay.getName());
-                }
-            }
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            declinePlayFromLibrary(gameData, player, ability, notPlayedDestination, publiclyRevealed, true);
             return;
         }
 
@@ -789,12 +777,18 @@ public class MayCastHandlerService {
 
     /**
      * Answers the cost-increase payment question {@link #payLibraryTopCostIncreases} paused on: paid, the card is
-     * played again, paying from the pool; otherwise it isn't played and goes where the effect puts such a card.
+     * played again, paying from the pool; otherwise it isn't played and goes where the effect puts such a card. A
+     * card staying on top is logged as declined unless {@code uncastReported}: its not being cast is logged already.
      */
     public void resumeLibraryTopCastAfterCostIncreaseDecision(GameData gameData, Player player,
                                                               PayFreeCastCostIncreaseEffect.LibraryTopCast cast,
-                                                              boolean paid) {
-        handlePlayFromLibraryOrExileChoice(gameData, player, paid, cast.ability(), cast.notPlayedDestination(),
+                                                              boolean paid, boolean uncastReported) {
+        if (!paid) {
+            declinePlayFromLibrary(gameData, player, cast.ability(), cast.notPlayedDestination(),
+                    cast.publiclyRevealed(), !uncastReported);
+            return;
+        }
+        handlePlayFromLibraryOrExileChoice(gameData, player, true, cast.ability(), cast.notPlayedDestination(),
                 cast.publiclyRevealed());
     }
 
@@ -1151,6 +1145,36 @@ public class MayCastHandlerService {
             gameLogService.append(gameData,
                     GameLog.text(playerName + " puts the top card of their library into their hand."));
         }
+    }
+
+    /**
+     * The top card an offer let {@code player} play isn't played: it goes where {@code notPlayedDestination} puts it,
+     * or stays on top, which {@code logDecline} logs as declined.
+     */
+    private void declinePlayFromLibrary(GameData gameData, Player player, PendingMayAbility ability,
+                                        LookDestination notPlayedDestination, boolean publiclyRevealed,
+                                        boolean logDecline) {
+        Card cardToPlay = ability.sourceCard();
+        String playerName = player.getUsername();
+        UUID libraryOwnerId = player.getId();
+        List<Card> deck = gameData.playerDecks.get(libraryOwnerId);
+        FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToPlay.getId());
+        switch (notPlayedDestination) {
+            case HAND -> putTopCardIntoHand(gameData, libraryOwnerId, deck, cardToPlay, playerName,
+                    publiclyRevealed);
+            case EXILE -> exileTopCardFromLibrary(gameData, libraryOwnerId, deck, cardToPlay, playerName);
+            case BOTTOM_OF_LIBRARY -> bottomTopCardOfLibrary(gameData, deck, cardToPlay, playerName);
+            default -> {
+                // Declined — the card stays on top of the library
+                if (logDecline) {
+                    gameLogService.append(gameData,
+                            GameLog.textCardText(playerName + " declines to play ", cardToPlay, "."));
+                }
+                log.info("Game {} - {} declines to play {}, stays on top", gameData.id, playerName,
+                        cardToPlay.getName());
+            }
+        }
+        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
     private void exileTopCardFromLibrary(GameData gameData, UUID playerId, List<Card> deck, Card card, String playerName) {
@@ -1758,11 +1782,26 @@ public class MayCastHandlerService {
 
     /**
      * Answers the cost-increase payment question a graveyard cast paused on ({@link #payGraveyardCostIncrease}): the
-     * cast is made again, paying from the pool when it was paid, else declined.
+     * cast is made again, paying from the pool when it was paid, else declined, which is logged unless
+     * {@code uncastReported}: its not being cast is logged already.
      */
     public void resumeGraveyardCastAfterCostIncreaseDecision(GameData gameData, Player player,
                                                              PayFreeCastCostIncreaseEffect.PausedCast paused,
-                                                             boolean paid) {
+                                                             boolean paid, boolean uncastReported) {
+        if (!paid && uncastReported) {
+            switch (paused) {
+                case PayFreeCastCostIncreaseEffect.GraveyardCardCast cast -> {
+                    FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cast.ability().sourceCard().getId());
+                    finishGraveyardCast(gameData);
+                }
+                case PayFreeCastCostIncreaseEffect.GraveyardPlay play -> {
+                    FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, play.ability().sourceCard().getId());
+                    inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                }
+                default -> throw new IllegalStateException("Not a graveyard cast: " + paused);
+            }
+            return;
+        }
         switch (paused) {
             case PayFreeCastCostIncreaseEffect.GraveyardCardCast cast -> handleCastCardFromGraveyardChoice(gameData,
                     player, paid, cast.ability(), cast.castEffect(), cast.chosenX(), cast.chosenModes());
@@ -1779,7 +1818,7 @@ public class MayCastHandlerService {
      */
     public void resumeGraveyardCastAfterAnnouncement(GameData gameData, Player player,
                                                      PayFreeCastCostIncreaseEffect.PausedCast paused) {
-        resumeGraveyardCastAfterCostIncreaseDecision(gameData, player, paused, true);
+        resumeGraveyardCastAfterCostIncreaseDecision(gameData, player, paused, true, false);
     }
 
     public void handleCastFromSpecificGraveyardChoice(GameData gameData, Player player, boolean accepted,
@@ -3185,10 +3224,9 @@ public class MayCastHandlerService {
             if (freeCastCostIncreaseSupport.payOrDefer(gameData, player.getId(), cardToCast, cardToCast.getId(),
                     Zone.HAND, new PayFreeCastCostIncreaseEffect.HandOfferCast(ability, baseGenericCost))
                     == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
-                queueDeclineEffect(gameData, ability);
                 gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                         " can't be cast: its cost can't be paid."));
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                endDeclinedHandOffer(gameData, ability);
                 return;
             }
         } else if (baseGenericCost > 0 && !splitCard) {
@@ -3286,25 +3324,39 @@ public class MayCastHandlerService {
     /**
      * Answers the payment question of a hand offer cast for generic mana rather than its mana cost
      * ({@link PayFreeCastCostIncreaseEffect.HandOfferCast}): the offer is answered again, accepted when the payment was
-     * made (its mana now in the pool) and declined otherwise; the card is still in the hand either way.
+     * made (its mana now in the pool) and declined otherwise; the card is still in the hand either way. The decline
+     * is logged unless {@code uncastReported}: the card's not being cast is logged already.
      */
     public void resumeHandOfferAfterCostDecision(GameData gameData, Player player,
-                                                 PayFreeCastCostIncreaseEffect.HandOfferCast paused, boolean paid) {
+                                                 PayFreeCastCostIncreaseEffect.HandOfferCast paused, boolean paid,
+                                                 boolean uncastReported) {
+        if (!paid && uncastReported) {
+            endDeclinedHandOffer(gameData, paused.ability());
+            return;
+        }
         handleMayCastFromHandWithoutPaying(gameData, player, paid, paused.ability());
     }
 
     /**
      * The {N} of a hand offer's cast, asked once its targets were chosen
      * ({@link PayFreeCastCostIncreaseEffect.AfterTargets}), wasn't paid: the cast can't be completed, so the card is
-     * back in the hand it was cast from (CR 734.1) and the offer is answered as declined.
+     * back in the hand it was cast from (CR 734.1) and the offer is answered as declined, logged unless
+     * {@code uncastReported}.
      */
     public void declineHandOfferAfterTargets(GameData gameData, Player player,
                                              PayFreeCastCostIncreaseEffect.HandOfferCast paused,
-                                             PermanentChoiceContext.HandCastSpellTarget targetChoice) {
+                                             PermanentChoiceContext.HandCastSpellTarget targetChoice,
+                                             boolean uncastReported) {
         Card physical = targetChoice.physicalCard();
         returnFailedHandCastCard(gameData, physical.getOwnerId() != null ? physical.getOwnerId()
                 : targetChoice.controllerId(), physical);
-        handleMayCastFromHandWithoutPaying(gameData, player, false, paused.ability());
+        resumeHandOfferAfterCostDecision(gameData, player, paused, false, uncastReported);
+    }
+
+    /** Ends a may-cast-from-hand offer whose card isn't cast: its "if you don't" effect follows, if it has one. */
+    private void endDeclinedHandOffer(GameData gameData, PendingMayAbility ability) {
+        queueDeclineEffect(gameData, ability);
+        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
     private void queueDeclineEffect(GameData gameData, PendingMayAbility ability) {

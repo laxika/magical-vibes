@@ -92,13 +92,14 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
                     + (castMana || payment.paused().baseGenericCost() > 0 ? " doesn't pay the cost of "
                     : " doesn't pay the cost increase of "), ability.sourceCard(), "."));
         }
-        resume(gameData, player, ability, payment, payment.paused(), paid);
+        resume(gameData, player, ability, payment, payment.paused(), paid, false);
     }
 
     /**
      * The payment question {@code ability} asks for a total cost its caster can't pay even with mana abilities, known
      * once the spell's targets are chosen (CR 601.2f): the spell can't be cast (CR 601.2h), and the cast flow it came
-     * from is answered as if the payment were declined.
+     * from is answered as if the payment were declined. One line logs that the card isn't cast: the flow's own, which
+     * says where the card goes, or else this one, the flow's "declines to cast" line left out.
      */
     public void abandonUnpayable(GameData gameData, UUID casterId, PendingMayAbility ability) {
         PayFreeCastCostIncreaseEffect payment = ability.effects().stream()
@@ -106,22 +107,59 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
                 .map(PayFreeCastCostIncreaseEffect.class::cast)
                 .findFirst()
                 .orElseThrow();
-        gameLogService.append(gameData, GameLog.cardThen(ability.sourceCard(),
-                " can't be cast: its cost can't be paid."));
+        boolean reportedHere = !declineLogsUncastCard(payment.paused());
+        if (reportedHere) {
+            gameLogService.append(gameData, GameLog.cardThen(ability.sourceCard(),
+                    " can't be cast: its cost can't be paid."));
+        }
         resume(gameData, new Player(casterId, gameData.playerIdToName.get(casterId)), ability, payment,
-                payment.paused(), false);
+                payment.paused(), false, reportedHere);
     }
 
+    /**
+     * Whether the cast flow {@code paused} came from, answered as declined, logs that its card can't be cast and where
+     * it goes; the others log a "declines to cast" line or nothing.
+     */
+    private static boolean declineLogsUncastCard(PayFreeCastCostIncreaseEffect.PausedCast paused) {
+        return switch (paused) {
+            case PayFreeCastCostIncreaseEffect.AfterTargets afterTargets ->
+                    declineLogsUncastCard(afterTargets.origin());
+            case PayFreeCastCostIncreaseEffect.AfterGraveyardTargets afterGraveyardTargets ->
+                    afterGraveyardTargets.origin() instanceof PayFreeCastCostIncreaseEffect.QueueCast
+                            || declineLogsUncastCard(afterGraveyardTargets.origin());
+            case PayFreeCastCostIncreaseEffect.AfterModes afterModes -> declineLogsUncastCard(afterModes.origin());
+            case PayFreeCastCostIncreaseEffect.HandCast ignored -> true;
+            case PayFreeCastCostIncreaseEffect.ExileCast ignored -> true;
+            case PayFreeCastCostIncreaseEffect.LibraryCast ignored -> true;
+            case PayFreeCastCostIncreaseEffect.RevealedCast ignored -> true;
+            case PayFreeCastCostIncreaseEffect.SplitCast ignored -> true;
+            case PayFreeCastCostIncreaseEffect.QueueEntryCast ignored -> true;
+            case PayFreeCastCostIncreaseEffect.HandOfferCast ignored -> false;
+            case PayFreeCastCostIncreaseEffect.LibraryTopCast ignored -> false;
+            case PayFreeCastCostIncreaseEffect.GraveyardCardCast ignored -> false;
+            case PayFreeCastCostIncreaseEffect.GraveyardPlay ignored -> false;
+            case PayFreeCastCostIncreaseEffect.QueueCast ignored -> false;
+            case PayFreeCastCostIncreaseEffect.GraveyardCastMana ignored -> false;
+            case PayFreeCastCostIncreaseEffect.CopyCast ignored -> false;
+            case PayFreeCastCostIncreaseEffect.ParadigmCast ignored -> false;
+        };
+    }
+
+    /**
+     * Answers the cast flow {@code paused} came from. {@code uncastReported}: unpaid, the card's not being cast is
+     * logged already, so a flow that would log its decline leaves that line out.
+     */
     private void resume(GameData gameData, Player player, PendingMayAbility ability,
                         PayFreeCastCostIncreaseEffect payment, PayFreeCastCostIncreaseEffect.PausedCast paused,
-                        boolean paid) {
+                        boolean paid, boolean uncastReported) {
         switch (paused) {
             case PayFreeCastCostIncreaseEffect.AfterTargets afterTargets -> resumeAfterTargets(gameData, player,
-                    ability, payment, afterTargets, paid);
+                    ability, payment, afterTargets, paid, uncastReported);
             case PayFreeCastCostIncreaseEffect.AfterGraveyardTargets afterGraveyardTargets ->
-                    resumeAfterGraveyardTargets(gameData, player, ability, payment, afterGraveyardTargets, paid);
+                    resumeAfterGraveyardTargets(gameData, player, ability, payment, afterGraveyardTargets, paid,
+                            uncastReported);
             case PayFreeCastCostIncreaseEffect.AfterModes afterModes -> resumeAfterModes(gameData, player, ability,
-                    payment, afterModes, paid);
+                    payment, afterModes, paid, uncastReported);
             case PayFreeCastCostIncreaseEffect.GraveyardCastMana castMana -> exileFreeCastQueueSupport
                     .resumeGraveyardCastAfterManaDecision(gameData, castMana.entry(), paid);
             case PayFreeCastCostIncreaseEffect.QueueEntryCast queued -> exileFreeCastQueueSupport
@@ -133,7 +171,7 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
             case PayFreeCastCostIncreaseEffect.HandCast ignored -> castCardWithoutPayingManaCostIfAbleEffectHandler
                     .resumeAfterCostIncreaseDecision(gameData, player, ability.sourceCard(), paid);
             case PayFreeCastCostIncreaseEffect.HandOfferCast handOffer -> mayCastHandlerService
-                    .resumeHandOfferAfterCostDecision(gameData, player, handOffer, paid);
+                    .resumeHandOfferAfterCostDecision(gameData, player, handOffer, paid, uncastReported);
             case PayFreeCastCostIncreaseEffect.LibraryCast library -> libraryChoiceHandlerService
                     .resumeAfterCostIncreaseDecision(gameData, player, ability.sourceCard(), payment.zone(), library,
                             paid);
@@ -141,13 +179,15 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
                     .resumeRevealedCastAfterCostIncreaseDecision(gameData, player, ability.sourceCard(), revealed,
                             paid);
             case PayFreeCastCostIncreaseEffect.LibraryTopCast top -> mayCastHandlerService
-                    .resumeLibraryTopCastAfterCostIncreaseDecision(gameData, player, top, paid);
+                    .resumeLibraryTopCastAfterCostIncreaseDecision(gameData, player, top, paid, uncastReported);
             case PayFreeCastCostIncreaseEffect.SplitCast split -> splitCardCastSupport
                     .resumeAfterCostIncreaseDecision(gameData, split.targeting(), paid);
             case PayFreeCastCostIncreaseEffect.GraveyardCardCast graveyard -> mayCastHandlerService
-                    .resumeGraveyardCastAfterCostIncreaseDecision(gameData, player, graveyard, paid);
+                    .resumeGraveyardCastAfterCostIncreaseDecision(gameData, player, graveyard, paid,
+                            uncastReported);
             case PayFreeCastCostIncreaseEffect.GraveyardPlay graveyard -> mayCastHandlerService
-                    .resumeGraveyardCastAfterCostIncreaseDecision(gameData, player, graveyard, paid);
+                    .resumeGraveyardCastAfterCostIncreaseDecision(gameData, player, graveyard, paid,
+                            uncastReported);
             case PayFreeCastCostIncreaseEffect.CopyCast ignored ->
                     throw new IllegalStateException("A copy cast pauses only to announce its costs");
             case PayFreeCastCostIncreaseEffect.ParadigmCast ignored ->
@@ -162,12 +202,13 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
      */
     private void resumeAfterModes(GameData gameData, Player player, PendingMayAbility ability,
                                   PayFreeCastCostIncreaseEffect payment,
-                                  PayFreeCastCostIncreaseEffect.AfterModes afterModes, boolean paid) {
+                                  PayFreeCastCostIncreaseEffect.AfterModes afterModes, boolean paid,
+                                  boolean uncastReported) {
         if (!paid) {
             if (afterModes.modeChoice() instanceof ChoiceContext.LibraryCastModeChoice choice) {
                 gameData.spellsGrantedHasteOnEntry.remove(choice.cardToCast().getId());
             }
-            resume(gameData, player, ability, payment, afterModes.origin(), false);
+            resume(gameData, player, ability, payment, afterModes.origin(), false, uncastReported);
             return;
         }
         switch (afterModes.modeChoice()) {
@@ -188,7 +229,7 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
     private void resumeAfterGraveyardTargets(GameData gameData, Player player, PendingMayAbility ability,
                                              PayFreeCastCostIncreaseEffect payment,
                                              PayFreeCastCostIncreaseEffect.AfterGraveyardTargets afterGraveyardTargets,
-                                             boolean paid) {
+                                             boolean paid, boolean uncastReported) {
         if (!paid) {
             gameData.spellsGrantedHasteOnEntry.remove(payment.cardId());
             gameData.spellsGrantedSuspendHasteOnEntry.remove(payment.cardId());
@@ -203,7 +244,7 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
                         payment.zone(), false);
                 return;
             }
-            resume(gameData, player, ability, payment, afterGraveyardTargets.origin(), false);
+            resume(gameData, player, ability, payment, afterGraveyardTargets.origin(), false, uncastReported);
             return;
         }
         ExileFreeCastQueueSupport.PaymentSnapshot beforeIncrease =
@@ -226,7 +267,8 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
      */
     private void resumeAfterTargets(GameData gameData, Player player, PendingMayAbility ability,
                                     PayFreeCastCostIncreaseEffect payment,
-                                    PayFreeCastCostIncreaseEffect.AfterTargets afterTargets, boolean paid) {
+                                    PayFreeCastCostIncreaseEffect.AfterTargets afterTargets, boolean paid,
+                                    boolean uncastReported) {
         PermanentChoiceContext castChoice = afterTargets.targetChoice()
                 instanceof PermanentChoiceContext.FreeCastTargets targets
                 ? targets.castChoice() : afterTargets.targetChoice();
@@ -235,10 +277,11 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
             gameData.spellsGrantedSuspendHasteOnEntry.remove(payment.cardId());
             if (afterTargets.origin() instanceof PayFreeCastCostIncreaseEffect.HandOfferCast handOffer
                     && castChoice instanceof PermanentChoiceContext.HandCastSpellTarget handCast) {
-                mayCastHandlerService.declineHandOfferAfterTargets(gameData, player, handOffer, handCast);
+                mayCastHandlerService.declineHandOfferAfterTargets(gameData, player, handOffer, handCast,
+                        uncastReported);
                 return;
             }
-            resume(gameData, player, ability, payment, afterTargets.origin(), false);
+            resume(gameData, player, ability, payment, afterTargets.origin(), false, uncastReported);
             return;
         }
         ExileFreeCastQueueSupport.PaymentSnapshot beforeIncrease =

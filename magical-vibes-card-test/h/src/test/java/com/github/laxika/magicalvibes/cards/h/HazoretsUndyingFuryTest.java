@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.GameLogEntry;
+import com.github.laxika.magicalvibes.cards.i.IcefallRegent;
 import com.github.laxika.magicalvibes.cards.a.AvatarOfMight;
 import com.github.laxika.magicalvibes.cards.b.BitterTriumph;
 import com.github.laxika.magicalvibes.cards.b.BogslithersEmbrace;
@@ -655,6 +657,23 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             harness.performUntapStep(player1);
             assertThat(land.isTapped()).isFalse();
         }
+    }
+
+    @Test
+    @CardUsed({IcefallRegent.class})
+    @DisplayName("An exiled spell that can't pay Icefall Regent's tax is logged once as not cast")
+    void unpayableTaxIsLoggedOnce() {
+        Permanent regent = harness.addToBattlefieldAndReturn(player2, new IcefallRegent());
+        Shock shock = new Shock();
+
+        cast(List.of(shock));
+        harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
+        harness.handlePermanentChosen(player1, regent.getId());
+
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard() == shock);
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .filteredOn(line -> line.contains("can't be cast") || line.contains("declines"))
+                .containsExactly("Shock can't be cast: its cost can't be paid.");
     }
 
     private void cast(List<Card> library) {
