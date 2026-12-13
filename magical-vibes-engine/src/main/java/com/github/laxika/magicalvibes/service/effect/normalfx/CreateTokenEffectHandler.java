@@ -2,9 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.Ability;
-import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.AbilityEffects;
 import com.github.laxika.magicalvibes.model.PendingTokenCreationReplacement;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -84,20 +82,20 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
         // "Its controller creates": the player the blueprint's token controller names, read again when a token-creation
         // replacement's answer resolves this effect once more.
         List<UUID> creators = subjectResolutionService.players(gameData, entry, e, e.controller());
-        // Resolved again once an earlier player's replacement order is answered, going on with the next player.
-        UUID waitingCreator = gameData.simultaneousTokenEntry != null
-                ? gameData.simultaneousTokenEntry.takeWaitingCreator() : null;
-        if (waitingCreator != null) {
+        // Resolved again once a creator has ordered their replacements: the creation goes on with that creator, whose
+        // ordered tokens are created now.
+        TokenCreationEvent ordered = gameData.orderedTokenCreation;
+        if (ordered != null) {
             gameData.rerunCurrentEffectAfterInteraction = false;
         }
         // Resolved again once a replacement offer or order is answered: the step already recorded what it created
         // before (the earlier players' tokens), so this run adds to it.
-        boolean resumed = gameData.pendingTokenCreationReplacement != null || waitingCreator != null;
+        boolean resumed = gameData.pendingTokenCreationReplacement != null || ordered != null;
         int first = 0;
         // With several creators ("each player who controls the most creatures investigates") the answer resumes at the
-        // player the offer was made to, or the one after the player who ordered, so those before don't create again.
-        if (creators.size() > 1 && waitingCreator != null) {
-            first = Math.max(0, creators.indexOf(waitingCreator));
+        // player it was asked of, so those before don't create again.
+        if (creators.size() > 1 && ordered != null) {
+            first = Math.max(0, creators.indexOf(ordered.controllerId()));
         } else if (creators.size() > 1 && gameData.pendingTokenCreationReplacement != null) {
             first = Math.max(0, creators.indexOf(gameQueryService.findPermanentController(
                     gameData, gameData.pendingTokenCreationReplacement.replacementPermanentId())));
@@ -118,11 +116,11 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
                 if (gameData.pendingTokenCreationReplacement != null) {
                     break;
                 }
-                // Players who must order their replacements do so one at a time, in APNAP order (CR 616.1, 101.4): the
-                // next one waits for this one's answer, and this effect goes on with them once it is given.
-                if (index + 1 < creators.size() && gameData.effectResolutionDepth > 0
-                        && gameData.resolvingEntry == entry && awaitsTokenCreationOrder(gameData)) {
-                    gameData.simultaneousTokenEntry.waitWithCreator(creators.get(index + 1));
+                // A creator who must order their replacements stops the creation until they answer: it is resolved
+                // again then, creating their tokens and going on with what it does with them (CR 608.2c) and with the
+                // next creator, so players order one at a time, in APNAP order (CR 616.1, 101.4).
+                if (gameData.effectResolutionDepth > 0 && gameData.resolvingEntry == entry
+                        && PermanentControlSupport.awaitsTokenCreationOrder(gameData)) {
                     gameData.rerunCurrentEffectAfterInteraction = true;
                     break;
                 }
@@ -136,21 +134,9 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * Whether a creation stopped for its player to order its replacements or make Jinnie Fay's choice, an answer that
-     * finishes that creation by itself ({@code ChoiceHandlerService.finishReplacementEvent}).
-     */
-    private static boolean awaitsTokenCreationOrder(GameData gameData) {
-        PendingInteraction.ColorChoice choice =
-                gameData.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-        return choice != null && (choice.context() instanceof ChoiceContext.JinnieFayTokenChoice
-                || choice.context() instanceof ChoiceContext.ReplacementEffectOrder order
-                && order.event() instanceof TokenCreationEvent);
-    }
-
-    /**
      * The step's result: the tokens it created (those {@code entry} recorded after the first {@code createdBefore}),
-     * whoever made them, and their controllers. A creation that waits for a replacement choice records those created
-     * before it and is resolved again once the choice is made, that run adding the rest ({@code resumed}).
+     * whoever made them, and their controllers. A creation that waits for a replacement offer or order records those
+     * created before it and is resolved again once it is answered, that run adding the rest ({@code resumed}).
      */
     private void recordCreated(GameData gameData, StackEntry entry, int createdBefore, boolean resumed) {
         List<UUID> created = List.copyOf(entry.getCreatedPermanentIds()
@@ -182,19 +168,23 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
             source = entry.getSourcePermanentSnapshot();
         }
         AmountContext context = AmountContext.forStackEntry(entry, source).withControllerId(controllerId);
+        // The creation this player ordered the replacements of as it waited: its count, investigations and first-token
+        // offers are done, and only its tokens are left to create.
+        boolean ordered = gameData.orderedTokenCreation != null
+                && gameData.orderedTokenCreation.controllerId().equals(controllerId);
         int amount = amountEvaluationService.evaluate(gameData, e.amount(), context);
         int primaryAmount = amount;
         for (CreateTokenEffect simultaneousToken : e.simultaneousTokens()) {
             amount += amountEvaluationService.evaluate(gameData, simultaneousToken.amount(), context);
         }
-        if (amount <= 0) {
+        if (amount <= 0 && !ordered) {
             return;
         }
         // "Investigate N times" is N separate creation events (CR 701.16a: each investigation creates a Clue), so a
         // "first time you would create tokens" replacement (Esix, Mirrormind Crown, Moonlit Meditation) applies to the
         // first investigation only and a token-addition replacement (Case of the Pilfered Proof) to each one; the
         // rest resolve as their own effect afterwards.
-        if (e.investigate() && amount > 1 && e.simultaneousTokens().isEmpty()
+        if (e.investigate() && amount > 1 && e.simultaneousTokens().isEmpty() && !ordered
                 && gameData.pendingTokenCreationReplacement == null
                 && entry.getResolvingEffectIndex() >= 0) {
             entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1,
@@ -202,7 +192,7 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
             amount = 1;
             primaryAmount = 1;
         }
-        if (e.investigate() && gameData.pendingTokenCreationReplacement == null) {
+        if (e.investigate() && !ordered && gameData.pendingTokenCreationReplacement == null) {
             for (int action = 0; action < amount; action++) {
                 ActionEvents.investigated(gameData, controllerId);
             }
@@ -235,7 +225,7 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
                 power = pending.power();
                 toughness = pending.toughness();
             }
-        } else {
+        } else if (!ordered) {
             if (esixTokenReplacementSupport.offerAttachedCopy(gameData, controllerId, amount, power, toughness)) {
                 return;
             }

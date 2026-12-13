@@ -3529,6 +3529,13 @@ public class GameData {
     /** Token creation event paused for a once-per-turn replacement choice. */
     public PendingTokenCreationReplacement pendingTokenCreationReplacement;
     /**
+     * A token creation its creator has ordered the replacements of (CR 616.1), or made Jinnie Fay's choice for, while the
+     * creating effect waited, or {@code null}. The creating effect is resolved again and creates these tokens itself,
+     * going on with what it does with them, as it would have had the creation not waited
+     * ({@code PermanentControlSupport.applyCreateToken}).
+     */
+    public com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent orderedTokenCreation;
+    /**
      * The token-copy creation waiting for the answer to a first-token-creation replacement offered as it was about to
      * happen, or {@code null}. Unlike {@link #pendingTokenCreationReplacement}, the creating effect is not resolved
      * again: the answer finishes the creation.
@@ -11131,6 +11138,7 @@ public class GameData {
                 copy.bendingTypesCompletedThisTurn.put(k, new java.util.HashSet<>(v)));
         copy.tokenCreationReplacementUsedThisTurn.addAll(this.tokenCreationReplacementUsedThisTurn);
         copy.pendingTokenCreationReplacement = this.pendingTokenCreationReplacement;
+        copy.orderedTokenCreation = this.orderedTokenCreation;
         copy.parkedTokenCopyCreation = this.parkedTokenCopyCreation;
         copy.deferredTokenCopyCreations.addAll(this.deferredTokenCopyCreations);
         copy.simultaneousDyingCreatures.putAll(this.simultaneousDyingCreatures);

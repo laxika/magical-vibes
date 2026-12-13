@@ -7,10 +7,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.AbilityEffects;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SimultaneousTokenEntry;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
@@ -105,11 +107,17 @@ public class PermanentControlSupport {
      * Creates the tokens after the player creating them has ordered the count replacements, additions and Jinnie
      * Fay's replacement (CR 616.1), so the creation may pause for the order prompt or Jinnie Fay's choice and then
      * continue through {@link #applyCreateTokenAfterReplacementOrder}. An event creating no token is no event: nothing
-     * replaces it.
+     * replaces it. The creating effect resolved again once {@code controllerId} has answered creates the event they
+     * ordered ({@link GameData#orderedTokenCreation}).
      */
     private List<UUID> createOrdered(GameData gameData, UUID controllerId, CreateTokenEffect token, int amount,
                                      String sourceSetCode, int power, int toughness,
                                      List<Ability> additionalAbilities) {
+        TokenCreationEvent ordered = gameData.orderedTokenCreation;
+        if (ordered != null && ordered.controllerId().equals(controllerId)) {
+            gameData.orderedTokenCreation = null;
+            return applyCreateTokenAfterReplacementOrder(gameData, ordered);
+        }
         TokenCreationEvent event = new TokenCreationEvent(
                 controllerId, Math.max(amount, 0), Set.of(), token, power, toughness, sourceSetCode,
                 additionalAbilities, token.primaryType() == CardType.CREATURE, simultaneousTokenGroups(token));
@@ -121,6 +129,25 @@ public class PermanentControlSupport {
             return applyCreateTokenAfterReplacementOrder(gameData, completed.event());
         }
         return List.of();
+    }
+
+    /**
+     * Whether the token creation just attempted stopped for its creator to order its replacements or make Jinnie Fay's
+     * choice. A creating effect that sees this waits ({@link GameData#rerunCurrentEffectAfterInteraction}): it is
+     * resolved again once the answer is given, then creates the ordered tokens and goes on with them.
+     */
+    public static boolean awaitsTokenCreationOrder(GameData gameData) {
+        PendingInteraction.ColorChoice choice =
+                gameData.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        TokenCreationEvent event = null;
+        if (choice != null && choice.context() instanceof ChoiceContext.JinnieFayTokenChoice jinnieFay) {
+            event = jinnieFay.event();
+        } else if (choice != null && choice.context() instanceof ChoiceContext.ReplacementEffectOrder order
+                && order.event() instanceof TokenCreationEvent tokens) {
+            event = tokens;
+        }
+        // A token-copy creation is finished by the answer itself (TokenCopySupport).
+        return event != null && event.copyBatch() == null;
     }
 
     /**

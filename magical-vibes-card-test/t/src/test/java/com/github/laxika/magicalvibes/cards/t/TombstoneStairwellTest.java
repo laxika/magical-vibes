@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.i.IronTuskElephant;
+import com.github.laxika.magicalvibes.cards.p.ParallelLives;
+import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
 import com.github.laxika.magicalvibes.cards.w.WithstandDeath;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -10,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -21,7 +24,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({TombstoneStairwell.class, IronTuskElephant.class, Disenchant.class, WithstandDeath.class})
+@CardUsed({TombstoneStairwell.class, IronTuskElephant.class, Disenchant.class, WithstandDeath.class,
+        QueenAllenalOfRuadach.class, ParallelLives.class})
 class TombstoneStairwellTest extends BaseCardTest {
 
     @BeforeEach
@@ -230,5 +234,61 @@ class TombstoneStairwellTest extends BaseCardTest {
 
         assertThat(countPermanents(player1, "Tombspawn")).isZero();
         assertThat(countPermanents(player2, "Tombspawn")).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Tombspawn created after its creator orders the token replacements are still destroyed at end step")
+    void tokensCreatedAfterReplacementOrderAreDestroyedAtEndStep() {
+        harness.addToBattlefield(player1, new TombstoneStairwell());
+        harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
+        harness.addToBattlefield(player1, new ParallelLives());
+        harness.setGraveyard(player1, List.of(new IronTuskElephant()));
+
+        advanceToOpponentUpkeep();
+        chooseReplacement(player1, "Parallel Lives");
+        resolveAllTriggers();
+        // 1 x 2 Tombspawn, plus Queen Allenal's Soldier.
+        assertThat(countPermanents(player1, "Tombspawn")).isEqualTo(2);
+
+        advanceToEndStep();
+
+        assertThat(countPermanents(player1, "Tombspawn")).isZero();
+    }
+
+    @Test
+    @DisplayName("When both players must order their token replacements, the second is asked only after the first answers")
+    void secondPlayersReplacementOrderWaitsForTheFirstAnswer() {
+        harness.addToBattlefield(player1, new TombstoneStairwell());
+        harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
+        harness.addToBattlefield(player1, new ParallelLives());
+        harness.addToBattlefield(player2, new QueenAllenalOfRuadach());
+        harness.addToBattlefield(player2, new ParallelLives());
+        harness.setGraveyard(player1, List.of(new IronTuskElephant()));
+        harness.setGraveyard(player2, List.of(new IronTuskElephant()));
+
+        // Player2's upkeep: player2 is the active player, so they order first (CR 101.4).
+        advanceToOpponentUpkeep();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        assertThat(gd.hasPendingInteraction(PendingInteraction.ColorChoice.class)).isFalse();
+        chooseReplacement(player2, "Parallel Lives");
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        chooseReplacement(player1, "Parallel Lives");
+        resolveAllTriggers();
+
+        assertThat(countPermanents(player1, "Tombspawn")).isEqualTo(2);
+        assertThat(countPermanents(player2, "Tombspawn")).isEqualTo(2);
+        advanceToEndStep();
+        assertThat(countPermanents(player1, "Tombspawn")).isZero();
+        assertThat(countPermanents(player2, "Tombspawn")).isZero();
+    }
+
+    private void chooseReplacement(Player player, String optionPrefix) {
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player.getId());
+        harness.handleListChoice(player, choice.options().stream()
+                .filter(option -> option.startsWith(optionPrefix)).findFirst().orElseThrow());
     }
 }

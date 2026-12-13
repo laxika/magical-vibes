@@ -7,22 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 50. An order answer finishes a paused creation outside its handler
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 46 (a paused each-player creation's events): reading
-`ChoiceHandlerService.finishReplacementEvent` and `CreateTokenEffectHandler`
-
-**Failing tests:**
-- None known: no real card pairs a non-CreateToken token handler with a `CREATE_TOKEN` reader. Add one if a card appears.
-
-**What the rules require.** CR 608.2c: a spell's later text reads the outcome of its earlier steps. The replacement-order answer
-finishes the ordered creation in `ChoiceHandlerService.finishReplacementEvent` and adds its tokens to `CREATE_TOKEN` whatever
-the paused step's effect was; checking the effect there by type breaks on wrapped `CreateTokenEffect`s, so the creation should
-finish through the paused handler with a rerun, as the each-player creation now does. Other pauses inside a creation (an
-as-enters choice, an attack-target choice) still let the each-player loop go on to the next player (CR 101.4). The
-permanent-leave batch of a simultaneous step that pauses after removing permanents still splits, with no real card known.
-Read from the code, not reproduced.
-
 ## 51. An alternative-cost hand or graveyard cast pays before its targets are chosen
 
 **Status:** open · **Found:** 2026-12-13, fixing entries 41 and 47: reading `MayCastHandlerService` and
@@ -71,3 +55,20 @@ cover only X 0. Read from the code, not reproduced.
 cost is its first half's, and the library-top view prices a split card by it (check that the library-top cast charges the chosen
 half, as the exile cast now does). The library free-cast path judges a spell filter against the card, not the face or half (no
 card using `ifTheSpellMatchesFilter` reaches it yet). Read from the code, not reproduced.
+
+## 76. Other token handlers lose their own work when a creation pauses for a replacement order
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 50 (an order answer finishing a paused creation): reading the token
+handlers other than `CreateTokenEffectHandler` and `EachPlayerCreatesTokenEffectHandler`
+
+**Failing tests:**
+- None yet. Add to `OutlawStitcherTest` (or Oversimplify) with Parallel Lives and Queen Allenal (two token replacements, so an
+  order prompt): after the order answer the tokens get their counters.
+
+**What the rules require.** CR 608.2c: the spell's instructions are followed in order, with later text acting on the tokens the
+earlier text created. When a creation pauses for a replacement-order prompt, the answer creates the tokens outside the handler,
+so `CreateTokenThenPutCountersEffect` (Outlaw Stitcher, Oversimplify) never places its counters, and the Hofri and Timothar
+linked-token handlers, `CreateXTokenWithXCounters`, Animal Friend and Saproling Burst lose their follow-up work. Each needs the
+wait-and-resume `CreateTokenEffectHandler` now uses (`awaitsTokenCreationOrder`, `orderedTokenCreation`). Also
+`EachPlayerCreatesTokenEffect` duplicates `CreateTokenEffect.forController(eachPlayer())` without simultaneous entry, so one
+player's tokens enter before the next player's: fold it onto the general effect. Read from the code, not reproduced.

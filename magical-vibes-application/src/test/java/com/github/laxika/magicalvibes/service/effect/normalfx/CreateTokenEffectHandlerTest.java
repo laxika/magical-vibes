@@ -182,8 +182,8 @@ class CreateTokenEffectHandlerTest {
     }
 
     @Test
-    @DisplayName("The next creator of an each-player creation waits for the earlier creator's replacement order and creates on the rerun")
-    void nextCreatorWaitsForTheEarlierReplacementOrder() {
+    @DisplayName("A creator who must order their replacements stops an each-player creation, which creates their ordered tokens and goes on with the next creator on the rerun")
+    void eachPlayerCreationResumesWithTheOrderingCreator() {
         UUID opponentId = UUID.randomUUID();
         gd.orderedPlayerIds.add(opponentId);
         gd.playerIds.add(opponentId);
@@ -197,20 +197,29 @@ class CreateTokenEffectHandlerTest {
                 List.of(effect), 0);
         gd.effectResolutionDepth = 1;
         gd.resolvingEntry = entry;
+        TokenCreationEvent ordered = new TokenCreationEvent(playerId, 2, Set.of(), effect, 1, 1, "M10", List.of(),
+                true);
+        UUID orderedToken = UUID.randomUUID();
+        Permanent orderedPermanent = new Permanent(new Card());
 
         when(subjectResolutionService.players(gd, entry, effect, Subjects.eachPlayer()))
                 .thenReturn(List.of(playerId, opponentId));
         when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(1);
         when(permanentControlSupport.applyCreateToken(eq(gd), eq(playerId), eq(effect), eq(1), eq("M10"), eq(1),
                 eq(1))).thenAnswer(invocation -> {
+            if (gd.orderedTokenCreation != null) {
+                // PermanentControlSupport creates the ordered event.
+                gd.orderedTokenCreation = null;
+                return List.of(orderedToken);
+            }
             gd.interaction.beginInteraction(new PendingInteraction.ColorChoice(playerId, null, null,
-                    new ChoiceContext.ReplacementEffectOrder(new TokenCreationEvent(playerId, 1, Set.of(), effect, 1,
-                            1, "M10", List.of(), true), List.of(), List.of()),
+                    new ChoiceContext.ReplacementEffectOrder(ordered, List.of(), List.of()),
                     List.of(), GameText.plain("Order")));
             return List.of();
         });
         when(permanentControlSupport.applyCreateToken(eq(gd), eq(opponentId), eq(effect), eq(1), eq("M10"), eq(1),
                 eq(1))).thenReturn(List.of());
+        when(gameQueryService.findPermanentController(gd, orderedToken)).thenReturn(playerId);
 
         handler.resolve(gd, entry, effect);
 
@@ -218,10 +227,44 @@ class CreateTokenEffectHandlerTest {
         assertThat(gd.rerunCurrentEffectAfterInteraction).isTrue();
 
         gd.interaction.clearAwaitingInput();
+        gd.orderedTokenCreation = ordered;
         handler.resolve(gd, entry, effect);
 
-        verify(permanentControlSupport, times(1)).applyCreateToken(gd, playerId, effect, 1, "M10", 1, 1);
+        verify(permanentControlSupport, times(2)).applyCreateToken(gd, playerId, effect, 1, "M10", 1, 1);
         verify(permanentControlSupport).applyCreateToken(gd, opponentId, effect, 1, "M10", 1, 1);
+        assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
+        assertThat(entry.getCreatedPermanentIds()).containsExactly(orderedToken);
+        assertThat(entry.getResolutionResults().outcome(com.github.laxika.magicalvibes.model.StepKind.CREATE_TOKEN)
+                .objectIds()).containsExactly(orderedToken);
+    }
+
+    @Test
+    @DisplayName("A creation resolved again after its creator ordered the replacements neither investigates nor offers a first-token replacement again")
+    void orderedCreationDoesNotInvestigateOrOfferAgain() {
+        CreateTokenEffect effect = CreateTokenEffect.ofClueToken(1);
+        Card source = new Card();
+        source.setName("Investigate");
+        source.setSetCode("SOI");
+        StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, source, playerId, "Investigate",
+                List.of(effect), 0);
+        gd.orderedTokenCreation = new TokenCreationEvent(playerId, 2, Set.of(), effect, 0, 0, "SOI", List.of(),
+                false);
+        gd.rerunCurrentEffectAfterInteraction = true;
+
+        when(amountEvaluationService.evaluate(eq(gd), eq(effect.amount()), any())).thenReturn(1);
+        when(amountEvaluationService.evaluate(eq(gd), eq(effect.power()), any())).thenReturn(0);
+        when(permanentControlSupport.applyCreateToken(eq(gd), eq(playerId), eq(effect), eq(1), eq("SOI"), eq(0),
+                eq(0))).thenReturn(List.of());
+
+        handler.resolve(gd, entry, effect);
+
+        verify(permanentControlSupport).applyCreateToken(gd, playerId, effect, 1, "SOI", 0, 0);
+        verify(esixTokenReplacementSupport, never()).offer(any(), any(), org.mockito.ArgumentMatchers.anyInt(),
+                org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt());
+        verify(esixTokenReplacementSupport, never()).offerAttachedCopy(any(), any(),
+                org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt(),
+                org.mockito.ArgumentMatchers.anyInt());
+        assertThat(emitted(gd)).isEmpty();
         assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
     }
 

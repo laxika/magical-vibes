@@ -1683,14 +1683,14 @@ public class ChoiceHandlerService {
                 StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
                 if (tokens.copyBatch() != null) {
                     tokenCopySupport.createCopiesAfterReplacementOrder(gameData, tokens);
+                } else if (pendingEntry != null && gameData.rerunCurrentEffectAfterInteraction) {
+                    // The creating effect waits to be resolved again: it creates the ordered tokens itself and goes on
+                    // with what it does with them, as it would have had the creation not waited (CR 608.2c).
+                    gameData.orderedTokenCreation = tokens;
                 } else {
                     List<UUID> createdIds = permanentControlSupport.applyCreateTokenAfterReplacementOrder(gameData, tokens);
                     if (pendingEntry != null) {
                         pendingEntry.getCreatedPermanentIds().addAll(createdIds);
-                        // The creation waited for this order, so its step recorded only what came before; the rest is
-                        // added now ("if you do" after "create", Turntimber Ranger).
-                        pendingEntry.addToStep(StepKind.CREATE_TOKEN, StepOutcome.ofObjects(createdIds,
-                                Collections.nCopies(createdIds.size(), tokens.controllerId())));
                     }
                 }
                 inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);

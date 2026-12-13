@@ -38,7 +38,6 @@ public final class SimultaneousTokenEntry {
     private final List<HiddenToken> hidden = new ArrayList<>();
     private StackEntry pausedIn;
     private int pausedEvent;
-    private UUID waitingCreator;
 
     /** A token kept off {@code playerId}'s battlefield, which held it at {@code index}. */
     private record HiddenToken(UUID playerId, int index, Permanent token) {
@@ -101,23 +100,6 @@ public final class SimultaneousTokenEntry {
     }
 
     /**
-     * Has the creation of {@code creatorId}, the next player of an each-player creation, wait until the answer an
-     * earlier player's creation of the event stopped for is given: players who must order their replacements do so one
-     * at a time, in APNAP order (CR 616.1, 101.4), the tokens of all of them still entering together.
-     * The creating effect is resolved again after the answer and goes on with them ({@link #takeWaitingCreator}).
-     */
-    public void waitWithCreator(UUID creatorId) {
-        waitingCreator = creatorId;
-    }
-
-    /** The player {@link #waitWithCreator} left waiting, now to go on, or {@code null}; it is no longer waiting. */
-    public UUID takeWaitingCreator() {
-        UUID creatorId = waitingCreator;
-        waitingCreator = null;
-        return creatorId;
-    }
-
-    /**
      * Takes the event's tokens off {@code battlefields} until it ends, remembering where each was so
      * {@link #restore} puts it back in its place: battlefield order is the equal-timestamp order (CR 613.7).
      */
@@ -160,7 +142,6 @@ public final class SimultaneousTokenEntry {
         copy.depth = depth;
         copy.pausedIn = pausedIn == null ? null : entries.apply(pausedIn);
         copy.pausedEvent = pausedEvent;
-        copy.waitingCreator = waitingCreator;
         return copy;
     }
 }
