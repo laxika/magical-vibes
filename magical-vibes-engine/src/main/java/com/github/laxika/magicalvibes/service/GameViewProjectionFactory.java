@@ -723,7 +723,7 @@ public class GameViewProjectionFactory {
                 } else if (pid.equals(viewerId) && effect instanceof AllowCastFromTopOfLibraryEffect allow
                         && allow.filter() != null && deck != null && !deck.isEmpty()
                         && !castingPermissionService.canCastFromTopOfLibrary(data, pid, deck.getFirst())
-                        && !castingPermissionService.canCastFromTopOfLibraryAsAdventure(data, pid, deck.getFirst())) {
+                        && !castingPermissionService.canCastFromTopOfLibraryAsOtherFace(data, pid, deck.getFirst())) {
                     // A filtered permission only exposes a top card it lets the player cast.
                     continue;
                 } else if (pid.equals(viewerId) &&
@@ -1258,15 +1258,21 @@ public class GameViewProjectionFactory {
             return playable;
         }
 
-        CardView frontView = playableLibraryTopSpellView(gameData, playerId, topCard,
-                inGameCardView(gameData, physicalTopCard), castFaceDown);
-        if (frontView != null) {
-            playable.add(frontView);
+        // A modal double-faced card is playable when either face may be cast, each judged by its own characteristics
+        // (CR 712.8c); a face-down spell has only the characteristics it is cast with.
+        CardView physicalView = inGameCardView(gameData, physicalTopCard);
+        for (Card face : castFaceDown ? List.of(topCard) : castableFaces(topCard)) {
+            CardView faceView = playableLibraryTopSpellView(gameData, playerId, face, topCard, physicalView,
+                    castFaceDown);
+            if (faceView != null) {
+                playable.add(faceView);
+                break;
+            }
         }
         // CR 716.3a: cast as an Adventure, only the Adventure's characteristics decide castability.
         Card adventure = CastingPermissionService.adventureSpellCharacteristics(physicalTopCard);
         if (adventure != null) {
-            CardView adventureView = playableLibraryTopSpellView(gameData, playerId, adventure,
+            CardView adventureView = playableLibraryTopSpellView(gameData, playerId, adventure, adventure,
                     cardViewFactory.create(adventure).toBuilder().castAsAdventure(true).build(), false);
             if (adventureView != null) {
                 playable.add(adventureView);
@@ -1277,10 +1283,12 @@ public class GameViewProjectionFactory {
     }
 
     /**
-     * Returns {@code view} when the nonland {@code topCard} characteristics can be cast from the top
-     * of the library right now, or {@code null} when they can't.
+     * Returns {@code view}, with the cost choices of {@code viewCard} it offers, when the nonland {@code topCard}
+     * characteristics can be cast from the top of the library right now, or {@code null} when they can't.
+     * {@code viewCard} is the card the view shows: {@code topCard} itself, or the modal double-faced card whose back
+     * face {@code topCard} is, whose view offers each face's cost choices.
      */
-    private CardView playableLibraryTopSpellView(GameData gameData, UUID playerId, Card topCard,
+    private CardView playableLibraryTopSpellView(GameData gameData, UUID playerId, Card topCard, Card viewCard,
                                                  CardView view, boolean castFaceDown) {
         boolean freeTopPlay = castingPermissionService.hasLibraryTopCardFreePlayPermission(gameData, playerId, topCard);
         boolean lifeTopPlay = castingPermissionService
@@ -1335,9 +1343,9 @@ public class GameViewProjectionFactory {
                 && gameQueryService.canPayLifeForCosts(gameData);
         boolean alternativeZeroCost = !castFaceDown && castingCostService.hasAlternativeZeroCostFromBattlefield(
                 gameData, playerId, topCard, Zone.LIBRARY);
-        CardView topCardView = withAdditionalCostAlternatives(gameData, playerId, topCard, view);
+        CardView topCardView = withAdditionalCostAlternatives(gameData, playerId, viewCard, view);
         if (!castFaceDown) {
-            topCardView = withFreeCastOffer(gameData, playerId, topCard, Zone.LIBRARY, topCardView);
+            topCardView = withFreeCastOffer(gameData, playerId, viewCard, Zone.LIBRARY, topCardView);
         }
         if (!freeTopPlay && !canPayLifeAlternative && !alternativeZeroCost) {
             int counterCost = castingPermissionService.findAdditionalCounterCostFromTopOfLibrary(

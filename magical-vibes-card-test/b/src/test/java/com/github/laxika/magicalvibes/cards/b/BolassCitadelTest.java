@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.a.AncestralVision;
+import com.github.laxika.magicalvibes.cards.f.FlamescrollCelebrant;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GodPharaohsStatue;
 import com.github.laxika.magicalvibes.cards.s.SparkHarvest;
 import com.github.laxika.magicalvibes.cards.s.SparkReaper;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -211,5 +213,31 @@ class BolassCitadelTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Spark Reaper");
         harness.assertInGraveyard(player2, "Spark Reaper");
         harness.assertInGraveyard(player1, "Spark Harvest");
+    }
+
+    @Test
+    @CardUsed({FlamescrollCelebrant.class})
+    @DisplayName("A modal double-faced top card whose instant back face alone can be cast now is playable and cast as that face")
+    void modalDoubleFacedTopCardIsPlayableAndCastAsItsInstantBackFaceOnAnOpponentsTurn() {
+        harness.addToBattlefield(player1, new BolassCitadel());
+        // Flamescroll Celebrant is a creature; its back face, Revel in Silence, is a {W}{W} instant.
+        Card celebrant = new FlamescrollCelebrant();
+        harness.setLibrary(player1, List.of(celebrant));
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.UPKEEP);
+        harness.ensurePriority(player1);
+
+        assertThat(harness.publishedGameState(player1).playableLibraryTopCards())
+                .singleElement()
+                .satisfies(view -> assertThat(view.id()).isEqualTo(celebrant.getId()));
+
+        // The client names the back face as the cast's face, X = 1.
+        gs.playCardFromLibraryTop(gd, player1, 1, null);
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 18);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).extracting(Card::getId).contains(celebrant.getId());
+        harness.assertNotOnBattlefield(player1, "Flamescroll Celebrant");
     }
 }

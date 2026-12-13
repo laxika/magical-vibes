@@ -2603,10 +2603,14 @@ public class CastingPermissionService {
         return filter == null ? nonland : new CardAllOfPredicate(List.of(filter, nonland));
     }
 
-    /** Returns whether an adventurer card may be cast as its Adventure from the top of the library. */
-    public boolean canCastFromTopOfLibraryAsAdventure(GameData gameData, UUID playerId, Card card) {
-        Card adventure = adventureSpellCharacteristics(card);
-        return adventure != null && canCastFromTopOfLibrary(gameData, playerId, adventure);
+    /**
+     * Returns whether {@code card} may be cast from the top of the library as its other face
+     * ({@link #otherFaceSpellCharacteristics}): an adventurer card as its Adventure, a modal double-faced card as its
+     * nonland back face, each judged by that face's characteristics alone (CR 716.3a, 712.8c).
+     */
+    public boolean canCastFromTopOfLibraryAsOtherFace(GameData gameData, UUID playerId, Card card) {
+        Card otherFace = otherFaceSpellCharacteristics(card);
+        return otherFace != null && canCastFromTopOfLibrary(gameData, playerId, otherFace);
     }
 
     /** Returns whether a specific card may be cast from the top of the player's library. */

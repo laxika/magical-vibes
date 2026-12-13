@@ -13836,6 +13836,16 @@ public class SpellCastingService {
         gameData.forgetEarlierCastSnapshots(physicalCard.getId());
         Card card = castFaceDown ? CastingPermissionService.faceDownSpellCharacteristics(physicalCard)
                 : castAsAdventure ? adventureCharacteristics : physicalCard;
+        // A modal double-faced card's caster chooses the face it is cast as (CR 712.8b), its nonland back face
+        // selected with X = 1 as in the hand, graveyard and exile casts; only that face's characteristics are evaluated
+        // as it is cast (CR 712.8c), and the whole card stays the physical card.
+        Card modalBackFace = castFaceDown || castAsAdventure ? null
+                : CastingPermissionService.modalBackFaceSpellCharacteristics(physicalCard);
+        boolean libraryModalBackFace = modalBackFace != null && effectiveXValue == 1;
+        if (libraryModalBackFace) {
+            card = modalBackFace;
+            effectiveXValue = 0;
+        }
         if (card.isCastOnlyFromGraveyard()) {
             throw new IllegalStateException("Card cannot be cast from library");
         }
@@ -13939,7 +13949,7 @@ public class SpellCastingService {
 
         // Verify the player can cast from top of library
         if (!freeTopPlay && !castingPermissionService.canCastFromTopOfLibrary(gameData, playerId, card,
-                announcedModalX != null ? announcedModalX : xValue)) {
+                announcedModalX != null ? announcedModalX : libraryModalBackFace ? Integer.valueOf(effectiveXValue) : xValue)) {
             throw new IllegalStateException("Top card is not castable from library");
         }
 
@@ -14265,6 +14275,10 @@ public class SpellCastingService {
                 card.getName(), effectsToResolve, effectiveXValue, targetId, null);
         stackEntry.setSourceZone(Zone.LIBRARY);
         stackEntry.setCastWithAdventure(castAsAdventure);
+        if (libraryModalBackFace) {
+            stackEntry.setPhysicalCard(physicalCard);
+            stackEntry.setCastTransformed(true);
+        }
         stackEntry.getGrantedKeywordsOnEntry().addAll(permissionGrantedKeywords);
         stackEntry.setCastFaceDown(castFaceDown);
         stackEntry.setCastWithDisguise(castFaceDown && physicalCard.hasKeyword(Keyword.DISGUISE));

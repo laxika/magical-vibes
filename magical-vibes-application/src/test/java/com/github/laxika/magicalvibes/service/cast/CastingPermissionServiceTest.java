@@ -371,6 +371,27 @@ class CastingPermissionServiceTest {
         }
 
         @Test
+        @DisplayName("judges a modal double-faced card's back face by that face's own characteristics")
+        void judgesModalDoubleFacedBackFaceByItsOwnCharacteristics() {
+            Card permission = new Card();
+            permission.addStaticEffect(new AllowCastFromTopOfLibraryEffect(Set.of(CardType.INSTANT)));
+            gd.playerBattlefields.get(player1Id).add(new Permanent(permission));
+
+            Card instantBack = new Card();
+            instantBack.setType(CardType.INSTANT);
+            Card modalDoubleFaced = new Card();
+            modalDoubleFaced.setType(CardType.CREATURE);
+            modalDoubleFaced.setBackFaceCard(instantBack);
+            modalDoubleFaced.setModalDoubleFaced(true);
+            Card plainCreature = new Card();
+            plainCreature.setType(CardType.CREATURE);
+
+            assertThat(svc.canCastFromTopOfLibrary(gd, player1Id, modalDoubleFaced)).isFalse();
+            assertThat(svc.canCastFromTopOfLibraryAsOtherFace(gd, player1Id, modalDoubleFaced)).isTrue();
+            assertThat(svc.canCastFromTopOfLibraryAsOtherFace(gd, player1Id, plainCreature)).isFalse();
+        }
+
+        @Test
         @DisplayName("allows cards matching a predicate filter")
         void allowsPredicateMatchingCard() {
             Card snoop = new Card();

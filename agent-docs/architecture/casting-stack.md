@@ -26,10 +26,10 @@ cards on those libraries; a request naming a library (`libraryOwnerId`) must nam
 Owner: `CastingPermissionService` (`libraryTopGrants`, `findLibraryTopOwners`, `resolveLibraryTopOwner`).
 Why: Future Sight must not play an opponent's card.
 
-### Library-top Adventure and face-down casts (CR 716.3a, 716.3d)
-Permissions, timing, targets and cost use the characteristics the spell is cast with; the physical card goes on the stack.
+### Library-top Adventure, MDFC back-face and face-down casts (CR 716.3a, 716.3d, 712.8b, 712.8c)
+Permissions, timing, targets and cost use the characteristics the spell is cast with; the physical card goes on the stack. An MDFC's nonland back face is named with X = 1, as from exile; the library-top view (`GameViewProjectionFactory.getPlayableLibraryTopCards`) and a filtered permission's top-card reveal (`CastingPermissionService.canCastFromTopOfLibraryAsOtherFace`) count a card when either face may be cast.
 Owner: `SpellCastingService.playCardFromLibraryTop`.
-Why: Johann, Apprentice Sorcerer allows a creature card's Adventure; no free alternative replaces a face-down cost.
+Why: Johann, Apprentice Sorcerer allows a creature card's Adventure; no free alternative replaces a face-down cost; Future Sight casts Sword of the Realms when Halvar, God of Battle is unaffordable.
 
 ### Any exile permission may cast an Adventure, save the Adventure's own (CR 716.3d, 601.3e, 305.9)
 An exile cast names the Adventure (`castAsAdventure`, the request's `adventure`); a permission's spell filter judges that face, and the one an Adventure gives as it exiles itself (`ExilePlayPermissionEffect.notAsAdventure`) never casts it. A "you may cast" permission on a land card with an Adventure casts only nonland spells.

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.BoneSplinters;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GravebaneZombie;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HalvarGodOfBattle;
 import com.github.laxika.magicalvibes.cards.h.Harrow;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -314,5 +315,48 @@ class FutureSightTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Grizzly Bears");
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .noneMatch(permanent -> permanent.getCard().isToken());
+    }
+
+    @Test
+    @CardUsed({HalvarGodOfBattle.class})
+    @DisplayName("A modal double-faced top card is playable when only its back face is affordable, and is cast as that face")
+    void modalDoubleFacedTopCardIsPlayableAndCastAsItsAffordableBackFace() {
+        harness.addToBattlefield(player1, new FutureSight());
+        // Halvar, God of Battle costs {2}{W}{W}; its back face, Sword of the Realms, costs {1}{W}.
+        Card halvar = new HalvarGodOfBattle();
+        harness.setLibrary(player1, List.of(halvar));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThat(harness.publishedGameState(player1).playableLibraryTopCards())
+                .singleElement()
+                .satisfies(view -> assertThat(view.id()).isEqualTo(halvar.getId()));
+
+        // The client names the back face as the cast's face, X = 1.
+        gs.playCardFromLibraryTop(gd, player1, 1, null);
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Sword of the Realms"));
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Sword of the Realms");
+        harness.assertNotOnBattlefield(player1, "Halvar, God of Battle");
+    }
+
+    @Test
+    @CardUsed({HalvarGodOfBattle.class})
+    @DisplayName("A modal double-faced top card is not playable when neither face is affordable")
+    void modalDoubleFacedTopCardIsNotPlayableWhenNeitherFaceIsAffordable() {
+        harness.addToBattlefield(player1, new FutureSight());
+        harness.setLibrary(player1, List.of(new HalvarGodOfBattle()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThat(harness.publishedGameState(player1).playableLibraryTopCards()).isEmpty();
     }
 }

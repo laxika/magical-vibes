@@ -58,20 +58,6 @@ player, and `getPlayableCardIndices` doesn't mark a card castable only through i
 commander or a revealed opponent's hand; an Adventure's view has no alternative-cost choices; and graveyard Adventure casts
 can't carry a modal X. Read from the code, not reproduced.
 
-## 58. A modal double-faced card on the library's top is judged castable by its front face only
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 53 (the library-top free-cast mark): reading
-`GameViewProjectionFactory.playableLibraryTopSpellView`
-
-**Failing tests:**
-- None yet. Add to a library-top cast card test (Future Sight, Bolas's Citadel): an MDFC whose front face can't be cast from the
-  top but whose back face can (affordable or free) is listed as playable.
-
-**What the rules require.** CR 712.8c: only the face being cast is evaluated. The library-top view judges playability,
-affordability, targets and restrictions on the front face only, so such a card isn't listed (the library-top counterpart of
-the exile view fix). The back face's "[A] or [B]" additional-cost alternatives are now sent in the view but no implemented MDFC
-is known to have one. Read from the code, not reproduced.
-
 ## 60. Readers of a spell's mana value without its stack entry miss a transformed cast's front-face mana value
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 57 (a back-face spell's mana value): reading callers of
@@ -105,3 +91,18 @@ Adventures' names in `nonlandNamePool`, give the copy an exile play permission f
 `exilePlayPermissionAdmits` on the chosen half after the split mode is applied in `playCardFromExileInternalOnce`, and don't exile
 a resolved Adventure copy with a play permission (CR 707.10a). `resumeCastWithX` passes
 `putOnBottomOfOwnersLibraryInsteadOfGraveyard=false` (no current card reaches it). Read from the code, not reproduced.
+
+## 62. A modal double-faced card's land back face can't be played from exile or the library's top, and its X is lost
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 58 (library-top MDFC playability): reading
+`GameViewProjectionFactory.getPlayableLibraryTopCards`, `getPlayableExileCards` and the library-top and exile cast paths
+
+**Failing tests:**
+- None yet. Add to a "you may play lands from the top of your library" card test (Courser of Kruphix with Agadeem's Awakening
+  on top) and an exile "you may play that card" test: the land back face can be played.
+
+**What the rules require.** CR 712.8b and 712.8c: the player chooses which face to play, and only that face is evaluated, so
+playing a modal double-faced card's land back face is playing a land. The library-top and exile views and play paths check land
+status on the front face only, so a land back face can't be played there. And a back face with {X} in its own mana cost would
+be cast with X 0 from the library top or exile, because the xValue field carries the face choice (no implemented MDFC known).
+Read from the code, not reproduced.
