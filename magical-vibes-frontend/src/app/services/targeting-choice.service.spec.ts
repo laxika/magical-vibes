@@ -2079,6 +2079,34 @@ describe('TargetingChoiceService modal double-faced card cast', () => {
     expect(front.casts()[0]).toMatchObject({ xValue: 1 });
   });
 
+  it('sends the X of an {X} face cast from exile or the top of a library beside the face it names', () => {
+    const xFront = mdfc({ manaCost: '{X}{B}{B}{B}', backFace: backFace({ manaCost: '{B}{R}' }) });
+    const front = castService(xFront);
+    front.service.startExilePlay(xFront);
+    chooseFace(front.service, 0);
+    expect(front.service.choosingXValue).toBe(true);
+    front.service.xValueInput = 3;
+    front.service.confirmXValue();
+    expect(front.casts()).toEqual([expect.objectContaining({ fromExileCardId: 'extus', xValue: 0, modalXValue: 3 })]);
+
+    const top = castService(xFront);
+    top.service.startLibraryTopPlay(xFront);
+    chooseFace(top.service, 0);
+    expect(top.service.choosingXValue).toBe(true);
+    top.service.xValueInput = 3;
+    top.service.confirmXValue();
+    expect(top.casts()).toEqual([expect.objectContaining({ fromLibraryTop: true, xValue: 0, modalXValue: 3 })]);
+
+    const xBack = mdfc({ backFace: backFace({ manaCost: '{X}{B}{R}' }) });
+    const back = castService(xBack);
+    back.service.startExilePlay(xBack);
+    chooseFace(back.service, 1);
+    expect(back.service.choosingXValue).toBe(true);
+    back.service.xValueInput = 2;
+    back.service.confirmXValue();
+    expect(back.casts()).toEqual([expect.objectContaining({ fromExileCardId: 'extus', xValue: 1, modalXValue: 2 })]);
+  });
+
   it('offers the back face\'s repeatable cost for a cast of that face, and none of the front face\'s', () => {
     const multikicker = (manaCost: string) => [{ manaCost, maxPayments: 2, multikicker: true }];
     const back = castService(mdfc({ repeatableCostOptions: multikicker('{1}{W}') as any,

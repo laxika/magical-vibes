@@ -42,22 +42,6 @@ put a payment record (mana cost, X, generic tax, life, convoke creatures and con
 `completeHandCastDistribution` and `completeGraveyardCast` after `askAfterTargets`; give Lich's Duel Mastery's
 `askCastLifeCostFirst` a replay that resumes target completion; move the convoke tap triggers into completion.
 
-## 64. A modal double-faced card's {X} front face cast from a zone gets X 0, and zone land plays miss the lands-played record
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 62 (land back faces from exile and the library top): reading
-`SpellCastingService.zoneCastModalXValue` and the exile and library-top land play paths
-
-**Failing tests:**
-- None yet. Add to an exile or library-top cast card test (Commune with Lava, Future Sight) with Agadeem's Awakening: cast as
-  its front face with X 3, it returns creature cards with mana value 3 or less. Add a test that a land played from exile or the
-  library top counts for "lands you played this turn" amounts.
-
-**What the rules require.** CR 601.2b: the caster announces X for a spell with {X} in its mana cost. The face choice rides in
-xValue for zone casts and `zoneCastModalXValue` returns null for MDFCs, so Agadeem's Awakening or Shatterskull Smashing cast from
-exile, the library top or the graveyard always gets X 0. Land plays from exile and the library top bump `landsPlayedThisTurn`
-but skip `recordLandPlayedThisTurn`, so `landCardsPlayedThisTurn` (the distinct mana values among spells cast and lands played
-this turn) misses them. Read from the code, not reproduced.
-
 ## 65. A disturb spell's cast event reads its front face, and a copy of a transformed spell keeps the front face's mana value
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 60 (stack-entry-less mana value readers): reading the disturb cast path,
@@ -107,3 +91,18 @@ value X" is judged on the front face only, not on the face cast. The exile view 
 face or each split half, so a Discord "Stomp" copy may still show Bonecrusher Giant as playable though the server rejects it.
 Unchecked: whether `CatalogEntry.backFace()` is filled for adventurer cards in the real catalog, which Discord's pool now reads.
 Read from the code, not reproduced.
+
+## 68. A spell with graveyard-card targets cast from exile, the library top or the graveyard never chooses its targets
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 64 (an MDFC front face's X on zone casts): probing Agadeem's Awakening
+cast from exile, the library top and the graveyard
+
+**Failing tests:**
+- None yet. Add to `CommuneWithLavaTest`, `FutureSightTest` and `AgadeemsAwakeningTest` (Yawgmoth's Will): Agadeem's Awakening
+  cast with X 3 asks for its graveyard targets and returns them.
+
+**What the rules require.** CR 601.2c: the caster chooses a spell's targets as it is cast. Cast from a zone, Agadeem's Awakening
+is never asked for its graveyard targets and resolves returning nothing; supplying targetIds is rejected ("Must choose 0
+targets" from exile and the graveyard; "can't be cast with several targets from the library" from the library top). The hand
+path's graveyard-target choice is missing from the zone paths, probably for every graveyard-card-target spell. Reproduced by
+probe.

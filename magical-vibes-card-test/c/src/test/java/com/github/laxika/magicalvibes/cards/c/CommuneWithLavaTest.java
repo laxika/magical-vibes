@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.a.AgadeemTheUndercrypt;
 import com.github.laxika.magicalvibes.cards.a.AgadeemsAwakening;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.f.Friarball;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HalvarGodOfBattle;
 import com.github.laxika.magicalvibes.cards.s.SpellSnare;
@@ -222,6 +223,51 @@ class CommuneWithLavaTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, awakening.getId(), 1, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(awakening);
+    }
+
+    @Test
+    @CardUsed({AgadeemsAwakening.class})
+    @DisplayName("An exiled modal double-faced card cast as its {X} front face gets the X its caster announces")
+    void exiledModalDoubleFacedFrontFaceGetsAnnouncedX() {
+        Card awakening = new AgadeemsAwakening();
+        harness.setLibrary(player1, List.of(awakening));
+        harness.setHand(player1, List.of(new CommuneWithLava()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        prepareMainPhase();
+        harness.castInstantForX(player1, 0, 1, List.of());
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.BLACK, 6);
+
+        harness.castModalFromExileForX(player1, awakening.getId(), 0, 3, null, List.of());
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getName()).isEqualTo("Agadeem's Awakening");
+            assertThat(entry.getXValue()).isEqualTo(3);
+        });
+    }
+
+    @Test
+    @CardUsed({Friarball.class})
+    @DisplayName("A land played from exile counts among the lands played this turn")
+    void landPlayedFromExileCountsAmongLandsPlayedThisTurn() {
+        Card forest = new Forest();
+        harness.setLibrary(player1, List.of(forest));
+        harness.setHand(player1, List.of(new CommuneWithLava()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        prepareMainPhase();
+        harness.castInstantForX(player1, 0, 1, List.of());
+        harness.passBothPriorities();
+        harness.castFromExile(player1, forest.getId());
+
+        // Friarball copies itself once per mana value among Commune with Lava (3) and the Forest (0).
+        harness.castFromHand(player1, new Friarball(), "{3}{W}");
+        resolveAllTriggers();
+
+        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().isToken())
+                .hasSize(3);
     }
 
     @Test

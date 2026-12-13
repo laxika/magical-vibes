@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.cards.a.AgadeemsAwakening;
 import com.github.laxika.magicalvibes.cards.b.BoneSplinters;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GravebaneZombie;
@@ -358,5 +359,46 @@ class FutureSightTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         assertThat(harness.publishedGameState(player1).playableLibraryTopCards()).isEmpty();
+    }
+
+    @Test
+    @CardUsed({AgadeemsAwakening.class})
+    @DisplayName("A modal double-faced top card cast as its {X} front face gets the X its caster announces")
+    void modalDoubleFacedTopCardFrontFaceGetsAnnouncedX() {
+        harness.addToBattlefield(player1, new FutureSight());
+        harness.setLibrary(player1, List.of(new AgadeemsAwakening()));
+        harness.addMana(player1, ManaColor.BLACK, 6);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.castModalFromLibraryTopForX(player1, 0, 3, null);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getName()).isEqualTo("Agadeem's Awakening");
+            assertThat(entry.getXValue()).isEqualTo(3);
+        });
+    }
+
+    @Test
+    @CardUsed({Friarball.class})
+    @DisplayName("A land played from the top of the library counts among the lands played this turn")
+    void landPlayedFromLibraryTopCountsAmongLandsPlayedThisTurn() {
+        harness.addToBattlefield(player1, new FutureSight());
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castFromLibraryTop(player1);
+
+        // Friarball copies itself once for the Forest's mana value, 0.
+        harness.castFromHand(player1, new Friarball(), "{3}{W}");
+        resolveAllTriggers();
+
+        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().isToken())
+                .hasSize(2);
     }
 }

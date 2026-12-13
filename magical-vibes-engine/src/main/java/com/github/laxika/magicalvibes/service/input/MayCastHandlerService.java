@@ -510,7 +510,7 @@ public class MayCastHandlerService {
     private void playLandFromLibrary(GameData gameData, Player player, Card land, List<Card> deck) {
         deck.removeIf(card -> card.getId().equals(land.getId()));
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, player.getId(), new Permanent(land));
-        gameData.landsPlayedThisTurn.merge(player.getId(), 1, Integer::sum);
+        gameData.recordLandPlayedThisTurn(player.getId(), land);
 
         gameLogService.append(gameData,
                 GameLog.playerPlays(player.getUsername(), land, " without paying its mana cost."));
@@ -1899,7 +1899,7 @@ public class MayCastHandlerService {
             }
 
             battlefieldEntryService.putPermanentOntoBattlefield(gameData, player.getId(), new Permanent(cardToPlay));
-            gameData.landsPlayedThisTurn.merge(player.getId(), 1, Integer::sum);
+            gameData.recordLandPlayedThisTurn(player.getId(), cardToPlay);
 
             gameLogService.append(gameData, GameLog.playerPlays(playerName, cardToPlay,
                     " from their graveyard without paying its mana cost."));
@@ -2039,7 +2039,7 @@ public class MayCastHandlerService {
             Permanent permanent = new Permanent(cardToPlay);
             permanent.setEnteredFromExile(true);
             battlefieldEntryService.putPermanentOntoBattlefield(gameData, player.getId(), permanent);
-            gameData.landsPlayedThisTurn.merge(player.getId(), 1, Integer::sum);
+            gameData.recordLandPlayedThisTurn(player.getId(), cardToPlay);
             gameLogService.append(gameData,
                     GameLog.playerPlays(playerName, cardToPlay, " without paying its mana cost."));
             battlefieldEntryService.processLandETBEffects(gameData, player.getId(), cardToPlay);

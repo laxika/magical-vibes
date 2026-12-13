@@ -1551,13 +1551,21 @@ public class SpellCastingService {
     /**
      * The X a cast from a graveyard, from exile or from the top of a library announces for a modal spell, whose
      * {@code xValue} carries its mode selection {@code modeEncoding} instead (CR 601.2b): {@code modalXValue}, or 0 when
-     * the cast announces none, a "choose X" modal's number of chosen modes held to it. Null for a spell that isn't a
-     * caster's modal, and for a modal double-faced card, whose {@code xValue} chooses its face; both keep
-     * {@code xValue} as their X.
+     * the cast announces none, a "choose X" modal's number of chosen modes held to it. A modal double-faced card's
+     * {@code xValue} chooses its face instead, so the face {@code card} it is cast as announces {@code modalXValue} as
+     * its X when that face's mana cost has {X}, as in a hand cast. Null for a spell that isn't a caster's modal, and for
+     * a modal double-faced card that announces no X beside its face; both keep {@code xValue} as their X.
      */
-    private static Integer zoneCastModalXValue(Card card, int modeEncoding, Integer modalXValue) {
+    private static Integer zoneCastModalXValue(GameData gameData, Card card, int modeEncoding, Integer modalXValue) {
         if (card.isModalDoubleFaced()) {
-            return null;
+            ManaCost faceCost = gameData.manaCostOf(card);
+            if (modalXValue == null || faceCost == null || !faceCost.hasX()) {
+                return null;
+            }
+            if (modalXValue < 0) {
+                throw new IllegalStateException("X can't be negative");
+            }
+            return modalXValue;
         }
         ChooseOneEffect modal = card.getSpellEffects().stream()
                 .filter(ChooseOneEffect::isCastersModal)
@@ -10363,7 +10371,7 @@ public class SpellCastingService {
                 : physicalGraveyardCard;
         // A modal spell's xValue is its mode selection; every check and payment below reads the X it announces.
         int modeEncoding = effectiveXValue;
-        Integer announcedModalX = zoneCastModalXValue(card, modeEncoding, costChoices.modalXValue());
+        Integer announcedModalX = zoneCastModalXValue(gameData, card, modeEncoding, costChoices.modalXValue());
         if (announcedModalX != null) {
             effectiveXValue = announcedModalX;
         }
@@ -12404,7 +12412,7 @@ public class SpellCastingService {
         }
         // A modal spell's xValue is its mode selection; every check and payment below reads the X it announces.
         int modeEncoding = effectiveXValue;
-        Integer announcedModalX = zoneCastModalXValue(card, modeEncoding, costChoices.modalXValue());
+        Integer announcedModalX = zoneCastModalXValue(gameData, card, modeEncoding, costChoices.modalXValue());
         if (announcedModalX != null) {
             effectiveXValue = announcedModalX;
         }
@@ -12809,7 +12817,7 @@ public class SpellCastingService {
                 permanent.tap();
             }
             permanent.setEnteredFromExile(!fromOutsideGame);
-            gameData.landsPlayedThisTurn.merge(playerId, 1, Integer::sum);
+            gameData.recordLandPlayedThisTurn(playerId, landFace);
             gameLogService.append(gameData,
                     GameLog.playerPlays(player.getUsername(), landFace,
                             fromOutsideGame ? " from outside the game." : " from exile."));
@@ -13894,7 +13902,7 @@ public class SpellCastingService {
         }
         // A modal spell's xValue is its mode selection; every check and payment below reads the X it announces.
         int modeEncoding = effectiveXValue;
-        Integer announcedModalX = zoneCastModalXValue(card, modeEncoding, costChoices.modalXValue());
+        Integer announcedModalX = zoneCastModalXValue(gameData, card, modeEncoding, costChoices.modalXValue());
         if (announcedModalX != null) {
             effectiveXValue = announcedModalX;
         }
@@ -13927,7 +13935,7 @@ public class SpellCastingService {
             Card landFace = selectedModalDoubleFacedLandFace(physicalCard, effectiveXValue);
             Permanent permanent = new Permanent(physicalCard);
             permanent.setCard(landFace);
-            gameData.landsPlayedThisTurn.merge(playerId, 1, Integer::sum);
+            gameData.recordLandPlayedThisTurn(playerId, landFace);
             gameLogService.append(gameData,
                     GameLog.playerPlays(player.getUsername(), landFace, " from the top of their library."));
             log.info("Game {} - {} plays {} from library top", gameData.id, player.getUsername(), landFace.getName());

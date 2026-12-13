@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.b.Boomerang;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Memnite;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
+import com.github.laxika.magicalvibes.cards.y.YawgmothsWill;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -12,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -227,5 +229,27 @@ class AgadeemsAwakeningTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).singleElement()
                 .satisfies(land -> assertThat(land.isTapped()).isTrue());
         harness.assertLife(player1, 2);
+    }
+
+    @Test
+    @CardUsed({YawgmothsWill.class})
+    @DisplayName("Cast from the graveyard as its front face, it gets the X its caster announces")
+    void castFromGraveyardGetsAnnouncedX() {
+        harness.setHand(player1, List.of(new YawgmothsWill()));
+        harness.setGraveyard(player1, List.of(new AgadeemsAwakening()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.castAndResolveSorcery(player1, 0, List.of());
+        harness.addMana(player1, ManaColor.BLACK, 6);
+
+        harness.castModalFromGraveyardForX(player1, 0, 0, 3, null, List.of());
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getName()).isEqualTo("Agadeem's Awakening");
+            assertThat(entry.getXValue()).isEqualTo(3);
+        });
     }
 }

@@ -159,7 +159,7 @@ public class BrilliantUltimatumSupport {
         Permanent permanent = new Permanent(card);
         permanent.setEnteredFromExile(true);
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, playerId, permanent);
-        gameData.landsPlayedThisTurn.merge(playerId, 1, Integer::sum);
+        gameData.recordLandPlayedThisTurn(playerId, card);
         gameLogService.append(gameData, GameLog.playerPlays(playerName, card, " without paying its mana cost."));
         log.info("Game {} - {} plays land {} from exile", gameData.id, playerName, card.getName());
         battlefieldEntryService.processLandETBEffects(gameData, playerId, card);
