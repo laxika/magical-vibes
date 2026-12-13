@@ -27,7 +27,7 @@ Owner: `CastingPermissionService` (`libraryTopGrants`, `findLibraryTopOwners`, `
 Why: Future Sight must not play an opponent's card.
 
 ### Library-top Adventure, MDFC back-face and face-down casts (CR 716.3a, 716.3d, 712.8b, 712.8c)
-Permissions, timing, targets and cost use the characteristics the spell is cast with; the physical card goes on the stack. An MDFC's nonland back face is named with X = 1, as from exile; the library-top view (`GameViewProjectionFactory.getPlayableLibraryTopCards`) and a filtered permission's top-card reveal (`CastingPermissionService.canCastFromTopOfLibraryAsOtherFace`) count a card when either face may be cast.
+Permissions, timing, targets and cost use the characteristics the spell is cast with; the physical card goes on the stack. An MDFC's nonland back face is named with X = 1, as from exile; the library-top view (`GameViewProjectionFactory.getPlayableLibraryTopCards`) and a filtered permission's top-card reveal (`CastingPermissionService.canCastFromTopOfLibraryAsOtherFace`) count a card when either face may be cast. A land back face, named the same way, is played as a land from the library top or exile (`CastingPermissionService.modalBackLandCharacteristics`, CR 712.9); both views count it.
 Owner: `SpellCastingService.playCardFromLibraryTop`.
 Why: Johann, Apprentice Sorcerer allows a creature card's Adventure; no free alternative replaces a face-down cost; Future Sight casts Sword of the Realms when Halvar, God of Battle is unaffordable.
 

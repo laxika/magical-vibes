@@ -1601,6 +1601,22 @@ class CastingPermissionServiceTest {
             assertThat(CastingPermissionService.otherFaceSpellCharacteristics(card).getName()).isEqualTo("Adventure");
             assertThat(CastingPermissionService.modalBackFaceSpellCharacteristics(card)).isNull();
         }
+
+        @Test
+        @DisplayName("Only a modal double-faced card's land back face is played as a land, under the card's identity")
+        void onlyModalLandBackFaceIsPlayedAsALand() {
+            Card card = modalDoubleFaced(CardType.LAND);
+            Card transforming = modalDoubleFaced(CardType.LAND);
+            transforming.setModalDoubleFaced(false);
+
+            Card land = CastingPermissionService.modalBackLandCharacteristics(card);
+
+            assertThat(land.getName()).isEqualTo("Back");
+            assertThat(land.getId()).isEqualTo(card.getId());
+            assertThat(CastingPermissionService.modalBackLandCharacteristics(modalDoubleFaced(CardType.ARTIFACT)))
+                    .isNull();
+            assertThat(CastingPermissionService.modalBackLandCharacteristics(transforming)).isNull();
+        }
     }
 
     @Nested

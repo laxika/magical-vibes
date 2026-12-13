@@ -12377,6 +12377,13 @@ public class SpellCastingService {
             }
             card = modalBackFace;
         }
+        // Its land back face, named the same way, is played as a land with that face up (CR 712.9).
+        Card modalBackLand = castAsAdventure || castAsModalBackFace || resolutionCast || effectiveXValue != 1
+                || gameData.foretoldCardIds.contains(exileCardId) ? null
+                : CastingPermissionService.modalBackLandCharacteristics(physicalCard);
+        if (modalBackLand != null) {
+            card = modalBackLand;
+        }
         // A modal spell's xValue is its mode selection; every check and payment below reads the X it announces.
         int modeEncoding = effectiveXValue;
         Integer announcedModalX = zoneCastModalXValue(card, modeEncoding, costChoices.modalXValue());
@@ -12776,8 +12783,8 @@ public class SpellCastingService {
             boolean entersTapped = gameData.exilePlayPermission(exileCardId).filter(ExilePlayPermissionEffect::entersTapped).isPresent();
             commitExileCast(gameData, playerId, exileCardId, sourceFreeCast,
                     collectionCounterPermission, copy, directExilePlayPermission, fromOutsideGame, card);
-            Card landFace = selectedModalDoubleFacedLandFace(card, effectiveXValue);
-            Permanent permanent = new Permanent(card);
+            Card landFace = selectedModalDoubleFacedLandFace(physicalCard, effectiveXValue);
+            Permanent permanent = new Permanent(physicalCard);
             permanent.setCard(landFace);
             if (entersTapped) {
                 permanent.tap();
@@ -13857,6 +13864,12 @@ public class SpellCastingService {
             card = modalBackFace;
             effectiveXValue = 0;
         }
+        // Its land back face, named the same way, is played as a land with that face up (CR 712.9).
+        Card modalBackLand = castFaceDown || castAsAdventure || effectiveXValue != 1 ? null
+                : CastingPermissionService.modalBackLandCharacteristics(physicalCard);
+        if (modalBackLand != null) {
+            card = modalBackLand;
+        }
         if (card.isCastOnlyFromGraveyard()) {
             throw new IllegalStateException("Card cannot be cast from library");
         }
@@ -13892,8 +13905,8 @@ public class SpellCastingService {
                 gameData.floatingEffectsOnPlayer(playerId, RevealTopCardGrantFreePlayUntilEndOfTurnEffect.class)
                 .forEach(gameData::endFloatingEffect);
             }
-            Card landFace = selectedModalDoubleFacedLandFace(card, effectiveXValue);
-            Permanent permanent = new Permanent(card);
+            Card landFace = selectedModalDoubleFacedLandFace(physicalCard, effectiveXValue);
+            Permanent permanent = new Permanent(physicalCard);
             permanent.setCard(landFace);
             gameData.landsPlayedThisTurn.merge(playerId, 1, Integer::sum);
             gameLogService.append(gameData,

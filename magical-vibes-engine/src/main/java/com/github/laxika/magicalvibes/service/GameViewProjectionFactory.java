@@ -876,11 +876,11 @@ public class GameViewProjectionFactory {
         List<CardView> adventures = new ArrayList<>();
 
         for (Card exiledCard : exiledCards) {
-            // A modal double-faced card is playable when either face may be cast, each judged by its own
-            // characteristics (CR 712.8c); a foretold card is cast for its foretell cost as its front face.
+            // A modal double-faced card is playable when either face may be cast or played, each judged by its own
+            // characteristics (CR 712.8c, 712.9); a foretold card is cast for its foretell cost as its front face.
             int playableBefore = playable.size();
             List<Card> faces = gameData.foretoldCardIds.contains(exiledCard.getId())
-                    ? List.of(exiledCard) : castableFaces(exiledCard);
+                    ? List.of(exiledCard) : playableFaces(exiledCard);
             for (Card card : faces) {
                 if (playable.size() > playableBefore) {
                     break;
@@ -986,7 +986,7 @@ public class GameViewProjectionFactory {
                             && !gameData.isRestricted(playerId, PlayerRestriction.Kind.PLAY_LANDS)
                             && !castingPermissionService.isLandPlayRestricted(gameData, playerId)
                             && !castingPermissionService.isLandPlayForbiddenByChosenName(gameData, card)) {
-                        playable.add(exileCardView(gameData, playerId, card));
+                        playable.add(exileCardView(gameData, playerId, exiledCard));
                     }
                     continue;
                 }
@@ -1245,32 +1245,21 @@ public class GameViewProjectionFactory {
                 castFaceDown = true;
             }
         }
-        boolean freeTopPlay = castingPermissionService.hasLibraryTopCardFreePlayPermission(gameData, playerId, topCard);
 
-        if (topCard.hasType(CardType.LAND)) {
-            boolean isActivePlayer = playerId.equals(gameData.activePlayerId);
-            boolean isMainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
-                    || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
-            if ((freeTopPlay || castingPermissionService.canPlayLandFromTopOfLibrary(
-                    gameData, playerId, topCard))
-                    && isActivePlayer
-                    && isMainPhase
-                    && castingPermissionService.canPlayLandNow(gameData, playerId, topCard)) {
-                playable.add(inGameCardView(gameData, topCard));
-            }
-            return playable;
-        }
-
-        // A modal double-faced card is playable when either face may be cast, each judged by its own characteristics
-        // (CR 712.8c); a face-down spell has only the characteristics it is cast with.
+        // A modal double-faced card is playable when either face may be cast or played, each judged by its own
+        // characteristics (CR 712.8c, 712.9); a face-down spell has only the characteristics it is cast with.
         CardView physicalView = inGameCardView(gameData, physicalTopCard);
-        for (Card face : castFaceDown ? List.of(topCard) : castableFaces(topCard)) {
-            CardView faceView = playableLibraryTopSpellView(gameData, playerId, face, topCard, physicalView,
-                    castFaceDown);
+        for (Card face : castFaceDown ? List.of(topCard) : playableFaces(topCard)) {
+            CardView faceView = face.hasType(CardType.LAND)
+                    ? playableLibraryTopLandView(gameData, playerId, face, physicalView)
+                    : playableLibraryTopSpellView(gameData, playerId, face, topCard, physicalView, castFaceDown);
             if (faceView != null) {
                 playable.add(faceView);
                 break;
             }
+        }
+        if (topCard.hasType(CardType.LAND)) {
+            return playable;
         }
         // CR 716.3a: cast as an Adventure, only the Adventure's characteristics decide castability.
         Card adventure = CastingPermissionService.adventureSpellCharacteristics(physicalTopCard);
@@ -1283,6 +1272,21 @@ public class GameViewProjectionFactory {
         }
 
         return playable;
+    }
+
+    /**
+     * Returns {@code view} when the {@code land} characteristics can be played from the top of the library right now,
+     * or {@code null} when they can't.
+     */
+    private CardView playableLibraryTopLandView(GameData gameData, UUID playerId, Card land, CardView view) {
+        boolean isActivePlayer = playerId.equals(gameData.activePlayerId);
+        boolean isMainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
+                || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
+        return (castingPermissionService.hasLibraryTopCardFreePlayPermission(gameData, playerId, land)
+                || castingPermissionService.canPlayLandFromTopOfLibrary(gameData, playerId, land))
+                && isActivePlayer
+                && isMainPhase
+                && castingPermissionService.canPlayLandNow(gameData, playerId, land) ? view : null;
     }
 
     /**
@@ -1533,6 +1537,16 @@ public class GameViewProjectionFactory {
         Card backFace = card.getBackFaceCard();
         return card.isModalDoubleFaced() && backFace != null && !backFace.hasType(CardType.LAND)
                 ? List.of(card, card.createRuntimeCopyWithFace(backFace)) : List.of(card);
+    }
+
+    /**
+     * The faces {@code card} can be cast or played as: those it can be cast as ({@link #castableFaces}) and a modal
+     * double-faced card's land back face, played with that face up (CR 712.9). A face's index is the one the request
+     * names it by.
+     */
+    private static List<Card> playableFaces(Card card) {
+        Card backLand = CastingPermissionService.modalBackLandCharacteristics(card);
+        return backLand == null ? castableFaces(card) : List.of(card, backLand);
     }
 
     /**

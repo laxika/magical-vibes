@@ -76,21 +76,6 @@ Adventures' names in `nonlandNamePool`, give the copy an exile play permission f
 a resolved Adventure copy with a play permission (CR 707.10a). `resumeCastWithX` passes
 `putOnBottomOfOwnersLibraryInsteadOfGraveyard=false` (no current card reaches it). Read from the code, not reproduced.
 
-## 62. A modal double-faced card's land back face can't be played from exile or the library's top, and its X is lost
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 58 (library-top MDFC playability): reading
-`GameViewProjectionFactory.getPlayableLibraryTopCards`, `getPlayableExileCards` and the library-top and exile cast paths
-
-**Failing tests:**
-- None yet. Add to a "you may play lands from the top of your library" card test (Courser of Kruphix with Agadeem's Awakening
-  on top) and an exile "you may play that card" test: the land back face can be played.
-
-**What the rules require.** CR 712.8b and 712.8c: the player chooses which face to play, and only that face is evaluated, so
-playing a modal double-faced card's land back face is playing a land. The library-top and exile views and play paths check land
-status on the front face only, so a land back face can't be played there. And a back face with {X} in its own mana cost would
-be cast with X 0 from the library top or exile, because the xValue field carries the face choice (no implemented MDFC known).
-Read from the code, not reproduced.
-
 ## 63. An Adventure can't use a named alternative cost, and a granted-only Adventure is missed by targets and forced-cost requests
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 56 (the granted Adventure choice): reading `PlayCardRequestDispatchService`,
@@ -107,3 +92,19 @@ allows both, `chooseHandAlternativeCost` judges the Adventure face, the printed 
 Adventure casts, and the client asks for the cost after the Adventure. Also `GameMessageHandler.castFaceOf` reads the physical
 card's Adventure, so a targets request for a granted-only Adventure would fail (Fetch Herbs never targets), and
 `castsAnotherFaceOrPlots` ignores a granted-only Adventure. Read from the code, not reproduced.
+
+## 64. A modal double-faced card's {X} front face cast from a zone gets X 0, and zone land plays miss the lands-played record
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 62 (land back faces from exile and the library top): reading
+`SpellCastingService.zoneCastModalXValue` and the exile and library-top land play paths
+
+**Failing tests:**
+- None yet. Add to an exile or library-top cast card test (Commune with Lava, Future Sight) with Agadeem's Awakening: cast as
+  its front face with X 3, it returns creature cards with mana value 3 or less. Add a test that a land played from exile or the
+  library top counts for "lands you played this turn" amounts.
+
+**What the rules require.** CR 601.2b: the caster announces X for a spell with {X} in its mana cost. The face choice rides in
+xValue for zone casts and `zoneCastModalXValue` returns null for MDFCs, so Agadeem's Awakening or Shatterskull Smashing cast from
+exile, the library top or the graveyard always gets X 0. Land plays from exile and the library top bump `landsPlayedThisTurn`
+but skip `recordLandPlayedThisTurn`, so `landCardsPlayedThisTurn` (the distinct mana values among spells cast and lands played
+this turn) misses them. Read from the code, not reproduced.

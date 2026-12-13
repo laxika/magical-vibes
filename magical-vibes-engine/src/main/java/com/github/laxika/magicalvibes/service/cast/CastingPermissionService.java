@@ -2573,6 +2573,17 @@ public class CastingPermissionService {
     }
 
     /**
+     * Builds the characteristics used when playing a modal double-faced card as its land back face: the card's identity
+     * with only the back face's characteristics, the face that is put onto the battlefield (CR 712.9). Returns
+     * {@code null} for any other card, and for a back face that isn't a land.
+     */
+    public static Card modalBackLandCharacteristics(Card card) {
+        Card backFace = card.getBackFaceCard();
+        return card.isModalDoubleFaced() && backFace != null && backFace.hasType(CardType.LAND)
+                ? card.createRuntimeCopyWithFace(backFace) : null;
+    }
+
+    /**
      * The characteristics of the face {@code card} may be cast as besides itself: its Adventure
      * ({@link #adventureSpellCharacteristics}) or a modal double-faced card's nonland back face
      * ({@link #modalBackFaceSpellCharacteristics}); {@code null} for any other card. A card has at most one of them.

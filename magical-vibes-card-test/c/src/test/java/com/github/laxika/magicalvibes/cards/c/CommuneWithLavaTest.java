@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.a.AgadeemTheUndercrypt;
+import com.github.laxika.magicalvibes.cards.a.AgadeemsAwakening;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HalvarGodOfBattle;
@@ -7,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.s.SpellSnare;
 import com.github.laxika.magicalvibes.cards.t.TimeWarp;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -167,6 +170,58 @@ class CommuneWithLavaTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Halvar, God of Battle");
         harness.assertNotOnBattlefield(player1, "Sword of the Realms");
+    }
+
+    @Test
+    @CardUsed({AgadeemsAwakening.class})
+    @DisplayName("An exiled modal double-faced card may be played as its land back face, using the turn's land play")
+    void playsExiledModalDoubleFacedCardAsItsLandBackFace() {
+        Card awakening = new AgadeemsAwakening();
+        Card forest = new Forest();
+        harness.setLibrary(player1, List.of(awakening, forest));
+        harness.setHand(player1, List.of(new CommuneWithLava()));
+        harness.addMana(player1, ManaColor.RED, 4);
+        prepareMainPhase();
+        harness.castInstantForX(player1, 0, 2, List.of());
+        harness.passBothPriorities();
+
+        assertThat(harness.publishedGameState(player1).playableExileCards())
+                .extracting(view -> view.id())
+                .containsExactlyInAnyOrder(awakening.getId(), forest.getId());
+
+        gs.playCardFromExile(gd, player1, awakening.getId(), 1, null);
+        harness.handleMayAbilityChosen(player1, false);
+
+        Permanent land = gd.playerBattlefields.get(player1.getId()).getFirst();
+        assertThat(land.getCard()).isInstanceOf(AgadeemTheUndercrypt.class);
+        assertThat(land.getOriginalCard().getId()).isEqualTo(awakening.getId());
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(forest);
+        assertThat(harness.publishedGameState(player1).playableExileCards()).isEmpty();
+        assertThatThrownBy(() -> harness.castFromExile(player1, forest.getId()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed({AgadeemsAwakening.class})
+    @DisplayName("An exiled modal double-faced card's land back face can't be played once the turn's land is played")
+    void cannotPlayExiledModalDoubleFacedLandBackFaceAfterLandPlay() {
+        Card forest = new Forest();
+        Card awakening = new AgadeemsAwakening();
+        harness.setLibrary(player1, List.of(forest, awakening));
+        harness.setHand(player1, List.of(new CommuneWithLava()));
+        harness.addMana(player1, ManaColor.RED, 4);
+        prepareMainPhase();
+        harness.castInstantForX(player1, 0, 2, List.of());
+        harness.passBothPriorities();
+
+        harness.castFromExile(player1, forest.getId());
+
+        assertThat(harness.publishedGameState(player1).playableExileCards()).isEmpty();
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, awakening.getId(), 1, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(awakening);
     }
 
     @Test

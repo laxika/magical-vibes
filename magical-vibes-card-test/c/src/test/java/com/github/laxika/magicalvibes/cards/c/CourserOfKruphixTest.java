@@ -1,8 +1,12 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.a.AgadeemTheUndercrypt;
+import com.github.laxika.magicalvibes.cards.a.AgadeemsAwakening;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -33,6 +37,58 @@ class CourserOfKruphixTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(forest);
         assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
         harness.assertLife(player1, 21);
+    }
+
+    @Test
+    @CardUsed({AgadeemsAwakening.class})
+    @DisplayName("plays a modal double-faced card's land back face from the top of the library as the turn's land")
+    void playsModalDoubleFacedLandBackFaceFromTop() {
+        harness.addToBattlefield(player1, new CourserOfKruphix());
+        Card awakening = new AgadeemsAwakening();
+        harness.setLibrary(player1, List.of(awakening, new Forest()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThat(harness.publishedGameState(player1).playableLibraryTopCards())
+                .singleElement()
+                .satisfies(view -> assertThat(view.id()).isEqualTo(awakening.getId()));
+
+        // The client names the back face, Agadeem, the Undercrypt, with X = 1.
+        gs.playCardFromLibraryTop(gd, player1, 1, null);
+        harness.handleMayAbilityChosen(player1, false);
+        harness.passBothPriorities();
+
+        Permanent land = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getOriginalCard().getId().equals(awakening.getId()))
+                .findFirst().orElseThrow();
+        assertThat(land.getCard()).isInstanceOf(AgadeemTheUndercrypt.class);
+        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player1, 21);
+        assertThatThrownBy(() -> harness.castFromLibraryTop(player1))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed({AgadeemsAwakening.class})
+    @DisplayName("can't play a modal double-faced card's land back face from the top once the turn's land is played")
+    void cannotPlayModalDoubleFacedLandBackFaceFromTopAfterLandPlay() {
+        harness.addToBattlefield(player1, new CourserOfKruphix());
+        Card awakening = new AgadeemsAwakening();
+        harness.setLibrary(player1, List.of(awakening));
+        harness.setHand(player1, List.of(new Forest()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.playLand(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(harness.publishedGameState(player1).playableLibraryTopCards()).isEmpty();
+        assertThatThrownBy(() -> gs.playCardFromLibraryTop(gd, player1, 1, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(awakening);
     }
 
     @Test
