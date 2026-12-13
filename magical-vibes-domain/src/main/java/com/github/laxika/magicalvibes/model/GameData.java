@@ -3101,6 +3101,11 @@ public class GameData {
      *  paid (Verrak, Warped Sengir). */
     public int activationLifePaid;
 
+    /** Loyalty counters removed from its source to pay the loyalty cost of the loyalty ability last activated,
+     *  recorded on that ability's stack entry ("if you removed two or more loyalty counters to activate it", Way of
+     *  the Mind Sculptor). */
+    public int activationLoyaltyCountersRemoved;
+
     /** Tracks how many nonland cards each player has discarded this turn (any discard, any source), so
      *  "for the first time each turn" discard triggers can count discards made before their source
      *  entered (Veronica, Dissident Scribe). Cleared at the start of each turn. */
@@ -3347,6 +3352,9 @@ public class GameData {
 
     /** Tracks source objects that have dealt damage at least once. */
     public final Set<UUID> permanentsThatHaveDealtDamage = ConcurrentHashMap.newKeySet();
+
+    /** Tracks source objects that have dealt combat damage at least once. */
+    public final Set<UUID> permanentsThatHaveDealtCombatDamage = ConcurrentHashMap.newKeySet();
 
     /** Tracks source objects that dealt damage to a creature this turn. */
     public final Set<UUID> sourcePermanentsThatDealtDamageToCreaturesThisTurn =
@@ -11279,6 +11287,7 @@ public class GameData {
         });
         copy.sorcerySpellDamageDealtThisTurn.putAll(this.sorcerySpellDamageDealtThisTurn);
         copy.permanentsThatHaveDealtDamage.addAll(this.permanentsThatHaveDealtDamage);
+        copy.permanentsThatHaveDealtCombatDamage.addAll(this.permanentsThatHaveDealtCombatDamage);
         copy.sourcePermanentsThatDealtDamageToCreaturesThisTurn
                 .addAll(this.sourcePermanentsThatDealtDamageToCreaturesThisTurn);
         this.damageRecipientsBySource.forEach((k, v) -> {
@@ -11948,6 +11957,7 @@ public class GameData {
         copy.sacrificeBoonBatchPlayerIds.addAll(this.sacrificeBoonBatchPlayerIds);
         copy.trackingActivationLifePaid = this.trackingActivationLifePaid;
         copy.activationLifePaid = this.activationLifePaid;
+        copy.activationLoyaltyCountersRemoved = this.activationLoyaltyCountersRemoved;
         copy.graveyardLookBackExcludedCardIds.addAll(this.graveyardLookBackExcludedCardIds);
         copy.lostPrintedAbilityWatcherIdsBeforeLeave.addAll(this.lostPrintedAbilityWatcherIdsBeforeLeave);
         copy.sacrificingAsSpellCost = this.sacrificingAsSpellCost;

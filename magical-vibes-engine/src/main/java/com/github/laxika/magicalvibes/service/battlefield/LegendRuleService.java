@@ -142,11 +142,18 @@ public class LegendRuleService {
     private record Exemptions(List<GameQueryService.ActiveStaticEffect<IgnoreLegendRuleEffect>> ignores,
                               Set<UUID> exactlyTwo) {
 
-        /** Whether the legend rule doesn't apply to {@code permanent}, which {@code controllerId} controls. */
+        /**
+         * Whether the legend rule doesn't apply to {@code permanent}, which {@code controllerId} controls: a static
+         * exemption names it, or a resolved effect gave {@code controllerId} an exemption for a duration ("the legend
+         * rule doesn't apply to permanents you control this turn", Hall of Echoes), whose "you" is that player.
+         */
         boolean exempts(GameData gameData, Permanent permanent, UUID controllerId, GameQueryService gameQueryService) {
             return exactlyTwo.contains(permanent.getId()) || ignores.stream().anyMatch(active ->
                     gameQueryService.staticSubjectNames(gameData, active.source(), active.controllerId(), controllerId,
-                            permanent, active.effect().permanents()));
+                            permanent, active.effect().permanents()))
+                    || gameData.floatingEffectsOnPlayer(controllerId, IgnoreLegendRuleEffect.class).stream()
+                    .anyMatch(floating -> gameQueryService.staticSubjectNames(gameData, null, controllerId,
+                            controllerId, permanent, ((IgnoreLegendRuleEffect) floating.effect()).permanents()));
         }
     }
 

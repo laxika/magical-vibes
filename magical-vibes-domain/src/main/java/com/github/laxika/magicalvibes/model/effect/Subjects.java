@@ -1216,6 +1216,16 @@ public final class Subjects {
     }
 
     /**
+     * "Each player who discarded two nonland cards this way": the owners of at least {@code minimumCards} of the cards
+     * the most recent {@code kind} step recorded that match {@code cardFilter} where they are now (see
+     * {@link PlayerSubject.PlayersThisWay}).
+     */
+    public static PlayerSubject playersThisWay(StepKind kind, CardPredicate cardFilter, int minimumCards) {
+        return new PlayerSubject.PlayersThisWay(kind, Objects.requireNonNull(cardFilter, "cardFilter"), null,
+                minimumCards);
+    }
+
+    /**
      * "Each player who sacrificed a Plains this way": the controllers of the permanents the most recent {@code kind}
      * step recorded that match {@code permanentFilter} as they are or last were on the battlefield (see
      * {@link PlayerSubject.PlayersThisWay}).

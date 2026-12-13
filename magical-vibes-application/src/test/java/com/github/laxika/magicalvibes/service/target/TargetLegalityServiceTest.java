@@ -71,6 +71,7 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryManaValuePowerOrTou
 import com.github.laxika.magicalvibes.model.filter.StackEntryNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPowerOrToughnessAtMostPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsOpponentPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsSourcePredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsYouOrCreatureYouControlPredicate;
@@ -2680,6 +2681,31 @@ class TargetLegalityServiceTest {
             assertThat(sut.matchesStackEntryPredicate(gd, entry,
                     new StackEntryColorInPredicate(Set.of(CardColor.RED)), player2Id))
                     .isFalse();
+        }
+
+        @Test
+        @DisplayName("StackEntryTargetsOpponentPredicate matches a spell targeting an opponent of the evaluator")
+        void targetsOpponentPredicateMatchesOpponentTarget() {
+            Card card = createTargetingSpell("Bolt", CardColor.RED);
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, card, player1Id, "Bolt",
+                    card.getCastingCostsAndSpellEffects(), 0, player2Id, Map.of());
+
+            assertThat(sut.matchesStackEntryPredicate(gd, entry,
+                    new StackEntryTargetsOpponentPredicate(), player1Id)).isTrue();
+            assertThat(sut.matchesStackEntryPredicate(gd, entry,
+                    new StackEntryTargetsOpponentPredicate(), player2Id)).isFalse();
+        }
+
+        @Test
+        @DisplayName("StackEntryTargetsOpponentPredicate does not match a spell targeting a permanent")
+        void targetsOpponentPredicateRejectsPermanentTarget() {
+            Permanent target = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
+            Card card = createTargetingSpell("Bolt", CardColor.RED);
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, card, player1Id, "Bolt",
+                    card.getCastingCostsAndSpellEffects(), 0, target.getId(), Map.of());
+
+            assertThat(sut.matchesStackEntryPredicate(gd, entry,
+                    new StackEntryTargetsOpponentPredicate(), player1Id)).isFalse();
         }
 
         @Test

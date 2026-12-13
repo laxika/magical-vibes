@@ -453,6 +453,7 @@ import com.github.laxika.magicalvibes.model.condition.SourcePairedWithSoulboundC
 import com.github.laxika.magicalvibes.model.condition.SourceIsRingBearer;
 import com.github.laxika.magicalvibes.model.condition.SourceIsRenowned;
 import com.github.laxika.magicalvibes.model.condition.SourceIsSaddled;
+import com.github.laxika.magicalvibes.model.condition.SourceIsPrepared;
 import com.github.laxika.magicalvibes.model.condition.SourceIsSuspected;
 import com.github.laxika.magicalvibes.model.condition.SourceIsTapped;
 import com.github.laxika.magicalvibes.model.condition.SourceRemainsTapped;
@@ -1561,9 +1562,12 @@ public class ConditionEvaluationService {
                     ctx.sourcePermanentId() != null
                             && gameData.sourcesThatDealtDamageToCreaturesThisTurn
                                     .contains(ctx.sourcePermanentId());
-            case SourceHasDealtDamage ignored ->
+            case SourceHasDealtDamage c ->
                     ctx.sourcePermanentId() != null
-                            && gameData.permanentsThatHaveDealtDamage.contains(ctx.sourcePermanentId());
+                            && (c.combatOnly()
+                                    ? gameData.permanentsThatHaveDealtCombatDamage
+                                    : gameData.permanentsThatHaveDealtDamage)
+                                    .contains(ctx.sourcePermanentId());
             case ControllerDealtDamageThisTurn c ->
                     ctx.controllerId() != null
                             && gameData.damageDealtToPlayersThisTurn.getOrDefault(ctx.controllerId(), 0)
@@ -2019,6 +2023,10 @@ public class ConditionEvaluationService {
             case SourceIsSuspected ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
                 yield source != null && source.isSuspected();
+            }
+            case SourceIsPrepared ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && source.isPrepared();
             }
             case SourceIsMonstrous ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);

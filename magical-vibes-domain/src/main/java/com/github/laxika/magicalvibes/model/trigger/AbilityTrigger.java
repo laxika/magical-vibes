@@ -136,6 +136,11 @@ public record AbilityTrigger(AbilityEvent event, PlayerRelation player, Permanen
          * One or more permanents were sacrificed to activate it (Ashnod the Uncaring), the source included; a
          * permanent sacrificed for mana spent on the cost doesn't count.
          */
-        SACRIFICE
+        SACRIFICE,
+        /**
+         * Two or more loyalty counters were removed to activate it (Way of the Mind Sculptor): the loyalty cost
+         * actually paid, X and cost modifications included, removed at least two.
+         */
+        TWO_OR_MORE_LOYALTY_COUNTERS
     }
 }

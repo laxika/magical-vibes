@@ -1588,6 +1588,9 @@ public class CombatDamageService {
     private void recordCombatDamageBySource(GameData gameData, CombatDamageState state) {
         for (var entry : state.combatDamageDealt.entrySet()) {
             gameData.recordDamageDealtBySource(entry.getKey().getId(), entry.getValue());
+            if (entry.getValue() > 0) {
+                gameData.permanentsThatHaveDealtCombatDamage.add(entry.getKey().getId());
+            }
             UUID sourceControllerId = state.combatDamageDealerControllers.get(entry.getKey());
             if (sourceControllerId == null) {
                 sourceControllerId = gameQueryService.findPermanentController(gameData, entry.getKey().getId());

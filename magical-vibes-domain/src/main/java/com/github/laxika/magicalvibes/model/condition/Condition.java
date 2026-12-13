@@ -422,6 +422,7 @@ public sealed interface Condition permits
         SourceIsHarnessed,
         SourceIsRenowned,
         SourceIsSuspected,
+        SourceIsPrepared,
         SourceIsSaddled,
         SourceIsSolved,
         SourceRoomDoorUnlocked,

@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.IgnoreLegendRuleEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
@@ -332,6 +334,37 @@ class LegendRuleServiceTest {
             gd.playerBattlefields.get(player1Id).remove(gallery);
 
             assertThat(svc.checkLegendRule(gd, player1Id)).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("Player-scoped legend rule exemption for a duration (Hall of Echoes)")
+    class PlayerScopedExemption {
+
+        private void grantExemption(UUID playerId) {
+            gd.floatingEffects.add(new FloatingContinuousEffect(UUID.randomUUID(), "Hall of Echoes", null, playerId,
+                    new IgnoreLegendRuleEffect(Subjects.permanentsYouControl()), null, playerId, null,
+                    Duration.UNTIL_END_OF_TURN, 0L));
+        }
+
+        @Test
+        @DisplayName("Protects duplicate legends the exempted player controls")
+        void protectsExemptedPlayersLegends() {
+            grantExemption(player1Id);
+            addPermanent(player1Id, createLegendaryCreature("Test Legend"));
+            addPermanent(player1Id, createLegendaryCreature("Test Legend"));
+
+            assertThat(svc.checkLegendRule(gd, player1Id)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Doesn't protect another player's duplicate legends")
+        void doesNotProtectOtherPlayersLegends() {
+            grantExemption(player1Id);
+            addPermanent(player2Id, createLegendaryCreature("Test Legend"));
+            addPermanent(player2Id, createLegendaryCreature("Test Legend"));
+
+            assertThat(svc.checkLegendRule(gd, player2Id)).isTrue();
         }
     }
 

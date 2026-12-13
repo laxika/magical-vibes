@@ -2948,6 +2948,11 @@ public class LayerSystemService {
         }
 
         state.snapshotPrintedTriggerKeywords();
+        // A keyword printed more than once ("Prowess, prowess") is that many instances (CR 702.108b).
+        if (!permanent.isFaceDown()) {
+            permanent.getCard().getExtraPrintedKeywordInstances()
+                    .forEach(state::addPerpetualTriggerKeywordInstances);
+        }
         // Perpetual keywords are part of the card; a face-down permanent has none of its card's text (CR 708.2a).
         if (!permanent.isFaceDown()) {
             if (permanent.getOriginalCard() != null

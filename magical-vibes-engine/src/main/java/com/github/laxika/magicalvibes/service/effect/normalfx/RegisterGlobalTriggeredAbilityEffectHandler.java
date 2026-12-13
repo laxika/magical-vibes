@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
+import com.github.laxika.magicalvibes.model.trigger.CombatTrigger;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -48,9 +50,11 @@ public class RegisterGlobalTriggeredAbilityEffectHandler implements NormalEffect
                 : entry.getTargetId() != null && gameData.playerIds.contains(entry.getTargetId())
                 ? entry.getTargetId() : null;
         // "Whenever a creature attacks you or <this permanent>" (Tasha, Unholy Archmage) watches the registering
-        // permanent, so attacks on other planeswalkers the player controls don't count.
+        // permanent, so attacks on other planeswalkers the player controls don't count. "Until end of turn, whenever
+        // <this creature> deals combat damage to a player" (Lyra, Tolarian Archangel) is about the registering
+        // permanent too: it is the delayed ability's "this creature" (CR 603.7c).
         UUID watchedPermanentId = ability.hasWatchedTrigger(Triggers.creatureAttacksYouOrYourPlaneswalker())
-                ? entry.getSourcePermanentId() : null;
+                || aboutThisCreature(ability) ? entry.getSourcePermanentId() : null;
         boolean untilNextTurn = Duration.UNTIL_YOUR_NEXT_TURN.equals(registration.duration());
         boolean untilEndOfNextTurn = Duration.UNTIL_END_OF_YOUR_NEXT_TURN.equals(registration.duration());
         // "Until the end of defending player's next turn" ends with the watched player's turn, else the controller's.
@@ -70,6 +74,12 @@ public class RegisterGlobalTriggeredAbilityEffectHandler implements NormalEffect
         gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
                 " registers a global triggered ability " + until + "."));
         log.info("Game {} - {} registers a global triggered ability {}", gameData.id, entry.getCard().getName(), until);
+    }
+
+    /** Whether {@code ability} has a combat trigger on its own creature ("whenever this creature ..."). */
+    private static boolean aboutThisCreature(TriggeredAbility ability) {
+        return ability.conditions().stream().anyMatch(condition -> condition.trigger() instanceof CombatTrigger combat
+                && combat.relation() == ObjectRelation.THIS);
     }
 
     /**

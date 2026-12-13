@@ -228,6 +228,8 @@ public class StackEntry {
     @Setter private Map<ManaColor, Integer> activationManaSpent = Map.of();
     /** Amount of Treasure-produced mana spent to activate this ability, snapshotted at activation. */
     @Setter private int activationTreasureManaSpent;
+    /** Loyalty counters removed from the source to pay this loyalty ability's cost, snapshotted at activation. */
+    @Setter private int activationLoyaltyCountersRemoved;
     /** Whether mana produced by a Treasure was spent to activate this ability. */
     @Setter private boolean activationUsedTreasureMana;
     /**
@@ -349,6 +351,11 @@ public class StackEntry {
     @Setter private boolean castWithAdventure;
     /** Whether this permanent spell was cast for its Warp cost. */
     @Setter private boolean castWithWarp;
+    /**
+     * Whether this spell was cast as a prepare spell: the exiled copy of a prepared permanent's prepare spell
+     * (CR 723.3c). A copy of such a spell is a prepare spell too (CR 723.3d), so the copy constructor carries it.
+     */
+    @Setter private boolean castAsPrepareSpell;
     /**
      * Whether this spell was cast transformed without paying its mana cost after a Siege battle
      * was defeated. Enters as the back face (like Disturb) but uses normal spell disposition on fizzle.
@@ -1611,6 +1618,7 @@ public class StackEntry {
         this.sourceStackCardId = source.sourceStackCardId;
         this.activationManaSpent = source.activationManaSpent.isEmpty() ? Map.of() : new HashMap<>(source.activationManaSpent);
         this.activationTreasureManaSpent = source.activationTreasureManaSpent;
+        this.activationLoyaltyCountersRemoved = source.activationLoyaltyCountersRemoved;
         this.activationUsedTreasureMana = source.activationUsedTreasureMana;
         this.manaSpentToCast = source.manaSpentToCast;
         this.creatureManaSpentToCast = source.creatureManaSpentToCast;
@@ -1653,6 +1661,7 @@ public class StackEntry {
         this.castWithOmen = source.castWithOmen;
         this.castWithAdventure = source.castWithAdventure;
         this.castWithWarp = source.castWithWarp;
+        this.castAsPrepareSpell = source.castAsPrepareSpell;
         this.castTransformed = source.castTransformed;
         this.castFaceDown = source.castFaceDown;
         this.castWithDisguise = source.castWithDisguise;
@@ -2333,6 +2342,7 @@ public class StackEntry {
         this.sourceStackCardId = null;
         this.activationManaSpent = Map.of();
         this.activationTreasureManaSpent = 0;
+        this.activationLoyaltyCountersRemoved = 0;
         this.activationUsedTreasureMana = false;
         this.manaSpentToCast = 0;
         this.creatureManaSpentToCast = 0;

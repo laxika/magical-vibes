@@ -47,12 +47,11 @@ public class BecomePreparedEffectHandler implements NormalEffectHandlerBean,
             // A granted ability always knows its granter; one that doesn't is an engine error.
             entry.requireGrantingPermanentId();
         }
-        Permanent prepared = subjectResolutionService.permanent(gameData, entry, effect, preparedEffect.subject());
-        if (prepared == null) {
-            return;
+        for (Permanent prepared : subjectResolutionService.permanents(gameData, entry, effect,
+                preparedEffect.subject())) {
+            UUID controllerId = gameQueryService.findPermanentController(gameData, prepared.getId());
+            preparedSupport.preparePermanent(gameData, prepared,
+                    controllerId != null ? controllerId : entry.getControllerId());
         }
-        UUID controllerId = gameQueryService.findPermanentController(gameData, prepared.getId());
-        preparedSupport.preparePermanent(gameData, prepared,
-                controllerId != null ? controllerId : entry.getControllerId());
     }
 }

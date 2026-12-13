@@ -89,4 +89,20 @@ class CopyImprintedCardAndMayCastCopyEffectTest {
         assertThatThrownBy(() -> CopyImprintedCardAndMayCastCopyEffect.of(Subjects.triggeringCardsInHand())
                 .costingLess(-1)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    @DisplayName("A total mana value limit is an option of a choice among the copies")
+    void totalManaValueLimitNeedsAChoiceAmongTheCopies() {
+        CopyImprintedCardAndMayCastCopyEffect copy =
+                CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))
+                        .castingAnyNumber()
+                        .withTotalManaValueAtMost(6)
+                        .castBy(Subjects.you());
+
+        assertThat(copy.maxTotalManaValue()).isEqualTo(6);
+        assertThatThrownBy(() -> CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))
+                .withTotalManaValueAtMost(6)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))
+                .castingAnyNumber().withTotalManaValueAtMost(-1)).isInstanceOf(IllegalArgumentException.class);
+    }
 }

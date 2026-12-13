@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.h.HollowWarrior;
+import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.cards.j.JackalFamiliar;
 import com.github.laxika.magicalvibes.cards.j.Juggernaut;
 import com.github.laxika.magicalvibes.cards.k.KeldonBerserker;
@@ -41,6 +42,7 @@ import com.github.laxika.magicalvibes.cards.s.SightlessBrawler;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
 import com.github.laxika.magicalvibes.cards.s.SilentArbiter;
+import com.github.laxika.magicalvibes.cards.t.TomikOrzhovLawmage;
 import com.github.laxika.magicalvibes.cards.t.TroveOfTemptation;
 import com.github.laxika.magicalvibes.cards.v.ViashinoBey;
 import com.github.laxika.magicalvibes.cards.v.ViashinoWarrior;
@@ -179,6 +181,18 @@ class CombatAttackServiceTest extends BaseCardTest {
         harness.addToBattlefield(player2, new DuelingGrounds());
 
         assertThat(service().getMaximumAttackers(gd)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A granted per-planeswalker attack limit caps only attacks against that planeswalker")
+    void grantedPlaneswalkerLimitCapsAttacksAgainstIt() {
+        Permanent jace = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
+        assertThat(service().getMaximumAttackers(gd, jace.getId())).isEqualTo(Integer.MAX_VALUE);
+
+        harness.addToBattlefield(player2, new TomikOrzhovLawmage());
+
+        assertThat(service().getMaximumAttackers(gd, jace.getId())).isEqualTo(1);
+        assertThat(service().getMaximumAttackers(gd, player2.getId())).isEqualTo(Integer.MAX_VALUE);
     }
 
     @Nested

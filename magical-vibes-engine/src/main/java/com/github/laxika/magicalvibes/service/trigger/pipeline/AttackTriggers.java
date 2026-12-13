@@ -153,12 +153,13 @@ public class AttackTriggers {
         }
         for (UUID controllerId : gameData.orderedPlayerIds) {
             for (Permanent permanent : List.copyOf(gameData.playerBattlefields.getOrDefault(controllerId, List.of()))) {
-                playerAttacksYourOpponent(attack, controllerId, permanent);
+                playerAttacksYourOpponent(attack, Watcher.of(permanent, controllerId));
                 playerAttacks(attack, Watcher.of(permanent, controllerId));
             }
         }
         for (TemporaryGlobalTriggeredAbility delayed : triggerIndex.delayedAbilities(gameData)) {
             if (delayed.watchedPermanentId() == null) {
+                playerAttacksYourOpponent(attack, Watcher.of(delayed));
                 playerAttacks(attack, Watcher.of(delayed));
             }
         }
@@ -1107,49 +1108,62 @@ public class AttackTriggers {
     }
 
     /**
-     * "Whenever a player attacks one of your opponents" of {@code source} and, for another player's attack, "whenever
-     * an opponent attacks another one of your opponents", once for each opponent attacked: "that player" is the
-     * attacking player, the entry's non-targeting target, and the attacked opponent its attacked target.
+     * "Whenever a player attacks one of your opponents" / "whenever one or more creatures attack one of your opponents"
+     * of {@code watcher} (a permanent or a delayed ability) and, for another player's attack, "whenever an opponent
+     * attacks another one of your opponents", once for each opponent attacked: "that player" is the attacking player,
+     * the entry's non-targeting target, the attacked opponent its attacked target, and "those creatures" the attackers
+     * attacking that opponent.
      */
-    private void playerAttacksYourOpponent(Attack attack, UUID controllerId, Permanent source) {
+    private void playerAttacksYourOpponent(Attack attack, Watcher watcher) {
         GameData gameData = attack.gameData();
         UUID playerId = attack.playerId();
+        UUID controllerId = watcher.controllerId();
+        Permanent source = watcher.permanent();
         List<CombatTrigger> watches = controllerId.equals(playerId)
                 ? List.of(Triggers.playerAttacksOneOfYourOpponents())
                 : List.of(Triggers.playerAttacksOneOfYourOpponents(), Triggers.opponentAttacksAnotherOpponent());
         List<TriggeredAbility> abilities = new ArrayList<>();
         for (CombatTrigger watched : watches) {
-            for (TriggeredAbility ability : abilities(gameData, source, watched)) {
-                requireNoFilterLimitOrMultiplicity(ability, watched, Zone.BATTLEFIELD);
+            for (TriggeredAbility ability : abilities(gameData, watcher, watched)) {
+                requireNoFilterLimitOrMultiplicity(ability, watched, source != null ? Zone.BATTLEFIELD : null);
                 abilities.add(ability);
             }
         }
         if (abilities.isEmpty()) {
             return;
         }
-        Set<UUID> attackedOpponents = new LinkedHashSet<>();
+        Map<UUID, List<Permanent>> attackersByOpponent = new LinkedHashMap<>();
         for (Permanent attacker : attack.attackers()) {
             UUID target = attack.targetOf(attacker);
             if (gameData.playerIds.contains(target) && !controllerId.equals(target)) {
-                attackedOpponents.add(target);
+                attackersByOpponent.computeIfAbsent(target, id -> new ArrayList<>()).add(attacker);
             }
         }
-        for (UUID attackedOpponentId : attackedOpponents) {
-            ConditionContext context = ConditionContext.forPermanent(source, controllerId).withTargetId(playerId)
+        for (Map.Entry<UUID, List<Permanent>> attacked : attackersByOpponent.entrySet()) {
+            UUID attackedOpponentId = attacked.getKey();
+            List<Permanent> attackingSnapshots = attack.declaredSnapshots(attacked.getValue());
+            ConditionContext context = watcher.conditionContext().withTargetId(playerId)
                     .withAttackedTargetId(attackedOpponentId).withXValue(attack.count());
             for (TriggeredAbility ability : abilities) {
                 if (!eventConditionMet(gameData, ability, context)) {
                     continue;
                 }
-                put(gameData, new TriggeredAbilityRequest(ability, source.getCard(), source, controllerId,
-                        FaceDownVisibility.ref(gameData, source).renderPublic() + "'s trigger", context, entry -> {
-                            entry.setXValue(attack.count());
-                            entry.setTargetId(playerId);
-                            entry.setTriggeringPermanentControllerId(playerId);
-                            entry.setAttackedTargetId(attackedOpponentId);
-                            entry.setSourcePermanentSnapshot(new Permanent(source));
-                            entry.setNonTargeting(true);
-                        }).causedByAttack(), source.getCard(), "'s ability triggers.");
+                TriggeredAbilityRequest.TriggerRecord record = entry -> {
+                    entry.setXValue(attack.count());
+                    entry.setTargetId(playerId);
+                    entry.setTriggeringPermanentControllerId(playerId);
+                    entry.setAttackedTargetId(attackedOpponentId);
+                    entry.setAttackingPermanentSnapshots(attackingSnapshots);
+                    if (source != null) {
+                        entry.setSourcePermanentSnapshot(new Permanent(source));
+                    }
+                    entry.setNonTargeting(true);
+                };
+                TriggeredAbilityRequest request = source != null
+                        ? new TriggeredAbilityRequest(ability, source.getCard(), source, controllerId,
+                        FaceDownVisibility.ref(gameData, source).renderPublic() + "'s trigger", context, record)
+                        : EventAbilitySupport.request(watcher, ability, "'s trigger", context, record);
+                put(gameData, request.causedByAttack(), watcher.card(), "'s ability triggers.");
             }
         }
     }

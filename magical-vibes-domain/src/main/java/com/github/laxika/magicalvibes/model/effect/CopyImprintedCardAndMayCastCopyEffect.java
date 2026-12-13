@@ -42,6 +42,11 @@ package com.github.laxika.magicalvibes.model.effect;
  * <p>{@code castCostReduction} ("that copy costs {2} less to cast", God-Eternal Kefnet) is taken off the total cost of
  * each copy cast (CR 601.2f), after its cost increases; 0 for none.
  *
+ * <p>{@code maxTotalManaValue} ("you may cast any number of spells with total mana value 6 or less from among the
+ * copies", Uldaros Theorix) limits the choice among the copies: the spells cast count with their own mana values (a
+ * split card's cast half, an adventurer's cast face; CR 709.3a, 716.3a), together at most this; {@code null} for no
+ * limit. Only with {@code castsAtMost}.
+ *
  * <p>{@code caster} is who copies the cards and may cast the copies: "that player copies each instant or sorcery card
  * exiled with this enchantment" names the player a spell-cast trigger was about (Eye of the Storm,
  * {@code Subjects.triggeringPlayer()}); {@code null} for the controller.
@@ -56,7 +61,8 @@ public record CopyImprintedCardAndMayCastCopyEffect(boolean requiresImprintedXCo
                                                      boolean castIfAble,
                                                      PlayerSubject caster,
                                                      String alternativeManaCost,
-                                                     int castCostReduction)
+                                                     int castCostReduction,
+                                                     Integer maxTotalManaValue)
         implements ImprintedCardXCostEffect {
 
     public CopyImprintedCardAndMayCastCopyEffect {
@@ -91,6 +97,20 @@ public record CopyImprintedCardAndMayCastCopyEffect(boolean requiresImprintedXCo
             throw new IllegalArgumentException("A cost reduction is a non-negative amount off a copy of a card "
                     + "subject: " + castCostReduction);
         }
+        if (maxTotalManaValue != null && (maxTotalManaValue < 0 || castsAtMost == 0)) {
+            throw new IllegalArgumentException("A total mana value limit is a non-negative limit of a choice among "
+                    + "the copies: " + maxTotalManaValue);
+        }
+    }
+
+    public CopyImprintedCardAndMayCastCopyEffect(boolean requiresImprintedXCost, boolean copyOtherExiledCard,
+                                                 CardSubject cards, boolean withoutPayingManaCost,
+                                                 int lifeLossOnCast, CardEffect afterSuccessfulCastEffect,
+                                                 int castsAtMost, boolean castIfAble, PlayerSubject caster,
+                                                 String alternativeManaCost, int castCostReduction) {
+        this(requiresImprintedXCost, copyOtherExiledCard, cards, withoutPayingManaCost, lifeLossOnCast,
+                afterSuccessfulCastEffect, castsAtMost, castIfAble, caster, alternativeManaCost, castCostReduction,
+                null);
     }
 
     public CopyImprintedCardAndMayCastCopyEffect(boolean requiresImprintedXCost, boolean copyOtherExiledCard,
@@ -147,7 +167,7 @@ public record CopyImprintedCardAndMayCastCopyEffect(boolean requiresImprintedXCo
     public CopyImprintedCardAndMayCastCopyEffect payingItsCosts() {
         return new CopyImprintedCardAndMayCastCopyEffect(requiresImprintedXCost, copyOtherExiledCard, cards, false,
                 lifeLossOnCast, afterSuccessfulCastEffect, castsAtMost, castIfAble,
-                caster, alternativeManaCost, castCostReduction);
+                caster, alternativeManaCost, castCostReduction, maxTotalManaValue);
     }
 
     /**
@@ -157,21 +177,21 @@ public record CopyImprintedCardAndMayCastCopyEffect(boolean requiresImprintedXCo
     public CopyImprintedCardAndMayCastCopyEffect payingInsteadOfManaCost(String manaCost) {
         return new CopyImprintedCardAndMayCastCopyEffect(requiresImprintedXCost, copyOtherExiledCard, cards, false,
                 lifeLossOnCast, afterSuccessfulCastEffect, castsAtMost, castIfAble, caster, manaCost,
-                castCostReduction);
+                castCostReduction, maxTotalManaValue);
     }
 
     /** "If you do, you lose {@code amount} life" after casting a copy (Kaervek). */
     public CopyImprintedCardAndMayCastCopyEffect losingLifeOnCast(int amount) {
         return new CopyImprintedCardAndMayCastCopyEffect(requiresImprintedXCost, copyOtherExiledCard, cards,
                 withoutPayingManaCost, amount, afterSuccessfulCastEffect, castsAtMost, castIfAble,
-                caster, alternativeManaCost, castCostReduction);
+                caster, alternativeManaCost, castCostReduction, maxTotalManaValue);
     }
 
     /** "If you do, [effect]" after casting a copy (Soundwave's "convert Soundwave"). */
     public CopyImprintedCardAndMayCastCopyEffect ifCastThen(CardEffect effect) {
         return new CopyImprintedCardAndMayCastCopyEffect(requiresImprintedXCost, copyOtherExiledCard, cards,
                 withoutPayingManaCost, lifeLossOnCast, effect, castsAtMost, castIfAble,
-                caster, alternativeManaCost, castCostReduction);
+                caster, alternativeManaCost, castCostReduction, maxTotalManaValue);
     }
 
     /** "You may cast up to {@code count} of the copies without paying their mana costs" (Baron Helmut Zemo). */
@@ -181,7 +201,7 @@ public record CopyImprintedCardAndMayCastCopyEffect(boolean requiresImprintedXCo
         }
         return new CopyImprintedCardAndMayCastCopyEffect(requiresImprintedXCost, copyOtherExiledCard, cards,
                 withoutPayingManaCost, lifeLossOnCast, afterSuccessfulCastEffect, count, castIfAble,
-                caster, alternativeManaCost, castCostReduction);
+                caster, alternativeManaCost, castCostReduction, maxTotalManaValue);
     }
 
     /** "You may cast any number of the copies without paying their mana costs" (Arcane Bombardment). */
@@ -189,11 +209,22 @@ public record CopyImprintedCardAndMayCastCopyEffect(boolean requiresImprintedXCo
         return castingUpTo(Integer.MAX_VALUE);
     }
 
+    /**
+     * "You may cast any number of spells with total mana value {@code total} or less from among the copies" (Uldaros
+     * Theorix): the choice among the copies spends at most {@code total} mana value. Follows {@code castingUpTo} /
+     * {@code castingAnyNumber}.
+     */
+    public CopyImprintedCardAndMayCastCopyEffect withTotalManaValueAtMost(int total) {
+        return new CopyImprintedCardAndMayCastCopyEffect(requiresImprintedXCost, copyOtherExiledCard, cards,
+                withoutPayingManaCost, lifeLossOnCast, afterSuccessfulCastEffect, castsAtMost, castIfAble,
+                caster, alternativeManaCost, castCostReduction, total);
+    }
+
     /** "Cast the copies if able without paying their mana costs", in the order the caster chooses (Spelltwine). */
     public CopyImprintedCardAndMayCastCopyEffect castingIfAble() {
         return new CopyImprintedCardAndMayCastCopyEffect(requiresImprintedXCost, copyOtherExiledCard, cards,
                 withoutPayingManaCost, lifeLossOnCast, afterSuccessfulCastEffect, castsAtMost, true,
-                caster, alternativeManaCost, castCostReduction);
+                caster, alternativeManaCost, castCostReduction, maxTotalManaValue);
     }
 
     /**
@@ -203,14 +234,14 @@ public record CopyImprintedCardAndMayCastCopyEffect(boolean requiresImprintedXCo
     public CopyImprintedCardAndMayCastCopyEffect castBy(PlayerSubject player) {
         return new CopyImprintedCardAndMayCastCopyEffect(requiresImprintedXCost, copyOtherExiledCard, cards,
                 withoutPayingManaCost, lifeLossOnCast, afterSuccessfulCastEffect, castsAtMost, castIfAble,
-                player, alternativeManaCost, castCostReduction);
+                player, alternativeManaCost, castCostReduction, maxTotalManaValue);
     }
 
     /** "That copy costs {@code amount} less to cast" (God-Eternal Kefnet's {2}). */
     public CopyImprintedCardAndMayCastCopyEffect costingLess(int amount) {
         return new CopyImprintedCardAndMayCastCopyEffect(requiresImprintedXCost, copyOtherExiledCard, cards,
                 withoutPayingManaCost, lifeLossOnCast, afterSuccessfulCastEffect, castsAtMost, castIfAble,
-                caster, alternativeManaCost, amount);
+                caster, alternativeManaCost, amount, maxTotalManaValue);
     }
 
     @Override

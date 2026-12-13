@@ -20,8 +20,9 @@ import java.util.Objects;
  *                           that granted the triggered ability this effect is part of (Stensian Sanguinist's "whenever
  *                           that creature deals combat damage to a player this combat, this creature becomes
  *                           prepared"); {@code target()}, a benign creature target ("target creature becomes prepared",
- *                           Biblioplex Tomekeeper, Skycoach Waypoint). The prepare copy goes to that permanent's
- *                           controller.
+ *                           Biblioplex Tomekeeper, Skycoach Waypoint); {@code creaturesYouControl()}, every creature
+ *                           the controller controls (Codie, Ravenous Codex). The prepare copy goes to each such
+ *                           permanent's controller.
  */
 public record BecomePreparedEffect(boolean asTriggeredAbility, PermanentSubject subject) implements CardEffect {
 
@@ -54,10 +55,18 @@ public record BecomePreparedEffect(boolean asTriggeredAbility, PermanentSubject 
         return new BecomePreparedEffect(false, Subjects.target());
     }
 
+    /** "Each creature you control becomes prepared." */
+    public static BecomePreparedEffect ofEachCreatureYouControl() {
+        return new BecomePreparedEffect(false, Subjects.creaturesYouControl());
+    }
+
     @Override
     public TargetSpec targetSpec() {
-        return subject.declaresTarget()
-                ? TargetSpec.benign(TargetPredicates.creature())
+        if (subject.declaresTarget()) {
+            return TargetSpec.benign(TargetPredicates.creature());
+        }
+        return subject instanceof PermanentSubject.ControlledBy
+                ? TargetSpec.NONE
                 : new TargetSpec(null, false, null, true, 1);
     }
 }

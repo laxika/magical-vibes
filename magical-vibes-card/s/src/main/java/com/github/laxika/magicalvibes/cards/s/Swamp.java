@@ -611,6 +611,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 @CardRegistration(set = "LEB", collectorNumber = "294")
 @CardRegistration(set = "LEB", collectorNumber = "295")
 @CardRegistration(set = "LEB", collectorNumber = "296")
+@CardRegistration(set = "FRA", collectorNumber = "285")
 public class Swamp extends Card {
 
     public Swamp() {

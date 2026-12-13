@@ -178,7 +178,8 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
      * "You may cast up to N / any number of the copies": the copies of the named spell cards, parked in exile, are
      * offered in one choice that also orders the casts; the free-cast queue casts the chosen ones and the others
      * cease to exist (CR 707.10a). "Cast the copies if able": all of them are cast, the caster choosing only the order
-     * when the copies have more than one name (CR 608.2g); copies of one name are cast straight away.
+     * when the copies have more than one name (CR 608.2g); copies of one name are cast straight away. A total mana
+     * value limit is spent by the spells cast, each with its own mana value.
      */
     private void offerChoiceAmongCopies(GameData gameData, UUID casterId,
                                         CopyImprintedCardAndMayCastCopyEffect copyEffect,
@@ -208,11 +209,14 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
             return;
         }
         int atMost = copyEffect.castsAtMost();
-        String spells = atMost == Integer.MAX_VALUE ? "any number of the copies"
+        Integer totalLimit = copyEffect.maxTotalManaValue();
+        String spells = totalLimit != null
+                ? "any number of spells with total mana value " + totalLimit + " or less from among the copies"
+                : atMost == Integer.MAX_VALUE ? "any number of the copies"
                 : "up to " + atMost + " of the copies";
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ImprovisationCapstoneCastChoice(
                 casterId, copyIds, Math.min(atMost, copyIds.size()),
-                "You may cast " + spells + " without paying their mana costs.", true));
+                "You may cast " + spells + " without paying their mana costs.", true, totalLimit));
     }
 
     /**

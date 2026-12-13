@@ -1809,6 +1809,18 @@ class CastingCostServiceTest {
         assertThat(svc.canPayFlashbackPermanentCosts(gd, player1Id, flashback)).isTrue();
     }
 
+    @Test
+    @DisplayName("Flashback discard-a-card cost needs a card in hand")
+    void flashbackFixedDiscardCostNeedsCardInHand() {
+        FlashbackCast flashback = new FlashbackCast(List.of(new DiscardCardCastingCost()));
+        gd.playerHands.put(player1Id, new java.util.ArrayList<>());
+
+        assertThat(svc.canPayFlashbackPermanentCosts(gd, player1Id, flashback)).isFalse();
+
+        gd.playerHands.get(player1Id).add(flashbackCreature("Discard Fodder"));
+        assertThat(svc.canPayFlashbackPermanentCosts(gd, player1Id, flashback)).isTrue();
+    }
+
     private Card flashbackCreature(String name) {
         Card card = new Card();
         card.setName(name);

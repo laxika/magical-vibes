@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 @CardRegistration(set = "WHO", collectorNumber = "506")
 @CardRegistration(set = "WHO", collectorNumber = "883")
 @CardRegistration(set = "WHO", collectorNumber = "1097")
+@CardRegistration(set = "FRA", collectorNumber = "185")
 public class OvergrownFarmland extends Card {
 
     public OvergrownFarmland() {

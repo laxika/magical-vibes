@@ -34,6 +34,7 @@ public sealed interface DynamicAmount permits
         PermanentTypesAmongCardsInGraveyard,
         NonCreatureSubtypesAmongCardsInGraveyard,
         CreatureTypesAmongControlledCreatures,
+        PlaneswalkerTypesAmongControlledPlaneswalkers,
         CardsDrawnThisResolution,
         AmountThisWay,
         NthChosenPower,

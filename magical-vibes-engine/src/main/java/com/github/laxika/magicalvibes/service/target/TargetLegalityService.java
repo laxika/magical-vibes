@@ -113,6 +113,7 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryCastFromZonePredica
 import com.github.laxika.magicalvibes.model.filter.StackEntryCastWithAdventurePredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryCastWithTeamworkPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryCastWithWarpCostPredicate;
+import com.github.laxika.magicalvibes.model.filter.StackEntryCastAsPrepareSpellPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryControlledByChosenPlayerPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryControlledByPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryControlledByEnchantedPlayerPredicate;
@@ -174,6 +175,7 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsOnlySingleCr
 import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsOnlySinglePermanentOrPlayerPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsYouOrCreatureYouControlPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsAnyPlayerPredicate;
+import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsOpponentPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsYouPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsYourPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate;
@@ -6176,6 +6178,9 @@ public class TargetLegalityService {
         if (predicate instanceof StackEntryCastWithWarpCostPredicate) {
             return stackEntry.isCastWithWarp();
         }
+        if (predicate instanceof StackEntryCastAsPrepareSpellPredicate) {
+            return stackEntry.isCastAsPrepareSpell();
+        }
         if (predicate instanceof StackEntryCastWithTeamworkPredicate) {
             return stackEntry.isTeamworkCostPaid();
         }
@@ -6205,6 +6210,9 @@ public class TargetLegalityService {
         }
         if (predicate instanceof StackEntryTargetsAnyPlayerPredicate) {
             return targetsAnyPlayer(gameData, stackEntry);
+        }
+        if (predicate instanceof StackEntryTargetsOpponentPredicate) {
+            return targetsOpponentOf(gameData, stackEntry, controllerId);
         }
         if (predicate instanceof StackEntryTargetsSourcePredicate) {
             return source != null && targetsPermanent(stackEntry, source.getId());
@@ -6409,6 +6417,24 @@ public class TargetLegalityService {
             }
         }
         return false;
+    }
+
+    private boolean targetsOpponentOf(GameData gameData, StackEntry stackEntry, UUID controllerId) {
+        if (isOpponentOf(gameData, stackEntry.getTargetId(), controllerId)) {
+            return true;
+        }
+        if (stackEntry.getTargetIds() != null) {
+            for (UUID targetId : stackEntry.getTargetIds()) {
+                if (isOpponentOf(gameData, targetId, controllerId)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isOpponentOf(GameData gameData, UUID targetId, UUID controllerId) {
+        return targetId != null && !targetId.equals(controllerId) && gameData.orderedPlayerIds.contains(targetId);
     }
 
     private boolean targetsAnyPlayer(GameData gameData, StackEntry stackEntry) {

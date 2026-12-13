@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
 import java.util.List;
 import java.util.Set;
 
-/** Peer Review, the prepare spell of Semester Foreseer (FRA 39) and Fatehold Chronologist (FRA 133). */
+/** Peer Review, the prepare spell of Semester Foreseer (FRA 39), Fatehold Chronologist (FRA 133) and Prudent Fateseer (FRA 146). */
 public class PeerReview extends Card {
 
     public PeerReview() {

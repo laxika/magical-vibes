@@ -66,6 +66,7 @@ public class LibraryTriggers {
     private static final LibraryTrigger OPPONENT_DISCARDS = Triggers.opponentDiscardsCard();
     private static final LibraryTrigger YOU_DISCARD = Triggers.youDiscardCard();
     private static final LibraryTrigger YOU_DISCARD_ONE_OR_MORE = Triggers.youDiscardOneOrMoreCards();
+    private static final LibraryTrigger PLAYER_DISCARDS_ONE_OR_MORE = Triggers.playerDiscardsOneOrMoreCards();
     private static final LibraryTrigger PLAYER_CYCLES = Triggers.playerCyclesCard();
     private static final LibraryTrigger YOU_CYCLE_THIS = Triggers.youCycleThisCard();
     private static final LibraryTrigger YOU_DISCARD_THIS = Triggers.youDiscardThisCard();
@@ -461,7 +462,7 @@ public class LibraryTriggers {
 
     /**
      * A discard event of one or more cards: state triggers are checked first, as the player's hand may just have
-     * emptied (CR 603.8), then the discarding player's "whenever you discard one or more cards" abilities.
+     * emptied (CR 603.8), then the "whenever you (a player) discard(s) one or more cards" abilities.
      */
     private void discardedCards(GameData gameData, LibraryEvent.DiscardedCards event) {
         stateTriggerService.checkStateTriggers(gameData);
@@ -471,36 +472,48 @@ public class LibraryTriggers {
     }
 
     /**
-     * The "whenever you discard one or more cards" abilities of {@code discardingPlayerId}'s permanents for the discard
-     * event of {@code cards}: one of the cards matches the ability's filter ("one or more land cards"), and "for the
-     * first time each turn" is the player's first discard event this turn, counting those before the source was on the
-     * battlefield. The number of cards is the event's value.
+     * The "whenever you discard one or more cards" abilities of {@code discardingPlayerId}'s permanents and every
+     * permanent's "whenever a player discards one or more cards" abilities for the discard event of {@code cards}: one
+     * of the cards matches the ability's filter ("one or more land cards"), and "for the first time each turn" is the
+     * player's first discard event this turn, counting those before the source was on the battlefield. The number of
+     * cards is the event's value.
      *
      * @return whether one triggered
      */
     private boolean discardEventAbilities(GameData gameData, UUID discardingPlayerId, List<Card> cards) {
-        List<Permanent> ownBattlefield = gameData.playerBattlefields.get(discardingPlayerId);
-        if (ownBattlefield == null) {
-            return false;
-        }
+        boolean[] triggered = {false};
+        gameData.forEachBattlefield((controllerId, battlefield) -> {
+            for (Permanent perm : List.copyOf(battlefield)) {
+                if (controllerId.equals(discardingPlayerId)) {
+                    triggered[0] |= discardEventAbilities(gameData, perm, controllerId, discardingPlayerId, cards,
+                            YOU_DISCARD_ONE_OR_MORE);
+                }
+                triggered[0] |= discardEventAbilities(gameData, perm, controllerId, discardingPlayerId, cards,
+                        PLAYER_DISCARDS_ONE_OR_MORE);
+            }
+        });
+        return triggered[0];
+    }
+
+    /** {@code perm}'s "one or more cards" abilities watched as {@code watched} for the discard event of {@code cards}. */
+    private boolean discardEventAbilities(GameData gameData, Permanent perm, UUID controllerId,
+                                          UUID discardingPlayerId, List<Card> cards, LibraryTrigger watched) {
         boolean triggered = false;
-        for (Permanent perm : List.copyOf(ownBattlefield)) {
-            for (TriggeredAbility ability : abilities.abilities(gameData, perm, YOU_DISCARD_ONE_OR_MORE)) {
-                Read read = read(ability, YOU_DISCARD_ONE_OR_MORE);
-                requireWatchedEvent(read, YOU_DISCARD_ONE_OR_MORE);
-                if (read.filter() != null && cards.stream().noneMatch(card -> predicateEvaluationService
-                        .matchesCardPredicate(card, read.filter(), null, gameData, discardingPlayerId))) {
+        for (TriggeredAbility ability : abilities.abilities(gameData, perm, watched)) {
+            Read read = read(ability, watched);
+            requireWatchedEvent(read, watched);
+            if (read.filter() != null && cards.stream().noneMatch(card -> predicateEvaluationService
+                    .matchesCardPredicate(card, read.filter(), null, gameData, controllerId))) {
+                continue;
+            }
+            if (!read.counts().isEmpty()) {
+                requireNoCountButFirst(read, watched);
+                if (gameData.cardsDiscardedThisTurn.getOrDefault(discardingPlayerId, 0) != cards.size()) {
                     continue;
                 }
-                if (!read.counts().isEmpty()) {
-                    requireNoCountButFirst(read, YOU_DISCARD_ONE_OR_MORE);
-                    if (gameData.cardsDiscardedThisTurn.getOrDefault(discardingPlayerId, 0) != cards.size()) {
-                        continue;
-                    }
-                }
-                triggered |= putDiscardAbility(gameData, ability, perm, discardingPlayerId, discardingPlayerId, cards,
-                        cards.size());
             }
+            triggered |= putDiscardAbility(gameData, ability, perm, controllerId, discardingPlayerId, cards,
+                    cards.size());
         }
         return triggered;
     }

@@ -11621,7 +11621,7 @@ public class SpellCastingService {
         }
         if (flashbackOpt.isPresent()) {
             validateFlashbackDiscardCost(gameData, player, card, flashbackOpt.get(), effectiveXValue,
-                    discardHandCardIndices);
+                    retraceDiscardHandCardIndex, discardHandCardIndices);
         }
         // A kicker and the payments of a repeatable cost are additional costs, so they combine with flashback or
         // whichever cost a graveyard cast pays (CR 601.2b, 118.9d): their mana joins that cost (CR 601.2f), their other
@@ -13704,6 +13704,7 @@ public class SpellCastingService {
         stackEntry.setCastWithFlashforward(flashforwardCast);
         stackEntry.setCopy(copy || preparedSpellCopy);
         stackEntry.setCastCopy(copy || preparedSpellCopy);
+        stackEntry.setCastAsPrepareSpell(preparedSpellCopy);
         stackEntry.setKicked(announcedKicker != null);
         if (!exileRepeatedPayments.isEmpty()) {
             stackEntry.setRepeatedAdditionalCosts(exileRepeatedPayments);
@@ -18857,10 +18858,13 @@ public class SpellCastingService {
                     payDiscardXCardsCost(gameData, player, card,
                             new DiscardXCardsCost(discardCost.predicate(), discardCost.label(), false, false), effectiveXValue,
                             discardHandCardIndices, -1));
+            payGraveyardDiscardCosts(gameData, player, card, flashback.costs(),
+                    retraceDiscardHandCardIndex, discardHandCardIndices);
             if (manaCostOpt.isEmpty() && tapCost.isEmpty()
                     && lifeCost.isEmpty()
                     && !hasSacrificeCost
-                    && flashback.getCost(DiscardXCardsCastingCost.class).isEmpty()) {
+                    && flashback.getCost(DiscardXCardsCastingCost.class).isEmpty()
+                    && flashback.getCosts(DiscardCardCastingCost.class).isEmpty()) {
                 throw new IllegalStateException("Flashback has no cost");
             }
         }
@@ -19012,9 +19016,17 @@ public class SpellCastingService {
         }
     }
 
+    /**
+     * Validates a flashback cost's discards: "discard X cards" (Conflagrate) against the announced X, and a fixed
+     * "discard a card" (Twinned Vision) against the chosen hand cards, the first of which may come in the single
+     * discard index.
+     */
     private void validateFlashbackDiscardCost(GameData gameData, Player player, Card card,
                                               FlashbackCast flashback, int xValue,
+                                              Integer discardHandCardIndex,
                                               List<Integer> discardHandCardIndices) {
+        validateGraveyardDiscardCosts(gameData, player.getId(), flashback.costs(),
+                discardHandCardIndex, discardHandCardIndices);
         flashback.getCost(DiscardXCardsCastingCost.class).ifPresent(discardCost ->
                 additionalSpellCostService.validateDiscardXCardsCost(
                         gameData, player, card,

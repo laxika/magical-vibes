@@ -539,6 +539,24 @@ class LibraryTriggersTest {
         }
 
         @Test
+        @DisplayName("\"a player discards one or more cards\" triggers on any player's discard event, for its controller")
+        void aPlayerDiscardsOneOrMoreCards() {
+            Card card = createCard("Tinybones, Pocket Nuisance", CardType.CREATURE);
+            card.addTrigger(Triggers.playerDiscardsOneOrMoreCards(), BoostEffect.self(1, 1));
+            gd.playerBattlefields.get(player1Id).add(new Permanent(card));
+            Card first = createCard("First", CardType.CREATURE);
+            Card second = createCard("Second", CardType.CREATURE);
+
+            sut.trigger(gd, new LibraryEvent.DiscardedCards(player2Id, List.of(first, second)));
+            sut.trigger(gd, new LibraryEvent.Discarded(player1Id, first, false, false, true));
+
+            assertThat(gd.stack).hasSize(2);
+            assertThat(gd.stack).extracting(StackEntry::getControllerId).containsOnly(player1Id);
+            assertThat(gd.stack).extracting(StackEntry::getTriggeringPlayerId).containsExactly(player2Id, player1Id);
+            assertThat(gd.stack).extracting(StackEntry::getEventValue).containsExactly(2, 1);
+        }
+
+        @Test
         @DisplayName("the discarded card's own abilities trigger from its graveyard, by an opponent's discard too")
         void theDiscardedCardsOwnAbilities() {
             Card card = createCard("Obstinate Baloth", CardType.CREATURE);

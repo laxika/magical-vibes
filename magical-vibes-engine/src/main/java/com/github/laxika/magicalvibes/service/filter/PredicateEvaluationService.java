@@ -442,6 +442,7 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryCastFromZonePredica
 import com.github.laxika.magicalvibes.model.filter.StackEntryCastWithAdventurePredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryCastWithTeamworkPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryCastWithWarpCostPredicate;
+import com.github.laxika.magicalvibes.model.filter.StackEntryCastAsPrepareSpellPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryControlledByChosenPlayerPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryControlledByEnchantedPlayerPredicate;
@@ -494,6 +495,7 @@ import com.github.laxika.magicalvibes.model.filter.StackEntrySourceIsCommanderPr
 import com.github.laxika.magicalvibes.model.filter.StackEntrySubtypeInPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntrySupertypeInPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsAnyPlayerPredicate;
+import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsOpponentPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntrySourceIsColorlessPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsOnlySingleCreaturePredicate;
@@ -5791,6 +5793,7 @@ public class PredicateEvaluationService {
             case StackEntryCardIdPredicate cardId ->
                     entry.getCard() != null && cardId.cardId().equals(entry.getCard().getId());
             case StackEntryCastWithWarpCostPredicate ignored -> entry.isCastWithWarp();
+            case StackEntryCastAsPrepareSpellPredicate ignored -> entry.isCastAsPrepareSpell();
             case StackEntryCastWithTeamworkPredicate ignored -> entry.isTeamworkCostPaid();
             case StackEntryIsCopyPredicate copyPredicate -> copyPredicate.castCopy()
                     ? entry.isCopy() && entry.isCastCopy()
@@ -5842,6 +5845,7 @@ public class PredicateEvaluationService {
             case StackEntryTargetsYouOrCreatureYouControlPredicate ignored -> false;
             case StackEntryTargetsYouPredicate ignored -> false;
             case StackEntryTargetsAnyPlayerPredicate ignored -> false;
+            case StackEntryTargetsOpponentPredicate ignored -> false;
             case StackEntryTargetsOnlySinglePermanentOrPlayerPredicate ignored -> false;
             case StackEntryTargetsOnlySingleCreaturePredicate ignored -> false;
             case StackEntryTargetsPermanentPredicate ignored -> false;

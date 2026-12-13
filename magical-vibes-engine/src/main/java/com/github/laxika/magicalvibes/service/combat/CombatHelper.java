@@ -198,12 +198,19 @@ public final class CombatHelper {
         }
     }
 
-    /** Every limit on how many creatures may attack this combat: the battlefield's and the face-up planes'. */
+    /**
+     * Every limit on how many creatures may attack this combat: the battlefield's (printed or granted, as Tomik's
+     * "planeswalkers you control have '...'") and the face-up planes'.
+     */
     public static List<AttackerLimit> attackerLimits(GameData gameData, GameQueryService gameQueryService) {
         List<AttackerLimit> limits = new ArrayList<>();
         for (GameQueryService.ActiveStaticEffect<CombatCreatureLimitEffect> active
                 : gameQueryService.activeStaticEffects(gameData, CombatCreatureLimitEffect.class)) {
             limits.add(new AttackerLimit(active.effect(), active.controllerId(), active.source().getId()));
+        }
+        for (GameQueryService.ActiveStaticEffect<CombatCreatureLimitEffect> granted
+                : gameQueryService.grantedStaticEffects(gameData, CombatCreatureLimitEffect.class)) {
+            limits.add(new AttackerLimit(granted.effect(), granted.controllerId(), granted.source().getId()));
         }
         if (gameData.planechase != null) {
             for (var planar : gameData.planechase.faceUp) {

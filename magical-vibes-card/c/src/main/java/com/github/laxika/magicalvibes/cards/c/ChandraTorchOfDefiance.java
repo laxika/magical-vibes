@@ -20,6 +20,7 @@ import java.util.List;
 @CardRegistration(set = "KLR", collectorNumber = "117")
 @CardRegistration(set = "SS3", collectorNumber = "1")
 @CardRegistration(set = "Q06", collectorNumber = "6")
+@CardRegistration(set = "FRA", collectorNumber = "244")
 public class ChandraTorchOfDefiance extends Card {
 
     public ChandraTorchOfDefiance() {

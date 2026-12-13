@@ -7205,10 +7205,27 @@ public class GameQueryService {
                 return Math.max(0, toughness);
             }
 
+            // Loot, the Anomaly: a negative power assigns combat damage as though it were positive.
+            if (power < 0 && hasSelfPowerAsThoughPositiveEffect(gameData, creature)) {
+                return SaturatingMath.subtract(0, power);
+            }
+
             // CR 510.1a: a creature assigns combat damage equal to its power. A creature with
             // 0 or negative power assigns 0 combat damage.
             return Math.max(0, power);
         });
+    }
+
+    private boolean hasSelfPowerAsThoughPositiveEffect(GameData gameData, Permanent creature) {
+        if (hasLostAllAbilities(gameData, creature)) {
+            return false;
+        }
+        List<CardEffect> effects = new ArrayList<>(creature.getCard().getStaticEffects());
+        effects.addAll(computeStaticBonus(gameData, creature).grantedEffects());
+        return effects.stream().anyMatch(effect ->
+                effect instanceof CombatDamageAssignmentEffect assign
+                        && assign.assignmentMode() == CombatDamageAssignmentMode.POWER_AS_THOUGH_POSITIVE
+                        && assign.subject() instanceof PermanentSubject.Source);
     }
 
     /**

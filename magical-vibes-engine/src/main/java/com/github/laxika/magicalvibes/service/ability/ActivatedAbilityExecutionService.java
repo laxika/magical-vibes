@@ -2336,6 +2336,10 @@ public class ActivatedAbilityExecutionService {
                 gameData.abilityActivationTreasureManaSpent.getOrDefault(permanent.getCard().getId(), 0));
         stackEntry.setActivationUsedTreasureMana(
                 gameData.abilityActivationUsedTreasureMana.getOrDefault(permanent.getCard().getId(), false));
+        if (ability.getLoyaltyCost() != null && !ability.isSparkAbility()) {
+            stackEntry.setActivationLoyaltyCountersRemoved(gameData.activationLoyaltyCountersRemoved);
+            gameData.activationLoyaltyCountersRemoved = 0;
+        }
         // "The creature tapped this way": ChosenPermanentPower reads its power as the ability resolves (Impelled Giant).
         if (!trackedIds.isEmpty() && ability.getEffects().stream().anyMatch(effect ->
                 effect instanceof TapMultiplePermanentsCost tapCost && tapCost.tracksSingleTappedPermanent())) {

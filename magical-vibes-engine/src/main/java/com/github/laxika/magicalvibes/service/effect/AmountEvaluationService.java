@@ -108,6 +108,7 @@ import com.github.laxika.magicalvibes.model.amount.CreatureDeathsThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CreatureSubtypeDeathPowerThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CreatureSubtypeDeathsThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CreatureTypesAmongControlledCreatures;
+import com.github.laxika.magicalvibes.model.amount.PlaneswalkerTypesAmongControlledPlaneswalkers;
 import com.github.laxika.magicalvibes.model.amount.CreaturesAttackedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CreaturesBlockedBySource;
 import com.github.laxika.magicalvibes.model.amount.CreaturesBlockingSource;
@@ -630,6 +631,8 @@ public class AmountEvaluationService {
                     countCardTypesAmongSpellsCastThisTurn(gameData, ctx);
             case CreatureTypesAmongControlledCreatures ignored ->
                     countCreatureTypesAmongControlledCreatures(gameData, ctx);
+            case PlaneswalkerTypesAmongControlledPlaneswalkers ignored ->
+                    countPlaneswalkerTypesAmongControlledPlaneswalkers(gameData, ctx);
             case CardTypesAmongCardsDiscardedThisWay ignored ->
                     ctx.stackEntry() == null ? 0 : cardTypesAmongCardsDiscardedThisWay(gameData, ctx.stackEntry());
             case CardsDrawnThisResolution ignored ->
@@ -2763,6 +2766,23 @@ public class AmountEvaluationService {
         for (Permanent permanent : battlefield) {
             if (!gameQueryService.isCreature(gameData, permanent)) continue;
             found.addAll(gameQueryService.effectiveCreatureSubtypes(gameData, permanent));
+        }
+        return found.size();
+    }
+
+    private int countPlaneswalkerTypesAmongControlledPlaneswalkers(GameData gameData, AmountContext ctx) {
+        if (gameData == null || ctx.controllerId() == null) return 0;
+        List<Permanent> battlefield = gameData.playerBattlefields.get(ctx.controllerId());
+        if (battlefield == null) return 0;
+
+        Set<CardSubtype> found = EnumSet.noneOf(CardSubtype.class);
+        for (Permanent permanent : battlefield) {
+            if (!gameQueryService.isPlaneswalker(gameData, permanent)) continue;
+            for (CardSubtype subtype : gameQueryService.getEffectiveSubtypes(gameData, permanent)) {
+                if (CardSubtype.planeswalkerTypes().contains(subtype)) {
+                    found.add(subtype);
+                }
+            }
         }
         return found.size();
     }

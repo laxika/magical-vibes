@@ -2938,6 +2938,7 @@ public class CastingCostService {
                     && !(cost instanceof SacrificePermanentsCost)
                     && !(cost instanceof SacrificeXPermanentsCastingCost)
                     && !(cost instanceof DiscardXCardsCastingCost)
+                    && !(cost instanceof DiscardCardCastingCost)
                     && !(cost instanceof LifeCastingCost)
                     && !(cost instanceof RemoveXCountersFromControlledPermanentsCastingCost)) {
                 return false;
@@ -2945,6 +2946,9 @@ public class CastingCostService {
         }
 
         if (!canPayFlashbackCounterCosts(gameData, playerId, flashback)) {
+            return false;
+        }
+        if (!canPayFlashbackFixedDiscardCosts(gameData, playerId, flashback)) {
             return false;
         }
         if ((!flashback.getCosts(SacrificePermanentsCost.class).isEmpty()
@@ -2957,6 +2961,7 @@ public class CastingCostService {
         if (battlefield == null) {
             return flashback.costs().stream().allMatch(cost -> cost instanceof ManaCastingCost
                     || cost instanceof DiscardXCardsCastingCost
+                    || cost instanceof DiscardCardCastingCost
                     || cost instanceof LifeCastingCost
                     || cost instanceof RemoveXCountersFromControlledPermanentsCastingCost
                     || cost instanceof SacrificeXPermanentsCastingCost);
@@ -2985,6 +2990,34 @@ public class CastingCostService {
                             FilterContext.of(gameData).withSourceControllerId(playerId)))
                     .count();
             if (matchingSacrifices < requiredSacrifices) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Whether the player's hand holds enough cards for a flashback cost's fixed discards ("discard a card",
+     * Twinned Vision), each matching its cost's filter.
+     */
+    private boolean canPayFlashbackFixedDiscardCosts(GameData gameData, UUID playerId, FlashbackCast flashback) {
+        List<DiscardCardCastingCost> discardCosts = flashback.getCosts(DiscardCardCastingCost.class);
+        if (discardCosts.isEmpty()) {
+            return true;
+        }
+        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
+        int required = discardCosts.stream().mapToInt(DiscardCardCastingCost::count).sum();
+        if (hand.size() < required) {
+            return false;
+        }
+        for (DiscardCardCastingCost cost : discardCosts) {
+            if (cost.predicate() == null) {
+                continue;
+            }
+            long matching = hand.stream()
+                    .filter(c -> predicateEvaluationService.matchesCardPredicate(c, cost.predicate(), c.getId(), gameData))
+                    .count();
+            if (matching < cost.count()) {
                 return false;
             }
         }

@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
@@ -139,7 +140,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Every subject variant resolved against a real game: while the object is on the battlefield, and after it left
  * (last-known information, CR 608.2h; nothing done to what left).
  */
-@CardUsed({Forest.class, GrizzlyBears.class, HillGiant.class, Pacifism.class, RuneclawBear.class, Bonesplitter.class, CurseOfStalkedPrey.class})
+@CardUsed({Forest.class, GrizzlyBears.class, HillGiant.class, Shock.class, Pacifism.class, RuneclawBear.class, Bonesplitter.class, CurseOfStalkedPrey.class})
 class SubjectResolutionServiceTest extends BaseCardTest {
 
     private static final CardEffect EFFECT = new DrawCardEffect(1);
@@ -2810,6 +2811,35 @@ class SubjectResolutionServiceTest extends BaseCardTest {
                     .containsExactly(player1.getId());
             assertThat(players(entry, Subjects.playersThisWay(StepKind.TAP)))
                     .containsExactly(player1.getId(), player2.getId());
+        }
+
+        @Test
+        @DisplayName("A minimum card count names only the players with at least that many matching recorded cards")
+        void minimumCardsNamesPlayersWithEnoughMatchingCards() {
+            Card shock = new Shock();
+            Card bears = new GrizzlyBears();
+            Card giant = new HillGiant();
+            Card forest = new Forest();
+            harness.setGraveyard(player1, List.of(shock, bears));
+            harness.setGraveyard(player2, List.of(giant, forest));
+            StackEntry entry = entry(player1, null, null);
+            entry.recordStep(StepKind.DISCARD, StepOutcome.ofObjects(
+                    List.of(shock.getId(), bears.getId(), giant.getId(), forest.getId()),
+                    List.of(player1.getId(), player2.getId())));
+            CardPredicate nonland = new com.github.laxika.magicalvibes.model.filter.CardNotPredicate(
+                    new CardTypePredicate(CardType.LAND));
+
+            assertThat(players(entry, Subjects.playersThisWay(StepKind.DISCARD, nonland, 2)))
+                    .containsExactly(player1.getId());
+            assertThat(players(entry, except(eachPlayer(), Subjects.playersThisWay(StepKind.DISCARD, nonland, 2))))
+                    .containsExactly(player2.getId());
+        }
+
+        @Test
+        @DisplayName("A minimum card count below one is refused")
+        void minimumCardsBelowOneRefused() {
+            assertThatThrownBy(() -> Subjects.playersThisWay(StepKind.DISCARD, new CardTypePredicate(CardType.LAND), 0))
+                    .isInstanceOf(IllegalArgumentException.class);
         }
 
         @Test

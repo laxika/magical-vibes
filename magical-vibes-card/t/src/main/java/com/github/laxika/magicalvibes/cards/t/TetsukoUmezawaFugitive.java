@@ -16,6 +16,7 @@ import java.util.List;
 @CardRegistration(set = "CMM", collectorNumber = "126")
 @CardRegistration(set = "MOC", collectorNumber = "240")
 @CardRegistration(set = "BLC", collectorNumber = "177")
+@CardRegistration(set = "FRA", collectorNumber = "221")
 public class TetsukoUmezawaFugitive extends Card {
 
     public TetsukoUmezawaFugitive() {

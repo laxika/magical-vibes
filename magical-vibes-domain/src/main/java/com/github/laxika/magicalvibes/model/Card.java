@@ -185,6 +185,11 @@ public class Card {
     private Integer power;
     private Integer toughness;
     private Set<Keyword> keywords = Set.of();
+    /**
+     * Instances of a printed stackable-trigger keyword beyond the first ("Prowess, prowess" is one extra
+     * {@link Keyword#PROWESS}): each instance triggers separately (CR 702.108b). Scryfall lists a keyword once.
+     */
+    private Map<Keyword, Integer> extraPrintedKeywordInstances = Map.of();
     /** Persistent starting intensity for digital cards that use the intensity mechanic. */
     private int startingIntensity;
     private Integer loyalty;
@@ -458,6 +463,7 @@ public class Card {
         this.power = source.power;
         this.toughness = source.toughness;
         this.keywords = source.keywords;
+        this.extraPrintedKeywordInstances = source.extraPrintedKeywordInstances;
         this.startingIntensity = source.startingIntensity;
         this.loyalty = source.loyalty;
         this.defense = source.defense;
@@ -559,6 +565,7 @@ public class Card {
         copy.keywords = textSource.keywords.isEmpty()
                 ? Set.of()
                 : EnumSet.copyOf(textSource.keywords);
+        copy.extraPrintedKeywordInstances = textSource.extraPrintedKeywordInstances;
 
         copy.abilities = new ArrayList<>(textSource.abilities);
         copy.abilityIndex = textSource.abilityIndex;
@@ -603,6 +610,7 @@ public class Card {
         this.power = face.power;
         this.toughness = face.toughness;
         this.keywords = face.keywords;
+        this.extraPrintedKeywordInstances = face.extraPrintedKeywordInstances;
         this.loyalty = face.loyalty;
         this.defense = face.defense;
         this.xColorRestrictions = face.xColorRestrictions == null
@@ -1639,6 +1647,18 @@ public class Card {
                 }
             }
         }
+    }
+
+    /**
+     * Declares that the card prints {@code keyword} {@code 1 + extra} times ("Prowess, prowess"), so each instance
+     * triggers separately (CR 702.108b).
+     */
+    public void addExtraPrintedKeywordInstances(Keyword keyword, int extra) {
+        assertMutable();
+        var mutable = new EnumMap<Keyword, Integer>(Keyword.class);
+        mutable.putAll(extraPrintedKeywordInstances);
+        mutable.merge(keyword, extra, Integer::sum);
+        this.extraPrintedKeywordInstances = Map.copyOf(mutable);
     }
 
     public void removeKeyword(Keyword keyword) {

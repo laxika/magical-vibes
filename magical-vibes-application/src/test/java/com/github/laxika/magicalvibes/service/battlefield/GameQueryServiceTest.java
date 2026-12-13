@@ -2079,6 +2079,18 @@ class GameQueryServiceTest {
         }
 
         @Test
+        @DisplayName("assigns the absolute value of a negative power with a power-as-though-positive effect")
+        void assignsAbsolutePowerWithAsThoughPositiveEffect() {
+            Permanent perm = addPermanent(player1Id, createCreatureWithStaticEffect("Anomaly", 1, 4, CardColor.BLACK,
+                    new com.github.laxika.magicalvibes.model.effect.AssignCombatDamageAsThoughPowerPositiveEffect()));
+            perm.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 4);
+
+            assertThat(gqs.getEffectivePower(gd, perm)).isEqualTo(-3);
+            assertThat(gqs.getEffectiveCombatDamage(gd, perm)).isEqualTo(3);
+            assertThat(gqs.getPowerBasedDamage(gd, perm)).isEqualTo(0);
+        }
+
+        @Test
         @DisplayName("honors a toughness-assignment effect granted by a floating static effect")
         void honorsGrantedToughnessAssignmentEffect() {
             Permanent perm = addPermanent(player1Id,

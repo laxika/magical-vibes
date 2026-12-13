@@ -273,19 +273,35 @@ public sealed interface PlayerSubject permits PlayerSubject.You, PlayerSubject.T
      * {@code permanentFilter}, only the controllers of the recorded permanents that match it, each as it is on the
      * battlefield or as it last existed there (CR 608.2h): "each player who sacrificed a Plains this way" (Desolation).
      *
+     * <p>{@code minimumCards} is how many matching recorded cards a player's zones must hold to be named: "each
+     * opponent who didn't discard two nonland cards this way" is
+     * {@code except(eachOpponent(), playersThisWay(DISCARD, nonland, 2))} (Garruk, Veiled Butcher). Only with a
+     * {@code cardFilter}; 1 otherwise.
+     *
      * @param kind            the step kind whose most recent step is read
      * @param cardFilter      which recorded cards name their owner; {@code null} for no card filter
      * @param permanentFilter which recorded permanents name their controller; {@code null} for no permanent filter
+     * @param minimumCards    the least number of matching recorded cards that names a player; at least 1
      */
-    record PlayersThisWay(StepKind kind, CardPredicate cardFilter, PermanentPredicate permanentFilter)
-            implements PlayerSubject {
+    record PlayersThisWay(StepKind kind, CardPredicate cardFilter, PermanentPredicate permanentFilter,
+                          int minimumCards) implements PlayerSubject {
 
         public PlayersThisWay(StepKind kind) {
             this(kind, null, null);
         }
 
+        public PlayersThisWay(StepKind kind, CardPredicate cardFilter, PermanentPredicate permanentFilter) {
+            this(kind, cardFilter, permanentFilter, 1);
+        }
+
         public PlayersThisWay {
             Objects.requireNonNull(kind, "kind");
+            if (minimumCards < 1) {
+                throw new IllegalArgumentException("A player is named by at least 1 card: " + minimumCards);
+            }
+            if (minimumCards > 1 && cardFilter == null) {
+                throw new IllegalArgumentException("Only a card filter counts a minimum of cards: " + minimumCards);
+            }
             switch (kind) {
                 case DEAL_DAMAGE -> throw new IllegalArgumentException(
                         "Players dealt damage this way are Subjects.playersDealtDamageThisResolution()");

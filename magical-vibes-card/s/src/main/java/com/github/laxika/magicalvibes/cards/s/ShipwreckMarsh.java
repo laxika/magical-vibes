@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 @CardRegistration(set = "WHO", collectorNumber = "515")
 @CardRegistration(set = "WHO", collectorNumber = "896")
 @CardRegistration(set = "WHO", collectorNumber = "1106")
+@CardRegistration(set = "FRA", collectorNumber = "189")
 public class ShipwreckMarsh extends Card {
 
     public ShipwreckMarsh() {

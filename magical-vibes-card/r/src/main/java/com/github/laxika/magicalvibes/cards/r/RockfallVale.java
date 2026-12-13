@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 @CardRegistration(set = "WHO", collectorNumber = "510")
 @CardRegistration(set = "WHO", collectorNumber = "889")
 @CardRegistration(set = "WHO", collectorNumber = "1101")
+@CardRegistration(set = "FRA", collectorNumber = "186")
 public class RockfallVale extends Card {
 
     public RockfallVale() {

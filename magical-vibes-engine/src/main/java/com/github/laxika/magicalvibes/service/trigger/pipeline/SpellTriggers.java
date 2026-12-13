@@ -891,7 +891,8 @@ public class SpellTriggers {
      * Whether the activation on the stack as {@code abilityEntry} paid what the payment filter of {@code trigger}
      * requires: life ({@code lifePaid}, Verrak, Warped Sengir), or one or more permanents sacrificed for its costs
      * (Ashnod the Uncaring): the entry records every one, the source, the chosen ones and the granting Equipment
-     * alike; true without one.
+     * alike; or two or more loyalty counters removed for its loyalty cost (Way of the Mind Sculptor); true without
+     * one.
      */
     private static boolean activationPaymentMatches(AbilityTrigger trigger, StackEntry abilityEntry, int lifePaid) {
         AbilityTrigger.ActivationPayment payment = trigger.payment();
@@ -901,6 +902,7 @@ public class SpellTriggers {
         return switch (payment) {
             case LIFE -> lifePaid > 0;
             case SACRIFICE -> !abilityEntry.getSacrificedCardIds().isEmpty();
+            case TWO_OR_MORE_LOYALTY_COUNTERS -> abilityEntry.getActivationLoyaltyCountersRemoved() >= 2;
         };
     }
 

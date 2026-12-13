@@ -608,7 +608,9 @@ public final class Triggers {
      * "Whenever a player attacks one of your opponents" / "whenever one or more creatures attack one of your opponents":
      * once for each opponent attacked. The stack entry's attacked target is that opponent ("that opponent", "defending
      * player"), its non-targeting target the attacking player ("that attacking player"); an intervening "if" about the
-     * attacked opponent reads it as the attacked target (Breena, the Demagogue).
+     * attacked opponent reads it as the attacked target (Breena, the Demagogue). "Those creatures" are the attackers
+     * attacking that opponent ({@code Subjects.triggeringAttackers()}); it also works as a delayed ability
+     * (Garruk, Curse Breaker's "until your next turn").
      */
     public static CombatTrigger playerAttacksOneOfYourOpponents() {
         return new CombatTrigger(CombatTrigger.CombatEvent.ONE_OR_MORE_ATTACK_YOUR_OPPONENT, ObjectRelation.ANY);
@@ -1668,6 +1670,11 @@ public final class Triggers {
     /** "Whenever you discard one or more cards", once for each discard event */
     public static LibraryTrigger youDiscardOneOrMoreCards() {
         return new LibraryTrigger(LibraryTrigger.LibraryEvent.DISCARDS_ONE_OR_MORE, PlayerRelation.YOU);
+    }
+
+    /** "Whenever a player discards one or more cards", once for each discard event of any player */
+    public static LibraryTrigger playerDiscardsOneOrMoreCards() {
+        return new LibraryTrigger(LibraryTrigger.LibraryEvent.DISCARDS_ONE_OR_MORE, PlayerRelation.ANY);
     }
 
     /** "Whenever a player cycles a card" */

@@ -586,6 +586,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 @CardRegistration(set = "LEB", collectorNumber = "288")
 @CardRegistration(set = "LEB", collectorNumber = "289")
 @CardRegistration(set = "LEB", collectorNumber = "290")
+@CardRegistration(set = "FRA", collectorNumber = "281")
+@CardRegistration(set = "FRA", collectorNumber = "282")
 public class Plains extends Card {
 
     public Plains() {

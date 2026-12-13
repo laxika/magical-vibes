@@ -590,6 +590,55 @@ class SpellCastingServiceTest {
         assertThat(gd.stack).isEmpty();
     }
 
+    @Test
+    @DisplayName("Pays a discard-a-card cost that is part of the flashback cost")
+    void paysFixedDiscardInFlashbackCost() {
+        Card spell = createInstant("Flashback Discard Cost Spell", "{1}{U}");
+        spell.addSpellEffect(new DrawCardEffect(1));
+        spell.addCastingOption(new FlashbackCast(List.of(
+                new com.github.laxika.magicalvibes.model.ManaCastingCost("{1}{U}"),
+                new com.github.laxika.magicalvibes.model.DiscardCardCastingCost())));
+        gd.playerGraveyards.get(player1Id).add(spell);
+        addMana(player1Id, ManaColor.BLUE, 1);
+        addMana(player1Id, ManaColor.COLORLESS, 1);
+        when(castingPermissionService.canUseFlashback(eq(gd), eq(player1Id), any(FlashbackCast.class)))
+                .thenReturn(true);
+        when(castingPermissionService.isSpellCastingAllowed(gd, player1Id, spell)).thenReturn(true);
+        Card discarded = createCreature("Discarded Creature", "{1}{G}");
+        setHand(player1Id, List.of(discarded));
+
+        svc.playFlashbackSpell(gd, player1, 0, null, null, List.of(), null, null,
+                List.of(), null, null, List.of(), Map.of(), List.of(), List.of(), List.of(0));
+
+        assertThat(gd.playerHands.get(player1Id)).isEmpty();
+        verify(graveyardService).discardCard(gd, player1Id, discarded, false);
+        assertThat(gd.stack).singleElement().satisfies(entry ->
+                assertThat(entry.isCastWithFlashback()).isTrue());
+    }
+
+    @Test
+    @DisplayName("Rejects a flashback cast that skips the flashback cost's discard")
+    void rejectsFlashbackWithoutFixedDiscard() {
+        Card spell = createInstant("Flashback Discard Cost Spell", "{1}{U}");
+        spell.addSpellEffect(new DrawCardEffect(1));
+        spell.addCastingOption(new FlashbackCast(List.of(
+                new com.github.laxika.magicalvibes.model.ManaCastingCost("{1}{U}"),
+                new com.github.laxika.magicalvibes.model.DiscardCardCastingCost())));
+        gd.playerGraveyards.get(player1Id).add(spell);
+        addMana(player1Id, ManaColor.BLUE, 1);
+        addMana(player1Id, ManaColor.COLORLESS, 1);
+        when(castingPermissionService.canUseFlashback(eq(gd), eq(player1Id), any(FlashbackCast.class)))
+                .thenReturn(true);
+        when(castingPermissionService.isSpellCastingAllowed(gd, player1Id, spell)).thenReturn(true);
+        setHand(player1Id, List.of(createCreature("Kept Creature", "{1}{G}")));
+
+        assertThatThrownBy(() -> svc.playFlashbackSpell(gd, player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Must discard exactly 1");
+        assertThat(gd.playerGraveyards.get(player1Id)).containsExactly(spell);
+        assertThat(gd.stack).isEmpty();
+    }
+
     private Card prepareFlashbackDiscardSpell() {
         Card spell = createInstant("Discard Flashback Spell", "{2}{R}");
         spell.addCastingCost(new com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost(null, null));

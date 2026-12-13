@@ -8989,6 +8989,8 @@ public class AbilityActivationService {
 
     private void payLoyaltyCost(GameData gameData, UUID playerId, Permanent permanent, ActivatedAbility ability, int effectiveXValue) {
         int loyaltyCost = validateLoyaltyCost(gameData, playerId, permanent, ability, effectiveXValue);
+        gameData.activationLoyaltyCountersRemoved =
+                !ability.isToughnessAsLoyalty() && loyaltyCost < 0 ? -loyaltyCost : 0;
         if (ability.isToughnessAsLoyalty()) {
             permanent.setToughnessAsLoyalty(
                     gameQueryService.getToughnessAsLoyalty(permanent) + loyaltyCost);

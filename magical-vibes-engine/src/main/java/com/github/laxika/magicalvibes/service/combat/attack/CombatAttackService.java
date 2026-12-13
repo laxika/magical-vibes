@@ -290,8 +290,10 @@ public class CombatAttackService {
     private int getMaximumAttackers(GameData gameData, UUID attackTargetId,
                                     boolean filterByAttackTarget) {
         int[] maximum = {Integer.MAX_VALUE};
-        for (GameQueryService.ActiveStaticEffect<CombatCreatureLimitEffect> active
-                : gameQueryService.activeStaticEffects(gameData, CombatCreatureLimitEffect.class)) {
+        List<GameQueryService.ActiveStaticEffect<CombatCreatureLimitEffect>> limits =
+                new ArrayList<>(gameQueryService.activeStaticEffects(gameData, CombatCreatureLimitEffect.class));
+        limits.addAll(gameQueryService.grantedStaticEffects(gameData, CombatCreatureLimitEffect.class));
+        for (GameQueryService.ActiveStaticEffect<CombatCreatureLimitEffect> active : limits) {
             CombatCreatureLimitEffect limit = active.effect();
             if (!filterByAttackTarget
                     || limit.appliesToAttackTarget(active.controllerId(), active.source().getId(), attackTargetId)) {

@@ -278,6 +278,11 @@ public class CardViewFactory {
                 .map(castingOption -> castingOption.getCosts(DiscardCardCastingCost.class).stream()
                         .mapToInt(DiscardCardCastingCost::count)
                         .sum())
+                .orElse(0)
+                + card.effectiveFlashbackCast()
+                .map(castingOption -> castingOption.getCosts(DiscardCardCastingCost.class).stream()
+                        .mapToInt(DiscardCardCastingCost::count)
+                        .sum())
                 .orElse(0);
         boolean graveyardCastRequiresDiscard = graveyardCastDiscardCount > 0;
         var graveyardCastExileCost = card.getCastingOption(GraveyardCast.class)

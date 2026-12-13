@@ -89,6 +89,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.EnumSet;
@@ -3356,7 +3357,7 @@ public class SubjectResolutionService {
 
     /**
      * {@link PlayerSubject.PlayersThisWay}: the players the step recorded; with a card filter the owners of the recorded
-     * cards matching it where they are now, found in any zone (a discarded card a replacement put onto the battlefield
+     * cards matching it where they are now (of at least its minimum number of them), found in any zone (a discarded card a replacement put onto the battlefield
      * or into a library too); with a permanent filter the controllers, current or last-known (CR 608.2h), of the
      * recorded permanents matching it as they are, or as they last existed on the battlefield.
      */
@@ -3371,6 +3372,11 @@ public class SubjectResolutionService {
                 if (located != null && cardMatches(gameData, ctx.entry(), located.card(), located.ownerId(), filter)) {
                     owners.add(located.ownerId());
                 }
+            }
+            if (thisWay.minimumCards() > 1) {
+                return owners.stream().distinct()
+                        .filter(owner -> Collections.frequency(owners, owner) >= thisWay.minimumCards())
+                        .toList();
             }
             return owners;
         }
