@@ -481,6 +481,62 @@ class FutureSightTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(elves, bears);
     }
 
+    @Test
+    @CardUsed(FireIce.class)
+    @DisplayName("A split card on top is playable when only one half is affordable, and is cast as that half")
+    void libraryTopSplitCardIsPlayableAndCastWhenOnlyOneHalfIsAffordable() {
+        harness.addToBattlefield(player1, new FutureSight());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Card fireIce = new FireIce();
+        harness.setLibrary(player1, List.of(fireIce));
+        // Ice costs {1}{U}; Fire's {1}{R} can't be paid (CR 709.3a).
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        prepareMainPhase();
+
+        assertThat(harness.publishedGameState(player1).playableLibraryTopCards())
+                .singleElement()
+                .satisfies(view -> assertThat(view.id()).isEqualTo(fireIce.getId()));
+
+        gs.playCardFromLibraryTop(gd, player1, 1, bears.getId());
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Ice"));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        harness.passBothPriorities();
+
+        assertThat(bears.isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed(FireIce.class)
+    @DisplayName("A split card on top cast as one half pays that half's mana cost, not the other half's")
+    void libraryTopSplitHalfPaysItsOwnManaCost() {
+        harness.addToBattlefield(player1, new FutureSight());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Card fireIce = new FireIce();
+        harness.setLibrary(player1, List.of(fireIce));
+        // {R}{R} pays Fire's {1}{R}, not Ice's {1}{U} (CR 709.3b).
+        harness.addMana(player1, ManaColor.RED, 2);
+        prepareMainPhase();
+
+        assertThatThrownBy(() -> gs.playCardFromLibraryTop(gd, player1, 1, bears.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+        assertThat(bears.isTapped()).isFalse();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(fireIce);
+    }
+
+    @Test
+    @CardUsed(FireIce.class)
+    @DisplayName("A split card on top is not playable when neither half is affordable")
+    void libraryTopSplitCardIsNotPlayableWhenNeitherHalfIsAffordable() {
+        harness.addToBattlefield(player1, new FutureSight());
+        harness.setLibrary(player1, List.of(new FireIce()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        prepareMainPhase();
+
+        assertThat(harness.publishedGameState(player1).playableLibraryTopCards()).isEmpty();
+    }
+
     private void prepareMainPhase() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.y;
 import com.github.laxika.magicalvibes.cards.c.ClawsOfGix;
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
 import com.github.laxika.magicalvibes.cards.d.DriftingMeadow;
+import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.f.Firebolt;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GoblinRaider;
@@ -468,6 +469,56 @@ class YawgmothsWillTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Memnite");
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(elves, bears);
+    }
+
+    @Test
+    @CardUsed({FireIce.class, GrizzlyBears.class})
+    @DisplayName("A split card in the graveyard is playable when only one half is affordable, and is cast as that half")
+    void graveyardSplitCardIsPlayableAndCastWhenOnlyOneHalfIsAffordable() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Card fireIce = new FireIce();
+        resolveWillWithGraveyard(fireIce);
+        // Ice costs {1}{U}; Fire's {1}{R} can't be paid (CR 709.3a).
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        assertThat(harness.getGameActionAvailabilityService()
+                .getPlayableFlashbackIndices(gd, player1.getId())).containsExactly(0);
+
+        gs.playFlashbackSpell(gd, player1, 0, 1, bears.getId());
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(fireIce.getId()));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        harness.passBothPriorities();
+
+        assertThat(bears.isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed({FireIce.class, GrizzlyBears.class})
+    @DisplayName("A split card cast from the graveyard as one half pays that half's mana cost, not the other half's")
+    void graveyardSplitHalfPaysItsOwnManaCost() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Card fireIce = new FireIce();
+        resolveWillWithGraveyard(fireIce);
+        // {R}{R} pays Fire's {1}{R}, not Ice's {1}{U} (CR 709.3b).
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, 1, bears.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+        assertThat(bears.isTapped()).isFalse();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(fireIce);
+    }
+
+    @Test
+    @CardUsed(FireIce.class)
+    @DisplayName("A split card in the graveyard is not playable when neither half is affordable")
+    void graveyardSplitCardIsNotPlayableWhenNeitherHalfIsAffordable() {
+        resolveWillWithGraveyard(new FireIce());
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        assertThat(harness.getGameActionAvailabilityService()
+                .getPlayableFlashbackIndices(gd, player1.getId())).isEmpty();
     }
 
     private void resolveWillWithGraveyard(Card spell, Card... others) {

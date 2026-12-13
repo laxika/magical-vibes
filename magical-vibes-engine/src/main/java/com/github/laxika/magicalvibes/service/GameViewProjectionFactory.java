@@ -29,7 +29,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
-import com.github.laxika.magicalvibes.model.OracleData;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -883,7 +882,7 @@ public class GameViewProjectionFactory {
             // card is cast for its foretell cost as its front face.
             int playableBefore = playable.size();
             List<Card> faces = gameData.foretoldCardIds.contains(exiledCard.getId())
-                    ? List.of(exiledCard) : exilePlayableFaces(exiledCard);
+                    ? List.of(exiledCard) : playableFacesOrHalves(exiledCard);
             for (Card card : faces) {
                 if (playable.size() > playableBefore) {
                     break;
@@ -1255,10 +1254,11 @@ public class GameViewProjectionFactory {
             }
         }
 
-        // A modal double-faced card is playable when either face may be cast or played, each judged by its own
-        // characteristics (CR 712.8c, 712.9); a face-down spell has only the characteristics it is cast with.
+        // A modal double-faced card is playable when either face may be cast or played, and a split card when either
+        // half may be cast, each judged by its own characteristics (CR 709.3a, 712.8c, 712.9); a face-down spell has
+        // only the characteristics it is cast with.
         CardView physicalView = inGameCardView(gameData, physicalTopCard);
-        for (Card face : castFaceDown ? List.of(topCard) : playableFaces(topCard)) {
+        for (Card face : castFaceDown ? List.of(topCard) : playableFacesOrHalves(topCard)) {
             CardView faceView = face.hasType(CardType.LAND)
                     ? playableLibraryTopLandView(gameData, playerId, face, physicalView)
                     : playableLibraryTopSpellView(gameData, playerId, face, topCard, physicalView, castFaceDown);
@@ -1559,21 +1559,11 @@ public class GameViewProjectionFactory {
     }
 
     /**
-     * The faces an exiled {@code card} can be cast or played as ({@link #playableFaces}); a split card's are its
-     * halves, each with its own characteristics, as only the half cast is evaluated (CR 709.3a), its aftermath half
-     * excepted, which is cast only from a graveyard (CR 702.127a).
+     * The faces {@code card} can be cast or played as from exile or the top of a library ({@link #playableFaces}); a
+     * split card's are the halves it may be cast as there ({@link SplitCardCastSupport#castableHalves}).
      */
-    private static List<Card> exilePlayableFaces(Card card) {
-        if (!SplitCardCastSupport.isSplitCard(card)) {
-            return playableFaces(card);
-        }
-        List<OracleData> halves = card.isAftermathSplitCard()
-                ? card.getSplitHalves().subList(0, 1) : card.getSplitHalves();
-        return halves.stream().map(half -> {
-            Card spell = card.createRuntimeCopy();
-            spell.applySplitHalf(half);
-            return spell;
-        }).toList();
+    private static List<Card> playableFacesOrHalves(Card card) {
+        return SplitCardCastSupport.isSplitCard(card) ? SplitCardCastSupport.castableHalves(card) : playableFaces(card);
     }
 
     /**

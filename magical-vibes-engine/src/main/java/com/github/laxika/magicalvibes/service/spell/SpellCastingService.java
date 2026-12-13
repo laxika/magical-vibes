@@ -11419,7 +11419,9 @@ public class SpellCastingService {
                 : null;
         java.util.EnumMap<ManaColor, Integer> colorsSpentSnapshot =
                 gameData.playerManaPools.get(playerId).getAllManaTotals();
-        effectiveXValue = payFlashbackOrGraveyardCastCost(gameData, player, card, flashbackOpt,
+        // A split card cast as one half pays only that half's mana cost (CR 709.3a, 709.3b).
+        String spellManaCost = gameData.baseManaCostOf(selectedSplitModeCharacteristics(card, graveyardModeSelection));
+        effectiveXValue = payFlashbackOrGraveyardCastCost(gameData, player, card, spellManaCost, flashbackOpt,
                 grantedFlashbackOption, harmonizeOpt,
                 disturbOpt, graveyardCastOpt,
                 grantedFlashback, staticFlashback, grantedGraveyardCardCast, isGrantedGraveyardCast, isGrantedGraveyardPlay,
@@ -14400,11 +14402,14 @@ public class SpellCastingService {
             topLibrarySacrificedIds.add(libraryTopForageFoodId);
         }
         topLibrarySacrificedIds.addAll(announcedKickerSacrificeIds(announcedKicker, libraryKickerObjects));
+        // A split card cast as one half pays only that half's mana cost (CR 709.3a, 709.3b).
+        Card castSplitHalf = selectedSplitModeCharacteristics(card, modeEncoding);
+        String castManaCost = gameData.baseManaCostOf(castSplitHalf);
         int topLibraryLifePayments = announcedKickerLifePayments(announcedKicker)
                 + (useManaValueLifeAlternative && gameData.manaValueOf(card) > 0 ? 1 : 0)
                 + (libraryTopLifeCost != null && libraryTopLifeCost.fixedAmount() > 0 ? 1 : 0)
-                + (!freeTopPlay && !useManaValueLifeAlternative && !castFaceDown && gameData.baseManaCostOf(card) != null
-                        && phyrexianLifePayment(gameData, playerId, gameData.baseManaCostOf(card) + additionalLibraryManaCost,
+                + (!freeTopPlay && !useManaValueLifeAlternative && !castFaceDown && castManaCost != null
+                        && phyrexianLifePayment(gameData, playerId, castManaCost + additionalLibraryManaCost,
                         null, effectiveXValue, castingCostService.getCastCostModifier(gameData, playerId, card)) > 0
                         ? 1 : 0);
         if (card.hasType(CardType.SORCERY) || card.hasType(CardType.INSTANT)) {
@@ -14438,8 +14443,8 @@ public class SpellCastingService {
                     // Xanathar: "spend mana as though it were mana of any color", so not on {C} (CR 107.4c).
                     castingPermissionService.spendsManaAsThoughAnyColorFromLibraryTop(gameData, playerId, card)
                             ? AnyManaSpending.AS_THOUGH_ANY_COLOR : AnyManaSpending.NONE,
-                    castFaceDown ? "{3}" : !additionalLibraryManaCost.isEmpty()
-                            ? gameData.baseManaCostOf(card) + additionalLibraryManaCost : null, castFaceDown, null);
+                    castFaceDown ? "{3}" : !additionalLibraryManaCost.isEmpty() || castSplitHalf != card
+                            ? castManaCost + additionalLibraryManaCost : null, castFaceDown, null);
             if (usesNormalTopLibraryPermission) {
                 permissionGrantedKeywords = castingPermissionService.findTopLibraryCastGrantedKeywords(
                         gameData, playerId, card);
@@ -18065,7 +18070,11 @@ public class SpellCastingService {
         }
     }
 
-    private int payFlashbackOrGraveyardCastCost(GameData gameData, Player player, Card card,
+    /**
+     * Pays the cost of casting {@code card} from a graveyard; {@code spellManaCost} is the mana cost of the spell as
+     * cast, a split card's chosen half's, which a cast for its mana cost pays.
+     */
+    private int payFlashbackOrGraveyardCastCost(GameData gameData, Player player, Card card, String spellManaCost,
                                                 Optional<FlashbackCast> flashbackOpt,
                                                 Optional<FlashbackCast> grantedFlashbackOpt,
                                                 Optional<HarmonizeCast> harmonizeOpt,
@@ -18232,10 +18241,10 @@ public class SpellCastingService {
             boolean cardHasFlashback = flashbackOpt.isPresent() || grantedFlashback || staticFlashback;
             String grantedFlashbackManaCost = staticFlashback
                     ? grantedFlashbackOpt.flatMap(flashback -> flashback.getCost(ManaCastingCost.class)
-                    .map(ManaCastingCost::manaCost)).orElse(gameData.baseManaCostOf(card))
+                    .map(ManaCastingCost::manaCost)).orElse(spellManaCost)
                     : grantedFlashback
-                    ? Optional.ofNullable(gameData.grantedFlashbackCost(card.getId())).orElse(gameData.baseManaCostOf(card))
-                    : gameData.baseManaCostOf(card);
+                    ? Optional.ofNullable(gameData.grantedFlashbackCost(card.getId())).orElse(spellManaCost)
+                    : spellManaCost;
             ManaCost cost = castingCostService.applyColoredManaCostReductions(
                     gameData, playerId, card,
                     new ManaCost((withoutPayingManaCost ? "" : grantedFlashbackManaCost) + escalateMana),

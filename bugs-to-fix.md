@@ -41,21 +41,6 @@ Resolution-time casts (`cannotBeMadeAgain`) still skip the graveyard-target choi
 choice skips some `finishSpellCast` work (check which: cast triggers, cast records). Agadeem's Awakening's zone-cast target tests
 cover only X 0. Read from the code, not reproduced.
 
-## 75. The library-top view prices a split card by its first half, and library free casts judge a spell filter on the card
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 71 (exile offers' filters, split-card exile costs): reading
-`GameViewProjectionFactory.getPlayableLibraryTopCards` and the library free-cast path (`castableFromLibrary` →
-`CAST_WITHOUT_PAYING`)
-
-**Failing tests:**
-- None yet. Add to `FutureSightTest`: Fire // Ice on top is playable with only {1}{U} and casting Ice charges {1}{U}. Add a
-  library free-cast test with a spell-mana-value filter and a split card or MDFC whose cast half or face passes it.
-
-**What the rules require.** CR 709.3a and 601.3e: only the half or face being cast is evaluated. A whole split card's stored mana
-cost is its first half's, and the library-top view prices a split card by it (check that the library-top cast charges the chosen
-half, as the exile cast now does). The library free-cast path judges a spell filter against the card, not the face or half (no
-card using `ifTheSpellMatchesFilter` reaches it yet). Read from the code, not reproduced.
-
 ## 76. Other token handlers lose their own work when a creation pauses for a replacement order
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 50 (an order answer finishing a paused creation): reading the token
@@ -72,3 +57,20 @@ linked-token handlers, `CreateXTokenWithXCounters`, Animal Friend and Saproling 
 wait-and-resume `CreateTokenEffectHandler` now uses (`awaitsTokenCreationOrder`, `orderedTokenCreation`). Also
 `EachPlayerCreatesTokenEffect` duplicates `CreateTokenEffect.forController(eachPlayer())` without simultaneous entry, so one
 player's tokens enter before the next player's: fold it onto the general effect. Read from the code, not reproduced.
+
+## 77. A split card cast from the graveyard keeps the whole card's characteristics, and split costs elsewhere judge the whole card
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 75 (split pricing on the library top and in the graveyard): reading the
+graveyard cast path, `getCastCostModifier(card)` and Bolas's Citadel's life payment
+
+**Failing tests:**
+- None yet. Add to `YawgmothsWillTest`: Fire // Ice cast as Ice from the graveyard is named "Ice" on the stack with Ice's colour
+  and mana value. Add an aftermath test (Yawgmoth's Will can cast an aftermath card's first half from the graveyard? check the
+  rules). Add to `BolassCitadelTest`: casting Ice from the top pays life equal to Ice's mana value.
+
+**What the rules require.** CR 709.3b: on the stack only the cast half's characteristics exist. A split card cast from the
+graveyard goes on the stack with the whole card's characteristics ("Fire // Ice", combined colours and mana value), because
+the graveyard path unwraps the mode on a throwaway copy. From the graveyard Yawgmoth's Will treats an aftermath card only as
+its flashback half (CR 702.127a: verify which half may be cast from a graveyard). Cost modifiers and Bolas's Citadel's "life
+equal to its mana value" on the library top judge the whole split card (`getCastCostModifier(card)`, `manaValueOf(card)`).
+Read from the code, not reproduced.

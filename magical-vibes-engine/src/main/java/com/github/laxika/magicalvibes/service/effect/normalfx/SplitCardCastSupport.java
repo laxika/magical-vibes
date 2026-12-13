@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.OracleData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
@@ -143,6 +144,21 @@ public class SplitCardCastSupport {
     public static boolean isSplitCard(Card card) {
         return card.getSplitHalves().size() >= 2 && splitModal(card) != null
                 && !card.getSubtypes().contains(CardSubtype.ROOM);
+    }
+
+    /**
+     * The halves of the split card {@code card} that may be cast outside a graveyard, each a runtime copy with that
+     * half's own characteristics, as only the half being cast is evaluated (CR 709.3a); an aftermath half, cast only
+     * from a graveyard (CR 702.127a), is left out.
+     */
+    public static List<Card> castableHalves(Card card) {
+        List<OracleData> halves = card.isAftermathSplitCard()
+                ? card.getSplitHalves().subList(0, 1) : card.getSplitHalves();
+        return halves.stream().map(half -> {
+            Card spell = card.createRuntimeCopy();
+            spell.applySplitHalf(half);
+            return spell;
+        }).toList();
     }
 
     /**

@@ -2,6 +2,10 @@ package com.github.laxika.magicalvibes.service;
 
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.OracleData;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ForetellCast;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -757,6 +761,57 @@ class GameActionAvailabilityServiceTest {
             topCard();
 
             assertThat(projectionFactory.getRevealedLibraryTopCards(gd, player1Id).getFirst()).hasSize(1);
+        }
+    }
+
+    @Nested
+    @DisplayName("getPlayableFlashbackIndices — graveyard spells")
+    class GetPlayableFlashbackIndicesTests {
+
+        @Test
+        @DisplayName("A split card is playable from the graveyard when only its second half is affordable")
+        void splitCardPlayableWhenOnlySecondHalfIsAffordable() {
+            Card split = splitCardInGraveyardWithPlayGrant();
+            gd.playerManaPools.get(player1Id).add(ManaColor.BLUE, 2);
+
+            assertThat(svc.getPlayableFlashbackIndices(gd, player1Id)).containsExactly(0);
+            assertThat(gd.playerGraveyards.get(player1Id)).containsExactly(split);
+        }
+
+        @Test
+        @DisplayName("A split card is not playable from the graveyard when neither half is affordable")
+        void splitCardNotPlayableWhenNeitherHalfIsAffordable() {
+            splitCardInGraveyardWithPlayGrant();
+            gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 2);
+
+            assertThat(svc.getPlayableFlashbackIndices(gd, player1Id)).isEmpty();
+        }
+
+        /** A "{1}{R} // {1}{U}" instant split card in player 1's graveyard, which they may play from there. */
+        private Card splitCardInGraveyardWithPlayGrant() {
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
+            when(gameQueryService.canPlayerCastSpellsFromZone(gd, player1Id, Zone.GRAVEYARD)).thenReturn(true);
+            when(gameQueryService.canCastSpellFromZone(eq(gd), any(), eq(Zone.GRAVEYARD), eq(player1Id)))
+                    .thenReturn(true);
+            Card split = new Card();
+            split.setName("Red Half // Blue Half");
+            split.setType(CardType.INSTANT);
+            split.setManaCost("{1}{R}");
+            split.setSplitHalves(List.of(instantHalf("Red Half", "{1}{R}", CardColor.RED),
+                    instantHalf("Blue Half", "{1}{U}", CardColor.BLUE)));
+            split.addSpellEffect(new ChooseOneEffect(List.of(
+                    new ChooseOneEffect.ChooseOneOption("Red Half", List.of()).withManaCost("{1}{R}"),
+                    new ChooseOneEffect.ChooseOneOption("Blue Half", List.of()).withManaCost("{1}{U}"))));
+            gd.playerGraveyards.get(player1Id).add(split);
+            gd.addFloatingEffect(FloatingContinuousEffect.onCard("Test", null, player1Id,
+                    new GameData.GraveyardCardPlayGrant(player1Id, false), split.getId(), Zone.GRAVEYARD,
+                    Duration.UNTIL_END_OF_TURN));
+            return split;
+        }
+
+        private static OracleData instantHalf(String name, String manaCost, CardColor color) {
+            return new OracleData(name, CardType.INSTANT, Set.of(), manaCost, color, List.of(color), List.of(color),
+                    Set.of(), List.of(), null, null, null, Set.of(), null, null, null);
         }
     }
 

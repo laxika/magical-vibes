@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristicsService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
@@ -1790,9 +1791,12 @@ public class GameActionAvailabilityService {
         boolean cantCastDueToAttack = castingPermissionService.isPlayerPreventedFromCasting(gameData, playerId);
         boolean graveyardAbilitiesSuppressed = gameQueryService.graveyardCardsHaveLostAllAbilities(gameData);
 
-        for (int i = 0; i < graveyard.size(); i++) {
-            Card card = graveyard.get(i);
-            if (cantCastDueToAttack) {
+        // A split card is playable when either half may be cast, each judged by its own characteristics (CR 709.3a).
+        for (GraveyardCastCandidate candidate : graveyardCastCandidates(graveyard)) {
+            int i = candidate.index();
+            Card card = candidate.card();
+            Card graveyardCard = graveyard.get(i);
+            if (cantCastDueToAttack || playable.contains(i)) {
                 continue;
             }
             if (!card.hasType(CardType.LAND)
@@ -2091,7 +2095,7 @@ public class GameActionAvailabilityService {
 
             if (isGrantedCyclingGraveyardCast) {
                 int escapeExileCount = filteredGraveyardPermission.get().permission().additionalGraveyardExileCount();
-                long availableCards = graveyard.stream().filter(c -> c != card).count();
+                long availableCards = graveyard.stream().filter(c -> c != graveyardCard).count();
                 if (availableCards < escapeExileCount) {
                     continue;
                 }
@@ -2100,7 +2104,7 @@ public class GameActionAvailabilityService {
                 GameData.GraveyardCardCastPermission permission =
                         gameData.graveyardCardCastPermission(card.getId(), playerId).orElse(null);
                 int escapeExileCount = permission == null ? 0 : permission.additionalGraveyardExileCount();
-                long availableCards = graveyard.stream().filter(c -> c != card).count();
+                long availableCards = graveyard.stream().filter(c -> c != graveyardCard).count();
                 if (availableCards < escapeExileCount) {
                     continue;
                 }
@@ -2121,7 +2125,7 @@ public class GameActionAvailabilityService {
                         .findFirst().orElse(null);
                 if (exileNCost != null) {
                     long availableCards = graveyard.stream()
-                            .filter(c -> c != card)
+                            .filter(c -> c != graveyardCard)
                             .filter(c -> (exileNCost.requiredType() == null || c.hasType(exileNCost.requiredType()))
                                     && (exileNCost.predicate() == null
                                     || predicateEvaluationService.matchesCardPredicate(c, exileNCost.predicate(), null, gameData)))
@@ -2147,6 +2151,28 @@ public class GameActionAvailabilityService {
         }
 
         return playable;
+    }
+
+    /** A card of a graveyard, at {@code index}, with the characteristics it may be cast as. */
+    private record GraveyardCastCandidate(int index, Card card) {
+    }
+
+    /**
+     * Each card of {@code graveyard} with the characteristics it may be cast as: a split card cast for its mana cost
+     * as either half, each with its own characteristics ({@link SplitCardCastSupport#castableHalves}); an aftermath
+     * split card, whose graveyard half is cast as its flashback, and any other card as itself.
+     */
+    private static List<GraveyardCastCandidate> graveyardCastCandidates(List<Card> graveyard) {
+        List<GraveyardCastCandidate> candidates = new ArrayList<>();
+        for (int i = 0; i < graveyard.size(); i++) {
+            Card card = graveyard.get(i);
+            List<Card> halves = SplitCardCastSupport.isSplitCard(card) && !card.isAftermathSplitCard()
+                    ? SplitCardCastSupport.castableHalves(card) : List.of(card);
+            for (Card half : halves) {
+                candidates.add(new GraveyardCastCandidate(i, half));
+            }
+        }
+        return candidates;
     }
 
     private boolean canPayFilteredGraveyardPermissionCosts(GameData gameData, UUID playerId,
