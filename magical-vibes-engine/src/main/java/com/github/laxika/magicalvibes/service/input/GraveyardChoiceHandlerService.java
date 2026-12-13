@@ -56,7 +56,6 @@ import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalServic
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
@@ -106,7 +105,6 @@ public class GraveyardChoiceHandlerService {
     private final LegendRuleService legendRuleService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
-    private final SpellEvents spellEvents;
     private final TargetTriggers targetTriggers;
     private final TriggeredAbilityQueueService triggeredAbilityQueueService;
     private final PlayerInputService playerInputService;
@@ -1349,6 +1347,7 @@ public class GraveyardChoiceHandlerService {
         CardSubtype pendingChosenCreatureType = gameData.graveyardTargetOperation.chosenCreatureType;
         UUID pendingTargetPlayerId = gameData.graveyardTargetOperation.targetPlayerId;
         GameData.DeathReplacementChoiceReplay pendingZoneCast = gameData.graveyardTargetOperation.zoneCastReplay;
+        StackEntry pendingFreeCast = gameData.graveyardTargetOperation.freeCastEntry;
         boolean pendingGiftPromised = gameData.graveyardTargetOperation.giftPromised;
         Card pendingPhysicalCard = gameData.graveyardTargetOperation.physicalCard;
         boolean pendingAdventure = gameData.graveyardTargetOperation.castWithAdventure;
@@ -1399,6 +1398,7 @@ public class GraveyardChoiceHandlerService {
         gameData.graveyardTargetOperation.totalManaValueCap = null;
         gameData.graveyardTargetOperation.targetPlayerId = null;
         gameData.graveyardTargetOperation.zoneCastReplay = null;
+        gameData.graveyardTargetOperation.freeCastEntry = null;
         gameData.graveyardTargetOperation.physicalCard = null;
         gameData.graveyardTargetOperation.castWithAdventure = false;
         gameData.graveyardTargetOperation.kicked = false;
@@ -1429,6 +1429,13 @@ public class GraveyardChoiceHandlerService {
             // targets (CR 601.2c): it is made again with them announced.
             spellCastingServiceProvider.getObject().completeZoneCastAfterGraveyardTargets(
                     gameData, pendingZoneCast, List.copyOf(cardIds));
+            return;
+        }
+        if (pendingFreeCast != null) {
+            // A cast made while something resolves paused before paying anything to ask for these targets
+            // (CR 601.2c, 608.2g): it goes on with them named.
+            exileFreeCastQueueSupport.completeCastAfterGraveyardTargets(gameData, pendingFreeCast,
+                    List.copyOf(cardIds));
             return;
         }
 
@@ -1487,17 +1494,10 @@ public class GraveyardChoiceHandlerService {
             spellEntry.setSourceZone(Zone.HAND);
             CastOfferRounds.cast(gameData, spellEntry);
             gameData.stack.add(spellEntry);
-
-            gameData.recordSpellCast(controllerId, pendingCard);
-            gameData.priorityPassedBy.clear();
-
-            
-            gameLogService.append(gameData, GameLog.builder().text(gameData.playerIdToName.get(controllerId) + " casts ").card(pendingCard).text(" targeting " + String.join(", ", targetNames) + ".").build());
             log.info("Game {} - {} casts {} with {} graveyard targets", gameData.id, pendingCard.getName(),
                     pendingCard.getName(), cardIds.size());
 
-            spellEvents.cast(gameData, pendingCard, controllerId, true);
-            targetTriggers.checkTargetChoiceTriggers(gameData, spellEntry);
+            spellCastingServiceProvider.getObject().spellFromHandBecomesCast(gameData, controllerId, pendingCard);
             inputCompletionService.publishStateAfterInput(gameData);
         } else {
             // A triggered ability the stack door parked for its graveyard target goes on the stack with the cards

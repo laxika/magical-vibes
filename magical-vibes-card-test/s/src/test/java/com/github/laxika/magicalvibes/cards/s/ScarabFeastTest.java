@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.cards.b.BanditsHaul;
 import com.github.laxika.magicalvibes.cards.d.DuneBeetle;
 import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.model.Card;
@@ -213,5 +216,22 @@ class ScarabFeastTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.exiledCards.stream().map(e -> e.card().getId()))
                 .containsExactlyInAnyOrder(removed.getId(), remaining.getId());
+    }
+
+    @Test
+    @CardUsed({BanditsHaul.class})
+    @DisplayName("Choosing a card in an opponent's graveyard as it is cast commits a crime")
+    void targetingOpponentGraveyardCommitsCrime() {
+        Permanent haul = harness.addToBattlefieldAndReturn(player1, new BanditsHaul());
+        Card opponentCard = new DuneBeetle();
+        harness.setGraveyard(player2, List.of(opponentCard));
+        harness.setHand(player1, List.of(new ScarabFeast()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castInstant(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(opponentCard.getId()));
+        harness.passBothPriorities();
+
+        assertThat(haul.getCounterCount(CounterType.LOOT)).isEqualTo(1);
     }
 }

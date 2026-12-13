@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.ScarabFeast;
 import com.github.laxika.magicalvibes.cards.a.AetherSpellbomb;
 import com.github.laxika.magicalvibes.cards.g.GrabTheReins;
 import com.github.laxika.magicalvibes.cards.p.Panharmonicon;
@@ -241,6 +245,39 @@ class IsochronScepterTest extends BaseCardTest {
         assertThat(gd.stack)
                 .filteredOn(entry -> entry.getCard().getName().equals("Shatter") && entry.isCopy())
                 .hasSize(2);
+    }
+
+    @Test
+    @CardUsed({ScarabFeast.class, GrizzlyBears.class, LlanowarElves.class})
+    @DisplayName("A copy of a graveyard-target instant cast without paying asks for its graveyard targets as it is cast")
+    void copyOfGraveyardTargetInstantChoosesItsTargets() {
+        IsochronScepter scepterCard = new IsochronScepter();
+        ScarabFeast feast = new ScarabFeast();
+        gd.setImprintedCard(scepterCard, feast);
+        Permanent scepter = harness.addToBattlefieldAndReturn(player1, scepterCard);
+        gd.exiledCards.add(new ExiledCardEntry(feast, player1.getId(), scepterCard.getId()));
+        scepter.setSummoningSick(false);
+        Card bears = new GrizzlyBears();
+        Card elves = new LlanowarElves();
+        harness.setGraveyard(player2, List.of(bears, elves));
+
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(bears.getId(), elves.getId());
+
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), elves.getId()));
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Scarab Feast"));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
+        assertThat(gd.exiledCards.stream().map(entry -> entry.card().getId()))
+                .contains(bears.getId(), elves.getId());
     }
 
     private Permanent imprintShatterOnScepter() {

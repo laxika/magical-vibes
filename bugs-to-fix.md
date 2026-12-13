@@ -26,21 +26,6 @@ put a payment record (mana cost, X, generic tax, life, convoke creatures and con
 `completeHandCastDistribution` and `completeGraveyardCast` after `askAfterTargets`; give Lich's Duel Mastery's
 `askCastLifeCostFirst` a replay that resumes target completion; move the convoke tap triggers into completion.
 
-## 73. Resolution-time casts skip graveyard-target choices, and a hand cast completed after one skips cast-finishing work
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 68 (zone casts' graveyard targets): reading
-`SpellCastingService.askZoneCastGraveyardTargetsFirst` and the hand path's completion after a graveyard choice
-
-**Failing tests:**
-- None yet. Add to a resolution-time cast card test (a "you may cast it without paying its mana cost" effect) with Raise Dead or
-  Morbid Plunder: the graveyard targets are chosen. Add to `CommuneWithLavaTest` / `YawgmothsWillTest`: Agadeem's Awakening
-  cast with X 3 offers creature cards of mana value 3 or less and returns the chosen ones.
-
-**What the rules require.** CR 601.2c: targets are chosen as the spell is cast, also during another spell's resolution.
-Resolution-time casts (`cannotBeMadeAgain`) still skip the graveyard-target choice. The hand path's completion after a graveyard
-choice skips some `finishSpellCast` work (check which: cast triggers, cast records). Agadeem's Awakening's zone-cast target tests
-cover only X 0. Read from the code, not reproduced.
-
 ## 76. Other token handlers lose their own work when a creation pauses for a replacement order
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 50 (an order answer finishing a paused creation): reading the token
@@ -74,3 +59,20 @@ the graveyard path unwraps the mode on a throwaway copy. From the graveyard Yawg
 its flashback half (CR 702.127a: verify which half may be cast from a graveyard). Cost modifiers and Bolas's Citadel's "life
 equal to its mana value" on the library top judge the whole split card (`getCastCostModifier(card)`, `manaValueOf(card)`).
 Read from the code, not reproduced.
+
+## 78. A hand cast completed after a graveyard choice skips stack-entry stamping, and resolution casts pause in the wrong order
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 73 (resolution casts' graveyard targets): reading
+`GraveyardChoiceHandlerService`'s hand completion and `ExileFreeCastQueueSupport.beginSacrificeCostIfNeeded`
+
+**Failing tests:**
+- None yet. Add to a convoke or overload card test with a graveyard-card target, or to `MorbidPlunderTest` with an alternative
+  cost: the completed spell keeps its convoke creatures / alternative-cost flag. Add to a free-cast test: a graveyard-target spell
+  with no legal targets can't be cast during resolution.
+
+**What the rules require.** CR 601.2c and 601.2f-h: targets are chosen, then the total cost is determined and paid; a spell
+without legal targets can't be cast. The hand completion after a graveyard choice skips the stamping the hand path does before
+`finishSpellCast` (behold, alternate-cost or prowl flags, overload, convoke creatures, chosen object, the instant/sorcery
+return-to-hand binding, modal mode count). A paid resolution cast asks for graveyard targets after paying its mana, and not at all
+with a behold+sacrifice pair or a discard additional cost; free casts ask cost increases before the targets; and when no legal
+graveyard target exists a resolution cast goes on without targets. Read from the code, not reproduced.

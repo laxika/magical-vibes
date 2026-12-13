@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.g.GrayOgre;
+import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.cards.a.AgadeemTheUndercrypt;
 import com.github.laxika.magicalvibes.cards.a.AgadeemsAwakening;
 import com.github.laxika.magicalvibes.cards.f.FireIce;
@@ -566,6 +569,43 @@ class CommuneWithLavaTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Memnite");
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(elves, bears);
+    }
+
+    @Test
+    @CardUsed({AgadeemsAwakening.class, Memnite.class, LlanowarElves.class, RuneclawBear.class, GrayOgre.class,
+            HillGiant.class})
+    @DisplayName("Agadeem's Awakening cast from exile with X 3 offers creature cards of mana value 3 or less and returns the chosen ones")
+    void exiledAgadeemsAwakeningChoosesItsTargetsWithXThree() {
+        Card memnite = new Memnite();
+        Card elves = new LlanowarElves();
+        Card bears = new GrizzlyBears();
+        Card runeclaw = new RuneclawBear();
+        Card ogre = new GrayOgre();
+        Card giant = new HillGiant();
+        Card awakening = new AgadeemsAwakening();
+        exileWithCommune(awakening);
+        harness.setGraveyard(player1, List.of(memnite, elves, bears, runeclaw, ogre, giant));
+        harness.addMana(player1, ManaColor.BLACK, 6);
+
+        harness.castModalFromExileForX(player1, awakening.getId(), 0, 3, null, List.of());
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.maxCount()).isEqualTo(4);
+        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(memnite.getId(), elves.getId(), bears.getId(),
+                runeclaw.getId(), ogre.getId());
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), runeclaw.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("different mana values");
+
+        harness.handleMultipleCardsChosen(player1, List.of(memnite.getId(), elves.getId(), bears.getId(), ogre.getId()));
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Memnite");
+        harness.assertOnBattlefield(player1, "Llanowar Elves");
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertOnBattlefield(player1, "Gray Ogre");
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(runeclaw, giant);
     }
 
     private void exileWithCommune(Card card) {

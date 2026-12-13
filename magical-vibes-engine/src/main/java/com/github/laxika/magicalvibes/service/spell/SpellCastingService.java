@@ -1097,6 +1097,33 @@ public class SpellCastingService {
     }
 
     /**
+     * CR 601.2c, 608.2g: asks the caster of a spell cast while something resolves, prepared as {@code entry} and not
+     * yet paid for, for the graveyard cards it targets, as a cast from hand asks for them. Such a cast can't be stopped
+     * and made again, so the prepared spell waits in {@code graveyardTargetOperation.freeCastEntry}; the answer names
+     * the chosen cards on it and the cast goes on with its additional costs. Nothing is asked when its targets are
+     * already chosen, when it has none to choose this way, or when the choice can't begin.
+     *
+     * @return whether the choice began and the cast waits for it
+     */
+    public boolean beginResolutionCastGraveyardTargetChoice(GameData gameData, StackEntry entry) {
+        if ((entry.getTargetCardIds() != null && !entry.getTargetCardIds().isEmpty())
+                || (entry.getTargetId() != null && entry.getTargetZone() == Zone.GRAVEYARD)) {
+            return false;
+        }
+        boolean began;
+        try {
+            began = beginZoneCastGraveyardTargetChoice(gameData, entry.getControllerId(), entry.getCard(),
+                    entry.getEffectsToResolve(), entry.getXValue(), entry.getTargetId());
+        } catch (IllegalStateException noLegalTargets) {
+            return false;
+        }
+        if (began) {
+            gameData.graveyardTargetOperation.freeCastEntry = entry;
+        }
+        return began;
+    }
+
+    /**
      * Begins the caster's choice of the graveyard cards {@code effects} target when their number is chosen as the
      * spell is cast ("up to N", "any number of", "X target"), for a spell cast from a zone other than its owner's hand.
      * Returns {@code false}, asking nothing, when the spell targets no such cards or none can be chosen: it is cast
@@ -13342,11 +13369,21 @@ public class SpellCastingService {
                         .contains(CardSubtype.FAERIE));
         stackEntry.setControlledFaerieAsCast(controlledFaerie);
         stampCastDuringMainPhase(gameData, stackEntry, playerId);
+        // A cast made while something resolves couldn't stop to ask for its graveyard targets
+        // (askZoneCastGraveyardTargetsFirst): the prepared spell asks for them now and waits (CR 601.2c, 608.2g).
+        boolean asksGraveyardTargets = resolutionCast && costChoices.chosenGraveyardTargetCardIds() == null;
+        if (asksGraveyardTargets && !supportedBeholdCost && !supportedSacrificePermanentCost
+                && !supportedAdditionalDiscardCost
+                && beginResolutionCastGraveyardTargetChoice(gameData, stackEntry)) {
+            mutationCoordinator.invalidateAllPlayerViews(gameData);
+            return;
+        }
         if (supportedBeholdCost) {
             List<CardEffect> preparedEffects = new ArrayList<>(stackEntry.getEffectsToResolve());
             preparedEffects.add(additionalCosts.beholdCost());
             stackEntry.replaceEffectsToResolve(preparedEffects);
-            if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, stackEntry)) {
+            if (asksGraveyardTargets ? exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, stackEntry)
+                    : exileFreeCastQueueSupport.beginCostsWithTargetsChosen(gameData, stackEntry)) {
                 mutationCoordinator.invalidateAllPlayerViews(gameData);
                 return;
             }
@@ -13355,7 +13392,9 @@ public class SpellCastingService {
             List<CardEffect> preparedEffects = new ArrayList<>(stackEntry.getEffectsToResolve());
             preparedEffects.add(additionalCosts.sacrificePermanentCost());
             stackEntry.replaceEffectsToResolve(preparedEffects);
-            if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, stackEntry)) {
+            if (asksGraveyardTargets && !supportedBeholdCost
+                    ? exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, stackEntry)
+                    : exileFreeCastQueueSupport.beginCostsWithTargetsChosen(gameData, stackEntry)) {
                 mutationCoordinator.invalidateAllPlayerViews(gameData);
                 return;
             }
@@ -19438,6 +19477,29 @@ public class SpellCastingService {
      */
     private void finishSpellCast(GameData gameData, UUID playerId, Player player, List<Card> hand, Card card,
                                  boolean castFromHand, boolean castModalBackFace) {
+        spellBecomesCast(gameData, playerId, player, hand, card, castFromHand, castModalBackFace);
+        stateBasedActionService.performStateBasedActions(gameData);
+        mutationCoordinator.invalidateAllPlayerViews(gameData);
+        turnProgressionService.resolveAutoPass(gameData);
+    }
+
+    /**
+     * CR 601.2i: the spell from {@code playerId}'s hand just put on the stack as {@code card}, which waited for its
+     * graveyard targets to be chosen, becomes cast, as {@link #finishSpellCast} makes any other spell cast; the caller
+     * then completes the input that chose them.
+     */
+    public void spellFromHandBecomesCast(GameData gameData, UUID playerId, Card card) {
+        spellBecomesCast(gameData, playerId, new Player(playerId, gameData.playerIdToName.get(playerId)),
+                gameData.playerHands.getOrDefault(playerId, List.of()), card, true, false);
+    }
+
+    /**
+     * CR 601.2i: the spell just put on the stack as {@code card} becomes cast: what it is cast as is recorded, spell
+     * cast and becomes-the-target abilities trigger, and the triggers its costs and its mana abilities held go on the
+     * stack above it.
+     */
+    private void spellBecomesCast(GameData gameData, UUID playerId, Player player, List<Card> hand, Card card,
+                                  boolean castFromHand, boolean castModalBackFace) {
         StackEntry castEntry = null;
         if (!gameData.stack.isEmpty()) {
             StackEntry latestEntry = gameData.stack.getLast();
@@ -19590,9 +19652,6 @@ public class SpellCastingService {
             gameData.pendingManaAbilityTriggers.clear();
             gameData.putManaAbilityTriggersOnStack(deferred);
         }
-        stateBasedActionService.performStateBasedActions(gameData);
-        mutationCoordinator.invalidateAllPlayerViews(gameData);
-        turnProgressionService.resolveAutoPass(gameData);
     }
 
     private void stampCastDuringMainPhase(GameData gameData, StackEntry entry, UUID playerId) {

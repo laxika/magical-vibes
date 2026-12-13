@@ -959,7 +959,7 @@ public class ExileFreeCastQueueSupport {
      * @return whether the cast paused for a choice; otherwise every cost it could pay is paid
      */
     public boolean beginSacrificeCostIfNeeded(GameData gameData, StackEntry entry) {
-        return beginCosts(gameData, entry);
+        return beginGraveyardTargetsThenCosts(gameData, entry);
     }
 
     /**
@@ -977,11 +977,41 @@ public class ExileFreeCastQueueSupport {
             gameData.freeCastRevealedCardsToBottom.put(cardId,
                     new GameData.RevealedCardsToBottom(ownerId, cardsToBottom));
         }
-        boolean paused = beginCosts(gameData, entry);
+        boolean paused = beginGraveyardTargetsThenCosts(gameData, entry);
         if (!paused) {
             gameData.freeCastRevealedCardsToBottom.remove(cardId);
         }
         return paused;
+    }
+
+    /**
+     * As {@link #beginSacrificeCostIfNeeded(GameData, StackEntry)}, for a prepared spell whose targets are all chosen
+     * already: only its additional costs are asked for.
+     */
+    public boolean beginCostsWithTargetsChosen(GameData gameData, StackEntry entry) {
+        return beginCosts(gameData, entry);
+    }
+
+    /**
+     * Asks for the graveyard cards the prepared spell targets, when they are chosen as it is cast (CR 601.2c), before
+     * its additional costs are paid (CR 601.2h); the answer goes on through {@link #completeCastAfterGraveyardTargets}.
+     */
+    private boolean beginGraveyardTargetsThenCosts(GameData gameData, StackEntry entry) {
+        return spellCastingService.beginResolutionCastGraveyardTargetChoice(gameData, entry)
+                || beginCosts(gameData, entry);
+    }
+
+    /**
+     * Goes on with the prepared spell that paused to ask for its graveyard targets, once {@code chosenCardIds} are
+     * chosen ({@link SpellCastingService#beginResolutionCastGraveyardTargetChoice}): it pays its additional costs and
+     * is put onto the stack.
+     */
+    public void completeCastAfterGraveyardTargets(GameData gameData, StackEntry entry, List<UUID> chosenCardIds) {
+        entry.setTargetCardIds(new ArrayList<>(chosenCardIds));
+        if (beginCosts(gameData, entry)) {
+            return;
+        }
+        putPausedCastOnStack(gameData, entry);
     }
 
     private boolean beginCosts(GameData gameData, StackEntry entry) {
@@ -1562,7 +1592,7 @@ public class ExileFreeCastQueueSupport {
                     AdditionalSpellCostService.CostSelection.none());
             return false;
         }
-        return beginSacrificeCostIfNeeded(gameData, entry);
+        return beginCosts(gameData, entry);
     }
 
     /** Resumes a prepared spell after choosing how to pay its additional cost, or how to forage. */
@@ -1583,7 +1613,7 @@ public class ExileFreeCastQueueSupport {
                 throw new IllegalStateException("Not a way to forage: " + choice);
             }
             gameData.freeCastAnnouncedCostWays.put(entry.getCard().getId(), choice);
-            if (!beginSacrificeCostIfNeeded(gameData, entry)) {
+            if (!beginCosts(gameData, entry)) {
                 completeCastAfterDiscard(gameData, entry);
             }
             return;
@@ -1717,9 +1747,14 @@ public class ExileFreeCastQueueSupport {
 
     /** Adds a spell to the stack only after its queued discard cost has been paid. */
     public void completeCastAfterDiscard(GameData gameData, StackEntry entry) {
-        if (restoreNextCost(gameData, entry) && beginSacrificeCostIfNeeded(gameData, entry)) {
+        if (restoreNextCost(gameData, entry) && beginCosts(gameData, entry)) {
             return;
         }
+        putPausedCastOnStack(gameData, entry);
+    }
+
+    /** Puts the prepared spell whose cast paused for a choice onto the stack, its costs paid, and goes on. */
+    private void putPausedCastOnStack(GameData gameData, StackEntry entry) {
         forgetAnnouncement(gameData, entry.getCard().getId());
         gameData.freeCastKickerDecidedIds.remove(entry.getCard().getId());
         UUID playerId = entry.getControllerId();

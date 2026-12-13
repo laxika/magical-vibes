@@ -104,6 +104,11 @@ public class GraveyardTargetOperationState {
      * targets (CR 601.2c); the answer makes it again with them announced. Null for a cast from hand.
      */
     public GameData.DeathReplacementChoiceReplay zoneCastReplay;
+    /**
+     * The prepared spell a cast made while something resolves paused to ask for its graveyard targets (CR 601.2c);
+     * the answer names them on it and the cast goes on with its additional costs. Null when no such cast waits.
+     */
+    public StackEntry freeCastEntry;
     /** Physical hand card for an alternate-face spell whose cast face is stored in {@link #card}. */
     public Card physicalCard;
     /** Whether the pending spell was cast as an Adventure. */

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.m.MorbidPlunder;
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.g.GladecoverScout;
 import com.github.laxika.magicalvibes.cards.g.GorillaWarCry;
@@ -359,6 +361,38 @@ class ChandraTorchOfDefianceTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore - 2);
+    }
+
+    @Test
+    @CardUsed({MorbidPlunder.class, LlanowarElves.class})
+    @DisplayName("First +1 casts an exiled multi graveyard-target spell, asking for its graveyard targets as it is cast")
+    void firstPlusOneCastsGraveyardTargetSpellWithItsTargets() {
+        addReadyChandra(player1, 4);
+        Card bears = new GrizzlyBears();
+        Card elves = new LlanowarElves();
+        Card plunder = new MorbidPlunder();
+        harness.setLibrary(player1, List.of(plunder));
+        harness.setGraveyard(player1, List.of(bears, elves));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.maxCount()).isEqualTo(2);
+        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(bears.getId(), elves.getId());
+
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), elves.getId()));
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Morbid Plunder"));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(bears, elves);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(plunder);
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore);
     }
 
     private Permanent addReadyChandra(Player player, int loyalty) {

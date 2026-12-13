@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -2251,5 +2253,60 @@ class SpellCastingServiceTest {
     /** The rules events the game emitted so far, in order. */
     private static List<RulesEvent> rulesEvents(GameData gameData) {
         return gameData.rulesEvents.pending().stream().flatMap(batch -> batch.events().stream()).toList();
+    }
+
+    @Nested
+    @DisplayName("Graveyard targets of a cast made while something resolves")
+    class ResolutionCastGraveyardTargets {
+
+        private StackEntry plunderEntry() {
+            Card plunder = createSorcery("Plunder", "{1}{B}{B}");
+            ReturnTargetCardsFromGraveyardToHandEffect returnEffect =
+                    new ReturnTargetCardsFromGraveyardToHandEffect(new CardTypePredicate(CardType.CREATURE), 2);
+            plunder.addSpellEffect(returnEffect);
+            return new StackEntry(StackEntryType.SORCERY_SPELL, plunder, player1Id, plunder.getName(),
+                    new ArrayList<>(plunder.getSpellEffects()), 0, (UUID) null, null);
+        }
+
+        @Test
+        @DisplayName("Asks for the graveyard cards the prepared spell targets and keeps it waiting for the answer")
+        void asksAndParksThePreparedSpell() {
+            gd.playerGraveyards.get(player1Id).add(createCreature("Bear", "{1}{G}"));
+            when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any(), eq(gd), eq(player1Id)))
+                    .thenReturn(true);
+            StackEntry entry = plunderEntry();
+
+            assertThat(svc.beginResolutionCastGraveyardTargetChoice(gd, entry)).isTrue();
+
+            assertThat(gd.graveyardTargetOperation.freeCastEntry).isSameAs(entry);
+            verify(graveyardTargetingService).handleUpToNGraveyardSpellTargeting(eq(gd), eq(player1Id),
+                    eq(entry.getCard()), eq(StackEntryType.SORCERY_SPELL),
+                    any(ReturnTargetCardsFromGraveyardToHandEffect.class), eq(2), anyList(), eq(0));
+        }
+
+        @Test
+        @DisplayName("Asks nothing when the prepared spell's graveyard targets are already chosen")
+        void asksNothingWhenTargetsAreChosen() {
+            StackEntry entry = plunderEntry();
+            entry.setTargetCardIds(List.of(UUID.randomUUID()));
+
+            assertThat(svc.beginResolutionCastGraveyardTargetChoice(gd, entry)).isFalse();
+
+            assertThat(gd.graveyardTargetOperation.freeCastEntry).isNull();
+            verifyNoInteractions(graveyardTargetingService);
+        }
+
+        @Test
+        @DisplayName("Asks nothing when no graveyard card can be chosen")
+        void asksNothingWithoutCandidates() {
+            when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
+            StackEntry entry = plunderEntry();
+
+            assertThat(svc.beginResolutionCastGraveyardTargetChoice(gd, entry)).isFalse();
+
+            assertThat(gd.graveyardTargetOperation.freeCastEntry).isNull();
+            verifyNoInteractions(graveyardTargetingService);
+        }
     }
 }

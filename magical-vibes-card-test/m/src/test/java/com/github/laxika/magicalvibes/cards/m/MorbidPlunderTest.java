@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.cards.r.RoilingVortex;
+import com.github.laxika.magicalvibes.cards.a.AberrantManawurm;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -372,5 +376,42 @@ class MorbidPlunderTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature);
         harness.assertInGraveyard(player1, "Morbid Plunder");
+    }
+
+    @Test
+    @CardUsed({AberrantManawurm.class})
+    @DisplayName("A cast trigger sees the mana spent to cast it once its graveyard targets are chosen")
+    void castTriggerSeesManaSpentAfterGraveyardChoice() {
+        Permanent manawurm = harness.addToBattlefieldAndReturn(player1, new AberrantManawurm());
+        Card creature = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setHand(player1, List.of(new MorbidPlunder()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castSorcery(player1, 0, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        harness.passBothPriorities();
+
+        assertThat(PermanentGrants.powerBoostOf(gd, manawurm)).isEqualTo(3);
+    }
+
+    @Test
+    @CardUsed({RoilingVortex.class})
+    @DisplayName("A spell paid for with mana doesn't count as cast with no mana spent once its graveyard targets are chosen")
+    void paidSpellIsNotCastWithoutManaAfterGraveyardChoice() {
+        harness.addToBattlefield(player2, new RoilingVortex());
+        Card creature = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(creature));
+        harness.setHand(player1, List.of(new MorbidPlunder()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        int lifeBefore = gd.playerLifeTotals.get(player1.getId());
+
+        harness.castSorcery(player1, 0, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore);
+        harness.assertInHand(player1, "Grizzly Bears");
     }
 }

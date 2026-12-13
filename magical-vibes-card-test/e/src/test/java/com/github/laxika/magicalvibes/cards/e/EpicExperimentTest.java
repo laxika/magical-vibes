@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.r.RaiseDead;
+import com.github.laxika.magicalvibes.cards.m.MorbidPlunder;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -240,6 +243,52 @@ class EpicExperimentTest extends BaseCardTest {
         // Tear's mana value is 1, Wear's 2 and the fused spell's 3 (CR 709.3a).
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly("Tear — Destroy target enchantment");
+    }
+
+    @Test
+    @CardUsed({MorbidPlunder.class, LlanowarElves.class})
+    @DisplayName("A multi graveyard-target spell cast without paying asks for its graveyard targets as it is cast")
+    void castsMultiGraveyardTargetSpellWithItsTargets() {
+        Card bears = new GrizzlyBears();
+        Card elves = new LlanowarElves();
+        Card plunder = new MorbidPlunder();
+        harness.setGraveyard(player1, List.of(bears, elves));
+
+        cast(3, List.of(plunder));
+        harness.handleMultipleCardsChosen(player1, List.of(plunder.getId()));
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.maxCount()).isEqualTo(2);
+        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(bears.getId(), elves.getId());
+
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), elves.getId()));
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Morbid Plunder"));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(bears, elves);
+        harness.assertInGraveyard(player1, "Morbid Plunder");
+    }
+
+    @Test
+    @CardUsed({RaiseDead.class})
+    @DisplayName("A single graveyard-target spell cast without paying chooses its graveyard target as it is cast")
+    void castsSingleGraveyardTargetSpellWithItsTarget() {
+        Card bears = new GrizzlyBears();
+        Card raiseDead = new RaiseDead();
+        harness.setGraveyard(player1, List.of(bears));
+
+        cast(1, List.of(raiseDead));
+        harness.handleMultipleCardsChosen(player1, List.of(raiseDead.getId()));
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Raise Dead"));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(bears);
+        harness.assertInGraveyard(player1, "Raise Dead");
     }
 
     private void cast(int xValue, List<Card> library) {
