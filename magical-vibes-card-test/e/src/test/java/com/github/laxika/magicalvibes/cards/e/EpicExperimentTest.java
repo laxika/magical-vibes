@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IzzetStaticaster;
 import com.github.laxika.magicalvibes.cards.l.LaunchParty;
 import com.github.laxika.magicalvibes.cards.r.RuleOfLaw;
+import com.github.laxika.magicalvibes.cards.s.SaidDone;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.w.WearTear;
 import com.github.laxika.magicalvibes.model.Card;
@@ -308,6 +309,22 @@ class EpicExperimentTest extends BaseCardTest {
         assertThat(gd.exiledCards).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(duet, bears);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(bears);
+    }
+
+    @Test
+    @CardUsed({SaidDone.class})
+    @DisplayName("A split card's half that can't choose the graveyard card it must target isn't offered")
+    void splitHalfWithoutItsGraveyardTargetIsNotOffered() {
+        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        SaidDone saidDone = new SaidDone();
+
+        cast(4, List.of(saidDone));
+        harness.handleMultipleCardsChosen(player1, List.of(saidDone.getId()));
+
+        // Said must target an instant or sorcery card in its caster's graveyard (CR 601.2c).
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Done — Tap up to two target creatures. Those creatures don't untap during their"
+                        + " controller's next untap step");
     }
 
     private void cast(int xValue, List<Card> library) {

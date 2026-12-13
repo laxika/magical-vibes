@@ -61,6 +61,8 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.rules.DepartedAttachments;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.LibrarySearchScope;
@@ -1822,6 +1824,69 @@ class GameDataDeepCopyTest {
 
         assertThat(copy.graveyardTargetOperation.physicalCard).isSameAs(physicalCard);
         assertThat(copy.graveyardTargetOperation.castWithAdventure).isTrue();
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps every pending graveyard-target choice and resume field, in independent lists")
+    void deepCopyKeepsPendingGraveyardTargetChoiceFields() {
+        UUID cardId = UUID.randomUUID();
+        UUID otherId = UUID.randomUUID();
+        Permanent attacker = new Permanent(new GrizzlyBears());
+        GraveyardTargetOperationState op = gd.graveyardTargetOperation;
+        op.independentTargetGroupIndex = 1;
+        op.independentTargetCardIds.add(cardId);
+        op.independentTargetGroupSizes.add(2);
+        op.spellXValueOverride = 3;
+        op.chosenCreatureType = CardSubtype.ELF;
+        op.totalManaValueCap = 4;
+        op.onceEachTurnActionKey = "key";
+        op.sourceAlternateCostAtTrigger = true;
+        op.attackingPermanentSnapshots = List.of(attacker);
+        op.attackedTargetId = otherId;
+        op.chapterName = "Chapter II";
+        op.resolutionTimeExileMatchingCardsResume =
+                new GraveyardTargetOperationState.ExileMatchingCardsFromGraveyardAndLibraryContext(otherId, null);
+        op.resolutionTimeExileOneOfEachCardTypeResume = true;
+        op.resolutionTimeExileOneOfEachCardTypeChoiceMade = true;
+        op.resolutionTimeExileOneOfEachCardTypeChosenCardIds = List.of(cardId);
+        op.resolutionTimeWakeToSlaughterResume = true;
+        op.wakeToSlaughterChosenCardId = cardId;
+        op.resolutionTimeScroungeResume = true;
+        op.scroungeChosenCardId = cardId;
+        op.resolutionTimeDefendingPlayerChoosesCardFromGraveyardResume = true;
+        op.defendingPlayerChoosesCardFromGraveyardChosenCardId = cardId;
+        op.dawnbreakReclaimer = new GraveyardTargetOperationState.DawnbreakReclaimerContext(cardId, otherId, null,
+                GraveyardTargetOperationState.DawnbreakReclaimerChoiceStage.CONTROLLER_CARD);
+
+        GraveyardTargetOperationState copied = gd.simulationCopy().graveyardTargetOperation;
+
+        assertThat(copied.independentTargetGroupIndex).isEqualTo(1);
+        assertThat(copied.independentTargetCardIds).containsExactly(cardId);
+        assertThat(copied.independentTargetGroupSizes).containsExactly(2);
+        assertThat(copied.spellXValueOverride).isEqualTo(3);
+        assertThat(copied.chosenCreatureType).isEqualTo(CardSubtype.ELF);
+        assertThat(copied.totalManaValueCap).isEqualTo(4);
+        assertThat(copied.onceEachTurnActionKey).isEqualTo("key");
+        assertThat(copied.sourceAlternateCostAtTrigger).isTrue();
+        assertThat(copied.attackingPermanentSnapshots).containsExactly(attacker);
+        assertThat(copied.attackedTargetId).isEqualTo(otherId);
+        assertThat(copied.chapterName).isEqualTo("Chapter II");
+        assertThat(copied.resolutionTimeExileMatchingCardsResume).isEqualTo(op.resolutionTimeExileMatchingCardsResume);
+        assertThat(copied.resolutionTimeExileOneOfEachCardTypeResume).isTrue();
+        assertThat(copied.resolutionTimeExileOneOfEachCardTypeChoiceMade).isTrue();
+        assertThat(copied.resolutionTimeExileOneOfEachCardTypeChosenCardIds).containsExactly(cardId);
+        assertThat(copied.resolutionTimeWakeToSlaughterResume).isTrue();
+        assertThat(copied.wakeToSlaughterChosenCardId).isEqualTo(cardId);
+        assertThat(copied.resolutionTimeScroungeResume).isTrue();
+        assertThat(copied.scroungeChosenCardId).isEqualTo(cardId);
+        assertThat(copied.resolutionTimeDefendingPlayerChoosesCardFromGraveyardResume).isTrue();
+        assertThat(copied.defendingPlayerChoosesCardFromGraveyardChosenCardId).isEqualTo(cardId);
+        assertThat(copied.dawnbreakReclaimer).isEqualTo(op.dawnbreakReclaimer);
+
+        copied.independentTargetCardIds.add(otherId);
+        copied.independentTargetGroupSizes.add(5);
+        assertThat(op.independentTargetCardIds).containsExactly(cardId);
+        assertThat(op.independentTargetGroupSizes).containsExactly(2);
     }
 
     @Test

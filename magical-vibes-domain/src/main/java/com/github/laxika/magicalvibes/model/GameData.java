@@ -11503,6 +11503,43 @@ public class GameData {
                 : this.graveyardTargetOperation.asEntersExile.deepCopy();
         copy.graveyardTargetOperation.milledCreatureExile =
                 this.graveyardTargetOperation.milledCreatureExile;
+        copy.graveyardTargetOperation.independentTargetGroupIndex =
+                this.graveyardTargetOperation.independentTargetGroupIndex;
+        copy.graveyardTargetOperation.independentTargetCardIds.addAll(
+                this.graveyardTargetOperation.independentTargetCardIds);
+        copy.graveyardTargetOperation.independentTargetGroupSizes.addAll(
+                this.graveyardTargetOperation.independentTargetGroupSizes);
+        copy.graveyardTargetOperation.spellXValueOverride = this.graveyardTargetOperation.spellXValueOverride;
+        copy.graveyardTargetOperation.chosenCreatureType = this.graveyardTargetOperation.chosenCreatureType;
+        copy.graveyardTargetOperation.totalManaValueCap = this.graveyardTargetOperation.totalManaValueCap;
+        copy.graveyardTargetOperation.onceEachTurnActionKey = this.graveyardTargetOperation.onceEachTurnActionKey;
+        copy.graveyardTargetOperation.sourceAlternateCostAtTrigger =
+                this.graveyardTargetOperation.sourceAlternateCostAtTrigger;
+        copy.graveyardTargetOperation.attackingPermanentSnapshots =
+                this.graveyardTargetOperation.attackingPermanentSnapshots;
+        copy.graveyardTargetOperation.attackedTargetId = this.graveyardTargetOperation.attackedTargetId;
+        copy.graveyardTargetOperation.chapterName = this.graveyardTargetOperation.chapterName;
+        copy.graveyardTargetOperation.resolutionTimeExileMatchingCardsResume =
+                this.graveyardTargetOperation.resolutionTimeExileMatchingCardsResume;
+        copy.graveyardTargetOperation.resolutionTimeExileOneOfEachCardTypeResume =
+                this.graveyardTargetOperation.resolutionTimeExileOneOfEachCardTypeResume;
+        copy.graveyardTargetOperation.resolutionTimeExileOneOfEachCardTypeChoiceMade =
+                this.graveyardTargetOperation.resolutionTimeExileOneOfEachCardTypeChoiceMade;
+        copy.graveyardTargetOperation.resolutionTimeExileOneOfEachCardTypeChosenCardIds =
+                this.graveyardTargetOperation.resolutionTimeExileOneOfEachCardTypeChosenCardIds == null ? null
+                        : List.copyOf(this.graveyardTargetOperation.resolutionTimeExileOneOfEachCardTypeChosenCardIds);
+        copy.graveyardTargetOperation.resolutionTimeWakeToSlaughterResume =
+                this.graveyardTargetOperation.resolutionTimeWakeToSlaughterResume;
+        copy.graveyardTargetOperation.wakeToSlaughterChosenCardId =
+                this.graveyardTargetOperation.wakeToSlaughterChosenCardId;
+        copy.graveyardTargetOperation.resolutionTimeScroungeResume =
+                this.graveyardTargetOperation.resolutionTimeScroungeResume;
+        copy.graveyardTargetOperation.scroungeChosenCardId = this.graveyardTargetOperation.scroungeChosenCardId;
+        copy.graveyardTargetOperation.resolutionTimeDefendingPlayerChoosesCardFromGraveyardResume =
+                this.graveyardTargetOperation.resolutionTimeDefendingPlayerChoosesCardFromGraveyardResume;
+        copy.graveyardTargetOperation.defendingPlayerChoosesCardFromGraveyardChosenCardId =
+                this.graveyardTargetOperation.defendingPlayerChoosesCardFromGraveyardChosenCardId;
+        copy.graveyardTargetOperation.dawnbreakReclaimer = this.graveyardTargetOperation.dawnbreakReclaimer;
 
         // --- CloneOperationState ---
         copy.cloneOperation.card = this.cloneOperation.card;

@@ -7,26 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 85. Hand and paid resolution casts pay before their graveyard targets, and some cast gates skip the targets check
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 83 (resolution casts without enough graveyard targets): reading
-`SplitCardCastSupport`, `ParadigmCastSupport`, `PermanentChoiceSpellHandlerService` and `GameData.simulationFrameCopy`
-
-**Failing tests:**
-- None yet. Add to a split-card or paradigm free-cast test with a graveyard-target half and too few graveyard cards: the cast is
-  refused before anything moves. Add to `MorbidPlunderTest`: a hand cast pays its mana only after its graveyard targets are
-  chosen (a cast cancelled at the target choice pays nothing).
-
-**What the rules require.** CR 601.2c and 601.2h: targets are chosen before costs are paid, and a spell without enough legal
-targets can't be cast (CR 734.1). `SplitCardCastSupport`, `ParadigmCastSupport` and the `PermanentChoiceSpellHandlerService`
-continuations don't run `hasRequiredGraveyardTargets`; most gates check with X 0 and the card's own effects, so X-scaled or modal
-requirements pass; `beginResolutionCastGraveyardTargetChoice` still swallows the exception as a fallback. Design for the order:
-hand casts stop before payment and replay with their graveyard targets, as zone casts do with `CastStoppedForGraveyardTargets`;
-paid resolution casts (Chandra, miracle, madness) park `freeCastEntry` before paying, then pay on completion. Also
-`simulationFrameCopy`'s `graveyardTargetOperation` misses fields (`independentTarget*`, `spellXValueOverride`,
-`chosenCreatureType`, `totalManaValueCap`, `attackedTargetId`, `chapterName`, the Wake to Slaughter, Scrounge and Dawnbreak
-resumes). Read from the code, not reproduced.
-
 ## 86. A paused graveyard cast finishes through the exile path, and paid graveyard casts pay before their card targets
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 84 (a graveyard cast's tax before its card targets): reading
@@ -44,3 +24,25 @@ built for exile casts, which skips the direct graveyard path's copy (`copySuppor
 cast-with-adventure characteristics, `restrictAdditionalSpellsThisTurn`, the targets log and `checkBecomesTargetOfSpellTriggers`,
 and calls `castNextFromQueue`. A paid graveyard cast's tier cost and alternative-cost payment are paid before its card targets;
 the exile queue's `putPreparedSpellOnStack` may ask the cost increase before the card targets (untested). Read from the code.
+
+## 87. Hand and paid resolution casts pay before choosing their graveyard targets
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 85 (graveyard-target gates and order): reading `SpellCastingService`'s
+hand-path graveyard-choice branches and `castExileReplay`
+
+**Failing tests:**
+- None yet. Add to `MorbidPlunderTest`: the pool still holds its mana while the multi-graveyard choice is open (the cost is paid
+  after the targets). Add to the hand-cast `exactTargets` path (Death's Duet) with a delve or graveyard-exile cost: the candidates
+  are the graveyard as it was before costs.
+
+**What the rules require.** CR 601.2c and 601.2h: targets are chosen before costs are paid. The hand path's graveyard-choice
+branches run after payment and differ from `beginZoneCastGraveyardTargetChoice` (gift/kicker min/max, bargain-restricted
+candidates, chosen type, one-of-each, independent targets, the Soul Manipulation counter, shuffle pairs). Design: extract the
+branch section into a method that only describes or begins the choice from values announced before payment; call it before
+convoke/improvise validation when `castStart` is unchanged and no targets are announced, storing a `SpellCastReplay` in
+`graveyardTargetOperation.zoneCastReplay` and throwing `CastStoppedForGraveyardTargets`; `playCardInternal` puts the card back;
+`completeZoneCastAfterGraveyardTargets` replays with the targets in a scoped `GameData` field (like `announcedAlternativeCostId`);
+after payment the same branch answers the choice at once so `handCastCompletion` stamping stays. The hand `exactTargets` branch
+passes `null` for the graveyard before costs, so a delve or graveyard-exile cost paid first can shrink its candidates. Paid
+resolution casts (Chandra, miracle, madness) also pay first; `castExileReplay` hardcodes `resolutionCast=false`, so parking them
+before payment needs a mid-resolution replay that resumes the parked effect. Read from the code, not reproduced.
