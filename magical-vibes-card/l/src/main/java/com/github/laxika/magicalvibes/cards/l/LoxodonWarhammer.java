@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 @CardRegistration(set = "DPA", collectorNumber = "94")
 @CardRegistration(set = "DDG", collectorNumber = "31")
 @CardRegistration(set = "HOP", collectorNumber = "118")
+@CardRegistration(set = "SLD", collectorNumber = "919")
 @CardRegistration(set = "SLD", collectorNumber = "1034")
 @CardRegistration(set = "C15", collectorNumber = "258")
 @CardRegistration(set = "C21", collectorNumber = "249")
