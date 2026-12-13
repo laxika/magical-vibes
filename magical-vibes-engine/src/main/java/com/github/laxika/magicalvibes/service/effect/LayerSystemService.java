@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.LinkedScope;
 import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -3340,8 +3341,10 @@ public class LayerSystemService {
                         || !targetState.hasCardType(CardType.PLANESWALKER)) {
                     continue;
                 }
+                // Gained together from the source, its loyalty abilities are linked only to each other (CR 607.5).
+                String gainLink = LinkedScope.gainLink(source.permanent().getId());
                 abilities.forEach(ability -> targetState.addActivatedAbility(
-                        ability.withGrantSource(source.permanent().getId())));
+                        ability.withGrantSource(source.permanent().getId()).withGainLink(gainLink)));
                 board.l56Touched().add(target.permanent().getId());
             }
         });

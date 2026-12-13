@@ -68,10 +68,15 @@ import java.util.UUID;
  *                   collector, the emblems' life-gain, draw and creature-death readers and the your-upkeep reader's
  *                   player-target choice read it, so only an ability whose every trigger condition is one of theirs
  *                   has one.
+ * @param gainLink   the gain through which the object that has this ability gained it from another object ("has all
+ *                   activated and triggered abilities of"), or {@code null} for an ability of the object's own:
+ *                   abilities gained by the same effect from the same object share it and are linked only to each
+ *                   other (CR 607.5), so one whose linked ability wasn't gained with it reads no choice (CR 607.5a).
+ *                   The collector copies it to the stack entry ({@code StackEntry.getGainLink()}).
  */
 public record TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions options,
                                List<EffectRegistration> effects, SagaChapterTargets chapterTargets,
-                               String instance, UUID grantingPermanentId, TargetFilter targetFilter)
+                               String instance, UUID grantingPermanentId, TargetFilter targetFilter, String gainLink)
         implements Ability {
 
     public TriggeredAbility {
@@ -132,6 +137,13 @@ public record TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions
                     + "creature-death readers and the your-upkeep reader read an ability's own target filter: "
                     + conditions);
         }
+    }
+
+    /** An ability of the object's own, with {@code targetFilter} as its own target filter. */
+    public TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions options,
+                            List<EffectRegistration> effects, SagaChapterTargets chapterTargets,
+                            String instance, UUID grantingPermanentId, TargetFilter targetFilter) {
+        this(conditions, options, effects, chapterTargets, instance, grantingPermanentId, targetFilter, null);
     }
 
     /** An ability without a target filter of its own, as {@code grantingPermanentId} granted it. */
@@ -509,27 +521,33 @@ public record TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions
 
     /** This ability with {@code effects} in place of its effects. */
     public TriggeredAbility withEffects(List<EffectRegistration> effects) {
-        return new TriggeredAbility(conditions, options, effects, chapterTargets, instance, grantingPermanentId, targetFilter);
+        return new TriggeredAbility(conditions, options, effects, chapterTargets, instance, grantingPermanentId, targetFilter, gainLink);
     }
 
     /** This ability with {@code chapterTargets} in place of its Saga chapter targets. */
     public TriggeredAbility withChapterTargets(SagaChapterTargets chapterTargets) {
-        return new TriggeredAbility(conditions, options, effects, chapterTargets, instance, grantingPermanentId, targetFilter);
+        return new TriggeredAbility(conditions, options, effects, chapterTargets, instance, grantingPermanentId, targetFilter, gainLink);
     }
 
     /** This ability as granted by {@code grantingPermanentId} ({@link #grantingPermanentId()}). */
     public TriggeredAbility withGrantingPermanentId(UUID grantingPermanentId) {
-        return new TriggeredAbility(conditions, options, effects, chapterTargets, instance, grantingPermanentId, targetFilter);
+        return new TriggeredAbility(conditions, options, effects, chapterTargets, instance, grantingPermanentId, targetFilter, gainLink);
     }
 
     /** This ability with {@code targetFilter} as its own target filter ({@link #targetFilter()}). */
     public TriggeredAbility withTargetFilter(TargetFilter targetFilter) {
         return new TriggeredAbility(conditions, options, effects, chapterTargets, instance, grantingPermanentId,
-                targetFilter);
+                targetFilter, gainLink);
+    }
+
+    /** This ability as gained through {@code gainLink} ({@link #gainLink()}). */
+    public TriggeredAbility withGainLink(String gainLink) {
+        return new TriggeredAbility(conditions, options, effects, chapterTargets, instance, grantingPermanentId,
+                targetFilter, gainLink);
     }
 
     /** This ability as the instance {@code instance} of it ({@link #instance()}). */
     public TriggeredAbility withInstance(String instance) {
-        return new TriggeredAbility(conditions, options, effects, chapterTargets, instance, grantingPermanentId, targetFilter);
+        return new TriggeredAbility(conditions, options, effects, chapterTargets, instance, grantingPermanentId, targetFilter, gainLink);
     }
 }

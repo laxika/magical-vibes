@@ -338,7 +338,7 @@ public class SubjectResolutionService {
                 if (source == null) {
                     source = entry.getSourcePermanentSnapshot();
                 }
-                UUID chosenId = source == null ? null : source.getLinkedChoice(chosen.choice());
+                UUID chosenId = source == null ? null : source.getLinkedChoice(chosen.choice(), entry.getGainLink());
                 yield chosenId == null ? List.of() : locatedCards(gameData, entry, effect, chosen.cards()).stream()
                         .filter(located -> chosenId.equals(located.card().getId())).toList();
             }
@@ -3243,7 +3243,8 @@ public class SubjectResolutionService {
                             ? entry.getTriggeringPermanentLastKnownCard()
                             : entry.lastKnownPermanentCard(entry.getTriggeringPermanentId()))
                     .withAttachedPermanentSnapshot(entry.getAttachedPermanentSnapshot())
-                    .withTriggeringSpellTargetIds(entry.getTriggeringSpellTargetIds());
+                    .withTriggeringSpellTargetIds(entry.getTriggeringSpellTargetIds())
+                    .withGainLink(entry.getGainLink());
         }
         return filterContext;
     }

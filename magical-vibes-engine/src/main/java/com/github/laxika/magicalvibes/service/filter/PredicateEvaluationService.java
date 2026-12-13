@@ -2838,7 +2838,8 @@ public class PredicateEvaluationService {
                     sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);
                 }
                 yield sourcePermanent != null
-                        && permanent.getId().equals(sourcePermanent.getLinkedChoice(chosen.link()));
+                        && permanent.getId().equals(sourcePermanent.getLinkedChoice(chosen.link(),
+                        filterContext == null ? null : filterContext.gainLink()));
             }
             case PermanentIsSourceCardPredicate ignored -> filterContext.sourcePermanentId() != null
                     ? permanent.getId().equals(filterContext.sourcePermanentId())
@@ -4323,7 +4324,8 @@ public class PredicateEvaluationService {
                 if (context != null && context.gameData() != null && context.sourcePermanentId() != null) {
                     source = gameQueryService.findPermanentById(context.gameData(), context.sourcePermanentId());
                 }
-                yield source != null && permanent.getId().equals(source.getLinkedChoice(chosen.link()));
+                yield source != null && permanent.getId().equals(source.getLinkedChoice(chosen.link(),
+                        context == null ? null : context.gainLink()));
             }
             case PermanentSharesColorWithEquippedCreaturePredicate ignored -> {
                 // Recursion-safe: both colour sets come from the in-flight layer state (or the

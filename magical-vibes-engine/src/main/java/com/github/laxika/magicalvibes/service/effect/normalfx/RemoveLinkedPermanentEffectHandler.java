@@ -47,11 +47,11 @@ public class RemoveLinkedPermanentEffectHandler implements NormalEffectHandlerBe
         Permanent source = entry.getSourcePermanentId() == null ? null
                 : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         LinkedChoice link = e.mode().link();
-        UUID linkedId = source != null ? source.getLinkedChoice(link)
+        UUID linkedId = source != null ? source.getLinkedChoice(link, entry.getGainLink())
                 : entry.getSourcePermanentSnapshot() == null ? null
-                : entry.getSourcePermanentSnapshot().getLinkedChoice(link);
+                : entry.getSourcePermanentSnapshot().getLinkedChoice(link, entry.getGainLink());
         if (source != null && linkedId != null) {
-            source.setLinkedChoice(link, null);
+            source.setLinkedChoice(link, null, entry.getGainLink());
         }
 
         Permanent linked = linkedId == null ? null : gameQueryService.findPermanentById(gameData, linkedId);

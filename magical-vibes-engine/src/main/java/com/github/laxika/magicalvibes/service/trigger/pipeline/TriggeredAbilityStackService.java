@@ -910,6 +910,7 @@ public class TriggeredAbilityStackService extends StackDoor {
         entry.setOnceEachTurnActionKey(onceEachTurnActionKey(request.ability()));
         entry.setGiftAbility(request.ability().options().giftAbility());
         entry.setGrantingPermanentId(request.ability().grantingPermanentId());
+        entry.setGainLink(request.ability().gainLink());
         entry.setTriggeredBySourceAttacking(request.attack() == TriggeredAbilityRequest.AttackCause.SOURCE_ATTACKED);
         if (request.ability().targetFilter() != null) {
             entry.setTargetFilter(request.ability().targetFilter());

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.staticfx;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.LinkedScope;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -54,9 +55,11 @@ public class GainActivatedAbilitiesOfOwnCreaturesSelfEffectHandler implements St
                         || gain.filter() != null && !support.matchesStaticFilter(context, permanent, gain.filter())) {
                     continue;
                 }
+                // Gained together from this permanent, its abilities are linked only to each other (CR 607.5).
+                String gainLink = LinkedScope.gainLink(permanent.getId());
                 for (ActivatedAbility ability : effectiveActivatedAbilities(gameData, permanent, gameQueryService)) {
                     if (gain.abilities().includes(ability)) {
-                        accumulator.addActivatedAbility(ability);
+                        accumulator.addActivatedAbility(ability.withGainLink(gainLink));
                     }
                 }
             }

@@ -199,6 +199,14 @@ public non-sealed class ActivatedAbility implements Ability {
      * abilities. Set via {@link #withAcquisitionId(UUID)}.
      */
     private UUID acquisitionId;
+    /**
+     * The gain through which the object that has this ability gained it from another object ("has all activated
+     * abilities of", "gains the activated abilities of"), or {@code null} for an ability of the object's own. Abilities
+     * gained by the same effect from the same object share it and are linked only to each other (CR 607.5); the choices
+     * a linked ability reads are kept under it ({@link LinkedScope}), so a gained ability whose linked ability wasn't
+     * gained with it reads none (CR 607.5a). Set via {@link #withGainLink(String)}.
+     */
+    private String gainLink;
     /** Whether this is an exhaust ability, which may be activated only once per permanent object. */
     private boolean exhaustAbility;
     /** Whether this is a Power-up ability whose cost is discounted on its source's entry turn. */
@@ -393,6 +401,7 @@ public non-sealed class ActivatedAbility implements Ability {
         copy.maxActivationsPerTurnDescription = this.maxActivationsPerTurnDescription;
         copy.maxActivationsPerGame = this.maxActivationsPerGame;
         copy.acquisitionId = this.acquisitionId;
+        copy.gainLink = this.gainLink;
         copy.boast = this.boast;
         copy.exhaustAbility = this.exhaustAbility;
         copy.powerUpAbility = this.powerUpAbility;
@@ -835,6 +844,13 @@ public non-sealed class ActivatedAbility implements Ability {
     public ActivatedAbility withAcquisitionId(UUID id) {
         ActivatedAbility copy = copyWith(grantSourcePermanentId, maxActivationsPerTurn);
         copy.acquisitionId = id;
+        return copy;
+    }
+
+    /** Returns a copy as gained through {@code gainLink} (see {@link #gainLink}). */
+    public ActivatedAbility withGainLink(String gainLink) {
+        ActivatedAbility copy = copyWith(grantSourcePermanentId, maxActivationsPerTurn);
+        copy.gainLink = gainLink;
         return copy;
     }
 

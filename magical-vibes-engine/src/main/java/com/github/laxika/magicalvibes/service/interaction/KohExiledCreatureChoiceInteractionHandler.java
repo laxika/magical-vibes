@@ -62,7 +62,7 @@ public class KohExiledCreatureChoiceInteractionHandler
         }
 
         gameData.interaction.clearAwaitingInput();
-        source.setLinkedChoice(LinkedChoice.CHOSEN_EXILED_CARD, chosen.card().getId(), interaction.copyScopeId());
+        source.setLinkedChoice(LinkedChoice.CHOSEN_EXILED_CARD, chosen.card().getId(), interaction.scope());
         inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.staticfx;
 
+import com.github.laxika.magicalvibes.model.LinkedScope;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
@@ -72,13 +73,13 @@ public class GainActivatedAbilitiesOfExiledCardsSelfEffectHandler implements Sta
                     gainEffect.filter(), context.source().getCard().getId(), gameData, located.ownerId())) {
                 continue;
             }
-            String link = "gained:" + card.getId();
+            String link = LinkedScope.gainLink(card.getId());
             // Gained together, a triggered imprint exile and an activated ability reading "the exiled card" stay a
             // linked pair (CR 607.5): the activated ability reads what the gained exile exiled.
             boolean linkedExileGained = gainEffect.triggered() && card.getTriggeredAbilities().stream()
                     .anyMatch(GainActivatedAbilitiesOfExiledCardsSelfEffectHandler::hasImprintExile);
             for (ActivatedAbility ability : ManaAbilities.withIntrinsic(card)) {
-                ActivatedAbility gainedAbility = borrowedAbility(ability, link, linkedExileGained);
+                ActivatedAbility gainedAbility = borrowedAbility(ability, link, linkedExileGained).withGainLink(link);
                 accumulator.addActivatedAbility(gainEffect.oncePerTurn()
                         ? gainedAbility.withMaxActivationsPerTurn(1)
                         : gainedAbility);
@@ -86,7 +87,7 @@ public class GainActivatedAbilitiesOfExiledCardsSelfEffectHandler implements Sta
             if (gainEffect.triggered()) {
                 for (TriggeredAbility ability : card.getTriggeredAbilities()) {
                     accumulator.addGrantedEffect(new GrantTriggeredAbilityEffect(
-                            linkGainedTrigger(ability, link),
+                            linkGainedTrigger(ability, link).withGainLink(link),
                             Subjects.source()));
                 }
             }

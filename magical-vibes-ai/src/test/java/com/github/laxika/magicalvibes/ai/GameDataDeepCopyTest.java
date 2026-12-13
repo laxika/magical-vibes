@@ -490,6 +490,17 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps the gain a stack entry's ability came through")
+    void deepCopyKeepsStackEntryGainLink() {
+        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, new GrizzlyBears(),
+                player1.getId(), "Gained ability", List.of());
+        entry.setGainLink("gained:lender");
+        gd.stack.add(entry);
+
+        assertThat(gd.simulationCopy().stack.getFirst().getGainLink()).isEqualTo("gained:lender");
+    }
+
+    @Test
     @DisplayName("Deep copy keeps the abilities held until copies made together are on the stack, in an independent list")
     void deepCopyKeepsTriggersHeldForCopies() {
         StackEntry held = new StackEntry(StackEntryType.SORCERY_SPELL, new GrizzlyBears(),

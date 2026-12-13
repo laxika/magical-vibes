@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.filter;
 
 import com.github.laxika.magicalvibes.model.filter.PermanentIsChosenPermanentPredicate;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
+import com.github.laxika.magicalvibes.model.LinkedScope;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
@@ -2620,6 +2621,26 @@ class PredicateEvaluationServiceTest {
 
             assertThat(evaluator.matchesPermanentPredicate(returned, putOntoBattlefield, ctx)).isTrue();
             assertThat(evaluator.matchesPermanentPredicate(other, putOntoBattlefield, ctx)).isFalse();
+        }
+
+        @Test
+        @DisplayName("PermanentIsChosenPermanentPredicate of a gained ability reads only the choice made under its gain")
+        void chosenPermanentOfGainedAbilityReadsItsGainOnly() {
+            Permanent ownChoice = addPermanent(player1Id, createCreature("Own Choice", 2, 2, CardColor.BLACK));
+            Permanent gainedChoice = addPermanent(player1Id, createCreature("Gained Choice", 2, 2, CardColor.BLACK));
+            Permanent source = addPermanent(player1Id, createArtifact("Borrower"));
+            String gainLink = LinkedScope.gainLink(UUID.randomUUID());
+            source.setLinkedChoice(LinkedChoice.CHOSEN_PERMANENT, ownChoice.getId());
+            source.setLinkedChoice(LinkedChoice.CHOSEN_PERMANENT, gainedChoice.getId(), gainLink);
+            FilterContext own = FilterContext.of(gd).withSourcePermanentId(source.getId());
+            PermanentIsChosenPermanentPredicate chosen = new PermanentIsChosenPermanentPredicate();
+
+            assertThat(evaluator.matchesPermanentPredicate(ownChoice, chosen, own)).isTrue();
+            assertThat(evaluator.matchesPermanentPredicate(gainedChoice, chosen, own)).isFalse();
+            assertThat(evaluator.matchesPermanentPredicate(gainedChoice, chosen, own.withGainLink(gainLink))).isTrue();
+            assertThat(evaluator.matchesPermanentPredicate(ownChoice, chosen, own.withGainLink(gainLink))).isFalse();
+            assertThat(evaluator.matchesPermanentPredicate(gainedChoice, chosen,
+                    own.withGainLink(LinkedScope.gainLink(UUID.randomUUID())))).isFalse();
         }
 
         @Test

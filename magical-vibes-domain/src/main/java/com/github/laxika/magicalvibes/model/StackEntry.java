@@ -606,6 +606,14 @@ public class StackEntry {
      * resolves without one, so a collector that drops it is found rather than resolving against the wrong object.
      */
     @Setter private UUID grantingPermanentId;
+    /**
+     * The gain through which the source gained the ability this entry is from another object
+     * ({@code ActivatedAbility.getGainLink()}, {@link TriggeredAbility#gainLink()}), or {@code null} for an ability of
+     * the source's own. A linked choice the ability makes or reads is kept under it
+     * ({@code Permanent.getLinkedChoice(LinkedChoice, String)}), so a gained ability reads only what the abilities gained
+     * with it chose (CR 607.5, 607.5a). Set by the collector or activation that puts the ability on the stack.
+     */
+    @Setter private String gainLink;
     @Setter private Integer dyingPermanentManaValue;
     /**
      * The mana value limit of the graveyard cards this triggered ability targets, fixed from the trigger event as its
@@ -1842,6 +1850,7 @@ public class StackEntry {
         this.cardsLookedAtWhileScrying = source.cardsLookedAtWhileScrying;
         this.producedManaColors = source.producedManaColors;
         this.grantingPermanentId = source.grantingPermanentId;
+        this.gainLink = source.gainLink;
         this.dyingPermanentManaValue = source.dyingPermanentManaValue;
         this.graveyardTargetMaxManaValue = source.graveyardTargetMaxManaValue;
         this.linkedExiledCardId = source.linkedExiledCardId;

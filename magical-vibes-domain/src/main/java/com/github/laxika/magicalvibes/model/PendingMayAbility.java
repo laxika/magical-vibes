@@ -42,8 +42,30 @@ public record PendingMayAbility(
         Card heldCard,
         UUID grantingPermanentId,
         StackEntry triggeringSpellSnapshot,
-        long sourceGraveyardEntryVersion
+        long sourceGraveyardEntryVersion,
+        String gainLink
 ) {
+
+    /**
+     * Constructor for a question no gained ability asked ({@link #gainLink}: the gain through which the asking ability's
+     * source gained it from another object, which the stack entry the accepted ability resolves as keeps,
+     * {@code StackEntry.setGainLink}).
+     */
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
+                             UUID targetCardId, String manaCost, UUID sourcePermanentId,
+                             int lifeCost, int additionalLifeCost,
+                             UUID attackedTargetId, UUID activePlayerId, UUID choicePlayerId,
+                             Permanent sourcePermanentSnapshot, UUID sourceControllerId, UUID triggeringCardId,
+                             int eventValue, UUID triggeringPermanentId, Integer sourcePowerAtTrigger,
+                             Integer xValue, Integer triggeringPermanentToughnessAtTrigger,
+                             long triggeringCardGraveyardEntryVersion, Card heldCard, UUID grantingPermanentId,
+                             StackEntry triggeringSpellSnapshot, long sourceGraveyardEntryVersion) {
+        this(sourceCard, controllerId, effects, description, targetCardId, manaCost, sourcePermanentId, lifeCost,
+                additionalLifeCost, attackedTargetId, activePlayerId, choicePlayerId, sourcePermanentSnapshot,
+                sourceControllerId, triggeringCardId, eventValue, triggeringPermanentId, sourcePowerAtTrigger, xValue,
+                triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion, heldCard,
+                grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion, null);
+    }
 
     /**
      * Constructor recording no graveyard stay of the source card ({@code -1}). {@code sourceGraveyardEntryVersion} is
@@ -279,7 +301,7 @@ public record PendingMayAbility(
                 attackedTargetId, activePlayerId, choicePlayerId, sourcePermanentSnapshot,
                 sourceControllerId, triggeringCardId, eventValue, triggeringPermanentId,
                 sourcePowerAtTrigger, xValue, triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion,
-                heldCard, grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion);
+                heldCard, grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion, gainLink);
     }
 
     public PendingMayAbility withSourceControllerId(UUID updatedSourceControllerId) {
@@ -288,7 +310,7 @@ public record PendingMayAbility(
                 activePlayerId, choicePlayerId, sourcePermanentSnapshot, updatedSourceControllerId, triggeringCardId,
                 eventValue, triggeringPermanentId, sourcePowerAtTrigger, xValue,
                 triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion,
-                heldCard, grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion);
+                heldCard, grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion, gainLink);
     }
 
     /**
@@ -301,7 +323,7 @@ public record PendingMayAbility(
                 activePlayerId, choicePlayerId, sourcePermanentSnapshot, sourceControllerId, cardId,
                 eventValue, triggeringPermanentId, sourcePowerAtTrigger, xValue,
                 triggeringPermanentToughnessAtTrigger, graveyardEntryVersion,
-                heldCard, grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion);
+                heldCard, grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion, gainLink);
     }
 
     /**
@@ -314,7 +336,7 @@ public record PendingMayAbility(
                 activePlayerId, choicePlayerId, sourcePermanentSnapshot, sourceControllerId, triggeringCardId,
                 eventValue, triggeringPermanentId, sourcePowerAtTrigger, xValue,
                 triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion, heldCard,
-                grantingPermanentId, triggeringSpellSnapshot, version);
+                grantingPermanentId, triggeringSpellSnapshot, version, gainLink);
     }
 
     /** This ability holding {@code card}, which the resolving ability held out of its destination. */
@@ -324,7 +346,7 @@ public record PendingMayAbility(
                 activePlayerId, choicePlayerId, sourcePermanentSnapshot, sourceControllerId, triggeringCardId,
                 eventValue, triggeringPermanentId, sourcePowerAtTrigger, xValue,
                 triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion, card,
-                grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion);
+                grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion, gainLink);
     }
 
     /** This ability as asked by an ability whose trigger event was about {@code spell}, which it keeps a copy of. */
@@ -334,7 +356,7 @@ public record PendingMayAbility(
                 activePlayerId, choicePlayerId, sourcePermanentSnapshot, sourceControllerId, triggeringCardId,
                 eventValue, triggeringPermanentId, sourcePowerAtTrigger, xValue,
                 triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion, heldCard,
-                grantingPermanentId, spell == null ? null : new StackEntry(spell), sourceGraveyardEntryVersion);
+                grantingPermanentId, spell == null ? null : new StackEntry(spell), sourceGraveyardEntryVersion, gainLink);
     }
 
     /** This ability as asked by a triggered ability that {@code permanentId} granted. */
@@ -344,7 +366,17 @@ public record PendingMayAbility(
                 activePlayerId, choicePlayerId, sourcePermanentSnapshot, sourceControllerId, triggeringCardId,
                 eventValue, triggeringPermanentId, sourcePowerAtTrigger, xValue,
                 triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion, heldCard, permanentId,
-                triggeringSpellSnapshot, sourceGraveyardEntryVersion);
+                triggeringSpellSnapshot, sourceGraveyardEntryVersion, gainLink);
+    }
+
+    /** This ability as asked by an ability its source gained through {@code link} ({@link #gainLink}). */
+    public PendingMayAbility withGainLink(String link) {
+        return new PendingMayAbility(sourceCard, controllerId, effects, description, targetCardId, manaCost,
+                sourcePermanentId, lifeCost, additionalLifeCost, attackedTargetId,
+                activePlayerId, choicePlayerId, sourcePermanentSnapshot, sourceControllerId, triggeringCardId,
+                eventValue, triggeringPermanentId, sourcePowerAtTrigger, xValue,
+                triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion, heldCard,
+                grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion, link);
     }
 
     public PendingMayAbility withEventValue(int updatedEventValue) {
@@ -353,7 +385,7 @@ public record PendingMayAbility(
                 activePlayerId, choicePlayerId, sourcePermanentSnapshot, sourceControllerId, triggeringCardId,
                 updatedEventValue, triggeringPermanentId, sourcePowerAtTrigger, xValue,
                 triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion,
-                heldCard, grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion);
+                heldCard, grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion, gainLink);
     }
 
     public PendingMayAbility withXValue(Integer updatedXValue) {
@@ -362,7 +394,7 @@ public record PendingMayAbility(
                 activePlayerId, choicePlayerId, sourcePermanentSnapshot, sourceControllerId, triggeringCardId,
                 eventValue, triggeringPermanentId, sourcePowerAtTrigger, updatedXValue,
                 triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion,
-                heldCard, grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion);
+                heldCard, grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion, gainLink);
     }
 
     /**
@@ -403,7 +435,7 @@ public record PendingMayAbility(
                 sourcePowerAtTrigger, xValue, triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion,
                 heldCard, grantingPermanentId,
                 triggeringSpellSnapshot == null ? null : new StackEntry(triggeringSpellSnapshot),
-                sourceGraveyardEntryVersion);
+                sourceGraveyardEntryVersion, gainLink);
     }
 
     /** This question asked about {@code card} in place of its source card (a copy that changed to the face cast). */
@@ -413,6 +445,6 @@ public record PendingMayAbility(
                 sourcePermanentSnapshot, sourceControllerId, triggeringCardId, eventValue, triggeringPermanentId,
                 sourcePowerAtTrigger, xValue, triggeringPermanentToughnessAtTrigger,
                 triggeringCardGraveyardEntryVersion, heldCard, grantingPermanentId, triggeringSpellSnapshot,
-                sourceGraveyardEntryVersion);
+                sourceGraveyardEntryVersion, gainLink);
     }
 }

@@ -261,7 +261,7 @@ public final class TextChangeTransformer {
                 optionsChanged ? new TriggerOptions(interveningIf, options.limit(), options.multiplicity(),
                         eventCondition, options.giftAbility()) : options,
                 effectsChanged ? effects : ability.effects(), ability.chapterTargets(), ability.instance(),
-                ability.grantingPermanentId(), ability.targetFilter());
+                ability.grantingPermanentId(), ability.targetFilter(), ability.gainLink());
     }
 
     private static Condition transformCondition(Condition condition, List<TextReplacement> replacements) {

@@ -48,39 +48,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 42. Linked abilities gained from another object read the gainer's own choices
-
-**Status:** open · **Found:** 2026-11-30, refactors entry 20 (linked choices keyed by pair and copy scope)
-
-**Problem.** `Permanent.getLinkedChoice` keys a choice by its `LinkedChoice` pair and `Card.copyScopeId`, which separates a
-copy's abilities from the object's earlier ones (CR 707.7) but not abilities the object gained from another object. A gained
-"the chosen creature" ability reads the gainer's own choice of that pair. Read from the code, not yet pinned by a test:
-Scheming Fence that chose Dauntless Bodyguard gains "Sacrifice this: the chosen creature gains indestructible", and
-`ActivatedAbilityExecutionService` bakes the Fence's own `CHOSEN_PERMANENT` (the Bodyguard) into it.
-
-**Why it matters.** CR 607.5a: a gained ability whose linked ability wasn't gained with it, or for which no choice was made,
-refers to an undefined choice and does nothing. CR 607.5: a pair gained by one effect is linked only to each other (Quicksilver
-Elemental gaining Sisters of Stone Death's abilities). The gainers today use the `GainActivatedAbilitiesOf…` and
-`GainActivatedAbilitiesOfExiledCardsEffect` (with `.andTriggered`) records (Scheming Fence, Myr Welder, Experiment Kraj, Mairsil, Dark
-Impostor, …).
-
-**Proposed direction.** Put the grant into the key: an ability gained from another object reads and records its choices under
-the granting effect (its grant source and the object it was copied from) instead of the gainer's printed scope, so a lone
-gained reader finds nothing (CR 607.5a) and a pair gained together finds only its own choice (CR 607.5).
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 42: abilities an object gains from another object must not read the gainer's own linked
-choices (CR 607.5, 607.5a). Read AGENTS.md, agent-docs/ARCHITECTURE.md and the "linked choice" rule in
-agent-docs/architecture/effect-building-blocks.md first; verify CR numbers with get_rule. Start with a failing test (Scheming
-Fence that chose Dauntless Bodyguard sacrifices itself with the gained ability: no creature gains indestructible), then
-propose how a gained ability's choices are keyed and show me before changing the gainers. Run only the touched test classes
-by FQCN. Don't commit.
-```
-
----
-
 ## 43. Some alternative costs are still picked from the request's payment, not named
 
 **Status:** open · **Found:** 2026-11-30, doing entry 37 (a hand cast names which of a card's alternative costs it pays)
@@ -508,6 +475,38 @@ BattlefieldEntryBatchSupport. Read AGENTS.md and agent-docs/ARCHITECTURE.md firs
 Start with failing card tests: a rider return-all (haste or end-step exile) and a tracked "this turn" return, each
 returning two creatures with a pre-entry choice (tribute, devour), asserting both enter and both choices are asked.
 Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 60. "As this enters" choices outside `LinkedChoice` ignore copy effects and gains
+
+**Status:** open · **Found:** 2026-12-13, doing entry 42 (gained abilities' linked choices keyed by gain link)
+
+**Problem.** Only `LinkedChoice` choices are kept per `LinkedScope` (copy effect, gain link). The other "as this enters,
+choose …" results are plain `Permanent` fields read by whatever ability refers to "the chosen …": `chosenColor` /
+`chosenColors`, `chosenName`, `chosenSubtype`, `chosenCardType`, `chosenNumber`, `chosenManaValueParity` and others.
+`ActivatedAbilityExecutionService.snapshotEffects` bakes `permanent.getChosenColor()` into a gained or copied
+`AwardChosenColorManaEffect`. Read from the code, not yet pinned by a test: Vesuvan Doppelganger that entered as Voice of
+All choosing blue, then copying Quirion Elves, adds blue with the Elves' "one mana of the chosen color" ability.
+
+**Why it matters.** CR 607.5a (its second example is exactly that Doppelganger): an ability whose linked "choose" ability
+was not copied or gained with it, or for which no choice was made, refers to an undefined choice and does nothing. CR 707.7
+and 607.5 scope the choices of copied and gained pairs the same way.
+
+**Proposed direction.** Move those choices under the same `LinkedScope` key as `LinkedChoice`, either as more
+`LinkedChoice` pairs with typed values or as a scoped map per choice kind. Readers then pass the scope the way the
+`LinkedChoice` readers pass `entry.getGainLink()`.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 60: "as this enters" choices other than LinkedChoice (chosen color, name, creature type, card
+type, number, parity) must be scoped by copy effect and gain like LinkedChoice (CR 607.5a, 707.7). Read AGENTS.md,
+agent-docs/ARCHITECTURE.md and the "linked choice" rule in agent-docs/architecture/effect-building-blocks.md first; verify CR
+numbers with get_rule. Start with a failing test (Vesuvan Doppelganger as Voice of All choosing blue, then copying Quirion
+Elves: its chosen-color mana ability adds nothing), then propose the keying and show me before changing the readers. Run
+only the touched test classes by FQCN. Don't commit.
 ```
 
 ---

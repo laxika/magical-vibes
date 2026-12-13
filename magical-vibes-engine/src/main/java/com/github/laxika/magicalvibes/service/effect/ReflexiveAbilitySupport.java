@@ -144,6 +144,7 @@ public final class ReflexiveAbilitySupport {
         record.setEventValue(ability.eventValue());
         record.setTriggeringPermanentId(ability.triggeringPermanentId());
         record.setGrantingPermanentId(ability.grantingPermanentId());
+        record.setGainLink(ability.gainLink());
         record.setTriggeringSpell(ability.triggeringSpellSnapshot());
         if (ability.sourceControllerId() != null) {
             record.setTriggeringPermanentControllerId(ability.sourceControllerId());

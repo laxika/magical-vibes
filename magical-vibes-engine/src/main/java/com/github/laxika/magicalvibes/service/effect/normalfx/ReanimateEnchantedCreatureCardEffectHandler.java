@@ -52,7 +52,7 @@ public class ReanimateEnchantedCreatureCardEffectHandler implements NormalEffect
             return;
         }
 
-        aura.setLinkedChoice(LinkedChoice.PUT_ONTO_BATTLEFIELD, creature.getId());
+        aura.setLinkedChoice(LinkedChoice.PUT_ONTO_BATTLEFIELD, creature.getId(), entry.getGainLink());
         if (!auraAttachmentService.canEnchant(gameData, aura.getCard(), entry.getControllerId(), creature)) {
             return;
         }

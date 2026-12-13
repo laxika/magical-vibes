@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.model.effect.GrantKeywordToChosenCreatureUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.LinkedScope;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -995,6 +999,28 @@ class ActivatedAbilityExecutionServiceTest {
                     .map(e -> (MustBlockSourceEffect) e)
                     .findFirst().orElseThrow();
             assertThat(snapshot.sourcePermanentId()).isEqualTo(perm.getId());
+        }
+
+        @Test
+        @DisplayName("A gained \"the chosen creature\" ability binds the choice made under its gain, not the source's own")
+        void gainedChosenCreatureAbilityBindsTheChoiceUnderItsGain() {
+            Permanent perm = addReadyPermanent(player1Id, createCreature("Borrower"));
+            Permanent ownChoice = addReadyPermanent(player1Id, createCreature("Own Choice"));
+            Permanent gainedChoice = addReadyPermanent(player1Id, createCreature("Gained Choice"));
+            String gainLink = LinkedScope.gainLink(UUID.randomUUID());
+            perm.setLinkedChoice(LinkedChoice.CHOSEN_PERMANENT, ownChoice.getId());
+            perm.setLinkedChoice(LinkedChoice.CHOSEN_PERMANENT, gainedChoice.getId(), gainLink);
+            List<CardEffect> effects = List.of(
+                    new GrantKeywordToChosenCreatureUntilEndOfTurnEffect(Keyword.INDESTRUCTIBLE, null));
+            ActivatedAbility ability = new ActivatedAbility(false, null, effects, "The chosen creature gains indestructible")
+                    .withGainLink(gainLink);
+
+            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+
+            StackEntry entry = gameData.stack.getFirst();
+            assertThat(entry.getGainLink()).isEqualTo(gainLink);
+            assertThat(entry.getEffectsToResolve()).containsExactly(
+                    new GrantKeywordToChosenCreatureUntilEndOfTurnEffect(Keyword.INDESTRUCTIBLE, gainedChoice.getId()));
         }
 
         @Test

@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.o.OgreMenial;
+import com.github.laxika.magicalvibes.cards.d.DauntlessBodyguard;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.cards.o.ObNixilisTheAdversary;
 import com.github.laxika.magicalvibes.cards.d.DragonMantle;
 import com.github.laxika.magicalvibes.cards.w.WitnessProtection;
@@ -23,7 +26,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({SchemingFence.class, OgreMenial.class, ObNixilisTheAdversary.class,
-        DragonMantle.class, WitnessProtection.class, GlimpseTheUnthinkablePlaytest.class})
+        DragonMantle.class, WitnessProtection.class, GlimpseTheUnthinkablePlaytest.class,
+        DauntlessBodyguard.class, GrizzlyBears.class})
 class SchemingFenceTest extends BaseCardTest {
 
     @Test
@@ -174,6 +178,24 @@ class SchemingFenceTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("A gained \"the chosen creature\" ability refers to an undefined choice and grants nothing")
+    void gainedChosenCreatureAbilityRefersToAnUndefinedChoice() {
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        Permanent bodyguard = addCreatureReady(player1, new DauntlessBodyguard());
+        bodyguard.setLinkedChoice(LinkedChoice.CHOSEN_PERMANENT, bears.getId());
+        Permanent fence = castFence();
+        harness.handlePermanentChosen(player1, bodyguard.getId());
+        harness.passBothPriorities();
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(fence), 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(fence);
+        assertThat(gqs.hasKeyword(gd, bodyguard, Keyword.INDESTRUCTIBLE)).isFalse();
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.INDESTRUCTIBLE)).isFalse();
     }
 
     private Permanent castFence() {

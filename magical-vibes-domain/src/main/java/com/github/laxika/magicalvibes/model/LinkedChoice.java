@@ -3,9 +3,10 @@ package com.github.laxika.magicalvibes.model;
 /**
  * The pair of linked abilities a permanent's recorded choice belongs to (CR 607.1): the ability that refers to "the
  * chosen creature" reads only what its own linked ability recorded, never a choice of another pair on the same object.
- * A permanent keeps each choice under its pair and the copy effect supplying its abilities
+ * A permanent keeps each choice under its pair and its {@link LinkedScope}: the copy effect supplying its abilities
  * ({@link Card#getCopyScopeId()}), so a permanent that becomes a copy reads only choices its copied abilities made
- * (CR 707.7); see {@link Permanent#getLinkedChoice(LinkedChoice)}.
+ * (CR 707.7), and the gain an ability came through, so abilities gained from another object read only choices made by
+ * the abilities gained with them (CR 607.5, 607.5a); see {@link Permanent#getLinkedChoice(LinkedChoice, String)}.
  */
 public enum LinkedChoice {
     /**

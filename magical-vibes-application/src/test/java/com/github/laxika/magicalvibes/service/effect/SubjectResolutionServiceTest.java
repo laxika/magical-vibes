@@ -36,6 +36,7 @@ import com.github.laxika.magicalvibes.model.filter.CardHasGreatestManaValueAmong
 import com.github.laxika.magicalvibes.model.filter.CardIsAmongCardsPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
+import com.github.laxika.magicalvibes.model.LinkedScope;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -3624,6 +3625,30 @@ class SubjectResolutionServiceTest extends BaseCardTest {
             gd.removeFromExile(chosen.getId());
 
             assertThat(named(source, Subjects.lastChosenExiledWithSource())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("lastChosenExiledWithSource of a gained ability names only the card chosen under its gain")
+        void lastChosenExiledWithSourceOfGainedAbilityReadsItsGainOnly() {
+            Permanent source = addCreatureReady(player1, new GrizzlyBears());
+            Card ownChoice = new HillGiant();
+            Card gainedChoice = new GrizzlyBears();
+            gd.addToExile(player2.getId(), ownChoice, source.getId());
+            gd.addToExile(player2.getId(), gainedChoice, source.getId());
+            String gainLink = LinkedScope.gainLink(UUID.randomUUID());
+            source.setLinkedChoice(LinkedChoice.CHOSEN_EXILED_CARD, ownChoice.getId());
+            source.setLinkedChoice(LinkedChoice.CHOSEN_EXILED_CARD, gainedChoice.getId(), gainLink);
+            StackEntry own = entry(player1, null, source.getId());
+            StackEntry gained = entry(player1, null, source.getId());
+            gained.setGainLink(gainLink);
+            StackEntry gainedElsewhere = entry(player1, null, source.getId());
+            gainedElsewhere.setGainLink(LinkedScope.gainLink(UUID.randomUUID()));
+
+            assertThat(subjects.cards(gd, own, EFFECT, Subjects.lastChosenExiledWithSource()))
+                    .containsExactly(ownChoice);
+            assertThat(subjects.cards(gd, gained, EFFECT, Subjects.lastChosenExiledWithSource()))
+                    .containsExactly(gainedChoice);
+            assertThat(subjects.cards(gd, gainedElsewhere, EFFECT, Subjects.lastChosenExiledWithSource())).isEmpty();
         }
 
         @Test

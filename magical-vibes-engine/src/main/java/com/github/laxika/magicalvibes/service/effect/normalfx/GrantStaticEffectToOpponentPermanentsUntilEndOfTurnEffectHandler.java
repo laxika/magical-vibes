@@ -56,7 +56,7 @@ public class GrantStaticEffectToOpponentPermanentsUntilEndOfTurnEffectHandler
             TriggeredAbility bound = new TriggeredAbility(ability.conditions(),
                     ability.options().withEventCondition(player.withPlayer(casterId)), ability.effects(),
                     ability.chapterTargets(), ability.instance(), ability.grantingPermanentId(),
-                    ability.targetFilter());
+                    ability.targetFilter(), ability.gainLink());
             return new GrantTriggeredAbilityEffect(bound, grant.subject(), grant.filter());
         }
         return staticEffect;

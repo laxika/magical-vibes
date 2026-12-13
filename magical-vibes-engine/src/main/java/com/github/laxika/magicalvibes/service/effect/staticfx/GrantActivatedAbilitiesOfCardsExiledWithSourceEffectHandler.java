@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.staticfx;
 
+import com.github.laxika.magicalvibes.model.LinkedScope;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
@@ -36,8 +37,10 @@ public class GrantActivatedAbilitiesOfCardsExiledWithSourceEffectHandler
             if (!card.hasType(grant.cardType())) {
                 continue;
             }
+            // Gained together from this card, its abilities are linked only to each other (CR 607.5).
+            String gainLink = LinkedScope.gainLink(card.getId());
             for (ActivatedAbility ability : ManaAbilities.withIntrinsic(card)) {
-                accumulator.addActivatedAbility(ability);
+                accumulator.addActivatedAbility(ability.withGainLink(gainLink));
             }
         }
     }

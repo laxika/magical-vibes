@@ -139,7 +139,8 @@ final class TriggerMatcher {
         }
         FilterContext context = event.change() == PermanentChange.PHASED_OUT ? null : FilterContext.of(gameData)
                 .withSourceCardId(candidate.sourceCard().getId())
-                .withSourceControllerId(candidate.controllerId());
+                .withSourceControllerId(candidate.controllerId())
+                .withGainLink(candidate.ability().gainLink());
         if (context != null && source != null) {
             // "Another permanent you control is turned face up": the watcher is the filter's source.
             context = context.withSourcePermanentId(source.getId()).withSourcePermanentSnapshot(source);
@@ -296,7 +297,8 @@ final class TriggerMatcher {
                 .withSourcePermanentId(watcher.getId())
                 .withSourcePermanentSnapshot(watcher)
                 .withTriggeringPermanentId(event.permanent().getId())
-                .withTriggeringPermanentControllerId(event.controllerId());
+                .withTriggeringPermanentControllerId(event.controllerId())
+                .withGainLink(candidate.ability().gainLink());
         if (!event.leftBattlefield()) {
             Permanent live = onBattlefield(gameData, event.permanent().getId());
             return enteredMatches(predicates, trigger.filter(), event.permanent(),

@@ -239,6 +239,19 @@ class MayEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
             }
 
             @Test
+            @DisplayName("Carries the entry's gain link into the pending may ability")
+            void carriesGainLink() {
+                MayEffect mayEffect = new MayEffect(new DrawCardEffect(1), "Draw a card?");
+                StackEntry entry = createEntryWithTarget(createCard("Borrower"), player1Id, List.of(mayEffect),
+                        player2Id);
+                entry.setGainLink("gained:lender");
+
+                resolveEffect(gd, entry, mayEffect);
+
+                assertThat(gd.pendingMayAbilities.getFirst().gainLink()).isEqualTo("gained:lender");
+            }
+
+            @Test
             @DisplayName("Carries the entry's triggering spell into the pending may ability")
             void carriesTriggeringSpell() {
                 MayEffect mayEffect = new MayEffect(new DrawCardEffect(1), "Draw a card?");

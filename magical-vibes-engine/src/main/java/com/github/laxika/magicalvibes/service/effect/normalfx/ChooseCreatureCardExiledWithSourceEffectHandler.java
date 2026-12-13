@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
+import com.github.laxika.magicalvibes.model.LinkedScope;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -45,14 +46,14 @@ public class ChooseCreatureCardExiledWithSourceEffectHandler implements NormalEf
                 .filter(exiled -> !exiled.faceDown() && exiled.card().hasType(CardType.CREATURE))
                 .toList();
         if (eligible.isEmpty()) return;
-        UUID copyScopeId = entry.getCard().getCopyScopeId();
+        LinkedScope scope = new LinkedScope(entry.getCard().getCopyScopeId(), entry.getGainLink());
         if (eligible.size() == 1) {
-            source.setLinkedChoice(LinkedChoice.CHOSEN_EXILED_CARD, eligible.getFirst().card().getId(), copyScopeId);
+            source.setLinkedChoice(LinkedChoice.CHOSEN_EXILED_CARD, eligible.getFirst().card().getId(), scope);
             return;
         }
 
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.KohExiledCreatureChoice(
                 entry.getControllerId(), source.getId(),
-                eligible.stream().map(exiled -> exiled.card().getId()).toList(), copyScopeId));
+                eligible.stream().map(exiled -> exiled.card().getId()).toList(), scope));
     }
 }

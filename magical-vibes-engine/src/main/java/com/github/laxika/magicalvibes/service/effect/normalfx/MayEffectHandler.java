@@ -440,6 +440,7 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
                 entry.getTriggeringPermanentToughnessAtTrigger(),
                 entry.getTriggeringCardGraveyardEntryVersion()
         ).withGrantingPermanentId(entry.getGrantingPermanentId())
+                .withGainLink(entry.getGainLink())
                 .withTriggeringSpell(entry.getTriggeringSpellSnapshot())
                 .withSourceGraveyardEntryVersion(entry.getSourceGraveyardEntryVersion()));
     }

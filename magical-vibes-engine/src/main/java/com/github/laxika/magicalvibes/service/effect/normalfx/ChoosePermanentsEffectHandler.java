@@ -744,7 +744,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         if (choose.keptAs() != null) {
             Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
             if (source != null) {
-                source.setLinkedChoice(choose.keptAs(), chosen.getFirst().getId());
+                source.setLinkedChoice(choose.keptAs(), chosen.getFirst().getId(), entry.getGainLink());
             }
         }
     }

@@ -248,8 +248,8 @@ public class Permanent {
     private final Set<Integer> unlockedRoomDoors = new HashSet<>();
     @Setter private ManaValueParity chosenManaValueParity;
     /**
-     * What this permanent's linked abilities chose, by pair and by the copy effect supplying those abilities; read
-     * with {@link #getLinkedChoice(LinkedChoice)}.
+     * What this permanent's linked abilities chose, by pair and by the abilities they are ({@link LinkedScope}: the
+     * copy effect supplying them, and the gain they came through); read with {@link #getLinkedChoice(LinkedChoice)}.
      */
     @Getter(AccessLevel.NONE)
     private final Map<LinkedChoiceKey, UUID> linkedChoices = new HashMap<>();
@@ -849,27 +849,47 @@ public class Permanent {
     }
 
     /**
-     * The permanent (or card) the {@code link} pair of this permanent's abilities chose, or {@code null} when it chose
-     * none. Only a choice made while the same copy effect supplied this permanent's abilities counts (CR 607.1, 707.7):
-     * once this permanent becomes a copy, the choices its earlier abilities made aren't the copy's, and they count again
-     * when the copy effect ends.
+     * The permanent (or card) the {@code link} pair of this permanent's own abilities chose, or {@code null} when it
+     * chose none. Only a choice made while the same copy effect supplied this permanent's abilities counts (CR 607.1,
+     * 707.7): once this permanent becomes a copy, the choices its earlier abilities made aren't the copy's, and they
+     * count again when the copy effect ends. An ability this permanent gained from another object reads with
+     * {@link #getLinkedChoice(LinkedChoice, String)}.
      */
     public UUID getLinkedChoice(LinkedChoice link) {
-        return linkedChoices.get(new LinkedChoiceKey(card.getCopyScopeId(), link));
-    }
-
-    /** Records what the {@code link} pair of this permanent's current abilities chose; {@code null} forgets it. */
-    public void setLinkedChoice(LinkedChoice link, UUID chosenId) {
-        setLinkedChoice(link, chosenId, card.getCopyScopeId());
+        return getLinkedChoice(link, null);
     }
 
     /**
-     * Records what the {@code link} pair of the abilities the copy effect {@code copyScopeId} supplied chose
-     * ({@code null}: the abilities this permanent has as no copy), for a resolving ability whose card is the one it was
-     * activated or triggered from (CR 113.7a) rather than this permanent's current one; {@code null} forgets it.
+     * The permanent (or card) the {@code link} pair chose among the abilities this permanent gained through
+     * {@code gainLink} ({@code ActivatedAbility.getGainLink()}, {@code TriggeredAbility.gainLink()}; {@code null}: its
+     * own abilities), under the copy effect supplying its abilities. A pair gained together is linked only to each
+     * other (CR 607.5), and a gained ability whose linked ability wasn't gained with it reads no choice: the choice is
+     * undefined (CR 607.5a).
      */
-    public void setLinkedChoice(LinkedChoice link, UUID chosenId, UUID copyScopeId) {
-        LinkedChoiceKey key = new LinkedChoiceKey(copyScopeId, link);
+    public UUID getLinkedChoice(LinkedChoice link, String gainLink) {
+        return linkedChoices.get(new LinkedChoiceKey(new LinkedScope(card.getCopyScopeId(), gainLink), link));
+    }
+
+    /** Records what the {@code link} pair of this permanent's own current abilities chose; {@code null} forgets it. */
+    public void setLinkedChoice(LinkedChoice link, UUID chosenId) {
+        setLinkedChoice(link, chosenId, (String) null);
+    }
+
+    /**
+     * Records what the {@code link} pair of the abilities this permanent gained through {@code gainLink} chose
+     * ({@code null}: its own abilities), under the copy effect supplying its abilities; {@code null} forgets it.
+     */
+    public void setLinkedChoice(LinkedChoice link, UUID chosenId, String gainLink) {
+        setLinkedChoice(link, chosenId, new LinkedScope(card.getCopyScopeId(), gainLink));
+    }
+
+    /**
+     * Records what the {@code link} pair of the abilities {@code scope} names chose, for a resolving ability whose card
+     * is the one it was activated or triggered from (CR 113.7a) rather than this permanent's current one; {@code null}
+     * forgets it.
+     */
+    public void setLinkedChoice(LinkedChoice link, UUID chosenId, LinkedScope scope) {
+        LinkedChoiceKey key = new LinkedChoiceKey(scope, link);
         if (chosenId == null) {
             linkedChoices.remove(key);
         } else {
@@ -882,8 +902,8 @@ public class Permanent {
         return linkedChoices.hashCode();
     }
 
-    /** A linked choice's pair and the copy effect its abilities came from ({@code null} for none). */
-    private record LinkedChoiceKey(UUID copyScopeId, LinkedChoice link) {
+    /** A linked choice's pair and the abilities it belongs to. */
+    private record LinkedChoiceKey(LinkedScope scope, LinkedChoice link) {
     }
 
     public void recordMutation() {

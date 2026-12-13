@@ -1143,6 +1143,18 @@ class TriggeredAbilityStackServiceTest {
     }
 
     @Test
+    @DisplayName("The entry keeps the gain its source gained the ability through")
+    void entryKeepsTheGainLink() {
+        Card card = createCreature("Borrower", 2, 2);
+        var ability = new TriggeredAbility(Triggers.attacks(), new GainLifeEffect(1)).withGainLink("gained:lender");
+
+        stackService.put(gd, new TriggeredAbilityRequest(ability, card, new Permanent(card), PLAYER1_ID, "attack",
+                ConditionContext.forCard(card, PLAYER1_ID), TriggeredAbilityRequest.TriggerRecord.NONE));
+
+        assertThat(gd.stack.getFirst().getGainLink()).isEqualTo("gained:lender");
+    }
+
+    @Test
     @DisplayName("An ability its attacking source's attack caused is reported as it reaches the stack")
     void abilityOfTheAttackingSourceIsReported() {
         Card card = createCreature("Attacker", 2, 2);

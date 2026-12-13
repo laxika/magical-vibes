@@ -4,7 +4,7 @@
 
 `PermanentBlockingSourcePredicate` resolves an attached Equipment's equipped creature as the source, just as it resolves an attached Aura's enchanted creature.
 
-| `PermanentIsChosenPermanentPredicate` | `()` / `(LinkedChoice link)` | the permanent the source permanent's linked choice names (`CHOSEN_PERMANENT` by default; "the creature put onto the battlefield with this" is `PUT_ONTO_BATTLEFIELD`), matched by its current permanent id | `sourcePermanentId` or `sourcePermanentSnapshot` |
+| `PermanentIsChosenPermanentPredicate` | `()` / `(LinkedChoice link)` | the permanent the source permanent's linked choice names (`CHOSEN_PERMANENT` by default; "the creature put onto the battlefield with this" is `PUT_ONTO_BATTLEFIELD`), matched by its current permanent id; a gained ability reads only the choice under its `gainLink` (CR 607.5a) | `sourcePermanentId` or `sourcePermanentSnapshot`, `gainLink` |
 | `PermanentCreatedBySourcePredicate` | `()` | a token the source permanent created and tracks (`GameData.sourceCreatedTokens`): "the token" of a linked ability (Dance of Many's "when the token leaves the battlefield") | `sourcePermanentId` |
 
 `PermanentProtectedByDefendingPlayerPredicate()` matches battles protected by the defending player in the combat context carried by `FilterContext`; it is intended for attack-trigger target filters.

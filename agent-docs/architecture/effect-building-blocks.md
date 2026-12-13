@@ -225,8 +225,10 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   search": `maySearch`, then `chooseToSearch`), which checks prevention, records it once and fixes Aven Mindcensor's top N (kept on the resolving `StackEntry` for the later
   parts); it then ends with `endSearch` or presents with the `BegunSearch` send. Finding nothing is still a search (CR 701.23a).
 - A choice one ability makes for its linked ability to read ("the chosen creature", "the creature put onto the battlefield with
-  this") is `Permanent.setLinkedChoice(LinkedChoice, id)` / `getLinkedChoice`, kept per pair and per `Card.copyScopeId`, so a pair
-  never reads another pair's choice and a copy only its own (CR 607.1, 707.7); a new pair gets a `LinkedChoice` constant.
+  this") is `Permanent.setLinkedChoice` / `getLinkedChoice`, kept per `LinkedChoice` pair and `LinkedScope` (copy effect, gain
+  link), so a pair never reads another pair's choice, a copy only its own (CR 607.1, 707.7) and a gained ability only its gain's
+  (CR 607.5, 607.5a). A resolving reader or writer passes `entry.getGainLink()`; a gainer stamps what it hands out with
+  `withGainLink(LinkedScope.gainLink(id))`. A new pair gets a `LinkedChoice` constant.
 - An exile with a source records the copy effect of the ability that made it (`ExiledCardEntry.copyScopeId`, set by `GameData`'s
   exile funnel from the resolving entry's card, CR 113.7a). A linked "cards exiled with this" reader reads
   `GameData.getCardsExiledWith(sourceId, readingCard)`, `getExiledWithEntries` or `ExiledCardEntry.exiledWith`, the reading card
