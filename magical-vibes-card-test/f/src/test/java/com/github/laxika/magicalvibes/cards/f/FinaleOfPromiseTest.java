@@ -3,9 +3,12 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.a.AvenEternal;
 import com.github.laxika.magicalvibes.cards.d.DiscoveryDispersal;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JayasGreeting;
+import com.github.laxika.magicalvibes.cards.m.MemorysJourney;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SparkHarvest;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -98,6 +101,33 @@ class FinaleOfPromiseTest extends BaseCardTest {
         assertThat(gd.getLife(player2.getId())).isEqualTo(14);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(shock).doesNotContain(finale);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(finale);
+    }
+
+    @Test
+    @CardUsed({MemorysJourney.class, GrizzlyBears.class})
+    @DisplayName("At ten a chosen spell that pauses for its graveyard card targets is still copied twice")
+    void atTenCopiesASpellThatPausedForItsGraveyardTargets() {
+        FinaleOfPromise finale = new FinaleOfPromise();
+        MemorysJourney journey = new MemorysJourney();
+        Card bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(finale));
+        harness.setGraveyard(player1, List.of(journey, bears));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.RED, 12);
+
+        harness.castSorcery(player1, 0, 10, List.of(journey.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player1.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals(journey.getName())).hasSize(3);
+        assertThat(gd.stack).filteredOn(entry -> entry.isCopy()).hasSize(2)
+                .allSatisfy(copy -> assertThat(copy.getTargetCardIds()).containsExactly(bears.getId()));
     }
 
     @Test

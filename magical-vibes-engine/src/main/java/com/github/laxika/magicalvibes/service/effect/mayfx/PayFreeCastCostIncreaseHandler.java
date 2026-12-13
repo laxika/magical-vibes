@@ -167,6 +167,7 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
         if (!paid) {
             gameData.spellsGrantedHasteOnEntry.remove(payment.cardId());
             gameData.spellsGrantedSuspendHasteOnEntry.remove(payment.cardId());
+            gameData.pausedGraveyardCasts.remove(payment.cardId());
             resume(gameData, player, ability, payment, afterGraveyardTargets.origin(), false);
             return;
         }

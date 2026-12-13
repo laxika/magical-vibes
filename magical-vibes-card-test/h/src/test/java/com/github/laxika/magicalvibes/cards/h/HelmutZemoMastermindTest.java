@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.MemorysJourney;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -134,6 +135,30 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         assertThat(helmut.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isSameAs(counsel);
+    }
+
+    @Test
+    @CardUsed({MemorysJourney.class, GrizzlyBears.class})
+    @DisplayName("A spell that pauses for its graveyard card targets still puts the counter on Helmut once cast")
+    void spellPausedForGraveyardTargetsStillPutsCounterOnHelmut() {
+        Permanent helmut = addReadyHelmut();
+        MemorysJourney journey = new MemorysJourney();
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(journey, bears));
+
+        declareAttack();
+        harness.handleMultipleCardsChosen(player1, List.of(journey.getId()));
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player1.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+
+        assertThat(helmut.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(journey);
+        assertThat(gd.stack.getFirst().getTargetCardIds()).containsExactly(bears.getId());
     }
 
     private Permanent addReadyHelmut() {

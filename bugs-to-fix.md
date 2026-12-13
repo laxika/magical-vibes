@@ -7,24 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 86. A paused graveyard cast finishes through the exile path, and paid graveyard casts pay before their card targets
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 84 (a graveyard cast's tax before its card targets): reading
-`ExileFreeCastQueueSupport.putPausedCastOnStack`, `PermanentChoiceSpellHandlerService.completeGraveyardCast` and
-`putPreparedSpellOnStack`
-
-**Failing tests:**
-- None yet. Add to a graveyard free-cast test whose spell is copied on cast (a copy-on-cast effect) or restricts later spells,
-  with graveyard-card targets: the copy is made and the restriction applies after the paused choice. Add a paid graveyard cast
-  with a tier or alternative cost and graveyard-card targets: the cost is paid after the targets.
-
-**What the rules require.** CR 601.2c, 601.2h and 601.2i: targets are chosen before costs are paid, and the spell then becomes
-cast with everything that comes with it. A graveyard cast paused for its card targets finishes through `putPausedCastOnStack`,
-built for exile casts, which skips the direct graveyard path's copy (`copySupport.copyGraveyardCastSpell`), after-cast effect,
-cast-with-adventure characteristics, `restrictAdditionalSpellsThisTurn`, the targets log and `checkBecomesTargetOfSpellTriggers`,
-and calls `castNextFromQueue`. A paid graveyard cast's tier cost and alternative-cost payment are paid before its card targets;
-the exile queue's `putPreparedSpellOnStack` may ask the cost increase before the card targets (untested). Read from the code.
-
 ## 87. Hand and paid resolution casts pay before choosing their graveyard targets
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 85 (graveyard-target gates and order): reading `SpellCastingService`'s
@@ -46,3 +28,19 @@ after payment the same branch answers the choice at once so `handCastCompletion`
 passes `null` for the graveyard before costs, so a delve or graveyard-exile cost paid first can shrink its candidates. Paid
 resolution casts (Chandra, miracle, madness) also pay first; `castExileReplay` hardcodes `resolutionCast=false`, so parking them
 before payment needs a mid-resolution replay that resumes the parked effect. Read from the code, not reproduced.
+
+## 88. A paid graveyard cast pays its mana before its card targets, and a paused graveyard cast's record can go stale
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 86 (the paused graveyard cast's finishing path): reading
+`PermanentChoiceSpellHandlerService.completeGraveyardCast` and `GameData.pausedGraveyardCasts`
+
+**Failing tests:**
+- None yet. Add to `HelmutZemoMastermindTest`: Memory's Journey cast for its mana cost keeps the mana in the pool while its card
+  targets are chosen.
+
+**What the rules require.** CR 601.2c and 601.2h: targets are chosen before costs are paid. A paid graveyard cast (Helmut Zemo,
+Mastermind casting Memory's Journey) pays its mana in `completeGraveyardCast` before the card-target choice; the candidates and
+the outcome don't change, only the pool is already spent during the choice. Also: a paused additional-cost choice abandoned
+without reaching the stack leaves its `pausedGraveyardCasts` record (it matters only if the same card id later reaches
+`putPausedCastOnStack` from a graveyard), and a declined deferred tax on a queued copy (QueueCast origin) leaves the copy in
+exile, as the targeted branch already does (a copy that isn't cast ceases to exist, CR 707.10a — verify). Read from the code.

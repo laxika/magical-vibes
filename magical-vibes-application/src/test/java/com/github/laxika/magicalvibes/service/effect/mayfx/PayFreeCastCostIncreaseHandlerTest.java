@@ -29,6 +29,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.util.List;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.never;
@@ -147,5 +148,19 @@ class PayFreeCastCostIncreaseHandlerTest {
         verify(castCardWithoutPayingManaCostIfAbleEffectHandler).resumeAfterCostIncreaseDecision(gd, player, card,
                 false);
         verify(exileFreeCastQueueSupport, never()).completeCastAfterGraveyardTargets(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("Declining after the graveyard card targets forgets the graveyard cast that paused for them")
+    void decliningAfterGraveyardTargetsForgetsThePausedGraveyardCast() {
+        StackEntry entry = graveyardCastEntry();
+        gd.pausedGraveyardCasts.put(card.getId(), new GameData.PausedGraveyardCast(
+                new PermanentChoiceContext.GraveyardCastSpellTarget(card, PLAYER_ID, List.of(),
+                        StackEntryType.INSTANT_SPELL, true, true),
+                GameText.plain("Bob")));
+
+        handler.handle(gd, player, false, questionAfterGraveyardTargets(entry));
+
+        assertThat(gd.pausedGraveyardCasts).isEmpty();
     }
 }

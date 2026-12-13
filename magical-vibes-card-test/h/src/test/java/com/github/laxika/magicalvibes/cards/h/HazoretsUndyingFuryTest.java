@@ -20,6 +20,8 @@ import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SoulsOfTheLost;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
+import com.github.laxika.magicalvibes.cards.d.Decompose;
+import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -221,6 +223,54 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             harness.passBothPriorities();
             assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(4);
             assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(4);
+        }
+
+        @Test
+        @CardUsed({Decompose.class, Island.class})
+        @DisplayName("A taxed free spell chooses its graveyard card targets before its tax is asked")
+        void taxedFreeSpellChoosesItsGraveyardTargetsBeforeItsTax() {
+            Decompose decompose = new Decompose();
+            Card bears = new GrizzlyBears();
+            harness.setGraveyard(player2, List.of(bears));
+            harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+            Permanent island = harness.addToBattlefieldAndReturn(player1, new Island());
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+            cast(List.of(decompose));
+
+            harness.handleMultipleCardsChosen(player1, List.of(decompose.getId()));
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
+            harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+            assertThat(harness.promptText(player1)).contains("{1}");
+            harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(island));
+            harness.handleMayAbilityChosen(player1, true);
+
+            assertThat(gd.stack).anySatisfy(entry -> {
+                assertThat(entry.getCard().getId()).isEqualTo(decompose.getId());
+                assertThat(entry.getTargetCardIds()).containsExactly(bears.getId());
+            });
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @CardUsed({Decompose.class, Island.class})
+        @DisplayName("Declining a free spell's tax after its graveyard card targets leaves it uncast in exile")
+        void decliningTheTaxAfterTheGraveyardTargetsLeavesTheSpellUncast() {
+            Decompose decompose = new Decompose();
+            Card bears = new GrizzlyBears();
+            harness.setGraveyard(player2, List.of(bears));
+            harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+            harness.addToBattlefield(player1, new Island());
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+            cast(List.of(decompose));
+
+            harness.handleMultipleCardsChosen(player1, List.of(decompose.getId()));
+            harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+            harness.handleMayAbilityChosen(player1, false);
+
+            assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(decompose.getId()));
+            assertThat(gd.getPlayerExiledCards(player1.getId())).contains(decompose);
+            assertThat(gd.playerGraveyards.get(player2.getId())).contains(bears);
         }
 
         @Test

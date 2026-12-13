@@ -2044,6 +2044,22 @@ public class GameData {
      */
     public final Map<UUID, AlternativeCostPayment> alternativeCostPaymentsAfterTargets = new ConcurrentHashMap<>();
 
+    /**
+     * Graveyard casts whose spell paused for its graveyard card targets or an additional cost once its other targets
+     * were chosen, by the id of the card being cast: the paused cast finishes as the graveyard cast it is, copied,
+     * followed by its "if you do" and its target triggers, once it goes on the stack (CR 601.2c, 601.2h, 601.2i).
+     */
+    public final Map<UUID, PausedGraveyardCast> pausedGraveyardCasts = new ConcurrentHashMap<>();
+
+    /**
+     * A graveyard cast paused before it was put on the stack ({@link #pausedGraveyardCasts}).
+     *
+     * @param cast       the graveyard cast's target choice, naming what follows its cast
+     * @param targetName how its targets chosen before the pause are logged
+     */
+    public record PausedGraveyardCast(PermanentChoiceContext.GraveyardCastSpellTarget cast, GameText targetName) {
+    }
+
     /** Cards whose kicker was accepted for the free cast in progress; the spell enters the stack kicked. */
     public final Set<UUID> freeCastKickedIds = ConcurrentHashMap.newKeySet();
 
@@ -11824,6 +11840,7 @@ public class GameData {
         copy.freeCastCostIncreasesAfterTargets.putAll(this.freeCastCostIncreasesAfterTargets);
         copy.freeCastTargetsChosenBeforePayment.addAll(this.freeCastTargetsChosenBeforePayment);
         copy.alternativeCostPaymentsAfterTargets.putAll(this.alternativeCostPaymentsAfterTargets);
+        copy.pausedGraveyardCasts.putAll(this.pausedGraveyardCasts);
         copy.freeCastKickedIds.addAll(this.freeCastKickedIds);
         copy.freeCastKickerXValues.putAll(this.freeCastKickerXValues);
         copy.freeCastModeManaPaidIds.addAll(this.freeCastModeManaPaidIds);

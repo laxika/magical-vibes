@@ -1161,6 +1161,20 @@ public class SpellCastingService {
     }
 
     /**
+     * Whether casting {@code card} with {@code effects} and {@code xValue} as X would ask {@code playerId} for graveyard
+     * card targets whose number is chosen as it is cast ({@link #beginResolutionCastGraveyardTargetChoice}), a target
+     * player's graveyard aside: it changes nothing. A spell that couldn't choose as many as it needs doesn't ask.
+     */
+    public boolean choosesGraveyardTargetsAsCast(GameData gameData, UUID playerId, Card card,
+                                                 List<CardEffect> effects, int xValue) {
+        try {
+            return beginZoneCastGraveyardTargetChoice(gameData, playerId, card, effects, xValue, null, false);
+        } catch (IllegalStateException cannotChoose) {
+            return false;
+        }
+    }
+
+    /**
      * Whether {@code playerId} could choose as many of the graveyard cards {@code effects} of {@code card} target as
      * they require at least, with {@code xValue} as X: a spell that can't choose them can't be cast (CR 601.2c). It
      * asks the same questions as the choice {@link #beginZoneCastGraveyardTargetChoice} begins, and changes nothing.

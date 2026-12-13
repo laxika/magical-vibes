@@ -990,6 +990,14 @@ public class PermanentChoiceSpellHandlerService {
                 || multiTarget && freeCastTargetsLegal(gameData, spellCard, targets)) {
             String tieredManaCost = gct.tieredManaCost() == null ? "" : gct.tieredManaCost();
             UUID castCardId = gct.cardToCast().getId();
+            GameText targetName = multiTarget ? targetNames(gameData, targets.chosenTargets())
+                    : isPlayerTarget
+                    ? GameText.plain(gameData.playerIdToName.get(permanentId))
+                    : isGraveyardTarget ? GameText.plain(graveyardTarget.getName())
+                    : isSpellTarget || target == null ? getTargetDisplayName(gameData, permanentId)
+                    : GameText.of(FaceDownVisibility.ref(gameData, target));
+            // A cast that pauses below finishes as this graveyard cast once it is put on the stack.
+            gameData.pausedGraveyardCasts.put(castCardId, new GameData.PausedGraveyardCast(gct, targetName));
             if (!chosenBeforePayment && gct.withoutPayingManaCost() && tieredManaCost.isEmpty()
                     && !gameData.alternativeCostPaymentsAfterTargets.containsKey(castCardId)
                     && freeCastCostIncreaseSupport.paysAfterTargets(gameData, castCardId)
@@ -998,6 +1006,7 @@ public class PermanentChoiceSpellHandlerService {
                 // Its graveyard card targets are chosen before its cost increases are paid (CR 601.2c, 601.2h).
                 return;
             }
+            gameData.pausedGraveyardCasts.remove(castCardId);
             if (freeCastCostIncreaseSupport.askAfterTargets(gameData, gct.controllerId(), spellCard,
                     castCardId, multiTarget ? targets : gct, permanentId)) {
                 return;
@@ -1040,9 +1049,11 @@ public class PermanentChoiceSpellHandlerService {
             }
             StackEntry entry = graveyardCastEntry(gct, spellCard, permanentId, targets, isGraveyardTarget,
                     isSpellTarget);
+            gameData.pausedGraveyardCasts.put(castCardId, new GameData.PausedGraveyardCast(gct, targetName));
             try {
                 if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
             } catch (IllegalStateException ex) {
+                gameData.pausedGraveyardCasts.remove(castCardId);
                 UUID ownerId = gct.ownerId() != null ? gct.ownerId() : gct.controllerId();
                 graveyardService.addCardToGraveyard(gameData, ownerId, gct.physicalCard());
                 gameLogService.append(gameData, GameLog.cardThen(gct.cardToCast(),
@@ -1051,39 +1062,8 @@ public class PermanentChoiceSpellHandlerService {
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
                 return;
             }
-            CastOfferRounds.cast(gameData, gct.physicalCard().getId());
-            gameData.stack.add(entry);
-
-            copySupport.copyGraveyardCastSpell(gameData, entry, gct.cardToCast(), gct.controllerId(),
-                    gct.copyCount());
-
-            exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, gct.cardToCast(), gct.controllerId(),
-                    gct.sourcePermanentId(), gct.afterSuccessfulCastEffect());
-
-            Card castCharacteristics = gct.castWithAdventure()
-                    ? gct.cardToCast().createRuntimeCopyWithFace(spellCard) : gct.cardToCast();
-            if (gct.castWithAdventure()) {
-                castCharacteristics.freeze();
-            }
-            gameData.recordSpellCast(gct.controllerId(), castCharacteristics);
-            if (gct.restrictAdditionalSpellsThisTurn()) {
-                gameData.preventAdditionalSpellCastsThisTurn(gct.cardToCast().getName(), gct.controllerId());
-            }
-            gameData.priorityPassedBy.clear();
-
-            GameText targetName = multiTarget ? targetNames(gameData, targets.chosenTargets())
-                    : isPlayerTarget
-                    ? GameText.plain(gameData.playerIdToName.get(permanentId))
-                    : isGraveyardTarget ? GameText.plain(graveyardTarget.getName())
-                    : isSpellTarget || target == null ? getTargetDisplayName(gameData, permanentId)
-                    : GameText.of(FaceDownVisibility.ref(gameData, target));
-            
-            gameLogService.append(gameData, GameLog.builder().card(castCharacteristics).text(" targets ")
-                    .text(targetName).text(".").build());
-            log.info("Game {} - {} cast-from-graveyard targets {}", gameData.id, spellCard.getName(), targetName);
-
-            spellEvents.cast(gameData, castCharacteristics, gct.controllerId(), false);
-            targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
+            gameData.pausedGraveyardCasts.remove(castCardId);
+            exileFreeCastQueueSupport.finishGraveyardCast(gameData, entry, gct, targetName);
         } else {
             FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, gct.cardToCast().getId());
             alternativeCostPaymentSupport.forget(gameData, gct.cardToCast().getId());

@@ -35,6 +35,7 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TieredManaCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
@@ -884,10 +885,15 @@ public class ExileFreeCastQueueSupport {
             entry.setOwnerIdOverride(ownerId);
         }
         // A modal spell's modes are chosen before its cost increases are paid (CR 601.2b, 601.2g), so the payment of
-        // one the pool can't cover is asked here; any other spell's was asked as the queue reached it.
-        FreeCastCostIncreaseSupport.Payment payment = freeCastCostIncreaseSupport.payOrAsk(gameData, playerId,
-                cardToCast, cardToCast.getId(), gameData.exileCastZone(physicalCard.getId()),
-                new PayFreeCastCostIncreaseEffect.QueueEntryCast(entry, physicalCard));
+        // one the pool can't cover is asked here; any other spell's was asked as the queue reached it. A spell whose
+        // graveyard card targets are chosen as it is cast pays once they are (CR 601.2c, 601.2h).
+        FreeCastCostIncreaseSupport.Payment payment = spellCastingService.choosesGraveyardTargetsAsCast(gameData,
+                playerId, cardToCast, spellEffects, effectiveXValue)
+                ? freeCastCostIncreaseSupport.payOrDefer(gameData, playerId, cardToCast, cardToCast.getId(),
+                        gameData.exileCastZone(physicalCard.getId()), new PayFreeCastCostIncreaseEffect.QueueCast())
+                : freeCastCostIncreaseSupport.payOrAsk(gameData, playerId, cardToCast, cardToCast.getId(),
+                        gameData.exileCastZone(physicalCard.getId()),
+                        new PayFreeCastCostIncreaseEffect.QueueEntryCast(entry, physicalCard));
         if (payment == FreeCastCostIncreaseSupport.Payment.ASKED) {
             return;
         }
@@ -1009,9 +1015,11 @@ public class ExileFreeCastQueueSupport {
     /**
      * Asks for the graveyard cards the prepared spell targets, when they are chosen as it is cast (CR 601.2c), before
      * its additional costs are paid (CR 601.2h); the answer goes on through {@link #completeCastAfterGraveyardTargets}.
+     * When there are none to ask for, the cost increases left for them are paid or asked at once.
      */
     private boolean beginGraveyardTargetsThenCosts(GameData gameData, StackEntry entry) {
         return spellCastingService.beginResolutionCastGraveyardTargetChoice(gameData, entry)
+                || freeCastCostIncreaseSupport.askAfterGraveyardTargets(gameData, entry)
                 || beginCosts(gameData, entry);
     }
 
@@ -1022,7 +1030,9 @@ public class ExileFreeCastQueueSupport {
      * costs, and is put onto the stack.
      */
     public void completeCastAfterGraveyardTargets(GameData gameData, StackEntry entry, List<UUID> chosenCardIds) {
-        entry.setTargetCardIds(new ArrayList<>(chosenCardIds));
+        if (chosenCardIds != null) {
+            entry.setTargetCardIds(new ArrayList<>(chosenCardIds));
+        }
         if (freeCastCostIncreaseSupport.askAfterGraveyardTargets(gameData, entry) || beginCosts(gameData, entry)) {
             return;
         }
@@ -1768,10 +1778,24 @@ public class ExileFreeCastQueueSupport {
         putPausedCastOnStack(gameData, entry);
     }
 
-    /** Puts the prepared spell whose cast paused for a choice onto the stack, its costs paid, and goes on. */
+    /**
+     * Puts the prepared spell whose cast paused for a choice onto the stack, its costs paid, and goes on. A graveyard
+     * cast that paused ({@link GameData#pausedGraveyardCasts}) finishes as the graveyard cast it is
+     * ({@link #finishGraveyardCast}) rather than going on with a free-cast queue.
+     */
     private void putPausedCastOnStack(GameData gameData, StackEntry entry) {
         forgetAnnouncement(gameData, entry.getCard().getId());
         gameData.freeCastKickerDecidedIds.remove(entry.getCard().getId());
+        GameData.PausedGraveyardCast pausedGraveyardCast = entry.getSourceZone() == Zone.GRAVEYARD
+                ? gameData.pausedGraveyardCasts.remove(entry.getCard().getId()) : null;
+        if (pausedGraveyardCast != null) {
+            finishGraveyardCast(gameData, entry, pausedGraveyardCast.cast(),
+                    withGraveyardCardTargets(gameData, pausedGraveyardCast.targetName(), entry));
+            gameData.putSpellCastCostTriggersOnStack();
+            copySupport.flushDeferredGraveyardCastCopies(gameData);
+            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            return;
+        }
         UUID playerId = entry.getControllerId();
         boolean leftExile = gameData.removeFromExile(entry.getCard().getId());
         if (!entry.isCopy() && leftExile) gameData.recordCardPlayedFromExile(playerId);
@@ -1794,6 +1818,60 @@ public class ExileFreeCastQueueSupport {
         castNextFromQueue(gameData, playerId);
     }
 
+    /**
+     * Puts the spell of the graveyard cast {@code gct}, its targets chosen and its costs paid, onto the stack, and it
+     * becomes cast (CR 601.2i): it is copied as many times as the cast asks, the "if you do" that follows its cast is
+     * done, a spell cast as an Adventure has that face's characteristics, its targets are logged as
+     * {@code targetName}, and the abilities that trigger on its cast or on its targets becoming targets trigger.
+     */
+    public void finishGraveyardCast(GameData gameData, StackEntry entry,
+                                    PermanentChoiceContext.GraveyardCastSpellTarget gct, GameText targetName) {
+        Card spellCard = gct.castWithAdventure() ? gct.cardToCast().getBackFaceCard() : gct.cardToCast();
+        CastOfferRounds.cast(gameData, gct.physicalCard().getId());
+        gameData.stack.add(entry);
+
+        copySupport.copyGraveyardCastSpell(gameData, entry, gct.cardToCast(), gct.controllerId(), gct.copyCount());
+
+        exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, gct.cardToCast(), gct.controllerId(),
+                gct.sourcePermanentId(), gct.afterSuccessfulCastEffect());
+
+        Card castCharacteristics = gct.castWithAdventure()
+                ? gct.cardToCast().createRuntimeCopyWithFace(spellCard) : gct.cardToCast();
+        if (gct.castWithAdventure()) {
+            castCharacteristics.freeze();
+        }
+        gameData.recordSpellCast(gct.controllerId(), castCharacteristics);
+        if (gct.restrictAdditionalSpellsThisTurn()) {
+            gameData.preventAdditionalSpellCastsThisTurn(gct.cardToCast().getName(), gct.controllerId());
+        }
+        gameData.priorityPassedBy.clear();
+
+        gameLogService.append(gameData, GameLog.builder().card(castCharacteristics).text(" targets ")
+                .text(targetName).text(".").build());
+        log.info("Game {} - {} cast-from-graveyard targets {}", gameData.id, spellCard.getName(), targetName);
+
+        spellEvents.cast(gameData, castCharacteristics, gct.controllerId(), false);
+        targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
+    }
+
+    /** {@code targetName} followed by the graveyard cards {@code entry} targets, chosen after its other targets. */
+    private GameText withGraveyardCardTargets(GameData gameData, GameText targetName, StackEntry entry) {
+        List<UUID> cardIds = entry.getTargetCardIds();
+        if (cardIds == null || cardIds.isEmpty()) {
+            return targetName;
+        }
+        GameText.Builder names = GameText.builder().append(targetName);
+        boolean first = targetName.segments().isEmpty();
+        for (UUID cardId : cardIds) {
+            Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
+            if (card != null) {
+                names.text(first ? "" : ", ").text(card.getName());
+                first = false;
+            }
+        }
+        return names.build();
+    }
+
     private boolean needsCastTarget(Card card, List<CardEffect> spellEffects) {
         return EffectResolution.needsSpellCastTarget(spellEffects,
                 card.isAuraThatRequiresAttachment(), card.isEnchantPlayer())
@@ -1806,12 +1884,16 @@ public class ExileFreeCastQueueSupport {
      * during which mana abilities may be activated (CR 601.2g, 608.2g). Its answer is
      * {@link #resumeAfterCostIncreaseDecision}. A spell that can't be cast, or has no legal mode or target to be cast
      * with (CR 601.2c), is skipped as the queue reaches it, never asked for mana it can't use. A modal or targeted
-     * spell is asked once its modes and targets are chosen instead.
+     * spell, or one whose graveyard card targets are chosen as it is cast, is asked once its modes and targets are
+     * chosen instead.
      */
     private boolean asksForCostIncreaseMana(GameData gameData, UUID playerId, UUID cardId) {
         ExiledCardEntry exiled = gameData.findExiledCard(cardId);
         if (exiled == null || exiled.card().hasType(CardType.LAND)
                 || choosesModeOrTargetFirst(queuedFace(gameData, exiled))
+                || spellCastingService.choosesGraveyardTargetsAsCast(gameData, playerId, queuedFace(gameData, exiled),
+                queuedFace(gameData, exiled).getCastingCostsAndSpellEffects(),
+                gameData.pendingFreeCastXValues.getOrDefault(cardId, 0))
                 || spellCastingService.canPayFreeCastCostIncreases(gameData, playerId, queuedFace(gameData, exiled),
                 gameData.exileCastZone(cardId))
                 || !castableFromExile(gameData, playerId, queuedFace(gameData, exiled))
