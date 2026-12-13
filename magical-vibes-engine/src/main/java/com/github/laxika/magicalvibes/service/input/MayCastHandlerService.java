@@ -1589,7 +1589,8 @@ public class MayCastHandlerService {
             exileFreeCastQueueSupport.castGraveyardSpellPayingMana(gameData, stackEntry, graveyardCast);
             return;
         }
-        ManaPool poolBeforeIncrease = ExileFreeCastQueueSupport.poolBeforePayment(gameData, player.getId());
+        ExileFreeCastQueueSupport.PaymentSnapshot beforeIncrease =
+                ExileFreeCastQueueSupport.beforePayment(gameData, player.getId());
         if (!payGraveyardCostIncrease(gameData, player, spellCard,
                 new PayFreeCastCostIncreaseEffect.GraveyardCardCast(ability, castEffect, chosenX, chosenModes))) {
             // Without paying its mana cost, the total cost is still its cost increases (CR 601.2f).
@@ -1605,7 +1606,7 @@ public class MayCastHandlerService {
         gameData.pausedGraveyardCasts.put(cardToCast.getId(),
                 new GameData.PausedGraveyardCast(graveyardCast, null, false));
         ExileFreeCastQueueSupport.recordCostIncreasePaid(gameData, cardToCast.getId(), player.getId(),
-                poolBeforeIncrease);
+                beforeIncrease);
         if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, stackEntry)) {
             return;
         }

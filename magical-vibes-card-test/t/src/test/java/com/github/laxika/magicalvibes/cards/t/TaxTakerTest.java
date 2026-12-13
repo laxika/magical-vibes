@@ -7,6 +7,9 @@ import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.f.Firebolt;
 import com.github.laxika.magicalvibes.cards.d.Divert;
 import com.github.laxika.magicalvibes.cards.a.AegisSculptor;
+import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
+import com.github.laxika.magicalvibes.cards.b.BoneSplinters;
+import com.github.laxika.magicalvibes.cards.f.FinaleOfPromise;
 import com.github.laxika.magicalvibes.cards.a.AlphaMyr;
 import com.github.laxika.magicalvibes.cards.a.ArcumsWhistle;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
@@ -669,5 +672,55 @@ class TaxTakerTest extends BaseCardTest {
 
         assertThat(first.isTapped() && second.isTapped()).isTrue();
         assertThat(countPermanents(player1, "Treasure")).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed({FinaleOfPromise.class, ThaliaGuardianOfThraben.class})
+    @DisplayName("An opponent paying Thalia's tax for a spell cast without paying its mana cost makes a Treasure")
+    void freeCastTaxPayment() {
+        harness.addToBattlefield(player1, new TaxTaker());
+        harness.addToBattlefield(player1, new ThaliaGuardianOfThraben());
+        Shock shock = new Shock();
+        harness.setHand(player2, List.of(new FinaleOfPromise()));
+        harness.setGraveyard(player2, List.of(shock));
+        prepareOpponentTurn();
+        harness.addMana(player2, ManaColor.RED, 5);
+
+        harness.castSorcery(player2, 0, 1, List.of(shock.getId()));
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handlePermanentChosen(player2, player1.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.getLife(player1.getId())).isEqualTo(18);
+        assertThat(countPermanents(player1, "Treasure")).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed({FinaleOfPromise.class, ThaliaGuardianOfThraben.class, BoneSplinters.class, AshnodsAltar.class})
+    @DisplayName("Thalia's tax paid for a free spell that then can't be cast makes no Treasure")
+    void freeCastTaxPaidForAnAbandonedCast() {
+        harness.addToBattlefield(player1, new TaxTaker());
+        Permanent thalia = harness.addToBattlefieldAndReturn(player1, new ThaliaGuardianOfThraben());
+        Permanent altar = harness.addToBattlefieldAndReturn(player2, new AshnodsAltar());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        BoneSplinters splinters = new BoneSplinters();
+        harness.setHand(player2, List.of(new FinaleOfPromise()));
+        harness.setGraveyard(player2, List.of(splinters));
+        prepareOpponentTurn();
+        harness.addMana(player2, ManaColor.RED, 4);
+
+        harness.castSorcery(player2, 0, 1, List.of(splinters.getId()));
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handlePermanentChosen(player2, thalia.getId());
+        harness.activateAbility(player2, gd.playerBattlefields.get(player2.getId()).indexOf(altar), null, null);
+        harness.handleMayAbilityChosen(player2, true);
+        resolveAllTriggers();
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(splinters);
+        assertThat(countPermanents(player1, "Treasure")).isOne();
     }
 }

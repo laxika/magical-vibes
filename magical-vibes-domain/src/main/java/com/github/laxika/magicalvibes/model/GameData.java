@@ -2064,39 +2064,51 @@ public class GameData {
      *                       finished (CR 734.1); null while it has paid none
      * @param manaPaymentTriggers the abilities paying that mana triggered (a tax paid, Tax Taker), taken off the stack
      *                            if the cast can't be finished, as nothing triggers from an undone action (CR 734.1)
+     * @param lifePaid the life its caster lost paying that mana (Phyrexian mana, black mana paid with life), given back
+     *                 to them if the cast can't be finished (CR 734.1)
      */
     public record PausedGraveyardCast(PermanentChoiceContext.GraveyardCastSpellTarget cast, GameText targetName,
                                       boolean manaUnpaid, ManaPool poolBeforeMana,
-                                      List<StackEntry> manaPaymentTriggers) {
+                                      List<StackEntry> manaPaymentTriggers, int lifePaid) {
 
         public PausedGraveyardCast(PermanentChoiceContext.GraveyardCastSpellTarget cast, GameText targetName,
                                    boolean manaUnpaid) {
-            this(cast, targetName, manaUnpaid, null, List.of());
+            this(cast, targetName, manaUnpaid, null, List.of(), 0);
         }
 
         /**
-         * This paused cast with its mana paid out of {@code poolBeforeMana}, the payment triggering
-         * {@code manaPaymentTriggers}. A pool recorded by an earlier payment ({@link #withCostIncreasePaid}) is kept.
+         * This paused cast with its mana paid out of {@code poolBeforeMana} and {@code lifePaid} life, the payment
+         * triggering {@code manaPaymentTriggers}. A pool recorded by an earlier payment ({@link #withCostIncreasePaid})
+         * is kept.
          */
-        public PausedGraveyardCast withManaPaid(ManaPool poolBeforeMana, List<StackEntry> manaPaymentTriggers) {
-            List<StackEntry> triggers = new ArrayList<>(this.manaPaymentTriggers);
-            triggers.addAll(manaPaymentTriggers);
+        public PausedGraveyardCast withManaPaid(ManaPool poolBeforeMana, List<StackEntry> manaPaymentTriggers,
+                                                int lifePaid) {
             return new PausedGraveyardCast(cast, targetName, false,
-                    this.poolBeforeMana != null ? this.poolBeforeMana : poolBeforeMana, List.copyOf(triggers));
+                    this.poolBeforeMana != null ? this.poolBeforeMana : poolBeforeMana,
+                    withTriggers(manaPaymentTriggers), this.lifePaid + lifePaid);
         }
 
         /**
          * This paused cast with the cost increases of a cast without paying its mana cost paid out of
-         * {@code poolBeforeIncrease}; a pool recorded by an earlier payment is kept.
+         * {@code poolBeforeIncrease}, the payment triggering {@code paymentTriggers}; a pool recorded by an earlier
+         * payment is kept.
          */
-        public PausedGraveyardCast withCostIncreasePaid(ManaPool poolBeforeIncrease) {
+        public PausedGraveyardCast withCostIncreasePaid(ManaPool poolBeforeIncrease, List<StackEntry> paymentTriggers) {
             return new PausedGraveyardCast(cast, targetName, manaUnpaid,
-                    poolBeforeMana != null ? poolBeforeMana : poolBeforeIncrease, manaPaymentTriggers);
+                    poolBeforeMana != null ? poolBeforeMana : poolBeforeIncrease, withTriggers(paymentTriggers),
+                    lifePaid);
         }
 
         /** This paused cast, its mana payment having triggered {@code manaPaymentTriggers}. */
         public PausedGraveyardCast withManaPaymentTriggers(List<StackEntry> manaPaymentTriggers) {
-            return new PausedGraveyardCast(cast, targetName, manaUnpaid, poolBeforeMana, manaPaymentTriggers);
+            return new PausedGraveyardCast(cast, targetName, manaUnpaid, poolBeforeMana, manaPaymentTriggers,
+                    lifePaid);
+        }
+
+        private List<StackEntry> withTriggers(List<StackEntry> moreTriggers) {
+            List<StackEntry> triggers = new ArrayList<>(manaPaymentTriggers);
+            triggers.addAll(moreTriggers);
+            return List.copyOf(triggers);
         }
     }
 
@@ -8180,8 +8192,10 @@ public class GameData {
      * Forgets everything paying for an undone cast of {@code spellCardId} recorded (CR 734.1: the payments are canceled
      * and no effect applies as a result of the undone action): its cast-time snapshots
      * ({@link #forgetEarlierCastSnapshots}), its entry counters ({@link #clearSpellEntryGrants}), and the haste, riot
-     * and "can't be countered" its mana granted, none of which may reach a later cast of that card. Does nothing while
-     * a spell with that card is on the stack or resolving, as {@link #forgetEarlierCastSnapshots} doesn't.
+     * and "can't be countered" its mana granted, none of which may reach a later cast of that card, and its use of a
+     * permission to spend mana as though it were mana of any type, which a later cast of that card would otherwise use
+     * up ({@link #consumePendingAnyManaTypePermission}). Does nothing while a spell with that card is on the stack or
+     * resolving, as {@link #forgetEarlierCastSnapshots} doesn't.
      */
     public void forgetUndoneCast(UUID spellCardId) {
         if (spellCardId == null || isSpellOnStackOrResolving(spellCardId)) {
@@ -8189,6 +8203,7 @@ public class GameData {
         }
         forgetEarlierCastSnapshots(spellCardId);
         clearSpellEntryGrants(spellCardId);
+        spellsPaidUsingPendingAnyManaTypeThisTurn.remove(spellCardId);
         spellsMadeUncounterable.remove(spellCardId);
         spellsGrantedHasteOnEntry.remove(spellCardId);
         spellsGrantedPermanentHasteOnEntry.remove(spellCardId);

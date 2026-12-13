@@ -178,7 +178,7 @@ class ExileFreeCastQueueSupportTest {
             ManaPool poolBeforeMana = new ManaPool();
             poolBeforeMana.add(ManaColor.BLUE, 2);
             GameData.PausedGraveyardCast paused = gd.pausedGraveyardCasts.get(card.getId());
-            gd.pausedGraveyardCasts.put(card.getId(), paused.withManaPaid(poolBeforeMana, List.of()));
+            gd.pausedGraveyardCasts.put(card.getId(), paused.withManaPaid(poolBeforeMana, List.of(), 0));
 
             support.abandonGraveyardCast(gd, paused.cast(), " can't be cast because its additional cost can't be paid.");
 
@@ -196,7 +196,7 @@ class ExileFreeCastQueueSupportTest {
             gd.stack.add(earlier);
             gd.stack.add(paymentTrigger);
             GameData.PausedGraveyardCast paused = gd.pausedGraveyardCasts.get(card.getId());
-            gd.pausedGraveyardCasts.put(card.getId(), paused.withManaPaid(new ManaPool(), List.of(paymentTrigger)));
+            gd.pausedGraveyardCasts.put(card.getId(), paused.withManaPaid(new ManaPool(), List.of(paymentTrigger), 0));
 
             support.abandonGraveyardCast(gd, paused.cast(), " can't be cast because its additional cost can't be paid.");
 
@@ -215,8 +215,9 @@ class ExileFreeCastQueueSupportTest {
             gd.setSpellCastSnowManaSpent(cardId, 1);
             gd.addSpellCastTreasureManaSpent(cardId, 1);
             gd.markSpellCastUsedTreasureMana(cardId);
+            gd.markSpellPaidUsingPendingAnyManaType(cardId);
             GameData.PausedGraveyardCast paused = gd.pausedGraveyardCasts.get(cardId);
-            gd.pausedGraveyardCasts.put(cardId, paused.withManaPaid(new ManaPool(), List.of()));
+            gd.pausedGraveyardCasts.put(cardId, paused.withManaPaid(new ManaPool(), List.of(), 0));
 
             support.abandonGraveyardCast(gd, paused.cast(), " can't be cast because its additional cost can't be paid.");
 
@@ -228,6 +229,44 @@ class ExileFreeCastQueueSupportTest {
             assertThat(gd.spellCastSnowManaSpent).doesNotContainKey(cardId);
             assertThat(gd.spellCastTreasureManaSpent).doesNotContainKey(cardId);
             assertThat(gd.spellCastUsedTreasureMana(cardId)).isFalse();
+            assertThat(gd.spellsPaidUsingPendingAnyManaTypeThisTurn).doesNotContain(cardId);
+        }
+
+        @Test
+        @DisplayName("Abandoning a cast whose mana was paid with life gives its caster that life back")
+        void abandoningACastWhoseManaWasPaidWithLifeGivesTheLifeBack() {
+            gd.playerLifeTotals.put(PLAYER_ID, 16);
+            gd.lifeLostThisTurn.put(PLAYER_ID, 4);
+            GameData.PausedGraveyardCast paused = gd.pausedGraveyardCasts.get(card.getId());
+            gd.pausedGraveyardCasts.put(card.getId(), paused.withManaPaid(new ManaPool(), List.of(), 4));
+
+            support.abandonGraveyardCast(gd, paused.cast(), " can't be cast because its additional cost can't be paid.");
+
+            assertThat(gd.getLife(PLAYER_ID)).isEqualTo(20);
+            assertThat(gd.lifeLostThisTurn).doesNotContainKey(PLAYER_ID);
+        }
+
+        @Test
+        @DisplayName("A paid cost increase records the abilities its payment triggered, taken off the stack on abandon")
+        void costIncreasePaymentRecordsItsTriggers() {
+            StackEntry earlier = new StackEntry(StackEntryType.INSTANT_SPELL, card, PLAYER_ID, "Earlier", List.of(),
+                    0, PLAYER_ID, null);
+            gd.stack.add(earlier);
+            gd.playerManaPools.get(PLAYER_ID).add(ManaColor.COLORLESS, 1);
+            ExileFreeCastQueueSupport.PaymentSnapshot beforeIncrease =
+                    ExileFreeCastQueueSupport.beforePayment(gd, PLAYER_ID);
+            gd.playerManaPools.put(PLAYER_ID, new ManaPool());
+            StackEntry taxTrigger = new StackEntry(StackEntryType.SORCERY_SPELL, card, PLAYER_ID, "Tax trigger",
+                    List.of(), 0, PLAYER_ID, null);
+            gd.stack.add(taxTrigger);
+
+            ExileFreeCastQueueSupport.recordCostIncreasePaid(gd, card.getId(), PLAYER_ID, beforeIncrease);
+            GameData.PausedGraveyardCast paused = gd.pausedGraveyardCasts.get(card.getId());
+            support.abandonGraveyardCast(gd, paused.cast(), " can't be cast because its additional cost can't be paid.");
+
+            assertThat(paused.manaPaymentTriggers()).containsExactly(taxTrigger);
+            assertThat(gd.stack).containsExactly(earlier);
+            assertThat(gd.playerManaPools.get(PLAYER_ID).get(ManaColor.COLORLESS)).isEqualTo(1);
         }
 
         @Test
@@ -236,11 +275,12 @@ class ExileFreeCastQueueSupportTest {
             ManaPool poolBeforeIncrease = new ManaPool();
             poolBeforeIncrease.add(ManaColor.COLORLESS, 3);
             gd.playerManaPools.get(PLAYER_ID).add(ManaColor.COLORLESS, 2);
-            ExileFreeCastQueueSupport.recordCostIncreasePaid(gd, card.getId(), PLAYER_ID, poolBeforeIncrease);
+            ExileFreeCastQueueSupport.recordCostIncreasePaid(gd, card.getId(), PLAYER_ID,
+                    new ExileFreeCastQueueSupport.PaymentSnapshot(poolBeforeIncrease, List.of()));
             GameData.PausedGraveyardCast paused = gd.pausedGraveyardCasts.get(card.getId());
             ManaPool poolBeforeMana = new ManaPool();
             poolBeforeMana.add(ManaColor.COLORLESS, 2);
-            gd.pausedGraveyardCasts.put(card.getId(), paused.withManaPaid(poolBeforeMana, List.of()));
+            gd.pausedGraveyardCasts.put(card.getId(), paused.withManaPaid(poolBeforeMana, List.of(), 0));
             gd.playerManaPools.put(PLAYER_ID, new ManaPool());
 
             support.abandonGraveyardCast(gd, paused.cast(), " can't be cast because its additional cost can't be paid.");
@@ -251,9 +291,10 @@ class ExileFreeCastQueueSupportTest {
         @Test
         @DisplayName("A cost increase payment that paid no mana records nothing to give back")
         void costIncreasePaymentThatPaidNothingRecordsNothing() {
-            ManaPool poolBeforeIncrease = new ManaPool(gd.playerManaPools.get(PLAYER_ID));
+            ExileFreeCastQueueSupport.PaymentSnapshot beforeIncrease =
+                    ExileFreeCastQueueSupport.beforePayment(gd, PLAYER_ID);
 
-            ExileFreeCastQueueSupport.recordCostIncreasePaid(gd, card.getId(), PLAYER_ID, poolBeforeIncrease);
+            ExileFreeCastQueueSupport.recordCostIncreasePaid(gd, card.getId(), PLAYER_ID, beforeIncrease);
 
             assertThat(gd.pausedGraveyardCasts.get(card.getId()).poolBeforeMana()).isNull();
         }

@@ -1050,11 +1050,11 @@ public class ExileFreeCastQueueSupport {
      * @return whether the cast paused for a choice or was abandoned; otherwise every cost is paid
      */
     private boolean payCostsAfterTargets(GameData gameData, StackEntry entry) {
-        ManaPool poolBeforeIncrease = poolBeforePayment(gameData, entry.getControllerId());
+        PaymentSnapshot beforeIncrease = beforePayment(gameData, entry.getControllerId());
         if (freeCastCostIncreaseSupport.askAfterGraveyardTargets(gameData, entry)) {
             return true;
         }
-        recordCostIncreasePaid(gameData, entry.getCard().getId(), entry.getControllerId(), poolBeforeIncrease);
+        recordCostIncreasePaid(gameData, entry.getCard().getId(), entry.getControllerId(), beforeIncrease);
         GameData.PausedGraveyardCast pausedGraveyardCast = pausedGraveyardCast(gameData, entry);
         if (pausedGraveyardCast != null && pausedGraveyardCast.manaUnpaid()
                 && !payGraveyardCastMana(gameData, entry, pausedGraveyardCast)) {
@@ -1126,25 +1126,41 @@ public class ExileFreeCastQueueSupport {
         }
     }
 
-    /** A copy of {@code casterId}'s mana pool as a payment is about to be made from it, or null when they have none. */
-    public static ManaPool poolBeforePayment(GameData gameData, UUID casterId) {
+    /**
+     * The state a payment is about to change: a copy of its payer's mana pool, null when they have none, and the stack,
+     * to find the abilities the payment triggers ({@link #triggeredSince}).
+     */
+    public record PaymentSnapshot(ManaPool pool, List<StackEntry> stack) {
+    }
+
+    /** The state before {@code casterId} makes a payment ({@link PaymentSnapshot}). */
+    public static PaymentSnapshot beforePayment(GameData gameData, UUID casterId) {
         ManaPool pool = gameData.playerManaPools.get(casterId);
-        return pool == null ? null : new ManaPool(pool);
+        return new PaymentSnapshot(pool == null ? null : new ManaPool(pool), new ArrayList<>(gameData.stack));
     }
 
     /**
      * Records on the paused graveyard cast of the card with id {@code cardId}, if there is one, the cost increases its
-     * caster just paid out of {@code poolBeforeIncrease} ({@link #poolBeforePayment}), to be given back if the cast
-     * can't be finished ({@link #abandonGraveyardCast}). Nothing is recorded when nothing was paid.
+     * caster just paid out of the pool {@code beforeIncrease} holds ({@link #beforePayment}) and the abilities that
+     * payment triggered (a tax paid, Tax Taker), to be undone if the cast can't be finished
+     * ({@link #abandonGraveyardCast}). Nothing is recorded when nothing was paid.
      */
     public static void recordCostIncreasePaid(GameData gameData, UUID cardId, UUID casterId,
-                                              ManaPool poolBeforeIncrease) {
+                                              PaymentSnapshot beforeIncrease) {
         ManaPool pool = gameData.playerManaPools.get(casterId);
-        if (poolBeforeIncrease != null && pool != null
-                && poolBeforeIncrease.getTotalAllMana() > pool.getTotalAllMana()) {
+        if (beforeIncrease.pool() != null && pool != null
+                && beforeIncrease.pool().getTotalAllMana() > pool.getTotalAllMana()) {
+            List<StackEntry> triggers = triggeredSince(gameData, beforeIncrease.stack());
             gameData.pausedGraveyardCasts.computeIfPresent(cardId,
-                    (id, paused) -> paused.withCostIncreasePaid(poolBeforeIncrease));
+                    (id, paused) -> paused.withCostIncreasePaid(beforeIncrease.pool(), triggers));
         }
+    }
+
+    /** The stack entries added since the stack was {@code stackBefore}. */
+    private static List<StackEntry> triggeredSince(GameData gameData, List<StackEntry> stackBefore) {
+        return gameData.stack.stream()
+                .filter(stacked -> stackBefore.stream().noneMatch(before -> before == stacked))
+                .toList();
     }
 
     /** The graveyard cast the prepared spell is, while it waits to be put on the stack, or null. */
@@ -1156,7 +1172,8 @@ public class ExileFreeCastQueueSupport {
     /**
      * Pays from the pool the mana the graveyard cast is cast for: its mana cost, or the generic mana it is cast for
      * instead (CR 118.9), with a chosen tier's cost, an additional cost paid even for a free cast (CR 702.183a). The
-     * Phyrexian mana paid with life is recorded on {@code entry}, the prepared spell.
+     * Phyrexian mana paid with life is recorded on {@code entry}, the prepared spell, and the pool, the life and the
+     * triggers of the payment on its paused record, to be undone if the cast can't be finished.
      *
      * @return whether it was paid
      */
@@ -1164,8 +1181,8 @@ public class ExileFreeCastQueueSupport {
                                          GameData.PausedGraveyardCast pausedGraveyardCast) {
         PermanentChoiceContext.GraveyardCastSpellTarget gct = pausedGraveyardCast.cast();
         Card spellCard = gct.castWithAdventure() ? gct.cardToCast().getBackFaceCard() : gct.cardToCast();
-        ManaPool poolBeforeMana = new ManaPool(gameData.playerManaPools.get(gct.controllerId()));
-        List<StackEntry> stackBeforeMana = new ArrayList<>(gameData.stack);
+        PaymentSnapshot beforeMana = beforePayment(gameData, gct.controllerId());
+        int lifeBeforeMana = gameData.getLife(gct.controllerId());
         try {
             entry.setPhyrexianManaPaidWithLife(spellCastingService.paySpellManaCostFromNonHandZone(gameData,
                     gct.controllerId(), spellCard, gct.xValue(), Zone.GRAVEYARD, gct.anyManaType(),
@@ -1174,11 +1191,9 @@ public class ExileFreeCastQueueSupport {
         } catch (IllegalStateException unpayable) {
             return false;
         }
-        List<StackEntry> manaPaymentTriggers = gameData.stack.stream()
-                .filter(stacked -> stackBeforeMana.stream().noneMatch(before -> before == stacked))
-                .toList();
         gameData.pausedGraveyardCasts.put(gct.cardToCast().getId(),
-                pausedGraveyardCast.withManaPaid(poolBeforeMana, manaPaymentTriggers));
+                pausedGraveyardCast.withManaPaid(beforeMana.pool(), triggeredSince(gameData, beforeMana.stack()),
+                        Math.max(0, lifeBeforeMana - gameData.getLife(gct.controllerId()))));
         if (gct.castWithAdventure()) {
             int manaSpent = gameData.getSpellCastManaSpent(spellCard.getId());
             gameData.clearSpellCastManaSpent(spellCard.getId());
@@ -1189,9 +1204,10 @@ public class ExileFreeCastQueueSupport {
 
     /**
      * Abandons the graveyard cast {@code gct} before it reaches the stack, logged with {@code reason}: it forgets the
-     * cast, its paused record included, the mana it paid (its cost increases too) goes back to its caster's pool as the
-     * payment is canceled, the abilities that payment triggered are taken off the stack and what it granted the spell
-     * is forgotten (CR 734.1), the card goes back to its owner's graveyard and the resolution goes on.
+     * cast, its paused record included, the mana it paid (its cost increases too) goes back to its caster's pool and
+     * the life it paid to their life total as the payment is canceled, the abilities that payment triggered are taken
+     * off the stack and what it granted the spell is forgotten (CR 734.1), the card goes back to its owner's graveyard
+     * and the resolution goes on.
      */
     public void abandonGraveyardCast(GameData gameData, PermanentChoiceContext.GraveyardCastSpellTarget gct,
                                      String reason) {
@@ -1200,6 +1216,11 @@ public class ExileFreeCastQueueSupport {
             gameData.playerManaPools.put(gct.controllerId(), new ManaPool(paused.poolBeforeMana()));
             gameData.stack.removeIf(stacked -> paused.manaPaymentTriggers().stream()
                     .anyMatch(trigger -> trigger == stacked));
+        }
+        if (paused != null && paused.lifePaid() > 0) {
+            gameData.playerLifeTotals.merge(gct.controllerId(), paused.lifePaid(), Integer::sum);
+            gameData.lifeLostThisTurn.computeIfPresent(gct.controllerId(),
+                    (id, lost) -> lost > paused.lifePaid() ? lost - paused.lifePaid() : null);
         }
         gameData.forgetUndoneCast(gct.cardToCast().getId());
         if (gct.castWithAdventure()) {

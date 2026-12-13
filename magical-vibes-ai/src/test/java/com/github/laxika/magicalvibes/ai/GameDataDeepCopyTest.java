@@ -131,7 +131,7 @@ class GameDataDeepCopyTest {
         gd.pausedGraveyardCasts.put(card.getId(), new GameData.PausedGraveyardCast(
                 new PermanentChoiceContext.GraveyardCastSpellTarget(card, player1.getId(), List.of(),
                         StackEntryType.CREATURE_SPELL, false, false), null, true)
-                .withManaPaid(new com.github.laxika.magicalvibes.model.ManaPool(), List.of(trigger)));
+                .withManaPaid(new com.github.laxika.magicalvibes.model.ManaPool(), List.of(trigger), 0));
 
         GameData copy = gd.simulationCopy();
 

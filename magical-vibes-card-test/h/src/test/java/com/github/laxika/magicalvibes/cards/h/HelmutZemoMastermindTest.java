@@ -6,11 +6,18 @@ import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
 import com.github.laxika.magicalvibes.cards.b.BoseijuWhoSheltersAll;
 import com.github.laxika.magicalvibes.cards.b.BoneSplinters;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
+import com.github.laxika.magicalvibes.cards.f.FinaleOfPromise;
+import com.github.laxika.magicalvibes.cards.f.FodderLaunch;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.k.KrrikSonOfYawgmoth;
 import com.github.laxika.magicalvibes.cards.m.MemorysJourney;
+import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.n.NorthStar;
 import com.github.laxika.magicalvibes.cards.r.RaiseDead;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.SkirkProspector;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.t.TaxTaker;
 import com.github.laxika.magicalvibes.cards.t.Thoughtbind;
@@ -429,6 +436,87 @@ class HelmutZemoMastermindTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(reap);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @CardUsed({FodderLaunch.class, KrrikSonOfYawgmoth.class, SkirkProspector.class, Mountain.class, Swamp.class})
+    @DisplayName("Life paid for a spell's black mana is given back when the spell then can't be cast")
+    void lifePaidForAnAbandonedCastIsGivenBack() {
+        Permanent helmut = addReadyHelmut();
+        PermanentGrants.setPowerBoost(gd, helmut, 2);
+        harness.addToBattlefield(player1, new KrrikSonOfYawgmoth());
+        Permanent prospector = harness.addToBattlefieldAndReturn(player1, new SkirkProspector());
+        Permanent firstMountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Permanent secondMountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        harness.addToBattlefield(player1, new Swamp());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        FodderLaunch launch = new FodderLaunch();
+        harness.setGraveyard(player1, List.of(launch));
+
+        declareAttack();
+        harness.handleMultipleCardsChosen(player1, List.of(launch.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+        List<Permanent> battlefield = gd.playerBattlefields.get(player1.getId());
+        harness.tapPermanent(player1, battlefield.indexOf(firstMountain));
+        harness.tapPermanent(player1, battlefield.indexOf(secondMountain));
+        harness.activateAbility(player1, battlefield.indexOf(prospector), null, null);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(launch);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(20);
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears);
+    }
+
+    @Test
+    @CardUsed({BoneSplinters.class, AshnodsAltar.class, Forest.class, Swamp.class, NorthStar.class,
+            FinaleOfPromise.class})
+    @DisplayName("A spell that then can't be cast doesn't use up a permission to spend mana as though any type")
+    void anyTypePermissionUsedByAnAbandonedCastIsNotUsedUpLater() {
+        addReadyHelmut();
+        Permanent altar = harness.addToBattlefieldAndReturn(player1, new AshnodsAltar());
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.addToBattlefield(player1, new Swamp());
+        harness.addToBattlefield(player1, new NorthStar());
+        harness.addToBattlefield(player1, new NorthStar());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        BoneSplinters splinters = new BoneSplinters();
+        FinaleOfPromise finale = new FinaleOfPromise();
+        harness.setGraveyard(player1, List.of(splinters));
+        harness.setHand(player1, List.of(finale));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.COLORLESS, 8);
+        List<Permanent> battlefield = gd.playerBattlefields.get(player1.getId());
+        harness.activateAbility(player1, battlefield.size() - 2, 0, null, null);
+        harness.passBothPriorities();
+        harness.activateAbility(player1, battlefield.size() - 1, 0, null, null);
+        harness.passBothPriorities();
+
+        declareAttack();
+        harness.handleMultipleCardsChosen(player1, List.of(splinters.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.activateAbility(player1, battlefield.indexOf(altar), null, null);
+        harness.tapPermanent(player1, battlefield.indexOf(forest));
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(splinters);
+
+        Permanent sacrificed = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        gd.playerManaPools.put(player1.getId(), new ManaPool());
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castSorcery(player1, 0, 1, List.of(splinters.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.handlePermanentChosen(player1, sacrificed.getId());
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == splinters);
+        assertThat(gd.hasPendingAnyManaTypeForNextSpellThisTurn(player1.getId())).isTrue();
     }
 
     private Permanent addReadyHelmut() {

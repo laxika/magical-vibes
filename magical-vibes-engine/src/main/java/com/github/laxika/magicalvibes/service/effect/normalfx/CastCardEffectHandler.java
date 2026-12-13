@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.MayCastFromHandWithoutPayingManaCostEffect;
@@ -163,8 +164,9 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
         List<SubjectResolutionService.LocatedCard> named = new ArrayList<>();
         List<SubjectResolutionService.LocatedCard> inLibrary = new ArrayList<>();
         List<Card> inHands = new ArrayList<>();
-        for (SubjectResolutionService.LocatedCard located
-                : subjectResolutionService.locatedCards(gameData, entry, castEffect, castEffect.cards())) {
+        List<SubjectResolutionService.LocatedCard> locatedCards =
+                subjectResolutionService.locatedCards(gameData, entry, castEffect, castEffect.cards());
+        for (SubjectResolutionService.LocatedCard located : locatedCards) {
             if (located.zone() == Zone.LIBRARY) {
                 if (castableFromLibrary(gameData, entry, bound, casterId, located.card())) {
                     inLibrary.add(located);
@@ -190,8 +192,12 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         if (named.isEmpty() && handOffers.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(entry.getDescription()
-                    + " — no card can be cast this way."));
+            // A target the spell didn't choose ("up to one target") or that is gone (CR 608.2b) names no card: that
+            // part of the spell does nothing, while its other parts may still cast a card.
+            if (!(castEffect.cards() instanceof CardSubject.TargetCard) || !locatedCards.isEmpty()) {
+                gameLogService.append(gameData, GameLog.text(entry.getDescription()
+                        + " — no card can be cast this way."));
+            }
             return;
         }
         CastCardEffect offer = named.size() + handOffers.size() == 1 || bound.choiceGroupId() != null

@@ -85,6 +85,25 @@ class FinaleOfPromiseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Choosing only a sorcery doesn't log that no card can be cast for the empty instant target")
+    void anEmptyTargetSlotLogsNothing() {
+        FinaleOfPromise finale = new FinaleOfPromise();
+        CounselOfTheSoratami counsel = new CounselOfTheSoratami();
+        harness.setHand(player1, List.of(finale));
+        harness.setGraveyard(player1, List.of(counsel));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.RED, 5);
+
+        harness.castSorcery(player1, 0, 3, List.of(counsel.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.pendingMayAbilities).hasSize(1);
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .noneMatch(entry -> entry.contains("no card can be cast this way"));
+    }
+
+    @Test
     void atTenCopiesTheChosenInstantTwice() {
         FinaleOfPromise finale = new FinaleOfPromise();
         Shock shock = new Shock();

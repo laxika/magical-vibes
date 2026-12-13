@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -1013,7 +1012,8 @@ public class PermanentChoiceSpellHandlerService {
                 return;
             }
             gameData.pausedGraveyardCasts.remove(castCardId);
-            ManaPool poolBeforeCosts = ExileFreeCastQueueSupport.poolBeforePayment(gameData, gct.controllerId());
+            ExileFreeCastQueueSupport.PaymentSnapshot beforeCosts =
+                    ExileFreeCastQueueSupport.beforePayment(gameData, gct.controllerId());
             if (freeCastCostIncreaseSupport.askAfterTargets(gameData, gct.controllerId(), spellCard,
                     castCardId, multiTarget ? targets : gct, permanentId)) {
                 return;
@@ -1037,8 +1037,9 @@ public class PermanentChoiceSpellHandlerService {
                     isSpellTarget);
             GameData.PausedGraveyardCast paused = new GameData.PausedGraveyardCast(gct, targetName, manaUnpaid);
             gameData.pausedGraveyardCasts.put(castCardId, paidOnAnswer == null || paidOnAnswer.poolBeforeMana() == null
-                    ? paused : paused.withCostIncreasePaid(paidOnAnswer.poolBeforeMana()));
-            ExileFreeCastQueueSupport.recordCostIncreasePaid(gameData, castCardId, gct.controllerId(), poolBeforeCosts);
+                    ? paused
+                    : paused.withCostIncreasePaid(paidOnAnswer.poolBeforeMana(), paidOnAnswer.manaPaymentTriggers()));
+            ExileFreeCastQueueSupport.recordCostIncreasePaid(gameData, castCardId, gct.controllerId(), beforeCosts);
             // Its graveyard card targets are chosen, then its mana and additional costs are paid (CR 601.2c, 601.2h).
             if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
             gameData.pausedGraveyardCasts.remove(castCardId);

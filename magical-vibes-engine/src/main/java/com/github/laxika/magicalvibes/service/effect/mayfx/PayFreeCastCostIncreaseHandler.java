@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.effect.mayfx;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
@@ -189,11 +188,12 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
             resume(gameData, player, ability, payment, afterGraveyardTargets.origin(), false);
             return;
         }
-        ManaPool poolBeforeIncrease = ExileFreeCastQueueSupport.poolBeforePayment(gameData, player.getId());
+        ExileFreeCastQueueSupport.PaymentSnapshot beforeIncrease =
+                ExileFreeCastQueueSupport.beforePayment(gameData, player.getId());
         spellCastingService.payFreeCastCostIncreases(gameData, player.getId(), ability.sourceCard(), payment.zone(),
                 afterGraveyardTargets.baseGenericCost());
         ExileFreeCastQueueSupport.recordCostIncreasePaid(gameData, payment.cardId(), player.getId(),
-                poolBeforeIncrease);
+                beforeIncrease);
         freeCastCostIncreaseSupport.leaveZone(gameData, payment.cardId(), payment.zone(),
                 afterGraveyardTargets.origin());
         StackEntry entry = afterGraveyardTargets.entry();
@@ -223,7 +223,8 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
             resume(gameData, player, ability, payment, afterTargets.origin(), false);
             return;
         }
-        ManaPool poolBeforeIncrease = ExileFreeCastQueueSupport.poolBeforePayment(gameData, player.getId());
+        ExileFreeCastQueueSupport.PaymentSnapshot beforeIncrease =
+                ExileFreeCastQueueSupport.beforePayment(gameData, player.getId());
         spellCastingService.payFreeCastCostIncreases(gameData, player.getId(), ability.sourceCard(), payment.zone(),
                 afterTargets.baseGenericCost());
         if (castChoice instanceof PermanentChoiceContext.GraveyardCastSpellTarget graveyardCast) {
@@ -232,7 +233,7 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
             gameData.pausedGraveyardCasts.put(payment.cardId(),
                     new GameData.PausedGraveyardCast(graveyardCast, null, false));
             ExileFreeCastQueueSupport.recordCostIncreasePaid(gameData, payment.cardId(), player.getId(),
-                    poolBeforeIncrease);
+                    beforeIncrease);
         }
         freeCastCostIncreaseSupport.leaveZone(gameData, payment.cardId(), payment.zone(), afterTargets.origin());
         gameData.freeCastTargetsChosenBeforePayment.add(payment.cardId());

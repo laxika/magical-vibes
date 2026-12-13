@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
+import com.github.laxika.magicalvibes.model.rules.ActionEvent;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.rules.RulesEvent;
@@ -2301,6 +2302,40 @@ class SpellCastingServiceTest {
             assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(card));
             assertThat(creature.getCounterCount(CounterType.TIME)).isZero();
             assertThat(creature.getCounterCount(CounterType.STUN)).isEqualTo(1);
+        }
+    }
+
+    @Nested
+    @DisplayName("payFreeCastCostIncreases")
+    class PayFreeCastCostIncreases {
+
+        @Test
+        @DisplayName("Paying an opponent's tax for a spell cast without paying its mana cost tells that a tax was paid")
+        void paidTaxIsNotified() {
+            Card card = createInstant("Free Bolt", "{R}");
+            addMana(player1Id, ManaColor.COLORLESS, 1);
+            when(castingCostService.getCastCostModifier(gd, player1Id, card, 0, Zone.GRAVEYARD)).thenReturn(1);
+            when(castingCostService.getOpponentSpellTaxByController(
+                    gd, player1Id, card, 0, Zone.GRAVEYARD, false, false)).thenReturn(Map.of(player2Id, 1));
+
+            boolean paid = svc.payFreeCastCostIncreases(gd, player1Id, card, Zone.GRAVEYARD);
+
+            assertThat(paid).isTrue();
+            assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
+            assertThat(rulesEvents(gd)).contains(new ActionEvent.TaxPaid(player1Id, player2Id, 1));
+        }
+
+        @Test
+        @DisplayName("A spell cast without paying its mana cost with no cost increase pays and notifies nothing")
+        void nothingToPayNotifiesNothing() {
+            Card card = createInstant("Free Bolt", "{R}");
+
+            boolean paid = svc.payFreeCastCostIncreases(gd, player1Id, card, Zone.GRAVEYARD);
+
+            assertThat(paid).isTrue();
+            assertThat(rulesEvents(gd)).noneMatch(ActionEvent.TaxPaid.class::isInstance);
+            verify(castingCostService, never()).getOpponentSpellTaxByController(
+                    any(), any(), any(), anyInt(), any(), anyBoolean(), anyBoolean());
         }
     }
 

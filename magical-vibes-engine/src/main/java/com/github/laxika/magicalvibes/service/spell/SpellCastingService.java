@@ -13800,8 +13800,9 @@ public class SpellCastingService {
      * The pool payment of a spell cast "without paying its mana cost" (CR 118.9): its total cost is {0} plus its cost
      * increases, less its reductions (CR 601.2f), paid from the caster's mana pool with the spell's own mana
      * restrictions. Its additional costs are paid by the cast flow itself. Returns {@code false}, paying nothing, when
-     * the pool can't cover the increase. A cast flow goes through {@code FreeCastCostIncreaseSupport.payOrAsk}, which
-     * first lets the caster activate mana abilities (CR 601.2g).
+     * the pool can't cover the increase. A tax paid this way triggers what an opponent paying a tax triggers (Tax
+     * Taker), as a cast paying its mana cost does. A cast flow goes through
+     * {@code FreeCastCostIncreaseSupport.payOrAsk}, which first lets the caster activate mana abilities (CR 601.2g).
      */
     public boolean payFreeCastCostIncreases(GameData gameData, UUID playerId, Card card, Zone sourceZone) {
         return payFreeCastCostIncreases(gameData, playerId, card, sourceZone, 0);
@@ -13818,6 +13819,9 @@ public class SpellCastingService {
             int additionalCost = baseGenericCost + castingCostService.getCastCostModifier(
                     gameData, playerId, card, 0, sourceZone);
             payFreeCastManaPortion(gameData, playerId, card, 0, additionalCost, "", true);
+            if (additionalCost > 0) {
+                notifyTaxPayment(gameData, playerId, card, 0, sourceZone, false, false);
+            }
             return true;
         } catch (IllegalStateException unpayable) {
             return false;
