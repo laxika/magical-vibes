@@ -137,6 +137,39 @@ class CardViewFactoryTest {
     }
 
     @Test
+    @DisplayName("A modal double-faced card projects its back face's own mana cost, Phyrexian mana and kicker")
+    void modalDoubleFacedCardProjectsItsBackFace() {
+        Card back = card("Sword of the Realms", CardType.ARTIFACT);
+        back.setManaCost("{1}{W/P}");
+        back.addStaticEffect(new KickerEffect("{2}"));
+        Card front = card("Halvar, God of Battle", CardType.CREATURE);
+        front.setManaCost("{2}{W}{W}");
+        front.setBackFaceCard(back);
+        front.setModalDoubleFaced(true);
+
+        CardView view = factory.create(front);
+
+        assertThat(view.backFace()).isNotNull();
+        assertThat(view.backFace().manaCost()).isEqualTo("{1}{W/P}");
+        assertThat(view.backFace().hasPhyrexianMana()).isTrue();
+        assertThat(view.backFace().kickerCost()).isEqualTo("{2}");
+        assertThat(view.hasPhyrexianMana()).isFalse();
+        assertThat(view.kickerCost()).isNull();
+    }
+
+    @Test
+    @DisplayName("Only a modal double-faced card projects its back face")
+    void onlyModalDoubleFacedCardProjectsItsBackFace() {
+        Card front = card("Huntmaster of the Fells", CardType.CREATURE);
+        front.setKeywords(Set.of(Keyword.TRANSFORM));
+        front.setBackFaceCard(card("Ravager of the Fells", CardType.CREATURE));
+
+        assertThat(factory.create(front).backFace()).isNull();
+        assertThat(factory.create(prepareCard()).backFace()).isNull();
+        assertThat(factory.create(card("Grizzly Bears", CardType.CREATURE)).backFace()).isNull();
+    }
+
+    @Test
     @DisplayName("A transform card's back face is not projected as a prepare spell")
     void transformBackFaceIsNotAPrepareSpell() {
         Card front = card("Huntmaster of the Fells", CardType.CREATURE);

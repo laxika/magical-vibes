@@ -1633,11 +1633,11 @@ describe('TargetingChoiceService modal double-faced card cast', () => {
       alternateCostReturnCount: 0, alternateCostExileHandCount: 0, ...overrides } as unknown as Card;
   }
 
-  function castService(card: Card) {
+  function castService(card: Card, manaPool: Record<string, number> = {}) {
     const sent: any[] = [];
     const ws = { currentUser: { userId: ME }, send: (message: any) => sent.push(message) } as unknown as WebsocketService;
     const service = new TargetingChoiceService(ws);
-    service.init(signal({ ...gameWithPriority(), manaPool: {}, hand: [card] } as unknown as Game),
+    service.init(signal({ ...gameWithPriority(), manaPool, hand: [card] } as unknown as Game),
       () => [], () => [], () => 10, () => true);
     const casts = () => sent.filter(message => message.type === MessageType.PLAY_CARD);
     return { service, casts };
@@ -1744,5 +1744,131 @@ describe('TargetingChoiceService modal double-faced card cast', () => {
     service.playCard(0, () => true);
     expect(service.choosingMode).toBe(true);
     expect(casts()).toEqual([]);
+  });
+
+  function backFace(overrides: Partial<Card> = {}): Card {
+    return { id: 'extus', name: 'Awaken the Blood Avatar', type: 'SORCERY', manaCost: '{6}{B}{R}', keywords: [],
+      activatedAbilities: [], ...overrides } as unknown as Card;
+  }
+
+  it('asks for the face of an exile cast before its free-cast offer, and offers it only for its face', () => {
+    const offer = { freeCastOffered: true, freeCastOfferedFaces: [0] } as Partial<Card>;
+
+    const back = castService(mdfc(offer));
+    back.service.startExilePlay(mdfc(offer));
+    expect(back.service.choosingFreeCast).toBe(false);
+    expect(back.service.choosingMode).toBe(true);
+    chooseFace(back.service, 1);
+    expect(back.service.choosingFreeCast).toBe(false);
+    expect(back.casts()).toHaveLength(1);
+    expect(back.casts()[0]).toMatchObject({ fromExileCardId: 'extus', xValue: 1 });
+
+    const front = castService(mdfc(offer));
+    front.service.startExilePlay(mdfc(offer));
+    chooseFace(front.service, 0);
+    expect(front.service.choosingFreeCast).toBe(true);
+    front.service.chooseFreeCast();
+    expect(front.service.choosingMode).toBe(false);
+    expect(front.casts()).toHaveLength(1);
+    expect(front.casts()[0]).toMatchObject({ fromExileCardId: 'extus', xValue: 0 });
+  });
+
+  it('asks for the face of a library-top cast before its free-cast offer', () => {
+    const offer = { freeCastOffered: false, freeCastOfferedFaces: [1] } as Partial<Card>;
+    const { service, casts } = castService(mdfc(offer));
+
+    service.startLibraryTopPlay(mdfc(offer));
+    expect(service.choosingMode).toBe(true);
+    chooseFace(service, 1);
+    expect(service.choosingFreeCast).toBe(true);
+    service.declineFreeCast();
+
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0]).toMatchObject({ fromLibraryTop: true, xValue: 1, alternativeCostId: 'mana-cost' });
+  });
+
+  it('offers the back face\'s kicker for an exile cast of that face, not the front face\'s', () => {
+    const card = mdfc({ kickerCost: '{3}', backFace: backFace({ kickerCost: '{1}{R}' }) });
+    const { service, casts } = castService(card);
+
+    service.startExilePlay(card);
+    chooseFace(service, 1);
+    expect(service.choosingKicker).toBe(true);
+    expect(service.kickerCost).toBe('{1}{R}');
+    service.confirmKicker();
+
+    expect(casts()[casts().length - 1]).toMatchObject({ fromExileCardId: 'extus', kicked: true, xValue: 1 });
+  });
+
+  it('holds a cast of the back face for that face\'s mana cost, not the front face\'s', () => {
+    const offer = { freeCastOfferedFaces: [1], backFace: backFace({ manaCost: '{B}' }) } as Partial<Card>;
+
+    const affordable = castService(mdfc(offer), { B: 1 });
+    affordable.service.playCard(0, () => true);
+    chooseFace(affordable.service, 1);
+    affordable.service.declineFreeCast();
+    expect(affordable.service.payingForCast).toBe(false);
+    expect(affordable.casts()).toHaveLength(1);
+    expect(affordable.casts()[0]).toMatchObject({ xValue: 1, alternativeCostId: 'mana-cost' });
+
+    const unaffordable = castService(mdfc({ ...offer, manaCost: '{B}', backFace: backFace({ manaCost: '{6}{B}{R}' }) }),
+      { B: 1 });
+    unaffordable.service.playCard(0, () => true);
+    chooseFace(unaffordable.service, 1);
+    unaffordable.service.declineFreeCast();
+    expect(unaffordable.service.payingForCast).toBe(true);
+    expect(unaffordable.casts()).toEqual([]);
+  });
+
+  it('asks the back face\'s Phyrexian mana for a cast of that face, and the front face\'s for the front face', () => {
+    const card = mdfc({ hasPhyrexianMana: true, phyrexianManaCount: 2,
+      backFace: backFace({ hasPhyrexianMana: false, phyrexianManaCount: 0 }) });
+
+    const back = castService(card);
+    back.service.playCard(0, () => true);
+    chooseFace(back.service, 1);
+    expect(back.service.choosingPhyrexianPayment).toBe(false);
+    expect(back.casts()).toHaveLength(1);
+
+    const front = castService(card);
+    front.service.playCard(0, () => true);
+    chooseFace(front.service, 0);
+    expect(front.service.choosingPhyrexianPayment).toBe(true);
+    expect(front.service.phyrexianSymbolCount).toBe(2);
+
+    const backPhyrexian = castService(mdfc({ backFace: backFace({ hasPhyrexianMana: true, phyrexianManaCount: 1 }) }));
+    backPhyrexian.service.playCard(0, () => true);
+    chooseFace(backPhyrexian.service, 1);
+    expect(backPhyrexian.service.choosingPhyrexianPayment).toBe(true);
+    expect(backPhyrexian.service.phyrexianSymbolCount).toBe(1);
+  });
+
+  it('offers the back face\'s kicker for a hand cast of that face, and checks its affordability against that face\'s cost', () => {
+    const card = mdfc({ kickerCost: '{5}', backFace: backFace({ manaCost: '{B}', kickerCost: '{R}' }) });
+    const { service, casts } = castService(card, { B: 1, R: 1 });
+
+    service.playCard(0, () => true);
+    chooseFace(service, 1);
+    expect(service.choosingKicker).toBe(true);
+    expect(service.kickerCost).toBe('{R}');
+    service.confirmKicker();
+
+    expect(service.payingForCast).toBe(false);
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0]).toMatchObject({ xValue: 1, kicked: true });
+  });
+
+  it('offers the back face\'s buyback for a cast of that face, and none of the front face\'s', () => {
+    const back = castService(mdfc({ buybackCost: '{3}', backFace: backFace({ buybackCost: '{2}{B}' }) }));
+    back.service.playCard(0, () => true);
+    chooseFace(back.service, 1);
+    expect(back.service.choosingBuyback).toBe(true);
+    expect(back.service.buybackCost).toBe('{2}{B}');
+
+    const none = castService(mdfc({ buybackCost: '{3}', backFace: backFace() }));
+    none.service.playCard(0, () => true);
+    chooseFace(none.service, 1);
+    expect(none.service.choosingBuyback).toBe(false);
+    expect(none.casts()).toHaveLength(1);
   });
 });

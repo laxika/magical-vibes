@@ -274,6 +274,9 @@ export interface Card {
   modalDoubleFaced?: boolean;
   /** The faces such a free cast is offered for, 0 the front face and 1 a modal double-faced card's back face. */
   freeCastOfferedFaces?: number[];
+  /** A modal double-faced card's back face, whose own mana cost, Phyrexian mana, kicker and buyback a cast of that
+   *  face reads; null for every other card. */
+  backFace?: Card | null;
 }
 
 /** What the player collects to pay an "[A] or [B]" additional cost alternative, and the cast request

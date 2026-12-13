@@ -252,6 +252,12 @@ public class CardViewFactory {
                 ? create(card.getBackFaceCard())
                 : null;
 
+        // A modal double-faced card's back face is a face of its own, judged alone when cast (CR 712.8c). Its back
+        // face is no modal double-faced card of its own, so this recurses exactly one level.
+        CardView backFaceView = card.isModalDoubleFaced() && card.getBackFaceCard() != null
+                ? create(card.getBackFaceCard())
+                : null;
+
         var altCastOpt = card.getCastingOption(AlternateHandCast.class).map(a -> (CastingOption) a)
                 .or(() -> card.getCastingOption(AdventureCast.class).map(a -> (CastingOption) a))
                 .or(() -> card.getCastingOption(BestowCast.class).map(b -> (CastingOption) b));
@@ -388,7 +394,7 @@ public class CardViewFactory {
                         .filter(RepeatableAdditionalManaCost.class::isInstance)
                         .map(RepeatableAdditionalManaCost.class::cast)
                         .toList()),
-                kickerObjects(kickerEffect), false, card.isModalDoubleFaced(), List.of());
+                kickerObjects(kickerEffect), false, card.isModalDoubleFaced(), List.of(), backFaceView);
     }
 
     /**

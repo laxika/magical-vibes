@@ -56,6 +56,8 @@ import java.util.UUID;
  *                         alone is judged by (CR 712.8c)
  * @param freeCastOfferedFaces the faces such a free cast is offered for, 0 the front face and 1 a modal double-faced
  *                             card's back face, as the cast request names the face; empty when none is
+ * @param backFace a modal double-faced card's back face, whose own mana cost, Phyrexian mana, kicker and buyback the
+ *                 client reads for a cast of that face, each face judged alone (CR 712.8c); null for every other card
  */
 @Builder(toBuilder = true)
 public record CardView(
@@ -142,6 +144,7 @@ public record CardView(
         KickerObjectsView kickerObjects,
         boolean freeCastOffered,
         boolean modalDoubleFaced,
-        List<Integer> freeCastOfferedFaces
+        List<Integer> freeCastOfferedFaces,
+        CardView backFace
 ) {
 }

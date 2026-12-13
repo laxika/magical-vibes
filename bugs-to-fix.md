@@ -21,20 +21,6 @@ card is the raw back face with its own id, so `finishSpellCast`'s `latestEntry.g
 fails and cast triggers likely see the front face, spent mana is recorded under the back-face id while `SpellEvents` reads the
 physical id, and the physical card's perpetual changes are probably lost on the permanent. Read from the code, not reproduced.
 
-## 48. The client still reads a modal double-faced card's front face for some cast prompts
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 43 (the client's face-first order): reading
-`targeting-choice.service.ts`
-
-**Failing tests:**
-- None yet. Add `targeting-choice.service.spec.ts` cases: an exile or library-top cast of an MDFC asks for the face before the
-  free-cast offer; casting the back face checks affordability, Phyrexian, kicker and buyback against the back face.
-
-**What the rules require.** CR 712.8c: only the face being cast is evaluated. Exile and library-top casts still offer the free
-cast (judged on the front face) before the face is chosen; the affordability check before holding a cast for payment reads the
-card's front `manaCost` when the back face is cast; and the Phyrexian, kicker and buyback prompts read the card's own fields,
-not the chosen face's. Read from the code, not reproduced.
-
 ## 49. An Adventure cast's client button, harness route, target check and modal X lag the main route
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 40 (an Adventure cast's announced choices): reading
@@ -102,3 +88,19 @@ Adventure name, and CR 712.8b: the caster of an MDFC chooses its face. Discord's
 omen names, nor transforming double-faced cards' nonland back faces (this only skews the draw's odds), and a paid cast from
 exile supports only foretell and land back faces, so an exiled MDFC can't be cast as its nonland back face by paying its cost
 (only paid copies swap to the chosen face). Read from the code, not reproduced.
+
+## 53. A modal double-faced card's back face is misread by the library-top free-cast mark and a few client prompts
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 48 (client front-face prompts): reading `GameViewProjectionFactory`
+and `targeting-choice.service.ts`
+
+**Failing tests:**
+- None yet. Add to a library-top cast card test: a free cast offered to an MDFC's back face only is marked on the top card's
+  view. Add `targeting-choice.service.spec.ts` cases: a back face's modal X and repeatable or additional-cost prompts read
+  the back face.
+
+**What the rules require.** CR 712.8c: only the face being cast is evaluated. The library-top view calls `withFreeCastOffer`
+only when the front face has a zero-cost alternative, so a free cast offered to the back face alone may never be marked;
+`modalXCost` falls back to the card's own cost when the chosen option has no `withManaCost`, reading the front face for a back
+face (`backFace.manaCost` is now in the view); and the repeatable-cost and additional-cost alternative prompts still read the
+front face. Read from the code, not reproduced.
