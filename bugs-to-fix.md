@@ -42,22 +42,6 @@ put a payment record (mana cost, X, generic tax, life, convoke creatures and con
 `completeHandCastDistribution` and `completeGraveyardCast` after `askAfterTargets`; give Lich's Duel Mastery's
 `askCastLifeCostFirst` a replay that resumes target completion; move the convoke tap triggers into completion.
 
-## 56. A granted Adventure is chosen by heuristic, and some Adventure casts lack the client option or modal X
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 49 (Adventure route leftovers): reading `SpellCastingService`,
-`GameActionAvailabilityService` and `targeting-choice.service.ts`
-
-**Failing tests:**
-- None yet. Add to `StartingTownNpcTest`: Beanstalk Giant may be cast with the granted Adventure even when its printed
-  Adventure is castable, and is marked playable when only the granted one is. Add spec cases: a commander and a revealed
-  opponent's hand card (Sen Triplets) offer the Adventure; an Adventure with "[A] or [B]" costs shows both.
-
-**What the rules require.** CR 716.3: the player chooses to cast the card normally or as an Adventure, and CR 601.2b: the choice
-is announced. The granted Adventure (Starting Town NPC) is used only when the printed one can't be cast, not chosen by the
-player, and `getPlayableCardIndices` doesn't mark a card castable only through it; the client offers no Adventure for a
-commander or a revealed opponent's hand; an Adventure's view has no alternative-cost choices; and graveyard Adventure casts
-can't carry a modal X. Read from the code, not reproduced.
-
 ## 60. Readers of a spell's mana value without its stack entry miss a transformed cast's front-face mana value
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 57 (a back-face spell's mana value): reading callers of
@@ -106,3 +90,20 @@ playing a modal double-faced card's land back face is playing a land. The librar
 status on the front face only, so a land back face can't be played there. And a back face with {X} in its own mana cost would
 be cast with X 0 from the library top or exile, because the xValue field carries the face choice (no implemented MDFC known).
 Read from the code, not reproduced.
+
+## 63. An Adventure can't use a named alternative cost, and a granted-only Adventure is missed by targets and forced-cost requests
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 56 (the granted Adventure choice): reading `PlayCardRequestDispatchService`,
+`GameMessageHandler.castFaceOf` and `castsAnotherFaceOrPlots`
+
+**Failing tests:**
+- None yet. Add to a "you may pay [cost] rather than pay this spell's mana cost" card test (Fist of Suns, Jodah, Archmage
+  Eternal, Dream Halls) with Bonecrusher Giant in hand: Stomp can be cast for the alternative cost.
+
+**What the rules require.** CR 716.3 and 118.9: an Adventure cast is cast as that Adventure, and an alternative cost a static
+effect offers may pay for it. The dispatcher refuses `alternativeCostId` together with `adventure`, and
+`chooseHandAlternativeCost` judges the creature. Design: the Adventure's view lists its own `alternativeCosts`, the dispatcher
+allows both, `chooseHandAlternativeCost` judges the Adventure face, the printed `AlternateHandCast` reads stop applying to
+Adventure casts, and the client asks for the cost after the Adventure. Also `GameMessageHandler.castFaceOf` reads the physical
+card's Adventure, so a targets request for a granted-only Adventure would fail (Fetch Herbs never targets), and
+`castsAnotherFaceOrPlots` ignores a granted-only Adventure. Read from the code, not reproduced.

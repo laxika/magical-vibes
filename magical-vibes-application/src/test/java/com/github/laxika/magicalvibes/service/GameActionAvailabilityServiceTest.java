@@ -27,6 +27,8 @@ import com.github.laxika.magicalvibes.model.effect.ModifyOwnCastCostForTargeting
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
+import com.github.laxika.magicalvibes.model.AdventureCast;
+import com.github.laxika.magicalvibes.model.effect.GrantAdventureToCreatureCardsInHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -594,6 +596,35 @@ class GameActionAvailabilityServiceTest {
             List<Integer> playable = svc.getPlayableCardIndices(gd, player1Id, 0);
 
             assertThat(playable).contains(0);
+        }
+
+        @Test
+        @DisplayName("A card with its own Adventure is playable when only the Adventure a permanent grants it is affordable")
+        void cardIsPlayableThroughGrantedSecondAdventure() {
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
+            lenient().when(gameQueryService.hasActiveStaticEffect(any(GameData.class), any(Permanent.class),
+                    eq(GrantAdventureToCreatureCardsInHandEffect.class))).thenReturn(true);
+            Card granter = new Card();
+            granter.setName("Starting Town NPC");
+            granter.setType(CardType.CREATURE);
+            granter.addStaticEffect(new GrantAdventureToCreatureCardsInHandEffect());
+            gd.playerBattlefields.get(player1Id).add(new Permanent(granter));
+
+            Card ownAdventure = new Card();
+            ownAdventure.setName("Fertile Footsteps");
+            ownAdventure.setType(CardType.SORCERY);
+            ownAdventure.setManaCost("{2}{G}");
+            Card creature = new Card();
+            creature.setName("Beanstalk Giant");
+            creature.setType(CardType.CREATURE);
+            creature.setManaCost("{6}{G}");
+            creature.setBackFaceCard(ownAdventure);
+            creature.addCastingOption(new AdventureCast("{2}{G}"));
+            gd.playerHands.get(player1Id).add(creature);
+            gd.playerManaPools.get(player1Id).add(com.github.laxika.magicalvibes.model.ManaColor.GREEN);
+            gd.playerManaPools.get(player1Id).add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS);
+
+            assertThat(svc.getPlayableCardIndices(gd, player1Id, 0)).containsExactly(0);
         }
 
         @Test

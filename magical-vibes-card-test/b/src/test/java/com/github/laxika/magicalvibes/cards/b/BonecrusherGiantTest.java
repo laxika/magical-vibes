@@ -6,6 +6,10 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.Stomp;
 import com.github.laxika.magicalvibes.cards.t.TevalArbiterOfVirtue;
 import com.github.laxika.magicalvibes.cards.w.WandOfTheWorldsoul;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DeckFormat;
+import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -21,6 +25,7 @@ import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -247,6 +252,39 @@ class BonecrusherGiantTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         assertThat(gd.stack).anyMatch(StackEntry::isCastWithAdventure);
+    }
+
+    @Test
+    @DisplayName("A commander Giant's command-zone view describes Stomp for the client to cast it as its Adventure")
+    void commandZoneViewDescribesStomp() {
+        Card giant = new BonecrusherGiant();
+        giant.setOwnerId(player1.getId());
+        giant.freeze();
+        gd.format = DeckFormat.COMMANDER;
+        gd.makeCommander(player1.getId(), giant);
+        gd.playerCommandZones.put(player1.getId(), new ArrayList<>(List.of(giant)));
+
+        CardView view = harness.publishedGameState(player1).commander().commandZones().get(player1.getId())
+                .getFirst();
+
+        assertThat(view.adventure()).isNotNull();
+        assertThat(view.adventure().name()).isEqualTo("Stomp");
+        assertThat(view.adventure().id()).isEqualTo(giant.getId());
+    }
+
+    @Test
+    @DisplayName("A Giant in a hand Sen Triplets reveals describes Stomp for the player who may cast it")
+    void senTripletsRevealedHandViewDescribesStomp() {
+        BonecrusherGiant giant = new BonecrusherGiant();
+        harness.setHand(player2, List.of(giant));
+        gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1.getId(),
+                new SenTripletsUpkeepEffect(), player2.getId(), Duration.UNTIL_END_OF_TURN));
+
+        CardView view = harness.publishedGameState(player1).opponentHand().getFirst();
+
+        assertThat(view.adventure()).isNotNull();
+        assertThat(view.adventure().name()).isEqualTo("Stomp");
+        assertThat(view.adventure().id()).isEqualTo(giant.getId());
     }
 
     @Test

@@ -590,6 +590,76 @@ describe('TargetingChoiceService hand Adventure cast', () => {
     expect(cast.cardIndex).toBe(0);
     expect(cast.adventure).toBeUndefined();
   });
+
+  it('asks which of an Adventure\'s "[A] or [B]" additional costs to pay when it is cast', () => {
+    const alternative = (kind: string, label: string) => ({ kind, label, payable: true, permanentIds: ['artifact'],
+      handCardIndices: [1], graveyardCardIndices: [], count: 1, manaCost: null });
+    const { service, sent } = handService(adventurer({ additionalCostAlternatives: [
+      alternative('DISCARD', 'Discard a card'), alternative('SACRIFICE', 'Sacrifice an artifact')] } as Partial<Card>));
+    service.playCard(0, () => true);
+    service.choosePayAdventure();
+    expect(service.choosingCostAlternative).toBe(true);
+    expect(service.costAlternativeOptions.map(option => option.label))
+      .toEqual(['Discard a card', 'Sacrifice an artifact']);
+    expect(sent.filter(message => message.type === MessageType.PLAY_CARD)).toEqual([]);
+  });
+
+  function withGrantedAdventure(card: Card): Card {
+    return { ...card, grantedAdventure: { id: 'giant', name: 'Fetch Herbs', type: 'SORCERY', manaCost: '{1}{G}',
+      keywords: [], activatedAbilities: [] } } as unknown as Card;
+  }
+
+  it('offers a granted second Adventure beside the card\'s own one', () => {
+    const { service } = handService(withGrantedAdventure(adventurer({})));
+    service.playCard(0, () => true);
+    expect(service.alternateCostAdventure?.name).toBe('Stomp');
+    expect(service.alternateCostGrantedAdventure?.name).toBe('Fetch Herbs');
+  });
+
+  it('sends a cast of the granted Adventure as an Adventure cast naming the granted one', () => {
+    const { service, sent } = handService(withGrantedAdventure(adventurer({ needsTarget: true })));
+    service.playCard(0, () => true);
+    service.choosePayGrantedAdventure();
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, adventure: true,
+      grantedAdventure: true });
+  });
+
+  it('sends a cast of the card\'s own Adventure without naming the granted one', () => {
+    const { service, sent } = handService(withGrantedAdventure(adventurer({})));
+    service.playCard(0, () => true);
+    service.choosePayAdventure();
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, adventure: true });
+    expect(sent[sent.length - 1].grantedAdventure).toBeUndefined();
+  });
+
+  it('offers and sends the Adventure of a commander in the command zone', () => {
+    const giant = adventurer({});
+    const sent: any[] = [];
+    const ws = { currentUser: { userId: ME }, send: (message: any) => sent.push(message) } as unknown as WebsocketService;
+    const service = new TargetingChoiceService(ws);
+    service.init(signal({ ...gameWithPriority(), manaPool: {}, hand: [], commander: { format: 'COMMANDER',
+      commandZones: { [ME]: [giant] }, commanders: { [ME]: [giant.id!] }, tax: {}, damageReceived: {},
+      playableCardIds: [giant.id!], revealableMissionIds: [] } } as unknown as Game), () => [], () => [], () => 5,
+      () => true);
+    service.startCommanderPlay(giant);
+    expect(service.alternateCostAdventure?.name).toBe('Stomp');
+    service.choosePayAdventure();
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, commandCardId: 'giant',
+      adventure: true });
+  });
+
+  it('offers and sends the Adventure of a card in an opponent\'s revealed hand (Sen Triplets)', () => {
+    const sent: any[] = [];
+    const ws = { currentUser: { userId: ME }, send: (message: any) => sent.push(message) } as unknown as WebsocketService;
+    const service = new TargetingChoiceService(ws);
+    service.init(signal({ ...gameWithPriority(), manaPool: {}, hand: [], opponentHand: [adventurer({})] } as unknown as Game),
+      () => [], () => [], () => 5, () => true);
+    service.startOpponentHandPlay(0, 'opponent');
+    expect(service.alternateCostAdventure?.name).toBe('Stomp');
+    service.choosePayAdventure();
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, handOwnerId: 'opponent',
+      adventure: true });
+  });
 });
 
 describe('TargetingChoiceService alternative cost choice', () => {

@@ -55,6 +55,17 @@ public class PlayCardRequestDispatchService {
                     () -> dispatch(gameData, player, request.withoutCommandSource()));
             return;
         }
+        if (Boolean.TRUE.equals(request.grantedAdventure())) {
+            // A card with two Adventures, one granted by a static effect, is cast as the one named (CR 716.3).
+            if (!Boolean.TRUE.equals(request.adventure()) || request.fromExileCardId() != null
+                    || Boolean.TRUE.equals(request.fromLibraryTop()) || Boolean.TRUE.equals(request.fromGraveyard())
+                    || Boolean.TRUE.equals(request.flashback())) {
+                throw new IllegalArgumentException("Only an Adventure cast from hand names a granted Adventure");
+            }
+            gameService.castAsGrantedAdventure(gameData,
+                    () -> dispatch(gameData, player, request.withoutGrantedAdventure()));
+            return;
+        }
         if (request.castPermissionId() != null) {
             if (!Boolean.TRUE.equals(request.flashback()) || Boolean.TRUE.equals(request.adventure())) {
                 throw new IllegalArgumentException("Only a cast from a graveyard names a cast permission");

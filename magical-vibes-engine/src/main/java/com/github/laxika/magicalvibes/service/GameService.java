@@ -1998,6 +1998,23 @@ public class GameService {
         }
     }
 
+    /**
+     * Runs {@code cast}, a hand Adventure cast, announcing that it casts the Adventure a static effect grants the card
+     * (Starting Town NPC) rather than the card's printed one: a card with two Adventures is cast as the one its caster
+     * chooses (CR 716.3, 601.2b).
+     */
+    public void castAsGrantedAdventure(GameData gameData, Runnable cast) {
+        if (runAsActionIfNeeded(gameData, () -> castAsGrantedAdventure(gameData, cast))) return;
+        synchronized (gameData) {
+            if (gameData.announcedGrantedAdventure) {
+                throw new IllegalStateException("Already casting a granted Adventure");
+            }
+            gameData.announcedGrantedAdventure = true;
+            try { cast.run(); }
+            finally { gameData.announcedGrantedAdventure = false; }
+        }
+    }
+
     public void castCommander(GameData gameData, Player player, UUID cardId, Runnable cast) {
         if (runAsActionIfNeeded(gameData, () -> castCommander(gameData, player, cardId, cast))) return;
         synchronized (gameData) {

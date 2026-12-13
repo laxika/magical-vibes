@@ -2709,7 +2709,8 @@ public class GameData {
      * again from there), or {@code null} for a cast from hand. {@code foreignHandOwnerId} is the player whose hand
      * the spell is cast from when that isn't the caster's own (Sen Triplets), or {@code null}.
      * {@code alternativeCostId} is the alternative cost the cast announced ({@link #announcedAlternativeCostId}), or
-     * {@code null}.
+     * {@code null}. {@code grantedAdventure} is whether it announced the Adventure a static effect grants its card
+     * ({@link #announcedGrantedAdventure}).
      */
     public record SpellCastReplay(Player player, int cardIndex, Integer xValue, UUID targetId,
                                   Map<UUID, Integer> damageAssignments, java.util.List<UUID> targetIds,
@@ -2732,7 +2733,7 @@ public class GameData {
                                   boolean giftPromised, UUID chosenAdditionalCostObjectId,
                                   java.util.List<UUID> casualtyCreatureIds, UUID castCardId,
                                   UUID opponentChosenTargetPlayerId, UUID commandCastCardId,
-                                  UUID foreignHandOwnerId, String alternativeCostId)
+                                  UUID foreignHandOwnerId, String alternativeCostId, boolean grantedAdventure)
             implements DeathReplacementChoiceReplay {
 
         /** This replay, casting the spell with the targets {@code targetId} and {@code targetIds}. */
@@ -2747,7 +2748,7 @@ public class GameData {
                     beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType,
                     waterbendPaid, payLifeForAdditionalCost, adventure, giftPromised, chosenAdditionalCostObjectId,
                     casualtyCreatureIds, castCardId, opponentChosenTargetPlayerId, commandCastCardId,
-                    foreignHandOwnerId, alternativeCostId);
+                    foreignHandOwnerId, alternativeCostId, grantedAdventure);
         }
 
         /** This replay, stamping {@code playerId} as the opponent who chose the spell's target player. */
@@ -2762,7 +2763,7 @@ public class GameData {
                     beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType,
                     waterbendPaid, payLifeForAdditionalCost, adventure, giftPromised, chosenAdditionalCostObjectId,
                     casualtyCreatureIds, castCardId, playerId, commandCastCardId, foreignHandOwnerId,
-                    alternativeCostId);
+                    alternativeCostId, grantedAdventure);
         }
     }
 
@@ -8780,6 +8781,12 @@ public class GameData {
      */
     public String announcedCastPermissionId;
     /**
+     * While set, the hand cast in progress casts its adventurer card as the Adventure a static effect grants it
+     * (Starting Town NPC) rather than its printed one: the one its caster announced (CR 716.3, 601.2b). Set only around
+     * a cast request.
+     */
+    public boolean announcedGrantedAdventure;
+    /**
      * The cards a hand cast or land play by {@code playerId} takes its card from: the player's command zone during
      * a commander cast, another player's hand during a foreign-hand play, otherwise the player's own hand. The hand
      * cast and land-play paths read the card through this and never through {@link #playerHands}, so one cast path
@@ -10500,6 +10507,7 @@ public class GameData {
         copy.foreignHandOwnerId = this.foreignHandOwnerId;
         copy.announcedAlternativeCostId = this.announcedAlternativeCostId;
         copy.announcedCastPermissionId = this.announcedCastPermissionId;
+        copy.announcedGrantedAdventure = this.announcedGrantedAdventure;
         copy.pendingCombatDamageFirstStrikePhase = this.pendingCombatDamageFirstStrikePhase;
         copy.pendingCombatDamageFirstestStrikePhase = this.pendingCombatDamageFirstestStrikePhase;
         copy.startingPlayerId = this.startingPlayerId;

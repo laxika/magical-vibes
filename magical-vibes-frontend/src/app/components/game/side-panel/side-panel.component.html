@@ -309,6 +309,9 @@
           @if (choice.targeting.alternateCostAdventure; as adventure) {
             <button class="btn-side-prompt" (click)="choice.targeting.choosePayAdventure()">Cast {{ adventure.name }} (Adventure)@if (adventure.manaCost) { {{ adventure.manaCost }}}</button>
           }
+          @if (choice.targeting.alternateCostGrantedAdventure; as grantedAdventure) {
+            <button class="btn-side-prompt" (click)="choice.targeting.choosePayGrantedAdventure()">Cast {{ grantedAdventure.name }} (Adventure)@if (grantedAdventure.manaCost) { {{ grantedAdventure.manaCost }}}</button>
+          }
           @if (choice.targeting.alternativeCostOptions.length > 1) {
             @for (option of choice.targeting.alternativeCostOptions; track option.id) {
               <button class="btn-side-prompt" (click)="choice.targeting.choosePayAlternativeCostOption(option)">{{ option.label }}@if (option.manaCost) { {{ option.manaCost }}}</button>

@@ -387,7 +387,9 @@ public class GameActionAvailabilityService {
                     gameData, playerId, hand.get(i), gameQueryService);
             if (isCardPlayable(gameData, playerId, effectiveCard, pool, extraConvokeMana, 0, ctx)
                     || (effectiveCard != hand.get(i)
-                    && isCardPlayable(gameData, playerId, hand.get(i), pool, extraConvokeMana, 0, ctx))) {
+                    && isCardPlayable(gameData, playerId, hand.get(i), pool, extraConvokeMana, 0, ctx))
+                    || isSecondGrantedAdventurePlayable(gameData, playerId, hand.get(i), pool, extraConvokeMana,
+                    ctx)) {
                 playable.add(i);
             }
         }
@@ -406,6 +408,20 @@ public class GameActionAvailabilityService {
         });
 
         return playable;
+    }
+
+    /**
+     * Whether {@code card}, which has an Adventure of its own, can be cast as the second Adventure a static effect
+     * grants it (Starting Town NPC), which its caster may choose instead (CR 716.3), judged by that Adventure's
+     * characteristics alone (CR 716.3a).
+     */
+    private boolean isSecondGrantedAdventurePlayable(GameData gameData, UUID playerId, Card card, ManaPool pool,
+                                                     int extraConvokeMana, SpellPlayabilityContext ctx) {
+        Card granted = HandCastCardCharacteristicsService.effectiveCardWithSecondGrantedAdventure(
+                gameData, playerId, card, gameQueryService);
+        return granted != null && granted.getBackFaceCard() != null
+                && gameData.castingSourceZone(playerId) == Zone.HAND && !gameData.isForeignHandPlay(playerId)
+                && isCardPlayable(gameData, playerId, granted.getBackFaceCard(), pool, extraConvokeMana, 0, ctx);
     }
 
     /**

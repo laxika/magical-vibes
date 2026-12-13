@@ -26,14 +26,32 @@ public final class HandCastCardCharacteristicsService {
     }
 
     /**
-     * As {@link #effectiveCard}, but when a static effect grants the card an Adventure the granted one
-     * replaces the card's printed Adventure. A card with a printed Adventure that is also granted one
-     * has two; this selects the granted one for a caster who cannot or does not want to cast the
-     * printed one.
+     * As {@link #effectiveCard}, cast as the Adventure a static effect grants it (Starting Town NPC) in place of any
+     * printed one, or {@code null} when no Adventure is granted to it. A card with a printed Adventure that is also
+     * granted one has two, and its caster announces which one they cast (CR 716.3, 601.2b).
      */
     public static Card effectiveCardWithGrantedAdventure(GameData gameData, UUID playerId, Card card,
                                                          GameQueryService gameQueryService) {
+        if (card == null || !card.hasType(CardType.CREATURE) || !grantsAdventure(gameData, playerId, gameQueryService)) {
+            return null;
+        }
         return effectiveCard(gameData, playerId, card, gameQueryService, true);
+    }
+
+    /**
+     * {@link #effectiveCardWithGrantedAdventure} for a card whose {@link #effectiveCard} already has an Adventure of
+     * its own, so the granted one is a second Adventure the caster may announce instead (CR 716.3); {@code null}
+     * otherwise, a card whose only Adventure is the granted one included.
+     */
+    public static Card effectiveCardWithSecondGrantedAdventure(GameData gameData, UUID playerId, Card card,
+                                                               GameQueryService gameQueryService) {
+        Card granted = effectiveCardWithGrantedAdventure(gameData, playerId, card, gameQueryService);
+        if (granted == null) {
+            return null;
+        }
+        Card namedCopyFace = namedCopyFace(gameData, playerId, gameQueryService);
+        Card castAs = namedCopyFace == null ? card : namedCopyFace;
+        return castAs.getCastingOption(AdventureCast.class).isPresent() ? granted : null;
     }
 
     private static Card effectiveCard(GameData gameData, UUID playerId, Card card,
@@ -42,23 +60,8 @@ public final class HandCastCardCharacteristicsService {
             return card;
         }
 
-        Card namedCopyFace = null;
-        boolean grantsAdventure = false;
-        for (Permanent source : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
-            boolean hasNamedCopyEffect = gameQueryService.hasActiveStaticEffect(
-                    gameData, source, CastCreatureCardsAsNamedCardEffect.class);
-            boolean hasAdventureEffect = gameQueryService.hasActiveStaticEffect(
-                    gameData, source, GrantAdventureToCreatureCardsInHandEffect.class);
-            for (var effect : source.getCard().getStaticEffects()) {
-                if (hasNamedCopyEffect && effect instanceof CastCreatureCardsAsNamedCardEffect castAs
-                        && namedCopyFace == null) {
-                    namedCopyFace = castAs.card();
-                }
-                if (hasAdventureEffect && effect instanceof GrantAdventureToCreatureCardsInHandEffect) {
-                    grantsAdventure = true;
-                }
-            }
-        }
+        Card namedCopyFace = namedCopyFace(gameData, playerId, gameQueryService);
+        boolean grantsAdventure = grantsAdventure(gameData, playerId, gameQueryService);
 
         Card effective = namedCopyFace == null ? card : card.createRuntimeCopyWithFace(namedCopyFace);
         if (grantsAdventure && (preferGrantedAdventure
@@ -74,6 +77,33 @@ public final class HandCastCardCharacteristicsService {
             effective.freeze();
         }
         return effective;
+    }
+
+    /** The card a {@link CastCreatureCardsAsNamedCardEffect} of {@code playerId}'s has creature cards cast as, if any. */
+    private static Card namedCopyFace(GameData gameData, UUID playerId, GameQueryService gameQueryService) {
+        for (Permanent source : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
+            if (!gameQueryService.hasActiveStaticEffect(gameData, source, CastCreatureCardsAsNamedCardEffect.class)) {
+                continue;
+            }
+            for (var effect : source.getCard().getStaticEffects()) {
+                if (effect instanceof CastCreatureCardsAsNamedCardEffect castAs) {
+                    return castAs.card();
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Whether a {@link GrantAdventureToCreatureCardsInHandEffect} of {@code playerId}'s is active. */
+    private static boolean grantsAdventure(GameData gameData, UUID playerId, GameQueryService gameQueryService) {
+        for (Permanent source : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
+            if (gameQueryService.hasActiveStaticEffect(gameData, source, GrantAdventureToCreatureCardsInHandEffect.class)
+                    && source.getCard().getStaticEffects().stream()
+                    .anyMatch(GrantAdventureToCreatureCardsInHandEffect.class::isInstance)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static Card effectiveCardIfInHand(GameData gameData, UUID playerId, Card card,

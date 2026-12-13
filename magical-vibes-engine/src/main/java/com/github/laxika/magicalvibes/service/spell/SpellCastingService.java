@@ -2310,9 +2310,14 @@ public class SpellCastingService {
                 beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType, waterbendPaid,
                 payLifeForAdditionalCost, adventure, giftPromised, chosenAdditionalCostObjectId,
                 casualtyCreatureIds != null ? casualtyCreatureIds : List.of(), attempted);
-        // An Adventure's targets are the Adventure's alone (CR 716.3a).
-        Card castFace = adventure && attempted != null && attempted.getBackFaceCard() != null
-                ? attempted.getBackFaceCard() : attempted;
+        // An Adventure's targets are the Adventure's alone (CR 716.3a): the announced one's, a granted one included.
+        Card adventurerCard = !adventure || attempted == null ? null : gameData.announcedGrantedAdventure
+                ? HandCastCardCharacteristicsService.effectiveCardWithGrantedAdventure(
+                        gameData, player.getId(), attempted, gameQueryService)
+                : HandCastCardCharacteristicsService.effectiveCardIfInHand(
+                        gameData, player.getId(), attempted, gameQueryService);
+        Card castFace = adventurerCard != null && adventurerCard.getBackFaceCard() != null
+                ? adventurerCard.getBackFaceCard() : attempted;
         if (beginOpponentChosenSpellTargetsIfNeeded(gameData, player, xValue, targetId, targetIds, castFace, cast)) {
             return;
         }
@@ -3445,7 +3450,8 @@ public class SpellCastingService {
                 immutableCopy(casualtyCreatureIds), attempted == null ? null : attempted.getId(), null,
                 player.getId().equals(gameData.commandCastPlayerId) ? gameData.commandCastCardId : null,
                 gameData.isForeignHandPlay(player.getId()) ? gameData.foreignHandOwnerId : null,
-                fromGraveyard ? null : gameData.announcedAlternativeCostId);
+                fromGraveyard ? null : gameData.announcedAlternativeCostId,
+                !fromGraveyard && gameData.announcedGrantedAdventure);
     }
 
     /**
@@ -3521,11 +3527,14 @@ public class SpellCastingService {
 
     private void castAgainAfterCostSacrificeAnswers(GameData gameData, GameData.SpellCastReplay replay) {
         String previousAnnouncement = gameData.announcedAlternativeCostId;
+        boolean previousGrantedAdventure = gameData.announcedGrantedAdventure;
         gameData.announcedAlternativeCostId = replay.alternativeCostId();
+        gameData.announcedGrantedAdventure = replay.grantedAdventure();
         try {
             castAgainWithItsAnnouncements(gameData, replay);
         } finally {
             gameData.announcedAlternativeCostId = previousAnnouncement;
+            gameData.announcedGrantedAdventure = previousGrantedAdventure;
         }
     }
 
@@ -3800,22 +3809,24 @@ public class SpellCastingService {
                     handEarly.set(cardIndex, effectiveCard);
                     physicalSourceCard = effectiveCard;
                 }
-                // A card with a printed Adventure that is also granted one (Starting Town NPC) has two; when the
-                // printed one can't be cast, it is cast as the granted one.
-                Card printedAdventure = adventure ? physicalSourceCard.getBackFaceCard() : null;
-                if (printedAdventure != null && !actionAvailabilityService.isCardPlayableWithDeclaredTargets(
-                        gameData, playerId, printedAdventure, handCastPool, 0)) {
+                // A card with a printed Adventure that is also granted one (Starting Town NPC) has two, and its
+                // caster announces which one they cast (CR 716.3, 601.2b).
+                if (adventure && gameData.announcedGrantedAdventure) {
                     Card original = printedHandCard != null ? printedHandCard : physicalSourceCard;
                     Card granted = HandCastCardCharacteristicsService.effectiveCardWithGrantedAdventure(
                             gameData, playerId, original, gameQueryService);
-                    if (granted.getBackFaceCard() != null
-                            && !granted.getBackFaceCard().getName().equals(printedAdventure.getName())) {
-                        printedHandCard = original;
-                        handEarly.set(cardIndex, granted);
-                        physicalSourceCard = granted;
+                    if (granted == null) {
+                        throw new IllegalStateException("Card has no granted Adventure");
                     }
+                    printedHandCard = original;
+                    handEarly.set(cardIndex, granted);
+                    physicalSourceCard = granted;
                 }
             }
+        }
+        if (gameData.announcedGrantedAdventure && (!adventure || fromGraveyard || commandCast || foreignHandPlay
+                || castSourceZone != Zone.HAND)) {
+            throw new IllegalStateException("Only an Adventure cast from your hand names a granted Adventure");
         }
 
         List<UUID> costReductionSacrificeIds = !alternateCostSacrificePermanentIds.isEmpty()

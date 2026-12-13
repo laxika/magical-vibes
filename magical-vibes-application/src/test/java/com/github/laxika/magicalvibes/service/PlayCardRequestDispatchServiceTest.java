@@ -455,6 +455,41 @@ class PlayCardRequestDispatchServiceTest {
         verifyNoMoreInteractions(gameService);
     }
 
+    @Test
+    @DisplayName("A granted Adventure is announced around the Adventure cast, which is dispatched without it")
+    void grantedAdventureIsAnnouncedAroundTheCast() {
+        dispatchService.dispatch(gameData, player, namingGrantedAdventure(2, null, true));
+
+        ArgumentCaptor<Runnable> cast = ArgumentCaptor.forClass(Runnable.class);
+        verify(gameService).castAsGrantedAdventure(eq(gameData), cast.capture());
+        cast.getValue().run();
+        verify(gameService).playCard(eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(),
+                isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(), eq(List.of()),
+                eq(List.of()), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false),
+                eq(false), eq(List.of()), eq(true));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A granted Adventure is refused for a cast that isn't an Adventure cast from hand")
+    void grantedAdventureIsRefusedOutsideAHandAdventureCast() {
+        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, namingGrantedAdventure(0, null, null)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, namingGrantedAdventure(0, true, true)))
+                .isInstanceOf(IllegalArgumentException.class);
+        verifyNoMoreInteractions(gameService);
+    }
+
+    /** A request naming the granted Adventure; every other field unset. */
+    private static PlayCardRequest namingGrantedAdventure(int cardIndex, Boolean fromGraveyard, Boolean adventure) {
+        return new PlayCardRequest(cardIndex, null, null, null, null, null, fromGraveyard, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, adventure, null,
+                null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, true);
+    }
+
     /** A request naming the alternative cost {@code alternativeCostId}; every other field unset. */
     private static PlayCardRequest namingAlternativeCost(int cardIndex, Boolean fromGraveyard, Boolean alternateCost,
                                                          String alternativeCostId) {

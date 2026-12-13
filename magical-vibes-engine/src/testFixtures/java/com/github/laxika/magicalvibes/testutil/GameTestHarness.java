@@ -1044,6 +1044,11 @@ public class GameTestHarness {
         castAdventure(player, cardIndex, null, null, targetIds, null, sacrificePermanentId);
     }
 
+    /** Casts the hand card at {@code cardIndex} as the Adventure a static effect grants it (Starting Town NPC). */
+    public void castGrantedAdventure(Player player, int cardIndex) {
+        gameService.castAsGrantedAdventure(gameData, () -> castAdventure(player, cardIndex, List.of()));
+    }
+
     /** Casts the hand card at {@code cardIndex} as its Adventure through the cast route a client's request takes. */
     private void castAdventure(Player player, int cardIndex, Integer xValue, UUID targetId, List<UUID> targetIds,
                                Map<UUID, Integer> damageAssignments, UUID sacrificePermanentId) {

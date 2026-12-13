@@ -6,13 +6,17 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({StartingTownNpc.class, GrizzlyBears.class, BeanstalkGiant.class, FertileFootsteps.class})
 class StartingTownNpcTest extends BaseCardTest {
@@ -30,6 +34,18 @@ class StartingTownNpcTest extends BaseCardTest {
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(22);
         assertThat(gd.findExiledCard(bears.getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("A creature card without an Adventure of its own shows Fetch Herbs as its Adventure in hand")
+    void handViewShowsFetchHerbsAsTheOnlyAdventure() {
+        harness.addToBattlefield(player1, new StartingTownNpc());
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+
+        CardView view = harness.publishedGameState(player1).hand().getFirst();
+
+        assertThat(view.adventure().name()).isEqualTo("Fetch Herbs");
+        assertThat(view.grantedAdventure()).isNull();
     }
 
     @Test
@@ -156,10 +172,97 @@ class StartingTownNpcTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castAdventure(player1, 0, List.of());
+        harness.castGrantedAdventure(player1, 0);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 22);
         assertThat(gd.findExiledCard(creature.getId())).isNotNull();
+    }
+
+    @Nested
+    @DisplayName("A creature card with an Adventure of its own")
+    @CardUsed({StartingTownNpc.class, BeanstalkGiant.class, FertileFootsteps.class})
+    class CardWithItsOwnAdventure {
+
+        @Test
+        @DisplayName("May be cast as Fetch Herbs while its own Adventure is castable too")
+        void castsGrantedAdventureWhenOwnAdventureIsCastable() {
+            harness.addToBattlefield(player1, new StartingTownNpc());
+            BeanstalkGiant creature = new BeanstalkGiant();
+            harness.setHand(player1, List.of(creature));
+            harness.addMana(player1, ManaColor.GREEN, 3);
+
+            harness.castGrantedAdventure(player1, 0);
+
+            assertThat(gd.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getDescription()).isEqualTo("Fetch Herbs"));
+            harness.passBothPriorities();
+            harness.assertLife(player1, 22);
+            assertThat(gd.findExiledCard(creature.getId())).isNotNull();
+        }
+
+        @Test
+        @DisplayName("Is cast as its own Adventure when that is the one announced")
+        void castsOwnAdventureWhenAnnounced() {
+            harness.addToBattlefield(player1, new StartingTownNpc());
+            harness.setHand(player1, List.of(new BeanstalkGiant()));
+            harness.addMana(player1, ManaColor.GREEN, 3);
+
+            harness.castAdventure(player1, 0, List.of());
+
+            assertThat(gd.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getDescription()).isEqualTo("Fertile Footsteps"));
+        }
+
+        @Test
+        @DisplayName("Can't be cast as its own Adventure when only Fetch Herbs is affordable")
+        void refusesOwnAdventureWhenOnlyGrantedOneIsAffordable() {
+            harness.addToBattlefield(player1, new StartingTownNpc());
+            harness.setHand(player1, List.of(new BeanstalkGiant()));
+            harness.addMana(player1, ManaColor.GREEN, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            assertThatThrownBy(() -> harness.castAdventure(player1, 0, List.of()))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.stack).isEmpty();
+            harness.assertLife(player1, 20);
+        }
+
+        @Test
+        @DisplayName("Is playable when only Fetch Herbs is affordable")
+        void isPlayableWhenOnlyGrantedAdventureIsAffordable() {
+            harness.addToBattlefield(player1, new StartingTownNpc());
+            harness.setHand(player1, List.of(new BeanstalkGiant()));
+            harness.addMana(player1, ManaColor.GREEN, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId()))
+                    .contains(0);
+        }
+
+        @Test
+        @DisplayName("Its hand view offers both its own Adventure and Fetch Herbs")
+        void handViewOffersBothAdventures() {
+            harness.addToBattlefield(player1, new StartingTownNpc());
+            BeanstalkGiant creature = new BeanstalkGiant();
+            harness.setHand(player1, List.of(creature));
+
+            CardView view = harness.publishedGameState(player1).hand().getFirst();
+
+            assertThat(view.adventure().name()).isEqualTo("Fertile Footsteps");
+            assertThat(view.grantedAdventure().name()).isEqualTo("Fetch Herbs");
+            assertThat(view.grantedAdventure().id()).isEqualTo(creature.getId());
+        }
+
+        @Test
+        @DisplayName("Can't be cast as Fetch Herbs without Starting Town NPC")
+        void refusesGrantedAdventureWithoutGrantingSource() {
+            harness.setHand(player1, List.of(new BeanstalkGiant()));
+            harness.addMana(player1, ManaColor.GREEN, 3);
+
+            assertThatThrownBy(() -> harness.castGrantedAdventure(player1, 0))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.stack).isEmpty();
+        }
     }
 }

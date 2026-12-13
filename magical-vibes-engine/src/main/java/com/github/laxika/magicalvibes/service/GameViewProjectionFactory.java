@@ -60,6 +60,7 @@ import com.github.laxika.magicalvibes.networking.service.StackEntryViewFactory;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
+import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristicsService;
 import com.github.laxika.magicalvibes.service.effect.GrantedAbilityViewFactory;
 import com.github.laxika.magicalvibes.service.effect.GrantedAbilityViewFactory.GrantedAbilityText;
 import com.github.laxika.magicalvibes.service.effect.GrantedEffectAttribution;
@@ -619,8 +620,10 @@ public class GameViewProjectionFactory {
                 return opponentHand.stream()
                         .filter(card -> revealEntireOpponentHand
                                 || gameData.isCardRevealedInHand(card.getId(), opponentId))
-                        .map(c -> withPerpetualCharacteristics(gameData, c, cardViewFactory.create(c, granted, List.of(),
-                                gameQueryService.computeGrantedHandAbilitiesForOwnedCard(gameData, opponentId, c))))
+                        .map(c -> withAdventure(gameData, playerId, c, withPerpetualCharacteristics(gameData, c,
+                                cardViewFactory.create(c, granted, List.of(),
+                                        gameQueryService.computeGrantedHandAbilitiesForOwnedCard(
+                                                gameData, opponentId, c)))))
                         .toList();
             }
         }
@@ -1560,17 +1563,42 @@ public class GameViewProjectionFactory {
                 && castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, face, zone);
     }
 
+    /**
+     * {@code view} with the printed Adventure {@code playerId} may cast {@code card} as from the command zone or a
+     * revealed opponent's hand they play from (Sen Triplets) (CR 716.3); a granted one is only a card in its owner's
+     * hand's.
+     */
+    private CardView withAdventure(GameData gameData, UUID playerId, Card card, CardView view) {
+        CardView adventure = adventureView(gameData, playerId, card);
+        return adventure == null ? view : view.toBuilder().adventure(adventure).build();
+    }
+
+    /**
+     * The view of the Adventure {@code adventurerCard} may be cast as by {@code playerId}, with the ways they could pay
+     * its "[A] or [B]" additional cost, or {@code null} when it has none.
+     */
+    private CardView adventureView(GameData gameData, UUID playerId, Card adventurerCard) {
+        Card adventure = adventurerCard == null ? null
+                : CastingPermissionService.adventureSpellCharacteristics(adventurerCard);
+        return adventure == null ? null
+                : withAdditionalCostAlternatives(gameData, playerId, adventure, cardViewFactory.create(adventure));
+    }
+
     private CardView createHandCardView(GameData gameData, UUID playerId, Card card, List<CardSubtype> grantedSubtypes) {
         CardView view = withFreeCastOffer(gameData, playerId, card, Zone.HAND,
                 withAdditionalCostAlternatives(gameData, playerId, card,
                 withPerpetualCharacteristics(gameData, card, cardViewFactory.create(card, grantedSubtypes, List.of(),
                         gameQueryService.computeGrantedHandAbilitiesForOwnedCard(gameData, playerId, card)))));
-        // An adventurer card may be cast as its Adventure, whose characteristics alone that cast reads (CR 716.3).
-        Card adventure = CastingPermissionService.adventureSpellCharacteristics(card);
+        // An adventurer card may be cast as its Adventure, whose characteristics alone that cast reads (CR 716.3), a
+        // granted one included; one with an Adventure of its own may be cast as the granted one instead.
+        CardView adventure = adventureView(gameData, playerId,
+                HandCastCardCharacteristicsService.effectiveCard(gameData, playerId, card, gameQueryService));
         if (adventure != null) {
             view = view.toBuilder()
-                    .adventure(withAdditionalCostAlternatives(gameData, playerId, adventure,
-                            cardViewFactory.create(adventure)))
+                    .adventure(adventure)
+                    .grantedAdventure(adventureView(gameData, playerId,
+                            HandCastCardCharacteristicsService.effectiveCardWithSecondGrantedAdventure(
+                                    gameData, playerId, card, gameQueryService)))
                     .build();
         }
         // Every alternative cost the card has, for the player to name the one they pay (CR 601.2b, 118.9a); a
@@ -1700,8 +1728,9 @@ public class GameViewProjectionFactory {
         Map<UUID, List<UUID>> commanders = new java.util.LinkedHashMap<>();
         game.playerCommandZones.forEach((id, cards) -> zones.put(id, cards.stream()
                 .map(card -> id.equals(actingPlayerId) && !controlledViewer && game.isCommander(card.getId())
-                        ? withFreeCastOffer(game, actingPlayerId, card, Zone.COMMAND,
-                                withAdditionalCostAlternatives(game, actingPlayerId, card, cardViewFactory.create(card)))
+                        ? withAdventure(game, actingPlayerId, card, withFreeCastOffer(game, actingPlayerId, card,
+                                Zone.COMMAND, withAdditionalCostAlternatives(game, actingPlayerId, card,
+                                        cardViewFactory.create(card))))
                         : cardViewFactory.create(card))
                 .toList()));
         game.playerCommanders.forEach((id, cards) -> commanders.put(id, cards.stream().map(Card::getId).toList()));

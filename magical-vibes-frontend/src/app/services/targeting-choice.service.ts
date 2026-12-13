@@ -521,9 +521,11 @@ export class TargetingChoiceService {
   private pendingFromExileFlashforward = false;
   /** The pending exile cast casts the card as its Adventure (a playable exile entry with castAsAdventure). */
   private pendingFromExileAdventure = false;
-  /** The pending hand cast casts the adventurer card as its Adventure, whose view the card's `adventure` carries:
-      the rest of the cast reads it, and its targets request and cast are sent with `adventure` (CR 716.3). */
-  private pendingHandAdventure = false;
+  /** The pending hand cast casts the adventurer card as its Adventure, whose view the card's `adventure` carries, or
+      as the second Adventure a static effect grants it (`grantedAdventure`, Starting Town NPC): the rest of the cast
+      reads that one, and its targets request and cast are sent with `adventure`, a granted one's cast with
+      `grantedAdventure` too (CR 716.3). */
+  private pendingHandAdventure: false | 'own' | 'granted' = false;
   private pendingFromLibraryTop = false;
   private pendingLibraryTopAdventure = false;
   private pendingLibraryTopOwnerId: string | null = null;
@@ -538,6 +540,9 @@ export class TargetingChoiceService {
   choosingAlternateCost = false;
   /** The Adventure the card the alternative-cost prompt is for may be cast as instead, or null. */
   alternateCostAdventure: Card | null = null;
+  /** The second Adventure a static effect grants that card (Starting Town NPC), which it may be cast as instead, or
+      null. */
+  alternateCostGrantedAdventure: Card | null = null;
   /** The card's alternative costs to choose among, when it has more than one. */
   alternativeCostOptions: AlternativeCostView[] = [];
   /** The ways the graveyard card being cast can be cast, offered for the player to name one. */
@@ -867,6 +872,7 @@ export class TargetingChoiceService {
     if (faceCosts ? faceCosts.length > 0 : card.hasAlternateCastingCost || card.adventure != null) {
       this.choosingAlternateCost = true;
       this.alternateCostAdventure = card.adventure ?? null;
+      this.alternateCostGrantedAdventure = card.grantedAdventure ?? null;
       this.alternativeCostOptions = faceCosts
         ? faceCosts.length > 1 ? faceCosts : []
         : (card.alternativeCosts?.length ?? 0) > 1 ? card.alternativeCosts! : [];
@@ -2237,6 +2243,7 @@ export class TargetingChoiceService {
   private pendingHandOwnerId: string | null = null;
   private castingCard(index: number): Card | undefined {
     const card = this.castSourceCard(index);
+    if (this.pendingHandAdventure === 'granted' && card?.grantedAdventure) return card.grantedAdventure;
     return this.pendingHandAdventure && card?.adventure ? card.adventure : card;
   }
   /** The card at {@code index} of the zone the cast being built is from, whichever face of it is cast. */
@@ -2269,6 +2276,7 @@ export class TargetingChoiceService {
     }
     if (this.pendingHandAdventure && message.type === MessageType.PLAY_CARD) {
       message.adventure = true;
+      if (this.pendingHandAdventure === 'granted') message.grantedAdventure = true;
       this.pendingHandAdventure = false;
     }
     if (this.pendingAlternativeCostId && message.type === MessageType.PLAY_CARD) {
@@ -4324,10 +4332,20 @@ export class TargetingChoiceService {
   /** Casts the card the alternative-cost prompt is for as its Adventure (CR 716.3): the rest of the cast reads the
       Adventure's characteristics alone (CR 716.3a), and is sent with `adventure`. */
   choosePayAdventure(): void {
+    this.castAsAdventure('own');
+  }
+
+  /** Casts the card the alternative-cost prompt is for as the second Adventure a static effect grants it (Starting
+      Town NPC) rather than its own, the one the player chooses (CR 716.3); the cast is sent with `grantedAdventure`. */
+  choosePayGrantedAdventure(): void {
+    this.castAsAdventure('granted');
+  }
+
+  private castAsAdventure(which: 'own' | 'granted'): void {
     const index = this.alternateCostCardIndex;
     this.pendingAlternativeCostId = null;
     this.resetAlternateCostState();
-    this.pendingHandAdventure = true;
+    this.pendingHandAdventure = which;
     const card = this.castingCard(index);
     if (!card) return;
     if (this.offerFreeCast(card, () => this.continueAfterAlternativeCost(index))) return;
@@ -4546,6 +4564,7 @@ export class TargetingChoiceService {
   private resetAlternateCostState(): void {
     this.choosingAlternateCost = false;
     this.alternateCostAdventure = null;
+    this.alternateCostGrantedAdventure = null;
     this.alternativeCostOptions = [];
     this.selectingAlternateCostCreatures = false;
     this.selectingAlternateCostHandCard = false;

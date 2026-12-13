@@ -280,6 +280,9 @@ export interface Card {
   /** An adventurer card's Adventure in its viewer's hand, under the card's id, whose characteristics a cast of the
    *  card as its Adventure reads; null on every other view. */
   adventure?: Card | null;
+  /** The second Adventure a static effect grants an adventurer card in its viewer's hand that has an Adventure of its
+   *  own (Starting Town NPC), under the card's id, which it may be cast as instead; null on every other view. */
+  grantedAdventure?: Card | null;
   /** A spell with its double-faced card's back face up: its set code and collector number name the whole card's
    *  printing, so its art is that printing's back face, as for a transformed permanent. */
   backFaceUp?: boolean;

@@ -61,6 +61,10 @@ import java.util.UUID;
  * @param adventure an adventurer card's Adventure in its viewer's hand, under the card's id, whose characteristics the
  *                  client reads for a cast of the card as its Adventure, sent with {@code adventure} (CR 716.3); null on
  *                  every other view
+ * @param grantedAdventure the second Adventure a static effect grants an adventurer card in its viewer's hand that has
+ *                         an Adventure of its own (Starting Town NPC), under the card's id, which the caster may cast
+ *                         instead, sent with {@code adventure} and {@code grantedAdventure} (CR 716.3); null on every
+ *                         other view
  * @param backFaceUp set on a spell with its double-faced card's back face up, and on an ability whose source permanent
  *                   has its back face up, whose set code and collector number name the whole card's printing: the
  *                   client draws that printing's back face, as it does for a transformed permanent
@@ -153,6 +157,7 @@ public record CardView(
         List<Integer> freeCastOfferedFaces,
         CardView backFace,
         CardView adventure,
+        CardView grantedAdventure,
         boolean backFaceUp
 ) {
 }
