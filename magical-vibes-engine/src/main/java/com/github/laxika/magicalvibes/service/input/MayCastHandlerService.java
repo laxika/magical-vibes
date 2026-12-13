@@ -3141,12 +3141,19 @@ public class MayCastHandlerService {
         }
 
         int baseGenericCost = handOfferBaseGenericCost(ability);
-        // A spell that chooses targets pays once they are chosen (CR 601.2c, 601.2h).
+        // A spell that chooses targets pays once they are chosen (CR 601.2c, 601.2h): its {N}, from the pool or after
+        // a question during which the caster may activate mana abilities (CR 601.2g), is left for its target choice.
         boolean paysAfterTargets = !splitCard && choosesTargetsAsCast(gameData, cardToCast, player.getId(), 0, false);
-        if (paysAfterTargets && baseGenericCost > 0 && spellCastingService.canPayFreeCastCostIncreases(
-                gameData, player.getId(), cardToCast, Zone.HAND, baseGenericCost)) {
-            alternativeCostPaymentSupport.payAfterTargets(gameData, cardToCast.getId(), AlternativeCostPayment.mana(
-                    AlternativeCostPayment.Kind.FREE_CAST, null, 0, baseGenericCost, Zone.HAND));
+        if (paysAfterTargets && baseGenericCost > 0) {
+            if (freeCastCostIncreaseSupport.payOrDefer(gameData, player.getId(), cardToCast, cardToCast.getId(),
+                    Zone.HAND, new PayFreeCastCostIncreaseEffect.HandOfferCast(ability, baseGenericCost))
+                    == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
+                queueDeclineEffect(gameData, ability);
+                gameLogService.append(gameData, GameLog.cardThen(cardToCast,
+                        " can't be cast: its cost can't be paid."));
+                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                return;
+            }
         } else if (paysAfterTargets && baseGenericCost == 0) {
             if (!canPayAsSpellCost(gameData, player.getId(), cardToCast, "{0}", Zone.HAND)) {
                 queueDeclineEffect(gameData, ability);
@@ -3257,6 +3264,20 @@ public class MayCastHandlerService {
     public void resumeHandOfferAfterCostDecision(GameData gameData, Player player,
                                                  PayFreeCastCostIncreaseEffect.HandOfferCast paused, boolean paid) {
         handleMayCastFromHandWithoutPaying(gameData, player, paid, paused.ability());
+    }
+
+    /**
+     * The {N} of a hand offer's cast, asked once its targets were chosen
+     * ({@link PayFreeCastCostIncreaseEffect.AfterTargets}), wasn't paid: the cast can't be completed, so the card is
+     * back in the hand it was cast from (CR 734.1) and the offer is answered as declined.
+     */
+    public void declineHandOfferAfterTargets(GameData gameData, Player player,
+                                             PayFreeCastCostIncreaseEffect.HandOfferCast paused,
+                                             PermanentChoiceContext.HandCastSpellTarget targetChoice) {
+        Card physical = targetChoice.physicalCard();
+        returnFailedHandCastCard(gameData, physical.getOwnerId() != null ? physical.getOwnerId()
+                : targetChoice.controllerId(), physical);
+        handleMayCastFromHandWithoutPaying(gameData, player, false, paused.ability());
     }
 
     private void queueDeclineEffect(GameData gameData, PendingMayAbility ability) {

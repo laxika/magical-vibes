@@ -24,21 +24,6 @@ return-to-hand binding, modal mode count). A paid resolution cast asks for grave
 with a behold+sacrifice pair or a discard additional cost; free casts ask cost increases before the targets; and when no legal
 graveyard target exists a resolution cast goes on without targets. Read from the code, not reproduced.
 
-## 79. Free-cast cost increases and the {N} offer's mana question still come before targets
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 51 (alternative-cost casts paying before targets): reading
-`FreeCastCostIncreaseSupport.payOrDefer`, the hand offer's {N} mana-ability question and the exact-N graveyard completion
-
-**Failing tests:**
-- None yet. Add to a free-cast test with a cost increase (Thalia, Guardian of Thraben with Omniscience or a cascade spell) and a
-  targeted spell: the increase is paid after the target is chosen, also when the pool could pay it at once.
-
-**What the rules require.** CR 601.2c, 601.2f and 601.2h: targets are chosen, then the total cost (including increases) is
-determined and paid. `FreeCastCostIncreaseSupport.payOrDefer` pays from the pool before targets whenever it can; when the pool
-can't pay the hand offer's {N}, its mana-ability question comes before the targets (the payment itself now waits); the exact-N
-graveyard completion pays without asking Lich's Duel Mastery's question; and `AlternativeCostPayment` records keyed by card id
-could go stale if a cast is abandoned outside the covered paths. Read from the code, not reproduced.
-
 ## 80. A paused counters-on-tokens creation reads its amount again, and each-player creations don't enter simultaneously
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 76 (token handlers' work after a paused creation): reading
@@ -71,3 +56,17 @@ tests). Read from the code, not reproduced.
 **What the rules require.** CR 709.3a: only the chosen half is evaluated to see if it can be cast. On the graveyard path,
 `isSpellCastingAllowed(castHalf)`, the timing check and the filtered-permission X check run before the mode split, so they judge
 the whole split card; the hand path runs its name-based check on the half. Read from the code, not reproduced.
+
+## 82. A targeted {0} hand offer under a tax can't use mana abilities, and a deferred zone cast's card stays in its zone
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 79 (free-cast cost increases before targets): reading
+`MayCastHandlerService`'s base-0 hand offer and the deferred cost-increase path
+
+**Failing tests:**
+- None yet. Add to a "cast without paying its mana cost" hand offer test with Thalia, Guardian of Thraben and a targeted
+  noncreature spell: with an empty pool and an untapped land, the tax is paid by activating the land after the target is chosen.
+
+**What the rules require.** CR 601.2g and 601.2h: the caster may activate mana abilities before paying the total cost. A
+targeted hand offer with base 0 under a tax pays only from the pool, and an empty pool declines the cast with no mana-ability
+window; route it through `payOrDefer(HandOfferCast(ability, 0))`. While a payment is deferred, the cast card stays in its zone
+during the target choice instead of moving to the stack (CR 601.2a). Read from the code, not reproduced.

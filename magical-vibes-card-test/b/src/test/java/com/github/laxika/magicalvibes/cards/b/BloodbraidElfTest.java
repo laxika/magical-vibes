@@ -364,6 +364,30 @@ class BloodbraidElfTest extends BaseCardTest {
 
     @Test
     @CardUsed({ThaliaGuardianOfThraben.class, Shock.class})
+    @DisplayName("A targeted cascade hit pays its cost increase after its target is chosen, even from a pool that covers it")
+    void targetedHitPaysItsCostIncreaseFromThePoolAfterItsTarget() {
+        setupCasterTurn();
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Shock hit = new Shock();
+        harness.setLibrary(player1, List.of(hit));
+
+        castBloodbraidElf();
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.passBothPriorities();
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+        harness.handlePermanentChosen(player1, player2.getId());
+
+        assertThat(gd.stack.getLast().getCard()).isSameAs(hit);
+        assertThat(gd.stack.getLast().getTargetId()).isEqualTo(player2.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(hit);
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Shock.class})
     @DisplayName("Declining a targeted cascade hit's cost increase after its target leaves it uncast")
     void decliningAfterTheTargetLeavesTheHitUncast() {
         setupCasterTurn();

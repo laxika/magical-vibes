@@ -23,6 +23,9 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -118,7 +121,6 @@ class FreeCastCostIncreaseSupportTest {
     @Test
     @DisplayName("A payment deferred to the target choice keeps its paid cast's base cost")
     void deferredPaymentKeepsTheBaseCost() {
-        when(spellCastingService.payFreeCastCostIncreases(gd, casterId, card, Zone.LIBRARY, 1)).thenReturn(false);
         when(spellCastingService.canPayFreeCastCostIncreases(gd, casterId, card, Zone.LIBRARY, 1)).thenReturn(false);
         when(castingCostService.getCastCostModifier(gd, casterId, card, 0, Zone.LIBRARY)).thenReturn(0);
         VirtualManaPool potential = new VirtualManaPool();
@@ -130,5 +132,31 @@ class FreeCastCostIncreaseSupportTest {
 
         assertThat(payment).isEqualTo(FreeCastCostIncreaseSupport.Payment.DEFERRED);
         assertThat(gd.freeCastCostIncreasesAfterTargets.get(card.getId()).origin().baseGenericCost()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A targeted spell's cost increase the pool covers is still left for its target choice, paying nothing yet")
+    void poolPayableIncreaseIsDeferredToTheTargets() {
+        when(castingCostService.getCastCostModifier(gd, casterId, card, 0, Zone.LIBRARY)).thenReturn(1);
+        when(spellCastingService.canPayFreeCastCostIncreases(gd, casterId, card, Zone.LIBRARY, 0)).thenReturn(true);
+
+        FreeCastCostIncreaseSupport.Payment payment = support.payOrDefer(gd, casterId, card, card.getId(),
+                Zone.LIBRARY, paidLibraryCast(0));
+
+        assertThat(payment).isEqualTo(FreeCastCostIncreaseSupport.Payment.DEFERRED);
+        assertThat(gd.freeCastCostIncreasesAfterTargets).containsKey(card.getId());
+        verify(spellCastingService, never()).payFreeCastCostIncreases(any(), any(), any(), any(), anyInt());
+    }
+
+    @Test
+    @DisplayName("A targeted spell with no cost increase has nothing to pay and leaves nothing for its target choice")
+    void noIncreaseIsPaidAtOnce() {
+        when(castingCostService.getCastCostModifier(gd, casterId, card, 0, Zone.LIBRARY)).thenReturn(0);
+
+        FreeCastCostIncreaseSupport.Payment payment = support.payOrDefer(gd, casterId, card, card.getId(),
+                Zone.LIBRARY, paidLibraryCast(0));
+
+        assertThat(payment).isEqualTo(FreeCastCostIncreaseSupport.Payment.PAID);
+        assertThat(gd.freeCastCostIncreasesAfterTargets).isEmpty();
     }
 }

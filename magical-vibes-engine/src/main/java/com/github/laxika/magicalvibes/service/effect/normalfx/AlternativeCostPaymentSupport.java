@@ -24,7 +24,8 @@ import java.util.UUID;
 
 /**
  * The payment of a spell cast during a resolution for an alternative cost (miracle, madness, a suspend cost, life equal
- * to its mana value, "by paying {N} rather than its mana cost"). Its targets are chosen before its total cost is paid
+ * to its mana value, without paying its mana cost; "by paying {N} rather than its mana cost" is paid by
+ * {@link FreeCastCostIncreaseSupport}). Its targets are chosen before its total cost is paid
  * (CR 601.2c, 601.2h), so the cast records what it pays ({@link #payAfterTargets(GameData, UUID, AlternativeCostPayment)})
  * once it checked it can, and the completion of its target choice pays it ({@link #pay}); an untargeted spell pays it
  * as it goes on the stack. A cast that isn't completed pays nothing ({@link #forget}).
@@ -164,8 +165,6 @@ public class AlternativeCostPaymentSupport {
                     yield false;
                 }
             }
-            case FREE_CAST -> spellCastingService.payFreeCastCostIncreases(gameData, casterId, card, payment.zone(),
-                    payment.genericCost());
         };
     }
 

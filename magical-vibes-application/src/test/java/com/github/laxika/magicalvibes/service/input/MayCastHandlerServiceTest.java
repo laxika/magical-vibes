@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -1405,6 +1407,70 @@ class MayCastHandlerServiceTest {
                 assertThat(payment.kind()).isEqualTo(AlternativeCostPayment.Kind.SPELL_COST);
                 assertThat(payment.manaCost()).isEqualTo("{0}");
             });
+        }
+
+        @Test
+        @DisplayName("A targeted card offered for {N} asks for its target and leaves the {N} to its target choice")
+        void targetedCardLeavesItsGenericCostToItsTargetChoice() {
+            Card instant = createInstant("Paid Mill");
+            instant.setOwnerId(PLAYER1_ID);
+            instant.addSpellEffect(new MillEffect(5, Subjects.targetPlayer()));
+            gd.playerHands.get(PLAYER1_ID).add(instant);
+            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, instant)).thenReturn(true);
+            when(freeCastCostIncreaseSupport.payOrDefer(eq(gd), eq(PLAYER1_ID), eq(instant), eq(instant.getId()),
+                    eq(Zone.HAND), any())).thenReturn(FreeCastCostIncreaseSupport.Payment.DEFERRED);
+
+            svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(instant, PLAYER1_ID,
+                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false).payingRatherThanManaCost(2)),
+                    GameText.plain("Cast it?")));
+
+            verify(freeCastCostIncreaseSupport).payOrDefer(eq(gd), eq(PLAYER1_ID), eq(instant), eq(instant.getId()),
+                    eq(Zone.HAND), argThat(paused -> paused instanceof PayFreeCastCostIncreaseEffect.HandOfferCast
+                            && paused.baseGenericCost() == 2));
+            verify(freeCastCostIncreaseSupport, never()).payOrAsk(any(), any(), any(), any(), any(), any());
+            verify(playerInputService).beginPermanentChoice(eq(gd), eq(PLAYER1_ID), anyList(), anyString());
+            assertThat(gd.alternativeCostPaymentsAfterTargets).doesNotContainKey(instant.getId());
+        }
+
+        @Test
+        @DisplayName("A targeted card offered for {N} it can't pay even with mana abilities isn't cast and stays in hand")
+        void targetedCardWithUnpayableGenericCostStaysInHand() {
+            Card instant = createInstant("Unpaid Mill");
+            instant.setOwnerId(PLAYER1_ID);
+            instant.addSpellEffect(new MillEffect(5, Subjects.targetPlayer()));
+            gd.playerHands.get(PLAYER1_ID).add(instant);
+            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, instant)).thenReturn(true);
+            when(freeCastCostIncreaseSupport.payOrDefer(eq(gd), eq(PLAYER1_ID), eq(instant), eq(instant.getId()),
+                    eq(Zone.HAND), any())).thenReturn(FreeCastCostIncreaseSupport.Payment.UNPAYABLE);
+
+            svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(instant, PLAYER1_ID,
+                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false).payingRatherThanManaCost(2)),
+                    GameText.plain("Cast it?")));
+
+            assertThat(gd.playerHands.get(PLAYER1_ID)).containsExactly(instant);
+            verify(playerInputService, never()).beginPermanentChoice(any(), any(), anyList(), anyString());
+            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+        }
+
+        @Test
+        @DisplayName("A {N} left unpaid after the target puts the card back in its owner's hand and declines the offer")
+        void unpaidGenericCostAfterTheTargetReturnsTheCard() {
+            Card instant = createInstant("Returned Mill");
+            instant.setOwnerId(PLAYER1_ID);
+            CardEffect declineEffect = new DrawCardEffect(1);
+            PendingMayAbility offer = new PendingMayAbility(instant, PLAYER1_ID,
+                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false, null, declineEffect)
+                            .payingRatherThanManaCost(2)),
+                    GameText.plain("Cast it?"));
+            StackEntry resolving = resolvingEntry();
+
+            svc.declineHandOfferAfterTargets(gd, player1, new PayFreeCastCostIncreaseEffect.HandOfferCast(offer, 2),
+                    new PermanentChoiceContext.HandCastSpellTarget(instant, PLAYER1_ID, List.of(),
+                            StackEntryType.INSTANT_SPELL, 0, false, false, Zone.HAND, null, null, null));
+
+            assertThat(gd.playerHands.get(PLAYER1_ID)).containsExactly(instant);
+            assertThat(resolving.getEffectsToResolve()).containsExactly(declineEffect);
+            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
         }
 
         @Test

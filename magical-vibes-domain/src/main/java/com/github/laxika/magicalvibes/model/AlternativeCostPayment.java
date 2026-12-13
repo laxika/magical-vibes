@@ -6,16 +6,16 @@ import java.util.UUID;
 
 /**
  * What a spell cast during a resolution for an alternative cost (miracle, madness, a suspend cost, life equal to its
- * mana value, "by paying {N} rather than its mana cost") pays, recorded as its cast begins and paid once its targets
+ * mana value, without paying its mana cost) pays, recorded as its cast begins and paid once its targets
  * are chosen (CR 601.2c, 601.2h). The cast already checked it could be paid.
  *
  * @param kind                  how its mana is paid
  * @param manaCost              the mana cost paid: the alternative cost for {@link Kind#POOL},
  *                              {@link Kind#POOL_WITH_GENERIC} and {@link Kind#CONVOKE}, the mana cost the spell is
- *                              charged as for {@link Kind#SPELL_COST}; unused for {@link Kind#FREE_CAST}
+ *                              charged as for {@link Kind#SPELL_COST}
  * @param xValue                the announced X
  * @param genericCost           the generic mana added to {@code manaCost} for {@link Kind#POOL_WITH_GENERIC} (its cost
- *                              changes), or the generic mana paid rather than the mana cost for {@link Kind#FREE_CAST}
+ *                              changes)
  * @param zone                  the zone the card is cast from, which its cost changes are judged for
  * @param convokeCreatureIds    the creatures tapped for convoke ({@link Kind#CONVOKE})
  * @param convokeContributions  the mana each of them pays, in order ({@link Kind#CONVOKE})
@@ -35,9 +35,7 @@ public record AlternativeCostPayment(Kind kind, String manaCost, int xValue, int
         /** By tapping the convoke creatures and paying the rest from the pool. */
         CONVOKE,
         /** As a spell with {@code manaCost} as its mana cost, its cost changes applied. */
-        SPELL_COST,
-        /** As {@code genericCost} generic mana with the spell's cost increases, less its reductions (CR 118.9d). */
-        FREE_CAST
+        SPELL_COST
     }
 
     public AlternativeCostPayment {

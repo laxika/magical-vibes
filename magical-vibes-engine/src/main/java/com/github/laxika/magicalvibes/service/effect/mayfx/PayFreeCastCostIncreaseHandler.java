@@ -155,7 +155,8 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
     /**
      * Paid, the spell's cost increases are paid from the pool, the card leaves its zone as it is cast (CR 601.2a) and
      * its target choice is completed again with the target it chose, which isn't checked again (CR 601.2c, 608.2b).
-     * Declined, the cast flow it came from is answered as declined, the card still where that flow left it.
+     * Declined, the cast flow it came from is answered as declined, the card still where that flow left it; a hand
+     * offer's card, which left the hand as its cast began, goes back to it first.
      */
     private void resumeAfterTargets(GameData gameData, Player player, PendingMayAbility ability,
                                     PayFreeCastCostIncreaseEffect payment,
@@ -163,6 +164,14 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
         if (!paid) {
             gameData.spellsGrantedHasteOnEntry.remove(payment.cardId());
             gameData.spellsGrantedSuspendHasteOnEntry.remove(payment.cardId());
+            PermanentChoiceContext castChoice = afterTargets.targetChoice()
+                    instanceof PermanentChoiceContext.FreeCastTargets targets
+                    ? targets.castChoice() : afterTargets.targetChoice();
+            if (afterTargets.origin() instanceof PayFreeCastCostIncreaseEffect.HandOfferCast handOffer
+                    && castChoice instanceof PermanentChoiceContext.HandCastSpellTarget handCast) {
+                mayCastHandlerService.declineHandOfferAfterTargets(gameData, player, handOffer, handCast);
+                return;
+            }
             resume(gameData, player, ability, payment, afterTargets.origin(), false);
             return;
         }

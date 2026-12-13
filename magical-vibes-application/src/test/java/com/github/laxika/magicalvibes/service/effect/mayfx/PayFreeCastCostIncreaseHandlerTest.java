@@ -1,0 +1,104 @@
+package com.github.laxika.magicalvibes.service.effect.mayfx;
+
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.MayCastFromHandWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.CastCardWithoutPayingManaCostIfAbleEffectHandler;
+import com.github.laxika.magicalvibes.service.input.MayCastHandlerService;
+import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.List;
+import java.util.UUID;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
+/**
+ * A free cast's payment asked once its targets were chosen and then declined answers the cast flow it came from as
+ * declined; a hand offer's card, which left the hand as its cast began, goes back to it (CR 734.1).
+ */
+@ExtendWith(MockitoExtension.class)
+class PayFreeCastCostIncreaseHandlerTest {
+
+    private static final UUID PLAYER_ID = UUID.randomUUID();
+
+    @Mock private GameLogService gameLogService;
+    @Mock private SpellCastingService spellCastingService;
+    @Mock private MayCastHandlerService mayCastHandlerService;
+    @Mock private CastCardWithoutPayingManaCostIfAbleEffectHandler castCardWithoutPayingManaCostIfAbleEffectHandler;
+
+    private PayFreeCastCostIncreaseHandler handler;
+    private GameData gd;
+    private Player player;
+    private Card card;
+
+    @BeforeEach
+    void setUp() {
+        handler = new PayFreeCastCostIncreaseHandler(gameLogService);
+        ReflectionTestUtils.setField(handler, "spellCastingService", spellCastingService);
+        ReflectionTestUtils.setField(handler, "mayCastHandlerService", mayCastHandlerService);
+        ReflectionTestUtils.setField(handler, "castCardWithoutPayingManaCostIfAbleEffectHandler",
+                castCardWithoutPayingManaCostIfAbleEffectHandler);
+        gd = new GameData(UUID.randomUUID(), "test-game", PLAYER_ID, "Alice");
+        player = new Player(PLAYER_ID, "Alice");
+        card = new Card();
+        card.setName("Taxed Shock");
+        card.setType(CardType.INSTANT);
+    }
+
+    private PermanentChoiceContext.HandCastSpellTarget handCastTarget() {
+        return new PermanentChoiceContext.HandCastSpellTarget(card, PLAYER_ID, List.of(),
+                StackEntryType.INSTANT_SPELL, 0, false, false, Zone.HAND, null, null, null);
+    }
+
+    private PendingMayAbility question(PayFreeCastCostIncreaseEffect.PausedCast origin) {
+        PayFreeCastCostIncreaseEffect.AfterTargets afterTargets = new PayFreeCastCostIncreaseEffect.AfterTargets(
+                origin, handCastTarget(), UUID.randomUUID());
+        return new PendingMayAbility(card, PLAYER_ID,
+                List.of(new PayFreeCastCostIncreaseEffect(card.getId(), Zone.HAND, afterTargets)),
+                GameText.plain("Pay {3}?"));
+    }
+
+    @Test
+    @DisplayName("Declining a hand offer's {N} after its target returns the card to the hand and declines the offer")
+    void decliningAHandOffersGenericCostAfterItsTargetDeclinesTheOffer() {
+        PendingMayAbility offer = new PendingMayAbility(card, PLAYER_ID,
+                List.of(new MayCastFromHandWithoutPayingManaCostEffect(false).payingRatherThanManaCost(2)),
+                GameText.plain("Cast it?"));
+        PayFreeCastCostIncreaseEffect.HandOfferCast handOffer =
+                new PayFreeCastCostIncreaseEffect.HandOfferCast(offer, 2);
+
+        handler.handle(gd, player, false, question(handOffer));
+
+        verify(mayCastHandlerService).declineHandOfferAfterTargets(gd, player, handOffer, handCastTarget());
+        verify(mayCastHandlerService, never()).resumeHandOfferAfterCostDecision(any(), any(), any(), anyBoolean());
+    }
+
+    @Test
+    @DisplayName("Declining a hand cast's cost increase after its target answers that cast as declined")
+    void decliningAHandCastsIncreaseAfterItsTargetResumesTheCast() {
+        handler.handle(gd, player, false, question(new PayFreeCastCostIncreaseEffect.HandCast()));
+
+        verify(castCardWithoutPayingManaCostIfAbleEffectHandler).resumeAfterCostIncreaseDecision(gd, player, card,
+                false);
+        verify(mayCastHandlerService, never()).declineHandOfferAfterTargets(any(), any(), any(), any());
+    }
+}

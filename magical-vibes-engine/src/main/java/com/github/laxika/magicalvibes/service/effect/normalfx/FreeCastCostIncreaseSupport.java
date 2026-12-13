@@ -32,11 +32,11 @@ import org.springframework.stereotype.Component;
  * {@link PayFreeCastCostIncreaseEffect}'s handler, which resumes or abandons the paused flow. When even that mana
  * can't cover them, the spell can't be cast.
  *
- * <p>A targeted spell's payment waits for its targets ({@link #payOrDefer}, {@link #askAfterTargets}): its total cost
- * is determined and paid after they are chosen (CR 601.2c, 601.2f, 601.2g), so a mana ability activated while it is
- * asked can't keep a chosen target from being targeted. A modal spell's waits for its mode the same way: its flow
- * asks once the mode is chosen, deferring to the target choice for a mode that needs a target
- * ({@link PayFreeCastCostIncreaseEffect.AfterModes}).
+ * <p>A targeted spell's payment waits for its targets ({@link #payOrDefer}, {@link #askAfterTargets}), even one the
+ * pool could make at once: its total cost is determined and paid after they are chosen (CR 601.2c, 601.2f, 601.2h),
+ * so a mana ability activated while it is asked can't keep a chosen target from being targeted. A modal spell's waits
+ * for its mode the same way: its flow asks once the mode is chosen, deferring to the target choice for a mode that
+ * needs a target ({@link PayFreeCastCostIncreaseEffect.AfterModes}).
  */
 @Component
 public class FreeCastCostIncreaseSupport {
@@ -49,7 +49,7 @@ public class FreeCastCostIncreaseSupport {
         ASKED,
         /** Not payable even with mana abilities: the spell can't be cast. */
         UNPAYABLE,
-        /** Payable with mana abilities, asked once the targets are chosen ({@link #askAfterTargets}). */
+        /** Payable, paid or asked once the targets are chosen ({@link #askAfterTargets}). */
         DEFERRED
     }
 
@@ -91,9 +91,11 @@ public class FreeCastCostIncreaseSupport {
     }
 
     /**
-     * For a targeted spell: pays {@code card}'s cost increases from the pool, or, when its caster's mana abilities
-     * could cover them, leaves the payment for its target choice's completion to ask ({@link #askAfterTargets}). The
-     * card stays where it is until then, so the flow doesn't move it on {@link Payment#DEFERRED}.
+     * For a targeted spell: when {@code card}'s total cost is more than {0} and the pool, or the pool and its caster's
+     * mana abilities, could cover it, leaves the payment for its target choice's completion
+     * ({@link #askAfterTargets}), as the total cost is determined and paid only once the targets are chosen
+     * (CR 601.2c, 601.2f, 601.2h). The card stays where it is until then, so the flow doesn't move it on
+     * {@link Payment#DEFERRED}. A total cost of {0} pays nothing ({@link Payment#PAID}).
      *
      * @param cardId the id of the card its target choice casts
      * @param origin the cast flow, answered as declined when the deferred payment isn't made
@@ -101,7 +103,7 @@ public class FreeCastCostIncreaseSupport {
     public Payment payOrDefer(GameData gameData, UUID casterId, Card card, UUID cardId, Zone zone,
                               PayFreeCastCostIncreaseEffect.PausedCast origin) {
         int base = origin.baseGenericCost();
-        if (spellCastingService.payFreeCastCostIncreases(gameData, casterId, card, zone, base)) {
+        if (base + castingCostService.getCastCostModifier(gameData, casterId, card, 0, zone) <= 0) {
             return Payment.PAID;
         }
         if (!payableWithManaAbilities(gameData, casterId, card, zone, base)) {
