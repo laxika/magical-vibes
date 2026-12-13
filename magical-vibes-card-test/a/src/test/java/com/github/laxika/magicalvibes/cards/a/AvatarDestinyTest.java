@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.t.TormodTheDesecrator;
+import com.github.laxika.magicalvibes.cards.v.VoiceOfAll;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -22,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AvatarDestiny.class, ArkOfHunger.class, Forest.class, GrizzlyBears.class, RestInPeace.class, Shock.class,
-        Ornithopter.class, TormodTheDesecrator.class})
+        Ornithopter.class, TormodTheDesecrator.class, VoiceOfAll.class})
 class AvatarDestinyTest extends BaseCardTest {
 
     @Test
@@ -221,6 +222,27 @@ class AvatarDestinyTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(milledCreature.getId()));
 
         assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals("Ark of Hunger")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("The Aura and a milled creature that asks a choice as it enters still leave the graveyard together")
+    void auraAndMilledCreatureAskingAsItEntersLeaveGraveyardTogether() {
+        addCreatureReady(player1, new TormodTheDesecrator());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        addAttachedAura(creature);
+        Card milledCreature = new VoiceOfAll();
+        harness.setLibrary(player1, List.of(milledCreature, new Forest(), new Forest()));
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, creature));
+        resolveAllTriggers();
+        harness.handleMultipleCardsChosen(player1, List.of(milledCreature.getId()));
+        harness.handleListChoice(player1, "RED");
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard().getId().equals(milledCreature.getId()));
+        assertThat(findPermanents(player1, "Zombie")).hasSize(1);
     }
 
     @Test

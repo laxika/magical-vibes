@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.a.AssaultSuit;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.MirrormindCrown;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -27,7 +28,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ThePit.class, GrizzlyBears.class, Ornithopter.class, AssaultSuit.class})
+@CardUsed({ThePit.class, GrizzlyBears.class, Ornithopter.class, AssaultSuit.class, MirrormindCrown.class})
 class ThePitTest extends BaseCardTest {
 
     private static final String ANGEL = ThePit.ANGEL;
@@ -299,6 +300,37 @@ class ThePitTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Demon")).hasSize(1);
         assertThat(findPermanents(player2, "Angel")).hasSize(1);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore + 1);
+    }
+
+    @Test
+    @DisplayName("A token creation that waits for a replacement answer still creates with the others as one event")
+    void creationWaitingForAnAnswerStillCreatesAsOneEvent() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent crown = harness.addToBattlefieldAndReturn(player2, new MirrormindCrown());
+        crown.setAttachedTo(bears.getId());
+        harness.addToBattlefield(player1, tokenWatcher());
+        harness.addToBattlefield(player1, creationWatcher());
+        int lifeBefore = gd.playerLifeTotals.get(player1.getId());
+
+        triggerPlaneswalkTo();
+        harness.handleListChoice(player1, ANGEL);
+        harness.handleListChoice(player2, ANGEL);
+        harness.handleMayAbilityChosen(player2, true);
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Angel")).hasSize(1);
+        assertThat(findPermanents(player2, "Grizzly Bears")).hasSize(2);
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore + 2);
+    }
+
+    /** "Whenever a player creates one or more tokens, you gain 1 life." */
+    private static Card creationWatcher() {
+        Card card = new Card();
+        card.setName("Creation Watcher");
+        card.setType(CardType.ENCHANTMENT);
+        card.addTrigger(new TriggerCondition(Triggers.tokensCreated(null, ObjectRelation.ANY)),
+                TriggerOptions.ONE_OR_MORE, new GainLifeEffect(1));
+        return card;
     }
 
     /** "Whenever one or more tokens enter, you gain 1 life." */

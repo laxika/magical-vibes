@@ -111,6 +111,9 @@ or wording you are changing and read that section.
   multi-card move (`beginBatch` / `endBatch`; every leave path in `PermanentRemovalService`, `addCardToGraveyard`, mill
   and the Aura sweeps do), so a departure's batch closes only after its card arrived. Refilling zone lists without moving
   cards (simulation copies, turn-restart restore) runs between `suppress()` and `resume()`.
+- While a `SimultaneousTokenEntry` is open, token entries are held back (`holdTokenEntries`) and released as it ends
+  (`releaseTokenEntries`, into the open batch or one of their own), so a creation of it that pauses for an answer
+  doesn't close a batch with only the earlier tokens: "one or more tokens" abilities trigger once (CR 603.2c).
 - Every other event is emitted with `RulesEventLog.occur`, as an occurrence of its own, where the action completes and
   after the bookkeeping its matcher reads. `RulesEventLog.setCastingSpell` names the spell whose costs (or a mana ability
   activated with a cast `ManaPaymentIntent`) are being paid, as `ZoneChangeEvent.castingSpell`

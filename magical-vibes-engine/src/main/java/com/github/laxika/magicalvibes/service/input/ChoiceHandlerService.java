@@ -107,6 +107,7 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TapTriggers;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -1682,6 +1683,10 @@ public class ChoiceHandlerService {
                     List<UUID> createdIds = permanentControlSupport.applyCreateTokenAfterReplacementOrder(gameData, tokens);
                     if (pendingEntry != null) {
                         pendingEntry.getCreatedPermanentIds().addAll(createdIds);
+                        // The creation waited for this order, so its step recorded only what came before; the rest is
+                        // added now ("if you do" after "create", Turntimber Ranger).
+                        pendingEntry.addToStep(StepKind.CREATE_TOKEN, StepOutcome.ofObjects(createdIds,
+                                Collections.nCopies(createdIds.size(), tokens.controllerId())));
                     }
                 }
                 inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);

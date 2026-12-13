@@ -7,22 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 39. A simultaneous step that pauses splits its rules-event batch, and a resumed creation loses its earlier tokens
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 35 (tokens visible during a pause): reading `SimultaneousEventBatch`
-and `CreateTokenEffectHandler`
-
-**Failing tests:**
-- None yet. Add to `ThePitTest` (or another `SequenceEffect.simultaneous` card): a step that pauses for an answer still
-  reports its leave and enter events in one batch. Add to `SimultaneousTokenEntryMechanicTest`: after an each-player creation
-  resumes from a replacement answer, a later step that reads "those tokens" sees every player's tokens.
-
-**What the rules require.** CR 603.6a and 608.2c: one event's permanents enter together and the spell's later text acts on all
-of them. The token entry now stays open across a pause, but the rules-event batch and the permanent-leave batch around
-`SequenceEffect.simultaneous` steps still close when a step pauses, and when an each-player `CreateTokenEffect` resumes,
-`createdBefore` is counted again, so the step's `CREATE_TOKEN` outcome holds only the tokens created after the answer. Read
-from the code, not reproduced.
-
 ## 40. An Adventure cast drops its other announced choices
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 33 (the forced alternative-cost route): reading
@@ -99,3 +83,21 @@ physical id, and the physical card's perpetual changes are probably lost on the 
 CR 712.16: an effect that chooses a card name may choose either face's name. The paid branch of
 `CopyImprintedCardAndMayCastCopyHandler` (`payingItsCosts`) always casts the front face, the paid exile cast path has no
 nonland back-face support, and Discord's random name pool holds only front-face names. Read from the code, not reproduced.
+
+## 46. A paused each-player creation leaves some of its events outside the one batch
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 39 (paused step batches): reading `RulesEventLog`,
+`ChoiceHandlerService.finishReplacementEvent` and `CreateTokenEffectHandler`
+
+**Failing tests:**
+- None yet. Add to `SimultaneousTokenEntryMechanicTest`: in an each-player creation where both players must order replacements,
+  the second player's prompt opens only after the first answers; counters placed on entering tokens (Doubling Season with
+  +1/+1-counter tokens) land in the same batch as the tokens' entry.
+
+**What the rules require.** CR 603.6a and 608.2c: one event's permanents enter together and the spell's instructions are
+followed in order. Only token zone-change events are held for the open token entry; side events such as counters placed on
+entering tokens can still land in the earlier batch. The each-player loop keeps creating for later players while an earlier
+player's replacement-order prompt is open, so two players who both must order get two prompts at once. The order answer adds
+its tokens to `CREATE_TOKEN` even when the paused step is another effect that calls `applyCreateToken`. And the permanent-leave
+batch of a simultaneous step that pauses after removing permanents still splits (no real card found that does). Read from the
+code, not reproduced.

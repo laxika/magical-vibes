@@ -344,6 +344,82 @@ class RulesEventLogTest {
         assertThat(log.isBatchOpen()).isTrue();
     }
 
+    @Test
+    @DisplayName("Held token entries skip the batches that close meanwhile and are released as one batch")
+    void heldTokenEntriesAreReleasedAsOneBatch() {
+        log.holdTokenEntries();
+        log.beginBatch();
+        log.entered(new Permanent(token()), owner, null);
+        log.endBatch();
+        log.entered(new Permanent(new Card()), owner, null);
+        log.entered(new Permanent(token()), owner, null);
+
+        assertThat(log.drain()).singleElement().satisfies(batch -> assertThat(batch.events()).singleElement()
+                .matches(event -> !((ZoneChangeEvent) event).permanent().getCard().isToken()));
+
+        log.releaseTokenEntries();
+        log.entered(new Permanent(token()), owner, null);
+
+        List<RulesEventBatch> drained = log.drain();
+        assertThat(drained).hasSize(2);
+        assertThat(drained.getFirst().events()).hasSize(2)
+                .allMatch(event -> ((ZoneChangeEvent) event).cause() == ZoneChangeCause.CREATE);
+    }
+
+    @Test
+    @DisplayName("Released token entries join the open batch")
+    void releasedTokenEntriesJoinTheOpenBatch() {
+        log.holdTokenEntries();
+        log.entered(new Permanent(token()), owner, null);
+        log.beginBatch();
+        log.arrived(new Card(), owner, Zone.GRAVEYARD);
+
+        log.releaseTokenEntries();
+        assertThat(log.drain()).isEmpty();
+        log.endBatch();
+
+        assertThat(log.drain()).singleElement().satisfies(batch -> assertThat(batch.events()).hasSize(2));
+    }
+
+    @Test
+    @DisplayName("A held token entry can be retracted")
+    void aHeldTokenEntryCanBeRetracted() {
+        Permanent permanent = new Permanent(token());
+        log.holdTokenEntries();
+        log.entered(permanent, owner, null);
+
+        log.retractEntry(permanent.getId());
+        log.releaseTokenEntries();
+
+        assertThat(log.pending()).isEmpty();
+        assertThat(log.zoneOf(permanent.getOriginalCard().getId())).isNotEqualTo(Zone.BATTLEFIELD);
+    }
+
+    @Test
+    @DisplayName("A copy keeps the held token entries, sharing no snapshot, and goes on holding")
+    void aCopyKeepsHeldTokenEntries() {
+        log.holdTokenEntries();
+        log.entered(new Permanent(token()), owner, null);
+
+        RulesEventLog copy = new RulesEventLog();
+        copy.copyFrom(log);
+        copy.entered(new Permanent(token()), owner, null);
+        assertThat(copy.pending()).isEmpty();
+        copy.releaseTokenEntries();
+        log.releaseTokenEntries();
+
+        RulesEventBatch copied = copy.drain().getFirst();
+        assertThat(copied.events()).hasSize(2);
+        assertThat(((ZoneChangeEvent) copied.events().getFirst()).permanent())
+                .isNotSameAs(((ZoneChangeEvent) log.drain().getFirst().events().getFirst()).permanent());
+    }
+
+    private static Card token() {
+        Card card = new Card();
+        card.setToken(true);
+        return card;
+    }
+
     private ZoneChangeEvent onlyEvent() {
         List<RulesEventBatch> pending = log.pending();
         assertThat(pending).hasSize(1);

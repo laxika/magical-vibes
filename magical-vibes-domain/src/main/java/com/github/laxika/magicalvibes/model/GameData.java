@@ -2257,11 +2257,13 @@ public class GameData {
     /**
      * Opens one event in which the token creations until the matching {@link #endSimultaneousTokenEntry} put their
      * tokens onto the battlefield together ({@link SimultaneousTokenEntry}). Scopes nest; only the outermost one ends
-     * the event.
+     * the event. Until it ends, the tokens' entry events are held back from the rules-event batches
+     * ({@link com.github.laxika.magicalvibes.model.rules.RulesEventLog#holdTokenEntries}).
      */
     public void beginSimultaneousTokenEntry() {
         if (simultaneousTokenEntry == null) {
             simultaneousTokenEntry = new SimultaneousTokenEntry();
+            rulesEvents.holdTokenEntries();
         }
         simultaneousTokenEntry.open();
     }
@@ -2333,6 +2335,12 @@ public class GameData {
         return interaction.isAwaitingInput() || !pendingMayAbilities.isEmpty() || waitingForSubgame;
     }
 
+    /**
+     * Ends the event: its tokens are put back, and their entry events, held back until now, join the open rules-event
+     * batch, or one of their own, in which their entry notifications run, so every one of the event's entries is
+     * matched as one batch, even when a creation of it waited for an answer and the batch it began in closed meanwhile
+     * (CR 603.2c).
+     */
     private void finishSimultaneousTokenEntry(SimultaneousTokenEntry closing) {
         simultaneousTokenEntry = null;
         closing.restore(playerBattlefields);
@@ -2341,13 +2349,16 @@ public class GameData {
         if (!alreadyCollectingEntries) {
             simultaneousCreatureEntryTriggers.clear();
         }
+        rulesEvents.beginBatch();
         try {
+            rulesEvents.releaseTokenEntries();
             closing.entryNotifications().forEach(notifications -> notifications.accept(this));
         } finally {
             collectingSimultaneousCreatureEntryTriggers = alreadyCollectingEntries;
             if (!alreadyCollectingEntries) {
                 simultaneousCreatureEntryTriggers.clear();
             }
+            rulesEvents.endBatch();
         }
     }
 

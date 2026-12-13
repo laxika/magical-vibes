@@ -85,6 +85,10 @@ public final class RulesEventLog {
     private final Map<UUID, ZoneChangeEvent> departures = new HashMap<>();
     private final Map<UUID, ZoneChangeCause> causes = new HashMap<>();
     private Card castingSpell;
+    /** Whether token entries are held back ({@link #holdTokenEntries}). */
+    private boolean holdingTokenEntries;
+    /** The token entries held back since {@link #holdTokenEntries}, in order. */
+    private final List<RulesEvent> heldTokenEntries = new ArrayList<>();
     private final Consumer<RulesEventBatch> onClose;
     private final Supplier<UUID> resolvingController;
 
@@ -197,6 +201,34 @@ public final class RulesEventLog {
     /** Emits {@code event} as an occurrence of its own ({@link #separately}), even inside an open scope. */
     public void occur(RulesEvent event) {
         separately(() -> emit(event));
+    }
+
+    /**
+     * Holds back the entry event of every token that enters from now on until {@link #releaseTokenEntries}: the tokens
+     * of one simultaneous token entry enter in one event (CR 603.6a, 603.2c), so they are matched as one batch as the
+     * event ends, even when a creation of it waits for an answer and the batch it began in closes meanwhile.
+     */
+    public void holdTokenEntries() {
+        holdingTokenEntries = true;
+    }
+
+    /**
+     * Ends {@link #holdTokenEntries}: the held entries are emitted, in order, into the open batch, or as one batch of
+     * their own when none is open.
+     */
+    public void releaseTokenEntries() {
+        holdingTokenEntries = false;
+        if (heldTokenEntries.isEmpty()) {
+            return;
+        }
+        List<RulesEvent> released = List.copyOf(heldTokenEntries);
+        heldTokenEntries.clear();
+        beginBatch();
+        try {
+            released.forEach(this::emit);
+        } finally {
+            endBatch();
+        }
     }
 
     /** Whether a batch scope is open. */
@@ -331,9 +363,14 @@ public final class RulesEventLog {
         }
         // A token enters the battlefield only by being created (CR 701.7a).
         ZoneChangeCause defaultCause = permanent.getCard().isToken() ? ZoneChangeCause.CREATE : ZoneChangeCause.OTHER;
-        emit(new ZoneChangeEvent(card, ownerOr(ownerId, card), from, Zone.BATTLEFIELD,
+        ZoneChangeEvent entry = new ZoneChangeEvent(card, ownerOr(ownerId, card), from, Zone.BATTLEFIELD,
                 causes.getOrDefault(permanent.getId(), defaultCause),
-                new Permanent(permanent), controllerId).withCauseController(resolvingController.get()));
+                new Permanent(permanent), controllerId).withCauseController(resolvingController.get());
+        if (holdingTokenEntries && permanent.getCard().isToken()) {
+            heldTokenEntries.add(entry);
+        } else {
+            emit(entry);
+        }
     }
 
     /**
@@ -344,6 +381,14 @@ public final class RulesEventLog {
     public void retractEntry(UUID permanentId) {
         if (suppressDepth > 0) {
             return;
+        }
+        for (int i = heldTokenEntries.size() - 1; i >= 0; i--) {
+            if (heldTokenEntries.get(i) instanceof ZoneChangeEvent entry
+                    && entry.permanent().getId().equals(permanentId)) {
+                heldTokenEntries.remove(i);
+                restoreZoneBefore(entry);
+                return;
+            }
         }
         List<Batch> batches = new ArrayList<>(closed);
         if (open != null) {
@@ -357,14 +402,19 @@ public final class RulesEventLog {
                     if (batch.events.isEmpty() && batch != open) {
                         closed.remove(batch);
                     }
-                    if (entry.from() == null) {
-                        cardZones.remove(entry.card().getId());
-                    } else {
-                        cardZones.put(entry.card().getId(), entry.from());
-                    }
+                    restoreZoneBefore(entry);
                     return;
                 }
             }
+        }
+    }
+
+    /** Puts the card of a withdrawn entry back, for the log, in the zone it came from. */
+    private void restoreZoneBefore(ZoneChangeEvent entry) {
+        if (entry.from() == null) {
+            cardZones.remove(entry.card().getId());
+        } else {
+            cardZones.put(entry.card().getId(), entry.from());
         }
     }
 
@@ -484,6 +534,10 @@ public final class RulesEventLog {
         causes.clear();
         causes.putAll(source.causes);
         castingSpell = source.castingSpell;
+        holdingTokenEntries = source.holdingTokenEntries;
+        heldTokenEntries.clear();
+        source.heldTokenEntries.forEach(event ->
+                heldTokenEntries.add(copies.computeIfAbsent(event, RulesEvent::deepCopy)));
         departures.clear();
         source.departures.forEach((cardId, event) -> departures.put(cardId,
                 (ZoneChangeEvent) copies.computeIfAbsent(event, RulesEvent::deepCopy)));

@@ -78,6 +78,9 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (CreateTokenEffect) effect;
         int createdBefore = entry.getCreatedPermanentIds().size();
+        // Resolved again once a replacement offer is answered: the step already recorded what it created before the
+        // offer (the earlier players' tokens), so this run adds to it.
+        boolean resumed = gameData.pendingTokenCreationReplacement != null;
         // "Its controller creates": the player the blueprint's token controller names, read again when a token-creation
         // replacement's answer resolves this effect once more.
         List<UUID> creators = subjectResolutionService.players(gameData, entry, e, e.controller());
@@ -110,15 +113,15 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
                 gameData.endSimultaneousTokenEntry();
             }
         }
-        recordCreated(gameData, entry, createdBefore);
+        recordCreated(gameData, entry, createdBefore, resumed);
     }
 
     /**
      * The step's result: the tokens it created (those {@code entry} recorded after the first {@code createdBefore}),
-     * whoever made them, and their controllers. A creation that waits for a replacement choice records none and is
-     * resolved again once the choice is made.
+     * whoever made them, and their controllers. A creation that waits for a replacement choice records those created
+     * before it and is resolved again once the choice is made, that run adding the rest ({@code resumed}).
      */
-    private void recordCreated(GameData gameData, StackEntry entry, int createdBefore) {
+    private void recordCreated(GameData gameData, StackEntry entry, int createdBefore, boolean resumed) {
         List<UUID> created = List.copyOf(entry.getCreatedPermanentIds()
                 .subList(Math.min(createdBefore, entry.getCreatedPermanentIds().size()),
                         entry.getCreatedPermanentIds().size()));
@@ -129,7 +132,12 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
                 controllers.add(controllerId);
             }
         }
-        entry.recordStep(StepKind.CREATE_TOKEN, StepOutcome.ofObjects(created, controllers));
+        StepOutcome outcome = StepOutcome.ofObjects(created, controllers);
+        if (resumed) {
+            entry.addToStep(StepKind.CREATE_TOKEN, outcome);
+        } else {
+            entry.recordStep(StepKind.CREATE_TOKEN, outcome);
+        }
     }
 
     public void resolveForController(GameData gameData, StackEntry entry, CreateTokenEffect e,

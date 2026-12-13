@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.c.Conspiracy;
 import com.github.laxika.magicalvibes.cards.i.IntoTheRoil;
+import com.github.laxika.magicalvibes.cards.p.ParallelLives;
+import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
 import com.github.laxika.magicalvibes.cards.r.RiverBoa;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -18,7 +20,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({TurntimberRanger.class, RiverBoa.class, IntoTheRoil.class, Conspiracy.class})
+@CardUsed({TurntimberRanger.class, RiverBoa.class, IntoTheRoil.class, Conspiracy.class, ParallelLives.class,
+        QueenAllenalOfRuadach.class})
 class TurntimberRangerTest extends BaseCardTest {
 
     @Test
@@ -41,6 +44,27 @@ class TurntimberRangerTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, wolf)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, wolf)).isEqualTo(2);
         assertThat(ranger.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Adds the counter when the Wolf is created after its player orders the token replacements")
+    void addsCounterWhenWolfCreationWaitsForReplacementOrder() {
+        harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
+        harness.addToBattlefield(player1, new ParallelLives());
+        harness.setHand(player1, List.of(new TurntimberRanger()));
+        harness.addMana(player1, ManaColor.GREEN, 5);
+
+        harness.castCreature(player1, 0);
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+
+        PendingInteraction.ColorChoice order = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, order.options().stream()
+                .filter(option -> option.startsWith("Parallel Lives")).findFirst().orElseThrow());
+
+        assertThat(findPermanents(player1, "Wolf")).hasSize(2);
+        assertThat(findPermanent(player1, "Turntimber Ranger")
+                .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test

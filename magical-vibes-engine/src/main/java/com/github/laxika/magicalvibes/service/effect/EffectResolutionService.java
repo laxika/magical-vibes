@@ -713,7 +713,8 @@ public class EffectResolutionService {
      * create enter together ({@link GameData#beginSimultaneousTokenEntry}: The Pit's Angels and Demons), each step
      * starting with the earlier steps' tokens kept off the battlefield until the event ends. The batch
      * closes at the next event's first step, or when this resolution stops or ends; a step that waits for an answer
-     * therefore splits its event's batch there, though not its token entry, which stays open across the answer.
+     * therefore splits its event's batch there, though not its token entry, which stays open across the answer and
+     * holds its tokens' entry events back until it ends, so they are still matched as one batch.
      */
     private static final class SimultaneousEventBatch {
 
