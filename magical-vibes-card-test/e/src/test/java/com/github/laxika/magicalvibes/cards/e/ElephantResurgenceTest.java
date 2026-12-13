@@ -2,6 +2,9 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.a.Abolish;
 import com.github.laxika.magicalvibes.cards.d.DivingGriffin;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.MysticReflection;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -12,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ElephantResurgence.class, DivingGriffin.class, Abolish.class})
+@CardUsed({ElephantResurgence.class, DivingGriffin.class, Abolish.class, GrizzlyBears.class, MysticReflection.class})
 class ElephantResurgenceTest extends BaseCardTest {
 
     @Test
@@ -115,6 +118,23 @@ class ElephantResurgenceTest extends BaseCardTest {
         Permanent elephant = findPermanent(player2, "Elephant");
         assertThat(gqs.getEffectivePower(gd, elephant)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, elephant)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Every player's Elephant enters at the same time, so Mystic Reflection turns both into copies")
+    void everyPlayersElephantEntersTogether() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new MysticReflection()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+
+        castElephantResurgence();
+
+        assertThat(findPermanents(player1, "Elephant")).isEmpty();
+        assertThat(findPermanents(player2, "Elephant")).isEmpty();
+        assertThat(findPermanents(player1, "Grizzly Bears")).hasSize(1);
+        assertThat(findPermanents(player2, "Grizzly Bears")).hasSize(2);
     }
 
     private void castElephantResurgence() {

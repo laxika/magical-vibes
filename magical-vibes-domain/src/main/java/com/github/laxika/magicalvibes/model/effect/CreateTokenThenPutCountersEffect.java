@@ -9,7 +9,9 @@ import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
  * created by this same resolution, so no separate trigger goes on the stack for them. The amount is
  * evaluated when the effect resolves. Each player the template's controller names ({@code CreateTokenEffect#forController})
  * creates the token and the amount is that player's ("each player creates ... equal to the total power of creatures
- * they controlled that were exiled this way", Oversimplify).
+ * they controlled that were exiled this way", Oversimplify). Every amount is read once, before any token is made
+ * (CR 608.2h); every player's tokens enter at the same time, and the counters are put on them once all are on the
+ * battlefield.
  *
  * @param tokenTemplate the token to create
  * @param counterType   the kind of counter to put on each created token

@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerCreatesTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -35,6 +35,6 @@ public class EdgeRover extends Card {
     );
 
     public EdgeRover() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new EachPlayerCreatesTokenEffect(LANDER));
+        addTrigger(Triggers.dies(ObjectRelation.THIS), LANDER.forController(Subjects.eachPlayer()));
     }
 }

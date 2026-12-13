@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOpponentGainsControlOfSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerCreatesTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SetLifeTotalEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -29,6 +28,6 @@ public class CaptiveAudience extends Card {
                         new DiscardHandEffect()),
                 new ChooseOneEffect.ChooseOneOption(
                         "Each opponent creates five 2/2 black Zombie creature tokens",
-                        new EachPlayerCreatesTokenEffect(CreateTokenEffect.blackZombie(5), Subjects.eachOpponent())))));
+                        CreateTokenEffect.blackZombie(5).forController(Subjects.eachOpponent())))));
     }
 }

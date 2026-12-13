@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerCreatesTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
@@ -34,7 +33,7 @@ public class RasputinTheOneiromancer extends Card {
         // When Rasputin enters, put a dream counter on it for each opponent, and each opponent creates a Goblin.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 PutCountersEffect.onSelf(CounterType.DREAM, new Sum(new PlayersInGame(), new Fixed(-1))),
-                new EachPlayerCreatesTokenEffect(goblinToken(), Subjects.eachOpponent()));
+                goblinToken().forController(Subjects.eachOpponent()));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

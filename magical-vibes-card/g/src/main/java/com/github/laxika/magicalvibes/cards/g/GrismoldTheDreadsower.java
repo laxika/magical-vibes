@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerCreatesTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -21,9 +21,8 @@ public class GrismoldTheDreadsower extends Card {
 
     public GrismoldTheDreadsower() {
         // At the beginning of your end step, each player creates a 1/1 green Plant creature token.
-        addTrigger(Triggers.endStep(ActivePlayer.YOU), new EachPlayerCreatesTokenEffect(
-                new CreateTokenEffect(1, "Plant", 1, 1, CardColor.GREEN,
-                        List.of(CardSubtype.PLANT), Set.of(), Set.of())));
+        addTrigger(Triggers.endStep(ActivePlayer.YOU), new CreateTokenEffect(1, "Plant", 1, 1, CardColor.GREEN,
+                        List.of(CardSubtype.PLANT), Set.of(), Set.of()).forController(Subjects.eachPlayer()));
 
         // Whenever a creature token dies, put a +1/+1 counter on Grismold.
         addTrigger(Triggers.creatureDies(new PermanentIsTokenPredicate(), ObjectRelation.ANY),

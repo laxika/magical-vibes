@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PhaseOutTargetPermanentWhileSourceControlledEffect;
 import com.github.laxika.magicalvibes.model.effect.ReadAheadEffect;
@@ -20,7 +21,6 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerCreatesTokenEffect;
 
 import java.util.List;
 import java.util.Set;
@@ -39,7 +39,7 @@ public class ThePhasingOfZhalfir extends Card {
 
         addTrigger(Triggers.chapter(3), SequenceEffect.of(
                 DestroyTargetPermanentEffect.all(new PermanentIsCreaturePredicate()),
-                new EachPlayerCreatesTokenEffect(new CreateTokenEffect(
+                new CreateTokenEffect(
                         new AmountThisWay(StepKind.DESTROY).controlledByYou(),
                         "Phyrexian",
                         2,
@@ -47,7 +47,7 @@ public class ThePhasingOfZhalfir extends Card {
                         CardColor.BLACK,
                         List.of(CardSubtype.PHYREXIAN),
                         Set.of(),
-                        Set.of()))));
+                        Set.of()).forController(Subjects.eachPlayer())));
     }
 
     private void addChapterPhaseOut(int chapter) {

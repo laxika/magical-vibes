@@ -2,12 +2,12 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerCreatesTokenEffect;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -38,9 +38,10 @@ public class Terastodon extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
                 SequenceEffect.of(
                         DestroyTargetPermanentEffect.eachTarget(),
-                        new EachPlayerCreatesTokenEffect(new CreateTokenEffect("Elephant", 3, 3, CardColor.GREEN,
+                        new CreateTokenEffect("Elephant", 3, 3, CardColor.GREEN,
                                 List.of(CardSubtype.ELEPHANT), Set.of(), Set.of())
-                                .withAmount(AmountThisWay.died(StepKind.DESTROY).controlledByYou()))),
+                                .withAmount(AmountThisWay.died(StepKind.DESTROY).controlledByYou())
+                                        .forController(Subjects.eachPlayer())),
                 "Destroy the targeted noncreature permanents?"));
     }
 }

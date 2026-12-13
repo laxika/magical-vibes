@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerCreatesTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -26,6 +26,6 @@ public class ElephantResurgence extends Card {
                 1, "Elephant", 0, 0, CardColor.GREEN, List.of(CardSubtype.ELEPHANT),
                 Set.of(), Set.of(),
                 List.of(StaticAbility.of(new SetPowerToughnessToAmountEffect(creatureCards, creatureCards))));
-        addSpellEffect(new EachPlayerCreatesTokenEffect(elephant));
+        addSpellEffect(elephant.forController(Subjects.eachPlayer()));
     }
 }

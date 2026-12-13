@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerCreatesTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PlaneswalkEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -30,7 +29,6 @@ public class LairOfTheAshenIdol extends Card {
                         new PlaneswalkEffect())));
         target(new PlayerPredicateTargetFilter(new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player"), 0, 99).addTrigger(Triggers.chaosEnsues(),
-                new EachPlayerCreatesTokenEffect(
-                        CreateTokenEffect.blackZombie(1), Subjects.targetPlayerDeclaredElsewhere()));
+                CreateTokenEffect.blackZombie(1).forController(Subjects.targetPlayerDeclaredElsewhere()));
     }
 }

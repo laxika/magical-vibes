@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerCreatesTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
@@ -32,7 +31,7 @@ public class KiboUktabiPrince extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new EachPlayerCreatesTokenEffect(CreateTokenEffect.ofArtifactToken(
+                List.of(CreateTokenEffect.ofArtifactToken(
                         1,
                         "Banana",
                         List.of(),
@@ -45,7 +44,7 @@ public class KiboUktabiPrince extends Card {
                                         new GainLifeEffect(2)
                                 ),
                                 "{T}, Sacrifice this token: Add {R} or {G}. You gain 2 life."
-                        ))))),
+                        ))).forController(Subjects.eachPlayer())),
                 "{T}: Each player creates a Banana token."
         ));
 

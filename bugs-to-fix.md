@@ -7,25 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 80. A paused counters-on-tokens creation reads its amount again, and each-player creations don't enter simultaneously
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 76 (token handlers' work after a paused creation): reading
-`CreateTokenThenPutCountersEffectHandler`'s rerun and `EachPlayerCreatesTokenEffect`
-
-**Failing tests:**
-- None yet. Add to an each-player creation card test (Oversimplify, or an `EachPlayerCreatesTokenEffect` card) with an "enters"
-  trigger counting creatures: each player's tokens enter at the same time. Add a counters-on-tokens test where the counted amount
-  changes as earlier players' tokens are created.
-
-**What the rules require.** CR 608.2h: information from the game is determined once, when the effect is applied, so a rerun after
-a replacement-order answer must reuse the amount already read, not read it after earlier players' tokens exist (no change for
-Outlaw Stitcher or Oversimplify). Each player's tokens from one instruction enter simultaneously: Oversimplify's Fractals and
-`EachPlayerCreatesTokenEffect` creations enter one player at a time. Fold `EachPlayerCreatesTokenEffect` onto
-`CreateTokenEffect.forController(players)` with a following `LinkCreatedTokensToSourceEffect` for `recordAsCreatedWithSource`
-(rules-check the "no tokens if the source is gone" behaviour); this lets Esix and Moonlit offers apply, reads power/toughness
-per controller and records a `CREATE_TOKEN` step. It touches 36 cards in 18 letter modules (/tmp/bug50cmd2.txt lists their
-tests). Read from the code, not reproduced.
-
 ## 82. A targeted {0} hand offer under a tax can't use mana abilities, and a deferred zone cast's card stays in its zone
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 79 (free-cast cost increases before targets): reading

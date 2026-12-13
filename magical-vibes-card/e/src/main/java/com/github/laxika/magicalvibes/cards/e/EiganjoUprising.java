@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerCreatesTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 import java.util.List;
@@ -25,9 +24,9 @@ public class EiganjoUprising extends Card {
                 List.of(CardSubtype.SAMURAI), Set.of(Keyword.VIGILANCE), Set.of(), false, false,
                 List.of(), List.of(), false, false, false, 0,
                 Set.of(Keyword.MENACE, Keyword.HASTE)));
-        addSpellEffect(new EachPlayerCreatesTokenEffect(new CreateTokenEffect(
+        addSpellEffect(new CreateTokenEffect(
                 CardType.CREATURE, new Sum(new XValue(), new Fixed(-1)), "Samurai", 2, 2, CardColor.WHITE, null,
                 List.of(CardSubtype.SAMURAI), Set.of(Keyword.VIGILANCE), Set.of(), false, false,
-                List.of(), List.of(), false, false, false, 0, Set.of()), Subjects.eachOpponent()));
+                List.of(), List.of(), false, false, false, 0, Set.of()).forController(Subjects.eachOpponent()));
     }
 }

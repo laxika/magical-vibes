@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerCreatesTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GoadTargetCreatureUntilNextTurnEffect;
@@ -43,10 +42,10 @@ public class TheWarGames extends Card {
 
     public TheWarGames() {
         addTrigger(Triggers.chapter(1), SequenceEffect.of(
-                new EachPlayerCreatesTokenEffect(new CreateTokenEffect(
+                new CreateTokenEffect(
                         3, "Warrior", 1, 1, CardColor.WHITE,
                         List.of(CardSubtype.WARRIOR), Set.of(), Set.of()).withTapped(true)
-                ),
+                                .forController(Subjects.eachPlayer()),
                 GoadTargetCreatureUntilNextTurnEffect.of(Subjects.createdThisResolution(),
                         Duration.WHILE_SOURCE_REMAINS)));
         PutCountersEffect warriorCounter = PutCountersEffect.onEach(CounterType.PLUS_ONE_PLUS_ONE, 1, WARRIOR_CREATURE);

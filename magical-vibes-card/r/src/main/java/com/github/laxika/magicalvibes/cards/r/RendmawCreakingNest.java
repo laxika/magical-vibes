@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerCreatesTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GoadTargetCreatureUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -27,7 +26,7 @@ public class RendmawCreakingNest extends Card {
 
     public RendmawCreakingNest() {
         SequenceEffect birdTokens = SequenceEffect.of(
-                new EachPlayerCreatesTokenEffect(birdToken()),
+                birdToken().forController(Subjects.eachPlayer()),
                 GoadTargetCreatureUntilNextTurnEffect.of(Subjects.createdThisResolution(), Duration.PERMANENT));
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), birdTokens);

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.effect.AdditionalControllerDamageToO
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerCreatesTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -24,7 +23,7 @@ public class RankleAndTorbran extends Card {
         addTrigger(Triggers.dealsCombatDamageToPlayerOrBattle(),
                 new ChooseOneAtTriggerTimeEffect(new ChooseOneEffect(List.of(
                         new ChooseOneEffect.ChooseOneOption("Each player creates a Treasure token.",
-                                new EachPlayerCreatesTokenEffect(CreateTokenEffect.ofTreasureToken(1))),
+                                CreateTokenEffect.ofTreasureToken(1).forController(Subjects.eachPlayer())),
                         new ChooseOneEffect.ChooseOneOption("Each player sacrifices a creature of their choice.",
                                 new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(),
                                         Subjects.eachPlayer()).withSimultaneousChoices()),

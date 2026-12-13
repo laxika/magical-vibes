@@ -9,8 +9,8 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.TriggeringPermanentPower;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongCreaturesOnDeathEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerCreatesTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PlaneswalkEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -34,10 +34,10 @@ public class GrandOssuary extends Card {
                         CounterType.PLUS_ONE_PLUS_ONE, new TriggeringPermanentPower()));
         addTrigger(Triggers.chaosEnsues(), SequenceEffect.of(
                 ExileTargetPermanentEffect.all(new PermanentIsCreaturePredicate()),
-                new EachPlayerCreatesTokenEffect(
-                        new CreateTokenEffect("Saproling", 1, 1, CardColor.GREEN,
+                new CreateTokenEffect("Saproling", 1, 1, CardColor.GREEN,
                                 List.of(CardSubtype.SAPROLING), Set.of(), Set.of())
-                                .withAmount(AmountThisWay.exiledPower().controlledByYou())),
+                                .withAmount(AmountThisWay.exiledPower().controlledByYou())
+                                        .forController(Subjects.eachPlayer()),
                 new PlaneswalkEffect()));
     }
 }

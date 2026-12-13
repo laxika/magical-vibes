@@ -3555,6 +3555,11 @@ public class GameData {
      */
     public com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent orderedTokenCreation;
     /**
+     * The counter amounts and tokens of a "create a token, then put counters on it" step waiting for a player's
+     * replacement order ({@link #orderedTokenCreation}), or {@code null}: resolved again, it goes on from them.
+     */
+    public PendingTokenCounters pendingTokenCounters;
+    /**
      * The token-copy creation waiting for the answer to a first-token-creation replacement offered as it was about to
      * happen, or {@code null}. Unlike {@link #pendingTokenCreationReplacement}, the creating effect is not resolved
      * again: the answer finishes the creation.
@@ -11158,6 +11163,7 @@ public class GameData {
         copy.tokenCreationReplacementUsedThisTurn.addAll(this.tokenCreationReplacementUsedThisTurn);
         copy.pendingTokenCreationReplacement = this.pendingTokenCreationReplacement;
         copy.orderedTokenCreation = this.orderedTokenCreation;
+        copy.pendingTokenCounters = this.pendingTokenCounters;
         copy.parkedTokenCopyCreation = this.parkedTokenCopyCreation;
         copy.deferredTokenCopyCreations.addAll(this.deferredTokenCopyCreations);
         copy.simultaneousDyingCreatures.putAll(this.simultaneousDyingCreatures);
