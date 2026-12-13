@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.c.CircleOfProtectionRed;
+import com.github.laxika.magicalvibes.cards.d.DaruLancer;
 import com.github.laxika.magicalvibes.cards.d.Deathgrip;
 import com.github.laxika.magicalvibes.cards.n.NorthernPaladin;
 import com.github.laxika.magicalvibes.cards.s.SavannahLions;
@@ -17,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Gloom.class, SavannahLions.class, GrizzlyBears.class,
-        CircleOfProtectionRed.class, Deathgrip.class, NorthernPaladin.class})
+        CircleOfProtectionRed.class, Deathgrip.class, NorthernPaladin.class, DaruLancer.class})
 class GloomTest extends BaseCardTest {
 
     @Nested
@@ -45,6 +46,20 @@ class GloomTest extends BaseCardTest {
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(0);
+        }
+
+        @Test
+        @DisplayName("A white morph card cast face down is a colorless spell, so it isn't taxed")
+        @CardUsed({Gloom.class, DaruLancer.class})
+        void faceDownWhiteCardNotTaxed() {
+            harness.addToBattlefield(player1, new Gloom());
+            harness.setHand(player1, List.of(new DaruLancer()));
+            harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+            harness.castCreatureWithMorph(player1, 0);
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
         }
 
         @Test

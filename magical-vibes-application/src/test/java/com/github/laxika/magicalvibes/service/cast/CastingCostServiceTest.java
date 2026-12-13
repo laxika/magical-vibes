@@ -2288,6 +2288,32 @@ class CastingCostServiceTest {
     }
 
     @Nested
+    @DisplayName("Face-down spell cost changes")
+    class FaceDownSpellCostChanges {
+
+        @Test
+        @DisplayName("A cost change applies to a face-down spell by its face-down characteristics")
+        void judgedByFaceDownCharacteristics() {
+            Card enchantmentTax = new Card();
+            enchantmentTax.addStaticEffect(new IncreaseSpellCostEffect(
+                    new CardTypePredicate(CardType.ENCHANTMENT), 2, CostModificationScope.OPPONENT));
+            Card spellTax = new Card();
+            spellTax.addStaticEffect(new IncreaseSpellCostEffect(
+                    new CardTruePredicate(), 1, CostModificationScope.OPPONENT));
+            gd.playerBattlefields.get(player2Id).add(new Permanent(enchantmentTax));
+            gd.playerBattlefields.get(player2Id).add(new Permanent(spellTax));
+            evaluateCardTypePredicates();
+            Card enchantmentCreature = new Card();
+            enchantmentCreature.setType(CardType.ENCHANTMENT);
+            enchantmentCreature.setAdditionalTypes(Set.of(CardType.CREATURE));
+            enchantmentCreature.setManaCost("{3}{G}");
+
+            assertThat(svc.getCastCostModifier(gd, player1Id, enchantmentCreature)).isEqualTo(3);
+            assertThat(svc.getCastCostModifierForFaceDownSpell(gd, player1Id, enchantmentCreature)).isEqualTo(1);
+        }
+    }
+
+    @Nested
     @DisplayName("canPayAlternateHandCast")
     class CanPayAlternateHandCast {
 
@@ -2340,6 +2366,28 @@ class CastingCostServiceTest {
             assertThat(svc.canPayBestowCost(gd, player1Id, bestowCard, 0)).isFalse();
             assertThat(svc.canPayBestowCost(gd, player1Id, bestowCard, -2)).isTrue();
             assertThat(svc.canPayBestowCost(gd, player1Id, card, -2)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A bestow cost's cost changes are judged by the Aura enchantment spell, not the creature card")
+        void bestowCostJudgedAsAuraSpell() {
+            Card enchantmentTax = new Card();
+            enchantmentTax.addStaticEffect(new IncreaseSpellCostEffect(
+                    new CardTypePredicate(CardType.ENCHANTMENT), 1, CostModificationScope.OPPONENT));
+            Card creatureTax = new Card();
+            creatureTax.addStaticEffect(new IncreaseSpellCostEffect(
+                    new CardTypePredicate(CardType.CREATURE), 5, CostModificationScope.OPPONENT));
+            gd.playerBattlefields.get(player2Id).add(new Permanent(enchantmentTax));
+            gd.playerBattlefields.get(player2Id).add(new Permanent(creatureTax));
+            evaluateCardTypePredicates();
+            Card bestowCard = new Card();
+            bestowCard.setType(CardType.CREATURE);
+            bestowCard.addCastingOption(new BestowCast("{2}{W}"));
+            gd.playerManaPools.get(player1Id).add(ManaColor.WHITE, 3);
+
+            assertThat(svc.canPayBestowCost(gd, player1Id, bestowCard, 0)).isFalse();
+            gd.playerManaPools.get(player1Id).add(ManaColor.WHITE);
+            assertThat(svc.canPayBestowCost(gd, player1Id, bestowCard, 0)).isTrue();
         }
     }
 }

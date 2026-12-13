@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.NessianCourser;
+import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.cards.v.VoyagesEnd;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +17,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BoonSatyr.class, GrizzlyBears.class, NessianCourser.class, VoyagesEnd.class})
+@CardUsed({BoonSatyr.class, GrizzlyBears.class, NessianCourser.class, VoyagesEnd.class,
+        ThaliaGuardianOfThraben.class})
 class BoonSatyrTest extends BaseCardTest {
 
     @Test
@@ -142,5 +144,38 @@ class BoonSatyrTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.getEffectivePower(gd, courser)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, courser)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Cast bestowed it is an Aura spell, so Thalia, Guardian of Thraben makes it cost {1} more")
+    void thaliaTaxesBestowedCast() {
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Permanent courser = harness.addToBattlefieldAndReturn(player1, new NessianCourser());
+        harness.setHand(player1, List.of(new BoonSatyr()));
+        harness.addMana(player1, ManaColor.GREEN, 5);
+
+        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, courser.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInHand(player1, "Boon Satyr");
+        assertThat(gd.stack).isEmpty();
+
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castWithAlternateCost(player1, 0, courser.getId());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("Cast as a creature it isn't taxed by Thalia, Guardian of Thraben")
+    void thaliaDoesNotTaxCreatureCast() {
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.setHand(player1, List.of(new BoonSatyr()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.castCreature(player1, 0);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }
 }

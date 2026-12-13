@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.cards.d.Divert;
 import com.github.laxika.magicalvibes.cards.a.AegisSculptor;
 import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
 import com.github.laxika.magicalvibes.cards.b.BoneSplinters;
+import com.github.laxika.magicalvibes.cards.b.BoonSatyr;
+import com.github.laxika.magicalvibes.cards.d.DaruLancer;
 import com.github.laxika.magicalvibes.cards.f.FinaleOfPromise;
 import com.github.laxika.magicalvibes.cards.f.Fireblast;
 import com.github.laxika.magicalvibes.cards.h.HazoretsUndyingFury;
@@ -29,6 +31,7 @@ import com.github.laxika.magicalvibes.cards.e.Erosion;
 import com.github.laxika.magicalvibes.cards.g.GhostlyPrison;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.IllusionaryMask;
 import com.github.laxika.magicalvibes.cards.i.IsolationCell;
 import com.github.laxika.magicalvibes.cards.l.LanternKami;
 import com.github.laxika.magicalvibes.cards.l.LimDLsHex;
@@ -895,6 +898,79 @@ class TaxTakerTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Tenacious Underdog");
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
+        assertThat(countPermanents(player1, "Treasure")).isOne();
+    }
+
+    @Test
+    @CardUsed({BoonSatyr.class, ThaliaGuardianOfThraben.class})
+    @DisplayName("An opponent paying Thalia's tax for a bestowed Aura spell makes a Treasure")
+    void bestowCostTaxPayment() {
+        harness.addToBattlefield(player1, new TaxTaker());
+        harness.addToBattlefield(player1, new ThaliaGuardianOfThraben());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player2, List.of(new BoonSatyr()));
+        prepareOpponentTurn();
+        harness.addMana(player2, ManaColor.GREEN, 6);
+
+        harness.castWithAlternateCost(player2, 0, bears.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
+        assertThat(countPermanents(player1, "Treasure")).isOne();
+    }
+
+    @Test
+    @CardUsed({DaruLancer.class, GrandArbiterAugustinIV.class})
+    @DisplayName("An opponent paying Grand Arbiter Augustin IV's tax for a face-down spell makes a Treasure")
+    void faceDownCastTaxPayment() {
+        harness.addToBattlefield(player1, new TaxTaker());
+        harness.addToBattlefield(player1, new GrandArbiterAugustinIV());
+        harness.setHand(player2, List.of(new DaruLancer()));
+        prepareOpponentTurn();
+        harness.addMana(player2, ManaColor.COLORLESS, 4);
+
+        harness.castCreatureWithMorph(player2, 0);
+        resolveAllTriggers();
+
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
+        assertThat(countPermanents(player1, "Treasure")).isOne();
+    }
+
+    @Test
+    @CardUsed({DaruLancer.class, ThaliaGuardianOfThraben.class})
+    @DisplayName("Thalia doesn't tax a face-down creature spell, so an opponent's face-down cast makes no Treasure")
+    void faceDownCastUnderThaliaMakesNoTreasure() {
+        harness.addToBattlefield(player1, new TaxTaker());
+        harness.addToBattlefield(player1, new ThaliaGuardianOfThraben());
+        harness.setHand(player2, List.of(new DaruLancer()));
+        prepareOpponentTurn();
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+
+        harness.castCreatureWithMorph(player2, 0);
+        resolveAllTriggers();
+
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
+        assertThat(countPermanents(player1, "Treasure")).isZero();
+    }
+
+    @Test
+    @CardUsed({IllusionaryMask.class, GrandArbiterAugustinIV.class})
+    @DisplayName("An opponent paying Grand Arbiter Augustin IV's tax for a creature Illusionary Mask casts face down makes a Treasure")
+    void illusionaryMaskFaceDownCastTaxPayment() {
+        harness.addToBattlefield(player1, new TaxTaker());
+        harness.addToBattlefield(player1, new GrandArbiterAugustinIV());
+        harness.addToBattlefield(player2, new IllusionaryMask());
+        harness.setHand(player2, List.of(new GrizzlyBears()));
+        prepareOpponentTurn();
+        harness.addMana(player2, ManaColor.GREEN, 2);
+        harness.activateAbility(player2, 0, 2, null);
+        harness.passBothPriorities();
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        harness.handleMayAbilityChosen(player2, true);
+        resolveAllTriggers();
+
         assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
         assertThat(countPermanents(player1, "Treasure")).isOne();
     }

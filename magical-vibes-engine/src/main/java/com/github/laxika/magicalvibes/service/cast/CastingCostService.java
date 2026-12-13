@@ -557,7 +557,10 @@ public class CastingCostService {
             GameData gameData, UUID playerId, Card card, CostModifierSnapshot snapshot,
             boolean flashbackCost, int xValue, boolean plottingFromHand, Zone sourceZone,
             boolean castFaceDown, boolean collectEvidenceCostPaid, boolean kicked) {
-        CostModificationContext context = new CostModificationContext(gameData, playerId, card,
+        // CR 708.4: a cost change applies to a face-down spell by its face-down characteristics, so a tax on white
+        // spells (Gloom) doesn't apply to a white morph card cast face down.
+        Card spell = castFaceDown ? CastingPermissionService.faceDownSpellCharacteristics(card) : card;
+        CostModificationContext context = new CostModificationContext(gameData, playerId, spell,
                 flashbackCost, xValue, plottingFromHand,
                 playerId.equals(gameData.commandCastPlayerId) ? Zone.COMMAND : sourceZone, castFaceDown,
                 collectEvidenceCostPaid, kicked, null, false, List.of(), gameData.castCostMinimumManaOffset);
@@ -2277,14 +2280,20 @@ public class CastingCostService {
         return canPayBestowCost(gameData, playerId, card, additionalGenericCost, gameData.playerManaPools.get(playerId));
     }
 
-    /** {@link #canPayBestowCost(GameData, UUID, Card, int)} paying the mana from {@code pool}. */
+    /**
+     * {@link #canPayBestowCost(GameData, UUID, Card, int)} paying the mana from {@code pool}. The cost changes are
+     * judged by the bestowed spell, an Aura enchantment spell rather than a creature spell (CR 702.103b).
+     */
     public boolean canPayBestowCost(GameData gameData, UUID playerId, Card card, int additionalGenericCost,
                                     ManaPool pool) {
         return card.getCastingOption(BestowCast.class)
                 .flatMap(bestowCast -> bestowCast.getCost(ManaCastingCost.class))
-                .map(cost -> applyColoredManaCostReductions(gameData, playerId, card,
-                        new ManaCost(cost.manaCost())).canPay(pool,
-                        getCastCostModifier(gameData, playerId, card) + additionalGenericCost))
+                .map(cost -> {
+                    Card auraSpell = BestowCast.auraSpellCopy(card);
+                    return applyColoredManaCostReductions(gameData, playerId, auraSpell,
+                            new ManaCost(cost.manaCost())).canPay(pool,
+                            getCastCostModifier(gameData, playerId, auraSpell) + additionalGenericCost);
+                })
                 .orElse(false);
     }
 

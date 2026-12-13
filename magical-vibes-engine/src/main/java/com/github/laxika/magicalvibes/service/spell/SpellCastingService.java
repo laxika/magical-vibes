@@ -3542,6 +3542,9 @@ public class SpellCastingService {
                 return;
             }
             increaseCost.payWithAdditionalGenericCost(pool, 0, costIncrease);
+            // CR 708.4: the taxes paid are those on the face-down spell's characteristics.
+            notifyTaxPayment(gameData, playerId, CastingPermissionService.faceDownSpellCharacteristics(card), 0,
+                    Zone.HAND, false, false);
         }
 
         hand.remove(cardIndex);
@@ -4739,11 +4742,6 @@ public class SpellCastingService {
                 : payingUnprintedAlternativeCost
                 ? chosenAlternativeCost.cast()
                 : card.getCastingOption(AlternateHandCast.class).orElse(null);
-        // An alternative cost, with mana (dash, evoke, blitz) or without (a sacrifice, a discard, collecting evidence),
-        // still pays the spell's cost increases, the chosen targets' included (CR 118.9d, 601.2f), and the taxes among
-        // them are paid as they are with its mana cost. A bestowed or face-down spell's taxes aren't read from the
-        // card's own characteristics, so they aren't reported here.
-        boolean reportsAlternativeCostTax = usingAlternateCost && !usingBestowCost && !castingFaceDown;
         // Only one alternative cost applies to a spell (CR 118.9a). These are paid instead of the hand-cast option
         // above, so with any of them that option's cost wasn't the one paid.
         boolean payingAlternateHandCast = usingAlternateCost && alternateHandCast != null
@@ -6557,10 +6555,13 @@ public class SpellCastingService {
                             exileGraveyardCardIndices, handCostIndex, manaCostX, handAlternativeCostTargetIncrease,
                             handAlternativeCostManaSuffix);
                 }
-                if (reportsAlternativeCostTax) {
-                    notifyTaxPayment(gameData, playerId, castFace, manaCostX, Zone.HAND, kicked,
-                            collectEvidenceCostPaid, castTargetIds);
-                }
+                // An alternative cost, with mana (dash, evoke, blitz, bestow) or without (a sacrifice, a discard,
+                // collecting evidence), still pays the spell's cost increases, the chosen targets' included (CR 118.9d,
+                // 601.2f), and the taxes among them are paid as they are with its mana cost. A bestowed spell is judged
+                // as the Aura spell it is (CR 702.103b), a face-down one by its face-down characteristics (CR 708.4).
+                notifyTaxPayment(gameData, playerId, castingFaceDown
+                                ? CastingPermissionService.faceDownSpellCharacteristics(castFace) : castFace,
+                        manaCostX, Zone.HAND, kicked, collectEvidenceCostPaid, castTargetIds);
             } else {
                 try {
                     phyrexianManaPaidWithLife = paySpellManaCost(gameData, playerId, castCharacteristics, castFace,
@@ -6977,10 +6978,10 @@ public class SpellCastingService {
                             exileGraveyardCardIndices, handCostIndex, resolvedXValue, handAlternativeCostTargetIncrease,
                             handAlternativeCostManaSuffix);
                 }
-                if (reportsAlternativeCostTax) {
-                    notifyTaxPayment(gameData, playerId, castFace, resolvedXValue, Zone.HAND, kicked,
-                            collectEvidenceCostPaid, castTargetIds);
-                }
+                // The alternative cost's taxes are reported as in the cast above.
+                notifyTaxPayment(gameData, playerId, castingFaceDown
+                                ? CastingPermissionService.faceDownSpellCharacteristics(castFace) : castFace,
+                        resolvedXValue, Zone.HAND, kicked, collectEvidenceCostPaid, castTargetIds);
             } else {
                 int spellCostReduction = targetSubtypeCostReduction + sacrificeCostReduction + counterCostReduction
                         + delveReduction + exileFromHandCostReduction + exileFromGraveyardCostReduction
