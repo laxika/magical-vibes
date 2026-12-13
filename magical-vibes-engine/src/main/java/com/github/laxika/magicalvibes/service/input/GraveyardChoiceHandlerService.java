@@ -1518,7 +1518,12 @@ public class GraveyardChoiceHandlerService {
             log.info("Game {} - {} casts {} with {} graveyard targets", gameData.id, pendingCard.getName(),
                     pendingCard.getName(), cardIds.size());
 
-            pendingHandCastCompletion.accept(gameData, spellEntry);
+            if (pendingHandCastCompletion != null) {
+                pendingHandCastCompletion.accept(gameData, spellEntry);
+            } else {
+                // A hand cast offered by an effect (a miracle) stamped its spell itself; it only becomes cast.
+                spellCastingServiceProvider.getObject().spellFromHandBecomesCast(gameData, controllerId, pendingCard);
+            }
             inputCompletionService.publishStateAfterInput(gameData);
         } else {
             // A triggered ability the stack door parked for its graveyard target goes on the stack with the cards

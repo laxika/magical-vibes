@@ -19539,6 +19539,17 @@ public class SpellCastingService {
     }
 
     /**
+     * CR 601.2i: the spell from {@code playerId}'s hand just put on the stack as {@code card}, which waited for its
+     * graveyard targets to be chosen and which an effect offered (a miracle), so no hand-cast stamps wait for it,
+     * becomes cast, as {@link #finishSpellCast} makes any other spell cast; the caller then completes the input that
+     * chose them.
+     */
+    public void spellFromHandBecomesCast(GameData gameData, UUID playerId, Card card) {
+        spellBecomesCast(gameData, playerId, new Player(playerId, gameData.playerIdToName.get(playerId)),
+                gameData.playerHands.getOrDefault(playerId, List.of()), card, true, false);
+    }
+
+    /**
      * CR 601.2i: the spell just put on the stack as {@code card} becomes cast: what it is cast as is recorded, spell
      * cast and becomes-the-target abilities trigger, and the triggers its costs and its mana abilities held go on the
      * stack above it.
