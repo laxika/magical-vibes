@@ -42,22 +42,6 @@ put a payment record (mana cost, X, generic tax, life, convoke creatures and con
 `completeHandCastDistribution` and `completeGraveyardCast` after `askAfterTargets`; give Lich's Duel Mastery's
 `askCastLifeCostFirst` a replay that resumes target completion; move the convoke tap triggers into completion.
 
-## 66. The client skips Phyrexian, kicker and buyback prompts after "Pay Mana" on a card with an alternative cost, and Adventure free casts lack their offer
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 63 (Adventure alternative costs): reading `targeting-choice.service.ts`
-(`choosePayMana`), `GameViewProjectionFactory.handAdventureView` and `ValidTargetsRequest`
-
-**Failing tests:**
-- None yet. Add to `targeting-choice.service.spec.ts`: a hand card with kicker and a named alternative cost (Dream Halls in play)
-  asks for kicker after "Pay Mana". Add a view test: an Adventure whose cast is free (Omniscience) carries `freeCastOffered`.
-
-**What the rules require.** CR 601.2b: the caster announces optional additional costs (kicker, buyback) and how Phyrexian mana is
-paid whatever cost is chosen. `choosePayMana` skips those prompts for a non-Adventure card that has an alternative cost (the
-Adventure path is fixed). Adventure views never get `withFreeCastOffer`, so the client's free-cast question on an Adventure reads
-`freeCastOffered` as undefined. `ValidTargetsRequest` has no `grantedAdventure`, so a targets request for a second granted
-Adventure reads the printed one (Fetch Herbs has no targets). An `adventure` + `alternateCost` request without a named id
-dispatches with `forceAlternateCost=false`. Read from the code, not reproduced.
-
 ## 67. Filtered exile casts don't judge split halves, and the exile view shows casts the server rejects
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 61 (free filtered offers, Discord's names): reading `SplitCardCast`,
@@ -89,3 +73,17 @@ is never asked for its graveyard targets and resolves returning nothing; supplyi
 targets" from exile and the graveyard; "can't be cast with several targets from the library" from the library top). The hand
 path's graveyard-target choice is missing from the zone paths, probably for every graveyard-card-target spell. Reproduced by
 probe.
+
+## 69. A card cast for an alternative cost is never asked about kicker, buyback or Phyrexian mana
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 66 (prompts skipped after "Pay Mana"): reading `targeting-choice.service.ts`
+(`choosePayAlternateCost`, `selectAlternateCostHandCard`)
+
+**Failing tests:**
+- None yet. Add to `targeting-choice.service.spec.ts`: a kicker card cast for a named alternative cost (Dream Halls' discard) is
+  asked about kicker, and a Phyrexian mana card cast for an alternative cost that still pays mana is asked how to pay it.
+
+**What the rules require.** CR 601.2b: the caster announces optional additional costs (kicker, buyback) and how Phyrexian mana is
+paid, together with an alternative cost (118.9). `choosePayAlternateCost` and `selectAlternateCostHandCard` go straight to
+`continuePlayCard`, skipping `continueAfterAlternativeCost`, so a card cast for an alternative cost is never asked. Check whether
+the server accepts kicker with each alternative cost. Read from the code, not reproduced.

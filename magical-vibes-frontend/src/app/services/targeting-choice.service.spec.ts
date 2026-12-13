@@ -669,6 +669,18 @@ describe('TargetingChoiceService hand Adventure cast', () => {
     expect(cast.alternativeCostId).toBeUndefined();
   });
 
+  it('asks whether the Adventure is cast free when its view offers the free cast', () => {
+    const { service, sent } = handService(adventurer({ freeCastOffered: true } as Partial<Card>));
+    service.playCard(0, () => true);
+    service.choosePayAdventure();
+    expect(service.choosingFreeCast).toBe(true);
+    expect(service.freeCastCardName).toBe('Stomp');
+    service.chooseFreeCast();
+    const cast = sent.filter(message => message.type === MessageType.PLAY_CARD).pop();
+    expect(cast).toMatchObject({ cardIndex: 0, adventure: true });
+    expect(cast.alternativeCostId).toBeUndefined();
+  });
+
   function withGrantedAdventure(card: Card): Card {
     return { ...card, grantedAdventure: { id: 'giant', name: 'Fetch Herbs', type: 'SORCERY', manaCost: '{1}{G}',
       keywords: [], activatedAbilities: [] } } as unknown as Card;
@@ -732,11 +744,11 @@ describe('TargetingChoiceService alternative cost choice', () => {
     sacrificeCount: 0, tapCount: 0, returnCount: 0, exileHandCount: 0, exileHandLabel: null,
     discardsHandCard: false, revealsHandCard: false });
 
-  function handService(alternativeCosts: ReturnType<typeof option>[]) {
+  function handService(alternativeCosts: ReturnType<typeof option>[], overrides: Partial<Card> = {}) {
     const card = { id: 'bears', name: 'Grizzly Bears', type: 'CREATURE', manaCost: '{1}{G}', keywords: [],
       activatedAbilities: [], hasAlternateCastingCost: true, alternateCostManaCost: '{W/B}',
       alternateCostSacrificeCount: 0, alternateCostLifePayment: 0, alternateCostTapCount: 0,
-      alternateCostReturnCount: 0, alternateCostExileHandCount: 0, alternativeCosts } as unknown as Card;
+      alternateCostReturnCount: 0, alternateCostExileHandCount: 0, alternativeCosts, ...overrides } as unknown as Card;
     const sent: any[] = [];
     const ws = { currentUser: { userId: ME }, send: (message: any) => sent.push(message) } as unknown as WebsocketService;
     const service = new TargetingChoiceService(ws);
@@ -775,6 +787,32 @@ describe('TargetingChoiceService alternative cost choice', () => {
     service.playCard(0, () => true);
     expect(service.choosingAlternateCost).toBe(true);
     expect(service.alternativeCostOptions).toEqual([]);
+  });
+
+  it('asks for the kicker after "Pay Mana" on a card that also has an alternative cost', () => {
+    const { service, sent } = handService([option('granted-discard', 'Discard', null as unknown as string)],
+      { kickerCost: '{1}{R}' } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayMana();
+    expect(service.choosingKicker).toBe(true);
+    expect(service.kickerCost).toBe('{1}{R}');
+    expect(sent.filter(message => message.type === MessageType.PLAY_CARD)).toEqual([]);
+  });
+
+  it('asks how Phyrexian mana is paid after "Pay Mana" on a card that also has an alternative cost', () => {
+    const { service } = handService([option('printed', 'Alternative cost', '{W/B}')],
+      { hasPhyrexianMana: true, phyrexianManaCount: 1 } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayMana();
+    expect(service.choosingPhyrexianPayment).toBe(true);
+  });
+
+  it('asks for the buyback after "Pay Mana" on a card that also has an alternative cost', () => {
+    const { service } = handService([option('printed', 'Alternative cost', '{W/B}')],
+      { buybackCost: '{3}' } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayMana();
+    expect(service.choosingBuyback).toBe(true);
   });
 });
 

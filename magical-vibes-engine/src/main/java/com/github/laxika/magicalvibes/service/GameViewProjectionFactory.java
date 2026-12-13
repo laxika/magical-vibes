@@ -620,7 +620,7 @@ public class GameViewProjectionFactory {
                 return opponentHand.stream()
                         .filter(card -> revealEntireOpponentHand
                                 || gameData.isCardRevealedInHand(card.getId(), opponentId))
-                        .map(c -> withAdventure(gameData, playerId, c, withPerpetualCharacteristics(gameData, c,
+                        .map(c -> withAdventure(gameData, playerId, c, null, withPerpetualCharacteristics(gameData, c,
                                 cardViewFactory.create(c, granted, List.of(),
                                         gameQueryService.computeGrantedHandAbilitiesForOwnedCard(
                                                 gameData, opponentId, c)))))
@@ -1580,30 +1580,35 @@ public class GameViewProjectionFactory {
     /**
      * {@code view} with the printed Adventure {@code playerId} may cast {@code card} as from the command zone or a
      * revealed opponent's hand they play from (Sen Triplets) (CR 716.3); a granted one is only a card in its owner's
-     * hand's.
+     * hand's. The Adventure is offered the free cast {@code freeCastZone} gives it ({@link #adventureView}).
      */
-    private CardView withAdventure(GameData gameData, UUID playerId, Card card, CardView view) {
-        CardView adventure = adventureView(gameData, playerId, card);
+    private CardView withAdventure(GameData gameData, UUID playerId, Card card, Zone freeCastZone, CardView view) {
+        CardView adventure = adventureView(gameData, playerId, card, freeCastZone);
         return adventure == null ? view : view.toBuilder().adventure(adventure).build();
     }
 
     /**
      * The view of the Adventure {@code adventurerCard} may be cast as by {@code playerId}, with the ways they could pay
-     * its "[A] or [B]" additional cost, or {@code null} when it has none.
+     * its "[A] or [B]" additional cost and the free cast it is offered from {@code freeCastZone}, judged on the
+     * Adventure alone (CR 716.3a; {@link #withFreeCastOffer}), none when {@code null}; or {@code null} when it has
+     * no Adventure.
      */
-    private CardView adventureView(GameData gameData, UUID playerId, Card adventurerCard) {
+    private CardView adventureView(GameData gameData, UUID playerId, Card adventurerCard, Zone freeCastZone) {
         Card adventure = adventurerCard == null ? null
                 : CastingPermissionService.adventureSpellCharacteristics(adventurerCard);
-        return adventure == null ? null
-                : withAdditionalCostAlternatives(gameData, playerId, adventure, cardViewFactory.create(adventure));
+        if (adventure == null) {
+            return null;
+        }
+        CardView view = withAdditionalCostAlternatives(gameData, playerId, adventure, cardViewFactory.create(adventure));
+        return freeCastZone == null ? view : withFreeCastOffer(gameData, playerId, adventure, freeCastZone, view);
     }
 
     /**
-     * The {@link #adventureView} of a card in {@code playerId}'s hand, with the alternative costs the Adventure alone
-     * may be cast for ({@link #withHandAlternativeCosts}; CR 716.3a, 118.9).
+     * The {@link #adventureView} of a card in {@code playerId}'s hand, with the free cast and the alternative costs
+     * the Adventure alone may be cast for ({@link #withHandAlternativeCosts}; CR 716.3a, 118.9).
      */
     private CardView handAdventureView(GameData gameData, UUID playerId, Card adventurerCard) {
-        CardView view = adventureView(gameData, playerId, adventurerCard);
+        CardView view = adventureView(gameData, playerId, adventurerCard, Zone.HAND);
         return view == null ? null : withHandAlternativeCosts(gameData, playerId,
                 List.of(CastingPermissionService.adventureSpellCharacteristics(adventurerCard)), view);
     }
@@ -1757,9 +1762,9 @@ public class GameViewProjectionFactory {
         Map<UUID, List<UUID>> commanders = new java.util.LinkedHashMap<>();
         game.playerCommandZones.forEach((id, cards) -> zones.put(id, cards.stream()
                 .map(card -> id.equals(actingPlayerId) && !controlledViewer && game.isCommander(card.getId())
-                        ? withAdventure(game, actingPlayerId, card, withFreeCastOffer(game, actingPlayerId, card,
-                                Zone.COMMAND, withAdditionalCostAlternatives(game, actingPlayerId, card,
-                                        cardViewFactory.create(card))))
+                        ? withAdventure(game, actingPlayerId, card, Zone.COMMAND, withFreeCastOffer(game,
+                                actingPlayerId, card, Zone.COMMAND, withAdditionalCostAlternatives(game,
+                                        actingPlayerId, card, cardViewFactory.create(card))))
                         : cardViewFactory.create(card))
                 .toList()));
         game.playerCommanders.forEach((id, cards) -> commanders.put(id, cards.stream().map(Card::getId).toList()));

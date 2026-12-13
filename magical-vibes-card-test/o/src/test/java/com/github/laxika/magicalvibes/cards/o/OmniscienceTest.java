@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.o;
 
 import com.github.laxika.magicalvibes.cards.a.AberrantManawurm;
+import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.t.TimberpackWolf;
 import com.github.laxika.magicalvibes.cards.v.VolcanicGeyser;
@@ -22,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Omniscience.class, TimberpackWolf.class, Divination.class, VolcanicGeyser.class, WildGuess.class,
-        AberrantManawurm.class})
+        AberrantManawurm.class, BonecrusherGiant.class})
 class OmniscienceTest extends BaseCardTest {
 
     @Nested
@@ -84,6 +85,29 @@ class OmniscienceTest extends BaseCardTest {
 
             assertThat(harness.publishedHand(player1).getFirst().freeCastOffered()).isTrue();
             assertThat(harness.publishedHand(player2).getFirst().freeCastOffered()).isFalse();
+        }
+
+        @Test
+        @DisplayName("Offers the free cast of a hand adventurer card's Adventure")
+        void handViewOffersTheAdventuresFreeCast() {
+            harness.addToBattlefield(player1, new Omniscience());
+            harness.setHand(player1, List.of(new BonecrusherGiant()));
+
+            assertThat(harness.publishedHand(player1).getFirst().adventure().freeCastOffered()).isTrue();
+        }
+
+        @Test
+        @DisplayName("An Adventure cast naming no cost is cast free")
+        void adventureCastFree() {
+            harness.addToBattlefield(player1, new Omniscience());
+            harness.setHand(player1, List.of(new BonecrusherGiant()));
+
+            harness.castAdventure(player1, 0, player2.getId());
+
+            assertThat(gd.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.isCastWithAdventure()).isTrue());
+            harness.passBothPriorities();
+            assertThat(gd.getLife(player2.getId())).isEqualTo(18);
         }
 
         private void castNamingManaCost(Runnable cast) {

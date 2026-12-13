@@ -686,7 +686,7 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
-    @DisplayName("An Adventure cast from hand that also names an alternative cost is cast as the Adventure")
+    @DisplayName("An Adventure cast from hand that also asks for an alternative cost is cast as the Adventure forced onto it")
     void handAdventureCastNamingAlternateCostIsCastAsTheAdventure() {
         PlayCardRequest request = new PlayCardRequest(1, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
@@ -697,7 +697,7 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).playCard(eq(gameData), eq(player), eq(1), isNull(), isNull(), isNull(),
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(),
                 isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(), eq(List.of()),
-                eq(List.of()), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false),
+                eq(List.of()), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(true),
                 eq(false), eq(List.of()), eq(true));
         verifyNoMoreInteractions(gameService);
     }
@@ -719,7 +719,7 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).playCard(eq(gameData), eq(player), eq(1), isNull(), isNull(), isNull(),
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(),
                 isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(), eq(List.of()),
-                eq(List.of()), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false),
+                eq(List.of()), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(true),
                 eq(false), eq(List.of()), eq(true));
         verifyNoMoreInteractions(gameService);
     }

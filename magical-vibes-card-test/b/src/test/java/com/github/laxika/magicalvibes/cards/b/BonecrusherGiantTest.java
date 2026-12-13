@@ -239,6 +239,21 @@ class BonecrusherGiantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Stomp cast request asking for an alternative cost Stomp doesn't have is refused, not cast free")
+    void stompCastRequestForcingMissingAlternativeCostIsRefused() {
+        harness.setHand(player1, List.of(new BonecrusherGiant()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.ensurePriority(player1);
+
+        assertThatThrownBy(() -> dispatch(stompRequest(null, null, true, true)))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("A Stomp cast request exiles the graveyard card it delves with Teval's grant")
     void stompCastRequestKeepsGrantedDelve() {
         harness.addToBattlefield(player1, new TevalArbiterOfVirtue());

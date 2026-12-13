@@ -2276,7 +2276,8 @@ public class SpellCastingService {
      * The fullest cast from hand, the command zone or a graveyard, casting an adventurer card as its Adventure when
      * {@code adventure} is set (CR 716.3): every other cost and choice the cast announces is announced and paid with
      * it, whichever face is cast (CR 601.2b). A cast forced onto an alternative cost that names none casts an
-     * adventurer card as its Adventure too, as a cast request names that cast that way.
+     * adventurer card as its Adventure too, as a cast request names that cast that way; one that already names the
+     * Adventure pays an alternative cost of the Adventure's instead (CR 118.9).
      */
     public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
                   List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId,
@@ -2294,7 +2295,7 @@ public class SpellCastingService {
         List<Card> hand = gameData.castingSourceCards(player.getId());
         Card attempted = !fromGraveyard && hand != null && cardIndex >= 0 && cardIndex < hand.size()
                 ? hand.get(cardIndex) : null;
-        if (forceAlternateCost && castsAnotherFaceOrPlots(gameData, player.getId(), attempted)) {
+        if (forceAlternateCost && !adventure && castsAnotherFaceOrPlots(gameData, player.getId(), attempted)) {
             if (hasAdventureToCast(gameData, player.getId(), attempted)) {
                 playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
                         convokeCreatureIds, false, sacrificePermanentId, phyrexianLifeCount,

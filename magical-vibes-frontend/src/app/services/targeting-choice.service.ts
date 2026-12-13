@@ -4008,9 +4008,8 @@ export class TargetingChoiceService {
     const savedIndex = this.alternateCostCardIndex;
     this.pendingAlternativeCostId = null;
     this.resetAlternateCostState();
-    // An Adventure that pays its mana cost still announces its Phyrexian mana, kicker and buyback
-    const continueCast = this.pendingHandAdventure
-      ? () => this.continueAfterAlternativeCost(savedIndex) : () => this.continuePlayCard(savedIndex);
+    // A cast that pays its mana cost still announces its Phyrexian mana, kicker and buyback (CR 601.2b)
+    const continueCast = () => this.continueAfterAlternativeCost(savedIndex);
     const card = this.castingCard(savedIndex);
     if (card && this.offerFreeCast(card, continueCast)) return;
     continueCast();

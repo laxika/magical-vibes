@@ -175,6 +175,19 @@ class FistOfSunsTest extends BaseCardTest {
         assertWubrgSpent();
     }
 
+    @Test
+    @DisplayName("An Adventure cast request forcing an unnamed alternative cost pays WUBRG though the mana cost is payable")
+    void adventureCastRequestForcingAlternativeCostPaysWubrg() {
+        setUpRealmCloakedGiant();
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        dispatchGiant(true, true);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isCastWithAdventure()).isTrue());
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+    }
+
     private void setUpRealmCloakedGiant() {
         harness.addToBattlefield(player1, new FistOfSuns());
         harness.setHand(player1, List.of(new RealmCloakedGiant()));

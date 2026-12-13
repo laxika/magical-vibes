@@ -117,9 +117,11 @@ public class PlayCardRequestDispatchService {
             return;
         }
         if (Boolean.TRUE.equals(request.adventure()) && !Boolean.TRUE.equals(request.fromLibraryTop())) {
-            // The Adventure is announced with every other cost and choice of the cast (CR 601.2b, 716.3).
+            // The Adventure is announced with every other cost and choice of the cast (CR 601.2b, 716.3), an
+            // alternative cost it pays included (CR 118.9): with the Adventure already named, `alternateCost` can't
+            // mean "cast the other face" as it does for a request that doesn't name it.
             requireNoOptionalCostObjectsApart(request);
-            castFromHand(gameData, player, request, false, true);
+            castFromHand(gameData, player, request, Boolean.TRUE.equals(request.alternateCost()), true);
             return;
         }
         if (Boolean.TRUE.equals(request.fromLibraryTop())) {
