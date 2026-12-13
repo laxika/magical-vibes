@@ -1098,6 +1098,23 @@ public class SpellTriggers {
                 ? physical.createRuntimeCopyWithFace(physical.getBackFaceCard()) : spellCard;
     }
 
+    /**
+     * A nonmodal double-faced spell cast transformed has only its back face's characteristics but its front face's
+     * mana value (CR 202.3b, 712.6b): {@code spellFace} with that mana value, so a filter on the spell ("a spell with
+     * mana value 5 or greater") reads it; any other spell's {@code spellFace} as it is.
+     */
+    private static Card transformedSpellWithItsManaValue(GameData gameData, StackEntry spellEntry, Card spellFace) {
+        if (spellEntry == null || !spellEntry.isCastTransformedNonmodal()) {
+            return spellFace;
+        }
+        Card onStack = spellFace.createRuntimeCopy();
+        // The mana the card perpetually incorporated is added again whenever its mana value is read.
+        onStack.setCombinedManaValue(0);
+        int perpetualIncrease = gameData.manaValueOf(onStack);
+        onStack.setCombinedManaValue(gameData.spellManaValueOf(spellEntry) - perpetualIncrease);
+        return onStack;
+    }
+
     private static Card spellOnStackWithChosenX(GameData gameData, Card spellCard, Integer chosenX) {
         String manaCost = gameData.baseManaCostOf(spellCard);
         if (chosenX == null || manaCost == null || !manaCost.contains("{X}")) {
@@ -1298,7 +1315,8 @@ public class SpellTriggers {
         Integer spellXValue = triggeringSpell == null ? null : triggeringSpell.getXValue();
         // A spell cast as an Adventure has only the adventure half's characteristics while on the stack
         // (CR 716.3b), so its colors, types and mana cost are read from that half.
-        Card spellFace = adventureHalfOnStack(triggeringSpell, spellCard);
+        Card spellFace = transformedSpellWithItsManaValue(gameData, triggeringSpell,
+                adventureHalfOnStack(triggeringSpell, spellCard));
         // A spell keeps the {X} in its mana cost on the stack (CR 107.3), so a filter asking for it
         // reads the printed cost rather than the cost with the chosen X substituted.
         Card evaluatedSpell = mentionsXInManaCost(filter.spell())
@@ -1537,10 +1555,7 @@ public class SpellTriggers {
 
     private int spellManaValue(com.github.laxika.magicalvibes.model.GameData gameData, Card spellCard) {
         StackEntry spellEntry = findStackEntryForCard(gameData, spellCard.getId());
-        if (spellEntry != null && spellEntry.isCastFaceDown()) {
-            return 0;
-        }
-        return gameData.spellManaValueOf(spellCard, spellEntry == null ? 0 : spellEntry.getXValue());
+        return spellEntry != null ? gameData.spellManaValueOf(spellEntry) : gameData.spellManaValueOf(spellCard, 0);
     }
 
     /**

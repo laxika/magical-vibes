@@ -9223,28 +9223,22 @@ public class GameQueryService {
     }
 
     /**
-     * The mana value to judge protection from mana values against: a spell on the stack, or one being cast, counts
-     * the X it announced in its mana value (CR 202.3e).
+     * The mana value to judge protection from mana values against: a spell being cast counts the X it announced in its
+     * mana value (CR 202.3e), and a spell on the stack has its mana value there
+     * ({@link GameData#spellManaValueOf(StackEntry)}).
      */
     private int spellAwareManaValue(GameData gameData, Card sourceCard) {
-        ManaCost sourceManaCost = gameData.manaCostOf(sourceCard);
-        if (sourceManaCost == null || sourceManaCost.getXSymbolCount() == 0) {
-            return gameData.manaValueOf(sourceCard);
-        }
-        int xValue = 0;
         AnnouncedSpellX announced = ANNOUNCED_SPELL_X.get();
         if (announced != null && announced.cardId().equals(sourceCard.getId())) {
-            xValue = announced.xValue();
-        } else {
-            for (StackEntry entry : gameData.stack) {
-                if (entry.getCard() != null && entry.getCard().getId().equals(sourceCard.getId())
-                        && isSpellStackEntry(entry.getEntryType())) {
-                    xValue = entry.getXValue();
-                    break;
-                }
+            return gameData.spellManaValueOf(sourceCard, announced.xValue());
+        }
+        for (StackEntry entry : gameData.stack) {
+            if (entry.getCard() != null && entry.getCard().getId().equals(sourceCard.getId())
+                    && isSpellStackEntry(entry.getEntryType())) {
+                return gameData.spellManaValueOf(entry);
             }
         }
-        return gameData.spellManaValueOf(sourceCard, xValue);
+        return gameData.manaValueOf(sourceCard);
     }
 
     private boolean hasProtectionFromSourceManaValue(Iterable<CardEffect> effects, int sourceManaValue,
@@ -11057,7 +11051,7 @@ public class GameQueryService {
     private boolean spellsCantBeCounteredProtects(GameData gameData, Card card, StackEntry stackEntry) {
         UUID controllerId = stackEntry != null ? stackEntry.getControllerId() : card.getOwnerId();
         boolean creatureSpell = hasCardType(card, CardType.CREATURE);
-        int manaValue = gameData.spellManaValueOf(card, stackEntry == null ? 0 : stackEntry.getXValue());
+        int manaValue = stackEntry != null ? gameData.spellManaValueOf(stackEntry) : gameData.spellManaValueOf(card, 0);
         for (ActiveStaticEffect<ControllerSpellsCantBeCounteredEffect> active
                 : activeStaticEffects(gameData, ControllerSpellsCantBeCounteredEffect.class)) {
             ControllerSpellsCantBeCounteredEffect effect = active.effect();

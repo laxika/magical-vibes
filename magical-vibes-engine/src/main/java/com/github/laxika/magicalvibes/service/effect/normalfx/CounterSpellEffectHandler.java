@@ -77,13 +77,8 @@ public class CounterSpellEffectHandler implements NormalEffectHandlerBean {
             // The spell as effects see it: a face-down one only has its face-down characteristics (CR 708.4).
             entry.rememberLastKnownPermanentCard(counterTargetId,
                     CastingPermissionService.spellAsEffectsSeeIt(targetOnStack).getCard());
-            Card targetingCard = CastingPermissionService.spellAsEffectsSeeIt(targetOnStack).getTargetingCard();
-            if (targetingCard == null) {
-                // An ability with no source object (the planeswalking ability, CR 901.8) has no mana value.
-                entry.setEventValue(0);
-            } else {
-                entry.setEventValue(gameData.spellManaValueOf(targetingCard, targetOnStack.getXValue()));
-            }
+            // An ability with no source object (the planeswalking ability, CR 901.8) has no mana value.
+            entry.setEventValue(gameData.spellManaValueOf(CastingPermissionService.spellAsEffectsSeeIt(targetOnStack)));
         }
 
         StackEntry targetEntry = triggeringSpell

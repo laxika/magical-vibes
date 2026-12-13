@@ -34,8 +34,7 @@ public class CounterSpellAndMayCastCardFromGraveyardWithTargetSpellManaValueEffe
         StackEntry targetEntry = counterSupport.findCounterTargetIgnoringCounterability(
                 gameData, entry.getTargetId(), entry);
         if (targetEntry != null) {
-            var targetCard = targetEntry.getTargetingCard();
-            int targetSpellManaValue = gameData.spellManaValueOf(targetCard, targetEntry.getXValue());
+            int targetSpellManaValue = gameData.spellManaValueOf(targetEntry);
             StackEntry counterableTarget = counterSupport.findCounterTarget(gameData, entry.getTargetId(), entry);
             if (counterableTarget != null) {
                 counterSupport.counterSpell(gameData, entry, counterableTarget);

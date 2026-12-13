@@ -79,6 +79,26 @@ class CounterSpellEffectHandlerTest {
     }
 
     @Test
+    @DisplayName("Records a spell cast transformed with its front face's mana value as the countered spell's")
+    void recordsTransformedSpellWithItsFrontFacesManaValue() {
+        Card front = createCard("Front battle");
+        front.setType(CardType.BATTLE);
+        front.setManaCost("{3}{W}{W}");
+        Card back = createInstantCard("Back sorcery");
+        front.setBackFaceCard(back);
+        Card backUp = front.createRuntimeCopyWithFace(back);
+        StackEntry target = instantSpellEntry(backUp, player1Id, null);
+        target.setPhysicalCard(front);
+        target.setCastTransformed(true);
+        gd.stack.add(target);
+        StackEntry counter = counterSpellEntry(createInstantCard("Counter"), player2Id, front.getId());
+
+        counterSpellHandler.resolve(gd, counter, new CounterSpellEffect());
+
+        assertThat(counter.getEventValue()).isEqualTo(5);
+    }
+
+    @Test
     void libraryTopCounterExilesFlashbackSpell() {
         Card spell = createInstantCard("Flashback spell");
         StackEntry target = instantSpellEntry(spell, player1Id, null);

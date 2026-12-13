@@ -2115,11 +2115,9 @@ public class AmountEvaluationService {
         return 0;
     }
 
-    /** The mana value of {@code spell} on the stack: its card's, with the chosen X (CR 202.3e); 0 cast face down. */
+    /** The mana value of {@code spell} on the stack ({@link GameData#spellManaValueOf(StackEntry)}). */
     private static int spellManaValue(GameData gameData, StackEntry spell) {
-        Card spellCard = spell.getTargetingCard();
-        Card effectiveSpell = spellCard == null ? spell.getCard() : spellCard;
-        return spell.isCastFaceDown() ? 0 : gameData.spellManaValueOf(effectiveSpell, spell.getXValue());
+        return gameData.spellManaValueOf(spell);
     }
 
     /**

@@ -6117,10 +6117,7 @@ public class TargetLegalityService {
                 return false;
             }
             int count = countCardsInGraveyard(gameData, targetControllerId);
-            Card spellCard = stackEntry.getTargetingCard() == null
-                    ? stackEntry.getCard() : stackEntry.getTargetingCard();
-            int manaValue = gameData.spellManaValueOf(spellCard, stackEntry.getXValue());
-            return manaValue <= count;
+            return gameData.spellManaValueOf(stackEntry) <= count;
         }
         if (predicate instanceof StackEntrySharesColorOrManaValueWithImprintedCardPredicate) {
             if (source == null) {

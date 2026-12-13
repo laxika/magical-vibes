@@ -3,15 +3,20 @@ package com.github.laxika.magicalvibes.cards.i;
 import com.github.laxika.magicalvibes.cards.a.AwakenTheMaelstrom;
 import com.github.laxika.magicalvibes.cards.b.BloodPet;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
+import com.github.laxika.magicalvibes.cards.d.DrownInTheLoch;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.m.MaelstromNexus;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
+import com.github.laxika.magicalvibes.cards.u.UpTheBeanstalk;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -19,10 +24,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({InvasionOfAlara.class, AwakenTheMaelstrom.class, CounselOfTheSoratami.class,
         GrizzlyBears.class, HillGiant.class, Plains.class, ThaliaGuardianOfThraben.class})
@@ -312,6 +319,88 @@ class InvasionOfAlaraTest extends BaseCardTest {
         assertThat(spell.isCastTransformed()).isTrue();
         assertThat(spell.getSourceZone()).isEqualTo(Zone.EXILE);
         assertThat(gd.spellManaValueOf(spell)).isEqualTo(5);
+    }
+
+    @Test
+    @CardUsed({UpTheBeanstalk.class})
+    @DisplayName("The back face cast transformed triggers \"whenever you cast a spell with mana value 5 or greater\"")
+    void transformedCastTriggersOnTheFrontFacesManaValue() {
+        harness.addToBattlefield(player1, new UpTheBeanstalk());
+        GrizzlyBears drawn = new GrizzlyBears();
+        harness.setHand(player1, List.of());
+        setLibrary(List.of(drawn));
+
+        defeatAndCastAwakenTheMaelstrom();
+
+        assertThat(gd.stack).hasSize(2);
+        assertThat(gd.stack.getLast().getEntryType()).isEqualTo(StackEntryType.TRIGGERED_ABILITY);
+        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Up the Beanstalk");
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
+    }
+
+    @Test
+    @CardUsed({MaelstromNexus.class})
+    @DisplayName("A cascade given to the back face cast transformed digs below the front face's mana value of 5")
+    void transformedCastCascadesOffTheFrontFacesManaValue() {
+        harness.addToBattlefield(player1, new MaelstromNexus());
+        setLibrary(List.of(new HillGiant(), new Plains()));
+
+        defeatAndCastAwakenTheMaelstrom();
+        harness.passBothPriorities();
+
+        List<String> castable = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)
+                .params().cards().stream().map(Card::getName).toList();
+        assertThat(castable).containsExactly("Hill Giant");
+    }
+
+    @Test
+    @CardUsed({DrownInTheLoch.class})
+    @DisplayName("Drown in the Loch can't target the back face cast transformed above its controller's graveyard count")
+    void manaValueCounterspellReadsTheFrontFacesManaValue() {
+        defeatAndCastAwakenTheMaelstrom();
+        harness.setGraveyard(player1, List.of(new Plains(), new Plains()));
+        harness.setHand(player2, List.of(new DrownInTheLoch()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.addMana(player2, ManaColor.BLACK, 1);
+        harness.passPriority(player1);
+        UUID spellId = gd.stack.getLast().getCard().getId();
+
+        assertThatThrownBy(() -> harness.castInstant(player2, 0, 0, spellId))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed({DrownInTheLoch.class})
+    @DisplayName("Drown in the Loch counters the back face cast transformed when its controller has five graveyard cards")
+    void manaValueCounterspellCountersAtTheFrontFacesManaValue() {
+        defeatAndCastAwakenTheMaelstrom();
+        harness.setGraveyard(player1, List.of(new Plains(), new Plains(), new Plains(), new Plains(), new Plains()));
+        harness.setHand(player2, List.of(new DrownInTheLoch()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.addMana(player2, ManaColor.BLACK, 1);
+        harness.passPriority(player1);
+        UUID spellId = gd.stack.getLast().getCard().getId();
+
+        harness.castInstant(player2, 0, 0, spellId);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertOnBattlefield(player2, "Plains");
+    }
+
+    /** Defeats an Invasion of Alara put onto the battlefield and casts Awaken the Maelstrom, the first spell this turn. */
+    private void defeatAndCastAwakenTheMaelstrom() {
+        Permanent plains = harness.addToBattlefieldAndReturn(player2, new Plains());
+        Permanent battle = harness.addToBattlefieldAndReturn(player1, new InvasionOfAlara());
+        battle.setCounterCount(CounterType.DEFENSE, 0);
+        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(BattleDefeatSupport.class)
+                .checkAfterDefenseRemoved(gd, battle));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handlePermanentChosen(player1, plains.getId());
+        assertThat(gd.stack).anyMatch(StackEntry::isCastTransformed);
     }
 
     @Test
