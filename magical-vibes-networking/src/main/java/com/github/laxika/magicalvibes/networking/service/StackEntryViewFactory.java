@@ -31,14 +31,18 @@ public class StackEntryViewFactory {
     private final CardViewFactory cardViewFactory;
 
     public StackEntryView create(StackEntry entry) {
-        return create(entry, List.of());
+        return create(entry, List.of(), null);
     }
 
     /**
      * Creates a StackEntryView with additional granted subtypes applied to creature spells.
+     *
+     * @param abilitySource the permanent an ability on the stack comes from, or its last-known information once it has
+     *                      left the battlefield; null for a spell or for an ability with no source permanent
      */
-    public StackEntryView create(StackEntry entry, List<CardSubtype> grantedSubtypes) {
-        Card backFace = castBackFace(entry);
+    public StackEntryView create(StackEntry entry, List<CardSubtype> grantedSubtypes, Permanent abilitySource) {
+        Card backFace = SPELL_TYPES.contains(entry.getEntryType())
+                ? castBackFace(entry) : abilitySourceBackFace(entry, abilitySource);
         Card card = shownCard(entry, backFace);
         CardView cardView = card == null ? null : grantedSubtypes.isEmpty()
                 ? cardViewFactory.create(card)
@@ -64,6 +68,17 @@ public class StackEntryViewFactory {
         boolean backFaceUp = entry.isCastWithDisturb() || entry.isCastTransformed()
                 || physical.isModalDoubleFaced() && backFace.getName().equals(card.getName());
         return backFaceUp ? backFace : null;
+    }
+
+    /**
+     * The back face an ability's source has up, or null when it has its front face up: a transformed permanent, a
+     * modal double-faced permanent that entered as its back face among them (CR 712.6e), has only its back face's
+     * characteristics, which the ability on the stack shows as its source.
+     */
+    private static Card abilitySourceBackFace(StackEntry entry, Permanent source) {
+        Card card = entry.getCard();
+        return card != null && source != null && source.isTransformed() && source.getCard() != null
+                && source.getCard().getName().equals(card.getName()) ? card : null;
     }
 
     /**

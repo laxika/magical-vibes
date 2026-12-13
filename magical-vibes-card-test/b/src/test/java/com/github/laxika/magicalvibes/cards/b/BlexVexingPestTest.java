@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.d.DisdainfulStroke;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -9,16 +10,18 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.TestCards;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BlexVexingPest.class, Forest.class, GrizzlyBears.class, HillGiant.class, WrathOfGod.class})
+@CardUsed({BlexVexingPest.class, DisdainfulStroke.class, Forest.class, GrizzlyBears.class, HillGiant.class, WrathOfGod.class})
 class BlexVexingPestTest extends BaseCardTest {
 
     @Test
@@ -187,5 +190,27 @@ class BlexVexingPestTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("Search for Blex on the stack has its own mana value of 4, so Disdainful Stroke can counter it")
+    void searchForBlexHasItsOwnManaValueOnTheStack() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        BlexVexingPest blex = new BlexVexingPest();
+        harness.setHand(player1, List.of(blex));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+        harness.castModalSorcery(player1, 0, 1, List.of());
+
+        assertThat(gd.spellManaValueOf(gd.stack.getLast())).isEqualTo(4);
+        harness.setHand(player2, List.of(new DisdainfulStroke()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, blex.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(blex);
     }
 }

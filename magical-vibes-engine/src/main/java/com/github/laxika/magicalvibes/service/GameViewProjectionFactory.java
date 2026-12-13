@@ -248,7 +248,7 @@ public class GameViewProjectionFactory {
             List<CardSubtype> granted = gameQueryService.computeGrantedSubtypesForOwnedCreatureCard(
                     gameData, entry.getControllerId());
             if (FaceDownVisibility.maySeeOnStack(gameData, entry, null)) {
-                return stackEntryViewFactory.create(entry, granted);
+                return stackEntryViewFactory.create(entry, granted, abilitySource(gameData, entry));
             }
             return entry.isCastFaceDown()
                     ? stackEntryViewFactory.createFaceDownSpell(entry, granted)
@@ -276,10 +276,22 @@ public class GameViewProjectionFactory {
                     || source != null && revealedPermanentIds.contains(source.getId())) {
                 views.set(i, stackEntryViewFactory.create(entry,
                         gameQueryService.computeGrantedSubtypesForOwnedCreatureCard(
-                                gameData, entry.getControllerId())));
+                                gameData, entry.getControllerId()), abilitySource(gameData, entry)));
             }
         }
         return List.copyOf(views);
+    }
+
+    /**
+     * The permanent the ability {@code entry} comes from: the one on the battlefield, else its last-known information;
+     * null for a spell.
+     */
+    private Permanent abilitySource(GameData gameData, StackEntry entry) {
+        if (entry.getSourcePermanentId() == null) {
+            return entry.getSourcePermanentSnapshot();
+        }
+        Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
+        return source != null ? source : entry.getSourcePermanentSnapshot();
     }
 
     /**

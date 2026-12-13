@@ -42,6 +42,27 @@ class GameDataSpellManaValueTest {
     }
 
     @Test
+    @DisplayName("A modal double-faced card cast as its back face has its back face's mana value")
+    void modalBackFaceSpellUsesItsOwnManaValue() {
+        Card modalBack = new Card();
+        modalBack.setName("Modal Back");
+        modalBack.setType(CardType.CREATURE);
+        modalBack.setManaCost("{2}{R}{R}{G}{G}");
+        Card modalFront = new Card();
+        modalFront.setName("Modal Front");
+        modalFront.setType(CardType.CREATURE);
+        modalFront.setManaCost("{U}");
+        modalFront.setBackFaceCard(modalBack);
+        modalFront.setModalDoubleFaced(true);
+        Card backUp = modalFront.createRuntimeCopyWithFace(modalBack);
+        StackEntry entry = new StackEntry(StackEntryType.CREATURE_SPELL, backUp, playerId, "Modal Back", List.of());
+        entry.setPhysicalCard(modalFront);
+        entry.setCastTransformed(true);
+
+        assertThat(gameData.spellManaValueOf(entry)).isEqualTo(6);
+    }
+
+    @Test
     @DisplayName("A spell cast normally has the mana value of its own card")
     void normalSpellUsesItsCardsManaValue() {
         StackEntry entry = new StackEntry(StackEntryType.ENCHANTMENT_SPELL, front, playerId, "Front Face", List.of());

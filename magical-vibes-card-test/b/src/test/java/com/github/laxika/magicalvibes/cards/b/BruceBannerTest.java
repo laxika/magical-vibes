@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningStrike;
 import com.github.laxika.magicalvibes.cards.c.Counterspell;
+import com.github.laxika.magicalvibes.cards.d.DisdainfulStroke;
+import com.github.laxika.magicalvibes.cards.m.MentalMisstep;
 import com.github.laxika.magicalvibes.cards.k.KalainReclusivePainter;
 import com.github.laxika.magicalvibes.cards.k.KulrathMystic;
 import com.github.laxika.magicalvibes.cards.n.Nix;
@@ -33,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BruceBanner.class, TheIncredibleHulk.class, GrizzlyBears.class, LightningStrike.class,
         KulrathMystic.class, SmaugWickedWorm.class, KalainReclusivePainter.class, WilyGoblin.class,
-        SapVitality.class, Nix.class, Counterspell.class})
+        SapVitality.class, Nix.class, Counterspell.class, DisdainfulStroke.class, MentalMisstep.class})
 class BruceBannerTest extends BaseCardTest {
 
     @Test
@@ -373,6 +375,43 @@ class BruceBannerTest extends BaseCardTest {
             harness.passBothPriorities();
 
             assertThat(findPermanent(player1, "The Incredible Hulk")).isNotNull();
+        }
+
+        @Test
+        @DisplayName("The Incredible Hulk spell has its own mana value of 6, so Disdainful Stroke can counter it")
+        void spellHasTheBackFacesManaValue() {
+            prepareMainPhase();
+            BruceBanner bruce = new BruceBanner();
+            harness.setHand(player1, List.of(bruce));
+            addHulkMana();
+            harness.castCreature(player1, 0, 1);
+
+            assertThat(gd.spellManaValueOf(gd.stack.getLast())).isEqualTo(6);
+            harness.setHand(player2, List.of(new DisdainfulStroke()));
+            harness.addMana(player2, ManaColor.BLUE, 2);
+            harness.passPriority(player1);
+            harness.castInstant(player2, 0, bruce.getId());
+            harness.passBothPriorities();
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(bruce);
+        }
+
+        @Test
+        @DisplayName("The Incredible Hulk spell doesn't have Bruce Banner's mana value of 1, so Mental Misstep can't target it")
+        void spellDoesNotHaveTheFrontFacesManaValue() {
+            prepareMainPhase();
+            BruceBanner bruce = new BruceBanner();
+            harness.setHand(player1, List.of(bruce));
+            addHulkMana();
+            harness.castCreature(player1, 0, 1);
+
+            harness.setHand(player2, List.of(new MentalMisstep()));
+            harness.addMana(player2, ManaColor.BLUE, 1);
+            harness.passPriority(player1);
+
+            assertThatThrownBy(() -> harness.castInstant(player2, 0, bruce.getId()))
+                    .isInstanceOf(IllegalStateException.class);
         }
 
         @Test

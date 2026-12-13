@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HalvarGodOfBattle;
+import com.github.laxika.magicalvibes.cards.s.SpellSnare;
 import com.github.laxika.magicalvibes.cards.t.TimeWarp;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +18,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CommuneWithLava.class, Forest.class, GrizzlyBears.class, HalvarGodOfBattle.class, TimeWarp.class})
+@CardUsed({CommuneWithLava.class, Forest.class, GrizzlyBears.class, HalvarGodOfBattle.class, SpellSnare.class,
+        TimeWarp.class})
 class CommuneWithLavaTest extends BaseCardTest {
 
     @Test
@@ -120,6 +122,32 @@ class CommuneWithLavaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         assertThat(harness.publishedGameState(player1).playableExileCards()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A back face cast from exile has that face's mana value, so Spell Snare can counter Sword of the Realms")
+    void exiledBackFaceSpellHasItsOwnManaValue() {
+        Card halvar = new HalvarGodOfBattle();
+        harness.setLibrary(player1, List.of(halvar));
+        harness.setHand(player1, List.of(new CommuneWithLava()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        prepareMainPhase();
+        harness.castInstantForX(player1, 0, 1, List.of());
+        harness.passBothPriorities();
+
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        gs.playCardFromExile(gd, player1, halvar.getId(), 1, null);
+
+        assertThat(gd.spellManaValueOf(gd.stack.getLast())).isEqualTo(2);
+        harness.setHand(player2, List.of(new SpellSnare()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.passPriority(player1);
+        harness.castInstant(player2, 0, halvar.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertNotOnBattlefield(player1, "Sword of the Realms");
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(halvar);
     }
 
     @Test

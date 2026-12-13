@@ -58,23 +58,6 @@ player, and `getPlayableCardIndices` doesn't mark a card castable only through i
 commander or a revealed opponent's hand; an Adventure's view has no alternative-cost choices; and graveyard Adventure casts
 can't carry a modal X. Read from the code, not reproduced.
 
-## 57. A modal double-faced card's back-face spell reads its front face's mana value
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 55 (a back-face spell's stack view): reading `GameData.spellManaValueOf`
-and `ConditionContext.forStackEntry`
-
-**Failing tests:**
-- None yet. Add to `BruceBannerTest`: The Incredible Hulk cast from the back face has mana value 6 on the stack (a "mana value 4
-  or greater" cast trigger or a counterspell that checks mana value). Add a stack view test: an ability from a back-face-up
-  permanent shows the back face's art.
-
-**What the rules require.** CR 202.3b gives a back face the front face's mana value only for nonmodal double-faced cards, and
-CR 712.6e: a modal double-faced spell has only the characteristics of the face that's up. `GameData.spellManaValueOf` gives any
-`castTransformed` spell its physical card's mana value, and modal back faces cast from hand, graveyard or exile also set
-`castTransformed`, so The Incredible Hulk would read as mana value 1. Also, stack entries of abilities from a back-face-up
-permanent still show the front art, and `ConditionContext.forStackEntry` passes only the source's last-known snapshot as
-`sourcePermanent` (no card known to read mana spent through it). Read from the code, not reproduced.
-
 ## 58. A modal double-faced card on the library's top is judged castable by its front face only
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 53 (the library-top free-cast mark): reading
@@ -108,3 +91,18 @@ judge only the front face and don't pass the filter to `ExileReducedCastSupport`
 filter rejects; `ExileReducedCastSupport.resumeCastWithX` asks the face again after X; and
 `completeExileCastAfterCostSacrificeAnswers` replays a resolution cast with `resolutionCast = false`. Read from the code, not
 reproduced.
+
+## 60. Readers of a spell's mana value without its stack entry miss a transformed cast's front-face mana value
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 57 (a back-face spell's mana value): reading callers of
+`GameData.spellManaValueOf(Card, int)`
+
+**Failing tests:**
+- None yet. Add to a Siege test (Invasion of Alara) or another nonmodal card cast transformed: a "whenever you cast a spell with
+  mana value N" trigger, cascade and a mana-value counterspell read the front face's mana value.
+
+**What the rules require.** CR 202.3b and 712.6b: a nonmodal double-faced spell cast transformed has its front face's mana value.
+Several readers call `spellManaValueOf(card, x)` without the stack entry (`SpellTriggers.spellManaValue`,
+`CascadeEffectHandler`, `CounterSpellEffectHandler`, `GameQueryService`), so for such a spell they would read the back face's
+own mana value. Also, an ability's back-face art depends on `Permanent.isTransformed()`, so a clone of a back-face permanent shows
+front art, as its battlefield view does. Read from the code, not reproduced.
