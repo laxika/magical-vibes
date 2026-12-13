@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.u;
 
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HornOfValhalla;
 import com.github.laxika.magicalvibes.cards.m.MultipleChoice;
 import com.github.laxika.magicalvibes.cards.m.MatterReshaper;
 import com.github.laxika.magicalvibes.cards.n.NassariDeanOfExpression;
@@ -24,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({UvildaDeanOfPerfection.class, NassariDeanOfExpression.class, DarkRitual.class,
-        GrizzlyBears.class, SerpentineCurve.class, MultipleChoice.class, MatterReshaper.class})
+        GrizzlyBears.class, SerpentineCurve.class, MultipleChoice.class, MatterReshaper.class, HornOfValhalla.class})
 class UvildaDeanOfPerfectionTest extends BaseCardTest {
 
     @Test
@@ -235,6 +236,29 @@ class UvildaDeanOfPerfectionTest extends BaseCardTest {
         }
         harness.assertOnBattlefield(player1, "Elemental");
         harness.assertInGraveyard(player1, "Multiple Choice");
+    }
+
+    @Test
+    @DisplayName("An Adventure chosen before its X is cast as that Adventure once X is chosen")
+    void adventureChosenBeforeXIsCastOnceXIsChosen() {
+        HornOfValhalla horn = new HornOfValhalla();
+        prepareLastCounterCast(horn);
+
+        offerLastCounterCast();
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Cast Ysgard's Call");
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.XValueChoice.class);
+        harness.handleXValueChosen(player1, 2);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(horn);
+            assertThat(entry.isCastWithAdventure()).isTrue();
+            assertThat(entry.getXValue()).isEqualTo(2);
+        });
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }
 
     @Test

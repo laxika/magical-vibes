@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -15,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayin
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -65,7 +65,7 @@ public class MayCastCardExiledWithSourceEffectHandler implements NormalEffectHan
                 .filter(card -> castEffect.filter() == null
                         ? !card.hasType(CardType.LAND)
                         : predicateEvaluationService.matchesCardPredicate(card, castEffect.filter(), null, gameData)
-                        || matchesAsAdventure(gameData, card, castEffect))
+                        || matchesAsOtherFace(gameData, card, castEffect))
                 .filter(card -> manaValue == null || gameData.manaValueOf(card) == manaValue)
                 .toList();
         if (exiled.isEmpty()) {
@@ -84,7 +84,7 @@ public class MayCastCardExiledWithSourceEffectHandler implements NormalEffectHan
                     ? new MayPlayExiledCardWithoutPayingManaCostEffect(
                             !castEffect.offerEveryCard(), false, castEffect.returnSourceToHandIfCast())
                     : new MayCastExiledCardWithNormalCostEffect(
-                            offerGroupId, false, false, castEffect.genericCostReduction());
+                            offerGroupId, false, false, castEffect.genericCostReduction(), castEffect.filter());
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                     card, controllerId,
                     List.of(offer),
@@ -102,12 +102,17 @@ public class MayCastCardExiledWithSourceEffectHandler implements NormalEffectHan
                 castEffect.withoutPayingManaCost() ? "free" : "normal-cost", offeredCards.size());
     }
 
-    /** An exiled Adventurer may be cast as its Adventure spell, so that spell's characteristics count. */
-    private boolean matchesAsAdventure(GameData gameData, Card card, MayCastCardExiledWithSourceEffect castEffect) {
-        Card adventureFace = card.getCastingOption(AdventureCast.class).isPresent()
-                ? card.getBackFaceCard() : null;
-        return adventureFace != null
-                && predicateEvaluationService.matchesCardPredicate(adventureFace, castEffect.filter(), null, gameData);
+    /**
+     * An exiled adventurer card may be cast as its Adventure, so that spell's characteristics count (CR 716.3a). A
+     * paid offer, which casts only a face its filter admits, also reaches a modal double-faced card by its nonland back
+     * face (CR 712.8c); the free cast doesn't carry the filter, so it is offered only by an Adventure.
+     */
+    private boolean matchesAsOtherFace(GameData gameData, Card card, MayCastCardExiledWithSourceEffect castEffect) {
+        Card otherFace = castEffect.withoutPayingManaCost()
+                ? CastingPermissionService.adventureSpellCharacteristics(card)
+                : CastingPermissionService.otherFaceSpellCharacteristics(card);
+        return otherFace != null
+                && predicateEvaluationService.matchesCardPredicate(otherFace, castEffect.filter(), null, gameData);
     }
 
     /**

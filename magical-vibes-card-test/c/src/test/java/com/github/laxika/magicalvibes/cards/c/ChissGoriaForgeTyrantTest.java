@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HalvarGodOfBattle;
+import com.github.laxika.magicalvibes.cards.h.HornOfValhalla;
 import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.Card;
@@ -16,7 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ChissGoriaForgeTyrant.class, Millstone.class, Ornithopter.class, GrizzlyBears.class})
+@CardUsed({ChissGoriaForgeTyrant.class, Millstone.class, Ornithopter.class, GrizzlyBears.class,
+        HornOfValhalla.class, HalvarGodOfBattle.class})
 class ChissGoriaForgeTyrantTest extends BaseCardTest {
 
     @Test
@@ -65,6 +68,54 @@ class ChissGoriaForgeTyrantTest extends BaseCardTest {
 
         harness.passBothPriorities();
         assertThat(findPermanent(player1, "Millstone")).isNotNull();
+    }
+
+    @Test
+    @DisplayName("An adventurer card is cast as its artifact face, never as its sorcery Adventure")
+    void adventurerCardIsCastOnlyAsItsArtifactFace() {
+        HornOfValhalla horn = new HornOfValhalla();
+        attackWithLibrary(horn);
+        harness.addMana(player1, ManaColor.WHITE, 3);
+
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getName()).isEqualTo("Horn of Valhalla");
+            assertThat(entry.getCard().getId()).isEqualTo(horn.getId());
+        });
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Horn of Valhalla");
+    }
+
+    @Test
+    @DisplayName("A modal double-faced card is offered by its artifact back face and cast only as that face")
+    void modalDoubleFacedCardIsCastAsItsArtifactBackFace() {
+        HalvarGodOfBattle halvar = new HalvarGodOfBattle();
+        attackWithLibrary(halvar);
+        harness.addMana(player1, ManaColor.WHITE, 4);
+
+        assertThat(gd.pendingMayAbilities)
+                .extracting(PendingMayAbility::targetCardId)
+                .containsExactly(halvar.getId());
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getName()).isEqualTo("Sword of the Realms");
+            assertThat(entry.getPhysicalCard()).isSameAs(halvar);
+        });
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(2);
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Sword of the Realms");
+        harness.assertNotOnBattlefield(player1, "Halvar, God of Battle");
+    }
+
+    private void attackWithLibrary(Card card) {
+        addCreatureReady(player1, new ChissGoriaForgeTyrant());
+        harness.setLibrary(player1, List.of(card));
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
     }
 
     private void addMana(int colorless, int red) {

@@ -12272,7 +12272,8 @@ public class SpellCastingService {
 
     /**
      * Casts again the spell from exile that {@link #askCastCostSacrificesFirst} stopped before its life payments,
-     * once every death replacement it asked about is chosen.
+     * once every death replacement it asked about is chosen. Only a cast that isn't made while something resolves
+     * stops to ask ({@code resolutionCast} makes the cast one that can't be made again), so it is replayed as one.
      */
     public void completeExileCastAfterCostSacrificeAnswers(GameData gameData, GameData.ExileCastReplay replay) {
         playCardFromExileInternal(gameData, replay.player(), replay.exileCardId(), replay.xValue(),

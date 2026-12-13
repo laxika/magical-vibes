@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
 import com.github.laxika.magicalvibes.model.Card;
@@ -9,13 +10,14 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({KyloxsVoltstrider.class, GrizzlyBears.class, DarkRitual.class})
+@CardUsed({KyloxsVoltstrider.class, GrizzlyBears.class, DarkRitual.class, BonecrusherGiant.class})
 class KyloxsVoltstriderTest extends BaseCardTest {
 
     @Test
@@ -127,6 +129,30 @@ class KyloxsVoltstriderTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.getCardsExiledByPermanent(voltstrider.getId())).containsExactly(ritual);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("An exiled creature card with an instant Adventure is offered and cast only as that Adventure")
+    void creatureCardWithInstantAdventureIsCastOnlyAsItsAdventure() {
+        Permanent voltstrider = addVoltstriderReady();
+        addCreatureReady(player1, new GrizzlyBears());
+        BonecrusherGiant giant = new BonecrusherGiant();
+        gd.addToExile(player1.getId(), giant, voltstrider.getId());
+        crewVoltstrider();
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player2.getId());
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(giant);
+            assertThat(entry.isCastWithAdventure()).isTrue();
+        });
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(1);
     }
 
     private Permanent addVoltstriderReady() {

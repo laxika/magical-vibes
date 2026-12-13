@@ -67,7 +67,7 @@ public class MayCastExiledCardWithNormalCostHandler implements MayEffectHandlerB
                             new AmountContext(player.getId(), source, null, 0, 0)));
             exileReducedCastSupport.castFromExileWithCostReduction(
                     gameData, player, ability.targetCardId(), genericCostReduction,
-                    effect.putOnBottomOfOwnersLibraryInsteadOfGraveyard());
+                    effect.putOnBottomOfOwnersLibraryInsteadOfGraveyard(), effect.spellFilter());
             if (!gameData.interaction.isAwaitingInput()) {
                 revokeResolutionLifeCastPermission(gameData, ability);
             }

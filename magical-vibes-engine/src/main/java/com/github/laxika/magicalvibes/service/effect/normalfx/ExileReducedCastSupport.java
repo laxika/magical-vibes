@@ -17,11 +17,13 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithCostReductionEffect;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
@@ -40,7 +42,8 @@ import org.springframework.stereotype.Component;
  * Supports a may-cast-from-exile offer that pays the reduced mana cost. A split card is cast through
  * {@link SplitCardCastSupport}, so its half is chosen as it is cast and only that half's cost is paid. An adventurer
  * card may be cast as its Adventure and a modal double-faced card as its nonland back face, the face chosen as it is
- * cast (CR 716.3, 712.8b).
+ * cast (CR 716.3, 712.8b). An offer for a kind of spell ("an artifact spell") casts only a face that is one, each face
+ * judged by its own characteristics (CR 601.3e, 712.8c, 716.3a).
  */
 @Slf4j
 @Component
@@ -60,6 +63,7 @@ public class ExileReducedCastSupport {
     private final PotentialManaService potentialManaService;
     private final CastingCostService castingCostService;
     private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    private final PredicateEvaluationService predicateEvaluationService;
 
     public ExileReducedCastSupport(GameLogService gameLogService,
                                    @Lazy PlayerInputService playerInputService,
@@ -70,7 +74,8 @@ public class ExileReducedCastSupport {
                                    @Lazy InteractionHandlerRegistry interactionHandlerRegistry,
                                    @Lazy PotentialManaService potentialManaService,
                                    @Lazy CastingCostService castingCostService,
-                                   @Lazy ExileFreeCastQueueSupport exileFreeCastQueueSupport) {
+                                   @Lazy ExileFreeCastQueueSupport exileFreeCastQueueSupport,
+                                   @Lazy PredicateEvaluationService predicateEvaluationService) {
         this.gameLogService = gameLogService;
         this.playerInputService = playerInputService;
         this.inputCompletionService = inputCompletionService;
@@ -81,6 +86,7 @@ public class ExileReducedCastSupport {
         this.potentialManaService = potentialManaService;
         this.castingCostService = castingCostService;
         this.exileFreeCastQueueSupport = exileFreeCastQueueSupport;
+        this.predicateEvaluationService = predicateEvaluationService;
     }
 
     public void castFromExileWithCostReduction(GameData gameData, Player player, UUID exileCardId,
@@ -104,10 +110,26 @@ public class ExileReducedCastSupport {
                 putOnBottomOfOwnersLibraryInsteadOfGraveyard, null);
     }
 
-    /** Resumes a reduced-cost cast after the controller chose the value of X for the spell. */
+    /**
+     * Casts an exiled card for its reduced cost as a spell {@code spellFilter} admits ("an artifact spell"), or as any
+     * spell when it is {@code null}: only a face the filter admits is cast or offered (CR 601.3e, 712.8c, 716.3a).
+     */
+    public void castFromExileWithCostReduction(GameData gameData, Player player, UUID exileCardId,
+                                               int genericCostReduction,
+                                               boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
+                                               CardPredicate spellFilter) {
+        castFromExileWithCostReduction(gameData, player, exileCardId, genericCostReduction,
+                putOnBottomOfOwnersLibraryInsteadOfGraveyard, null, null, spellFilter);
+    }
+
+    /**
+     * Resumes a reduced-cost cast after the controller chose the value of X for the spell, as the face chosen before
+     * X was asked ({@code castAsOtherFace}, {@code null} when no face was chosen).
+     */
     public void resumeCastWithX(GameData gameData, Player player, UUID exileCardId,
-                                int genericCostReduction, int chosenX) {
-        castFromExileWithCostReduction(gameData, player, exileCardId, genericCostReduction, false, chosenX, null);
+                                int genericCostReduction, int chosenX, Boolean castAsOtherFace) {
+        castFromExileWithCostReduction(gameData, player, exileCardId, genericCostReduction, false, chosenX,
+                castAsOtherFace, null);
     }
 
     /** Casts the exiled card as the face its controller chose ({@link ChoiceContext.ExileReducedCastFaceChoice}). */
@@ -119,15 +141,7 @@ public class ExileReducedCastSupport {
         }
         gameData.interaction.clearAwaitingInput();
         castFromExileWithCostReduction(gameData, player, context.cardId(), context.genericCostReduction(),
-                context.putOnBottomOfOwnersLibraryInsteadOfGraveyard(), null, otherFace);
-    }
-
-    private void castFromExileWithCostReduction(GameData gameData, Player player, UUID exileCardId,
-                                                int genericCostReduction,
-                                                boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
-                                                Integer chosenX) {
-        castFromExileWithCostReduction(gameData, player, exileCardId, genericCostReduction,
-                putOnBottomOfOwnersLibraryInsteadOfGraveyard, chosenX, null);
+                context.putOnBottomOfOwnersLibraryInsteadOfGraveyard(), null, otherFace, null);
     }
 
     /**
@@ -135,11 +149,13 @@ public class ExileReducedCastSupport {
      *                    double-faced card's back face, or {@code null} when not chosen yet: each face is judged by its
      *                    own characteristics (CR 716.3a, 712.8c); with both castable the controller chooses (CR 716.3,
      *                    712.8b), with one that one is cast
+     * @param spellFilter what the spell cast must be, or {@code null} for any spell: a face it rejects isn't cast. Once
+     *                    a face is chosen it was already admitted, so a resumed cast passes {@code null}
      */
     private void castFromExileWithCostReduction(GameData gameData, Player player, UUID exileCardId,
                                                 int genericCostReduction,
                                                 boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
-                                                Integer chosenX, Boolean asOtherFace) {
+                                                Integer chosenX, Boolean asOtherFace, CardPredicate spellFilter) {
         ExiledCardEntry exiledEntry = gameData.findExiledCard(exileCardId);
         if (exiledEntry == null) {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -150,8 +166,10 @@ public class ExileReducedCastSupport {
         UUID playerId = player.getId();
         Card otherFace = CastingPermissionService.otherFaceSpellCharacteristics(physicalCard);
         boolean cardCastable = !physicalCard.hasType(CardType.LAND)
+                && admits(gameData, spellFilter, physicalCard)
                 && exileFreeCastQueueSupport.castableFromExile(gameData, playerId, physicalCard);
         boolean otherFaceCastable = otherFace != null
+                && admits(gameData, spellFilter, otherFace)
                 && exileFreeCastQueueSupport.castableFromExile(gameData, playerId, otherFace);
         if (asOtherFace == null) {
             if (cardCastable && otherFaceCastable) {
@@ -213,7 +231,7 @@ public class ExileReducedCastSupport {
 
         if (chosenX == null && genericCostReduction > 0
                 && gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX()) {
-            beginXValueChoice(gameData, player, exileCardId, card, genericCostReduction);
+            beginXValueChoice(gameData, player, exileCardId, card, genericCostReduction, asOtherFace);
             return;
         }
         try {
@@ -230,13 +248,17 @@ public class ExileReducedCastSupport {
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
+    private boolean admits(GameData gameData, CardPredicate spellFilter, Card face) {
+        return spellFilter == null || predicateEvaluationService.matchesCardPredicate(face, spellFilter, null, gameData);
+    }
+
     private void beginXValueChoice(GameData gameData, Player player, UUID exileCardId, Card card,
-                                   int genericCostReduction) {
+                                   int genericCostReduction, boolean asOtherFace) {
         int tax = castingCostService.getCastCostModifier(gameData, player.getId(), card, 0, Zone.EXILE);
         int maxX = gameData.manaCostOf(card).calculateMaxX(
                 potentialManaService.buildManaWindowPool(gameData, player.getId()), tax);
         PendingMayAbility ability = new PendingMayAbility(card, player.getId(),
-                List.<CardEffect>of(new MayCastExiledCardWithCostReductionEffect(genericCostReduction)),
+                List.<CardEffect>of(new MayCastExiledCardWithCostReductionEffect(genericCostReduction, asOtherFace)),
                 GameText.builder()
                         .text("Cast ")
                         .ref(FaceDownVisibility.ref(gameData, card))

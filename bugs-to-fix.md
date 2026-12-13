@@ -72,26 +72,6 @@ affordability, targets and restrictions on the front face only, so such a card i
 the exile view fix). The back face's "[A] or [B]" additional-cost alternatives are now sent in the view but no implemented MDFC
 is known to have one. Read from the code, not reproduced.
 
-## 59. Discord's names miss split halves and Adventures, and filtered paid offers judge only the front face
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 54 (resolution-time paid casts of a back face): reading
-`DiscordRandomCardCopyEffectHandler`, `ExileReducedCastSupport` and Chiss-Goria's offer
-
-**Failing tests:**
-- None yet. Add to `DiscordRandomCardCopyEffectHandlerTest`: a split half's name and an Adventure's name are in the pool, and the
-  copy is castable only as that half or Adventure. Add a filtered paid offer test: an artifact-only offer (Chiss-Goria) doesn't
-  cast an Adventure or back face the filter rejects.
-
-**What the rules require.** CR 709.4a and 716.5: a chosen name may be one half of a split card or an Adventure's name; CR 709.3a
-and 712.8c: only the half or face cast is evaluated. Discord: put split halves' and Adventures' names in the pool, give the copy
-an exile permission filtered by `CardNamedPredicate`, re-check `exilePlayPermissionAdmits` on the chosen half after the split mode
-is applied in `playCardFromExileInternalOnce`, and let a copy be cast as an Adventure without the resolved copy being exiled with
-a play permission (CR 707.10a). Filtered paid offers (Chiss-Goria, `MayCastInstantOrSorceryCardsExiledWithSourceEffectHandler`)
-judge only the front face and don't pass the filter to `ExileReducedCastSupport`, which may cast an Adventure or back face the
-filter rejects; `ExileReducedCastSupport.resumeCastWithX` asks the face again after X; and
-`completeExileCastAfterCostSacrificeAnswers` replays a resolution cast with `resolutionCast = false`. Read from the code, not
-reproduced.
-
 ## 60. Readers of a spell's mana value without its stack entry miss a transformed cast's front-face mana value
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 57 (a back-face spell's mana value): reading callers of
@@ -106,3 +86,22 @@ Several readers call `spellManaValueOf(card, x)` without the stack entry (`Spell
 `CascadeEffectHandler`, `CounterSpellEffectHandler`, `GameQueryService`), so for such a spell they would read the back face's
 own mana value. Also, an ability's back-face art depends on `Permanent.isTransformed()`, so a clone of a back-face permanent shows
 front art, as its battlefield view does. Read from the code, not reproduced.
+
+## 61. Discord's names miss split halves and Adventures, and free filtered offers ignore their filter's face
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 59 (filtered paid offers): reading `DiscordRandomCardCopyEffectHandler`,
+`ExileFreeCastSupport` and `ExileReducedCastSupport.resumeCastWithX`
+
+**Failing tests:**
+- None yet. Add to `SkywayRobberTest`: a free offer limited to artifacts, instants and sorceries casts only a face the filter
+  accepts. Add to `DiscordRandomCardCopyEffectHandlerTest`: a split half's name and an Adventure's name are in the pool and the
+  copy is castable only as that half or Adventure.
+
+**What the rules require.** CR 601.3e: a cast limited to certain spells judges the face being cast; CR 709.4a and 716.5: a chosen
+name may be a split half's or an Adventure's. Free filtered offers (Skyway Robber; Jeleva's offer stays front-face only) send the
+card to `ExileFreeCastSupport` without the filter, which may cast a face the filter rejects; give
+`MayPlayExiledCardWithoutPayingManaCostEffect` a `spellFilter` applied in its face selection. Discord: put split halves' and
+Adventures' names in `nonlandNamePool`, give the copy an exile play permission filtered by `CardNamedPredicate`, re-check
+`exilePlayPermissionAdmits` on the chosen half after the split mode is applied in `playCardFromExileInternalOnce`, and don't exile
+a resolved Adventure copy with a play permission (CR 707.10a). `resumeCastWithX` passes
+`putOnBottomOfOwnersLibraryInsteadOfGraveyard=false` (no current card reaches it). Read from the code, not reproduced.

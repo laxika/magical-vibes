@@ -102,13 +102,13 @@ public class XValueChoiceInteractionHandler implements InteractionHandler<Pendin
         if (interaction.graveyardCastAbility() != null) {
             var ability = interaction.graveyardCastAbility();
             if (ability.effects().stream().anyMatch(MayCastExiledCardWithCostReductionEffect.class::isInstance)) {
-                int reduction = ability.effects().stream()
+                MayCastExiledCardWithCostReductionEffect reducedCast = ability.effects().stream()
                         .filter(MayCastExiledCardWithCostReductionEffect.class::isInstance)
                         .map(MayCastExiledCardWithCostReductionEffect.class::cast)
-                        .findFirst().orElseThrow().genericCostReduction();
+                        .findFirst().orElseThrow();
                 gameData.interaction.clearAwaitingInput();
-                exileReducedCastSupport.getObject().resumeCastWithX(
-                        gameData, player, ability.targetCardId(), reduction, chosenValue);
+                exileReducedCastSupport.getObject().resumeCastWithX(gameData, player, ability.targetCardId(),
+                        reducedCast.genericCostReduction(), chosenValue, reducedCast.castAsOtherFace());
                 return;
             }
             if (ability.effects().stream().anyMatch(
