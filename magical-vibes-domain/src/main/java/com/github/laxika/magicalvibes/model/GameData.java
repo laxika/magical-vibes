@@ -11427,6 +11427,8 @@ public class GameData {
         copy.graveyardTargetOperation.freeCastEntry = this.graveyardTargetOperation.freeCastEntry == null ? null
                 : new StackEntry(this.graveyardTargetOperation.freeCastEntry);
         copy.graveyardTargetOperation.handCastCompletion = this.graveyardTargetOperation.handCastCompletion;
+        copy.graveyardTargetOperation.physicalCard = this.graveyardTargetOperation.physicalCard;
+        copy.graveyardTargetOperation.castWithAdventure = this.graveyardTargetOperation.castWithAdventure;
         copy.graveyardTargetOperation.pendingSpellGraveyardChoiceEffects =
                 this.graveyardTargetOperation.pendingSpellGraveyardChoiceEffects == null
                         ? List.of() : new ArrayList<>(this.graveyardTargetOperation.pendingSpellGraveyardChoiceEffects);

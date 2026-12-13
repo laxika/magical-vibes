@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.MorbidPlunder;
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
+import com.github.laxika.magicalvibes.cards.d.DeathsDuet;
 import com.github.laxika.magicalvibes.cards.g.GladecoverScout;
 import com.github.laxika.magicalvibes.cards.g.GorillaWarCry;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -393,6 +394,29 @@ class ChandraTorchOfDefianceTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(bears, elves);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(plunder);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore);
+    }
+
+    @Test
+    @CardUsed({DeathsDuet.class})
+    @DisplayName("First +1 can't cast an exiled spell needing more graveyard targets than there are: nothing is paid and it deals 2 damage")
+    void firstPlusOneCannotCastSpellWithTooFewGraveyardTargets() {
+        addReadyChandra(player1, 4);
+        Card bears = new GrizzlyBears();
+        Card duet = new DeathsDuet();
+        harness.setLibrary(player1, List.of(duet));
+        harness.setGraveyard(player1, List.of(bears));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.findExiledCard(duet.getId())).isNotNull();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(bears);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(3);
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 2);
     }
 
     private Permanent addReadyChandra(Player player, int loyalty) {

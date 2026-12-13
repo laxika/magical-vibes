@@ -165,6 +165,8 @@ class MayCastHandlerServiceTest {
                 alternativeCostPaymentSupport, "spellCastingService", spellCastingService);
         org.springframework.test.util.ReflectionTestUtils.setField(
                 svc, "alternativeCostPaymentSupport", alternativeCostPaymentSupport);
+        lenient().when(spellCastingService.hasRequiredGraveyardTargets(any(), any(), any(), any(), anyInt(), any()))
+                .thenReturn(true);
         lenient().when(freeCastCostAnnouncementSupport.announcedEffects(any(), any(), any(), any(), any()))
                 .thenAnswer(invocation -> new ArrayList<>(invocation.<List<?>>getArgument(4)));
         lenient().when(freeCastCostIncreaseSupport.payOrAsk(any(), any(), any(), any(), any(), any()))

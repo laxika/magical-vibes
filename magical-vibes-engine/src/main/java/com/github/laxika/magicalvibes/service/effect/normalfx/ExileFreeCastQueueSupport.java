@@ -821,6 +821,12 @@ public class ExileFreeCastQueueSupport {
         ExiledCardEntry exiledEntry = gameData.findExiledCard(physicalCard.getId());
         UUID ownerId = exiledEntry == null ? physicalCard.getOwnerId() : exiledEntry.ownerId();
 
+        // A spell that can't choose the graveyard cards it must target can't be cast (CR 601.2c).
+        if (!spellCastingService.hasRequiredGraveyardTargets(gameData, playerId, cardToCast, spellEffects,
+                effectiveXValue, null)) {
+            skipWithoutLegalTargets(gameData, playerId, physicalCard, asCopy);
+            return;
+        }
         if (needsCastTarget(cardToCast, spellEffects)) {
             List<UUID> firstCandidates = exileCastTargetSupport.firstSlotCandidates(
                     gameData, cardToCast, spellEffects, playerId);
@@ -830,23 +836,7 @@ public class ExileFreeCastQueueSupport {
                     : !firstCandidates.isEmpty();
 
             if (!hasLegalTargets) {
-                if (asCopy) {
-                    gameData.removeFromExile(physicalCard.getId());
-                }
-                boolean willGoToGraveyard = gameData.pendingExileFreeCastRemainderToGraveyard
-                        .contains(physicalCard.getId());
-                boolean willGoToBottom = gameData.pendingExileFreeCastRemainderToLibraryBottom
-                        .contains(physicalCard.getId());
-                boolean willGoToHand = gameData.pendingExileFreeCastRemainderToHand
-                        .contains(physicalCard.getId());
-                gameLogService.append(gameData, GameLog.cardThenUnlessHidden(gameData, physicalCard, willGoToGraveyard
-                        ? " has no valid targets and will be put into the graveyard."
-                        : willGoToBottom ? " has no valid targets and will be put on the bottom of its owner's library."
-                        : willGoToHand ? " has no valid targets and will be put into its owner's hand."
-                        : asCopy ? " has no valid targets."
-                        : " has no valid targets and stays exiled."));
-                forgetUncastAnnouncement(gameData, physicalCard.getId());
-                castNextFromQueue(gameData, playerId);
+                skipWithoutLegalTargets(gameData, playerId, physicalCard, asCopy);
                 return;
             }
 
@@ -907,6 +897,30 @@ public class ExileFreeCastQueueSupport {
             return;
         }
         putPreparedSpellOnStack(gameData, entry, physicalCard);
+    }
+
+    /**
+     * Leaves the queued {@code physicalCard}, which has no legal targets to be cast with (CR 601.2c), uncast where the
+     * effect puts the cards it doesn't cast, and goes on with the queue.
+     */
+    private void skipWithoutLegalTargets(GameData gameData, UUID playerId, Card physicalCard, boolean asCopy) {
+        if (asCopy) {
+            gameData.removeFromExile(physicalCard.getId());
+        }
+        boolean willGoToGraveyard = gameData.pendingExileFreeCastRemainderToGraveyard
+                .contains(physicalCard.getId());
+        boolean willGoToBottom = gameData.pendingExileFreeCastRemainderToLibraryBottom
+                .contains(physicalCard.getId());
+        boolean willGoToHand = gameData.pendingExileFreeCastRemainderToHand
+                .contains(physicalCard.getId());
+        gameLogService.append(gameData, GameLog.cardThenUnlessHidden(gameData, physicalCard, willGoToGraveyard
+                ? " has no valid targets and will be put into the graveyard."
+                : willGoToBottom ? " has no valid targets and will be put on the bottom of its owner's library."
+                : willGoToHand ? " has no valid targets and will be put into its owner's hand."
+                : asCopy ? " has no valid targets."
+                : " has no valid targets and stays exiled."));
+        forgetUncastAnnouncement(gameData, physicalCard.getId());
+        castNextFromQueue(gameData, playerId);
     }
 
     /** Whether the free cast of {@code cardToCast}, the face of {@code physicalCard} cast, announced its kicker. */
@@ -1853,8 +1867,9 @@ public class ExileFreeCastQueueSupport {
     }
 
     /**
-     * Whether {@code card} has a mode it may be cast with, and a legal target for a spell that needs one: what the
-     * queue checks as it casts it ({@link #castNextFromQueue}, {@link #castPreparedSpell}).
+     * Whether {@code card} has a mode it may be cast with, and a legal target for a spell that needs one, the graveyard
+     * cards it must target among them: what the queue checks as it casts it ({@link #castNextFromQueue},
+     * {@link #castPreparedSpell}).
      */
     private boolean hasLegalModeOrTarget(GameData gameData, UUID playerId, Card card) {
         List<CardEffect> spellEffects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
@@ -1866,6 +1881,9 @@ public class ExileFreeCastQueueSupport {
         if (modal != null) {
             return !legalNextModeIndices(gameData, card.createRuntimeCopy(), playerId, modal, List.of(),
                     modal.choicesMax()).isEmpty();
+        }
+        if (!spellCastingService.hasRequiredGraveyardTargets(gameData, playerId, card, spellEffects, 0, null)) {
+            return false;
         }
         if (!needsCastTarget(card, spellEffects)) {
             return true;

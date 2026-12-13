@@ -2309,4 +2309,66 @@ class SpellCastingServiceTest {
             verifyNoInteractions(graveyardTargetingService);
         }
     }
+
+    @Nested
+    @DisplayName("Whether a spell could choose the graveyard cards it must target")
+    class RequiredGraveyardTargets {
+
+        private Card duet() {
+            Card duet = createSorcery("Duet", "{2}{B}");
+            duet.addSpellEffect(ReturnTargetCardsFromGraveyardToHandEffect.exactly(
+                    new CardTypePredicate(CardType.CREATURE), 2));
+            return duet;
+        }
+
+        private boolean check(Card card) {
+            return svc.hasRequiredGraveyardTargets(gd, player1Id, card, card.getSpellEffects(), 0, null);
+        }
+
+        @Test
+        @DisplayName("Is false, asking nothing, when fewer cards than it must target can be chosen")
+        void tooFewCandidates() {
+            gd.playerGraveyards.get(player1Id).add(createCreature("Bear", "{1}{G}"));
+            when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any(), eq(gd), eq(player1Id)))
+                    .thenReturn(true);
+
+            assertThat(check(duet())).isFalse();
+
+            verifyNoInteractions(graveyardTargetingService);
+        }
+
+        @Test
+        @DisplayName("Is true, asking nothing, when as many cards as it must target can be chosen")
+        void enoughCandidates() {
+            gd.playerGraveyards.get(player1Id).add(createCreature("Bear", "{1}{G}"));
+            gd.playerGraveyards.get(player1Id).add(createCreature("Wolf", "{1}{G}"));
+            when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any(), eq(gd), eq(player1Id)))
+                    .thenReturn(true);
+
+            assertThat(check(duet())).isTrue();
+
+            verifyNoInteractions(graveyardTargetingService);
+            assertThat(gd.graveyardTargetOperation.card).isNull();
+        }
+
+        @Test
+        @DisplayName("Is false when no graveyard card can be targeted at all")
+        void graveyardCardsCannotBeTargeted() {
+            gd.playerGraveyards.get(player1Id).add(createCreature("Bear", "{1}{G}"));
+            gd.playerGraveyards.get(player1Id).add(createCreature("Wolf", "{1}{G}"));
+            when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(false);
+
+            assertThat(check(duet())).isFalse();
+        }
+
+        @Test
+        @DisplayName("Is true for a spell that targets no graveyard cards")
+        void noGraveyardTargets() {
+            Card shock = createSorcery("Zap", "{R}");
+
+            assertThat(check(shock)).isTrue();
+        }
+    }
 }

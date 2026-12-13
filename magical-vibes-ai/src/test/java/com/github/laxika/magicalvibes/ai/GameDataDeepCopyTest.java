@@ -1812,6 +1812,19 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps the physical card and Adventure flag of a hand cast waiting for its graveyard targets")
+    void deepCopyKeepsHandCastPhysicalCardAndAdventure() {
+        Card physicalCard = new GrizzlyBears();
+        gd.graveyardTargetOperation.physicalCard = physicalCard;
+        gd.graveyardTargetOperation.castWithAdventure = true;
+
+        GameData copy = gd.simulationCopy();
+
+        assertThat(copy.graveyardTargetOperation.physicalCard).isSameAs(physicalCard);
+        assertThat(copy.graveyardTargetOperation.castWithAdventure).isTrue();
+    }
+
+    @Test
     @DisplayName("Deep copy keeps whether a collect-evidence choice pays an \"unless\" ransom")
     void deepCopyKeepsCollectEvidenceAsResolutionCost() {
         gd.graveyardTargetOperation.collectEvidenceAsResolutionCost = true;

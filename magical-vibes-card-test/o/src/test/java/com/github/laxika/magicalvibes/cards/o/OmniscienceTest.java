@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.t.TimberpackWolf;
 import com.github.laxika.magicalvibes.cards.v.VolcanicGeyser;
 import com.github.laxika.magicalvibes.cards.w.WildGuess;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -200,6 +201,23 @@ class OmniscienceTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Timberpack Wolf");
+    }
+
+    @Test
+    @CardUsed({OverlordOfTheMistmoors.class})
+    @DisplayName("A free cast isn't a cast for the card's own impending cost: the Overlord enters as a creature")
+    void freeCastIsNotCastForImpending() {
+        harness.addToBattlefield(player1, new Omniscience());
+        harness.setHand(player1, List.of(new OverlordOfTheMistmoors()));
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        Permanent overlord = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().getName().equals("Overlord of the Mistmoors"))
+                .findFirst().orElseThrow();
+        assertThat(overlord.getCounterCount(CounterType.TIME)).isZero();
+        assertThat(gqs.isCreature(gd, overlord)).isTrue();
     }
 
     @Test

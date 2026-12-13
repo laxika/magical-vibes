@@ -247,11 +247,14 @@ public class MayCastHandlerService {
     }
 
     /**
-     * Whether something prohibits {@code playerId} from casting {@code card} during this resolution (CR 608.2g: the
-     * cast follows the casting steps, which a "can't" stops, CR 601.3).
+     * Whether {@code playerId} can't cast {@code card} during this resolution: something prohibits it (CR 608.2g: the
+     * cast follows the casting steps, which a "can't" stops, CR 601.3), or it can't choose the graveyard cards it must
+     * target (CR 601.2c).
      */
     private boolean resolutionCastProhibited(GameData gameData, UUID playerId, Card card) {
-        return !castingPermissionService.mayBeginCastDuringResolution(gameData, playerId, card);
+        return !castingPermissionService.mayBeginCastDuringResolution(gameData, playerId, card)
+                || !spellCastingService.hasRequiredGraveyardTargets(gameData, playerId, card,
+                card.getCastingCostsAndSpellEffects(), 0, null);
     }
 
     private static boolean permanentSpell(Card card) {
@@ -881,7 +884,11 @@ public class MayCastHandlerService {
                 : new ArrayList<>(card.getCastingCostsAndSpellEffects());
 
         boolean targeted = EffectResolution.needsTarget(card) || EffectResolution.needsSpellTarget(card);
-        boolean castable = !targeted || !buildValidSpellTargets(gameData, card, spellEffects, player.getId()).isEmpty();
+        // A spell that can't choose the graveyard cards it must target can't be cast (CR 601.2c).
+        boolean graveyardTargetsAvailable = spellCastingService.hasRequiredGraveyardTargets(gameData, player.getId(),
+                card, spellEffects, 0, null);
+        boolean castable = graveyardTargetsAvailable
+                && (!targeted || !buildValidSpellTargets(gameData, card, spellEffects, player.getId()).isEmpty());
         // Its kicker and the way it pays an "[A] or [B]" additional cost are announced before its targets
         // (CR 601.2b); each answer casts it again.
         if (castable) {
@@ -913,10 +920,11 @@ public class MayCastHandlerService {
             }
         }
 
-        if (targeted) {
+        if (targeted || !graveyardTargetsAvailable) {
             boolean kicked = gameData.freeCastKickedIds.contains(card.getId());
-            List<UUID> validTargets = freeCastTargetSupport.castableTargets(gameData, card, spellEffects,
-                    player.getId(), 0, kicked, buildValidSpellTargets(gameData, card, spellEffects, player.getId()));
+            List<UUID> validTargets = !castable ? List.of() : freeCastTargetSupport.castableTargets(gameData, card,
+                    spellEffects, player.getId(), 0, kicked,
+                    buildValidSpellTargets(gameData, card, spellEffects, player.getId()));
             if (validTargets.isEmpty()) {
                 FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, card.getId());
                 if (cardsToBottom == null) {

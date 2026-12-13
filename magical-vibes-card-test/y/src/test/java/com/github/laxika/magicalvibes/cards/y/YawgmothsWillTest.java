@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.cards.l.LunarchVeteran;
 import com.github.laxika.magicalvibes.cards.m.MeddlingMage;
 import com.github.laxika.magicalvibes.cards.w.Whetstone;
 import com.github.laxika.magicalvibes.cards.r.RaiseDead;
+import com.github.laxika.magicalvibes.cards.d.DeathsDuet;
 import com.github.laxika.magicalvibes.cards.m.MorbidPlunder;
 import com.github.laxika.magicalvibes.cards.m.Memnite;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
@@ -666,6 +667,24 @@ class YawgmothsWillTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertOnBattlefield(player1, "Gray Ogre");
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(runeclaw, giant);
+    }
+
+    @Test
+    @CardUsed({DeathsDuet.class, GrizzlyBears.class})
+    @DisplayName("A spell cast from the graveyard needing more graveyard targets than there are is refused before it is paid")
+    void graveyardSpellWithTooFewGraveyardTargetsIsRefused() {
+        Card duet = new DeathsDuet();
+        Card bears = new GrizzlyBears();
+        resolveWillWithGraveyard(duet, bears);
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(duet, bears);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(3);
     }
 
     private void resolveWillWithGraveyard(Card spell, Card... others) {

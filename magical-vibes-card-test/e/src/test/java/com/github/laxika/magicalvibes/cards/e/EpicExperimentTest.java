@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.c.Cancel;
+import com.github.laxika.magicalvibes.cards.d.DeathsDuet;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GoblinRally;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -289,6 +290,24 @@ class EpicExperimentTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(bears);
         harness.assertInGraveyard(player1, "Raise Dead");
+    }
+
+    @Test
+    @CardUsed({DeathsDuet.class})
+    @DisplayName("A spell needing more graveyard targets than there are isn't cast and goes to the graveyard")
+    void tooFewGraveyardTargetsIsNotCast() {
+        Card bears = new GrizzlyBears();
+        Card duet = new DeathsDuet();
+        harness.setGraveyard(player1, List.of(bears));
+
+        cast(3, List.of(duet));
+        harness.handleMultipleCardsChosen(player1, List.of(duet.getId()));
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.exiledCards).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(duet, bears);
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(bears);
     }
 
     private void cast(int xValue, List<Card> library) {

@@ -1254,6 +1254,7 @@ class LibraryChoiceHandlerServiceTest {
     class PaidLibraryCast {
 
         private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport costSupport;
+        private com.github.laxika.magicalvibes.service.spell.SpellCastingService spells;
         private Card sorcery;
 
         @BeforeEach
@@ -1272,6 +1273,12 @@ class LibraryChoiceHandlerServiceTest {
             when(permissions.canCastDuringResolution(gd, player1Id, sorcery)).thenReturn(true);
             when(permissions.canCastWithSpellTimingRestriction(gd, player1Id, sorcery)).thenReturn(true);
             when(castingCostService.canPayAdditionalSpellCosts(gd, player1Id, sorcery)).thenReturn(true);
+            com.github.laxika.magicalvibes.service.spell.SpellCastingService spells =
+                    mock(com.github.laxika.magicalvibes.service.spell.SpellCastingService.class);
+            lenient().when(spells.hasRequiredGraveyardTargets(eq(gd), eq(player1Id), eq(sorcery), anyList(), anyInt(), isNull()))
+                    .thenReturn(true);
+            org.springframework.test.util.ReflectionTestUtils.setField(service, "spellCastingService", spells);
+            this.spells = spells;
         }
 
         @Test
@@ -1289,6 +1296,18 @@ class LibraryChoiceHandlerServiceTest {
         void notCastableWhenTheBaseCostIsUnpayable() {
             when(costSupport.payableWithManaAbilities(gd, player1Id, sorcery,
                     com.github.laxika.magicalvibes.model.Zone.LIBRARY, 1)).thenReturn(false);
+
+            assertThat(service.canCastFromLibraryWithoutPaying(gd, player1Id, sorcery, Integer.MAX_VALUE, 1))
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("Is not castable when it can't choose the graveyard cards it must target")
+        void notCastableWithoutRequiredGraveyardTargets() {
+            lenient().when(costSupport.payableWithManaAbilities(gd, player1Id, sorcery,
+                    com.github.laxika.magicalvibes.model.Zone.LIBRARY, 1)).thenReturn(true);
+            when(spells.hasRequiredGraveyardTargets(eq(gd), eq(player1Id), eq(sorcery), anyList(), anyInt(), isNull()))
+                    .thenReturn(false);
 
             assertThat(service.canCastFromLibraryWithoutPaying(gd, player1Id, sorcery, Integer.MAX_VALUE, 1))
                     .isFalse();

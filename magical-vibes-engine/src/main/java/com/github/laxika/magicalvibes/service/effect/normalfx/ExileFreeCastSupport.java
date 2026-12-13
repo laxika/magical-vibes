@@ -439,6 +439,20 @@ public class ExileFreeCastSupport {
             if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
+        // A spell that can't choose the graveyard cards it must target can't be cast (CR 601.2c).
+        if (!spellCastingService.hasRequiredGraveyardTargets(gameData, playerId, card,
+                chosenEffects != null ? chosenEffects : card.getCastingCostsAndSpellEffects(), 0, null)) {
+            if (returnToHandIfUnable) {
+                returnExiledCardToHand(gameData, exileCardId);
+                gameLogService.append(gameData, GameLog.cardThenUnlessHidden(hidden, card,
+                        " has no valid targets and is put into its owner's hand."));
+            } else {
+                gameLogService.append(gameData, GameLog.cardThenUnlessHidden(hidden, card,
+                        " has no valid targets and stays exiled."));
+            }
+            if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            return;
+        }
         // Its kicker and the way it pays an "[A] or [B]" additional cost are announced before its targets
         // (CR 601.2b); each answer casts it again with the options it was started with.
         if (freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), card, exileCardId,

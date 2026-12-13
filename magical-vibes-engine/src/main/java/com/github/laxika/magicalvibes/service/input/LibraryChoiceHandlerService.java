@@ -5382,8 +5382,10 @@ public class LibraryChoiceHandlerService
         }
         boolean legalChoices = spellModal(card) != null
                 ? legalModalOptions(gameData, card, controllerId, spellManaValueLimit, faces, sourceZone) != null
-                : !(EffectResolution.needsTarget(card) || EffectResolution.needsSpellTarget(card))
-                || !legalTargetsForCastWithoutPaying(gameData, controllerId, card).isEmpty();
+                : spellCastingService.hasRequiredGraveyardTargets(gameData, controllerId, card,
+                card.getCastingCostsAndSpellEffects(), 0, null)
+                && (!(EffectResolution.needsTarget(card) || EffectResolution.needsSpellTarget(card))
+                || !legalTargetsForCastWithoutPaying(gameData, controllerId, card).isEmpty());
         if (!legalChoices) {
             return " has no legal targets, so it can't be cast";
         }

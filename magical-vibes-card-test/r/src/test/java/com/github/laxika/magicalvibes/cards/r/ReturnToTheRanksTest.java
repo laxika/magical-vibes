@@ -195,4 +195,24 @@ class ReturnToTheRanksTest extends BaseCardTest {
         assertThat(gd.stack.getLast().getConvokeCreatureIds())
                 .containsExactlyInAnyOrder(firstWarrior.getId(), secondWarrior.getId(), elves.getId());
     }
+
+    @Test
+    @DisplayName("A convoked cast with X above the eligible creature count is refused before any creature is tapped")
+    void tooHighXRefusedBeforeConvoking() {
+        Permanent firstWarrior = harness.addToBattlefieldAndReturn(player1, new KjeldoranWarrior());
+        Permanent secondWarrior = harness.addToBattlefieldAndReturn(player1, new KjeldoranWarrior());
+        Permanent elves = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
+        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        harness.setHand(player1, List.of(new ReturnToTheRanks()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 2, null, null, List.of(),
+                List.of(firstWarrior.getId(), secondWarrior.getId(), elves.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Not enough matching creature cards in graveyard");
+
+        assertThat(firstWarrior.isTapped()).isFalse();
+        assertThat(secondWarrior.isTapped()).isFalse();
+        assertThat(elves.isTapped()).isFalse();
+    }
 }
