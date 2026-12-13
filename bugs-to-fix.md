@@ -56,22 +56,6 @@ chosen, as `FreeCastCostIncreaseSupport.payOrDefer` and `askAfterTargets` alread
 adventurer path calls `castWithManaValueLimit` with `returnToHandIfUnable` set, so a failed or declined hit goes to the hand
 instead of the bottom of the library (CR 702.85a). Reproduced for Bonfire of the Damned while fixing entry 37, test dropped.
 
-## 42. Other card copies of a modal double-faced card can't be cast as its back face
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 38 (searched and copied MDFC faces): reading `CopySupport.createCopyCard`
-and its callers
-
-**Failing tests:**
-- None yet. Add to the test of one of Teach by Example's card-copy cast, `CreateRandomCardCopyAndMayCastEffectHandler`, Discord
-  or The Heron Moon: a copy of a modal double-faced card can be cast as its back face. Add one for a free copy cast with an
-  `alternativeManaCost` (Shiko-style) choosing the back face.
-
-**What the rules require.** CR 712.8b: a player casting a copy of a modal double-faced card chooses which face to cast. These
-effects build their copies with `CopySupport.createCopyCard`, which drops the back face, instead of the new
-`createCardCopyToCast`; a free copy cast with an `alternativeManaCost` can't pick the back face; and `castSplitCard` under a
-mana-value limit doesn't check `castableTypes` (no wrong cast known, because the whole card's type is checked when offered).
-Read from the code, not reproduced.
-
 ## 43. The client asks for a modal double-faced card's alternative cost before its face
 
 **Status:** open · **Found:** 2026-12-12, fixing entries 28 and 36 (MDFC per-face costs): reading the client's
@@ -101,3 +85,17 @@ first, filter the costs by it and skip the later mode picker.
 card is the raw back face with its own id, so `finishSpellCast`'s `latestEntry.getCard().getId().equals(card.getId())` match
 fails and cast triggers likely see the front face, spent mana is recorded under the back-face id while `SpellEvents` reads the
 physical id, and the physical card's perpetual changes are probably lost on the permanent. Read from the code, not reproduced.
+
+## 45. A paid copy cast can't cast a modal double-faced card's back face, and a chosen name is always a front face's
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 42 (card copies of modal double-faced cards): reading
+`CopyImprintedCardAndMayCastCopyHandler` and Discord's name pool
+
+**Failing tests:**
+- None yet. Add to `NashiMoonsLegacyTest` or `KaervekThePunisherTest`: a copy of Valentin, Dean of the Vein or Valki, God of
+  Lies cast by paying its costs can be cast as its back face. Add to Discord's test: the random name can be a back face's name.
+
+**What the rules require.** CR 712.8b: a player casting a copy of a modal double-faced card chooses which face to cast, and
+CR 712.16: an effect that chooses a card name may choose either face's name. The paid branch of
+`CopyImprintedCardAndMayCastCopyHandler` (`payingItsCosts`) always casts the front face, the paid exile cast path has no
+nonland back-face support, and Discord's random name pool holds only front-face names. Read from the code, not reproduced.

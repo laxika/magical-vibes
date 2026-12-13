@@ -309,6 +309,64 @@ class LibraryChoiceHandlerServiceTest {
             assertThat(gd.playerHands.get(player1Id)).containsExactly(card);
         }
 
+        @Test
+        @DisplayName("A split card goes into the hand when its only half with mana value 2 or less is a sorcery")
+        void splitCardWithoutSuchAnInstantHalfGoesToHand() {
+            Card card = splitCard();
+            Card sorceryHalf = face("Sorcery half", CardType.SORCERY, "{1}{U}");
+            Card instantHalf = face("Instant half", CardType.INSTANT, "{3}{U}{B}");
+            judgeSplitHalves(card, sorceryHalf, instantHalf);
+
+            chooseForFaceDownExileAndMayCastInstant(card);
+
+            assertThat(gd.pendingMayAbilities).isEmpty();
+            assertThat(gd.playerHands.get(player1Id)).containsExactly(card);
+        }
+
+        @Test
+        @DisplayName("A split card is offered when one half is itself an instant with mana value 2 or less")
+        void splitCardWithSuchAnInstantHalfIsOffered() {
+            Card card = splitCard();
+            Card sorceryHalf = face("Sorcery half", CardType.SORCERY, "{3}{U}");
+            Card instantHalf = face("Instant half", CardType.INSTANT, "{U}");
+            judgeSplitHalves(card, sorceryHalf, instantHalf);
+
+            chooseForFaceDownExileAndMayCastInstant(card);
+
+            assertThat(gd.pendingMayAbilities).hasSize(1);
+            assertThat(gd.playerHands.get(player1Id)).isEmpty();
+        }
+
+        private void judgeSplitHalves(Card card, Card... halves) {
+            com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport splitCardCastSupport =
+                    mock(com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport.class);
+            org.springframework.test.util.ReflectionTestUtils.setField(
+                    service, "splitCardCastSupport", splitCardCastSupport);
+            when(splitCardCastSupport.modesMatching(eq(gd), eq(card), eq(player1Id), any()))
+                    .thenAnswer(invocation -> {
+                        java.util.function.Predicate<Card> test = invocation.getArgument(3);
+                        return java.util.stream.IntStream.range(0, halves.length)
+                                .filter(index -> test.test(halves[index])).boxed().toList();
+                    });
+        }
+
+        private static Card splitCard() {
+            Card card = createCard("Split", CardType.SORCERY);
+            card.setAdditionalTypes(Set.of(CardType.INSTANT));
+            card.setSplitHalves(List.of(splitHalf("Sorcery half"), splitHalf("Instant half")));
+            card.addSpellEffect(new com.github.laxika.magicalvibes.model.effect.ChooseOneEffect(List.of(
+                    new com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption(
+                            "Sorcery half", List.of()),
+                    new com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption(
+                            "Instant half", List.of()))));
+            return card;
+        }
+
+        private static com.github.laxika.magicalvibes.model.OracleData splitHalf(String name) {
+            return new com.github.laxika.magicalvibes.model.OracleData(name, CardType.INSTANT, Set.of(), "{U}", null,
+                    List.of(), List.of(), Set.of(), List.of(), "", null, null, Set.of(), null, null, null);
+        }
+
         private static Card face(String name, CardType type, String manaCost) {
             Card card = createCard(name, type);
             card.setManaCost(manaCost);

@@ -204,6 +204,22 @@ class DiscoverTheImpossibleTest extends BaseCardTest {
     }
 
     @Test
+    @CardUsed(DiscoveryDispersal.class)
+    @DisplayName("A split card whose only half with mana value two or less is a sorcery goes into hand without a casting offer")
+    void splitCardWithOnlyCheapSorceryHalfGoesIntoHand() {
+        Card discoveryDispersal = new DiscoveryDispersal();
+        castDiscoverTheImpossible(List.of(discoveryDispersal));
+
+        harness.handleCardChosen(player1, 0);
+
+        // Discovery is a sorcery with mana value 2; Dispersal an instant with mana value 5 (CR 709.3a).
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(discoveryDispersal);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+    }
+
+    @Test
     @CardUsed(RimrockKnight.class)
     @DisplayName("An adventurer card is cast only as its instant Adventure, not as its creature, though both have mana value 2 or less")
     void adventurerCardIsCastOnlyAsItsInstantAdventure() {
