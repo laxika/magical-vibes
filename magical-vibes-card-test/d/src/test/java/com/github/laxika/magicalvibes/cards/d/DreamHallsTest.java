@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.b.BoulderbornDragon;
+import com.github.laxika.magicalvibes.cards.b.BurstLightning;
+import com.github.laxika.magicalvibes.cards.c.Capsize;
 import com.github.laxika.magicalvibes.cards.c.CausticExhale;
 import com.github.laxika.magicalvibes.cards.c.CaveIn;
 import com.github.laxika.magicalvibes.cards.e.EnsnaringBridge;
@@ -35,6 +37,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -43,7 +46,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         TormentingVoice.class, Shock.class, MantisRider.class, Evermind.class, YawgmothsWill.class,
         CaveIn.class, FanningTheFlames.class, ManaLeak.class, EnsnaringBridge.class, MycosynthLattice.class, Sift.class,
         SliverQueen.class, SphereOfResistance.class, Mulldrifter.class, Foil.class, Island.class,
-        CausticExhale.class, BoulderbornDragon.class, FortressKinGuard.class, BonecrusherGiant.class})
+        CausticExhale.class, BoulderbornDragon.class, FortressKinGuard.class, BonecrusherGiant.class,
+        BurstLightning.class, Capsize.class})
 class DreamHallsTest extends BaseCardTest {
 
     @Test
@@ -493,5 +497,48 @@ class DreamHallsTest extends BaseCardTest {
 
         assertThat(harness.getGameActionAvailabilityService()
                 .getPlayableCardIndices(gd, player1.getId())).doesNotContain(0);
+    }
+
+    @Test
+    @DisplayName("A cast naming Dream Halls' discard also pays the kicker it announces")
+    void namedDiscardCastPaysItsKicker() {
+        harness.addToBattlefield(player1, new DreamHalls());
+        Shock discarded = new Shock();
+        harness.setHand(player1, List.of(new BurstLightning(), discarded));
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        dispatchNamingDreamHallsDiscard(player2.getId(), true, false);
+        harness.passBothPriorities();
+
+        assertThat(gd.getLife(player2.getId())).isEqualTo(16);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("A cast naming Dream Halls' discard also pays the buyback it announces")
+    void namedDiscardCastPaysItsBuyback() {
+        harness.addToBattlefield(player1, new DreamHalls());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Capsize(), new Opt()));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        dispatchNamingDreamHallsDiscard(harness.getPermanentId(player2, "Grizzly Bears"), false, true);
+        harness.passBothPriorities();
+
+        harness.assertInHand(player2, "Grizzly Bears");
+        harness.assertInHand(player1, "Capsize");
+        harness.assertInGraveyard(player1, "Opt");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    private void dispatchNamingDreamHallsDiscard(UUID targetId, boolean kicked, boolean buyback) {
+        harness.ensurePriority(player1);
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, targetId,
+                null, null, null, null, null, null, null, null, null, null, kicked, null, null,
+                null, null, null, null, null, buyback, 1, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null,
+                HandAlternativeCost.Source.GRANTED_DISCARD.id(), null, null, null, null,
+                null, null, null, null));
     }
 }

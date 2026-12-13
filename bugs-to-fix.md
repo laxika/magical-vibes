@@ -74,16 +74,19 @@ targets" from exile and the graveyard; "can't be cast with several targets from 
 path's graveyard-target choice is missing from the zone paths, probably for every graveyard-card-target spell. Reproduced by
 probe.
 
-## 69. A card cast for an alternative cost is never asked about kicker, buyback or Phyrexian mana
+## 70. The client's permanent-choice alternative costs skip kicker and targets, and a forced no-payment cast asks for X
 
-**Status:** open · **Found:** 2026-12-13, fixing entry 66 (prompts skipped after "Pay Mana"): reading `targeting-choice.service.ts`
-(`choosePayAlternateCost`, `selectAlternateCostHandCard`)
+**Status:** open · **Found:** 2026-12-13, fixing entry 69 (prompts skipped after an alternative cost): reading
+`targeting-choice.service.ts` (`confirmAlternateCost`, `confirmAdditionalSacrifice`, `confirmAlternateCostGraveyardCards`, the
+forced no-payment branch of `choosePayAlternateCost`)
 
 **Failing tests:**
-- None yet. Add to `targeting-choice.service.spec.ts`: a kicker card cast for a named alternative cost (Dream Halls' discard) is
-  asked about kicker, and a Phyrexian mana card cast for an alternative cost that still pays mana is asked how to pay it.
+- None yet. Add to `targeting-choice.service.spec.ts`: a targeted spell cast for a sacrifice alternative cost asks for its target
+  before sending; an {X} spell cast by a forced alternative cost without X sends X 0 without asking.
 
-**What the rules require.** CR 601.2b: the caster announces optional additional costs (kicker, buyback) and how Phyrexian mana is
-paid, together with an alternative cost (118.9). `choosePayAlternateCost` and `selectAlternateCostHandCard` go straight to
-`continuePlayCard`, skipping `continueAfterAlternativeCost`, so a card cast for an alternative cost is never asked. Check whether
-the server accepts kicker with each alternative cost. Read from the code, not reproduced.
+**What the rules require.** CR 601.2b and 601.2c: kicker, buyback and targets are announced with any alternative cost; CR 107.3b:
+an {X} spell cast paying neither its mana cost nor an alternative cost with X must have X 0. `confirmAlternateCost` (sacrifice,
+tap or return permanents), `confirmAdditionalSacrifice` and `confirmAlternateCostGraveyardCards` (collect evidence) skip kicker and
+buyback, and the first two send without targets. The forced no-payment branch asks for X from the card's mana cost (the server's
+answer decides whether that X is used; check it). After a cancel the client keeps some pending fields
+(`pendingAlternateExileHandIndex`, `pendingKicked`). Read from the code, not reproduced.

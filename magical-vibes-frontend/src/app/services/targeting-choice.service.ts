@@ -581,6 +581,9 @@ export class TargetingChoiceService {
   private pendingAlternateHandCardDiscards = false;
   private pendingAlternateExileHandIndices: number[] = [];
   private pendingAlternateExileGraveyardIndices: number[] = [];
+  /** A hand or command-zone cast pays the alternative cost it was offered, which no other field of its request
+      names: the request is sent with `alternateCost`. */
+  private pendingAlternateCost = false;
 
   choosingAdditionalCost = false;
   additionalCostCardIndex = -1;
@@ -850,6 +853,7 @@ export class TargetingChoiceService {
       this.repeatedCostsAnnouncedFor = null;
       this.pendingCastFace = null;
       this.pendingHandAdventure = false;
+      this.pendingAlternateCost = false;
 
       // A modal double-faced card's face comes first: its alternative costs are that face's (CR 712.8c)
       if (card.modalDoubleFaced && (card.modalOptions?.length ?? 0) > 0) {
@@ -924,8 +928,10 @@ export class TargetingChoiceService {
   }
 
   /** Goes on with a hand or command-zone cast once its alternative cost is settled: Phyrexian mana, kicker and
-      buyback, then the rest of the cast. */
-  private continueAfterAlternativeCost(index: number): void {
+      buyback, then the rest of the cast (CR 601.2b). How the Phyrexian mana is paid is asked only when
+      {@code paysManaCost}: a free cast or one for an alternative cost doesn't pay the mana cost it is part of
+      (CR 118.9). */
+  private continueAfterAlternativeCost(index: number, paysManaCost = !this.pendingFreeCast): void {
     const card = this.castingCard(index);
     if (!card) return;
     const face = this.castFaceView(card);
@@ -939,7 +945,7 @@ export class TargetingChoiceService {
       return;
     }
 
-    if (face.hasPhyrexianMana && face.phyrexianManaCount > 0) {
+    if (paysManaCost && face.hasPhyrexianMana && face.phyrexianManaCount > 0) {
       this.choosingPhyrexianPayment = true;
       this.phyrexianCardIndex = index;
       this.phyrexianCardName = card.name;
@@ -1164,6 +1170,8 @@ export class TargetingChoiceService {
     this.kickerCost = '';
     this.pendingKicked = false;
     this.pendingKickerPermanentId = null;
+    this.pendingAlternativeCostId = null;
+    this.resetAlternateCostState();
   }
 
   private continueAfterKicker(): void {
@@ -1186,6 +1194,7 @@ export class TargetingChoiceService {
   announceOptionalCosts(card: Card, continueCast: () => void, graveyardIndex = -1, castFace: number | null = null): void {
     this.pendingCastFace = castFace;
     this.pendingKicked = false;
+    this.pendingAlternateCost = false;
     this.pendingCostAlternative = null;
     this.freeCastAnsweredFor = null;
     this.pendingFreeCast = false;
@@ -1601,6 +1610,8 @@ export class TargetingChoiceService {
     this.buybackDiscardSelectedIndices.set([]);
     this.pendingBuybackDiscardHandIndices = null;
     this.pendingBuyback = false;
+    this.pendingAlternativeCostId = null;
+    this.resetAlternateCostState();
   }
 
   toggleBuybackSacrifice(permanentId: string): void {
@@ -2644,6 +2655,10 @@ export class TargetingChoiceService {
       this.pendingExileCounterCostPermanentIds = [];
     }
     this.pendingZoneCard = null;
+    if (this.pendingAlternateCost) {
+      msg.alternateCost = true;
+      this.pendingAlternateCost = false;
+    }
     if (this.pendingKicked) {
       msg.kicked = true;
       this.pendingKicked = false;
@@ -2693,7 +2708,7 @@ export class TargetingChoiceService {
         || msg.fromExileCardId != null || msg.fromLibraryTop
         || (msg.discardHandCardIndex != null && costAlternative?.kind !== 'DISCARD')
         || msg.alternativeCostDiscardHandCardIndex != null
-        || msg.morph === true
+        || msg.morph === true || msg.alternateCost === true
         || (msg.alternateCostSacrificePermanentIds?.length ?? 0) > 0;
     const additionalManaCost = costAlternative?.kind === 'PAY_MANA' ? costAlternative.manaCost : null;
     if (!isZonePlay && this.beginCastPaymentIfUnaffordable(msg, additionalManaCost)) {
@@ -2777,21 +2792,23 @@ export class TargetingChoiceService {
     // know: the announced X and a confirmed kicker. Checking the base cost here too would
     // strand cost-reduced cards in payment mode.
     let clientCheckedCost: string | null = null;
+    // A free cast pays only the optional and additional costs it announces (CR 118.9, 601.2b)
+    const manaCost = this.pendingFreeCast ? '' : card.manaCost ?? '';
     if (xGeneric > 0) {
-      clientCheckedCost = card.manaCost ?? '';
+      clientCheckedCost = manaCost;
     }
     if (msg.kicked && card.kickerCost) {
-      clientCheckedCost = (clientCheckedCost ?? card.manaCost ?? '') + card.kickerCost;
+      clientCheckedCost = (clientCheckedCost ?? manaCost) + card.kickerCost;
     }
     if (this.pendingRepeatedAdditionalCosts.length > 0) {
-      clientCheckedCost = (clientCheckedCost ?? card.manaCost ?? '') + this.pendingRepeatedAdditionalCosts.join('');
+      clientCheckedCost = (clientCheckedCost ?? manaCost) + this.pendingRepeatedAdditionalCosts.join('');
     }
     if (msg.buyback && card.buybackCost && !card.buybackRequiresSacrifice
         && !(card.buybackDiscardCount && card.buybackDiscardCount > 0)) {
-      clientCheckedCost = (clientCheckedCost ?? card.manaCost ?? '') + card.buybackCost;
+      clientCheckedCost = (clientCheckedCost ?? manaCost) + card.buybackCost;
     }
     if (additionalManaCost) {
-      clientCheckedCost = (clientCheckedCost ?? card.manaCost ?? '') + additionalManaCost;
+      clientCheckedCost = (clientCheckedCost ?? manaCost) + additionalManaCost;
     }
     // A cast declining its free cast pays its mana cost, which strict playability (free) doesn't price.
     const namesManaCost = this.pendingAlternativeCostId === MANA_COST_ALTERNATIVE_ID;
@@ -4399,13 +4416,21 @@ export class TargetingChoiceService {
       }
       return;
     }
-    // Alternate cost with no permanent or hand payment
+    // Alternate cost with no permanent or hand payment. A face-down spell and a plotted card announce nothing more;
+    // any other cast still announces its kicker and buyback and makes its choices (CR 601.2b).
+    const morph = this.castingCard(this.alternateCostCardIndex)?.keywords?.includes('MORPH') ?? false;
+    if (!morph && !this.alternateCostIsPlot) {
+      this.resetAlternateCostState();
+      this.pendingAlternateCost = true;
+      this.continueAfterAlternativeCost(savedIndex, false);
+      return;
+    }
     const msg: any = {
       type: MessageType.PLAY_CARD,
       cardIndex: this.alternateCostCardIndex,
       alternateCostSacrificePermanentIds: [],
       alternateCost: true,
-      morph: this.castingCard(this.alternateCostCardIndex)?.keywords?.includes('MORPH') ?? false
+      morph
     };
     this.addPendingCostAlternativeToMsg(msg, this.alternateCostCardIndex);
     this.addPendingCastFaceToMsg(msg);
@@ -4453,7 +4478,7 @@ export class TargetingChoiceService {
     this.alternateCostDiscardsHandCard = false;
     this.alternateCostRequiresTarget = false;
     this.alternateCostSelectedIds.set([]);
-    this.continuePlayCard(spellIndex);
+    this.continueAfterAlternativeCost(spellIndex, false);
   }
 
   isAlternateCostHandCardSelected(handIndex: number): boolean {
@@ -4468,7 +4493,7 @@ export class TargetingChoiceService {
     this.resetAlternateCostState();
     this.pendingAlternateExileHandIndex = selected[0];
     this.pendingAlternateExileHandIndices = selected;
-    this.continuePlayCard(spellIndex);
+    this.continueAfterAlternativeCost(spellIndex, false);
   }
 
   get alternateCostGraveyardCards(): Card[] {
@@ -4592,6 +4617,7 @@ export class TargetingChoiceService {
     this.pendingAlternateHandCardIndices = [];
     this.pendingAlternateHandCardDiscards = false;
     this.pendingAlternateExileHandIndices = [];
+    this.pendingAlternateCost = false;
   }
 
   toggleExileCounterCostPermanent(permanentId: string): void {

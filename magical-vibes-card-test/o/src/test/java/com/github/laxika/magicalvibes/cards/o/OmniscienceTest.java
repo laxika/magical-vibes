@@ -2,7 +2,11 @@ package com.github.laxika.magicalvibes.cards.o;
 
 import com.github.laxika.magicalvibes.cards.a.AberrantManawurm;
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
+import com.github.laxika.magicalvibes.cards.b.BurstLightning;
+import com.github.laxika.magicalvibes.cards.c.Capsize;
 import com.github.laxika.magicalvibes.cards.d.Divination;
+import com.github.laxika.magicalvibes.cards.g.GitaxianProbe;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.t.TimberpackWolf;
 import com.github.laxika.magicalvibes.cards.v.VolcanicGeyser;
 import com.github.laxika.magicalvibes.cards.w.WildGuess;
@@ -10,6 +14,8 @@ import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
@@ -18,12 +24,14 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Omniscience.class, TimberpackWolf.class, Divination.class, VolcanicGeyser.class, WildGuess.class,
-        AberrantManawurm.class, BonecrusherGiant.class})
+        AberrantManawurm.class, BonecrusherGiant.class, BurstLightning.class, Capsize.class, GitaxianProbe.class,
+        GrizzlyBears.class})
 class OmniscienceTest extends BaseCardTest {
 
     @Nested
@@ -112,6 +120,73 @@ class OmniscienceTest extends BaseCardTest {
 
         private void castNamingManaCost(Runnable cast) {
             gs.castForAlternativeCost(gd, HandAlternativeCost.MANA_COST_ID, cast);
+        }
+    }
+
+    @Nested
+    @DisplayName("Optional costs announced with the free cast")
+    class OptionalCostsWithTheFreeCast {
+
+        @Test
+        @DisplayName("A free cast that announces its kicker pays only the kicker")
+        void freeCastPaysOnlyTheKicker() {
+            harness.addToBattlefield(player1, new Omniscience());
+            harness.setHand(player1, List.of(new BurstLightning()));
+            harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+            dispatchFreeCast(player2.getId(), null, true, false);
+            harness.passBothPriorities();
+
+            assertThat(gd.getLife(player2.getId())).isEqualTo(16);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A free cast that announces its kicker is refused when the kicker can't be paid")
+        void freeCastWithUnpayableKickerIsRefused() {
+            harness.addToBattlefield(player1, new Omniscience());
+            harness.setHand(player1, List.of(new BurstLightning()));
+
+            assertThatThrownBy(() -> dispatchFreeCast(player2.getId(), null, true, false))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A free cast that announces its buyback pays only the buyback and returns the card to hand")
+        void freeCastPaysOnlyTheBuyback() {
+            harness.addToBattlefield(player1, new Omniscience());
+            harness.addToBattlefield(player2, new GrizzlyBears());
+            harness.setHand(player1, List.of(new Capsize()));
+            harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+            dispatchFreeCast(harness.getPermanentId(player2, "Grizzly Bears"), null, false, true);
+            harness.passBothPriorities();
+
+            harness.assertInHand(player2, "Grizzly Bears");
+            harness.assertInHand(player1, "Capsize");
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A free cast pays no life for the Phyrexian mana of the mana cost it doesn't pay")
+        void freeCastPaysNoPhyrexianLife() {
+            harness.addToBattlefield(player1, new Omniscience());
+            harness.setHand(player1, List.of(new GitaxianProbe()));
+
+            dispatchFreeCast(player2.getId(), 1, false, false);
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.getLife(player1.getId())).isEqualTo(20);
+        }
+
+        private void dispatchFreeCast(UUID targetId, Integer phyrexianLifeCount, boolean kicked, boolean buyback) {
+            harness.ensurePriority(player1);
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, targetId,
+                    null, null, null, null, null, phyrexianLifeCount, null, null, null, null, kicked, null, null,
+                    null, null, null, null, null, buyback, null, null, null, null, null, null, null, null, null,
+                    null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                    null, null, null, null));
         }
     }
 

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.BeaconOfTomorrows;
 import com.github.laxika.magicalvibes.cards.b.BurstLightning;
 import com.github.laxika.magicalvibes.cards.c.CastOff;
 import com.github.laxika.magicalvibes.cards.e.EngineeredExplosives;
+import com.github.laxika.magicalvibes.cards.g.GitaxianProbe;
 import com.github.laxika.magicalvibes.cards.r.RealmCloakedGiant;
 import com.github.laxika.magicalvibes.cards.t.Tyrranax;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -22,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({FistOfSuns.class, Tyrranax.class, BeaconOfTomorrows.class, EngineeredExplosives.class,
-        BurstLightning.class, RealmCloakedGiant.class, CastOff.class})
+        BurstLightning.class, RealmCloakedGiant.class, CastOff.class, GitaxianProbe.class})
 class FistOfSunsTest extends BaseCardTest {
 
     @Test
@@ -140,6 +141,24 @@ class FistOfSunsTest extends BaseCardTest {
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(16);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A cast request forcing Fist of Suns' cost pays no life for the Phyrexian mana of the mana cost it replaces")
+    void forcedWubrgCastRequestPaysNoPhyrexianLife() {
+        harness.addToBattlefield(player1, new FistOfSuns());
+        harness.setHand(player1, List.of(new GitaxianProbe()));
+        addWubrg(player1);
+        harness.ensurePriority(player1);
+
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null,
+                player2.getId(), null, null, null, null, null, 1, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, true, null, null, null, null, null, null, null, null, null));
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(20);
+        assertWubrgSpent();
     }
 
     @Test

@@ -814,6 +814,77 @@ describe('TargetingChoiceService alternative cost choice', () => {
     service.choosePayMana();
     expect(service.choosingBuyback).toBe(true);
   });
+
+  it('asks for the kicker of a card cast for a named alternative cost, and sends both', () => {
+    const { service, sent } = handService([option('perpetual-0', 'Alternative cost', '{W/B}'),
+      option('perpetual-1', 'Blitz', '{1}{G}')], { kickerCost: '{1}{R}' } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayAlternativeCostOption(service.alternativeCostOptions[1]);
+    expect(service.choosingKicker).toBe(true);
+    expect(sent.filter(message => message.type === MessageType.PLAY_CARD)).toEqual([]);
+    service.confirmKicker();
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, alternateCost: true,
+      alternativeCostId: 'perpetual-1', kicked: true });
+  });
+
+  it('asks for the kicker of a card cast for an alternative cost discarding a hand card, and sends both', () => {
+    const discard = { ...option('granted-discard', 'Discard', null as unknown as string), exileHandCount: 1,
+      discardsHandCard: true };
+    const { service, sent } = handService([discard], { kickerCost: '{4}', alternateCostManaCost: null,
+      alternateCostExileHandCount: 1, alternateCostDiscardsHandCard: true } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayAlternateCost();
+    service.selectAlternateCostHandCard(1);
+    expect(service.choosingKicker).toBe(true);
+    expect(sent.filter(message => message.type === MessageType.PLAY_CARD)).toEqual([]);
+    service.confirmKicker();
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0,
+      alternativeCostDiscardHandCardIndex: 1, kicked: true });
+  });
+
+  it('asks for the buyback of a card cast for an alternative cost', () => {
+    const { service, sent } = handService([option('printed', 'Alternative cost', '{W/B}')],
+      { buybackCost: '{3}' } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayAlternateCost();
+    expect(service.choosingBuyback).toBe(true);
+    service.confirmBuyback();
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, alternateCost: true,
+      buyback: true });
+  });
+
+  it('doesn\'t ask how Phyrexian mana is paid when the alternative cost replaces the mana cost', () => {
+    const { service, sent } = handService([option('printed', 'Alternative cost', '{W/B}')],
+      { hasPhyrexianMana: true, phyrexianManaCount: 1 } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayAlternateCost();
+    expect(service.choosingPhyrexianPayment).toBe(false);
+    const cast = sent[sent.length - 1];
+    expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, alternateCost: true });
+    expect(cast.phyrexianLifeCount).toBeUndefined();
+  });
+
+  it('asks for the targets of a card cast for an alternative cost before sending it', () => {
+    const { service, sent } = handService([option('printed', 'Alternative cost', '{W/B}')],
+      { needsTarget: true } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayAlternateCost();
+    expect(sent.filter(message => message.type === MessageType.PLAY_CARD)).toEqual([]);
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.VALID_TARGETS_REQUEST, cardIndex: 0 });
+  });
+
+  it('forgets the alternative cost of a cast abandoned at its kicker', () => {
+    const { service, sent } = handService([option('printed', 'Alternative cost', '{W/B}')],
+      { kickerCost: '{1}{R}' } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayAlternateCost();
+    service.cancelKicker();
+    service.playCard(0, () => true);
+    service.choosePayMana();
+    service.skipKicker();
+    expect(sent.filter(message => message.type === MessageType.PLAY_CARD)).toEqual([]);
+    expect(service.payingForCast).toBe(true);
+  });
 });
 
 describe('TargetingChoiceService "[A] or [B]" additional cost choice', () => {
@@ -1186,6 +1257,40 @@ describe('TargetingChoiceService free cast choice', () => {
     expect(service.choosingXValue).toBe(false);
     expect(casts()).toHaveLength(1);
     expect(casts()[0].xValue).toBeUndefined();
+  });
+
+  it('doesn\'t ask how Phyrexian mana is paid for a free cast', () => {
+    const { service, casts } = castService({ hand: [card({ hasPhyrexianMana: true, phyrexianManaCount: 1 })] });
+
+    service.playCard(0, () => true);
+    service.chooseFreeCast();
+
+    expect(service.choosingPhyrexianPayment).toBe(false);
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0].phyrexianLifeCount).toBeUndefined();
+  });
+
+  it('still asks how Phyrexian mana is paid when the free cast is declined', () => {
+    const { service } = castService({ hand: [card({ hasPhyrexianMana: true, phyrexianManaCount: 1 })] });
+
+    service.playCard(0, () => true);
+    service.declineFreeCast();
+
+    expect(service.choosingPhyrexianPayment).toBe(true);
+  });
+
+  it('sends a kicked free cast once the pool pays only the kicker', () => {
+    const { service, casts } = castService({ hand: [card({ kickerCost: '{4}' })], manaPool: { C: 4 } });
+
+    service.playCard(0, () => true);
+    service.chooseFreeCast();
+    expect(service.choosingKicker).toBe(true);
+    service.confirmKicker();
+
+    expect(service.payingForCast).toBe(false);
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0]).toMatchObject({ cardIndex: 0, kicked: true });
+    expect(casts()[0].alternativeCostId).toBeUndefined();
   });
 
   it('still asks for X when an {X} spell pays its mana cost', () => {
