@@ -40,6 +40,7 @@ import org.springframework.stereotype.Service;
 
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.AlternativeCostPaymentSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -87,6 +88,9 @@ public class PermanentChoiceSpellHandlerService {
     @Autowired
     @Lazy
     private FreeCastTargetSupport freeCastTargetSupport;
+    @Autowired
+    @Lazy
+    private AlternativeCostPaymentSupport alternativeCostPaymentSupport;
 
     public PermanentChoiceSpellHandlerService(GameQueryService gameQueryService,
                                               GraveyardService graveyardService,
@@ -956,6 +960,21 @@ public class PermanentChoiceSpellHandlerService {
                     gct.cardToCast().getId(), multiTarget ? targets : gct, permanentId)) {
                 return;
             }
+            AlternativeCostPaymentSupport.Paid paid = alternativeCostPaymentSupport.pay(gameData, gct.controllerId(),
+                    gct.cardToCast(), new GameData.AlternativeCostAfterTargetsReplay(
+                            multiTarget ? targets : gct, permanentId, null, null));
+            if (paid.status() == AlternativeCostPaymentSupport.Status.ASKED) {
+                return;
+            }
+            if (paid.status() == AlternativeCostPaymentSupport.Status.UNPAYABLE) {
+                UUID ownerId = gct.ownerId() != null ? gct.ownerId() : gct.controllerId();
+                graveyardService.addCardToGraveyard(gameData, ownerId, gct.physicalCard());
+                gameLogService.append(gameData, GameLog.cardThen(gct.cardToCast(),
+                        " can't be cast because its cost can't be paid."));
+                copySupport.flushDeferredGraveyardCastCopies(gameData);
+                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                return;
+            }
             String tieredManaCost = gct.tieredManaCost() == null ? "" : gct.tieredManaCost();
             if (!gct.withoutPayingManaCost() || !tieredManaCost.isEmpty()) {
                 try {
@@ -1046,6 +1065,7 @@ public class PermanentChoiceSpellHandlerService {
             targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
         } else {
             FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, gct.cardToCast().getId());
+            alternativeCostPaymentSupport.forget(gameData, gct.cardToCast().getId());
             CastOfferRounds.forget(gameData, gct.physicalCard().getId());
             UUID ownerId = gct.ownerId() != null ? gct.ownerId() : gct.controllerId();
             graveyardService.addCardToGraveyard(gameData, ownerId, gct.physicalCard());
@@ -1122,6 +1142,17 @@ public class PermanentChoiceSpellHandlerService {
                 completeHandCastDistribution(gameData, hct, List.of(permanentId), Map.of(permanentId, total));
                 return;
             }
+            AlternativeCostPaymentSupport.Paid paid = alternativeCostPaymentSupport.pay(gameData, hct.controllerId(),
+                    hct.cardToCast(), new GameData.AlternativeCostAfterTargetsReplay(
+                            multiTarget ? targets : hct, permanentId, null, null));
+            if (paid.status() == AlternativeCostPaymentSupport.Status.ASKED) {
+                return;
+            }
+            if (paid.status() == AlternativeCostPaymentSupport.Status.UNPAYABLE) {
+                abandonHandCast(gameData, hct, " can't be cast because its cost can't be paid.");
+                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                return;
+            }
             Map<UUID, Integer> damageAssignments = !multiTarget && hct.castForMadnessCost()
                     && EffectResolution.needsDamageDistribution(hct.spellEffects())
                     ? Map.of(permanentId, dealDividedDamageSupport.damageAssignedToSingleTarget(
@@ -1148,6 +1179,7 @@ public class PermanentChoiceSpellHandlerService {
             entry.setExileInsteadOfGraveyard(hct.exileInsteadOfGraveyard());
             entry.setSourceZone(hct.sourceZone());
             markAdventureCast(entry, hct);
+            paid.markConvoked(entry);
             MayCastHandlerService.keepOwnerOfForeignHandCard(gameData, entry);
             if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
             CastOfferRounds.cast(gameData, entry);
@@ -1180,30 +1212,57 @@ public class PermanentChoiceSpellHandlerService {
             exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, hct.cardToCast(), hct.controllerId(),
                     hct.sourcePermanentId(), hct.afterSuccessfulCastEffect());
         } else {
-            // The cast can't be completed (CR 601.2c), so the card is back where it was cast from (CR 734.1). A card
-            // cast for its madness cost then goes to its owner's graveyard, as it wasn't cast (CR 702.35a).
-            String destination;
-            if (hct.sourceZone() == Zone.COMMAND) {
-                gameData.playerCommandZones.computeIfAbsent(hct.controllerId(), ignored -> new ArrayList<>())
-                        .add(hct.cardToCast());
-                destination = "'s target is no longer valid. It remains in the command zone.";
-            } else {
-                Card physicalCard = hct.physicalCard();
-                UUID ownerId = physicalCard.getOwnerId() != null ? physicalCard.getOwnerId() : hct.controllerId();
-                if (hct.castForMadnessCost()) {
-                    graveyardService.addCardToGraveyard(gameData, ownerId, physicalCard);
-                    destination = "'s target is no longer valid. It is put into the graveyard.";
-                } else {
-                    MayCastHandlerService.returnFailedHandCastCard(gameData, ownerId, physicalCard);
-                    destination = "'s target is no longer valid. It remains in its owner's hand.";
-                }
-            }
-            gameLogService.append(gameData, GameLog.cardThen(hct.cardToCast(), destination));
-            log.info("Game {} - {} cast-from-{} target no longer exists", gameData.id, hct.cardToCast().getName(),
-                    hct.sourceZone() == Zone.COMMAND ? "command-zone" : "hand");
+            abandonHandCast(gameData, hct, "'s target is no longer valid.");
         }
 
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+    }
+
+    /**
+     * Abandons a hand, exile (madness) or command-zone cast whose target choice can't be completed (CR 601.2c,
+     * 601.2h): nothing it recorded is paid and the card is back where it was cast from (CR 734.1). A card cast for its
+     * madness cost then goes to its owner's graveyard, as it wasn't cast (CR 702.35a).
+     */
+    private void abandonHandCast(GameData gameData, PermanentChoiceContext.HandCastSpellTarget hct, String reason) {
+        alternativeCostPaymentSupport.forget(gameData, hct.cardToCast().getId());
+        String destination;
+        if (hct.sourceZone() == Zone.COMMAND) {
+            gameData.playerCommandZones.computeIfAbsent(hct.controllerId(), ignored -> new ArrayList<>())
+                    .add(hct.cardToCast());
+            destination = " It remains in the command zone.";
+        } else {
+            Card physicalCard = hct.physicalCard();
+            UUID ownerId = physicalCard.getOwnerId() != null ? physicalCard.getOwnerId() : hct.controllerId();
+            if (hct.castForMadnessCost()) {
+                graveyardService.addCardToGraveyard(gameData, ownerId, physicalCard);
+                destination = " It is put into the graveyard.";
+            } else {
+                MayCastHandlerService.returnFailedHandCastCard(gameData, ownerId, physicalCard);
+                destination = " It remains in its owner's hand.";
+            }
+        }
+        gameLogService.append(gameData, GameLog.cardThen(hct.cardToCast(), reason + destination));
+        log.info("Game {} - {} cast-from-{} can't be completed", gameData.id, hct.cardToCast().getName(),
+                hct.sourceZone() == Zone.COMMAND ? "command-zone" : "hand");
+    }
+
+    /**
+     * Completes again the target choice of an alternative-cost cast that stopped before its payment to ask the death
+     * replacements of the Lich's Duel Mastery its life payment sacrifices (CR 601.2h, CR 616.1).
+     */
+    public void completeTargetsAfterLifeCostAnswers(GameData gameData,
+                                                    GameData.AlternativeCostAfterTargetsReplay replay) {
+        switch (replay.targetChoice()) {
+            case PermanentChoiceContext.HandCastSpellTarget choice when replay.targetIds() != null ->
+                    completeHandCastDistribution(gameData, choice, replay.targetIds(), replay.assignments());
+            case PermanentChoiceContext.HandCastSpellTarget choice ->
+                    handleHandCastSpellTarget(gameData, replay.chosenId(), choice);
+            case PermanentChoiceContext.GraveyardCastSpellTarget choice ->
+                    handleGraveyardCastSpellTarget(gameData, replay.chosenId(), choice);
+            case PermanentChoiceContext.FreeCastTargets choice -> completeFreeCastTargets(gameData, choice);
+            default -> throw new IllegalStateException("Not an alternative-cost target choice: "
+                    + replay.targetChoice());
+        }
     }
 
     private void handleWordOfCommandSpellTarget(GameData gameData, UUID targetId,
@@ -1256,6 +1315,17 @@ public class PermanentChoiceSpellHandlerService {
 
     public void completeHandCastDistribution(GameData gameData, PermanentChoiceContext.HandCastSpellTarget context,
                                              List<UUID> targetIds, Map<UUID, Integer> assignments) {
+        AlternativeCostPaymentSupport.Paid paid = alternativeCostPaymentSupport.pay(gameData, context.controllerId(),
+                context.cardToCast(), new GameData.AlternativeCostAfterTargetsReplay(context, null,
+                        List.copyOf(targetIds), Map.copyOf(assignments)));
+        if (paid.status() == AlternativeCostPaymentSupport.Status.ASKED) {
+            return;
+        }
+        if (paid.status() == AlternativeCostPaymentSupport.Status.UNPAYABLE) {
+            abandonHandCast(gameData, context, " can't be cast because its cost can't be paid.");
+            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            return;
+        }
         StackEntry entry = new StackEntry(context.spellType(), context.cardToCast(), context.controllerId(),
                 context.cardToCast().getName(), new ArrayList<>(context.spellEffects()), context.xValue(),
                 null, null, assignments, null, List.of(), targetIds);
@@ -1263,6 +1333,7 @@ public class PermanentChoiceSpellHandlerService {
         entry.setExileInsteadOfGraveyard(context.exileInsteadOfGraveyard());
         entry.setSourceZone(context.sourceZone());
         markAdventureCast(entry, context);
+        paid.markConvoked(entry);
         MayCastHandlerService.keepOwnerOfForeignHandCard(gameData, entry);
         if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
         CastOfferRounds.cast(gameData, entry);

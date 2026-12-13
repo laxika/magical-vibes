@@ -315,6 +315,8 @@ public class PermanentChoiceHandlerService {
             case GameData.MayPaymentReplay mayReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> mayEffectHandlerRegistry.getHandler(mayReplay.ability().effects().getFirst())
                             .handle(gameData, mayReplay.player(), true, mayReplay.ability()));
+            case GameData.AlternativeCostAfterTargetsReplay targetsReplay -> payAgainAfterDeathReplacements(gameData,
+                    () -> spellHandler.completeTargetsAfterLifeCostAnswers(gameData, targetsReplay));
             case GameData.MadnessConvokeReplay convokeReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> mayCastHandlerServiceProvider.getObject().completeMadnessConvokeChoice(
                             gameData, convokeReplay.player(), convokeReplay.context(), convokeReplay.creatureIds()));

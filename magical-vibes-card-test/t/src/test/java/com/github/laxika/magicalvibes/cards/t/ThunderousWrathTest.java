@@ -70,6 +70,28 @@ class ThunderousWrathTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A miracle cast pays its cost only once its target is chosen")
+    void miracleCostIsPaidAfterTheTargetIsChosen() {
+        harness.addToBattlefield(player2, new MoorlandInquisitor());
+        harness.setLibrary(player1, List.of(new ThunderousWrath()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        harness.inMutationScope(() -> harness.getPlayerInputService().processNextMayAbility(gd));
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+
+        harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Moorland Inquisitor"));
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() instanceof ThunderousWrath);
+    }
+
+    @Test
     @DisplayName("Declining the miracle reveal leaves the card in hand")
     void decliningRevealLeavesInHand() {
         ThunderousWrath wrath = new ThunderousWrath();

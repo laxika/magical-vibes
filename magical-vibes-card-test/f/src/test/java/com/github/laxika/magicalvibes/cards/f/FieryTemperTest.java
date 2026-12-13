@@ -106,6 +106,24 @@ class FieryTemperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A madness cast pays its cost only once its target is chosen")
+    void madnessCostIsPaidAfterTheTargetIsChosen() {
+        FieryTemper temper = discardViaUnhinge();
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+
+        harness.handlePermanentChosen(player1, player2.getId());
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == temper);
+    }
+
+    @Test
     @DisplayName("Can target its own controller")
     void canDamageController() {
         harness.setLife(player1, 20);

@@ -116,6 +116,11 @@ Its kicker and the way it pays an "[A] or [B]" cost are asked before its targets
 Owner: `FreeCastCostAnnouncementSupport`, `ExileFreeCastQueueSupport`.
 Why: a cast "without paying its mana cost" still pays its additional costs, and a kicked spell must get the targets its kicker adds.
 
+### A resolution's alternative-cost cast pays after its targets (CR 601.2c, 601.2h)
+Miracle, madness (convoke taps included), a suspend cost, life equal to its mana value and a hand offer's {N} or cost increases are checked as the cast begins, recorded (`AlternativeCostPayment`, `GameData.alternativeCostPaymentsAfterTargets`) and paid by the target choice's completion, a Lich's Duel Mastery question asked there (`GameData.AlternativeCostAfterTargetsReplay`); an untargeted spell pays as it goes on the stack, an abandoned cast pays nothing.
+Owner: `AlternativeCostPaymentSupport`, read by `MayCastHandlerService`, `PermanentChoiceSpellHandlerService`, `GraveyardChoiceHandlerService`.
+Why: the casts paid before their target prompts, so mana and life were gone while a target was chosen.
+
 ### A free cast chooses every target and mode (CR 601.2c, 700.2)
 An instant or sorcery that takes more than one target, cast from any zone during a resolution, is asked group by group, a group whose count may vary as one pick of min..max, and completes its flow's own target choice with the list and each group's size (`StackEntry.targetGroupSizes`); its modes are chosen one at a time with the queue's counts and legality (`ExileFreeCastQueueSupport.modeCount`, `legalNextModeIndices`).
 Owner: `FreeCastTargetSupport`, `PermanentChoiceSpellHandlerService.completeFreeCastTargets`; the mode choices of `MayCastHandlerService` and `LibraryChoiceHandlerService`.

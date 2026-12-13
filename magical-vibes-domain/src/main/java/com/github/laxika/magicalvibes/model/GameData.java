@@ -2038,6 +2038,12 @@ public class GameData {
      */
     public final Set<UUID> freeCastTargetsChosenBeforePayment = ConcurrentHashMap.newKeySet();
 
+    /**
+     * Alternative-cost casts made during a resolution whose payment waits for their targets (CR 601.2c, 601.2h), by
+     * the id of the card being cast; the target choice's completion pays it.
+     */
+    public final Map<UUID, AlternativeCostPayment> alternativeCostPaymentsAfterTargets = new ConcurrentHashMap<>();
+
     /** Cards whose kicker was accepted for the free cast in progress; the spell enters the stack kicked. */
     public final Set<UUID> freeCastKickedIds = ConcurrentHashMap.newKeySet();
 
@@ -2524,7 +2530,8 @@ public class GameData {
                     GraveyardAbilityCostReplay, HandAbilityCostReplay, InteractionAnswerReplay,
                     HandAbilityActivationReplay, AttackDeclarationReplay, BlockDeclarationReplay,
                     ActivationRequestReplay, ManaAbilityLifeCostReplay, MayPaymentReplay, MadnessConvokeReplay,
-                    PlotReplay, ExileCastReplay, SplitCastPaymentReplay, FreeCastLifeCostReplay {
+                    PlotReplay, ExileCastReplay, SplitCastPaymentReplay, FreeCastLifeCostReplay,
+                    AlternativeCostAfterTargetsReplay {
     }
 
     /**
@@ -2546,6 +2553,18 @@ public class GameData {
      * life payment would sacrifice could have its death replacement chosen first (CR 601.2h, CR 616.1): the convoke
      * choice to complete again once every answer is in.
      */
+    /**
+     * An alternative-cost cast made during a resolution stopped once its targets were chosen and before it paid
+     * anything, so that the Lich's Duel Mastery its life payment would sacrifice could have its death replacement
+     * chosen first (CR 601.2h, CR 616.1): its target choice to complete again once every answer is in, with the one
+     * target chosen ({@code chosenId}) or, for a spell dividing among targets, every target and its share
+     * ({@code targetIds}, {@code assignments}).
+     */
+    public record AlternativeCostAfterTargetsReplay(PermanentChoiceContext targetChoice, UUID chosenId,
+                                                    java.util.List<UUID> targetIds, Map<UUID, Integer> assignments)
+            implements DeathReplacementChoiceReplay {
+    }
+
     public record MadnessConvokeReplay(Player player, MultiPermanentChoiceContext.MadnessConvoke context,
                                        java.util.List<UUID> creatureIds) implements DeathReplacementChoiceReplay {
     }
@@ -11758,6 +11777,7 @@ public class GameData {
         copy.freeCastKickerDecidedIds.addAll(this.freeCastKickerDecidedIds);
         copy.freeCastCostIncreasesAfterTargets.putAll(this.freeCastCostIncreasesAfterTargets);
         copy.freeCastTargetsChosenBeforePayment.addAll(this.freeCastTargetsChosenBeforePayment);
+        copy.alternativeCostPaymentsAfterTargets.putAll(this.alternativeCostPaymentsAfterTargets);
         copy.freeCastKickedIds.addAll(this.freeCastKickedIds);
         copy.freeCastKickerXValues.putAll(this.freeCastKickerXValues);
         copy.freeCastModeManaPaidIds.addAll(this.freeCastModeManaPaidIds);

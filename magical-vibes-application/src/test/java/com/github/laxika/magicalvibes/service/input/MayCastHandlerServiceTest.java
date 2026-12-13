@@ -17,6 +17,8 @@ import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.AlternativeCostPayment;
+import com.github.laxika.magicalvibes.service.effect.normalfx.AlternativeCostPaymentSupport;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -136,6 +138,8 @@ class MayCastHandlerServiceTest {
         gd.playerDecks.put(PLAYER2_ID, new ArrayList<>());
         gd.playerHands.put(PLAYER1_ID, new ArrayList<>());
         gd.playerHands.put(PLAYER2_ID, new ArrayList<>());
+        gd.playerManaPools.put(PLAYER1_ID, new com.github.laxika.magicalvibes.model.ManaPool());
+        gd.playerManaPools.put(PLAYER2_ID, new com.github.laxika.magicalvibes.model.ManaPool());
 
         org.springframework.test.util.ReflectionTestUtils.setField(
                 svc, "exileFreeCastQueueSupport", exileFreeCastQueueSupport);
@@ -152,6 +156,14 @@ class MayCastHandlerServiceTest {
                 freeCastTargetSupport, "playerInputService", playerInputService);
         org.springframework.test.util.ReflectionTestUtils.setField(
                 svc, "freeCastTargetSupport", freeCastTargetSupport);
+        // The real payment recorder over the mocked spell payment: a targeted alternative-cost cast pays once its
+        // target is chosen.
+        AlternativeCostPaymentSupport alternativeCostPaymentSupport =
+                new AlternativeCostPaymentSupport(gameQueryService, lifeSupport);
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                alternativeCostPaymentSupport, "spellCastingService", spellCastingService);
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                svc, "alternativeCostPaymentSupport", alternativeCostPaymentSupport);
         lenient().when(freeCastCostAnnouncementSupport.announcedEffects(any(), any(), any(), any(), any()))
                 .thenAnswer(invocation -> new ArrayList<>(invocation.<List<?>>getArgument(4)));
         lenient().when(freeCastCostIncreaseSupport.payOrAsk(any(), any(), any(), any(), any(), any()))
@@ -1175,6 +1187,29 @@ class MayCastHandlerServiceTest {
             verify(playerInputService, never()).beginPermanentChoice(any(), any(), anyList(), anyString());
             verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
         }
+
+        @Test
+        @DisplayName("Announcing X for a targeted spell asks for its target and leaves the cost to be paid after it")
+        void announcingXForATargetedSpellPaysAfterTheTarget() {
+            Card card = createSorcery("X Mill");
+            card.setManaCost("XU");
+            card.addSpellEffect(new MillEffect(5, Subjects.targetPlayer()));
+            gd.playerHands.get(PLAYER1_ID).add(card);
+            gd.playerManaPools.put(PLAYER1_ID, poolWith(2, 2));
+
+            svc.completeAlternateCastXChoice(gd, player1,
+                    new com.github.laxika.magicalvibes.model.PendingInteraction.AlternateCastXValueChoice(
+                            PLAYER1_ID, card.getId(), "{X}{W}", 2, "prompt", card.getName(), "miracle"),
+                    2);
+
+            verify(playerInputService).beginPermanentChoice(eq(gd), eq(PLAYER1_ID), anyList(), anyString());
+            assertThat(gd.playerManaPools.get(PLAYER1_ID).getTotal()).isEqualTo(4);
+            assertThat(gd.alternativeCostPaymentsAfterTargets.get(card.getId())).satisfies(payment -> {
+                assertThat(payment.manaCost()).isEqualTo("{X}{W}");
+                assertThat(payment.xValue()).isEqualTo(2);
+                assertThat(payment.zone()).isEqualTo(Zone.HAND);
+            });
+        }
     }
 
     @Nested
@@ -1350,6 +1385,26 @@ class MayCastHandlerServiceTest {
 
             verify(spellCastingService).paySpellManaCost(eq(gd), eq(PLAYER1_ID),
                     argThat(card -> "{0}".equals(card.getManaCost())), eq(0), anyList());
+        }
+
+        @Test
+        @DisplayName("A targeted card leaves its cost increases on a {0} cost to be paid after its target is chosen")
+        void targetedCardPaysCostIncreasesAfterItsTarget() {
+            Card instant = createInstant("Taxed Mill");
+            instant.setOwnerId(PLAYER1_ID);
+            instant.addSpellEffect(new MillEffect(5, Subjects.targetPlayer()));
+            gd.playerHands.get(PLAYER1_ID).add(instant);
+            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, instant)).thenReturn(true);
+
+            svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(instant, PLAYER1_ID,
+                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false)), GameText.plain("Cast it?")));
+
+            verify(playerInputService).beginPermanentChoice(eq(gd), eq(PLAYER1_ID), anyList(), anyString());
+            verify(spellCastingService, never()).paySpellManaCost(any(), any(), any(), anyInt(), anyList());
+            assertThat(gd.alternativeCostPaymentsAfterTargets.get(instant.getId())).satisfies(payment -> {
+                assertThat(payment.kind()).isEqualTo(AlternativeCostPayment.Kind.SPELL_COST);
+                assertThat(payment.manaCost()).isEqualTo("{0}");
+            });
         }
 
         @Test

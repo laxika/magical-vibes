@@ -49,6 +49,30 @@ class TheFaceOfBoeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A targeted spell cast for its suspend cost pays it only once its target is chosen")
+    void suspendCostIsPaidAfterTheTargetIsChosen() {
+        addCreatureReady(player1, new TheFaceOfBoe());
+        Phthisis spell = new Phthisis();
+        harness.setHand(player1, List.of(spell));
+        harness.addToBattlefield(player2, new JudoonEnforcers());
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.forceActivePlayer(player1);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
+
+        harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Judoon Enforcers"));
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == spell);
+    }
+
+    @Test
     void decliningLeavesCardAndManaUntouched() {
         addCreatureReady(player1, new TheFaceOfBoe());
         ProfaneTutor tutor = new ProfaneTutor();

@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.a.AnrakyrTheTraveller;
+import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.w.WildGrowth;
+import com.github.laxika.magicalvibes.cards.e.EncroachingMycosynth;
 import com.github.laxika.magicalvibes.cards.b.BitterTriumph;
 import com.github.laxika.magicalvibes.cards.b.BolassCitadel;
 import com.github.laxika.magicalvibes.cards.c.Channel;
@@ -441,6 +444,38 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
         harness.assertLife(player2, 20);
         assertThat(gd.playerHands.get(player2.getId())).doesNotContain(mindStone);
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == mindStone);
+    }
+
+    @Test
+    @CardUsed({AnrakyrTheTraveller.class, EncroachingMycosynth.class, WildGrowth.class, Forest.class})
+    @FailOnLegacyDepartureFallback
+    @DisplayName("An artifact Aura cast for life chooses its target before the Mastery's sacrifice is asked")
+    void lifeEqualToManaValueAuraCastAsksTheMasteryAfterItsTarget() {
+        noncreatureShieldlessMasteryBetweenWheelAndLeyline();
+        WildGrowth wildGrowth = new WildGrowth();
+        harness.setHand(player2, List.of(wildGrowth));
+        Permanent anrakyr = addCreatureReady(player2, new AnrakyrTheTraveller());
+        harness.addToBattlefield(player2, new EncroachingMycosynth());
+        Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+
+        declareAttackers(player2, List.of(gd.playerBattlefields.get(player2.getId()).indexOf(anrakyr)));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+        harness.assertOnBattlefield(player2, "Lich's Duel Mastery");
+
+        harness.handlePermanentChosen(player2, forest.getId());
+
+        assertMasteryAskedLibraryOrExile();
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard() == wildGrowth);
+
+        harness.handleListChoice(player2, "Exile it");
+
+        harness.assertNotOnBattlefield(player2, "Lich's Duel Mastery");
+        harness.assertLife(player2, 20);
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == wildGrowth
+                && forest.getId().equals(entry.getTargetId()));
     }
 
     @Test

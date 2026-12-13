@@ -281,14 +281,42 @@ class AnrakyrTheTravellerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+        // Its target is chosen before its life is paid (CR 601.2c, 601.2h).
+        harness.assertLife(player1, 10);
         harness.handlePermanentChosen(player1, forest.getId());
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == wildGrowth
                 && forest.getId().equals(entry.getTargetId()));
+        harness.assertLife(player1, 9);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 9);
         assertThat(findPermanent(player1, "Wild Growth").getAttachedTo()).isEqualTo(forest.getId());
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(wildGrowth);
+    }
+
+    @Test
+    @CardUsed({EncroachingMycosynth.class, WildGrowth.class, Forest.class})
+    @DisplayName("An artifact Aura cast from hand pays its life only once its enchant target is chosen")
+    void handArtifactAuraPaysLifeAfterItsTarget() {
+        harness.setLife(player1, 10);
+        WildGrowth wildGrowth = new WildGrowth();
+        harness.setHand(player1, List.of(wildGrowth));
+        addReadyAnrakyr();
+        harness.addToBattlefield(player1, new EncroachingMycosynth());
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+        harness.assertLife(player1, 10);
+
+        harness.handlePermanentChosen(player1, forest.getId());
+
+        harness.assertLife(player1, 9);
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == wildGrowth
+                && forest.getId().equals(entry.getTargetId()));
     }
 
     @Test

@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.input;
 
-import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -57,7 +56,9 @@ import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalServic
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.AlternativeCostPaymentSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport;
+import com.github.laxika.magicalvibes.model.AlternativeCostPayment;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
@@ -96,30 +97,23 @@ public class MayCastHandlerService {
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService graveyardTargetingService;
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.battlefield.DepartureService departureService;
-    @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
     private FreeCastCostAnnouncementSupport freeCastCostAnnouncementSupport;
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport;
+    @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
+    private AlternativeCostPaymentSupport alternativeCostPaymentSupport;
 
     /**
-     * CR 601.2h and CR 616.1: before an accepted "you may cast it" pays any cost, asks the death replacement
-     * questions of the Lich's Duel Mastery that its {@code lifeCost} life payment would sacrifice instead (paying life
-     * is losing it, CR 119.4). When one is asked, nothing is paid and {@code replay} is stored; the answer is
-     * completed again once every answer is in, and the life payment's sacrifice consumes the answers.
+     * CR 601.2h and CR 616.1: before an accepted "you may cast it" of an untargeted spell pays any cost, asks the death
+     * replacement questions of the Lich's Duel Mastery that its {@code lifeCost} life payment would sacrifice instead
+     * ({@link AlternativeCostPaymentSupport#asksLifeCostFirst}). A spell that chooses targets asks once they are
+     * chosen, as its payment follows them ({@link AlternativeCostPaymentSupport#pay}).
      *
      * @return {@code true} when the cast stopped to ask
      */
     private boolean askCastLifeCostFirst(GameData gameData, Player player, int lifeCost,
                                          GameData.DeathReplacementChoiceReplay replay) {
-        List<com.github.laxika.magicalvibes.model.DepartureIntent> sacrifices = lifeCost > 0
-                ? lifeSupport.successiveLifeLossSacrifices(gameData, player.getId(), 1) : List.of();
-        if (sacrifices.isEmpty() || !departureService.askBeforePayment(gameData,
-                com.github.laxika.magicalvibes.model.DepartureBatch.of(sacrifices))) {
-            return false;
-        }
-        gameData.pendingDeathReplacementChoiceReplay = replay;
-        return true;
+        return alternativeCostPaymentSupport.asksLifeCostFirst(gameData, player.getId(), lifeCost, replay);
     }
     private final AdditionalSpellCostService additionalSpellCostService;
 
@@ -2165,7 +2159,8 @@ public class MayCastHandlerService {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
-        cost.payWithAdditionalGenericCost(pool, 0, additionalCost);
+        alternativeCostPaymentSupport.payAfterTargets(gameData, cardToCast.getId(), AlternativeCostPayment.mana(
+                AlternativeCostPayment.Kind.POOL_WITH_GENERIC, costStr, 0, additionalCost, Zone.HAND));
 
         hand.remove(cardIndex);
         castCardFromHandPayingAlternateCost(gameData, player, cardToCast, costStr, "miracle", 0);
@@ -2308,7 +2303,9 @@ public class MayCastHandlerService {
             beginAlternateCastXChoice(gameData, player, cardToCast, interaction.manaCost(), interaction.costLabel(), interaction.xReduction());
             return;
         }
-        cost.payWithAdditionalGenericCost(pool, chosenX, additionalCost);
+        alternativeCostPaymentSupport.payAfterTargets(gameData, cardToCast.getId(), AlternativeCostPayment.mana(
+                AlternativeCostPayment.Kind.POOL_WITH_GENERIC, interaction.manaCost(), chosenX, additionalCost,
+                castFromExile ? Zone.EXILE : Zone.HAND));
 
         if (castFromExile) {
             gameData.removeFromExile(cardToCast.getId());
@@ -2432,21 +2429,25 @@ public class MayCastHandlerService {
                             + " for its madness cost " + costStr + " (choose none to decline).");
             return;
         }
-        if (askCastLifeCostFirst(gameData, player, madnessLifeCost, new GameData.MayPaymentReplay(player, ability))) {
+        if (!choosesTargetsAsCast(gameData, cardToCast, player.getId(), 0, true)
+                && askCastLifeCostFirst(gameData, player, madnessLifeCost,
+                new GameData.MayPaymentReplay(player, ability))) {
             return;
         }
-        cost.pay(pool);
-        if (madnessLifeCost > 0) {
-            lifeSupport.applyLifePayment(gameData, player.getId(), madnessLifeCost,
-                    cardToCast.getName() + "'s madness cost");
-        }
+        AlternativeCostPayment madnessPayment = AlternativeCostPayment.mana(AlternativeCostPayment.Kind.POOL, costStr,
+                0, 0, Zone.EXILE).withLife(madnessLifeCost, cardToCast.getName() + "'s madness cost");
 
         if (cardToCast.hasType(CardType.LAND)) {
+            cost.pay(pool);
+            if (madnessLifeCost > 0) {
+                lifeSupport.applyLifePayment(gameData, player.getId(), madnessLifeCost, madnessPayment.lifeSource());
+            }
             spellCastingService.playLandFromMadness(gameData, player, cardToCast.getId());
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
 
+        alternativeCostPaymentSupport.payAfterTargets(gameData, cardToCast.getId(), madnessPayment);
         gameData.removeFromExile(cardToCast.getId());
         castCardFromHandPayingAlternateCost(gameData, player, cardToCast, costStr, "madness", 0);
     }
@@ -2523,46 +2524,17 @@ public class MayCastHandlerService {
         if (contributions == null) {
             throw new IllegalStateException("The chosen creatures can't pay the madness cost with convoke");
         }
-        if (askCastLifeCostFirst(gameData, player, context.lifeCost(),
+        if (!choosesTargetsAsCast(gameData, cardToCast, player.getId(), 0, true)
+                && askCastLifeCostFirst(gameData, player, context.lifeCost(),
                 new GameData.MadnessConvokeReplay(player, context, List.copyOf(creatureIds)))) {
             return;
         }
-        List<Permanent> convokers = creatureIds.stream()
-                .map(creatureId -> gameQueryService.findPermanentById(gameData, creatureId))
-                .toList();
-        // Tap triggers wait until the spell is on the stack, as with any convoke payment.
-        int stackBeforeTriggers = gameData.stack.size();
-        gameData.beginPermanentTapTriggerBatch();
-        try {
-            for (Permanent convoker : convokers) {
-                convoker.tap();
-                gameData.rulesEvents.occur(new TapEvent.BecameTapped(convoker, null, true));
-            }
-        } finally {
-            gameData.endPermanentTapTriggerBatch();
-        }
-        if (gameData.stack.size() > stackBeforeTriggers) {
-            List<StackEntry> deferred = new ArrayList<>(
-                    gameData.stack.subList(stackBeforeTriggers, gameData.stack.size()));
-            gameData.stack.subList(stackBeforeTriggers, gameData.stack.size()).clear();
-            gameData.pendingManaAbilityTriggers.addAll(deferred);
-        }
-        new ManaCost(context.manaCost()).payWithConvoke(gameData.playerManaPools.get(player.getId()), 0, contributions);
-        if (context.lifeCost() > 0) {
-            lifeSupport.applyLifePayment(gameData, player.getId(), context.lifeCost(),
-                    cardToCast.getName() + "'s madness cost");
-        }
+        alternativeCostPaymentSupport.payAfterTargets(gameData, cardToCast.getId(), new AlternativeCostPayment(
+                AlternativeCostPayment.Kind.CONVOKE, context.manaCost(), 0, 0, Zone.EXILE, creatureIds, contributions,
+                context.lifeCost(), cardToCast.getName() + "'s madness cost"));
 
         gameData.removeFromExile(cardToCast.getId());
         castCardFromHandPayingAlternateCost(gameData, player, cardToCast, context.manaCost(), "madness", 0);
-        gameData.stack.stream()
-                .filter(entry -> entry.getCard() != null && entry.getCard().getId().equals(cardToCast.getId()))
-                .findFirst()
-                .ifPresent(entry -> {
-                    entry.setConvokeCreatureIds(List.copyOf(creatureIds));
-                    convokers.forEach(convoker ->
-                            entry.rememberLastKnownPermanentCard(convoker.getId(), convoker.getCard()));
-                });
     }
 
     /** Handles casting one Eldrazi spell from the controller's outside-the-game card pool. */
@@ -2851,16 +2823,14 @@ public class MayCastHandlerService {
             return;
         }
 
-        Card paymentCard = cardToCast.createRuntimeCopy();
-        paymentCard.setManaCost(suspendAbility.getManaCost());
-        try {
-            spellCastingService.paySpellManaCost(gameData, player.getId(), paymentCard, 0, List.of());
-        } catch (IllegalArgumentException | IllegalStateException exception) {
+        if (!canPayAsSpellCost(gameData, player.getId(), cardToCast, suspendAbility.getManaCost(), Zone.HAND)) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " cannot be cast with its suspend cost."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
+        alternativeCostPaymentSupport.payAfterTargets(gameData, cardToCast.getId(), AlternativeCostPayment.mana(
+                AlternativeCostPayment.Kind.SPELL_COST, suspendAbility.getManaCost(), 0, 0, Zone.HAND));
 
         gameData.pendingMayAbilities.removeIf(pending -> pending.effects().stream()
                 .anyMatch(effect -> effect.getClass() == MayCastSpellWithSuspendCostFromHandEffect.class));
@@ -2905,14 +2875,15 @@ public class MayCastHandlerService {
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
                 return;
             }
-            if (askCastLifeCostFirst(gameData, player, gameData.manaValueOf(cardToCast),
+            if (!choosesTargetsAsCast(gameData, cardToCast, player.getId(), 0, false)
+                    && askCastLifeCostFirst(gameData, player, gameData.manaValueOf(cardToCast),
                     new GameData.MayPaymentReplay(player, ability))) {
                 return;
             }
-            if (!payArtifactLifeCastManaTaxes(gameData, player, cardToCast, Zone.HAND)) return;
+            if (!artifactLifeCastManaTaxesPayable(gameData, player, cardToCast, Zone.HAND)) return;
             hand.remove(handIndex);
-            lifeSupport.applyLifePayment(gameData, player.getId(), gameData.manaValueOf(cardToCast),
-                    cardToCast.getName() + "'s alternate cost");
+            alternativeCostPaymentSupport.payAfterTargets(gameData, cardToCast.getId(), artifactLifeCastPayment(
+                    gameData, cardToCast, Zone.HAND));
             castCardFromHandPayingAlternateCost(gameData, player, cardToCast,
                     gameData.manaValueOf(cardToCast) + " life", "mana value");
             return;
@@ -2941,17 +2912,18 @@ public class MayCastHandlerService {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
-        if (askCastLifeCostFirst(gameData, player, gameData.manaValueOf(graveyardCard),
+        if (validTargets == null && askCastLifeCostFirst(gameData, player, gameData.manaValueOf(graveyardCard),
                 new GameData.MayPaymentReplay(player, ability))) {
             return;
         }
-        if (!payArtifactLifeCastManaTaxes(gameData, player, graveyardCard, Zone.GRAVEYARD)) return;
-        lifeSupport.applyLifePayment(gameData, player.getId(), gameData.manaValueOf(graveyardCard),
-                graveyardCard.getName() + "'s alternate cost");
+        if (!artifactLifeCastManaTaxesPayable(gameData, player, graveyardCard, Zone.GRAVEYARD)) return;
+        AlternativeCostPayment lifeCastPayment = artifactLifeCastPayment(gameData, graveyardCard, Zone.GRAVEYARD);
         permanentRemovalService.removeCardFromGraveyardById(gameData, graveyardCard.getId());
 
         if (validTargets != null) {
-            // Its mana cost is replaced by the life already paid, so completing the cast pays nothing more.
+            // Its mana cost is replaced by life, paid with its cost increases once its target is chosen (CR 601.2c,
+            // 601.2h); completing the cast pays nothing more.
+            alternativeCostPaymentSupport.payAfterTargets(gameData, graveyardCard.getId(), lifeCastPayment);
             freeCastTargetSupport.begin(gameData, player.getId(),
                     new PermanentChoiceContext.GraveyardCastSpellTarget(graveyardCard, player.getId(),
                             graveyardSpellEffects, mapCardTypeToSpellType(graveyardCard), false, true,
@@ -2964,6 +2936,15 @@ public class MayCastHandlerService {
             return;
         }
 
+        alternativeCostPaymentSupport.payAfterTargets(gameData, graveyardCard.getId(), lifeCastPayment);
+        if (alternativeCostPaymentSupport.pay(gameData, player.getId(), graveyardCard, null).status()
+                == AlternativeCostPaymentSupport.Status.UNPAYABLE) {
+            graveyardService.addCardToGraveyard(gameData, graveyardOwnerId, graveyardCard);
+            gameLogService.append(gameData, GameLog.cardThen(graveyardCard,
+                    " cannot be cast because its additional mana cost cannot be paid."));
+            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            return;
+        }
         StackEntry stackEntry = new StackEntry(
                 mapCardTypeToSpellType(graveyardCard),
                 graveyardCard,
@@ -2997,21 +2978,44 @@ public class MayCastHandlerService {
                 && gameQueryService.canPayLifeForCosts(gameData);
     }
 
-    private boolean payArtifactLifeCastManaTaxes(GameData gameData, Player player, Card card, Zone sourceZone) {
-        Card paymentCard = card.createRuntimeCopy();
-        paymentCard.setManaCost("{0}");
-        try {
-            if (sourceZone == Zone.HAND) {
-                spellCastingService.paySpellManaCost(gameData, player.getId(), paymentCard, 0, List.of());
-            } else {
-                spellCastingService.paySpellManaCostFromNonHandZone(gameData, player.getId(), paymentCard, 0, sourceZone);
-            }
+    /**
+     * Whether the cost increases of an artifact cast for life equal to its mana value can be paid (its mana cost is
+     * replaced by the life, CR 118.9d); logs and moves on when they can't.
+     */
+    private boolean artifactLifeCastManaTaxesPayable(GameData gameData, Player player, Card card, Zone sourceZone) {
+        if (canPayAsSpellCost(gameData, player.getId(), card, "{0}", sourceZone)) {
             return true;
-        } catch (IllegalArgumentException | IllegalStateException exception) {
-            gameLogService.append(gameData, GameLog.cardThen(card, " cannot be cast because its additional mana cost cannot be paid."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return false;
         }
+        gameLogService.append(gameData, GameLog.cardThen(card, " cannot be cast because its additional mana cost cannot be paid."));
+        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        return false;
+    }
+
+    /** What an artifact cast for life equal to its mana value pays: that life and its cost increases. */
+    private static AlternativeCostPayment artifactLifeCastPayment(GameData gameData, Card card, Zone sourceZone) {
+        return AlternativeCostPayment.mana(AlternativeCostPayment.Kind.SPELL_COST, "{0}", 0, 0, sourceZone)
+                .withLife(gameData.manaValueOf(card), card.getName() + "'s alternate cost");
+    }
+
+    /**
+     * Whether the caster's pool pays {@code manaCost} as {@code card}'s mana cost cast from {@code zone}, with the
+     * cost changes that cast gets (CR 601.2f).
+     */
+    private boolean canPayAsSpellCost(GameData gameData, UUID playerId, Card card, String manaCost, Zone zone) {
+        ManaPool pool = gameData.playerManaPools.get(playerId);
+        return pool != null && new ManaCost(manaCost).canPayWithAdditionalGenericCost(pool, 0,
+                castingCostService.getCastCostModifier(gameData, playerId, card, 0, zone));
+    }
+
+    /**
+     * Whether a hand cast of {@code card} for an alternative cost chooses targets as it is cast (CR 601.2c), so its
+     * payment, which follows them (CR 601.2h), is made by its target choice's completion.
+     */
+    private boolean choosesTargetsAsCast(GameData gameData, Card card, UUID playerId, int xValue,
+                                         boolean castForMadnessCost) {
+        List<CardEffect> spellEffects = handCastSpellEffects(card);
+        return xValue > 0 && xScaledGraveyardReturn(spellEffects) != null
+                || handCastTargets(gameData, card, spellEffects, playerId, xValue, castForMadnessCost) != null;
     }
 
     private void handleMayCastFromHandWithoutPaying(GameData gameData, Player player, boolean accepted,
@@ -3137,7 +3141,23 @@ public class MayCastHandlerService {
         }
 
         int baseGenericCost = handOfferBaseGenericCost(ability);
-        if (baseGenericCost > 0 && !splitCard) {
+        // A spell that chooses targets pays once they are chosen (CR 601.2c, 601.2h).
+        boolean paysAfterTargets = !splitCard && choosesTargetsAsCast(gameData, cardToCast, player.getId(), 0, false);
+        if (paysAfterTargets && baseGenericCost > 0 && spellCastingService.canPayFreeCastCostIncreases(
+                gameData, player.getId(), cardToCast, Zone.HAND, baseGenericCost)) {
+            alternativeCostPaymentSupport.payAfterTargets(gameData, cardToCast.getId(), AlternativeCostPayment.mana(
+                    AlternativeCostPayment.Kind.FREE_CAST, null, 0, baseGenericCost, Zone.HAND));
+        } else if (paysAfterTargets && baseGenericCost == 0) {
+            if (!canPayAsSpellCost(gameData, player.getId(), cardToCast, "{0}", Zone.HAND)) {
+                queueDeclineEffect(gameData, ability);
+                gameLogService.append(gameData, GameLog.cardThen(cardToCast,
+                        " cannot be cast because its additional mana cost cannot be paid."));
+                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                return;
+            }
+            alternativeCostPaymentSupport.payAfterTargets(gameData, cardToCast.getId(), AlternativeCostPayment.mana(
+                    AlternativeCostPayment.Kind.SPELL_COST, "{0}", 0, 0, Zone.HAND));
+        } else if (baseGenericCost > 0 && !splitCard) {
             // "By paying {N} rather than paying its mana cost" (CR 118.9): {N} with the spell's cost increases, less
             // its reductions (CR 118.9d, 601.2f), paid from the pool or after a question during which the caster may
             // activate mana abilities (CR 601.2g); the question's answer answers this offer again. A split card pays
@@ -3511,29 +3531,10 @@ public class MayCastHandlerService {
         List<UUID> validTargets = handCastTargets(gameData, card, spellEffects, playerId, xValue, castForMadnessCost);
         if (validTargets != null) {
             if (validTargets.isEmpty()) {
-                // The cast can't be completed (CR 601.2c), so the card is back where it was cast from (CR 734.1). A
-                // card cast for its madness cost then goes to its owner's graveyard, as it wasn't cast (CR 702.35a).
-                String destination;
-                if (sourceZone == Zone.COMMAND) {
-                    gameData.playerCommandZones.computeIfAbsent(playerId, ignored -> new ArrayList<>()).add(card);
-                    destination = " It remains in the command zone.";
-                } else {
-                    Card physical = adventurePhysicalCard != null ? adventurePhysicalCard
-                            : modalDoubleFacedCard != null ? modalDoubleFacedCard : card;
-                    UUID ownerId = physical.getOwnerId() != null ? physical.getOwnerId() : playerId;
-                    if (!"madness".equals(costLabel)) {
-                        returnFailedHandCastCard(gameData, ownerId, physical);
-                        destination = " It remains in its owner's hand.";
-                    } else {
-                        graveyardService.addCardToGraveyard(gameData, ownerId, physical, sourceZone);
-                        destination = " It is put into its owner's graveyard.";
-                    }
-                }
-                gameLogService.append(gameData, GameLog.cardThen(card, " has no valid targets." + destination));
-                log.info("Game {} - {} cast-from-{} has no valid targets", gameData.id, card.getName(),
-                        sourceZone == Zone.COMMAND ? "command-zone" : "hand");
-                queueEffectAfterMayChoice(gameData, noCastEffect);
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                // The cast can't be completed (CR 601.2c), so nothing is paid and the card is back where it was cast
+                // from (CR 734.1).
+                abandonUncompletedCast(gameData, playerId, card, costLabel, sourceZone, adventurePhysicalCard,
+                        modalDoubleFacedCard, noCastEffect, " has no valid targets.");
                 return;
             }
 
@@ -3589,11 +3590,18 @@ public class MayCastHandlerService {
             return; // Wait for target choice
         }
 
-        // Non-targeted spell — put directly on stack
+        // Non-targeted spell — its cost is paid as it goes on the stack (CR 601.2h)
+        AlternativeCostPaymentSupport.Paid paid = alternativeCostPaymentSupport.pay(gameData, playerId, card, null);
+        if (paid.status() == AlternativeCostPaymentSupport.Status.UNPAYABLE) {
+            abandonUncompletedCast(gameData, playerId, card, costLabel, sourceZone, adventurePhysicalCard,
+                    modalDoubleFacedCard, noCastEffect, " can't be cast because its cost can't be paid.");
+            return;
+        }
         StackEntry entry = new StackEntry(
                 spellType, card, playerId, card.getName(),
                 spellEffects, xValue, (UUID) null, null
         );
+        paid.markConvoked(entry);
         entry.setMadness("madness".equals(costLabel));
         entry.setExileInsteadOfGraveyard(exileInsteadOfGraveyard);
         entry.setSourceZone(sourceZone);
@@ -3627,6 +3635,38 @@ public class MayCastHandlerService {
         }
         exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, card, playerId,
                 afterCastSourcePermanentId, afterSuccessfulCastEffect);
+        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+    }
+
+    /**
+     * Abandons a hand, exile (madness) or command-zone cast that can't be completed (CR 601.2c, 601.2h): nothing it
+     * recorded is paid and the card is back where it was cast from (CR 734.1). A card cast for its madness cost then
+     * goes to its owner's graveyard, as it wasn't cast (CR 702.35a).
+     */
+    private void abandonUncompletedCast(GameData gameData, UUID playerId, Card card, String costLabel,
+                                        Zone sourceZone, Card adventurePhysicalCard, Card modalDoubleFacedCard,
+                                        CardEffect noCastEffect, String reason) {
+        alternativeCostPaymentSupport.forget(gameData, card.getId());
+        String destination;
+        if (sourceZone == Zone.COMMAND) {
+            gameData.playerCommandZones.computeIfAbsent(playerId, ignored -> new ArrayList<>()).add(card);
+            destination = " It remains in the command zone.";
+        } else {
+            Card physical = adventurePhysicalCard != null ? adventurePhysicalCard
+                    : modalDoubleFacedCard != null ? modalDoubleFacedCard : card;
+            UUID ownerId = physical.getOwnerId() != null ? physical.getOwnerId() : playerId;
+            if (!"madness".equals(costLabel)) {
+                returnFailedHandCastCard(gameData, ownerId, physical);
+                destination = " It remains in its owner's hand.";
+            } else {
+                graveyardService.addCardToGraveyard(gameData, ownerId, physical, sourceZone);
+                destination = " It is put into its owner's graveyard.";
+            }
+        }
+        gameLogService.append(gameData, GameLog.cardThen(card, reason + destination));
+        log.info("Game {} - {} cast-from-{} can't be completed", gameData.id, card.getName(),
+                sourceZone == Zone.COMMAND ? "command-zone" : "hand");
+        queueEffectAfterMayChoice(gameData, noCastEffect);
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 }
