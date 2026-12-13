@@ -1058,6 +1058,36 @@ public class GameService {
                          UUID chosenAdditionalCostObjectId, Integer modalXValue,
                          Integer alternativeCostDiscardHandCardIndex, boolean forceAlternateCost,
                          boolean giftPromised, List<UUID> casualtyCreatureIds) {
+        playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds,
+                fromGraveyard, sacrificePermanentId, phyrexianLifeCount, alternateCostSacrificePermanentIds,
+                exileGraveyardCardIndices, kicked, discardHandCardIndex, discardHandCardIndices,
+                imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
+                beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices,
+                beholdChosenSubtype, chosenCreatureType, waterbendPaid, payLifeForAdditionalCost,
+                chosenAdditionalCostObjectId, modalXValue, alternativeCostDiscardHandCardIndex, forceAlternateCost,
+                giftPromised, casualtyCreatureIds, false);
+    }
+
+    /**
+     * As the overload above, casting an adventurer card as its Adventure when {@code adventure} is set (CR 716.3),
+     * with every other cost and choice the cast announces (CR 601.2b).
+     */
+    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
+                         Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
+                         List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId,
+                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices,
+                         boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
+                         List<UUID> imposedSacrificePermanentIds,
+                         List<UUID> additionalCostSacrificePermanentIds,
+                         List<String> repeatedAdditionalCosts, boolean buyback,
+                         UUID beholdPermanentId, Integer beholdHandCardIndex,
+                         List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices,
+                         CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType,
+                         boolean waterbendPaid, Boolean payLifeForAdditionalCost,
+                         UUID chosenAdditionalCostObjectId, Integer modalXValue,
+                         Integer alternativeCostDiscardHandCardIndex, boolean forceAlternateCost,
+                         boolean giftPromised, List<UUID> casualtyCreatureIds,
+                         boolean adventure) {
         Player actionPlayer = player;
         if (runAsActionIfNeeded(gameData,
                 () -> playCard(gameData, actionPlayer, cardIndex, xValue, targetId, damageAssignments,
@@ -1070,7 +1100,7 @@ public class GameService {
                         beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType, waterbendPaid,
                         payLifeForAdditionalCost, chosenAdditionalCostObjectId, modalXValue,
                         alternativeCostDiscardHandCardIndex, forceAlternateCost, giftPromised,
-                        casualtyCreatureIds))) return;
+                        casualtyCreatureIds, adventure))) return;
         synchronized (gameData) {
             requireNotControlledByAnotherPlayer(gameData, player);
             player = resolveActingPlayer(gameData, player);
@@ -1083,7 +1113,8 @@ public class GameService {
                     repeatedAdditionalCosts, buyback, beholdPermanentId, beholdHandCardIndex,
                     beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType,
                     waterbendPaid, payLifeForAdditionalCost, chosenAdditionalCostObjectId,
-                    alternativeCostDiscardHandCardIndex, forceAlternateCost, giftPromised, casualtyCreatureIds);
+                    alternativeCostDiscardHandCardIndex, forceAlternateCost, giftPromised, casualtyCreatureIds,
+                    adventure);
         }
     }
 

@@ -65,7 +65,7 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).playCard(eq(gameData), eq(player), eq(3), isNull(), isNull(), isNull(),
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(List.of()),
                 eq(false), isNull(), isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(),
-                eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), eq(false), eq(List.of()));
+                eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), eq(false), eq(List.of()), eq(false));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -102,7 +102,7 @@ class PlayCardRequestDispatchServiceTest {
                 eq(List.of("{1}{G}")), eq(true), eq(beholdPermanent), eq(11),
                 eq(List.of(multiBeholdPermanent)), eq(List.of(12, 13)), eq(CardSubtype.ELF),
                 eq(CardSubtype.GOBLIN), eq(true), eq(true), isNull(), isNull(), isNull(), eq(false), eq(false),
-                eq(List.of()));
+                eq(List.of()), eq(false));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -123,7 +123,7 @@ class PlayCardRequestDispatchServiceTest {
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(),
                 isNull(), isNull(), isNull(), eq(List.of()), eq(false), eq(beholdPermanent), isNull(),
                 eq(List.of()), eq(List.of()), eq(CardSubtype.ELF), eq(CardSubtype.GOBLIN), eq(true), eq(true),
-                eq(chosenObject), isNull(), eq(1), eq(false), eq(false), eq(List.of()));
+                eq(chosenObject), isNull(), eq(1), eq(false), eq(false), eq(List.of()), eq(false));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -144,7 +144,7 @@ class PlayCardRequestDispatchServiceTest {
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(true), eq(2),
                 isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(),
                 eq(List.of()), eq(List.of()), isNull(), eq(CardSubtype.GOBLIN), eq(true), eq(true),
-                eq(chosenObject), eq(4), isNull(), eq(false), eq(false), eq(List.of(casualty)));
+                eq(chosenObject), eq(4), isNull(), eq(false), eq(false), eq(List.of(casualty)), eq(false));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -165,7 +165,7 @@ class PlayCardRequestDispatchServiceTest {
                 eq(List.of(target)), eq(List.of()), eq(false), eq(sacrificed), isNull(), isNull(), isNull(), eq(true),
                 eq(1), isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(),
                 eq(List.of()), eq(List.of()), isNull(), isNull(), eq(true), eq(true),
-                isNull(), isNull(), isNull(), eq(false), eq(true), eq(List.of()));
+                isNull(), isNull(), isNull(), eq(false), eq(true), eq(List.of()), eq(false));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -188,7 +188,7 @@ class PlayCardRequestDispatchServiceTest {
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(true),
                 isNull(), isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(),
                 eq(List.of()), eq(List.of()), isNull(), isNull(), eq(true), eq(true),
-                eq(chosenObject), isNull(), isNull(), eq(true), eq(false), eq(List.of()));
+                eq(chosenObject), isNull(), isNull(), eq(true), eq(false), eq(List.of()), eq(false));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -219,7 +219,7 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(List.of()),
                 eq(false), isNull(), isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(),
-                eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), eq(false), eq(List.of()));
+                eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), eq(false), eq(List.of()), eq(false));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -231,7 +231,7 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).playCard(eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(),
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(List.of()),
                 eq(false), isNull(), isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(),
-                eq(false), isNull(), isNull(), eq(3), isNull(), eq(false), eq(false), eq(List.of()));
+                eq(false), isNull(), isNull(), eq(3), isNull(), eq(false), eq(false), eq(List.of()), eq(false));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -252,7 +252,7 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(List.of()),
                 eq(false), isNull(), isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(),
-                eq(false), isNull(), isNull(), eq(2), isNull(), eq(false), eq(false), eq(List.of()));
+                eq(false), isNull(), isNull(), eq(2), isNull(), eq(false), eq(false), eq(List.of()), eq(false));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -345,7 +345,7 @@ class PlayCardRequestDispatchServiceTest {
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(),
                 isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(), eq(List.of()),
                 eq(List.of()), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(true),
-                eq(false), eq(List.of()));
+                eq(false), eq(List.of()), eq(false));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -367,7 +367,7 @@ class PlayCardRequestDispatchServiceTest {
                 eq(List.of()), eq(List.of(convoker)), eq(false), isNull(), eq(2), isNull(), isNull(), eq(true),
                 isNull(), isNull(), isNull(), isNull(), eq(List.of()), eq(false), eq(beheld), isNull(),
                 eq(List.of()), eq(List.of()), isNull(), isNull(), eq(true), isNull(),
-                eq(chosenObject), isNull(), isNull(), eq(true), eq(false), eq(List.of()));
+                eq(chosenObject), isNull(), isNull(), eq(true), eq(false), eq(List.of()), eq(false));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -387,7 +387,7 @@ class PlayCardRequestDispatchServiceTest {
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false),
                 isNull(), isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(),
                 eq(List.of()), eq(List.of()), isNull(), isNull(), eq(false), isNull(),
-                isNull(), isNull(), isNull(), eq(true), eq(true), eq(List.of(casualty)));
+                isNull(), isNull(), isNull(), eq(true), eq(true), eq(List.of(casualty)), eq(false));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -408,7 +408,7 @@ class PlayCardRequestDispatchServiceTest {
                 eq(List.of()), eq(List.of()), eq(false), eq(sacrificed), isNull(), isNull(), eq(List.of(0, 1)),
                 eq(false), eq(3), isNull(), isNull(), eq(List.of(tapped)), eq(List.of()), eq(false), isNull(),
                 isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(), eq(true), eq(true), isNull(), isNull(),
-                isNull(), eq(true), eq(false), eq(List.of()));
+                isNull(), eq(true), eq(false), eq(List.of()), eq(false));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -424,7 +424,7 @@ class PlayCardRequestDispatchServiceTest {
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(),
                 isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(), eq(List.of()),
                 eq(List.of()), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(true),
-                eq(false), eq(List.of()));
+                eq(false), eq(List.of()), eq(false));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -609,6 +609,43 @@ class PlayCardRequestDispatchServiceTest {
 
         verify(gameService).playAdventureCardFromGraveyard(eq(gameData), eq(player), eq(1), isNull(), isNull(),
                 eq(List.of()), isNull(), eq(CastCostChoices.paying(true, List.of())));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("An Adventure cast from hand keeps its kicker, convoke, Phyrexian, delve, sacrifice and discard choices")
+    void handAdventureCastKeepsEveryOtherAnnouncedChoice() {
+        UUID target = UUID.randomUUID();
+        UUID convoker = UUID.randomUUID();
+        UUID sacrificed = UUID.randomUUID();
+        PlayCardRequest request = new PlayCardRequest(1, null, target, null, null, List.of(convoker), null,
+                sacrificed, 2, null, null, null, List.of(0), true, null, null, 3, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, true, null);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCard(eq(gameData), eq(player), eq(1), isNull(), eq(target), isNull(),
+                eq(List.of()), eq(List.of(convoker)), eq(false), eq(sacrificed), eq(2), isNull(), eq(List.of(0)),
+                eq(true), eq(3), isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(),
+                eq(false), eq(false), eq(List.of()), eq(true));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("An Adventure cast from hand that also names an alternative cost is cast as the Adventure")
+    void handAdventureCastNamingAlternateCostIsCastAsTheAdventure() {
+        PlayCardRequest request = new PlayCardRequest(1, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, true, true);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCard(eq(gameData), eq(player), eq(1), isNull(), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(),
+                isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(), eq(List.of()),
+                eq(List.of()), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false),
+                eq(false), eq(List.of()), eq(true));
         verifyNoMoreInteractions(gameService);
     }
 

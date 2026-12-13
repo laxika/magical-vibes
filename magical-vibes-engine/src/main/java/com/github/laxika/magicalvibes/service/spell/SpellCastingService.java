@@ -2254,12 +2254,51 @@ public class SpellCastingService {
                   boolean waterbendPaid, Boolean payLifeForAdditionalCost,
                   UUID chosenAdditionalCostObjectId, Integer alternativeCostDiscardHandCardIndex,
                   boolean forceAlternateCost, boolean giftPromised, List<UUID> casualtyCreatureIds) {
+        playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds,
+                fromGraveyard, sacrificePermanentId, phyrexianLifeCount, alternateCostSacrificePermanentIds,
+                exileGraveyardCardIndices, kicked, discardHandCardIndex, discardHandCardIndices, modalXValue,
+                imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
+                beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices,
+                beholdChosenSubtype, chosenCreatureType, waterbendPaid, payLifeForAdditionalCost,
+                chosenAdditionalCostObjectId, alternativeCostDiscardHandCardIndex, forceAlternateCost, giftPromised,
+                casualtyCreatureIds, false);
+    }
+
+    /**
+     * The fullest cast from hand, the command zone or a graveyard, casting an adventurer card as its Adventure when
+     * {@code adventure} is set (CR 716.3): every other cost and choice the cast announces is announced and paid with
+     * it, whichever face is cast (CR 601.2b). A cast forced onto an alternative cost that names none casts an
+     * adventurer card as its Adventure too, as a cast request names that cast that way.
+     */
+    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
+                  List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId,
+                  Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices,
+                  boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
+                  Integer modalXValue, List<UUID> imposedSacrificePermanentIds,
+                  List<UUID> additionalCostSacrificePermanentIds, List<String> repeatedAdditionalCosts,
+                  boolean buyback, UUID beholdPermanentId, Integer beholdHandCardIndex,
+                  List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices,
+                  CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType,
+                  boolean waterbendPaid, Boolean payLifeForAdditionalCost,
+                  UUID chosenAdditionalCostObjectId, Integer alternativeCostDiscardHandCardIndex,
+                  boolean forceAlternateCost, boolean giftPromised, List<UUID> casualtyCreatureIds,
+                  boolean adventure) {
         List<Card> hand = gameData.castingSourceCards(player.getId());
         Card attempted = !fromGraveyard && hand != null && cardIndex >= 0 && cardIndex < hand.size()
                 ? hand.get(cardIndex) : null;
         if (forceAlternateCost && castsAnotherFaceOrPlots(gameData, attempted)) {
-            castAnotherFaceOrPlot(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
-                    sacrificePermanentId, hand, attempted);
+            if (attempted.getCastingOption(AdventureCast.class).isPresent()) {
+                playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
+                        convokeCreatureIds, false, sacrificePermanentId, phyrexianLifeCount,
+                        alternateCostSacrificePermanentIds, exileGraveyardCardIndices, kicked, discardHandCardIndex,
+                        discardHandCardIndices, modalXValue, imposedSacrificePermanentIds,
+                        additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, beholdPermanentId,
+                        beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype,
+                        chosenCreatureType, waterbendPaid, payLifeForAdditionalCost, chosenAdditionalCostObjectId,
+                        alternativeCostDiscardHandCardIndex, false, giftPromised, casualtyCreatureIds, true);
+                return;
+            }
+            castOmenOrPlot(gameData, player, cardIndex, xValue, targetId, targetIds, hand, attempted);
             return;
         }
         Supplier<GameData.SpellCastReplay> cast = () -> announcedCast(gameData, player, cardIndex, xValue, targetId,
@@ -2269,7 +2308,7 @@ public class SpellCastingService {
                 imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
                 false, List.of(), alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex,
                 beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType, waterbendPaid,
-                payLifeForAdditionalCost, false, giftPromised, chosenAdditionalCostObjectId,
+                payLifeForAdditionalCost, adventure, giftPromised, chosenAdditionalCostObjectId,
                 casualtyCreatureIds != null ? casualtyCreatureIds : List.of(), attempted);
         if (beginOpponentChosenSpellTargetsIfNeeded(gameData, player, xValue, targetId, targetIds, attempted, cast)) {
             return;
@@ -2286,7 +2325,7 @@ public class SpellCastingService {
                     repeatedAdditionalCosts, buyback, false, List.of(), alternativeCostDiscardHandCardIndex,
                     beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices,
                     beholdChosenSubtype, chosenCreatureType, waterbendPaid, payLifeForAdditionalCost,
-                    false, giftPromised, chosenAdditionalCostObjectId,
+                    adventure, giftPromised, chosenAdditionalCostObjectId,
                     casualtyCreatureIds != null ? casualtyCreatureIds : List.of());
         } catch (IllegalArgumentException | IllegalStateException e) {
             restoreAttemptedCardAfterFailedCast(gameData, hand, attempted, cardIndex);
@@ -2381,19 +2420,9 @@ public class SpellCastingService {
                 || attempted.getKeywords().contains(Keyword.PLOT);
     }
 
-    private void castAnotherFaceOrPlot(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                       UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
-                                       UUID sacrificePermanentId, List<Card> hand, Card attempted) {
+    private void castOmenOrPlot(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
+                                List<UUID> targetIds, List<Card> hand, Card attempted) {
         try {
-            if (attempted.getCastingOption(AdventureCast.class).isPresent()) {
-                if (player.getId().equals(gameData.commandCastPlayerId) || gameData.isForeignHandPlay(player.getId())) {
-                    playCardWithAdventure(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, sacrificePermanentId);
-                    return;
-                }
-                playAdventureCardInternal(gameData, player, cardIndex, xValue, targetId, targetIds, null,
-                        sacrificePermanentId);
-                return;
-            }
             if (attempted.getCastingOption(OmenCast.class).isPresent()) {
                 playOmenCard(gameData, player, cardIndex, xValue, targetId, targetIds, false);
                 return;

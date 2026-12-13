@@ -105,10 +105,9 @@ public class PlayCardRequestDispatchService {
             return;
         }
         if (Boolean.TRUE.equals(request.adventure()) && !Boolean.TRUE.equals(request.fromLibraryTop())) {
+            // The Adventure is announced with every other cost and choice of the cast (CR 601.2b, 716.3).
             requireNoOptionalCostObjectsApart(request);
-            gameService.playCardWithAdventure(gameData, player, request.cardIndex(), request.xValue(),
-                    request.targetId(), request.damageAssignments(), listOrEmpty(request.targetIds()),
-                    request.sacrificePermanentId());
+            castFromHand(gameData, player, request, false, true);
             return;
         }
         if (Boolean.TRUE.equals(request.fromLibraryTop())) {
@@ -223,16 +222,22 @@ public class PlayCardRequestDispatchService {
                     request.damageAssignments(), listOrEmpty(request.targetIds()), request.discardHandCardIndex());
             return;
         }
-        if (!alternateCost && Boolean.TRUE.equals(request.adventure())) {
-            gameService.playAdventureCard(gameData, player, request.cardIndex(), request.xValue(),
-                    request.targetId(), listOrEmpty(request.targetIds()), request.damageAssignments());
-            return;
-        }
         if (!alternateCost && isPlotAlternateCast(gameData, player, request)) {
             gameService.playCardWithAlternateCost(gameData, player, request.cardIndex(), request.xValue(),
                     request.targetId(), request.damageAssignments(), listOrEmpty(request.targetIds()));
             return;
         }
+        castFromHand(gameData, player, request,
+                alternateCost || isWarpAlternateCast(gameData, player, request), false);
+    }
+
+    /**
+     * Casts from hand (or the command zone, or another player's hand) through the fullest {@code playCard}, with
+     * every cost and choice the request announces (CR 601.2b): for an alternative cost no other field names when
+     * {@code forceAlternateCost}, and as an adventurer card's Adventure when {@code adventure} (CR 716.3).
+     */
+    private void castFromHand(GameData gameData, Player player, PlayCardRequest request, boolean forceAlternateCost,
+                              boolean adventure) {
         CardSubtype chosenBeholdType = request.beholdCreatureType() != null
                 ? CardSubtype.valueOf(request.beholdCreatureType()) : null;
         CardSubtype chosenCreatureType = request.chosenCreatureType() != null
@@ -252,9 +257,8 @@ public class PlayCardRequestDispatchService {
                 listOrEmpty(request.beholdPermanentIds()), listOrEmpty(request.beholdHandCardIndices()),
                 chosenBeholdType, chosenCreatureType, waterbendPaid(request),
                 request.payLifeForAdditionalCost(), request.chosenAdditionalCostObjectId(), request.modalXValue(),
-                request.alternativeCostDiscardHandCardIndex(),
-                alternateCost || isWarpAlternateCast(gameData, player, request),
-                Boolean.TRUE.equals(request.giftPromised()), listOrEmpty(request.casualtyCreatureIds()));
+                request.alternativeCostDiscardHandCardIndex(), forceAlternateCost,
+                Boolean.TRUE.equals(request.giftPromised()), listOrEmpty(request.casualtyCreatureIds()), adventure);
     }
 
     /**

@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.b.BeaconOfTomorrows;
 import com.github.laxika.magicalvibes.cards.b.BurstLightning;
+import com.github.laxika.magicalvibes.cards.c.CastOff;
 import com.github.laxika.magicalvibes.cards.e.EngineeredExplosives;
+import com.github.laxika.magicalvibes.cards.r.RealmCloakedGiant;
 import com.github.laxika.magicalvibes.cards.t.Tyrranax;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Player;
@@ -20,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({FistOfSuns.class, Tyrranax.class, BeaconOfTomorrows.class, EngineeredExplosives.class,
-        BurstLightning.class})
+        BurstLightning.class, RealmCloakedGiant.class, CastOff.class})
 class FistOfSunsTest extends BaseCardTest {
 
     @Test
@@ -138,6 +140,53 @@ class FistOfSunsTest extends BaseCardTest {
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(16);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A cast request of an adventurer card it can't otherwise pay for casts the creature for WUBRG")
+    void adventurerCreatureFaceCastRequestPaysWubrg() {
+        setUpRealmCloakedGiant();
+
+        dispatchGiant(false, false);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isCastWithAdventure()).isFalse());
+        assertWubrgSpent();
+    }
+
+    @Test
+    @DisplayName("An Adventure cast request of an adventurer card it can't otherwise pay for casts the Adventure for WUBRG")
+    void adventureCastRequestPaysWubrg() {
+        setUpRealmCloakedGiant();
+
+        dispatchGiant(true, false);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isCastWithAdventure()).isTrue());
+        assertWubrgSpent();
+    }
+
+    @Test
+    @DisplayName("A cast request forcing an unnamed alternative cost on an adventurer card casts its Adventure")
+    void unnamedAlternativeCostOnAdventurerCastsItsAdventure() {
+        setUpRealmCloakedGiant();
+
+        dispatchGiant(false, true);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isCastWithAdventure()).isTrue());
+        assertWubrgSpent();
+    }
+
+    private void setUpRealmCloakedGiant() {
+        harness.addToBattlefield(player1, new FistOfSuns());
+        harness.setHand(player1, List.of(new RealmCloakedGiant()));
+        addWubrg(player1);
+        harness.ensurePriority(player1);
+    }
+
+    private void dispatchGiant(boolean adventure, boolean alternateCost) {
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, adventure ? true : null,
+                alternateCost ? true : null, null, null, null, null, null, null, null, null, null));
     }
 
     private void addWubrg(Player player) {

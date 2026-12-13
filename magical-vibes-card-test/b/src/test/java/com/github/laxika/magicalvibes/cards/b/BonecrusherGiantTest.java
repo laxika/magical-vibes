@@ -4,21 +4,28 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LoxodonWarhammer;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.Stomp;
+import com.github.laxika.magicalvibes.cards.t.TevalArbiterOfVirtue;
+import com.github.laxika.magicalvibes.cards.w.WandOfTheWorldsoul;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BonecrusherGiant.class, Stomp.class, Shock.class, GrizzlyBears.class, LoxodonWarhammer.class})
+@CardUsed({BonecrusherGiant.class, Stomp.class, Shock.class, GrizzlyBears.class, LoxodonWarhammer.class,
+        WandOfTheWorldsoul.class, TevalArbiterOfVirtue.class})
 class BonecrusherGiantTest extends BaseCardTest {
 
     @Test
@@ -195,5 +202,71 @@ class BonecrusherGiantTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, target.getId());
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A Stomp cast request taps the creature it convokes with Wand of the Worldsoul's grant")
+    void stompCastRequestKeepsGrantedConvoke() {
+        Permanent bears = setUpWandConvoke();
+
+        dispatch(stompRequest(List.of(bears.getId()), null, true, false));
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
+        assertThat(bears.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A cast request naming the Giant's other face as its alternative cost keeps Stomp's convoke")
+    void alternateCostStompCastRequestKeepsGrantedConvoke() {
+        Permanent bears = setUpWandConvoke();
+
+        dispatch(stompRequest(List.of(bears.getId()), null, false, true));
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
+        assertThat(bears.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A Stomp cast request exiles the graveyard card it delves with Teval's grant")
+    void stompCastRequestKeepsGrantedDelve() {
+        harness.addToBattlefield(player1, new TevalArbiterOfVirtue());
+        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        harness.setHand(player1, List.of(new BonecrusherGiant()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.ensurePriority(player1);
+
+        dispatch(stompRequest(null, List.of(0), true, false));
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.stack).anyMatch(StackEntry::isCastWithAdventure);
+    }
+
+    private Permanent setUpWandConvoke() {
+        harness.addToBattlefield(player1, new WandOfTheWorldsoul());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+        harness.setHand(player1, List.of(new BonecrusherGiant()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.ensurePriority(player1);
+        return bears;
+    }
+
+    private void dispatch(PlayCardRequest request) {
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, request);
+    }
+
+    /** A hand cast of the Giant targeting player 2, as its Adventure or for its alternative cost. */
+    private PlayCardRequest stompRequest(List<UUID> convokeCreatureIds, List<Integer> delvedCardIndices,
+                                         boolean adventure, boolean alternateCost) {
+        return new PlayCardRequest(0, null, player2.getId(), null, null, convokeCreatureIds, null, null, null, null,
+                null, null, delvedCardIndices, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, adventure ? true : null,
+                alternateCost ? true : null, null, null, null, null, null, null, null, null, null);
     }
 }

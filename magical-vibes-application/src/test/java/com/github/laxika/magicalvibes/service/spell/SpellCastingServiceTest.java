@@ -649,6 +649,51 @@ class SpellCastingServiceTest {
         assertThat(gd.stack.getFirst().getTargetIds()).isEmpty();
     }
 
+    @Test
+    @DisplayName("The fullest cast casts an adventurer card as its Adventure when told to")
+    void fullestCastCastsTheAdventure() {
+        Card front = setUpAdventurerInHand();
+
+        svc.playCard(gd, player1, 0, null, null, null, List.of(), List.of(), false, null, null, null, null, false,
+                null, null, null, null, null, List.of(), false, null, null, List.of(), List.of(), null, null, false,
+                null, null, null, false, false, List.of(), true);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.isCastWithAdventure()).isTrue();
+            assertThat(entry.getCard().getName()).isEqualTo("Test Adventure");
+        });
+        assertThat(gd.playerHands.get(player1Id)).doesNotContain(front);
+        assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A cast forced onto an alternative cost it doesn't name casts an adventurer card as its Adventure")
+    void forcedUnnamedAlternativeCostCastsTheAdventure() {
+        setUpAdventurerInHand();
+
+        svc.playCard(gd, player1, 0, null, null, null, List.of(), List.of(), false, null, null, null, null, false,
+                null, null, null, null, null, List.of(), false, null, null, List.of(), List.of(), null, null, false,
+                null, null, null, true, false, List.of());
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.isCastWithAdventure()).isTrue());
+        assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
+    }
+
+    private Card setUpAdventurerInHand() {
+        Card front = createCreature("Test Creature", "{4}{R}");
+        Card adventure = createSorcery("Test Adventure", "{2}{R}");
+        adventure.addSpellEffect(DealDamageEffect.to(Subjects.you(), 1));
+        front.setBackFaceCard(adventure);
+        front.addCastingOption(new AdventureCast("{2}{R}"));
+        setHand(player1Id, List.of(front));
+        addMana(player1Id, ManaColor.RED, 2);
+        addMana(player1Id, ManaColor.COLORLESS, 1);
+        when(actionAvailabilityService.isCardPlayableWithDeclaredTargets(
+                eq(gd), eq(player1Id), eq(adventure), any(ManaPool.class), eq(0))).thenReturn(true);
+        return front;
+    }
+
     private Card createCreature(String name, String manaCost) {
         Card card = new Card();
         card.setName(name);
