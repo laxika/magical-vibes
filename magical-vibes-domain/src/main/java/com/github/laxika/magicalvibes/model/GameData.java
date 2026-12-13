@@ -2056,8 +2056,16 @@ public class GameData {
      *
      * @param cast       the graveyard cast's target choice, naming what follows its cast
      * @param targetName how its targets chosen before the pause are logged
+     * @param manaUnpaid whether the mana it is cast for (its mana cost, a chosen tier or kicker) is still to be paid,
+     *                   once all its targets are chosen (CR 601.2c, 601.2h)
      */
-    public record PausedGraveyardCast(PermanentChoiceContext.GraveyardCastSpellTarget cast, GameText targetName) {
+    public record PausedGraveyardCast(PermanentChoiceContext.GraveyardCastSpellTarget cast, GameText targetName,
+                                      boolean manaUnpaid) {
+
+        /** This paused cast with its mana paid. */
+        public PausedGraveyardCast withManaPaid() {
+            return new PausedGraveyardCast(cast, targetName, false);
+        }
     }
 
     /** Cards whose kicker was accepted for the free cast in progress; the spell enters the stack kicked. */

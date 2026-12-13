@@ -158,7 +158,8 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
     /**
      * Paid, the spell's cost increases are paid from the pool, the card leaves its zone as it is cast (CR 601.2a) and
      * the prepared spell's cast goes on with the graveyard cards it targets (CR 601.2h). Declined, the cast flow it
-     * came from is answered as declined, the card still where that flow left it.
+     * came from is answered as declined, the card still where that flow left it; a queued card, which the queue took
+     * up already, is skipped as its prepared spell is.
      */
     private void resumeAfterGraveyardTargets(GameData gameData, Player player, PendingMayAbility ability,
                                              PayFreeCastCostIncreaseEffect payment,
@@ -168,6 +169,16 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
             gameData.spellsGrantedHasteOnEntry.remove(payment.cardId());
             gameData.spellsGrantedSuspendHasteOnEntry.remove(payment.cardId());
             gameData.pausedGraveyardCasts.remove(payment.cardId());
+            StackEntry entry = afterGraveyardTargets.entry();
+            if (afterGraveyardTargets.origin() instanceof PayFreeCastCostIncreaseEffect.QueueCast) {
+                // The queue took the card up already: it is skipped as an uncast card, a copy ceasing to exist
+                // (CR 707.10a).
+                exileFreeCastQueueSupport.resumePreparedCastAfterCostIncreaseDecision(gameData,
+                        new PayFreeCastCostIncreaseEffect.QueueEntryCast(entry,
+                                entry.getPhysicalCard() != null ? entry.getPhysicalCard() : entry.getCard()),
+                        payment.zone(), false);
+                return;
+            }
             resume(gameData, player, ability, payment, afterGraveyardTargets.origin(), false);
             return;
         }

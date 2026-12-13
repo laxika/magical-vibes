@@ -3,15 +3,38 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.cards.d.DesperatePlea;
 import com.github.laxika.magicalvibes.cards.f.FinalShowdown;
 import com.github.laxika.magicalvibes.cards.f.FireMagic;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
+import com.github.laxika.magicalvibes.service.input.InputCompletionService;
+import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class ExileFreeCastQueueSupportTest {
 
@@ -68,6 +91,56 @@ class ExileFreeCastQueueSupportTest {
 
             assertThat(ExileFreeCastQueueSupport.pricedModeCosts(desperatePlea.getCastingCosts(), List.of(0)))
                     .containsExactlyElementsOf(desperatePlea.getCastingCosts());
+        }
+    }
+
+    @Nested
+    @DisplayName("A paused graveyard cast's mana, paid once its graveyard card targets are chosen")
+    class GraveyardCastManaAfterTargets {
+
+        private static final UUID PLAYER_ID = UUID.randomUUID();
+
+        private final GraveyardService graveyardService = mock(GraveyardService.class);
+        private final SpellCastingService spellCastingService = mock(SpellCastingService.class);
+        private final InputCompletionService inputCompletionService = mock(InputCompletionService.class);
+        private ExileFreeCastQueueSupport support;
+        private GameData gd;
+        private Card card;
+        private StackEntry entry;
+
+        @BeforeEach
+        void setUp() {
+            support = new ExileFreeCastQueueSupport(mock(GameLogService.class), null, null, null, null,
+                    inputCompletionService, graveyardService, mock(CopySupport.class), null, spellCastingService,
+                    null, null);
+            ReflectionTestUtils.setField(support, "freeCastCostIncreaseSupport",
+                    mock(FreeCastCostIncreaseSupport.class));
+            ReflectionTestUtils.setField(support, "gameQueryService", mock(GameQueryService.class));
+            gd = new GameData(UUID.randomUUID(), "test-game", PLAYER_ID, "Alice");
+            card = new Card();
+            card.setName("Paid Journey");
+            card.setType(CardType.INSTANT);
+            entry = new StackEntry(StackEntryType.INSTANT_SPELL, card, PLAYER_ID, card.getName(), List.of(), 0,
+                    PLAYER_ID, null);
+            entry.setSourceZone(Zone.GRAVEYARD);
+            gd.pausedGraveyardCasts.put(card.getId(), new GameData.PausedGraveyardCast(
+                    new PermanentChoiceContext.GraveyardCastSpellTarget(card, PLAYER_ID, List.of(),
+                            StackEntryType.INSTANT_SPELL, true, false),
+                    GameText.plain("Alice"), true));
+        }
+
+        @Test
+        @DisplayName("Mana that can't be paid abandons the cast: the card goes back and its paused record is dropped")
+        void unpayableManaAbandonsTheCast() {
+            when(spellCastingService.paySpellManaCostFromNonHandZone(eq(gd), eq(PLAYER_ID), eq(card), anyInt(),
+                    eq(Zone.GRAVEYARD), anyBoolean(), any(), any()))
+                    .thenThrow(new IllegalStateException("Not enough mana"));
+
+            support.completeCastAfterGraveyardTargets(gd, entry, List.of(UUID.randomUUID()));
+
+            verify(graveyardService).addCardToGraveyard(gd, PLAYER_ID, card);
+            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+            assertThat(gd.pausedGraveyardCasts).isEmpty();
         }
     }
 }

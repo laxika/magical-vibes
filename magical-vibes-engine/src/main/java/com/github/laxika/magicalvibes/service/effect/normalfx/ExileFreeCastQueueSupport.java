@@ -1014,29 +1014,116 @@ public class ExileFreeCastQueueSupport {
 
     /**
      * Asks for the graveyard cards the prepared spell targets, when they are chosen as it is cast (CR 601.2c), before
-     * its additional costs are paid (CR 601.2h); the answer goes on through {@link #completeCastAfterGraveyardTargets}.
-     * When there are none to ask for, the cost increases left for them are paid or asked at once.
+     * its costs are paid (CR 601.2h); the answer goes on through {@link #completeCastAfterGraveyardTargets}. When
+     * there are none to ask for, its costs are paid at once ({@link #payCostsAfterTargets}).
      */
     private boolean beginGraveyardTargetsThenCosts(GameData gameData, StackEntry entry) {
         return spellCastingService.beginResolutionCastGraveyardTargetChoice(gameData, entry)
-                || freeCastCostIncreaseSupport.askAfterGraveyardTargets(gameData, entry)
-                || beginCosts(gameData, entry);
+                || payCostsAfterTargets(gameData, entry);
     }
 
     /**
      * Goes on with the prepared spell that paused to ask for its graveyard targets, once {@code chosenCardIds} are
-     * chosen ({@link SpellCastingService#beginResolutionCastGraveyardTargetChoice}): it pays the cost increases its
-     * target choice left for them ({@link FreeCastCostIncreaseSupport#askAfterGraveyardTargets}), then its additional
-     * costs, and is put onto the stack.
+     * chosen ({@link SpellCastingService#beginResolutionCastGraveyardTargetChoice}): it pays its costs
+     * ({@link #payCostsAfterTargets}) and is put onto the stack.
      */
     public void completeCastAfterGraveyardTargets(GameData gameData, StackEntry entry, List<UUID> chosenCardIds) {
         if (chosenCardIds != null) {
             entry.setTargetCardIds(new ArrayList<>(chosenCardIds));
         }
-        if (freeCastCostIncreaseSupport.askAfterGraveyardTargets(gameData, entry) || beginCosts(gameData, entry)) {
+        if (payCostsAfterTargets(gameData, entry)) {
             return;
         }
         putPausedCastOnStack(gameData, entry);
+    }
+
+    /**
+     * Pays the prepared spell's costs once all its targets are chosen (CR 601.2c, 601.2h): the cost increases its
+     * target choice left for them ({@link FreeCastCostIncreaseSupport#askAfterGraveyardTargets}), the mana a graveyard
+     * cast ({@link GameData#pausedGraveyardCasts}) is cast for, then its additional costs. A graveyard cast that can't
+     * pay them isn't cast ({@link #abandonGraveyardCast}).
+     *
+     * @return whether the cast paused for a choice or was abandoned; otherwise every cost is paid
+     */
+    private boolean payCostsAfterTargets(GameData gameData, StackEntry entry) {
+        if (freeCastCostIncreaseSupport.askAfterGraveyardTargets(gameData, entry)) {
+            return true;
+        }
+        GameData.PausedGraveyardCast pausedGraveyardCast = pausedGraveyardCast(gameData, entry);
+        if (pausedGraveyardCast != null && pausedGraveyardCast.manaUnpaid()
+                && !payGraveyardCastMana(gameData, pausedGraveyardCast)) {
+            abandonGraveyardCast(gameData, pausedGraveyardCast.cast(),
+                    " can't be cast because its mana cost can't be paid.");
+            return true;
+        }
+        return beginCostsOrAbandon(gameData, entry);
+    }
+
+    /**
+     * As {@link #beginCosts}; a graveyard cast whose additional cost can't be paid isn't cast
+     * ({@link #abandonGraveyardCast}), and counts as paused.
+     */
+    private boolean beginCostsOrAbandon(GameData gameData, StackEntry entry) {
+        try {
+            return beginCosts(gameData, entry);
+        } catch (IllegalStateException unpayable) {
+            GameData.PausedGraveyardCast pausedGraveyardCast = pausedGraveyardCast(gameData, entry);
+            if (pausedGraveyardCast == null) {
+                throw unpayable;
+            }
+            abandonGraveyardCast(gameData, pausedGraveyardCast.cast(),
+                    " can't be cast because its additional cost can't be paid.");
+            return true;
+        }
+    }
+
+    /** The graveyard cast the prepared spell is, while it waits to be put on the stack, or null. */
+    private static GameData.PausedGraveyardCast pausedGraveyardCast(GameData gameData, StackEntry entry) {
+        return entry.getSourceZone() == Zone.GRAVEYARD
+                ? gameData.pausedGraveyardCasts.get(entry.getCard().getId()) : null;
+    }
+
+    /**
+     * Pays from the pool the mana the graveyard cast is cast for: its mana cost, or the generic mana it is cast for
+     * instead (CR 118.9), with a chosen tier's cost, an additional cost paid even for a free cast (CR 702.183a).
+     *
+     * @return whether it was paid
+     */
+    private boolean payGraveyardCastMana(GameData gameData, GameData.PausedGraveyardCast pausedGraveyardCast) {
+        PermanentChoiceContext.GraveyardCastSpellTarget gct = pausedGraveyardCast.cast();
+        Card spellCard = gct.castWithAdventure() ? gct.cardToCast().getBackFaceCard() : gct.cardToCast();
+        try {
+            spellCastingService.paySpellManaCostFromNonHandZone(gameData, gct.controllerId(), spellCard, gct.xValue(),
+                    Zone.GRAVEYARD, gct.anyManaType(),
+                    gct.withoutPayingManaCost() ? "{" + gct.baseGenericCost() + "}" : null,
+                    gct.tieredManaCost() == null ? "" : gct.tieredManaCost());
+        } catch (IllegalStateException unpayable) {
+            return false;
+        }
+        gameData.pausedGraveyardCasts.put(gct.cardToCast().getId(), pausedGraveyardCast.withManaPaid());
+        if (gct.castWithAdventure()) {
+            int manaSpent = gameData.getSpellCastManaSpent(spellCard.getId());
+            gameData.clearSpellCastManaSpent(spellCard.getId());
+            gameData.addSpellCastManaSpent(gct.cardToCast().getId(), manaSpent);
+        }
+        return true;
+    }
+
+    /**
+     * Abandons the graveyard cast {@code gct} before it reaches the stack, logged with {@code reason}: it forgets the
+     * cast, its paused record included, the card goes back to its owner's graveyard and the resolution goes on.
+     */
+    public void abandonGraveyardCast(GameData gameData, PermanentChoiceContext.GraveyardCastSpellTarget gct,
+                                     String reason) {
+        gameData.pausedGraveyardCasts.remove(gct.cardToCast().getId());
+        FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, gct.cardToCast().getId());
+        if (gameQueryService.findCardInGraveyardById(gameData, gct.physicalCard().getId()) == null) {
+            UUID ownerId = gct.ownerId() != null ? gct.ownerId() : gct.controllerId();
+            graveyardService.addCardToGraveyard(gameData, ownerId, gct.physicalCard());
+        }
+        gameLogService.append(gameData, GameLog.cardThen(gct.cardToCast(), reason));
+        copySupport.flushDeferredGraveyardCastCopies(gameData);
+        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
     private boolean beginCosts(GameData gameData, StackEntry entry) {
@@ -1772,7 +1859,7 @@ public class ExileFreeCastQueueSupport {
 
     /** Adds a spell to the stack only after its queued discard cost has been paid. */
     public void completeCastAfterDiscard(GameData gameData, StackEntry entry) {
-        if (restoreNextCost(gameData, entry) && beginCosts(gameData, entry)) {
+        if (restoreNextCost(gameData, entry) && beginCostsOrAbandon(gameData, entry)) {
             return;
         }
         putPausedCastOnStack(gameData, entry);

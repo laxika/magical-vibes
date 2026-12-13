@@ -161,6 +161,54 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         assertThat(gd.stack.getFirst().getTargetCardIds()).containsExactly(bears.getId());
     }
 
+    @Test
+    @CardUsed({MemorysJourney.class, GrizzlyBears.class})
+    @DisplayName("A spell cast for its mana cost pays its mana only after its graveyard card targets are chosen")
+    void paidSpellPaysItsManaAfterItsGraveyardCardTargets() {
+        addReadyHelmut();
+        MemorysJourney journey = new MemorysJourney();
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(journey, bears));
+
+        declareAttack();
+        harness.handleMultipleCardsChosen(player1, List.of(journey.getId()));
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player1.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(2);
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(journey);
+    }
+
+    @Test
+    @CardUsed({MemorysJourney.class, GrizzlyBears.class})
+    @DisplayName("A spell whose mana can't be paid once its graveyard card targets are chosen stays in the graveyard")
+    void paidSpellWithoutManaAfterItsGraveyardCardTargetsStaysInGraveyard() {
+        Permanent helmut = addReadyHelmut();
+        MemorysJourney journey = new MemorysJourney();
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(journey, bears));
+
+        declareAttack();
+        harness.handleMultipleCardsChosen(player1, List.of(journey.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(journey, bears);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(journey);
+        assertThat(helmut.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(gd.pausedGraveyardCasts).isEmpty();
+    }
+
     private Permanent addReadyHelmut() {
         Permanent helmut = harness.addToBattlefieldAndReturn(player1, new HelmutZemoMastermind());
         helmut.setSummoningSick(false);

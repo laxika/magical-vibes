@@ -7,22 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 88. A paid graveyard cast pays its mana before its card targets, and a paused graveyard cast's record can go stale
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 86 (the paused graveyard cast's finishing path): reading
-`PermanentChoiceSpellHandlerService.completeGraveyardCast` and `GameData.pausedGraveyardCasts`
-
-**Failing tests:**
-- None yet. Add to `HelmutZemoMastermindTest`: Memory's Journey cast for its mana cost keeps the mana in the pool while its card
-  targets are chosen.
-
-**What the rules require.** CR 601.2c and 601.2h: targets are chosen before costs are paid. A paid graveyard cast (Helmut Zemo,
-Mastermind casting Memory's Journey) pays its mana in `completeGraveyardCast` before the card-target choice; the candidates and
-the outcome don't change, only the pool is already spent during the choice. Also: a paused additional-cost choice abandoned
-without reaching the stack leaves its `pausedGraveyardCasts` record (it matters only if the same card id later reaches
-`putPausedCastOnStack` from a graveyard), and a declined deferred tax on a queued copy (QueueCast origin) leaves the copy in
-exile, as the targeted branch already does (a copy of a card outside the stack and the battlefield ceases to exist, CR 707.10a). Read from the code.
-
 ## 89. A hand cast's cost-sacrifice stop leaves its convoke creatures tapped, and paid resolution casts still pay first
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 87 (hand casts choose graveyard targets before paying): reading
@@ -40,3 +24,19 @@ candidates after the early graveyard-target check found none (a sacrificed creat
 offer them; a payment-derived X that differs from the announced X is used for the spell only when the choice carried X itself.
 Paid resolution casts (Chandra, Torch of Defiance, miracle, madness, Word of Command) still pay before their graveyard targets:
 `castExileReplay` hardcodes `resolutionCast=false`, so parking them needs a replay that resumes the parked resolution.
+
+## 90. A paid graveyard cast pays its alternative cost before its card targets and has no mana-ability window at payment
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 88 (a paid graveyard cast's mana after its card targets): reading
+`PermanentChoiceSpellHandlerService.completeGraveyardCast` and `ExileFreeCastQueueSupport.payCostsAfterTargets`
+
+**Failing tests:**
+- None yet. Add a graveyard cast for an alternative cost with graveyard-card targets: the alternative cost is paid after the
+  targets. Add to `HelmutZemoMastermindTest`: Memory's Journey with an untapped Island and an empty pool can tap it for mana
+  after its card targets.
+
+**What the rules require.** CR 601.2c, 601.2g and 601.2h: targets are chosen, then mana abilities may be activated, then the
+total cost is paid. `alternativeCostPaymentSupport.pay` in `completeGraveyardCast` still runs before the card targets. A paid
+graveyard cast pays only from its pool, now after its card targets, with no mana-ability window then (its only window is the
+earlier "may cast" prompt). An additional cost that fails after the mana is paid keeps that mana spent instead of rewinding the
+cast. Read from the code.

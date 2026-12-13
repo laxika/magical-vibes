@@ -1,10 +1,13 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.cards.d.Decompose;
 import com.github.laxika.magicalvibes.cards.f.FlowOfIdeas;
 import com.github.laxika.magicalvibes.cards.f.FieryConclusion;
 import com.github.laxika.magicalvibes.cards.g.GreaterMossdog;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.t.TellingTime;
+import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -121,6 +124,33 @@ class EyeOfTheStormTest extends BaseCardTest {
 
         assertThat(gd.stack).anyMatch(entry -> entry.isCopy()
                 && entry.getCard().getName().equals("Telling Time"));
+    }
+
+    @Test
+    @CardUsed({Decompose.class, GrizzlyBears.class, ThaliaGuardianOfThraben.class})
+    @DisplayName("A copy whose tax is declined after its graveyard card targets ceases to exist")
+    void copyWhoseTaxIsDeclinedAfterItsGraveyardTargetsCeasesToExist() {
+        addEye();
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player2, List.of(bears));
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.addToBattlefield(player1, new Island());
+        harness.setHand(player1, List.of(new Decompose()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.castSorcery(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+        harness.passBothPriorities();
+        PendingInteraction.ImprovisationCapstoneCastChoice choice =
+                (PendingInteraction.ImprovisationCapstoneCastChoice) gd.interaction.activeInteraction();
+        UUID copyId = choice.validCardIds().getFirst();
+
+        harness.handleMultipleCardsChosen(player1, List.of(copyId));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stack).noneMatch(StackEntry::isCopy);
+        assertThat(gd.findExiledCard(copyId)).isNull();
     }
 
     private UUID addEye() {

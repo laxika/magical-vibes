@@ -151,13 +151,30 @@ class PayFreeCastCostIncreaseHandlerTest {
     }
 
     @Test
+    @DisplayName("Declining a queued card's payment after its graveyard card targets skips it as an uncast card")
+    void decliningAQueuedCardAfterGraveyardTargetsSkipsIt() {
+        StackEntry entry = graveyardCastEntry();
+        entry.setCopy(true);
+        PendingMayAbility question = new PendingMayAbility(card, PLAYER_ID, List.of(new PayFreeCastCostIncreaseEffect(
+                card.getId(), Zone.EXILE, new PayFreeCastCostIncreaseEffect.AfterGraveyardTargets(
+                        new PayFreeCastCostIncreaseEffect.QueueCast(), entry))), GameText.plain("Pay {1}?"));
+
+        handler.handle(gd, player, false, question);
+
+        verify(exileFreeCastQueueSupport).resumePreparedCastAfterCostIncreaseDecision(gd,
+                new PayFreeCastCostIncreaseEffect.QueueEntryCast(entry, card), Zone.EXILE, false);
+        verify(exileFreeCastQueueSupport, never()).resumeAfterCostIncreaseDecision(any(), any(), any(),
+                anyBoolean());
+    }
+
+    @Test
     @DisplayName("Declining after the graveyard card targets forgets the graveyard cast that paused for them")
     void decliningAfterGraveyardTargetsForgetsThePausedGraveyardCast() {
         StackEntry entry = graveyardCastEntry();
         gd.pausedGraveyardCasts.put(card.getId(), new GameData.PausedGraveyardCast(
                 new PermanentChoiceContext.GraveyardCastSpellTarget(card, PLAYER_ID, List.of(),
                         StackEntryType.INSTANT_SPELL, true, true),
-                GameText.plain("Bob")));
+                GameText.plain("Bob"), false));
 
         handler.handle(gd, player, false, questionAfterGraveyardTargets(entry));
 

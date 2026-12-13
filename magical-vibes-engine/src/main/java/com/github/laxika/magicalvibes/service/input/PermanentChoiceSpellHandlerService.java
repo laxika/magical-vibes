@@ -996,8 +996,11 @@ public class PermanentChoiceSpellHandlerService {
                     : isGraveyardTarget ? GameText.plain(graveyardTarget.getName())
                     : isSpellTarget || target == null ? getTargetDisplayName(gameData, permanentId)
                     : GameText.of(FaceDownVisibility.ref(gameData, target));
-            // A cast that pauses below finishes as this graveyard cast once it is put on the stack.
-            gameData.pausedGraveyardCasts.put(castCardId, new GameData.PausedGraveyardCast(gct, targetName));
+            // A cast that pauses below finishes as this graveyard cast once it is put on the stack. The mana it is
+            // cast for is paid once all its targets are chosen, its graveyard card targets too (CR 601.2c, 601.2h).
+            boolean manaUnpaid = !gct.withoutPayingManaCost() || !tieredManaCost.isEmpty();
+            gameData.pausedGraveyardCasts.put(castCardId,
+                    new GameData.PausedGraveyardCast(gct, targetName, manaUnpaid));
             if (!chosenBeforePayment && gct.withoutPayingManaCost() && tieredManaCost.isEmpty()
                     && !gameData.alternativeCostPaymentsAfterTargets.containsKey(castCardId)
                     && freeCastCostIncreaseSupport.paysAfterTargets(gameData, castCardId)
@@ -1026,42 +1029,12 @@ public class PermanentChoiceSpellHandlerService {
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
                 return;
             }
-            if (!gct.withoutPayingManaCost() || !tieredManaCost.isEmpty()) {
-                try {
-                    // CR 702.183a: a chosen tier's cost is an additional cost, paid even for a free cast.
-                    spellCastingService.paySpellManaCostFromNonHandZone(gameData, gct.controllerId(), spellCard, gct.xValue(),
-                            Zone.GRAVEYARD, gct.anyManaType(),
-                            gct.withoutPayingManaCost() ? "{" + gct.baseGenericCost() + "}" : null, tieredManaCost);
-                } catch (IllegalStateException ex) {
-                    FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, gct.cardToCast().getId());
-                    UUID ownerId = gct.ownerId() != null ? gct.ownerId() : gct.controllerId();
-                    graveyardService.addCardToGraveyard(gameData, ownerId, gct.physicalCard());
-                    gameLogService.append(gameData, GameLog.cardThen(gct.cardToCast(), " can't be cast because its mana cost can't be paid."));
-                    copySupport.flushDeferredGraveyardCastCopies(gameData);
-                    inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-                    return;
-                }
-            }
-            if (gct.castWithAdventure()) {
-                int manaSpent = gameData.getSpellCastManaSpent(spellCard.getId());
-                gameData.clearSpellCastManaSpent(spellCard.getId());
-                gameData.addSpellCastManaSpent(gct.cardToCast().getId(), manaSpent);
-            }
             StackEntry entry = graveyardCastEntry(gct, spellCard, permanentId, targets, isGraveyardTarget,
                     isSpellTarget);
-            gameData.pausedGraveyardCasts.put(castCardId, new GameData.PausedGraveyardCast(gct, targetName));
-            try {
-                if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
-            } catch (IllegalStateException ex) {
-                gameData.pausedGraveyardCasts.remove(castCardId);
-                UUID ownerId = gct.ownerId() != null ? gct.ownerId() : gct.controllerId();
-                graveyardService.addCardToGraveyard(gameData, ownerId, gct.physicalCard());
-                gameLogService.append(gameData, GameLog.cardThen(gct.cardToCast(),
-                        " can't be cast because its additional cost can't be paid."));
-                copySupport.flushDeferredGraveyardCastCopies(gameData);
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-                return;
-            }
+            gameData.pausedGraveyardCasts.put(castCardId,
+                    new GameData.PausedGraveyardCast(gct, targetName, manaUnpaid));
+            // Its graveyard card targets are chosen, then its mana and additional costs are paid (CR 601.2c, 601.2h).
+            if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
             gameData.pausedGraveyardCasts.remove(castCardId);
             exileFreeCastQueueSupport.finishGraveyardCast(gameData, entry, gct, targetName);
         } else {
