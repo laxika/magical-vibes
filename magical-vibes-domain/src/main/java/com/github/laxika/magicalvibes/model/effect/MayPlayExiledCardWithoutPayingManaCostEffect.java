@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+
 /**
  * Internal marker effect used in a {@code PendingMayAbility} to route a "you may play the exiled
  * card without paying its mana cost" choice. Not placed on cards directly — queued by
@@ -24,17 +26,29 @@ package com.github.laxika.magicalvibes.model.effect;
  * <p>{@code baseGenericCost} is the generic mana the card is cast for rather than its mana cost ("by paying {2}",
  * CR 118.9; {@code CastCardEffect.byPayingRatherThanManaCost}), its cost increases and reductions applied to it
  * (CR 118.9d); 0 for a cast without paying its mana cost.</p>
+ *
+ * <p>{@code spellFilter}, when set, is what the spell cast must be ("an artifact, instant, or sorcery spell", Skyway
+ * Robber): only a face it admits is cast, each face judged by its own characteristics (CR 601.3e, 712.8c, 716.3a).</p>
  */
 public record MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, boolean grantHaste,
                                                            boolean returnSourceToHand,
                                                            Integer maxManaValue, java.util.UUID choiceGroupId,
-                                                           CardEffect nextOffers, int baseGenericCost)
+                                                           CardEffect nextOffers, int baseGenericCost,
+                                                           CardPredicate spellFilter)
         implements CardEffect {
 
     public MayPlayExiledCardWithoutPayingManaCostEffect {
         if (baseGenericCost < 0) {
             throw new IllegalArgumentException("Negative base cost: " + baseGenericCost);
         }
+    }
+
+    public MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, boolean grantHaste,
+                                                        boolean returnSourceToHand, Integer maxManaValue,
+                                                        java.util.UUID choiceGroupId, CardEffect nextOffers,
+                                                        int baseGenericCost) {
+        this(exclusive, grantHaste, returnSourceToHand, maxManaValue, choiceGroupId, nextOffers, baseGenericCost,
+                null);
     }
 
     public MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, boolean grantHaste,
@@ -64,7 +78,13 @@ public record MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, bo
     /** This offer cast for {@code genericMana} rather than the card's mana cost (CR 118.9). */
     public MayPlayExiledCardWithoutPayingManaCostEffect payingRatherThanManaCost(int genericMana) {
         return new MayPlayExiledCardWithoutPayingManaCostEffect(exclusive, grantHaste, returnSourceToHand,
-                maxManaValue, choiceGroupId, nextOffers, genericMana);
+                maxManaValue, choiceGroupId, nextOffers, genericMana, spellFilter);
+    }
+
+    /** This offer cast only as a spell {@code filter} admits ("an artifact spell", CR 601.3e). */
+    public MayPlayExiledCardWithoutPayingManaCostEffect castingOnly(CardPredicate filter) {
+        return new MayPlayExiledCardWithoutPayingManaCostEffect(exclusive, grantHaste, returnSourceToHand,
+                maxManaValue, choiceGroupId, nextOffers, baseGenericCost, filter);
     }
 
     public MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, boolean grantHaste) {

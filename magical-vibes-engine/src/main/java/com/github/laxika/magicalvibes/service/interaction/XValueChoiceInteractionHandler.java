@@ -108,7 +108,8 @@ public class XValueChoiceInteractionHandler implements InteractionHandler<Pendin
                         .findFirst().orElseThrow();
                 gameData.interaction.clearAwaitingInput();
                 exileReducedCastSupport.getObject().resumeCastWithX(gameData, player, ability.targetCardId(),
-                        reducedCast.genericCostReduction(), chosenValue, reducedCast.castAsOtherFace());
+                        reducedCast.genericCostReduction(), chosenValue, reducedCast.castAsOtherFace(),
+                        reducedCast.putOnBottomOfOwnersLibraryInsteadOfGraveyard());
                 return;
             }
             if (ability.effects().stream().anyMatch(

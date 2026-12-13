@@ -23,10 +23,12 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -74,6 +76,8 @@ public class ExileFreeCastSupport {
     private SplitCardCastSupport splitCardCastSupport;
     @org.springframework.beans.factory.annotation.Autowired @Lazy
     private FreeCastCostIncreaseSupport freeCastCostIncreaseSupport;
+    @org.springframework.beans.factory.annotation.Autowired @Lazy
+    private PredicateEvaluationService predicateEvaluationService;
 
     // @Lazy mirrors ParadigmCastSupport: breaks cycles through InputCompletionService/PlayerInputService.
     public ExileFreeCastSupport(GameLogService gameLogService,
@@ -205,16 +209,21 @@ public class ExileFreeCastSupport {
      */
     public static java.util.Map<String, Integer> spellFaces(GameData gameData, Card card, int maxManaValue,
                                                             java.util.Set<CardType> castableTypes) {
+        return admittedSpellFaces(gameData, card, maxManaValue, face -> hasCastableType(face, castableTypes));
+    }
+
+    /** As {@link #spellFaces}, offering only the faces {@code admits} accepts, each judged alone. */
+    private static java.util.Map<String, Integer> admittedSpellFaces(GameData gameData, Card card, int maxManaValue,
+                                                                     java.util.function.Predicate<Card> admits) {
         java.util.Map<String, Integer> faces = new java.util.LinkedHashMap<>();
         Card back = card.getBackFaceCard();
         boolean modalBackFace = card.isModalDoubleFaced() && back != null && !back.hasType(CardType.LAND);
-        if (!card.hasType(CardType.LAND) && gameData.manaValueOf(card) <= maxManaValue
-                && hasCastableType(card, castableTypes)) {
+        if (!card.hasType(CardType.LAND) && gameData.manaValueOf(card) <= maxManaValue && admits.test(card)) {
             faces.put("Cast " + card.getName(),
                     modalBackFace && !castsModalBackFaceWithoutMode(card) ? FACE_MODE_OFFSET : 0);
         }
         if ((modalBackFace || back != null && card.getCastingOption(AdventureCast.class).isPresent())
-                && gameData.manaValueOf(back) <= maxManaValue && hasCastableType(back, castableTypes)) {
+                && gameData.manaValueOf(back) <= maxManaValue && admits.test(back)) {
             faces.put("Cast " + back.getName(), 1);
         }
         return faces;
@@ -258,22 +267,51 @@ public class ExileFreeCastSupport {
             castFromExile(gameData, player, exileCardId, false, returnToHandIfUnable, false, true, baseGenericCost);
             return;
         }
-        Card card = exiled.card();
-        if (SplitCardCastSupport.isSplitCard(card)) {
-            castSplitCard(gameData, player, card, true, true, maxManaValue, baseGenericCost);
+        if (SplitCardCastSupport.isSplitCard(exiled.card())) {
+            castSplitCard(gameData, player, exiled.card(), true, true, maxManaValue, baseGenericCost);
             return;
         }
-        java.util.Map<String, Integer> faces = spellFaces(gameData, card, maxManaValue, castableTypes);
+        castAdmittedFace(gameData, player, exiled.card(), maxManaValue, face -> hasCastableType(face, castableTypes),
+                false, returnToHandIfUnable, baseGenericCost);
+    }
+
+    /**
+     * Casts an exiled card without paying its mana cost (or for {@code baseGenericCost}, CR 118.9) as a spell
+     * {@code spellFilter} admits ("an artifact, instant, or sorcery spell"), offering only the faces it admits whose
+     * mana value is at most {@code maxManaValue} (any when null), each judged by its own characteristics (CR 601.3e,
+     * 712.8c, 716.3a). A card with no such face stays exiled.
+     */
+    public void castAsAdmittedSpell(GameData gameData, Player player, UUID exileCardId, Integer maxManaValue,
+                                    CardPredicate spellFilter, boolean grantHaste, int baseGenericCost) {
+        ExiledCardEntry exiled = gameData.findExiledCard(exileCardId);
+        if (exiled == null) {
+            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            return;
+        }
+        castAdmittedFace(gameData, player, exiled.card(), maxManaValue == null ? Integer.MAX_VALUE : maxManaValue,
+                face -> predicateEvaluationService.matchesCardPredicate(face, spellFilter, null, gameData),
+                grantHaste, false, baseGenericCost);
+    }
+
+    private void castAdmittedFace(GameData gameData, Player player, Card card, int maxManaValue,
+                                  java.util.function.Predicate<Card> admits, boolean grantHaste,
+                                  boolean returnToHandIfUnable, int baseGenericCost) {
+        UUID exileCardId = card.getId();
+        if (SplitCardCastSupport.isSplitCard(card)) {
+            castSplitCard(gameData, player, card, returnToHandIfUnable, true, maxManaValue, baseGenericCost);
+            return;
+        }
+        java.util.Map<String, Integer> faces = admittedSpellFaces(gameData, card, maxManaValue, admits);
         if (faces.isEmpty()) {
             if (returnToHandIfUnable) returnExiledCardToHand(gameData, exileCardId);
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
         } else if (faces.size() == 1) {
-            castSelectedFace(gameData, player, exileCardId, false, returnToHandIfUnable, false, true,
+            castSelectedFace(gameData, player, exileCardId, grantHaste, returnToHandIfUnable, false, true,
                     faces.values().iterator().next(), baseGenericCost);
         } else {
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                     player.getId(), null, null,
-                    new ChoiceContext.ExileFreeCastFaceChoice(exileCardId, faces, false, returnToHandIfUnable,
+                    new ChoiceContext.ExileFreeCastFaceChoice(exileCardId, faces, grantHaste, returnToHandIfUnable,
                             false, true, baseGenericCost),
                     new ArrayList<>(faces.keySet()), "Choose which spell to cast."));
         }

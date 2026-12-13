@@ -83,6 +83,7 @@ public class MayCastCardExiledWithSourceEffectHandler implements NormalEffectHan
             CardEffect offer = castEffect.withoutPayingManaCost()
                     ? new MayPlayExiledCardWithoutPayingManaCostEffect(
                             !castEffect.offerEveryCard(), false, castEffect.returnSourceToHandIfCast())
+                            .castingOnly(castEffect.filter())
                     : new MayCastExiledCardWithNormalCostEffect(
                             offerGroupId, false, false, castEffect.genericCostReduction(), castEffect.filter());
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
@@ -103,14 +104,11 @@ public class MayCastCardExiledWithSourceEffectHandler implements NormalEffectHan
     }
 
     /**
-     * An exiled adventurer card may be cast as its Adventure, so that spell's characteristics count (CR 716.3a). A
-     * paid offer, which casts only a face its filter admits, also reaches a modal double-faced card by its nonland back
-     * face (CR 712.8c); the free cast doesn't carry the filter, so it is offered only by an Adventure.
+     * An exiled card may be cast as its Adventure or a modal double-faced card as its nonland back face, so that
+     * spell's characteristics count (CR 716.3a, 712.8c); the offer casts only a face its filter admits.
      */
     private boolean matchesAsOtherFace(GameData gameData, Card card, MayCastCardExiledWithSourceEffect castEffect) {
-        Card otherFace = castEffect.withoutPayingManaCost()
-                ? CastingPermissionService.adventureSpellCharacteristics(card)
-                : CastingPermissionService.otherFaceSpellCharacteristics(card);
+        Card otherFace = CastingPermissionService.otherFaceSpellCharacteristics(card);
         return otherFace != null
                 && predicateEvaluationService.matchesCardPredicate(otherFace, castEffect.filter(), null, gameData);
     }

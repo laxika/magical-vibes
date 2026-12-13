@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
+import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.Stomp;
 import com.github.laxika.magicalvibes.cards.a.ActOfTreason;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.model.Card;
@@ -10,6 +13,9 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
+import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
+import com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -20,7 +26,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({DiscordLordOfDisharmony.class, GrizzlyBears.class, ActOfTreason.class, TurnToFrog.class})
+@CardUsed({DiscordLordOfDisharmony.class, GrizzlyBears.class, ActOfTreason.class, TurnToFrog.class,
+        BonecrusherGiant.class, Stomp.class, FireIce.class})
 class DiscordLordOfDisharmonyTest extends BaseCardTest {
 
     @Test
@@ -170,6 +177,77 @@ class DiscordLordOfDisharmonyTest extends BaseCardTest {
         resolveAllTriggers();
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A copy named for an Adventure is cast as that Adventure, never as the creature, and ceases to exist")
+    void adventureNamedCopyIsCastOnlyAsItsAdventure() {
+        Permanent discord = harness.addToBattlefieldAndReturn(player1, new DiscordLordOfDisharmony());
+        Card copy = prepareNamedCopy(discord, new BonecrusherGiant(), "Stomp");
+        harness.addMana(player1, ManaColor.RED, 3);
+        int lifeBefore = gd.getLife(player2.getId());
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, copy.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.castAdventureFromExile(player1, copy.getId(), player2.getId());
+
+        assertThat(gd.stack).filteredOn(entry -> entry.getPhysicalCard().getId().equals(copy.getId())).singleElement()
+                .satisfies(entry -> {
+                    assertThat(entry.isCopy()).isTrue();
+                    assertThat(entry.isCastWithAdventure()).isTrue();
+                });
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore - 2);
+        assertThat(gd.findExiledCard(copy.getId())).isNull();
+        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(copy.getId());
+    }
+
+    @Test
+    @DisplayName("A copy named for a split card's half can't be cast as its other half")
+    void splitHalfNamedCopyCantBeCastAsTheOtherHalf() {
+        Permanent discord = harness.addToBattlefieldAndReturn(player1, new DiscordLordOfDisharmony());
+        Card copy = prepareNamedCopy(discord, new FireIce(), "Fire");
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, copy.getId(), 1, target.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(target.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A copy named for a split card's half is cast as that half")
+    void splitHalfNamedCopyIsCastAsThatHalf() {
+        Permanent discord = harness.addToBattlefieldAndReturn(player1, new DiscordLordOfDisharmony());
+        Card copy = prepareNamedCopy(discord, new FireIce(), "Ice");
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        gs.playCardFromExile(gd, player1, copy.getId(), 1, target.getId());
+
+        assertThat(gd.stack).filteredOn(entry -> entry.getPhysicalCard().getId().equals(copy.getId())).singleElement()
+                .satisfies(entry -> {
+                    assertThat(entry.isCopy()).isTrue();
+                    assertThat(entry.getCard().getName()).isEqualTo("Ice");
+                });
+    }
+
+    /** A Discord copy of {@code original} as the ability exiles one named for part of it: castable only as that. */
+    private Card prepareNamedCopy(Permanent discord, Card original, String name) {
+        Card copy = new CopySupport().createCopyCardWithAdventure(original);
+        gd.addToExile(player1.getId(), copy);
+        gd.grantExilePlayPermission(copy.getId(), new ExilePlayPermissionEffect(player1.getId())
+                .withSpellFilter(new CardNamedPredicate(name)), null, player1.getId(),
+                Duration.UNTIL_YOUR_NEXT_END_STEP);
+        gd.grantExileAnyManaType(copy.getId(), player1.getId(), Duration.UNTIL_YOUR_NEXT_END_STEP);
+        gd.discordCopySourcePermanents.put(copy.getId(), discord.getId());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        return copy;
     }
 
     private Card prepareTrackedCopy(Permanent discord) {

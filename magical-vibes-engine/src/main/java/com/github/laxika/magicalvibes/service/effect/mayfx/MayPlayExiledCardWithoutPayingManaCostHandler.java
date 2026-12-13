@@ -62,7 +62,17 @@ public class MayPlayExiledCardWithoutPayingManaCostHandler implements MayEffectH
                     .map(MayPlayExiledCardWithoutPayingManaCostEffect.class::cast)
                     .mapToInt(MayPlayExiledCardWithoutPayingManaCostEffect::baseGenericCost)
                     .max().orElse(0);
-            if (maxManaValue != null || baseGenericCost > 0) {
+            com.github.laxika.magicalvibes.model.filter.CardPredicate spellFilter = ability.effects().stream()
+                    .filter(MayPlayExiledCardWithoutPayingManaCostEffect.class::isInstance)
+                    .map(MayPlayExiledCardWithoutPayingManaCostEffect.class::cast)
+                    .map(MayPlayExiledCardWithoutPayingManaCostEffect::spellFilter)
+                    .filter(java.util.Objects::nonNull)
+                    .findFirst().orElse(null);
+            if (spellFilter != null) {
+                // "Cast an artifact spell": only a face the filter admits is cast (CR 601.3e).
+                exileFreeCastSupport.castAsAdmittedSpell(gameData, player, ability.targetCardId(), maxManaValue,
+                        spellFilter, grantHaste, baseGenericCost);
+            } else if (maxManaValue != null || baseGenericCost > 0) {
                 // "By paying {N} rather than paying its mana cost" (CR 118.9): a card that isn't cast stays exiled.
                 exileFreeCastSupport.castWithManaValueLimit(
                         gameData, player, ability.targetCardId(), maxManaValue, false, baseGenericCost);

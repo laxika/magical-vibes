@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
+import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DeferredSpellCopy;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -487,6 +488,19 @@ public class CopySupport {
             copy.setBackFaceCard(original.getBackFaceCard());
             copy.setModalDoubleFaced(true);
         }
+        return copy;
+    }
+
+    /**
+     * {@link #createCopyCard(Card)} that keeps an adventurer card's Adventure, so the copy may be cast as that
+     * Adventure (CR 716.3): Discord, Lord of Disharmony's copy of a card named for its Adventure.
+     */
+    public Card createCopyCardWithAdventure(Card original) {
+        Card copy = createCopyCard(original, false);
+        original.getCastingOption(AdventureCast.class).ifPresent(adventure -> {
+            copy.setBackFaceCard(original.getBackFaceCard());
+            copy.addCastingOption(adventure);
+        });
         return copy;
     }
 

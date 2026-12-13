@@ -12364,10 +12364,11 @@ public class SpellCastingService {
         // Discord's copies are represented in exile with the normal temporary play permission,
         // but they must still be cast as copies so they cease to exist after resolving rather than
         // going to a graveyard or becoming a permanent card.
-        copy = copy || gameData.discordCopySourcePermanents.containsKey(exileCardId);
+        boolean discordCopy = gameData.discordCopySourcePermanents.containsKey(exileCardId);
         Card physicalCard = card;
         if (castAsAdventure) {
-            if (copy || fromBattlefield) {
+            // Discord's copy named for its Adventure (CR 716.5) is cast as that Adventure.
+            if ((copy && !discordCopy) || fromBattlefield) {
                 throw new IllegalStateException("This spell can't be cast as an Adventure from here");
             }
             // Cast as an Adventure, only the Adventure's characteristics are evaluated to see whether, when and for
@@ -12377,6 +12378,7 @@ public class SpellCastingService {
                 throw new IllegalStateException("Card does not have a castable Adventure face");
             }
         }
+        copy = copy || discordCopy;
         // A modal double-faced card's caster chooses the face it is cast as (CR 712.8b), its nonland back face
         // selected with X = 1 as in the hand and graveyard casts, or named by a cast made while an effect resolves,
         // whose xValue is the spell's X; only that face's characteristics are evaluated as it is cast (CR 712.8c), and
@@ -12438,10 +12440,11 @@ public class SpellCastingService {
                         card, castingPermissionService.getForbiddenCardNames(gameData, playerId))) {
             throw new IllegalStateException("Card is not playable");
         }
-        // Its spell filter judges the face cast; an Adventure's own exile permission can't cast it as an Adventure
-        // (CR 716.3d).
+        // Its spell filter judges the face cast, a split card's chosen half alone (CR 709.3a); an Adventure's own
+        // exile permission can't cast it as an Adventure (CR 716.3d).
         boolean directExilePlayPermission = castingPermissionService.exilePlayPermissionAdmits(
-                gameData, playerId, exileCardId, card, castAsAdventure);
+                gameData, playerId, exileCardId, selectedSplitModeCharacteristics(card, modeEncoding),
+                castAsAdventure);
         OptionalInt sourceCounterCost = castingPermissionService.findAdditionalCounterCostFromSource(
                 gameData, playerId, exileCardId);
         boolean sourceFreeCast = castingPermissionService.hasFreeCastFromExiledWithSource(

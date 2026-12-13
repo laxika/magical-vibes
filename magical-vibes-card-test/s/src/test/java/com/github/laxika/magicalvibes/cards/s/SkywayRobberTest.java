@@ -4,9 +4,11 @@ import com.github.laxika.magicalvibes.cards.b.Bonesplitter;
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.f.FactOrFiction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HalvarGodOfBattle;
 import com.github.laxika.magicalvibes.cards.h.Harmonize;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -21,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({SkywayRobber.class, Bonesplitter.class, GrizzlyBears.class,
-        FactOrFiction.class, Harmonize.class, BonecrusherGiant.class, Stomp.class})
+        FactOrFiction.class, Harmonize.class, BonecrusherGiant.class, Stomp.class, HalvarGodOfBattle.class})
 class SkywayRobberTest extends BaseCardTest {
 
     @Test
@@ -147,6 +149,50 @@ class SkywayRobberTest extends BaseCardTest {
 
         assertThat(gd.pendingMayAbilities).extracting(PendingMayAbility::targetCardId)
                 .containsExactly(giant.getId());
+    }
+
+    @Test
+    @DisplayName("An exiled creature with an instant Adventure is cast only as that Adventure, never as the creature")
+    void castsExiledCreatureOnlyAsItsInstantAdventure() {
+        BonecrusherGiant giant = new BonecrusherGiant();
+        Permanent robber = escapeWith(List.of(giant, new SkywayRobber(), new SkywayRobber(),
+                new SkywayRobber(), new SkywayRobber()));
+
+        dealCombatDamage(robber);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.ColorChoice.class);
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getName()).isEqualTo("Stomp");
+            assertThat(entry.getPhysicalCard()).isSameAs(giant);
+            assertThat(entry.isCastWithAdventure()).isTrue();
+        });
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("A modal double-faced card is offered by its artifact back face and cast only as that face")
+    void castsModalDoubleFacedCardAsItsArtifactBackFace() {
+        HalvarGodOfBattle halvar = new HalvarGodOfBattle();
+        Permanent robber = escapeWith(List.of(halvar, new SkywayRobber(), new SkywayRobber(),
+                new SkywayRobber(), new SkywayRobber()));
+
+        dealCombatDamage(robber);
+
+        assertThat(gd.pendingMayAbilities).extracting(PendingMayAbility::targetCardId)
+                .containsExactly(halvar.getId());
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getName()).isEqualTo("Sword of the Realms");
+            assertThat(entry.getPhysicalCard()).isSameAs(halvar);
+        });
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Sword of the Realms");
+        harness.assertNotOnBattlefield(player1, "Halvar, God of Battle");
     }
 
     @Test

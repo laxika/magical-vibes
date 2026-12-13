@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -30,9 +31,11 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 /**
@@ -137,6 +140,20 @@ class MayPlayExiledCardWithoutPayingManaCostHandlerTest {
         handler.handle(gd, player, true, offerFor(card, offer));
 
         assertThat(gd.pendingMayAbilities).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An offer limited to a kind of spell casts only a face its filter admits")
+    void filteredOfferCastsOnlyAnAdmittedFace() {
+        Card card = sorcery("Divination");
+        CardTypePredicate artifact = new CardTypePredicate(CardType.ARTIFACT);
+        MayPlayExiledCardWithoutPayingManaCostEffect offer =
+                new MayPlayExiledCardWithoutPayingManaCostEffect(true).castingOnly(artifact);
+
+        handler.handle(gd, player, true, offerFor(card, offer));
+
+        verify(exileFreeCastSupport).castAsAdmittedSpell(gd, player, card.getId(), null, artifact, false, 0);
+        verify(exileFreeCastSupport, never()).castFromExileWithoutPaying(any(), any(), any(), anyBoolean());
     }
 
     private static MayPlayExiledCardWithoutPayingManaCostEffect roundOffer(CardEffect nextRound) {

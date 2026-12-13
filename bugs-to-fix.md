@@ -42,25 +42,6 @@ put a payment record (mana cost, X, generic tax, life, convoke creatures and con
 `completeHandCastDistribution` and `completeGraveyardCast` after `askAfterTargets`; give Lich's Duel Mastery's
 `askCastLifeCostFirst` a replay that resumes target completion; move the convoke tap triggers into completion.
 
-## 61. Discord's names miss split halves and Adventures, and free filtered offers ignore their filter's face
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 59 (filtered paid offers): reading `DiscordRandomCardCopyEffectHandler`,
-`ExileFreeCastSupport` and `ExileReducedCastSupport.resumeCastWithX`
-
-**Failing tests:**
-- None yet. Add to `SkywayRobberTest`: a free offer limited to artifacts, instants and sorceries casts only a face the filter
-  accepts. Add to `DiscordRandomCardCopyEffectHandlerTest`: a split half's name and an Adventure's name are in the pool and the
-  copy is castable only as that half or Adventure.
-
-**What the rules require.** CR 601.3e: a cast limited to certain spells judges the face being cast; CR 709.4a and 716.5: a chosen
-name may be a split half's or an Adventure's. Free filtered offers (Skyway Robber; Jeleva's offer stays front-face only) send the
-card to `ExileFreeCastSupport` without the filter, which may cast a face the filter rejects; give
-`MayPlayExiledCardWithoutPayingManaCostEffect` a `spellFilter` applied in its face selection. Discord: put split halves' and
-Adventures' names in `nonlandNamePool`, give the copy an exile play permission filtered by `CardNamedPredicate`, re-check
-`exilePlayPermissionAdmits` on the chosen half after the split mode is applied in `playCardFromExileInternalOnce`, and don't exile
-a resolved Adventure copy with a play permission (CR 707.10a). `resumeCastWithX` passes
-`putOnBottomOfOwnersLibraryInsteadOfGraveyard=false` (no current card reaches it). Read from the code, not reproduced.
-
 ## 64. A modal double-faced card's {X} front face cast from a zone gets X 0, and zone land plays miss the lands-played record
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 62 (land back faces from exile and the library top): reading
@@ -109,3 +90,20 @@ Adventure path is fixed). Adventure views never get `withFreeCastOffer`, so the 
 `freeCastOffered` as undefined. `ValidTargetsRequest` has no `grantedAdventure`, so a targets request for a second granted
 Adventure reads the printed one (Fetch Herbs has no targets). An `adventure` + `alternateCost` request without a named id
 dispatches with `forceAlternateCost=false`. Read from the code, not reproduced.
+
+## 67. Filtered exile casts don't judge split halves, and the exile view shows casts the server rejects
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 61 (free filtered offers, Discord's names): reading `SplitCardCast`,
+`ExileFreeCastSupport.castWithManaValueLimit`, Kaho, Minamo Historian's offer and `GameViewProjectionFactory.getPlayableExileCards`
+
+**Failing tests:**
+- None yet. Add to `SkywayRobberTest` or a sorcery-only exile offer test: a split card whose filter admits only one half casts
+  only that half. Add to `DiscordLordOfDisharmonyTest`: a copy named "Stomp" isn't shown as playable as Bonecrusher Giant.
+
+**What the rules require.** CR 709.3a and 601.3e: a cast limited to certain spells judges the half being cast. Neither the free nor
+the paid filtered path judges a split card's halves against the filter (`SplitCardCast` carries no filter).
+`castWithManaValueLimit` always calls `castSplitCard(..., true, ...)`, ignoring `returnToHandIfUnable`. Kaho's "spell with mana
+value X" is judged on the front face only, not on the face cast. The exile view doesn't apply a filtered permission to the front
+face or each split half, so a Discord "Stomp" copy may still show Bonecrusher Giant as playable though the server rejects it.
+Unchecked: whether `CatalogEntry.backFace()` is filled for adventurer cards in the real catalog, which Discord's pool now reads.
+Read from the code, not reproduced.

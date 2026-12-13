@@ -124,12 +124,14 @@ public class ExileReducedCastSupport {
 
     /**
      * Resumes a reduced-cost cast after the controller chose the value of X for the spell, as the face chosen before
-     * X was asked ({@code castAsOtherFace}, {@code null} when no face was chosen).
+     * X was asked ({@code castAsOtherFace}, {@code null} when no face was chosen) and with that cast's library-bottom
+     * disposition.
      */
     public void resumeCastWithX(GameData gameData, Player player, UUID exileCardId,
-                                int genericCostReduction, int chosenX, Boolean castAsOtherFace) {
-        castFromExileWithCostReduction(gameData, player, exileCardId, genericCostReduction, false, chosenX,
-                castAsOtherFace, null);
+                                int genericCostReduction, int chosenX, Boolean castAsOtherFace,
+                                boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard) {
+        castFromExileWithCostReduction(gameData, player, exileCardId, genericCostReduction,
+                putOnBottomOfOwnersLibraryInsteadOfGraveyard, chosenX, castAsOtherFace, null);
     }
 
     /** Casts the exiled card as the face its controller chose ({@link ChoiceContext.ExileReducedCastFaceChoice}). */
@@ -231,7 +233,8 @@ public class ExileReducedCastSupport {
 
         if (chosenX == null && genericCostReduction > 0
                 && gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX()) {
-            beginXValueChoice(gameData, player, exileCardId, card, genericCostReduction, asOtherFace);
+            beginXValueChoice(gameData, player, exileCardId, card, genericCostReduction, asOtherFace,
+                    putOnBottomOfOwnersLibraryInsteadOfGraveyard);
             return;
         }
         try {
@@ -253,12 +256,14 @@ public class ExileReducedCastSupport {
     }
 
     private void beginXValueChoice(GameData gameData, Player player, UUID exileCardId, Card card,
-                                   int genericCostReduction, boolean asOtherFace) {
+                                   int genericCostReduction, boolean asOtherFace,
+                                   boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard) {
         int tax = castingCostService.getCastCostModifier(gameData, player.getId(), card, 0, Zone.EXILE);
         int maxX = gameData.manaCostOf(card).calculateMaxX(
                 potentialManaService.buildManaWindowPool(gameData, player.getId()), tax);
         PendingMayAbility ability = new PendingMayAbility(card, player.getId(),
-                List.<CardEffect>of(new MayCastExiledCardWithCostReductionEffect(genericCostReduction, asOtherFace)),
+                List.<CardEffect>of(new MayCastExiledCardWithCostReductionEffect(genericCostReduction,
+                        asOtherFace, putOnBottomOfOwnersLibraryInsteadOfGraveyard)),
                 GameText.builder()
                         .text("Cast ")
                         .ref(FaceDownVisibility.ref(gameData, card))
