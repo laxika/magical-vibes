@@ -9,6 +9,13 @@ import com.github.laxika.magicalvibes.cards.g.GoblinRaider;
 import com.github.laxika.magicalvibes.cards.h.HeatRay;
 import com.github.laxika.magicalvibes.cards.l.LunarchVeteran;
 import com.github.laxika.magicalvibes.cards.w.Whetstone;
+import com.github.laxika.magicalvibes.cards.r.RaiseDead;
+import com.github.laxika.magicalvibes.cards.m.MorbidPlunder;
+import com.github.laxika.magicalvibes.cards.m.Memnite;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.a.AgadeemsAwakening;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -400,5 +407,79 @@ class YawgmothsWillTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(will, ownLand, ownSpell);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opposingLand, opposingSpell);
         assertThat(gd.getPlayerExiledCards(player2.getId())).doesNotContain(opposingLand, opposingSpell);
+    }
+
+    @Test
+    @CardUsed({RaiseDead.class, GrizzlyBears.class})
+    @DisplayName("A single graveyard-target spell cast from the graveyard returns the target announced with the cast")
+    void graveyardSingleGraveyardTargetSpellReturnsItsTarget() {
+        Card creature = new GrizzlyBears();
+        resolveWillWithGraveyard(new RaiseDead(), creature);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castFromGraveyardTargeting(player1, 0, creature.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);
+    }
+
+    @Test
+    @CardUsed({MorbidPlunder.class, GrizzlyBears.class, LlanowarElves.class})
+    @DisplayName("A multi graveyard-target spell cast from the graveyard asks for its graveyard targets as it is cast")
+    void graveyardMultiGraveyardTargetSpellChoosesItsTargets() {
+        Card bears = new GrizzlyBears();
+        Card elves = new LlanowarElves();
+        resolveWillWithGraveyard(new MorbidPlunder(), bears, elves);
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castFromGraveyard(player1, 0);
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.maxCount()).isEqualTo(2);
+        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(bears.getId(), elves.getId());
+
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), elves.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(bears, elves);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).anyMatch(card -> card.getName().equals("Morbid Plunder"));
+    }
+
+    @Test
+    @CardUsed({AgadeemsAwakening.class, Memnite.class, LlanowarElves.class, GrizzlyBears.class})
+    @DisplayName("Agadeem's Awakening cast from the graveyard asks for its graveyard targets, each of mana value X or less")
+    void graveyardAgadeemsAwakeningChoosesItsTargets() {
+        Card memnite = new Memnite();
+        Card elves = new LlanowarElves();
+        Card bears = new GrizzlyBears();
+        resolveWillWithGraveyard(new AgadeemsAwakening(), memnite, elves, bears);
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castModalFromGraveyardForX(player1, 0, 0, 0, null, List.of());
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.maxCount()).isEqualTo(1);
+        assertThat(choice.validCardIds()).containsExactly(memnite.getId());
+
+        harness.handleMultipleCardsChosen(player1, List.of(memnite.getId()));
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Memnite");
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(elves, bears);
+    }
+
+    private void resolveWillWithGraveyard(Card spell, Card... others) {
+        List<Card> graveyard = new java.util.ArrayList<>();
+        graveyard.add(spell);
+        graveyard.addAll(List.of(others));
+        harness.setHand(player1, List.of(new YawgmothsWill()));
+        harness.setGraveyard(player1, graveyard);
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castAndResolveSorcery(player1, 0, List.of());
     }
 }

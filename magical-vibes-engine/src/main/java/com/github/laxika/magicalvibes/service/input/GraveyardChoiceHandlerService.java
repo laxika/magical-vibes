@@ -129,6 +129,8 @@ public class GraveyardChoiceHandlerService {
     private final StateBasedActionService stateBasedActionService;
     private final DredgeSupport dredgeSupport;
     private final ObjectProvider<DrawService> drawServiceProvider;
+    private final ObjectProvider<com.github.laxika.magicalvibes.service.spell.SpellCastingService>
+            spellCastingServiceProvider;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private TriggeredAbilityStackService triggeredAbilityStackService;
@@ -1346,7 +1348,7 @@ public class GraveyardChoiceHandlerService {
         gameData.graveyardTargetOperation.spellXValueOverride = null;
         CardSubtype pendingChosenCreatureType = gameData.graveyardTargetOperation.chosenCreatureType;
         UUID pendingTargetPlayerId = gameData.graveyardTargetOperation.targetPlayerId;
-        boolean pendingFlashback = gameData.graveyardTargetOperation.flashback;
+        GameData.DeathReplacementChoiceReplay pendingZoneCast = gameData.graveyardTargetOperation.zoneCastReplay;
         boolean pendingGiftPromised = gameData.graveyardTargetOperation.giftPromised;
         Card pendingPhysicalCard = gameData.graveyardTargetOperation.physicalCard;
         boolean pendingAdventure = gameData.graveyardTargetOperation.castWithAdventure;
@@ -1396,7 +1398,7 @@ public class GraveyardChoiceHandlerService {
         gameData.graveyardTargetOperation.singleGraveyard = false;
         gameData.graveyardTargetOperation.totalManaValueCap = null;
         gameData.graveyardTargetOperation.targetPlayerId = null;
-        gameData.graveyardTargetOperation.flashback = false;
+        gameData.graveyardTargetOperation.zoneCastReplay = null;
         gameData.graveyardTargetOperation.physicalCard = null;
         gameData.graveyardTargetOperation.castWithAdventure = false;
         gameData.graveyardTargetOperation.kicked = false;
@@ -1421,6 +1423,14 @@ public class GraveyardChoiceHandlerService {
         gameData.graveyardTargetOperation.independentTargetGroupIndex = -1;
         gameData.graveyardTargetOperation.independentTargetCardIds.clear();
         gameData.graveyardTargetOperation.independentTargetGroupSizes.clear();
+
+        if (pendingZoneCast != null) {
+            // A cast from exile, a library's top or a graveyard stopped before paying anything to ask for these
+            // targets (CR 601.2c): it is made again with them announced.
+            spellCastingServiceProvider.getObject().completeZoneCastAfterGraveyardTargets(
+                    gameData, pendingZoneCast, List.copyOf(cardIds));
+            return;
+        }
 
         List<String> targetNames = new ArrayList<>();
         for (UUID cardId : cardIds) {
@@ -1463,9 +1473,6 @@ public class GraveyardChoiceHandlerService {
             spellEntry.setTargetCardIdsByEffect(effectCardTargets);
             spellEntry.setTargetCardGroupSizes(pendingTargetCardGroupSizes);
             spellEntry.setChosenCreatureType(pendingChosenCreatureType);
-            if (pendingFlashback) {
-                spellEntry.setCastWithFlashback(true);
-            }
             spellEntry.setGiftPromised(pendingGiftPromised);
             if (pendingPhysicalCard != null) {
                 spellEntry.setPhysicalCard(pendingPhysicalCard);
@@ -1477,7 +1484,7 @@ public class GraveyardChoiceHandlerService {
                 spellEntry.setKicked(true);
             }
             spellEntry.setRepeatedAdditionalCosts(pendingRepeatedAdditionalCosts);
-            spellEntry.setSourceZone(pendingFlashback ? Zone.GRAVEYARD : Zone.HAND);
+            spellEntry.setSourceZone(Zone.HAND);
             CastOfferRounds.cast(gameData, spellEntry);
             gameData.stack.add(spellEntry);
 
@@ -1489,8 +1496,7 @@ public class GraveyardChoiceHandlerService {
             log.info("Game {} - {} casts {} with {} graveyard targets", gameData.id, pendingCard.getName(),
                     pendingCard.getName(), cardIds.size());
 
-            spellEvents.cast(gameData, pendingCard, controllerId,
-                    !pendingFlashback);
+            spellEvents.cast(gameData, pendingCard, controllerId, true);
             targetTriggers.checkTargetChoiceTriggers(gameData, spellEntry);
             inputCompletionService.publishStateAfterInput(gameData);
         } else {

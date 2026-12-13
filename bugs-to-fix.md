@@ -42,21 +42,6 @@ put a payment record (mana cost, X, generic tax, life, convoke creatures and con
 `completeHandCastDistribution` and `completeGraveyardCast` after `askAfterTargets`; give Lich's Duel Mastery's
 `askCastLifeCostFirst` a replay that resumes target completion; move the convoke tap triggers into completion.
 
-## 68. A spell with graveyard-card targets cast from exile, the library top or the graveyard never chooses its targets
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 64 (an MDFC front face's X on zone casts): probing Agadeem's Awakening
-cast from exile, the library top and the graveyard
-
-**Failing tests:**
-- None yet. Add to `CommuneWithLavaTest`, `FutureSightTest` and `AgadeemsAwakeningTest` (Yawgmoth's Will): Agadeem's Awakening
-  cast with X 3 asks for its graveyard targets and returns them.
-
-**What the rules require.** CR 601.2c: the caster chooses a spell's targets as it is cast. Cast from a zone, Agadeem's Awakening
-is never asked for its graveyard targets and resolves returning nothing; supplying targetIds is rejected ("Must choose 0
-targets" from exile and the graveyard; "can't be cast with several targets from the library" from the library top). The hand
-path's graveyard-target choice is missing from the zone paths, probably for every graveyard-card-target spell. Reproduced by
-probe.
-
 ## 71. Some exile cast offers drop their filter, and the exile view prices a split card by its combined cost
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 67 (split halves under filters): reading
@@ -86,3 +71,18 @@ exile view still checks a split card's combined cost, not each half's. Read from
 `confirmKicker` and `skipKicker` go straight to `continuePlayCard`, so a card with both kicker and buyback is never asked about
 buyback. `confirmConvoke` and `skipConvoke` send their own message, which drops `pendingAlternateCost`, the alternative-cost
 permanents and the cost alternative. Read from the code, not reproduced.
+
+## 73. Resolution-time casts skip graveyard-target choices, and a hand cast completed after one skips cast-finishing work
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 68 (zone casts' graveyard targets): reading
+`SpellCastingService.askZoneCastGraveyardTargetsFirst` and the hand path's completion after a graveyard choice
+
+**Failing tests:**
+- None yet. Add to a resolution-time cast card test (a "you may cast it without paying its mana cost" effect) with Raise Dead or
+  Morbid Plunder: the graveyard targets are chosen. Add to `CommuneWithLavaTest` / `YawgmothsWillTest`: Agadeem's Awakening
+  cast with X 3 offers creature cards of mana value 3 or less and returns the chosen ones.
+
+**What the rules require.** CR 601.2c: targets are chosen as the spell is cast, also during another spell's resolution.
+Resolution-time casts (`cannotBeMadeAgain`) still skip the graveyard-target choice. The hand path's completion after a graveyard
+choice skips some `finishSpellCast` work (check which: cast triggers, cast records). Agadeem's Awakening's zone-cast target tests
+cover only X 0. Read from the code, not reproduced.

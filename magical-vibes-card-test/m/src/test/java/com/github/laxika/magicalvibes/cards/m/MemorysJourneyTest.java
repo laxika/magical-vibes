@@ -210,9 +210,6 @@ class MemorysJourneyTest extends BaseCardTest {
 
         harness.castFlashback(player1, 0, player2.getId());
 
-        // Memory's Journey removed from graveyard
-        harness.assertNotInGraveyard(player1, "Memory's Journey");
-
         // Should prompt for graveyard card selection from opponent's graveyard
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds()).hasSize(2);
@@ -221,9 +218,10 @@ class MemorysJourneyTest extends BaseCardTest {
         List<UUID> validIds = new ArrayList<>(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds());
         harness.handleMultipleCardsChosen(player1, validIds);
 
-        // Spell on stack with flashback flag
+        // Spell on stack with flashback flag, and no longer in the graveyard
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().isCastWithFlashback()).isTrue();
+        harness.assertNotInGraveyard(player1, "Memory's Journey");
 
         harness.passBothPriorities();
 

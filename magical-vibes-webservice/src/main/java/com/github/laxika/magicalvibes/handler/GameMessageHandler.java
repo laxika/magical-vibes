@@ -900,6 +900,25 @@ public class GameMessageHandler implements MessageHandler {
     }
 
     /**
+     * The card {@code cardId} as it may be cast from a zone other than a hand: an exiled card, the top card of a
+     * library or a graveyard card.
+     */
+    private static com.github.laxika.magicalvibes.model.Card zoneCastCard(GameData gameData, UUID cardId) {
+        var exiled = gameData.findExiledCard(cardId);
+        if (exiled != null) {
+            return exiled.card();
+        }
+        return java.util.stream.Stream.concat(
+                        gameData.playerDecks.values().stream()
+                                .filter(library -> !library.isEmpty())
+                                .map(java.util.List::getFirst),
+                        gameData.playerGraveyards.values().stream().flatMap(java.util.List::stream))
+                .filter(card -> card.getId().equals(cardId))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("No card to cast from exile, a library or a graveyard"));
+    }
+
+    /**
      * The face of {@code card} whose targets {@code request} asks for: its Adventure when the request casts it as one,
      * only whose characteristics are evaluated (CR 716.3a), a granted one included
      * ({@link ValidTargetService#adventureCastFace}), else the card itself.
@@ -943,6 +962,15 @@ public class GameMessageHandler implements MessageHandler {
                             .orElseThrow(() -> new IllegalArgumentException("Commander is not in your command zone"));
                     response = validTargetService.computeValidTargetsForSpell(gameData,
                             castFaceOf(gameData, actorId, card, request), actorId,
+                            request.alreadySelectedIds() == null ? java.util.List.of() : request.alreadySelectedIds(),
+                            request.xValue(), request.kicked(), request.modalXValue());
+                } else if (request.zoneCardId() != null) {
+                    // A spell cast from exile, from the top of a library or from a graveyard, named by its card
+                    UUID actorId = player.getId().equals(gameData.mindControllerPlayerId())
+                            ? gameData.mindControlledPlayerId() : player.getId();
+                    response = validTargetService.computeValidTargetsForSpell(gameData,
+                            castFaceOf(gameData, actorId, zoneCastCard(gameData, request.zoneCardId()), request),
+                            actorId,
                             request.alreadySelectedIds() == null ? java.util.List.of() : request.alreadySelectedIds(),
                             request.xValue(), request.kicked(), request.modalXValue());
                 } else if (request.planarObjectId() != null && request.abilityIndex() != null) {

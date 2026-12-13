@@ -11390,6 +11390,7 @@ public class GameData {
                 new StackEntry(freeCastGraveyardExile.entry()), freeCastGraveyardExile.count(),
                 freeCastGraveyardExile.forage());
         copy.graveyardTargetOperation.targetPlayerId = this.graveyardTargetOperation.targetPlayerId;
+        copy.graveyardTargetOperation.zoneCastReplay = this.graveyardTargetOperation.zoneCastReplay;
         copy.graveyardTargetOperation.pendingSpellGraveyardChoiceEffects =
                 this.graveyardTargetOperation.pendingSpellGraveyardChoiceEffects == null
                         ? List.of() : new ArrayList<>(this.graveyardTargetOperation.pendingSpellGraveyardChoiceEffects);

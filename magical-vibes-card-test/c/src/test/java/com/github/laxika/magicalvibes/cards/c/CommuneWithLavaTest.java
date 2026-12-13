@@ -8,6 +8,12 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HalvarGodOfBattle;
 import com.github.laxika.magicalvibes.cards.s.SpellSnare;
 import com.github.laxika.magicalvibes.cards.t.TimeWarp;
+import com.github.laxika.magicalvibes.cards.r.RaiseDead;
+import com.github.laxika.magicalvibes.cards.m.MorbidPlunder;
+import com.github.laxika.magicalvibes.cards.m.Memnite;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -420,6 +426,85 @@ class CommuneWithLavaTest extends BaseCardTest {
         harness.castFromExile(player1, exiledLand.getId());
 
         harness.assertOnBattlefield(player1, "Forest");
+    }
+
+    @Test
+    @CardUsed({RaiseDead.class})
+    @DisplayName("A single graveyard-target spell cast from exile returns the target announced with the cast")
+    void exiledSingleGraveyardTargetSpellReturnsItsTarget() {
+        Card creature = new GrizzlyBears();
+        Card raiseDead = new RaiseDead();
+        exileWithCommune(raiseDead);
+        harness.setGraveyard(player1, List.of(creature));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castFromExile(player1, raiseDead.getId(), creature.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);
+    }
+
+    @Test
+    @CardUsed({MorbidPlunder.class, LlanowarElves.class})
+    @DisplayName("A multi graveyard-target spell cast from exile asks for its graveyard targets as it is cast")
+    void exiledMultiGraveyardTargetSpellChoosesItsTargets() {
+        Card bears = new GrizzlyBears();
+        Card elves = new LlanowarElves();
+        Card plunder = new MorbidPlunder();
+        exileWithCommune(plunder);
+        harness.setGraveyard(player1, List.of(bears, elves));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castFromExile(player1, plunder.getId());
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.maxCount()).isEqualTo(2);
+        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(bears.getId(), elves.getId());
+        assertThat(gd.stack).isEmpty();
+
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), elves.getId()));
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getSourceZone()).isEqualTo(Zone.EXILE));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(bears, elves);
+        harness.assertInGraveyard(player1, "Morbid Plunder");
+    }
+
+    @Test
+    @CardUsed({AgadeemsAwakening.class, Memnite.class, LlanowarElves.class})
+    @DisplayName("Agadeem's Awakening cast from exile asks for its graveyard targets, each of mana value X or less")
+    void exiledAgadeemsAwakeningChoosesItsTargets() {
+        Card memnite = new Memnite();
+        Card elves = new LlanowarElves();
+        Card bears = new GrizzlyBears();
+        Card awakening = new AgadeemsAwakening();
+        exileWithCommune(awakening);
+        harness.setGraveyard(player1, List.of(memnite, elves, bears));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castModalFromExileForX(player1, awakening.getId(), 0, 0, null, List.of());
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.maxCount()).isEqualTo(1);
+        assertThat(choice.validCardIds()).containsExactly(memnite.getId());
+
+        harness.handleMultipleCardsChosen(player1, List.of(memnite.getId()));
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Memnite");
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(elves, bears);
+    }
+
+    private void exileWithCommune(Card card) {
+        harness.setLibrary(player1, List.of(card));
+        harness.setHand(player1, List.of(new CommuneWithLava()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        prepareMainPhase();
+        harness.castInstantForX(player1, 0, 1, List.of());
+        harness.passBothPriorities();
     }
 
     private void prepareMainPhase() {

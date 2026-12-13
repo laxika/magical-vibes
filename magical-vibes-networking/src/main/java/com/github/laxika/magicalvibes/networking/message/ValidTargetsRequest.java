@@ -16,6 +16,8 @@ import java.util.UUID;
  *                           which an "X target" mode's number of targets follows; null announces none
  * @param adventure          set when the hand or command-zone card at {@code cardIndex} or {@code commandCardId} is
  *                           cast as its Adventure, whose characteristics alone choose its targets (CR 716.3a)
+ * @param zoneCardId         ID of the card cast from exile, from the top of a library or from a graveyard whose targets
+ *                           are asked for, or {@code null}; mutually exclusive with {@code cardIndex}
  */
 public record ValidTargetsRequest(
         Integer cardIndex,
@@ -25,8 +27,13 @@ public record ValidTargetsRequest(
         Integer xValue,
         Boolean kicked,
         Integer graveyardCardIndex, UUID planarObjectId, UUID commandCardId, UUID handOwnerId,
-        UUID sourcePermanentId, Integer modalXValue, Boolean adventure
+        UUID sourcePermanentId, Integer modalXValue, Boolean adventure, UUID zoneCardId
 ) {
+    public ValidTargetsRequest(Integer cardIndex, Integer permanentIndex, Integer abilityIndex,
+            List<UUID> alreadySelectedIds, Integer xValue, Boolean kicked, Integer graveyardCardIndex, UUID planarObjectId,
+            UUID commandCardId, UUID handOwnerId, UUID sourcePermanentId, Integer modalXValue, Boolean adventure) {
+        this(cardIndex, permanentIndex, abilityIndex, alreadySelectedIds, xValue, kicked, graveyardCardIndex, planarObjectId, commandCardId, handOwnerId, sourcePermanentId, modalXValue, adventure, null);
+    }
     public ValidTargetsRequest(Integer cardIndex, Integer permanentIndex, Integer abilityIndex,
             List<UUID> alreadySelectedIds, Integer xValue, Boolean kicked, Integer graveyardCardIndex, UUID planarObjectId,
             UUID commandCardId, UUID handOwnerId, UUID sourcePermanentId, Integer modalXValue) {

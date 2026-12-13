@@ -769,6 +769,7 @@ export class TargetingChoiceService {
 
     // Graveyard targeting: show graveyard cards as targets in an overlay
     if (hasGraveyardTargets) {
+      this.selectingTarget = false;
       const g = this.gameSignal();
       if (g) {
         const validIds = new Set(msg.validGraveyardCardIds);
@@ -823,6 +824,12 @@ export class TargetingChoiceService {
     };
     if (graveyardCardIndex != null) {
       msg.graveyardCardIndex = graveyardCardIndex;
+    }
+    if (this.pendingZoneTargetCardId && permanentIndex == null && abilityIndex == null) {
+      msg.zoneCardId = this.pendingZoneTargetCardId;
+      if (this.pendingFromExileAdventure || this.pendingLibraryTopAdventure) {
+        msg.adventure = true;
+      }
     }
     if (permanentIndex != null && this.abilitySourceId) {
       msg.sourcePermanentId = this.abilitySourceId;
@@ -2178,6 +2185,13 @@ export class TargetingChoiceService {
     this.targetingAbilityIndex = -1;
     this.pendingAbilityXValue = null;
     this.pendingConvokeCard = null;
+    this.targetingPrompt = 'Choose a target for ' + card.name + ' (flashback).';
+    if (card.id) {
+      // The server names the targets of the graveyard card, graveyard cards among them (CR 601.2c)
+      this.pendingZoneTargetCardId = card.id;
+      this.sendValidTargetsRequest(graveyardIndex, null, null);
+      return;
+    }
     this.selectingTarget = true;
     this.pendingTargetRequest = false;
     // Accept all permanents as potential targets — backend validates on cast
@@ -2188,7 +2202,6 @@ export class TargetingChoiceService {
     for (const p of opBf) allIds.add(p.id);
     this.validTargetIds.set(allIds);
     this.validTargetPlayerIds.set(new Set());
-    this.targetingPrompt = 'Choose a target for ' + card.name + ' (flashback).';
   }
 
   startHarmonizeSelection(graveyardIndex: number, card: Card): void {
@@ -2262,6 +2275,8 @@ export class TargetingChoiceService {
   private pendingCommandCardId: string | null = null;
   /** The card a pending cast from exile or the top of a library is of, which castingCard can't find by index. */
   private pendingZoneCastCardId: string | null = null;
+  /** The card cast from exile, a library's top or a graveyard whose targets are being chosen, asked for by its id. */
+  private pendingZoneTargetCardId: string | null = null;
   /** The opponent whose revealed hand the pending cast or land play is made from (Sen Triplets). */
   private pendingHandOwnerId: string | null = null;
   private castingCard(index: number): Card | undefined {
@@ -2516,17 +2531,22 @@ export class TargetingChoiceService {
     this.sendPlayCardMessage(0, null);
   }
 
-  /** Like flashback targeting: the VALID_TARGETS_REQUEST handler only knows
-      hand cards and abilities, so offer every permanent and player and let the
-      engine's on-resolution legality check fizzle illegal choices. */
+  /** Asks the server for the targets of a card cast from exile or the top of a library, named by its id, so graveyard
+      cards are offered too (CR 601.2c); a commander is asked for by its command-zone id. */
   private enterZoneTargeting(card: Card, xValue: number | null): void {
-    this.selectingTarget = true;
     this.targetingCardIndex = 0;
     this.targetingCardName = card.name;
     this.targetingForAbility = false;
     this.targetingAbilityIndex = -1;
     this.pendingAbilityXValue = xValue;
     this.pendingConvokeCard = null;
+    this.targetingPrompt = 'Choose a target for ' + card.name + '.';
+    if (!this.pendingCommandCardId && card.id) {
+      this.pendingZoneTargetCardId = card.id;
+      this.sendValidTargetsRequest(0, null, null, [], xValue);
+      return;
+    }
+    this.selectingTarget = true;
     const allIds = new Set<string>();
     for (const p of this.myBattlefieldFn()) allIds.add(p.id);
     for (const p of this.opponentBattlefieldFn()) allIds.add(p.id);
@@ -3465,6 +3485,7 @@ export class TargetingChoiceService {
 
   private resetTargetingState(): void {
     this.planarActivation = null;
+    this.pendingZoneTargetCardId = null;
     this.selectingTarget = false;
     this.targetingCardIndex = -1;
     this.targetingCardName = '';

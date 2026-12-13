@@ -536,6 +536,78 @@ describe('TargetingChoiceService exile casting', () => {
   });
 });
 
+describe('TargetingChoiceService graveyard targets of a zone cast', () => {
+  const graveyardCreature = { id: 'dead-bears', name: 'Grizzly Bears', type: 'CREATURE' } as unknown as Card;
+
+  function zoneService() {
+    const sent: any[] = [];
+    const ws = { currentUser: { userId: ME }, send: (message: any) => sent.push(message) } as unknown as WebsocketService;
+    const service = new TargetingChoiceService(ws);
+    const raiseDead = { id: 'raise-dead', name: 'Raise Dead', type: 'SORCERY', manaCost: '{B}', keywords: [],
+      activatedAbilities: [], needsTarget: true } as unknown as Card;
+    service.init(signal({ ...gameWithPriority(), graveyards: [[raiseDead, graveyardCreature], []] } as unknown as Game),
+      () => [], () => [], () => 1);
+    return { service, sent, raiseDead };
+  }
+
+  function graveyardTargets(): ValidTargetsResponse {
+    return { type: MessageType.VALID_TARGETS_RESPONSE, validPermanentIds: [], validPlayerIds: [],
+      validGraveyardCardIds: ['dead-bears'], minTargets: 1, maxTargets: 1, prompt: 'Choose a creature card.' } as
+      unknown as ValidTargetsResponse;
+  }
+
+  it('asks the server for the targets of a card cast from exile by its id and casts at the chosen graveyard card', () => {
+    const { service, sent, raiseDead } = zoneService();
+    service.startExilePlay(raiseDead);
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.VALID_TARGETS_REQUEST, zoneCardId: 'raise-dead' });
+
+    service.handleValidTargetsResponse(graveyardTargets());
+    expect(service.targetingGraveyard).toBe(true);
+    expect(service.selectingTarget).toBe(false);
+    service.selectGraveyardTarget('dead-bears');
+
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, fromExileCardId: 'raise-dead',
+      targetId: 'dead-bears' });
+  });
+
+  it('asks the server for the targets of the top card of a library by its id', () => {
+    const { service, sent, raiseDead } = zoneService();
+    service.startLibraryTopPlay(raiseDead);
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.VALID_TARGETS_REQUEST, zoneCardId: 'raise-dead' });
+
+    service.handleValidTargetsResponse(graveyardTargets());
+    service.selectGraveyardTarget('dead-bears');
+
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, fromLibraryTop: true,
+      targetId: 'dead-bears' });
+  });
+
+  it('asks the server for the targets of a card cast from a graveyard by its id', () => {
+    const { service, sent, raiseDead } = zoneService();
+    service.startFlashbackTargeting(0, raiseDead);
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.VALID_TARGETS_REQUEST, zoneCardId: 'raise-dead' });
+
+    service.handleValidTargetsResponse(graveyardTargets());
+    service.selectGraveyardTarget('dead-bears');
+
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, flashback: true, cardIndex: 0,
+      targetId: 'dead-bears' });
+  });
+
+  it('names no zone card in a later request for a card in hand', () => {
+    const { service, sent, raiseDead } = zoneService();
+    service.startExilePlay(raiseDead);
+    service.cancelGraveyardTargeting();
+    service.init(signal({ ...gameWithPriority(), hand: [raiseDead], graveyards: [[graveyardCreature], []] } as unknown as Game),
+      () => [], () => [], () => 1);
+    service.playCard(0, () => true);
+
+    const request = sent.filter(message => message.type === MessageType.VALID_TARGETS_REQUEST).pop();
+    expect(request.cardIndex).toBe(0);
+    expect(request.zoneCardId).toBeUndefined();
+  });
+});
+
 describe('TargetingChoiceService hand Adventure cast', () => {
   function adventurer(adventure: Partial<Card>): Card {
     return { id: 'giant', name: 'Bonecrusher Giant', type: 'CREATURE', manaCost: '{2}{R}', keywords: [],

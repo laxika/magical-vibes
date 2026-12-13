@@ -33,7 +33,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** {@link GameMessageHandler#handleValidTargetsRequest} for an ability whose source is named by ID, and for a hand Adventure. */
+/**
+ * {@link GameMessageHandler#handleValidTargetsRequest} for an ability whose source is named by ID, for a hand Adventure,
+ * and for a card cast from exile, from the top of a library or from a graveyard named by ID.
+ */
 @ExtendWith(MockitoExtension.class)
 class ValidTargetsRequestMessageTest {
 
@@ -134,5 +137,72 @@ class ValidTargetsRequestMessageTest {
 
         verify(connection).sendMessage(any(ErrorMessage.class));
         verify(validTargets, never()).computeValidTargetsForSpell(any(), any(), any(), any(), any(), any(), any());
+    }
+
+    private static ValidTargetsRequest zoneCardTargetsOf(UUID cardId) {
+        return new ValidTargetsRequest(0, null, null, List.of(), null, null, null, null, null, null, null, null, null,
+                cardId);
+    }
+
+    private static Card sorcery() {
+        Card card = new Card();
+        card.setName("Raise Dead");
+        card.setType(CardType.SORCERY);
+        return card;
+    }
+
+    @Test
+    @DisplayName("Enumerates the targets of an exiled card named by ID")
+    void enumeratesTargetsOfExiledCard() throws Exception {
+        Card exiled = sorcery();
+        game.addToExile(player.getId(), exiled);
+        ValidTargetsResponse response = new ValidTargetsResponse(List.of(), List.of(), 1, 1, "Select a target");
+        when(validTargets.computeValidTargetsForSpell(game, exiled, player.getId(), List.of(), null, null, null))
+                .thenReturn(response);
+
+        handler.handleValidTargetsRequest(connection, zoneCardTargetsOf(exiled.getId()));
+
+        verify(connection).sendMessage(response);
+    }
+
+    @Test
+    @DisplayName("Enumerates the targets of the top card of a library named by ID, not of the requester's hand card")
+    void enumeratesTargetsOfLibraryTopCard() throws Exception {
+        Card top = sorcery();
+        game.playerDecks.put(player.getId(), new ArrayList<>(List.of(top, new Card())));
+        game.playerHands.put(player.getId(), new ArrayList<>(List.of(new Card())));
+        ValidTargetsResponse response = new ValidTargetsResponse(List.of(), List.of(), 1, 1, "Select a target");
+        when(validTargets.computeValidTargetsForSpell(game, top, player.getId(), List.of(), null, null, null))
+                .thenReturn(response);
+
+        handler.handleValidTargetsRequest(connection, zoneCardTargetsOf(top.getId()));
+
+        verify(connection).sendMessage(response);
+    }
+
+    @Test
+    @DisplayName("Enumerates the targets of a graveyard card named by ID")
+    void enumeratesTargetsOfGraveyardCard() throws Exception {
+        Card buried = sorcery();
+        game.playerGraveyards.put(player.getId(), new ArrayList<>(List.of(buried)));
+        ValidTargetsResponse response = new ValidTargetsResponse(List.of(), List.of(), 1, 1, "Select a target");
+        when(validTargets.computeValidTargetsForSpell(game, buried, player.getId(), List.of(), null, null, null))
+                .thenReturn(response);
+
+        handler.handleValidTargetsRequest(connection, zoneCardTargetsOf(buried.getId()));
+
+        verify(connection).sendMessage(response);
+    }
+
+    @Test
+    @DisplayName("A card below the top of a library is answered with an error")
+    void cardBelowTheLibraryTopIsAnError() throws Exception {
+        Card below = sorcery();
+        game.playerDecks.put(player.getId(), new ArrayList<>(List.of(new Card(), below)));
+
+        handler.handleValidTargetsRequest(connection, zoneCardTargetsOf(below.getId()));
+
+        verify(connection).sendMessage(any(ErrorMessage.class));
+        verifyNoInteractions(validTargets);
     }
 }

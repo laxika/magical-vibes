@@ -99,8 +99,11 @@ public class GraveyardTargetOperationState {
     public CardEffect activeSpellGraveyardChoiceEffect;
     /** Selected graveyard cards kept separately for each cast-time target group. */
     public final Map<CardEffect, List<UUID>> spellGraveyardCardIdsByEffect = new IdentityHashMap<>();
-    /** Whether the spell is being cast with flashback */
-    public boolean flashback;
+    /**
+     * The cast from exile, from the top of a library or from a graveyard that stopped to ask for its graveyard
+     * targets (CR 601.2c); the answer makes it again with them announced. Null for a cast from hand.
+     */
+    public GameData.DeathReplacementChoiceReplay zoneCastReplay;
     /** Physical hand card for an alternate-face spell whose cast face is stored in {@link #card}. */
     public Card physicalCard;
     /** Whether the pending spell was cast as an Adventure. */

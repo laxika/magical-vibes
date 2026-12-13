@@ -9,6 +9,11 @@ import com.github.laxika.magicalvibes.cards.h.HalvarGodOfBattle;
 import com.github.laxika.magicalvibes.cards.h.Harrow;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.r.RaiseDead;
+import com.github.laxika.magicalvibes.cards.m.MorbidPlunder;
+import com.github.laxika.magicalvibes.cards.m.Memnite;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -400,5 +405,85 @@ class FutureSightTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard().isToken())
                 .hasSize(2);
+    }
+
+    @Test
+    @CardUsed({RaiseDead.class})
+    @DisplayName("A single graveyard-target spell cast from the library top returns the target announced with the cast")
+    void libraryTopSingleGraveyardTargetSpellReturnsItsTarget() {
+        harness.addToBattlefield(player1, new FutureSight());
+        Card creature = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(new RaiseDead()));
+        harness.setGraveyard(player1, List.of(creature));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        prepareMainPhase();
+
+        harness.castFromLibraryTop(player1, creature.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(creature);
+    }
+
+    @Test
+    @CardUsed({MorbidPlunder.class, LlanowarElves.class})
+    @DisplayName("A multi graveyard-target spell cast from the library top asks for its graveyard targets as it is cast")
+    void libraryTopMultiGraveyardTargetSpellChoosesItsTargets() {
+        harness.addToBattlefield(player1, new FutureSight());
+        Card bears = new GrizzlyBears();
+        Card elves = new LlanowarElves();
+        harness.setLibrary(player1, List.of(new MorbidPlunder()));
+        harness.setGraveyard(player1, List.of(bears, elves));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        prepareMainPhase();
+
+        harness.castFromLibraryTop(player1);
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.maxCount()).isEqualTo(2);
+        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(bears.getId(), elves.getId());
+        assertThat(gd.stack).isEmpty();
+
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), elves.getId()));
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getSourceZone()).isEqualTo(Zone.LIBRARY));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(bears, elves);
+        harness.assertInGraveyard(player1, "Morbid Plunder");
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @CardUsed({AgadeemsAwakening.class, Memnite.class, LlanowarElves.class})
+    @DisplayName("Agadeem's Awakening cast from the library top asks for its graveyard targets, each of mana value X or less")
+    void libraryTopAgadeemsAwakeningChoosesItsTargets() {
+        harness.addToBattlefield(player1, new FutureSight());
+        Card memnite = new Memnite();
+        Card elves = new LlanowarElves();
+        Card bears = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(new AgadeemsAwakening()));
+        harness.setGraveyard(player1, List.of(memnite, elves, bears));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        prepareMainPhase();
+
+        harness.castModalFromLibraryTopForX(player1, 0, 0, null);
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.maxCount()).isEqualTo(1);
+        assertThat(choice.validCardIds()).containsExactly(memnite.getId());
+
+        harness.handleMultipleCardsChosen(player1, List.of(memnite.getId()));
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Memnite");
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(elves, bears);
+    }
+
+    private void prepareMainPhase() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
     }
 }
