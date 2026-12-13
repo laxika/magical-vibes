@@ -22,22 +22,6 @@ drops kicker, convoke and the other announcements. An `alternateCost` request th
 "cast the Adventure or Omen face, or plot" for those cards, because the client signals those casts that way, so a card's own
 unnamed alternative cost (Fist of Suns) can't be forced onto an adventurer card. Read from the code, not reproduced.
 
-## 43. The client asks for a modal double-faced card's alternative cost before its face
-
-**Status:** open · **Found:** 2026-12-12, fixing entries 28 and 36 (MDFC per-face costs): reading the client's
-`targeting-choice.service.ts` and `GameViewProjectionFactory`
-
-**Failing tests:**
-- None yet. Add a `targeting-choice.service.spec.ts` case: playing an MDFC whose faces have different alternative costs asks
-  for the face first and then offers only that face's costs; a free-cast offer for the back face only is offered for it.
-
-**What the rules require.** CR 712.8c: only the face being cast is evaluated, its alternative costs included (CR 118.9). The
-client asks for the alternative cost, Phyrexian, kicker and buyback choices first and picks the face later in the generic mode
-picker in `continuePlayCard`, from one list merged across faces (`CardView.alternativeCosts`), and `withFreeCastOffer` sets
-`freeCastOffered` from the front face only. Proposed: add `faces` to `AlternativeCostView` (filled per `castableFaces` in
-`createHandCardView`), a modal double-faced flag and per-face free-cast offers on `CardView`, and in `playCard` ask for the face
-first, filter the costs by it and skip the later mode picker.
-
 ## 44. A modal double-faced card's permanent back-face spell is on the stack under its own id
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 36: reading `SpellCastingService.finishSpellCast` and `SpellEvents`
@@ -101,3 +85,17 @@ life, convoke creatures) on `HandCastSpellTarget` and the contexts that carry it
 targeting) and pays in `completeHandCast` and `completeHandCastDistribution`, as `askAfterTargets` does for cost increases; that
 moves convoke taps, defers tap triggers and replays Lich's Duel Mastery's question. Anrakyr's graveyard path casts with no
 target at all, so an artifact Aura cast from the graveyard goes on the stack untargeted. Read from the code, not reproduced.
+
+## 48. The client still reads a modal double-faced card's front face for some cast prompts
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 43 (the client's face-first order): reading
+`targeting-choice.service.ts`
+
+**Failing tests:**
+- None yet. Add `targeting-choice.service.spec.ts` cases: an exile or library-top cast of an MDFC asks for the face before the
+  free-cast offer; casting the back face checks affordability, Phyrexian, kicker and buyback against the back face.
+
+**What the rules require.** CR 712.8c: only the face being cast is evaluated. Exile and library-top casts still offer the free
+cast (judged on the front face) before the face is chosen; the affordability check before holding a cast for payment reads the
+card's front `manaCost` when the back face is cast; and the Phyrexian, kicker and buyback prompts read the card's own fields,
+not the chosen face's. Read from the code, not reproduced.

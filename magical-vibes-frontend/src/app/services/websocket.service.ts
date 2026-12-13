@@ -267,8 +267,13 @@ export interface Card {
    *  life-or-mana one), in Oracle order, each with what can pay it now. */
   additionalCostAlternatives?: AdditionalCostAlternativeView[];
   /** A permanent, emblem or effect lets the viewer cast this card without paying its mana cost, which
-   *  they may decline to pay that cost instead (sent as the alternative cost {@code 'mana-cost'}). */
+   *  they may decline to pay that cost instead (sent as the alternative cost {@code 'mana-cost'}). For a modal
+   *  double-faced card, set when its front face is offered one. */
   freeCastOffered?: boolean;
+  /** A modal double-faced card: the client asks for its face before the costs that face alone is judged by. */
+  modalDoubleFaced?: boolean;
+  /** The faces such a free cast is offered for, 0 the front face and 1 a modal double-faced card's back face. */
+  freeCastOfferedFaces?: number[];
 }
 
 /** What the player collects to pay an "[A] or [B]" additional cost alternative, and the cast request
@@ -338,6 +343,8 @@ export interface AlternativeCostView {
   exileHandLabel: string | null;
   discardsHandCard: boolean;
   revealsHandCard: boolean;
+  /** The faces the card can be cast as for this cost, 0 its front face and 1 a modal double-faced card's back face. */
+  faces?: number[];
 }
 
 export interface ModalOptionView {

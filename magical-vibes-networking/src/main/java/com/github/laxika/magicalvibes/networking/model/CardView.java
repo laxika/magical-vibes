@@ -50,7 +50,12 @@ import java.util.UUID;
  * @param freeCastOffered set on a card its viewer may cast from their hand, the command zone, exile or the top of a
  *                        library without paying its mana cost (Omniscience, Rooftop Storm) and has a mana cost to pay
  *                        instead: the client asks which they pay, naming the mana cost by
- *                        {@code HandAlternativeCost.MANA_COST_ID} (CR 118.9, 601.2b)
+ *                        {@code HandAlternativeCost.MANA_COST_ID} (CR 118.9, 601.2b); for a modal double-faced
+ *                        card, set when its front face is offered one
+ * @param modalDoubleFaced set on a modal double-faced card, whose face the client asks for before the costs that face
+ *                         alone is judged by (CR 712.8c)
+ * @param freeCastOfferedFaces the faces such a free cast is offered for, 0 the front face and 1 a modal double-faced
+ *                             card's back face, as the cast request names the face; empty when none is
  */
 @Builder(toBuilder = true)
 public record CardView(
@@ -135,6 +140,8 @@ public record CardView(
         List<CastPermissionView> castPermissions,
         List<RepeatableCostOptionView> repeatableCostOptions,
         KickerObjectsView kickerObjects,
-        boolean freeCastOffered
+        boolean freeCastOffered,
+        boolean modalDoubleFaced,
+        List<Integer> freeCastOfferedFaces
 ) {
 }

@@ -1614,3 +1614,135 @@ describe('TargetingChoiceService kicker and repeatable costs outside the hand', 
     expect(sent[sent.length - 1].kickerPermanentIds).toBeUndefined();
   });
 });
+
+describe('TargetingChoiceService modal double-faced card cast', () => {
+  const cost = (id: string, manaCost: string, faces: number[]) => ({ id, label: id, manaCost, lifePayment: 0,
+    sacrificeCount: 0, tapCount: 0, returnCount: 0, exileHandCount: 0, exileHandLabel: null,
+    discardsHandCard: false, revealsHandCard: false, faces });
+  const face = (label: string) =>
+    ({ label, needsTarget: false, needsSpellTarget: false, targetCount: 0, manaCost: null, handOnly: false });
+
+  function mdfc(overrides: Partial<Card> = {}): Card {
+    const alternativeCosts = (overrides.alternativeCosts ?? []) as ReturnType<typeof cost>[];
+    const first = alternativeCosts[0];
+    return { id: 'extus', name: 'Extus, Oriq Overlord', type: 'CREATURE', manaCost: '{1}{W}{B}{B}', keywords: [],
+      activatedAbilities: [], modalDoubleFaced: true, modalChoicesRequired: 1, modalChoicesMax: 1,
+      modalOptions: [face('Extus, Oriq Overlord'), face('Awaken the Blood Avatar')],
+      hasAlternateCastingCost: first != null, alternateCostManaCost: first?.manaCost,
+      alternateCostSacrificeCount: 0, alternateCostLifePayment: 0, alternateCostTapCount: 0,
+      alternateCostReturnCount: 0, alternateCostExileHandCount: 0, ...overrides } as unknown as Card;
+  }
+
+  function castService(card: Card) {
+    const sent: any[] = [];
+    const ws = { currentUser: { userId: ME }, send: (message: any) => sent.push(message) } as unknown as WebsocketService;
+    const service = new TargetingChoiceService(ws);
+    service.init(signal({ ...gameWithPriority(), manaPool: {}, hand: [card] } as unknown as Game),
+      () => [], () => [], () => 10, () => true);
+    const casts = () => sent.filter(message => message.type === MessageType.PLAY_CARD);
+    return { service, casts };
+  }
+
+  function chooseFace(service: TargetingChoiceService, index: number): void {
+    service.toggleMode(index);
+    service.confirmModes();
+  }
+
+  it('asks for the face before any alternative cost', () => {
+    const { service } = castService(mdfc({ alternativeCosts: [cost('web', '{G}{W}{U}', [0]),
+      cost('discard', '{0}', [1])] as any }));
+
+    service.playCard(0, () => true);
+
+    expect(service.choosingMode).toBe(true);
+    expect(service.modeOptions.map(option => option.label))
+      .toEqual(['Extus, Oriq Overlord', 'Awaken the Blood Avatar']);
+    expect(service.choosingAlternateCost).toBe(false);
+  });
+
+  it('offers only the chosen face\'s alternative cost, and casts that face for it', () => {
+    const { service, casts } = castService(mdfc({ alternativeCosts: [cost('web', '{G}{W}{U}', [0]),
+      cost('discard', '{0}', [1])] as any }));
+
+    service.playCard(0, () => true);
+    chooseFace(service, 1);
+
+    expect(service.choosingAlternateCost).toBe(true);
+    expect(service.alternativeCostOptions).toEqual([]);
+    expect(service.alternateCostManaCost).toBe('{0}');
+    service.choosePayAlternateCost();
+
+    expect(service.choosingMode).toBe(false);
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0]).toMatchObject({ cardIndex: 0, alternateCost: true, alternativeCostId: 'discard', xValue: 1 });
+  });
+
+  it('offers every alternative cost of the chosen face, and none of the other face\'s', () => {
+    const { service } = castService(mdfc({ alternativeCosts: [cost('web', '{G}{W}{U}', [0]),
+      cost('perpetual-0', '{R}', [0, 1]), cost('discard', '{0}', [1])] as any }));
+
+    service.playCard(0, () => true);
+    chooseFace(service, 1);
+
+    expect(service.alternativeCostOptions.map(option => option.id)).toEqual(['perpetual-0', 'discard']);
+  });
+
+  it('skips the alternative cost prompt for a face that has none, and casts that face without asking again', () => {
+    const { service, casts } = castService(mdfc({ alternativeCosts: [cost('discard', '{0}', [1])] as any }));
+
+    service.playCard(0, () => true);
+    chooseFace(service, 0);
+
+    expect(service.choosingAlternateCost).toBe(false);
+    expect(service.choosingMode).toBe(false);
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0].xValue).toBe(0);
+    expect(casts()[0].alternateCost).toBeFalsy();
+    expect(casts()[0].alternativeCostId).toBeUndefined();
+  });
+
+  it('casts the chosen face for its mana cost after "Pay Mana" without asking for the face again', () => {
+    const { service, casts } = castService(mdfc({ alternativeCosts: [cost('discard', '{0}', [1])] as any }));
+
+    service.playCard(0, () => true);
+    chooseFace(service, 1);
+    service.choosePayMana();
+
+    expect(service.choosingMode).toBe(false);
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0].xValue).toBe(1);
+    expect(casts()[0].alternativeCostId).toBeUndefined();
+  });
+
+  it('offers a free cast offered for the back face alone only for that face', () => {
+    const offer = { freeCastOffered: false, freeCastOfferedFaces: [1] } as Partial<Card>;
+
+    const front = castService(mdfc(offer));
+    front.service.playCard(0, () => true);
+    chooseFace(front.service, 0);
+    expect(front.service.choosingFreeCast).toBe(false);
+    expect(front.casts()).toHaveLength(1);
+    expect(front.casts()[0].xValue).toBe(0);
+
+    const back = castService(mdfc(offer));
+    back.service.playCard(0, () => true);
+    chooseFace(back.service, 1);
+    expect(back.service.choosingFreeCast).toBe(true);
+    back.service.chooseFreeCast();
+    expect(back.casts()).toHaveLength(1);
+    expect(back.casts()[0].xValue).toBe(1);
+    expect(back.casts()[0].alternativeCostId).toBeUndefined();
+  });
+
+  it('forgets the chosen face when the face choice is cancelled', () => {
+    const { service, casts } = castService(mdfc({ alternativeCosts: [cost('discard', '{0}', [1])] as any }));
+
+    service.playCard(0, () => true);
+    service.cancelModes();
+    expect(service.choosingMode).toBe(false);
+
+    service.playCard(0, () => true);
+    expect(service.choosingMode).toBe(true);
+    expect(casts()).toEqual([]);
+  });
+});

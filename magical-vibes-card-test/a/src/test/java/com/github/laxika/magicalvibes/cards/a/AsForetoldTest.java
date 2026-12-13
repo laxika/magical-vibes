@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HalvarGodOfBattle;
 import com.github.laxika.magicalvibes.cards.h.HazeOfPollen;
 import com.github.laxika.magicalvibes.cards.l.LotusBloom;
 import com.github.laxika.magicalvibes.cards.o.Opt;
@@ -24,6 +25,32 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({AsForetold.class, GrizzlyBears.class, Opt.class, HazeOfPollen.class,
         LotusBloom.class, PullFromTomorrow.class, SongOfTheDryads.class})
 class AsForetoldTest extends BaseCardTest {
+
+    @Test
+    @CardUsed({HalvarGodOfBattle.class})
+    @DisplayName("Offers the free cast of a modal double-faced card's cheaper back face alone")
+    void handViewOffersTheFreeCastOfTheBackFaceAlone() {
+        Permanent asForetold = harness.addToBattlefieldAndReturn(player1, new AsForetold());
+        asForetold.setCounterCount(CounterType.TIME, 2);
+        // Halvar, God of Battle has mana value 4; its back face, Sword of the Realms, has mana value 2.
+        harness.setHand(player1, List.of(new HalvarGodOfBattle()));
+
+        assertThat(harness.publishedHand(player1).getFirst().freeCastOffered()).isFalse();
+        assertThat(harness.publishedHand(player1).getFirst().freeCastOfferedFaces()).containsExactly(1);
+    }
+
+    @Test
+    @CardUsed({HalvarGodOfBattle.class})
+    @DisplayName("Offers the free cast of both faces of a modal double-faced card when both qualify")
+    void handViewOffersTheFreeCastOfBothFaces() {
+        Permanent asForetold = harness.addToBattlefieldAndReturn(player1, new AsForetold());
+        asForetold.setCounterCount(CounterType.TIME, 4);
+        harness.setHand(player1, List.of(new HalvarGodOfBattle(), new GrizzlyBears()));
+
+        assertThat(harness.publishedHand(player1).get(0).freeCastOffered()).isTrue();
+        assertThat(harness.publishedHand(player1).get(0).freeCastOfferedFaces()).containsExactly(0, 1);
+        assertThat(harness.publishedHand(player1).get(1).freeCastOfferedFaces()).containsExactly(0);
+    }
 
     @Test
     @DisplayName("A spell with mana value at most the time-counter count can be cast for {0}")

@@ -67,6 +67,7 @@ import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -1484,8 +1485,8 @@ public class GameViewProjectionFactory {
     }
 
     /**
-     * The faces {@code card} can be cast from hand as: a modal double-faced card's front face and its spell back face
-     * (under the card's identity), any other card itself.
+     * The faces {@code card} can be cast as: a modal double-faced card's front face and its spell back face (under the
+     * card's identity), any other card itself. A face's index is the one the cast request names it by.
      */
     private static List<Card> castableFaces(Card card) {
         Card backFace = card.getBackFaceCard();
@@ -1500,12 +1501,25 @@ public class GameViewProjectionFactory {
      * where declining changes nothing.
      */
     private CardView withFreeCastOffer(GameData gameData, UUID playerId, Card card, Zone zone, CardView view) {
-        ManaCost manaCost = gameData.manaCostOf(card);
-        if (manaCost == null || manaCost.getManaValue() == 0 && !manaCost.hasX()
-                || !castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card, zone)) {
+        List<Card> faces = castableFaces(card);
+        List<Integer> offeredFaces = IntStream.range(0, faces.size())
+                .filter(face -> offersFreeCast(gameData, playerId, faces.get(face), zone))
+                .boxed()
+                .toList();
+        if (offeredFaces.isEmpty()) {
             return view;
         }
-        return view.toBuilder().freeCastOffered(true).build();
+        return view.toBuilder()
+                .freeCastOffered(offeredFaces.contains(0))
+                .freeCastOfferedFaces(offeredFaces)
+                .build();
+    }
+
+    /** Whether a free cast is offered for {@code face} from {@code zone}: see {@link #withFreeCastOffer}. */
+    private boolean offersFreeCast(GameData gameData, UUID playerId, Card face, Zone zone) {
+        ManaCost manaCost = gameData.manaCostOf(face);
+        return manaCost != null && (manaCost.getManaValue() != 0 || manaCost.hasX())
+                && castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, face, zone);
     }
 
     private CardView createHandCardView(GameData gameData, UUID playerId, Card card, List<CardSubtype> grantedSubtypes) {
@@ -1515,20 +1529,30 @@ public class GameViewProjectionFactory {
                         gameQueryService.computeGrantedHandAbilitiesForOwnedCard(gameData, playerId, card)))));
         // Every alternative cost the card has, for the player to name the one they pay (CR 601.2b, 118.9a); a
         // permanent's discard only while the hand holds a card it accepts, so it doesn't ask about every spell. A
-        // modal double-faced card has those of each face it can be cast as, each face judged alone (CR 712.8c).
+        // modal double-faced card has those of each face it can be cast as, each face judged alone and each cost
+        // tagged with the faces it is offered for (CR 712.8c).
         List<HandAlternativeCost> alternativeCosts = new ArrayList<>();
-        for (Card face : castableFaces(card)) {
+        Map<String, List<Integer>> facesByCostId = new HashMap<>();
+        List<Card> faces = castableFaces(card);
+        for (int faceIndex = 0; faceIndex < faces.size(); faceIndex++) {
+            Card face = faces.get(faceIndex);
+            int index = faceIndex;
             gameQueryService.handAlternativeCosts(gameData, playerId, face, null).stream()
                     .filter(cost -> cost.source() != HandAlternativeCost.Source.GRANTED_DISCARD
                             || castingCostService.canPayDiscardAlternativeCostFromBattlefield(
                                     gameData, playerId, face))
-                    .filter(cost -> alternativeCosts.stream().noneMatch(listed -> listed.id().equals(cost.id())))
-                    .forEach(alternativeCosts::add);
+                    .forEach(cost -> {
+                        if (!facesByCostId.containsKey(cost.id())) {
+                            alternativeCosts.add(cost);
+                        }
+                        facesByCostId.computeIfAbsent(cost.id(), id -> new ArrayList<>()).add(index);
+                    });
         }
         if (!alternativeCosts.isEmpty()) {
             view = view.toBuilder()
                     .alternativeCosts(alternativeCosts.stream()
-                            .map(cost -> cardViewFactory.createAlternativeCostView(cost.id(), cost.label(), cost.cast()))
+                            .map(cost -> cardViewFactory.createAlternativeCostView(cost.id(), cost.label(), cost.cast())
+                                    .withFaces(facesByCostId.get(cost.id())))
                             .toList())
                     .build();
         }

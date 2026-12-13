@@ -388,7 +388,7 @@ public class CardViewFactory {
                         .filter(RepeatableAdditionalManaCost.class::isInstance)
                         .map(RepeatableAdditionalManaCost.class::cast)
                         .toList()),
-                kickerObjects(kickerEffect), false);
+                kickerObjects(kickerEffect), false, card.isModalDoubleFaced(), List.of());
     }
 
     /**
@@ -466,7 +466,7 @@ public class CardViewFactory {
                 option.getCost(SacrificePermanentsCost.class).map(SacrificePermanentsCost::count).orElse(0),
                 option.getCost(TapUntappedPermanentsCost.class).map(TapUntappedPermanentsCost::count).orElse(0),
                 option.getCost(ReturnPermanentsCost.class).map(ReturnPermanentsCost::count).orElse(0),
-                exileHandCount, exileHandLabel, !discardHandCosts.isEmpty(), revealHandCost.isPresent());
+                exileHandCount, exileHandLabel, !discardHandCosts.isEmpty(), revealHandCost.isPresent(), List.of());
     }
 
     /**

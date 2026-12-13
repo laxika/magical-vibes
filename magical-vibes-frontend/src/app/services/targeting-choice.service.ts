@@ -81,6 +81,7 @@ export class TargetingChoiceService {
     this.pendingHandOwnerId = null;
     this.pendingAlternativeCostId = null;
     this.alternativeCostOptions = [];
+    this.pendingCastFace = null;
     this.pendingCastPermissionId = null;
     this.cancelCastPermissionChoice();
     // Ability picker
@@ -369,6 +370,12 @@ export class TargetingChoiceService {
   private pendingModalCast: PendingModalCast | null = null;
   /** Whether the card is cast from its owner's hand, the only place hand-only modes such as fuse are offered. */
   modeFromOwnHand = true;
+  /** Whether the mode picker asks for the face of a modal double-faced card cast from a hand or the command zone,
+      which comes before the costs that face alone is judged by (CR 712.8c). */
+  private choosingCastFace = false;
+  /** The face chosen for that cast, 0 its front face and 1 its back face, sent as the cast's xValue in place of a
+      later mode choice; null when none is. */
+  private pendingCastFace: number | null = null;
   modeForAbility = false;
   modeAbilityPermanentIndex = -1;
   modeAbilityIndex = -1;
@@ -830,33 +837,68 @@ export class TargetingChoiceService {
       this.pendingFreeCast = false;
       this.pendingRepeatedAdditionalCosts = [];
       this.repeatedCostsAnnouncedFor = null;
+      this.pendingCastFace = null;
 
-      // Check for alternate casting cost — offer choice before anything else
-      this.pendingAlternativeCostId = null;
-      if (card.hasAlternateCastingCost) {
-        this.choosingAlternateCost = true;
-        this.alternativeCostOptions = (card.alternativeCosts?.length ?? 0) > 1 ? card.alternativeCosts! : [];
-        this.alternateCostCardIndex = index;
-        this.alternateCostCardName = card.name;
-        this.alternateCostSacrificeCount = card.alternateCostSacrificeCount;
-        this.alternateCostLifePayment = card.alternateCostLifePayment;
-        this.alternateCostTapCount = card.alternateCostTapCount;
-        this.alternateCostReturnCount = card.alternateCostReturnCount;
-        this.alternateCostManaCost = card.alternateCostManaCost ?? '';
-        this.alternateCostIsPlot = card.keywords.includes('PLOT');
-        this.alternateCostExileHandCount = card.alternateCostExileHandCount ?? 0;
-        this.alternateCostExileHandLabel = card.alternateCostExileHandLabel ?? '';
-        this.alternateCostRevealsHandCard = card.alternateCostRevealsHandCard ?? false;
-        this.alternateCostDiscardsHandCard = card.alternateCostDiscardsHandCard ?? false;
-        this.alternateCostRequiresTarget = card.alternateCostRequiresTarget ?? false;
-        this.alternateCostCollectEvidence = card.alternateCostCollectEvidence ?? false;
-        this.alternateCostCollectEvidenceAmount = card.alternateCostCollectEvidenceAmount ?? 0;
+      // A modal double-faced card's face comes first: its alternative costs are that face's (CR 712.8c)
+      if (card.modalDoubleFaced && (card.modalOptions?.length ?? 0) > 0) {
+        this.openModePicker(index, card);
+        this.choosingCastFace = true;
         return;
       }
-
-      if (this.offerFreeCast(card, () => this.continueAfterAlternativeCost(index))) return;
-      this.continueAfterAlternativeCost(index);
+      this.beginAlternativeCostChoice(index);
     }
+  }
+
+  /** Goes on with a hand or command-zone cast once its face, if it has one to choose, is chosen: its alternative
+      cost, else the free cast it is offered, then the rest of the cast. */
+  private beginAlternativeCostChoice(index: number): void {
+    const card = this.castingCard(index);
+    if (!card) return;
+    // Check for alternate casting cost — offer choice before anything else
+    this.pendingAlternativeCostId = null;
+    const faceCosts = this.castFaceAlternativeCosts(card);
+    if (faceCosts ? faceCosts.length > 0 : card.hasAlternateCastingCost) {
+      this.choosingAlternateCost = true;
+      this.alternativeCostOptions = faceCosts
+        ? faceCosts.length > 1 ? faceCosts : []
+        : (card.alternativeCosts?.length ?? 0) > 1 ? card.alternativeCosts! : [];
+      this.alternateCostCardIndex = index;
+      this.alternateCostCardName = card.name;
+      this.alternateCostSacrificeCount = card.alternateCostSacrificeCount;
+      this.alternateCostLifePayment = card.alternateCostLifePayment;
+      this.alternateCostTapCount = card.alternateCostTapCount;
+      this.alternateCostReturnCount = card.alternateCostReturnCount;
+      this.alternateCostManaCost = card.alternateCostManaCost ?? '';
+      this.alternateCostIsPlot = card.keywords.includes('PLOT');
+      this.alternateCostExileHandCount = card.alternateCostExileHandCount ?? 0;
+      this.alternateCostExileHandLabel = card.alternateCostExileHandLabel ?? '';
+      this.alternateCostRevealsHandCard = card.alternateCostRevealsHandCard ?? false;
+      this.alternateCostDiscardsHandCard = card.alternateCostDiscardsHandCard ?? false;
+      this.alternateCostRequiresTarget = card.alternateCostRequiresTarget ?? false;
+      this.alternateCostCollectEvidence = card.alternateCostCollectEvidence ?? false;
+      this.alternateCostCollectEvidenceAmount = card.alternateCostCollectEvidenceAmount ?? 0;
+      if (faceCosts?.length === 1) {
+        this.applyAlternativeCost(faceCosts[0]);
+        this.pendingAlternativeCostId = faceCosts[0].id;
+      }
+      return;
+    }
+
+    if (this.offerFreeCast(card, () => this.continueAfterAlternativeCost(index))) return;
+    this.continueAfterAlternativeCost(index);
+  }
+
+  /**
+   * The alternative costs of the face chosen for a modal double-faced card's cast, each face judged alone
+   * (CR 712.8c); null for any other cast, and for a front face whose view lists no costs (a commander), which keeps
+   * the card's own.
+   */
+  private castFaceAlternativeCosts(card: Card): AlternativeCostView[] | null {
+    const face = this.pendingCastFace;
+    if (face == null || !card.modalDoubleFaced) return null;
+    const costs = card.alternativeCosts ?? [];
+    if (costs.length === 0) return face === 0 ? null : [];
+    return costs.filter(cost => cost.faces?.includes(face) ?? false);
   }
 
   /** Goes on with a hand or command-zone cast once its alternative cost is settled: Phyrexian mana, kicker and
@@ -907,6 +949,21 @@ export class TargetingChoiceService {
     this.continuePlayCard(index);
   }
 
+  /** Opens the mode picker for the hand or command-zone card at {@code index}. */
+  private openModePicker(index: number, card: Card): void {
+    this.choosingMode = true;
+    this.modeCardIndex = index;
+    this.modeCardName = card.name;
+    this.modeOptions = card.modalOptions ?? [];
+    this.modeChoicesRequired = card.modalChoicesRequired;
+    this.modeChoicesMax = card.modalChoicesMax > 0 ? card.modalChoicesMax : card.modalChoicesRequired;
+    this.modeOptional = card.modalOptional;
+    this.modeModesMayRepeat = card.modalModesMayRepeat === true;
+    this.modeChoicesEqualX = card.modalChoicesEqualX === true;
+    this.modeSelectedIndices = [];
+    this.modeFromOwnHand = !this.pendingCommandCardId && !this.pendingHandOwnerId;
+  }
+
   private continuePlayCard(index: number): void {
     const g = this.gameSignal();
     if (!g) return;
@@ -933,19 +990,18 @@ export class TargetingChoiceService {
     }
     if (this.skipBeholdForCardIndex === index) this.skipBeholdForCardIndex = null;
 
-    // Modal ("choose one/two") spell or ETB — pick mode(s) before anything else
+    // Modal ("choose one/two") spell or ETB — pick mode(s) before anything else; a modal double-faced card's face
+    // was picked before its costs
     if (card.modalChoicesMax > 0 && card.modalOptions && card.modalOptions.length > 0) {
-      this.choosingMode = true;
-      this.modeCardIndex = index;
-      this.modeCardName = card.name;
-      this.modeOptions = card.modalOptions;
-      this.modeChoicesRequired = card.modalChoicesRequired;
-      this.modeChoicesMax = card.modalChoicesMax > 0 ? card.modalChoicesMax : card.modalChoicesRequired;
-      this.modeOptional = card.modalOptional;
-      this.modeModesMayRepeat = card.modalModesMayRepeat === true;
-      this.modeChoicesEqualX = card.modalChoicesEqualX === true;
-      this.modeSelectedIndices = [];
-      this.modeFromOwnHand = !this.pendingCommandCardId && !this.pendingHandOwnerId;
+      const face = this.pendingCastFace;
+      if (card.modalDoubleFaced && face != null) {
+        this.pendingCastFace = null;
+        this.pendingModalXValue = null;
+        this.continueChosenModes({ cardIndex: index, cardName: card.name, card, zoneCard: this.pendingZoneCard,
+          encoded: face, chosen: [card.modalOptions[face]] });
+        return;
+      }
+      this.openModePicker(index, card);
       return;
     }
 
@@ -1101,6 +1157,7 @@ export class TargetingChoiceService {
    * owner's graveyard, which it can't pay its own costs with.
    */
   announceOptionalCosts(card: Card, continueCast: () => void, graveyardIndex = -1): void {
+    this.pendingCastFace = null;
     this.pendingKicked = false;
     this.pendingCostAlternative = null;
     this.freeCastAnsweredFor = null;
@@ -1695,8 +1752,15 @@ export class TargetingChoiceService {
     const abilityIndex = this.modeAbilityIndex;
     const chosen = this.modeSelectedIndices.map(i => this.modeOptions[i]);
     const encoded = this.encodeModeSelection(this.modeSelectedIndices);
+    const castFace = this.choosingCastFace;
     this.pendingModalXValue = this.modeChoicesEqualX && !modeForAbility ? this.modeSelectedIndices.length : null;
     this.resetModeState();
+
+    if (castFace) {
+      this.pendingCastFace = encoded;
+      this.beginAlternativeCostChoice(cardIndex);
+      return;
+    }
 
     if (modeForAbility) {
       if (chosen.some(o => o.needsTarget)) {
@@ -1719,7 +1783,13 @@ export class TargetingChoiceService {
       return;
     }
 
-    const modalCast: PendingModalCast = { cardIndex, cardName, card: card ?? null, zoneCard, encoded, chosen };
+    this.continueChosenModes({ cardIndex, cardName, card: card ?? null, zoneCard, encoded, chosen });
+  }
+
+  /** Goes on with a modal spell cast once its modes are chosen: the X it announces beside them, if any, then its
+      targets and the cast. */
+  private continueChosenModes(modalCast: PendingModalCast): void {
+    const { cardIndex, cardName, card, zoneCard, chosen } = modalCast;
     const xCost = this.pendingModalXValue == null ? this.modalXCost(card, chosen) : null;
     if (xCost != null) {
       // An ordinary {X} modal spell announces X once its modes are chosen (CR 601.2b).
@@ -1811,6 +1881,7 @@ export class TargetingChoiceService {
 
   cancelModes(): void {
     this.pendingModalXValue = null;
+    this.pendingCastFace = null;
     this.pendingCommandCardId = null;
     this.pendingHandOwnerId = null;
     this.resetModeState();
@@ -1829,6 +1900,7 @@ export class TargetingChoiceService {
 
   private resetModeState(): void {
     this.choosingMode = false;
+    this.choosingCastFace = false;
     this.modeCardIndex = -1;
     this.modeCardName = '';
     this.modeOptions = [];
@@ -2519,6 +2591,7 @@ export class TargetingChoiceService {
     if (extra) {
       Object.assign(msg, extra);
     }
+    this.addPendingCastFaceToMsg(msg);
     this.pendingPhyrexianLifeCount = null;
 
     // MTGO-style casting: a plain hand cast whose cost the pool doesn't cover yet is
@@ -2552,6 +2625,15 @@ export class TargetingChoiceService {
   }
 
   /** Names in {@code msg} the "[A] or [B]" alternative announced for the card at {@code cardIndex}, if any. */
+  /** Names the face chosen for a modal double-faced card's cast as the xValue of a cast request that names no mode;
+      the face is spent either way. */
+  private addPendingCastFaceToMsg(msg: any): void {
+    if (this.pendingCastFace != null && msg.xValue == null) {
+      msg.xValue = this.pendingCastFace;
+    }
+    this.pendingCastFace = null;
+  }
+
   private addPendingCostAlternativeToMsg(msg: any, cardIndex: number): void {
     const costAlternative = this.takePendingCostAlternative(cardIndex);
     if (costAlternative) {
@@ -3833,7 +3915,10 @@ export class TargetingChoiceService {
    * per cast; {@code continueCast} goes on with it. False when there is nothing to ask.
    */
   private offerFreeCast(card: Card, continueCast: () => void): boolean {
-    if (!card.freeCastOffered || this.freeCastAnsweredFor === (card.id ?? null)) return false;
+    const offered = card.modalDoubleFaced && this.pendingCastFace != null
+      ? card.freeCastOfferedFaces?.includes(this.pendingCastFace) ?? false
+      : card.freeCastOffered;
+    if (!offered || this.freeCastAnsweredFor === (card.id ?? null)) return false;
     this.choosingFreeCast = true;
     this.freeCastCardName = card.name;
     this.freeCastCardId = card.id ?? null;
@@ -4117,6 +4202,13 @@ export class TargetingChoiceService {
   /** Pays the alternative cost {@code option}, one of several the card has, as the one named with the cast. */
   choosePayAlternativeCostOption(option: AlternativeCostView): void {
     this.pendingAlternativeCostId = option.id;
+    this.applyAlternativeCost(option);
+    this.alternativeCostOptions = [];
+    this.choosePayAlternateCost();
+  }
+
+  /** Collects what {@code option} takes when the alternative cost paid is that one. */
+  private applyAlternativeCost(option: AlternativeCostView): void {
     this.alternateCostSacrificeCount = option.sacrificeCount;
     this.alternateCostLifePayment = option.lifePayment;
     this.alternateCostTapCount = option.tapCount;
@@ -4128,8 +4220,6 @@ export class TargetingChoiceService {
     this.alternateCostDiscardsHandCard = option.discardsHandCard;
     this.alternateCostRequiresTarget = false;
     this.alternateCostCollectEvidence = false;
-    this.alternativeCostOptions = [];
-    this.choosePayAlternateCost();
   }
 
   choosePayAlternateCost(): void {
@@ -4187,6 +4277,7 @@ export class TargetingChoiceService {
       morph: this.castingCard(this.alternateCostCardIndex)?.keywords?.includes('MORPH') ?? false
     };
     this.addPendingCostAlternativeToMsg(msg, this.alternateCostCardIndex);
+    this.addPendingCastFaceToMsg(msg);
     this.sendMessage(msg);
     this.resetAlternateCostState();
   }
@@ -4326,6 +4417,7 @@ export class TargetingChoiceService {
       alternateCostSacrificePermanentIds: selected
     };
     this.addPendingCostAlternativeToMsg(msg, this.alternateCostCardIndex);
+    this.addPendingCastFaceToMsg(msg);
     this.sendMessage(msg);
     this.resetAlternateCostState();
   }
