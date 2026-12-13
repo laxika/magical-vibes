@@ -318,3 +318,16 @@ before the pause get tokens again. With one opponent the loop has a single pass.
 **Needs.** The rerun resumes at the opponent whose creation paused (as `resumedTokenCreator` resumes a creator). Test: in a
 three-player game with Queen Allenal and Parallel Lives, Ainok Strike Leader's ability makes one set of attacking tokens per
 opponent.
+
+## 23. Gilded Ambusher's damage is untested with two or more opponents
+
+**Found:** 2026-11-27, rules-fixes run PL-1; decided and moved here 2026-12-13 by the owner (refactors-to-do.md entry 17)
+
+**Problem.** "Each opponent exiles a nonland, nontoken permanent they control and a random nonland card from their library, then
+Gilded Ambusher deals damage to them equal to the total mana value of the cards exiled this way." The owner decided each opponent
+is dealt the total of their own exiled cards, not of every opponent's (the card has no rulings). The two readings differ only
+with two or more opponents, so no test can pin the decision yet.
+
+**Needs.** Once a game can have two opponents, a `GildedAmbusherTest` case with two opponents that checks each is dealt only the
+mana value of the two cards they exiled.
+

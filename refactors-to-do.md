@@ -9,90 +9,6 @@ Remove an entry once its refactor has landed.
 
 ---
 
-## 17. Waiting on the owner (effect cleanup)
-
-**Status:** open · **Found:** 2026-11-26, closing the effect cleanup (step 11)
-
-The effect cleanup's plan and queues were deleted when it closed (2026-11-26). Their last versions:
-`git show 3b0d60d42d4:effect-cleanup-refactor.md` (plan, Standing knowledge, the owner's decisions, step 10's Findings) and
-`git show 3b0d60d42d4:effect-cleanup-queues.md` (fold queue, defect queue). What the cleanup built for card and engine authors is in
-`agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
-`python3 -I scripts/effect-inventory.py` the inventory.
-
-49 items: every open question of the owner's and every orchestrator decision logged for the owner to review (the date is
-the run's). An answer that changes play becomes a new entry here (template at the bottom); one that confirms a decision just removes
-its line.
-
-The full text of each item is in the cleanup plan's last version, `git show 3b0d60d42d4:effect-cleanup-refactor.md`: the open
-questions under "The owner's open questions", the decisions under "The owner's decisions" (grep the run name), the T1 question in
-"Step 10, run T1"; the defect lines in `git show 3b0d60d42d4:effect-cleanup-queues.md`.
-
-#### Open questions
-
-- 2026-11-25, "if you do" after a replaced draw (defect run D14, line 17): a draw replaced by drawing more (Alhammarret's Archive) records no cards, so `HappenedThisWay.drew()` and `AmountThisWay(DRAW)` read nothing; `EachOpponentDrawsCardEffect` waited for it (folded onto `DrawCardEffect` in entry 16 S6). Answered by rulings in DR-1 (2026-11-27): The Royal Scions ("If replacement effects cause you to draw five or more cards ... still triggers") and Ancient Excavation ("The number of cards that you actually drew") count a replacement's draws, so the DRAW step and `CardsDrawnThisResolution` now record them; Pact Weapon's ruling keeps "that card" for a draw no replacement changed. Nothing left to decide unless the owner disagrees.
-- 2026-11-27, TK-1 (entry 18, lines S16 and L5): Asinine Antics and Twisted Sewer-Witch create one Role "attached to" each creature; when a replacement creates fewer Roles than creatures (the caster's Halving Season), which creatures get them? The engine spreads the Roles over the creatures in battlefield order (`AttachCreatedTokensToHostsEffectHandler`: Role i goes to creature i × creatures / Roles); neither CR 616.1 nor the Asinine Antics rulings say whether the creating player chooses.
-- 2026-11-27, DR-1 (entry 18, line E6): "draw N cards, then discard one of them" (Casting of Bones, Krovikan Sorcerer, Soldevi Sage: `DiscardEffect`'s `onlyCardsDrawnThisResolution`) and `MayCastAnySpellFromHandWithoutPayingManaCostEffect.drawnCardsOnly` now offer every card the instruction drew, a replacement's draws included (a doubled draw used to offer none). That follows the count rulings (The Royal Scions, Ancient Excavation) and CR 614.6; only the singular "that card" readers (Pact Weapon, Jace, Mirror Mage) leave a replaced draw out (Pact Weapon's ruling). Is "them" right that way?
-- 2026-11-27, PL-1 (entry 18, line S5): Gilded Ambusher "deals damage to them equal to the total mana value of the cards exiled
-  this way": each opponent is dealt the total of their own two exiled cards (as now), or every opponent the total of all the cards
-  exiled for every opponent? There is no ruling; the two readings differ only with two or more opponents.
-- 2026-11-28, MC-2g (N93 in `git show 283841a860d:rules-fixes.md`): a masked creature (Illusionary Mask) that bites or fights
-  is turned face up before it deals the damage (its Oracle text: "instead it's turned face up and ... deals damage"), but the
-  amount is the power read as the effect began, the face-down 2/2's (a fight reads both powers before either deals damage).
-  Should "damage equal to its power" be its face-up power instead? Neither the card's rulings nor CR 614 says whether the
-  replacement changes an amount already fixed.
-- 2026-11-28, O60 (entry 18): is mana an opponent contributes to a join forces spell or to Mana-Charged Dragon
-  ("each player may pay any amount of mana": Minds Aglow, Shared Trauma, Collective Voyage, Alliance of Arms;
-  `EachPlayerPaysAnyManaEffectHandler`) a tax for Tax Taker? Its reminder text counts each time "a spell you control or an
-  ability of a permanent you control causes an opponent to pay extra mana". Today it isn't: the payment raises no tax-paid
-  event. Reflect's payment (Mirrored Lotus) is, as rules-fixes run PY-1 decided.
-
-#### Orchestrator decisions for the owner to review
-
-- 2026-11-25, U3c Q1: the four "counter it" punisher cards (Brain Gorgers, Dash Hopes, Phantasmagorian, Temporal Extortion) use the plain loop, paid as each player chooses and countered after the last answer (CR 603.3).
-- 2026-11-25, U3c Q3: Development's draw is the new `SourceControllerDrawsCost`.
-- 2026-11-25, U3c Q4: the hard AI subtracts an estimate of a non-mana ransom and never pays life or damage at or above its life total.
-- 2026-11-25, U3c Q5: the sacrifice-candidate guards (Sigarda, "can't be sacrificed", The Master's tokens) fixed in U3c, U2's ward included.
-- 2026-11-25, U3b Q3: Spelltithe Enforcer asks only the opponent who cast the spell ("that player").
-- 2026-11-25, U3b Q1, Q2, Q6, Q7: the per-payer branch and the Lurking Spinecrawler, Read the Runes and The Dalek Emperor fixes in U3b2; Decoy Gambit in U6; the `XOrY…Cost` fold in U7.
-- 2026-11-26, U4 Q1: U4 split into U4a to U4d, the record and its handlers deleted at the end of U4d.
-- 2026-11-26, U4 Q2: mandatory "do X. If you can't, Y" forms are steps plus a conditional, not `UnlessPaysEffect` (CR 118.12).
-- 2026-11-26, U4 Q3: "that player" with no "target" (Tomb Blade, Pillar Tombs of Aku) is the event's player, not a declared target (CR 115.1).
-- 2026-11-26, U4 Q4: Satya pays the token's mana value read as the delayed ability resolves, last-known once the token left (CR 608.2h), the payer still asked.
-- 2026-11-26, U4 Q5: Fraying Line's exile is one event (CR 608.2c, 603.10a).
-- 2026-11-26, U4 Q6: the hard AI keeps scoring a source-sacrifice branch as nothing (parity; a defect line asks for the source's value).
-- 2026-11-26, U4 Q7: Balduvian Fallen moved in U4d; Flash in U4b, reduced by the full {2}.
-- 2026-11-26, U4 Q8: "any player may pay" asks every player even after one paid (Icy Prison, Nakaya Shade, Rhystic Circle, Rhystic Shield; CR 101.4), an upkeep mana payer with no mana source isn't asked.
-- 2026-11-26, U7 Q1, Q2: the client is unchanged: free-cast options keep today's order (discard first for Bone Shards, Demand Answers, Minion Missile) and "P pays {m} for C." stays where it is logged.
-- 2026-11-26, U7 Q4: the mana alternative of an any-of cast cost is paid with the total cost (CR 601.2f).
-- 2026-11-26, U7 Q6: the any-of chooser after targets is a defect line.
-- 2026-11-26, U7 Q7: U7 split into U7a, U7b, U7c; the engine's free-cast chooser and the exile and library-top request fields in scope.
-- 2026-11-26, Boost Q1: the survivor is `BoostEffect` (handler `BoostEffectHandler`), every call site on factories.
-- 2026-11-26, Boost Q2: an explicit `AmountsRead {SOURCE, BOOSTED}` set by the factory.
-- 2026-11-26, Boost Q3: a target or set boost refreshes the boosted creature's waiting abilities' snapshots too (CR 608.2h).
-- 2026-11-26, Boost Q4: today's log lines kept.
-- 2026-11-26, Boost Q5: `CreatureBoostEffect.targetedBoost` by `declaresTarget()`, AI only.
-- 2026-11-26, Boost Q6 to Q8: parity, one defect line each.
-- 2026-11-26, Boost Q9: split into B1 and B2.
-- 2026-11-26, Damage P to R Q1: the player kinds leave `subject` null, so a misuse fails loudly.
-- 2026-11-26, Damage P to R Q2: Curse of Thirst is `eachEvaluatedFor(PermanentCount(...), triggeringPlayer())`, pinned first.
-- 2026-11-26, Damage P to R Q3: the player handler's prevention checks moved into the pools in defect run D26, failing-first (CR 616.1).
-- 2026-11-26, Damage P to R Q4: Typhoon's record absorbed in P.
-- 2026-11-26, Damage P to R Q5: the excess redirect waited for R (done in run X).
-- 2026-11-26, Damage P to R Q6: Aegis of Honor's redirect before the player pool was a defect line (fixed in D26); the one-damage-event-per-effect rule is cited by no CR number.
-- 2026-11-26, rest of step 10 Q1: run S's survivor is `CantAttackOrBlockUnlessEffect` with `attack` / `block` / `attackOrBlock`.
-- 2026-11-26, rest of step 10 Q2: run D fixes every player's amount before anyone draws (CR 608.2h).
-- 2026-11-26, rest of step 10 Q3: run D's AI own-draw rule (only the controller's draw is its card advantage).
-- 2026-11-26, rest of step 10 Q4: R2's "this card" is `sourceObjectCard()` (the owner's "it" decision).
-- 2026-11-26, rest of step 10 Q5: run T checked Esix's and Mirrormind Crown's rulings and kept the open case (the T1 question above).
-- 2026-11-26, rest of step 10 Q6: `MakeAllCreaturesUnblockableEffect` stays out (CR 611.2c, Venser's ruling); `ExileCardsEffect.eventValueFilter` stays; the survivor's log line wins.
-- 2026-11-26, gated runs Q2 (U8): an X chosen while paying is made the entry's X (CR 107.3f).
-- 2026-11-26, gated runs Q3 (U8): X = 0 declines, as before (no card observes the CR 118.12 difference).
-- 2026-11-26, gated runs Q4 (U8): the strict question rule for "pay X" (asked unless the payer certainly can't pay X = 1); a rare extra prompt.
-- 2026-11-26, gated runs Q5 (R2): Bogardan Phoenix's counter is put after it enters (its Oracle), not "enters with".
-- 2026-11-26, gated runs Q6: the only player-facing changes beyond the rules are the survivors' log lines and U8's prompt text ("Pay {X}{R}?").
-
----
-
 ## 19. A seeded random source for each game
 
 **Status:** open · **Found:** 2026-11-25, the effect cleanup (entry 17's open question, entry 18 line O21); the owner said yes
@@ -589,6 +505,102 @@ fold); read each record, handler and reader to the end and its ledger note in sc
 with get_card and rulings with get_rulings, verify CR numbers with get_rule. Rewrite the cards, delete the records and handlers,
 add a ledger row per class, update agent-docs, lower EffectCountRatchetTest. Run the test classes of every card that used a
 deleted class (python3 -I scripts/effect-inventory.py --tests-for). Don't commit.
+```
+
+---
+
+## 56. Fewer Roles than hosts are spread in battlefield order instead of where their creator chooses
+
+**Status:** open · **Found:** 2026-11-27, rules-fixes run TK-1; the owner decided 2026-12-13 (entry 17's open question)
+
+**Problem.** Asinine Antics and Twisted Sewer-Witch create one Role "attached to" each creature. When a replacement makes fewer
+Roles than there are creatures (an opponent's Halving Season: "half that many of each of those kinds of tokens instead, rounded
+down"), `AttachCreatedTokensToHostsEffectHandler` gives Role `i` to host `i * hosts / Roles`, so the creatures earliest in
+battlefield order get them.
+
+**Why it matters.** No rule picks battlefield order. The owner's decision follows the nearest rule, CR 303.4d ("If a spell or
+ability would cause an Aura to become attached to more than one object or player, the Aura's controller chooses which object or
+player it becomes attached to"): the creating player chooses which hosts get the Roles. The split for as many Roles as hosts or
+more (a doubler) stays: each host gets as many as were made of its token, as the Roles' Doubling Season ruling has it.
+
+**Proposed direction.** When the Roles are fewer than the hosts, the Roles' controller chooses that many distinct hosts (a
+multi-permanent choice; the AI picks the opponents' best creatures for a drawback Role, its own for a boon); with as many Roles
+as hosts or more, keep today's split.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 56: when a token creation makes fewer Aura tokens than it has hosts
+(AttachCreatedTokensToHostsEffectHandler), the tokens' controller chooses which hosts get them (owner's decision, by CR 303.4d);
+keep today's split when there are as many tokens as hosts or more. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the topic file
+for player choices first. Check Asinine Antics' and Twisted Sewer-Witch's rulings with get_rulings and verify every CR number with
+get_rule. Add the choice (engine, AI, client prompt if needed), then tests in AsinineAnticsTest and TwistedSewerWitchTest with an
+opponent's Halving Season: two creatures, one Role, the creator picks the second creature. Run only the touched test classes by
+FQCN. Don't commit.
+```
+
+---
+
+## 57. "Discard one of them" and "drawn cards only" offer cards a replacement drew
+
+**Status:** open · **Found:** 2026-11-27, rules-fixes run DR-1; the owner decided 2026-12-13 (entry 17's open question)
+
+**Problem.** `StackEntry.drawnCardIdsThisResolution` (filled by `DrawCardEffectHandler`) holds every card a draw instruction drew,
+a replacement's draws included. Two readers treat it as "the cards drawn" and act on them: `DiscardEffect`'s
+`onlyCardsDrawnThisResolution` (`DiscardEffectHandler`; Casting of Bones, Krovikan Sorcerer, Soldevi Sage: "draw N cards, then
+discard one of them") and `MayCastAnySpellFromHandWithoutPayingManaCostEffect.drawnCardsOnly` (and its `revealDrawnCards`). DR-1
+made them offer a replacement's draws (a doubled draw used to offer none).
+
+**Why it matters.** CR 614.11b: "If an effect would have a player both draw a card and perform an additional action on that
+card, and the draw is replaced, the additional action is not performed on any cards that are drawn as a result of that
+replacement effect" (also CR 121.6c; Pact Weapon's and Jace, Mirror Mage's rulings apply it). Discarding or casting one of the
+drawn cards is such an action, so with Alhammarret's Archive doubling every draw, Casting of Bones draws six and discards none.
+The counts stay as they are: `CardsDrawnThisResolution` and "if you drew N" include a replacement's draws (The Royal Scions' and
+Ancient Excavation's rulings).
+
+**Proposed direction.** Keep `drawnCardIdsThisResolution` for counts; the two card readers read only the cards whose draw no
+replacement changed (`GameData.unreplacedDrawnCards`, as `DrawCardEffectHandler` already does for `cardsThisWay(DRAW)`'s "that
+card").
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 57: DiscardEffect.onlyCardsDrawnThisResolution and MayCastAnySpellFromHandWithoutPayingManaCostEffect's
+drawnCardsOnly / revealDrawnCards must offer only the cards whose draw no replacement changed (CR 614.11b, owner's decision),
+while CardsDrawnThisResolution keeps counting a replacement's draws. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
+DrawCardEffectHandler's unreplacedDrawnCards bookkeeping. Verify every CR number with get_rule. Find the DR-1 tests that assert a
+replacement's draws are offered (CastingOfBonesTest, KrovikanSorcererTest, SoldeviSageTest and the free-cast readers' tests) and
+rewrite them to the new rule; add one where a draw is partly replaced (only the unreplaced cards are offered) and one where every
+draw is (nothing to discard). Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 58. Mana an opponent pays into join forces or Mana-Charged Dragon is not a tax for Tax Taker
+
+**Status:** open · **Found:** 2026-11-28, rules-fixes entry 18 line O60; the owner decided 2026-12-13 (entry 17's open question)
+
+**Problem.** `EachPlayerPaysAnyManaEffectHandler` ("each player may pay any amount of mana": Minds Aglow, Shared Trauma,
+Collective Voyage, Alliance of Arms, Mana-Charged Dragon) raises no `ActionEvents.taxPaid` for mana an opponent pays, so Tax Taker
+("Whenever an opponent pays a tax from a spell or permanent you control ... This happens each time a spell you control or an
+ability of a permanent you control causes an opponent to pay extra mana") doesn't see it.
+
+**Why it matters.** Reflect's optional payment (Mirrored Lotus) already counts as a tax (rules-fixes run PY-1), and a join forces
+contribution is the same kind of voluntary payment an opponent's spell or permanent causes; the owner decided both count. Tax
+Taker is a playtest card with no rulings, and the Comprehensive Rules define no "tax" beyond the commander tax (CR 903.8).
+
+**Proposed direction.** `EachPlayerPaysAnyManaEffectHandler` raises `ActionEvents.taxPaid(gameData, payer, controller, amount)`
+for each opponent of the effect's controller who pays more than 0, as `ResolutionCostPaymentService` does for other payments.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 58: mana an opponent pays to EachPlayerPaysAnyManaEffectHandler (join forces, Mana-Charged Dragon)
+is a tax paid to the effect's controller (owner's decision, consistent with Reflect from rules-fixes PY-1). Read AGENTS.md and
+agent-docs/ARCHITECTURE.md first, then how ResolutionCostPaymentService raises ActionEvents.taxPaid. Raise it once per paying
+opponent with the amount they paid; the controller's own payment is no tax. Add tests to TaxTakerTest: an opponent pays 2 into
+the Tax Taker controller's Minds Aglow and the controller creates two Treasures; paying 0 creates none; the controller's own
+payment creates none. Run only the touched test classes by FQCN. Don't commit.
 ```
 
 ---
