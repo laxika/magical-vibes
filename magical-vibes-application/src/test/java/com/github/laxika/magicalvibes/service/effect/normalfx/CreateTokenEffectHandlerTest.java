@@ -2,6 +2,10 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.cards.m.MoonlitMeditation;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -31,6 +35,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -173,6 +179,50 @@ class CreateTokenEffectHandlerTest {
         handler.resolve(gd, entry, effect);
 
         verify(tokenCopyHandler).createCopiesOfHost(eq(gd), eq(entry), eq(moonlit.getId()), eq(1), eq(playerId), any());
+    }
+
+    @Test
+    @DisplayName("The next creator of an each-player creation waits for the earlier creator's replacement order and creates on the rerun")
+    void nextCreatorWaitsForTheEarlierReplacementOrder() {
+        UUID opponentId = UUID.randomUUID();
+        gd.orderedPlayerIds.add(opponentId);
+        gd.playerIds.add(opponentId);
+        gd.playerBattlefields.put(opponentId, Collections.synchronizedList(new ArrayList<>()));
+        CreateTokenEffect effect = new CreateTokenEffect("Soldier", 1, 1, CardColor.WHITE,
+                List.of(CardSubtype.SOLDIER), Set.of(), Set.of()).forController(Subjects.eachPlayer());
+        Card source = new Card();
+        source.setName("Each Player Soldiers");
+        source.setSetCode("M10");
+        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, source, playerId, "Each Player Soldiers",
+                List.of(effect), 0);
+        gd.effectResolutionDepth = 1;
+        gd.resolvingEntry = entry;
+
+        when(subjectResolutionService.players(gd, entry, effect, Subjects.eachPlayer()))
+                .thenReturn(List.of(playerId, opponentId));
+        when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(1);
+        when(permanentControlSupport.applyCreateToken(eq(gd), eq(playerId), eq(effect), eq(1), eq("M10"), eq(1),
+                eq(1))).thenAnswer(invocation -> {
+            gd.interaction.beginInteraction(new PendingInteraction.ColorChoice(playerId, null, null,
+                    new ChoiceContext.ReplacementEffectOrder(new TokenCreationEvent(playerId, 1, Set.of(), effect, 1,
+                            1, "M10", List.of(), true), List.of(), List.of()),
+                    List.of(), GameText.plain("Order")));
+            return List.of();
+        });
+        when(permanentControlSupport.applyCreateToken(eq(gd), eq(opponentId), eq(effect), eq(1), eq("M10"), eq(1),
+                eq(1))).thenReturn(List.of());
+
+        handler.resolve(gd, entry, effect);
+
+        verify(permanentControlSupport, never()).applyCreateToken(gd, opponentId, effect, 1, "M10", 1, 1);
+        assertThat(gd.rerunCurrentEffectAfterInteraction).isTrue();
+
+        gd.interaction.clearAwaitingInput();
+        handler.resolve(gd, entry, effect);
+
+        verify(permanentControlSupport, times(1)).applyCreateToken(gd, playerId, effect, 1, "M10", 1, 1);
+        verify(permanentControlSupport).applyCreateToken(gd, opponentId, effect, 1, "M10", 1, 1);
+        assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
     }
 
     /** The rules events emitted into {@code gameData} and not yet matched. */

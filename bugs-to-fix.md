@@ -35,24 +35,6 @@ CR 712.16: an effect that chooses a card name may choose either face's name. The
 `CopyImprintedCardAndMayCastCopyHandler` (`payingItsCosts`) always casts the front face, the paid exile cast path has no
 nonland back-face support, and Discord's random name pool holds only front-face names. Read from the code, not reproduced.
 
-## 46. A paused each-player creation leaves some of its events outside the one batch
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 39 (paused step batches): reading `RulesEventLog`,
-`ChoiceHandlerService.finishReplacementEvent` and `CreateTokenEffectHandler`
-
-**Failing tests:**
-- None yet. Add to `SimultaneousTokenEntryMechanicTest`: in an each-player creation where both players must order replacements,
-  the second player's prompt opens only after the first answers; counters placed on entering tokens (Doubling Season with
-  +1/+1-counter tokens) land in the same batch as the tokens' entry.
-
-**What the rules require.** CR 603.6a and 608.2c: one event's permanents enter together and the spell's instructions are
-followed in order. Only token zone-change events are held for the open token entry; side events such as counters placed on
-entering tokens can still land in the earlier batch. The each-player loop keeps creating for later players while an earlier
-player's replacement-order prompt is open, so two players who both must order get two prompts at once. The order answer adds
-its tokens to `CREATE_TOKEN` even when the paused step is another effect that calls `applyCreateToken`. And the permanent-leave
-batch of a simultaneous step that pauses after removing permanents still splits (no real card found that does). Read from the
-code, not reproduced.
-
 ## 47. An alternative-cost hand cast still pays before its targets, and Anrakyr casts a graveyard Aura untargeted
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 41 (pay-before-targets order): reading
@@ -101,3 +83,19 @@ though the view describes the Adventure, and it can't force a Fist of Suns-style
 `playAdventureCard` still use the old `playAdventureCardInternal`, so card tests cover a route clients no longer take; the
 opponent-chosen target check reads the hand card's front face for an Adventure cast; and dispatch refuses `modalXValue` on
 Adventure casts though the route can now carry it. Read from the code, not reproduced.
+
+## 50. An order answer finishes a paused creation outside its handler
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 46 (a paused each-player creation's events): reading
+`ChoiceHandlerService.finishReplacementEvent` and `CreateTokenEffectHandler`
+
+**Failing tests:**
+- None known: no real card pairs a non-CreateToken token handler with a `CREATE_TOKEN` reader. Add one if a card appears.
+
+**What the rules require.** CR 608.2c: a spell's later text reads the outcome of its earlier steps. The replacement-order answer
+finishes the ordered creation in `ChoiceHandlerService.finishReplacementEvent` and adds its tokens to `CREATE_TOKEN` whatever
+the paused step's effect was; checking the effect there by type breaks on wrapped `CreateTokenEffect`s, so the creation should
+finish through the paused handler with a rerun, as the each-player creation now does. Other pauses inside a creation (an
+as-enters choice, an attack-target choice) still let the each-player loop go on to the next player (CR 101.4). The
+permanent-leave batch of a simultaneous step that pauses after removing permanents still splits, with no real card known.
+Read from the code, not reproduced.

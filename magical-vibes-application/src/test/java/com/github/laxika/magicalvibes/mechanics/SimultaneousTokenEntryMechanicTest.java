@@ -111,6 +111,35 @@ class SimultaneousTokenEntryMechanicTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("When both players must order their token replacements, the second is asked only after the first answers")
+    void secondPlayersReplacementOrderWaitsForTheFirstAnswer() {
+        harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
+        harness.addToBattlefield(player1, new ParallelLives());
+        harness.addToBattlefield(player2, new QueenAllenalOfRuadach());
+        harness.addToBattlefield(player2, new ParallelLives());
+        castSpell(token("Greeter", greeter()).forController(Subjects.eachPlayer()));
+
+        PendingInteraction.ColorChoice first = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(first.playerId()).isEqualTo(player1.getId());
+        assertThat(gd.hasPendingInteraction(PendingInteraction.ColorChoice.class)).isFalse();
+        harness.handleListChoice(player1, first.options().stream()
+                .filter(option -> option.startsWith("Parallel Lives")).findFirst().orElseThrow());
+
+        PendingInteraction.ColorChoice second = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(second.playerId()).isEqualTo(player2.getId());
+        assertThat(findPermanents(player1, "Greeter")).isEmpty();
+        harness.handleListChoice(player2, second.options().stream()
+                .filter(option -> option.startsWith("Parallel Lives")).findFirst().orElseThrow());
+        resolveAllTriggers();
+
+        // Two Greeters and a Soldier for each player, all six entering together: each Greeter sees the five others.
+        assertThat(findPermanents(player1, "Greeter")).hasSize(2);
+        assertThat(findPermanents(player2, "Greeter")).hasSize(2);
+        harness.assertLife(player1, 30);
+        harness.assertLife(player2, 30);
+    }
+
+    @Test
     @DisplayName("After the next player accepts a token replacement, the creation counts every player's tokens")
     void creationResumedAfterAReplacementOfferCountsEveryPlayersTokens() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
