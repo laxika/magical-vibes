@@ -218,13 +218,30 @@ public class ExileResolutionCastSupport {
                                  Card physicalCard, CardEffect ifNotCast) {
         boolean asModalBackFace = physicalCard != null && physicalCard.isModalDoubleFaced();
         try {
-            spellCastingService.playCardFromExileAsResolutionCast(gameData, player, card.getId(), 0, targetId,
-                    targetIds, false, physicalCard != null && !asModalBackFace, asModalBackFace);
+            spellCastingService.playCardFromExileAsResolutionCast(gameData, player, card.getId(), targetId,
+                    targetIds, physicalCard != null && !asModalBackFace, asModalBackFace, ifNotCast);
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
         } catch (IllegalStateException ex) {
             log.info("Game {} - {} could not cast {} from exile during a resolution",
                     gameData.id, player.getUsername(), card.getName());
             notCast(gameData, ifNotCast);
+        }
+    }
+
+    /**
+     * Makes again the cast that stopped before paying anything to ask for its graveyard targets (CR 601.2c, 601.2h),
+     * announcing {@code chosenCardIds} as them; the paused resolution then goes on. A cast that can't be made now, its
+     * cost no longer payable, isn't made, and the offer's "if you don't" follows.
+     */
+    public void completeCastAfterGraveyardTargets(GameData gameData, GameData.ExileCastReplay replay,
+                                                  List<UUID> chosenCardIds) {
+        try {
+            spellCastingService.completeZoneCastAfterGraveyardTargets(gameData, replay, chosenCardIds);
+            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        } catch (IllegalStateException ex) {
+            log.info("Game {} - {} could not cast a card from exile during a resolution",
+                    gameData.id, replay.player().getUsername());
+            notCast(gameData, replay.ifNotCastEffect());
         }
     }
 

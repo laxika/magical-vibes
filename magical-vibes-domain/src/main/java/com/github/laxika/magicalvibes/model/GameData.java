@@ -2604,7 +2604,10 @@ public class GameData {
     /**
      * A spell cast from exile (or from outside the game) stopped once its costs were validated and before any was
      * paid, so that the Lich's Duel Mastery its life payment would sacrifice could have its death replacement chosen
-     * first (CR 601.2h, CR 616.1): the cast request, the card by id, to make again once every answer is in.
+     * first (CR 601.2h, CR 616.1), or so that its graveyard targets could be chosen first (CR 601.2c): the cast
+     * request, the card by id, to make again once every answer is in. {@code ifNotCastEffect} is set for a cast made
+     * while a resolution offers "you may cast it. If you don't, X" (CR 608.2g): it is made again as a cast during that
+     * paused resolution, X follows if it can't be made, and the resolution then goes on.
      */
     public record ExileCastReplay(Player player, UUID exileCardId, Integer xValue, UUID targetId,
                                   java.util.List<UUID> exileCounterCostPermanentIds,
@@ -2613,7 +2616,8 @@ public class GameData {
                                   boolean copy, boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
                                   boolean flashforwardCast, Zone sourceZoneOverride, boolean fromBattlefield,
                                   java.util.List<CounterType> chosenCounterTypes, CastCostChoices costChoices,
-                                  boolean castAsAdventure, boolean castAsModalBackFace)
+                                  boolean castAsAdventure, boolean castAsModalBackFace,
+                                  CardEffect ifNotCastEffect)
             implements DeathReplacementChoiceReplay {
     }
 

@@ -385,8 +385,11 @@ class ChandraTorchOfDefianceTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.maxCount()).isEqualTo(2);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(bears.getId(), elves.getId());
+        // Its targets are chosen before its mana cost is paid (CR 601.2c, 601.2h).
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(3);
 
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), elves.getId()));
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
         assertThat(gd.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Morbid Plunder"));
         harness.passBothPriorities();
@@ -394,6 +397,58 @@ class ChandraTorchOfDefianceTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(bears, elves);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(plunder);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore);
+    }
+
+    @Test
+    @CardUsed({MorbidPlunder.class})
+    @DisplayName("First +1 casts an exiled \"up to\" graveyard-target spell with no target chosen, and deals no damage")
+    void firstPlusOneCastsGraveyardTargetSpellWithNoTargetChosen() {
+        Permanent chandra = addReadyChandra(player1, 4);
+        Card bears = new GrizzlyBears();
+        Card plunder = new MorbidPlunder();
+        harness.setLibrary(player1, List.of(plunder));
+        harness.setGraveyard(player1, List.of(bears));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of());
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(plunder.getId()));
+        assertThat(gd.findExiledCard(plunder.getId())).isNull();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore);
+        assertThat(chandra.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyInAnyOrder(bears, plunder);
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(bears);
+    }
+
+    @Test
+    @CardUsed({MorbidPlunder.class})
+    @DisplayName("First +1's exiled graveyard-target spell whose cost can't be paid once its targets are chosen isn't cast, and deals 2 damage")
+    void firstPlusOneDealsDamageWhenGraveyardTargetSpellCannotBePaid() {
+        addReadyChandra(player1, 4);
+        Card bears = new GrizzlyBears();
+        Card plunder = new MorbidPlunder();
+        harness.setLibrary(player1, List.of(plunder));
+        harness.setGraveyard(player1, List.of(bears));
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.findExiledCard(plunder.getId())).isNotNull();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(bears);
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 2);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test

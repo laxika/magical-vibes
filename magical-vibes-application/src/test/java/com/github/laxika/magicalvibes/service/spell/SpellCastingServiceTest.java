@@ -230,6 +230,34 @@ class SpellCastingServiceTest {
     }
 
     @Test
+    @DisplayName("A cast offered during a resolution with an \"if you don't\" asks for its graveyard targets before paying, keeping its replay")
+    void ifNotCastResolutionCastAsksGraveyardTargetsBeforePaying() {
+        var harness = new com.github.laxika.magicalvibes.testutil.GameTestHarness();
+        var player = harness.getPlayer1();
+        var game = harness.getGameData();
+        harness.skipMulligan();
+        Card plunder = new com.github.laxika.magicalvibes.cards.m.MorbidPlunder();
+        Card bears = new com.github.laxika.magicalvibes.cards.g.GrizzlyBears();
+        game.addToExile(player.getId(), plunder);
+        harness.setGraveyard(player, List.of(bears));
+        harness.addMana(player, ManaColor.BLACK, 3);
+        CardEffect ifNotCast = com.github.laxika.magicalvibes.model.effect.DealDamageEffect.to(
+                com.github.laxika.magicalvibes.model.effect.Subjects.eachOpponent(), 2);
+
+        harness.inMutationScope(() -> harness.getSpellCastingService().playCardFromExileAsResolutionCast(
+                game, player, plunder.getId(), null, List.of(), false, false, ifNotCast));
+
+        assertThat(game.interaction.activeInteraction())
+                .isInstanceOf(com.github.laxika.magicalvibes.model.PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(game.playerManaPools.get(player.getId()).get(ManaColor.BLACK)).isEqualTo(3);
+        assertThat(game.findExiledCard(plunder.getId())).isNotNull();
+        assertThat(game.stack).isEmpty();
+        assertThat(game.graveyardTargetOperation.zoneCastReplay)
+                .isInstanceOfSatisfying(com.github.laxika.magicalvibes.model.GameData.ExileCastReplay.class,
+                        replay -> assertThat(replay.ifNotCastEffect()).isSameAs(ifNotCast));
+    }
+
+    @Test
     void preparingRoomDoorPreservesTheUnlockAbilityTargetGroup() {
         Card room = new Card();
         room.setRoomDoorManaCosts(List.of("{1}{W}", "{2}{W}"));

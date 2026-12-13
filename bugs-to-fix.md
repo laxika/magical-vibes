@@ -7,21 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 91. A paid cast made during a resolution pays before its graveyard targets
-
-**Status:** open · **Found:** 2026-12-13, fixing entries 85, 87 and 89: reading `SpellCastingService.castExileReplay` and the paid
-resolution casts (Chandra, Torch of Defiance; miracle; madness)
-
-**Failing tests:**
-- None yet. Add to `ChandraTorchOfDefianceTest`: the exiled card with graveyard-card targets is cast for its mana cost, and the
-  pool still holds the mana while its graveyard targets are chosen.
-
-**What the rules require.** CR 601.2c and 601.2h: targets are chosen before the total cost is paid. A paid cast made while
-something resolves pays first, then asks for its graveyard targets, because `castExileReplay` hardcodes `resolutionCast=false`
-and such a cast can't stop and replay. Design: a resolution variant of `ExileCastReplay` that records the parked resolution
-(`resolvingEntry` or `pendingEffectResolutionEntry` and its effect index); its completion replays with `resolutionCast=true`
-and then resumes the parked resolution through the normal continuation. Read from the code, not reproduced.
-
 ## 92. A free untargeted graveyard cast paused for an additional cost finishes through the exile path
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 90 (a paid graveyard cast's mana-ability window): reading
@@ -36,3 +21,33 @@ it. A paid untargeted graveyard cast now goes through `castGraveyardSpellPayingM
 an additional cost still finishes through `putPausedCastOnStack`, which skips the copies and the "if you do" effect of the
 direct graveyard path. Also, when a graveyard cast is abandoned after paying and its mana is refunded, triggers that the payment
 caused are not undone. Read from the code, not reproduced.
+
+## 93. Other paid casts from exile during a resolution pay before their graveyard targets
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 91 (Chandra, Torch of Defiance's cast pays after its graveyard targets):
+reading the other resolution casts from exile
+
+**Failing tests:**
+- None yet. Add to a card test of each route below, with a spell that targets graveyard cards: the mana is still unpaid while
+  the targets are chosen. Add to `IsochronScepterTest` (or another `CopyImprintedCardAndMayCastCopyHandler` card): a copy paused
+  for graveyard targets doesn't run its after-cast effects or life loss before it is cast.
+
+**What the rules require.** CR 601.2c and 601.2h: targets are chosen before the total cost is paid. Only the "you may cast it. If
+you don't" offers (`ExileResolutionCastSupport`) stop and replay now. `ExileNormalCostCopySupport`, `ExileReducedCastSupport`,
+`OutsideGameNormalCostCastSupport`, `CopyImprintedCardAndMayCastCopyHandler` and the `PermanentChoiceSpellHandlerService`
+callers still pay first, each with its own refusal cleanup; `CopyImprintedCardAndMayCastCopyHandler` also runs
+`resolveAfterSuccessfulCast` and `applyLifeLoss` right after a cast that paused for targets, before it is cast. A cast that pauses
+for a counter-type choice (`resumeExileCounterCast`) drops `ExileCastReplay.ifNotCastEffect` and falls back to paying first.
+
+## 94. A madness cast ignores cost increases
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 91: probing Call to the Netherworld cast for madness under Sphere of
+Resistance
+
+**Failing tests:**
+- None yet. Add to `CallToTheNetherworldTest`: cast for madness under Sphere of Resistance, it costs {1}; with no mana it can't
+  be cast.
+
+**What the rules require.** CR 702.35b: a madness cast follows the rules for alternative costs, and CR 118.9d: cost increases
+apply to an alternative cost. Call to the Netherworld cast for madness under Sphere of Resistance goes on the stack without
+paying {1}. Read from a probe.

@@ -99,6 +99,9 @@ public class GraveyardChoiceHandlerService {
     private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.ExileResolutionCastSupport exileResolutionCastSupport;
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport preEntryChoiceSupport;
     private final PredicateEvaluationService predicateEvaluationService;
     private final BattlefieldEntryService battlefieldEntryService;
@@ -1434,6 +1437,12 @@ public class GraveyardChoiceHandlerService {
 
         GameData.SpellCastReplay pendingHandCast =
                 pendingZoneCast instanceof GameData.SpellCastReplay handCast ? handCast : null;
+        if (pendingZoneCast instanceof GameData.ExileCastReplay exileReplay && exileReplay.ifNotCastEffect() != null) {
+            // A cast made while a resolution offers "you may cast it" stopped before paying anything to ask for these
+            // targets (CR 601.2c, 601.2h): it is made again with them announced, and the resolution goes on.
+            exileResolutionCastSupport.completeCastAfterGraveyardTargets(gameData, exileReplay, List.copyOf(cardIds));
+            return;
+        }
         if (pendingZoneCast != null && pendingHandCast == null) {
             // A cast from exile, a library's top or a graveyard stopped before paying anything to ask for these
             // targets (CR 601.2c): it is made again with them announced.
