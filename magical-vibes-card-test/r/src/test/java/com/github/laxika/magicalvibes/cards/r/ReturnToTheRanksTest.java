@@ -177,4 +177,22 @@ class ReturnToTheRanksTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotInGraveyard(player1, "Grizzly Bears");
     }
+
+    @Test
+    @DisplayName("The creatures that convoked it stay recorded on the spell once its graveyard targets are chosen")
+    void convokersRecordedAfterGraveyardChoice() {
+        Permanent firstWarrior = harness.addToBattlefieldAndReturn(player1, new KjeldoranWarrior());
+        Permanent secondWarrior = harness.addToBattlefieldAndReturn(player1, new KjeldoranWarrior());
+        Permanent elves = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(bears));
+        harness.setHand(player1, List.of(new ReturnToTheRanks()));
+
+        gs.playCard(gd, player1, 0, 1, null, null, List.of(),
+                List.of(firstWarrior.getId(), secondWarrior.getId(), elves.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+
+        assertThat(gd.stack.getLast().getConvokeCreatureIds())
+                .containsExactlyInAnyOrder(firstWarrior.getId(), secondWarrior.getId(), elves.getId());
+    }
 }

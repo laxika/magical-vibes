@@ -7,23 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 78. A hand cast completed after a graveyard choice skips stack-entry stamping, and resolution casts pause in the wrong order
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 73 (resolution casts' graveyard targets): reading
-`GraveyardChoiceHandlerService`'s hand completion and `ExileFreeCastQueueSupport.beginSacrificeCostIfNeeded`
-
-**Failing tests:**
-- None yet. Add to a convoke or overload card test with a graveyard-card target, or to `MorbidPlunderTest` with an alternative
-  cost: the completed spell keeps its convoke creatures / alternative-cost flag. Add to a free-cast test: a graveyard-target spell
-  with no legal targets can't be cast during resolution.
-
-**What the rules require.** CR 601.2c and 601.2f-h: targets are chosen, then the total cost is determined and paid; a spell
-without legal targets can't be cast. The hand completion after a graveyard choice skips the stamping the hand path does before
-`finishSpellCast` (behold, alternate-cost or prowl flags, overload, convoke creatures, chosen object, the instant/sorcery
-return-to-hand binding, modal mode count). A paid resolution cast asks for graveyard targets after paying its mana, and not at all
-with a behold+sacrifice pair or a discard additional cost; free casts ask cost increases before the targets; and when no legal
-graveyard target exists a resolution cast goes on without targets. Read from the code, not reproduced.
-
 ## 80. A paused counters-on-tokens creation reads its amount again, and each-player creations don't enter simultaneously
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 76 (token handlers' work after a paused creation): reading
@@ -70,3 +53,21 @@ the whole split card; the hand path runs its name-based check on the half. Read 
 targeted hand offer with base 0 under a tax pays only from the pool, and an empty pool declines the cast with no mana-ability
 window; route it through `payOrDefer(HandOfferCast(ability, 0))`. While a payment is deferred, the cast card stays in its zone
 during the target choice instead of moving to the stack (CR 601.2a). Read from the code, not reproduced.
+
+## 83. A resolution cast with no legal graveyard targets is still cast, and graveyard targets come after payment
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 78 (hand-cast stamping after a graveyard choice): probing Epic Experiment
+and reading `beginResolutionCastGraveyardTargetChoice` and the hand path
+
+**Failing tests:**
+- `EpicExperimentTest` (to add): Epic Experiment with X 3 exiles Death's Duet while one creature card is in the graveyard (it
+  needs more targets than exist): Death's Duet isn't cast and stays exiled.
+
+**What the rules require.** CR 601.2c and 734.1: a spell without enough legal targets can't be cast, and an illegal cast is
+reversed. `beginResolutionCastGraveyardTargetChoice` catches the "not enough targets" exception and the cast goes on with no
+targets; the check runs after the routes commit (on Chandra's exile path the mana is paid and the card moved). Needs a
+side-effect-free "graveyard targets available" check used like `hasLegalModeOrTarget` on every route (about 25
+`beginSacrificeCostIfNeeded` callers). Hand casts and paid resolution casts pay their costs before the graveyard-target choice
+(CR 601.2c before 601.2h). Casts via Omniscience and Fist of Suns aren't flagged `isAlternateCost` though they are alternative
+costs (CR 118.9). `graveyardTargetOperation.physicalCard` and `castWithAdventure` may be missing from `simulationFrameCopy`.
+Reproduced by probe (Epic Experiment); the rest read from the code.

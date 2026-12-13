@@ -6955,6 +6955,17 @@ public class SpellCastingService {
                             .filter(ExileCardsFromGraveyardEffect.class::isInstance)
                             .findFirst().orElse(null);
 
+            // What this cast chose and paid, stamped onto its spell once it is on the stack: below, or by the answer to
+            // a graveyard target choice the cast stops for in the branches that follow, which then makes it cast.
+            HandCastStamps handCast = new HandCastStamps(card, playerId, player, targetIds, convokeCreatureIds,
+                    physicalSourceCard, adventure, kicked, kicked && kickerEffect != null,
+                    buyback && buybackEffect != null, additionalCostPayment, additionalCosts, paymentCostSelection,
+                    beholdPowerSnapshot, waterbendCostPaid, repeatedAdditionalCosts, extraTargetCount,
+                    usingAlternateCost, payingUnprintedAlternativeCost, alternateHandCast, overloaded,
+                    beholdChosenSubtype, chosenCreatureType, chosenObject, castSourceZone, wasModal, modalModeCount,
+                    giftPromised, castModalBackFace);
+            gameData.graveyardTargetOperation.handCastCompletion =
+                    (castGame, spell) -> completeHandCastAfterGraveyardTargets(castGame, spell, handCast);
             if (graveyardToHandEffect != null && shuffleGraveyardCardsEffect != null) {
                 gameData.graveyardTargetOperation.card = card;
                 gameData.graveyardTargetOperation.controllerId = playerId;
@@ -7855,140 +7866,13 @@ public class SpellCastingService {
                 ));
             }
             if (!gameData.stack.isEmpty()) {
-                gameData.stack.getLast().setConvokeCreatureIds(convokeCreatureIds);
-                rememberConvokeCreatureCards(gameData, gameData.stack.getLast(), convokeCreatureIds);
-                gameData.stack.getLast().setPhysicalCard(physicalSourceCard);
                 if (targetIsGraveyardCard && targetId != null) {
                     gameData.stack.getLast().setTargetGraveyardEntryVersion(
                             gameData.graveyardEntryVersion(targetId));
                 }
+                gameData.graveyardTargetOperation.handCastCompletion = null;
+                stampHandCast(gameData, gameData.stack.getLast(), handCast);
             }
-            if (card.getMultiTargetConstraint() == MultiTargetConstraint.CONTROLLED_BY_FIRST_TARGET
-                    && !targetIds.isEmpty()) {
-                gameData.stack.getLast().setRequiredTargetControllerId(
-                        gameQueryService.findPermanentController(gameData, targetIds.getFirst()));
-            }
-            if (card.isTargetControllersFixedAtCast() && !gameData.stack.isEmpty()) {
-                for (UUID chosenTargetId : targetIds) {
-                    UUID chosenTargetController = gameQueryService.findPermanentController(gameData, chosenTargetId);
-                    if (chosenTargetController != null) {
-                        gameData.stack.getLast().getTargetControllersAtCast().put(chosenTargetId, chosenTargetController);
-                    }
-                }
-            }
-            if (adventure && !gameData.stack.isEmpty()) {
-                gameData.stack.getLast().setPhysicalCard(physicalSourceCard);
-                gameData.stack.getLast().setCastWithAdventure(true);
-            }
-            if (kicked && kickerEffect != null && !gameData.stack.isEmpty()) {
-                gameData.stack.getLast().setKicked(true);
-            }
-            if (buyback && buybackEffect != null && !gameData.stack.isEmpty()) {
-                gameData.stack.getLast().setBuyback(true);
-            }
-            if (additionalCostPayment.tappedPermanentId() != null && !gameData.stack.isEmpty()) {
-                gameData.stack.getLast().setChosenPermanentId(additionalCostPayment.tappedPermanentId());
-                gameData.stack.getLast().setChosenCostPermanentIds(additionalCostPayment.tappedPermanentIds());
-            }
-            if (!gameData.stack.isEmpty()) {
-                gameData.stack.getLast().setDelvedCardIds(additionalCostPayment.delvedCardIds());
-                gameData.stack.getLast().setDelvedCards(
-                        delvedCardsOf(gameData, additionalCostPayment.delvedCardIds()));
-            }
-            if (!gameData.stack.isEmpty()) {
-                stampSacrificedCostSnapshot(gameData.stack.getLast(), additionalCostPayment);
-            }
-            if (additionalCosts.chooseCreatureOrRevealCreatureCardCost() != null
-                    && !gameData.stack.isEmpty()) {
-                UUID chosenPermanentId = paymentCostSelection.beholdPermanentId();
-                if (chosenPermanentId == null
-                        && paymentCostSelection.beholdPermanentIds() != null
-                        && paymentCostSelection.beholdPermanentIds().size() == 1) {
-                    chosenPermanentId = paymentCostSelection.beholdPermanentIds().getFirst();
-                }
-                gameData.stack.getLast().setChosenPermanentId(chosenPermanentId);
-                if (chosenPermanentId != null) {
-                    gameData.stack.getLast().setTriggeringPermanentPowerAtTrigger(
-                            additionalCostPayment.resolvedXValue());
-                }
-            }
-            if (additionalCostPayment.sacrificedCardSnapshot() != null && !gameData.stack.isEmpty()) {
-                gameData.stack.getLast().setSacrificedCard(additionalCostPayment.sacrificedCardSnapshot());
-            }
-            if (additionalCostPayment.exiledCostCardId() != null && !gameData.stack.isEmpty()) {
-                gameData.stack.getLast().setExiledCostCardId(additionalCostPayment.exiledCostCardId());
-                gameData.stack.getLast().setExiledCostCardSnapshot(additionalCostPayment.exiledCostCardSnapshot());
-            }
-            if (!gameData.stack.isEmpty()) {
-                gameData.stack.getLast().setPutCounterCostPaid(
-                        isPutCounterCostPaid(additionalCosts, paymentCostSelection));
-                gameData.stack.getLast().setCollectEvidenceCostPaid(
-                        isCollectEvidenceCostPaid(additionalCosts, paymentCostSelection));
-                gameData.stack.getLast().setBeholdCostPaid(
-                        isBeholdCostPaid(additionalCosts, paymentCostSelection));
-                if (beholdPowerSnapshot != null) {
-                    gameData.stack.getLast().setBeholdPower(beholdPowerSnapshot.power());
-                    gameData.stack.getLast().setBeholdPermanentId(beholdPowerSnapshot.permanentId());
-                    gameData.stack.getLast().setBeholdCardId(beholdPowerSnapshot.cardId());
-                    if (beholdPowerSnapshot.cardId() != null) {
-                        gameData.stack.getLast().setBeholdCardHandEntryVersion(
-                                gameData.handEntryVersions.getOrDefault(beholdPowerSnapshot.cardId(), 0L));
-                    }
-                }
-                gameData.stack.getLast().setRevealCardFromHandCostPaid(
-                        isRevealCardFromHandCostPaid(additionalCosts, paymentCostSelection));
-                stampRevealedPowerCostCard(gameData, gameData.stack.getLast());
-                stampKickerDiscardedCard(gameData, gameData.stack.getLast(), kicked);
-                gameData.stack.getLast().setCasualtyCostPaid(additionalCostPayment.casualtyCostPaid());
-                gameData.stack.getLast().setWaterbendCostPaid(waterbendCostPaid);
-                gameData.stack.getLast().setTeamworkCostPaid(
-                        isTeamworkCostPaid(additionalCosts, paymentCostSelection));
-            }
-            if (!repeatedAdditionalCosts.isEmpty() && !gameData.stack.isEmpty()) {
-                gameData.stack.getLast().setRepeatedAdditionalCosts(List.copyOf(repeatedAdditionalCosts));
-            } else if (extraTargetCount > 0 && card.getAdditionalCostPerExtraTarget() > 0
-                    && additionalCosts.repeatableManaCost() != null
-                    && additionalCosts.repeatableManaCost().multikicker() && !gameData.stack.isEmpty()) {
-                gameData.stack.getLast().setRepeatedAdditionalCosts(java.util.Collections.nCopies(
-                        extraTargetCount, additionalCosts.repeatableManaCost().manaCosts().getFirst()));
-            }
-            // Prowl (CR 702.75): flag the sorcery/instant entry so a "if this spell's prowl cost was
-            // paid" SPELL effect can gate on it (e.g. Notorious Throng's extra turn).
-            if (usingAlternateCost && !gameData.stack.isEmpty()) {
-                gameData.stack.getLast().setAlternateCost(true);
-                gameData.stack.getLast().setGrantedAlternativeCost(payingUnprintedAlternativeCost);
-                AlternateHandCast altHandCast = alternateHandCast;
-                if (altHandCast != null && !altHandCast.prowlDamageSubtypes().isEmpty()) {
-                    gameData.stack.getLast().setProwl(true);
-                }
-                if (altHandCast != null && altHandCast.spectacle()) {
-                    gameData.stack.getLast().setSpectacle(true);
-                }
-            }
-            // Overload (CR 702.96a): flag the entry so the "target"→"each" text change is applied
-            // again when the spell resolves.
-            if (overloaded && !gameData.stack.isEmpty()) {
-                gameData.stack.getLast().setOverloaded(true);
-            }
-            if (!gameData.stack.isEmpty()) {
-                gameData.stack.getLast().setBeholdChosenSubtype(beholdChosenSubtype);
-                gameData.stack.getLast().setChosenCreatureType(chosenCreatureType);
-                gameData.stack.getLast().setConvokeCreatureIds(convokeCreatureIds);
-                rememberConvokeCreatureCards(gameData, gameData.stack.getLast(), convokeCreatureIds);
-                stampChosenObject(gameData.stack.getLast(), chosenObject);
-                gameData.stack.getLast().setSourceZone(castSourceZone);
-                if (castSourceZone == Zone.HAND && !gameData.stack.getLast().isReturnToHandAfterResolving()
-                        && (card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY))) {
-                    bindPendingInstantSorceryReturnToHand(gameData, playerId, gameData.stack.getLast());
-                }
-                if (wasModal) {
-                    gameData.stack.getLast().setModalModeCount(modalModeCount);
-                }
-            }
-            gameData.stack.stream()
-                    .filter(stackEntry -> stackEntry.isIdentifiedBy(card.getId()))
-                    .findFirst()
-                    .ifPresent(stackEntry -> stackEntry.setGiftPromised(giftPromised));
             finishSpellCast(gameData, playerId, player, hand, card, true, castModalBackFace);
         }
     }
@@ -8682,6 +8566,159 @@ public class SpellCastingService {
         entry.setBeheldCardOwnerId(payment.ownerId());
         entry.replaceEffectsToResolve(entry.getEffectsToResolve().stream()
                 .filter(effect -> !(effect instanceof BeholdAndExileCost)).toList());
+    }
+
+    /**
+     * What a cast from hand chose and paid, fixed as it was cast (CR 601.2b-h), for {@link #stampHandCast} to put on
+     * its spell once that is on the stack.
+     */
+    private record HandCastStamps(Card card, UUID playerId, Player player, List<UUID> targetIds,
+                                  List<UUID> convokeCreatureIds, Card physicalSourceCard, boolean adventure,
+                                  boolean kicked, boolean kickerAnnounced, boolean buybackAnnounced,
+                                  AdditionalCostPayment additionalCostPayment,
+                                  AdditionalSpellCostService.ExtractedCosts additionalCosts,
+                                  AdditionalSpellCostService.CostSelection paymentCostSelection,
+                                  BeholdPowerSnapshot beholdPowerSnapshot, boolean waterbendCostPaid,
+                                  List<String> repeatedAdditionalCosts, int extraTargetCount,
+                                  boolean usingAlternateCost, boolean payingUnprintedAlternativeCost,
+                                  AlternateHandCast alternateHandCast, boolean overloaded,
+                                  CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType,
+                                  AdditionalSpellCostService.ChosenCreatureOrWarpedCard chosenObject,
+                                  Zone castSourceZone, boolean wasModal, int modalModeCount, boolean giftPromised,
+                                  boolean castModalBackFace) {
+        private HandCastStamps {
+            targetIds = List.copyOf(targetIds);
+            convokeCreatureIds = convokeCreatureIds == null ? null : List.copyOf(convokeCreatureIds);
+            repeatedAdditionalCosts = List.copyOf(repeatedAdditionalCosts);
+        }
+    }
+
+    /**
+     * Stamps on {@code spell}, the instant or sorcery a cast from hand just put on the stack, what that cast chose and
+     * paid ({@code cast}): its convoking creatures, costs paid, alternative cost, overload, chosen object and modes,
+     * and the "next instant or sorcery you cast from your hand" rider it takes.
+     */
+    private void stampHandCast(GameData gameData, StackEntry spell, HandCastStamps cast) {
+        spell.setConvokeCreatureIds(cast.convokeCreatureIds());
+        rememberConvokeCreatureCards(gameData, spell, cast.convokeCreatureIds());
+        spell.setPhysicalCard(cast.physicalSourceCard());
+        if (cast.card().getMultiTargetConstraint() == MultiTargetConstraint.CONTROLLED_BY_FIRST_TARGET
+                && !cast.targetIds().isEmpty()) {
+            spell.setRequiredTargetControllerId(
+                    gameQueryService.findPermanentController(gameData, cast.targetIds().getFirst()));
+        }
+        if (cast.card().isTargetControllersFixedAtCast()) {
+            for (UUID chosenTargetId : cast.targetIds()) {
+                UUID chosenTargetController = gameQueryService.findPermanentController(gameData, chosenTargetId);
+                if (chosenTargetController != null) {
+                    spell.getTargetControllersAtCast().put(chosenTargetId, chosenTargetController);
+                }
+            }
+        }
+        if (cast.adventure()) {
+            spell.setCastWithAdventure(true);
+        }
+        if (cast.kickerAnnounced()) {
+            spell.setKicked(true);
+        }
+        if (cast.buybackAnnounced()) {
+            spell.setBuyback(true);
+        }
+        if (cast.additionalCostPayment().tappedPermanentId() != null) {
+            spell.setChosenPermanentId(cast.additionalCostPayment().tappedPermanentId());
+            spell.setChosenCostPermanentIds(cast.additionalCostPayment().tappedPermanentIds());
+        }
+        spell.setDelvedCardIds(cast.additionalCostPayment().delvedCardIds());
+        spell.setDelvedCards(delvedCardsOf(gameData, cast.additionalCostPayment().delvedCardIds()));
+        stampSacrificedCostSnapshot(spell, cast.additionalCostPayment());
+        if (cast.additionalCosts().chooseCreatureOrRevealCreatureCardCost() != null) {
+            UUID chosenPermanentId = cast.paymentCostSelection().beholdPermanentId();
+            if (chosenPermanentId == null
+                    && cast.paymentCostSelection().beholdPermanentIds() != null
+                    && cast.paymentCostSelection().beholdPermanentIds().size() == 1) {
+                chosenPermanentId = cast.paymentCostSelection().beholdPermanentIds().getFirst();
+            }
+            spell.setChosenPermanentId(chosenPermanentId);
+            if (chosenPermanentId != null) {
+                spell.setTriggeringPermanentPowerAtTrigger(cast.additionalCostPayment().resolvedXValue());
+            }
+        }
+        if (cast.additionalCostPayment().sacrificedCardSnapshot() != null) {
+            spell.setSacrificedCard(cast.additionalCostPayment().sacrificedCardSnapshot());
+        }
+        if (cast.additionalCostPayment().exiledCostCardId() != null) {
+            spell.setExiledCostCardId(cast.additionalCostPayment().exiledCostCardId());
+            spell.setExiledCostCardSnapshot(cast.additionalCostPayment().exiledCostCardSnapshot());
+        }
+        spell.setPutCounterCostPaid(isPutCounterCostPaid(cast.additionalCosts(), cast.paymentCostSelection()));
+        spell.setCollectEvidenceCostPaid(
+                isCollectEvidenceCostPaid(cast.additionalCosts(), cast.paymentCostSelection()));
+        spell.setBeholdCostPaid(isBeholdCostPaid(cast.additionalCosts(), cast.paymentCostSelection()));
+        if (cast.beholdPowerSnapshot() != null) {
+            spell.setBeholdPower(cast.beholdPowerSnapshot().power());
+            spell.setBeholdPermanentId(cast.beholdPowerSnapshot().permanentId());
+            spell.setBeholdCardId(cast.beholdPowerSnapshot().cardId());
+            if (cast.beholdPowerSnapshot().cardId() != null) {
+                spell.setBeholdCardHandEntryVersion(
+                        gameData.handEntryVersions.getOrDefault(cast.beholdPowerSnapshot().cardId(), 0L));
+            }
+        }
+        spell.setRevealCardFromHandCostPaid(
+                isRevealCardFromHandCostPaid(cast.additionalCosts(), cast.paymentCostSelection()));
+        stampRevealedPowerCostCard(gameData, spell);
+        stampKickerDiscardedCard(gameData, spell, cast.kicked());
+        spell.setCasualtyCostPaid(cast.additionalCostPayment().casualtyCostPaid());
+        spell.setWaterbendCostPaid(cast.waterbendCostPaid());
+        spell.setTeamworkCostPaid(isTeamworkCostPaid(cast.additionalCosts(), cast.paymentCostSelection()));
+        if (!cast.repeatedAdditionalCosts().isEmpty()) {
+            spell.setRepeatedAdditionalCosts(List.copyOf(cast.repeatedAdditionalCosts()));
+        } else if (cast.extraTargetCount() > 0 && cast.card().getAdditionalCostPerExtraTarget() > 0
+                && cast.additionalCosts().repeatableManaCost() != null
+                && cast.additionalCosts().repeatableManaCost().multikicker()) {
+            spell.setRepeatedAdditionalCosts(java.util.Collections.nCopies(
+                    cast.extraTargetCount(), cast.additionalCosts().repeatableManaCost().manaCosts().getFirst()));
+        }
+        // Prowl (CR 702.76a): flag the sorcery/instant entry so a "if this spell's prowl cost was
+        // paid" SPELL effect can gate on it (e.g. Notorious Throng's extra turn).
+        if (cast.usingAlternateCost()) {
+            spell.setAlternateCost(true);
+            spell.setGrantedAlternativeCost(cast.payingUnprintedAlternativeCost());
+            if (cast.alternateHandCast() != null && !cast.alternateHandCast().prowlDamageSubtypes().isEmpty()) {
+                spell.setProwl(true);
+            }
+            if (cast.alternateHandCast() != null && cast.alternateHandCast().spectacle()) {
+                spell.setSpectacle(true);
+            }
+        }
+        // Overload (CR 702.96a): flag the entry so the "target"→"each" text change is applied
+        // again when the spell resolves.
+        if (cast.overloaded()) {
+            spell.setOverloaded(true);
+        }
+        spell.setBeholdChosenSubtype(cast.beholdChosenSubtype());
+        spell.setChosenCreatureType(cast.chosenCreatureType());
+        stampChosenObject(spell, cast.chosenObject());
+        spell.setSourceZone(cast.castSourceZone());
+        if (cast.castSourceZone() == Zone.HAND && !spell.isReturnToHandAfterResolving()
+                && (cast.card().hasType(CardType.INSTANT) || cast.card().hasType(CardType.SORCERY))) {
+            bindPendingInstantSorceryReturnToHand(gameData, cast.playerId(), spell);
+        }
+        if (cast.wasModal()) {
+            spell.setModalModeCount(cast.modalModeCount());
+        }
+        spell.setGiftPromised(cast.giftPromised());
+    }
+
+    /**
+     * Finishes a cast from hand that stopped to ask for its graveyard targets (CR 601.2c) once its spell is on the
+     * stack with them: the spell gets what the cast chose and paid ({@link #stampHandCast}) and becomes cast
+     * (CR 601.2i); the caller then completes the input that chose them.
+     */
+    private void completeHandCastAfterGraveyardTargets(GameData gameData, StackEntry spell, HandCastStamps cast) {
+        stampHandCast(gameData, spell, cast);
+        spellBecomesCast(gameData, cast.playerId(), cast.player(),
+                gameData.playerHands.getOrDefault(cast.playerId(), List.of()), cast.card(), true,
+                cast.castModalBackFace());
     }
 
     private void stampChosenObject(StackEntry entry,
@@ -19490,16 +19527,6 @@ public class SpellCastingService {
         stateBasedActionService.performStateBasedActions(gameData);
         mutationCoordinator.invalidateAllPlayerViews(gameData);
         turnProgressionService.resolveAutoPass(gameData);
-    }
-
-    /**
-     * CR 601.2i: the spell from {@code playerId}'s hand just put on the stack as {@code card}, which waited for its
-     * graveyard targets to be chosen, becomes cast, as {@link #finishSpellCast} makes any other spell cast; the caller
-     * then completes the input that chose them.
-     */
-    public void spellFromHandBecomesCast(GameData gameData, UUID playerId, Card card) {
-        spellBecomesCast(gameData, playerId, new Player(playerId, gameData.playerIdToName.get(playerId)),
-                gameData.playerHands.getOrDefault(playerId, List.of()), card, true, false);
     }
 
     /**

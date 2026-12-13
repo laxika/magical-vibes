@@ -1803,6 +1803,15 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps how a cast from hand waiting for its graveyard targets is finished")
+    void deepCopyKeepsHandCastCompletion() {
+        java.util.function.BiConsumer<GameData, StackEntry> completion = (game, spell) -> { };
+        gd.graveyardTargetOperation.handCastCompletion = completion;
+
+        assertThat(gd.simulationCopy().graveyardTargetOperation.handCastCompletion).isSameAs(completion);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps whether a collect-evidence choice pays an \"unless\" ransom")
     void deepCopyKeepsCollectEvidenceAsResolutionCost() {
         gd.graveyardTargetOperation.collectEvidenceAsResolutionCost = true;

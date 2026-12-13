@@ -80,6 +80,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -1352,6 +1353,8 @@ public class GraveyardChoiceHandlerService {
         UUID pendingTargetPlayerId = gameData.graveyardTargetOperation.targetPlayerId;
         GameData.DeathReplacementChoiceReplay pendingZoneCast = gameData.graveyardTargetOperation.zoneCastReplay;
         StackEntry pendingFreeCast = gameData.graveyardTargetOperation.freeCastEntry;
+        BiConsumer<GameData, StackEntry> pendingHandCastCompletion =
+                gameData.graveyardTargetOperation.handCastCompletion;
         boolean pendingGiftPromised = gameData.graveyardTargetOperation.giftPromised;
         Card pendingPhysicalCard = gameData.graveyardTargetOperation.physicalCard;
         boolean pendingAdventure = gameData.graveyardTargetOperation.castWithAdventure;
@@ -1403,6 +1406,7 @@ public class GraveyardChoiceHandlerService {
         gameData.graveyardTargetOperation.targetPlayerId = null;
         gameData.graveyardTargetOperation.zoneCastReplay = null;
         gameData.graveyardTargetOperation.freeCastEntry = null;
+        gameData.graveyardTargetOperation.handCastCompletion = null;
         gameData.graveyardTargetOperation.physicalCard = null;
         gameData.graveyardTargetOperation.castWithAdventure = false;
         gameData.graveyardTargetOperation.kicked = false;
@@ -1514,7 +1518,7 @@ public class GraveyardChoiceHandlerService {
             log.info("Game {} - {} casts {} with {} graveyard targets", gameData.id, pendingCard.getName(),
                     pendingCard.getName(), cardIds.size());
 
-            spellCastingServiceProvider.getObject().spellFromHandBecomesCast(gameData, controllerId, pendingCard);
+            pendingHandCastCompletion.accept(gameData, spellEntry);
             inputCompletionService.publishStateAfterInput(gameData);
         } else {
             // A triggered ability the stack door parked for its graveyard target goes on the stack with the cards

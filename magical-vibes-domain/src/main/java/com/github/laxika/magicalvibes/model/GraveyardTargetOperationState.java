@@ -6,6 +6,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 public class GraveyardTargetOperationState {
     public int independentTargetGroupIndex = -1;
@@ -109,6 +110,13 @@ public class GraveyardTargetOperationState {
      * the answer names them on it and the cast goes on with its additional costs. Null when no such cast waits.
      */
     public StackEntry freeCastEntry;
+    /**
+     * For a cast from hand that stopped to ask for its graveyard targets once its costs were paid: given the spell
+     * just put on the stack with them, it stamps what the cast chose and paid on it and makes it cast (CR 601.2i), as
+     * the cast does to a spell that asks for no graveyard target. It holds only values fixed as the spell was cast,
+     * so a simulation copy shares it. Null when no such cast waits.
+     */
+    public BiConsumer<GameData, StackEntry> handCastCompletion;
     /** Physical hand card for an alternate-face spell whose cast face is stored in {@link #card}. */
     public Card physicalCard;
     /** Whether the pending spell was cast as an Adventure. */

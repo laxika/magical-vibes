@@ -208,4 +208,17 @@ class SoulManipulationTest extends BaseCardTest {
         harness.assertInHand(player2, "Grizzly Bears");
         harness.assertNotInGraveyard(player2, "Grizzly Bears");
     }
+
+    @Test
+    @DisplayName("Stays a modal spell with its chosen mode count once its graveyard target is chosen")
+    void modalModeCountKeptAfterGraveyardChoice() {
+        Card bear = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(bear));
+        harness.setHand(player1, List.of(new SoulManipulation()));
+        giveManaTo(player1);
+        harness.castModalInstant(player1, 0, 1, List.of());
+        harness.handleMultipleCardsChosen(player1, List.of(bear.getId()));
+
+        assertThat(gd.stack.getLast().getModalModeCount()).isEqualTo(1);
+    }
 }
