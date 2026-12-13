@@ -2068,7 +2068,7 @@ public class BattlefieldPlacementService {
                 || permanent.getCard().getKeywords().contains(Keyword.SUNBURST)) {
             return;
         }
-        int colorsSpent = gameData.getSpellCastColorsSpent(permanent.getCard().getId()).size();
+        int colorsSpent = gameData.getSpellCastColorsSpent(permanent.getOriginalCard().getId()).size();
         entryCounters.add(permanent.getCard().hasType(CardType.CREATURE)
                 ? CounterType.PLUS_ONE_PLUS_ONE : CounterType.CHARGE, colorsSpent);
     }
@@ -2686,8 +2686,8 @@ public class BattlefieldPlacementService {
                     if (replacement.amountReadsEnteringPermanent() && !permanent.isCast()) {
                         // Not entering as its cast spell: a new object (CR 400.7) no mana was spent to cast, whatever
                         // an earlier spell of its card (one countered, say) had recorded.
-                        gameData.clearSpellCastTreasureManaSpent(permanent.getCard().getId());
-                        gameData.clearSpellCastArtifactManaSpent(permanent.getCard().getId());
+                        gameData.clearSpellCastTreasureManaSpent(permanent.getOriginalCard().getId());
+                        gameData.clearSpellCastArtifactManaSpent(permanent.getOriginalCard().getId());
                     }
                     AmountContext amountContext = replacement.amountReadsEnteringPermanent()
                             ? AmountContext.forEnteringPermanent(controllerId, permanent, 0)

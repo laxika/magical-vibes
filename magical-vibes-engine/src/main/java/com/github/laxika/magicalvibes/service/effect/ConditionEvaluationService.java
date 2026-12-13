@@ -1790,14 +1790,14 @@ public class ConditionEvaluationService {
                     targetGraveyardCardManaValueEqualsStepAmount(gameData, ctx, c.kind());
             case ColorSpentToCast c ->
                     ctx.sourceCard() != null
-                            && gameData.getSpellCastManaSpentByColor(ctx.sourceCard().getId(), c.color())
+                            && gameData.getSpellCastManaSpentByColor(spellPaymentCardId(ctx), c.color())
                             >= c.minimumAmount();
             case SnowManaSpentToCast ignored ->
                     ctx.sourceCard() != null && !ctx.copiedSpell()
-                            && gameData.getSpellCastSnowManaSpent(ctx.sourceCard().getId()) > 0;
+                            && gameData.getSpellCastSnowManaSpent(spellPaymentCardId(ctx)) > 0;
             case TreasureManaSpentToCast ignored ->
                     ctx.sourceCard() != null
-                            && gameData.getSpellCastTreasureManaSpent(ctx.sourceCard().getId()) > 0;
+                            && gameData.getSpellCastTreasureManaSpent(spellPaymentCardId(ctx)) > 0;
             case TreasureManaSpentToActivate ignored ->
                     ctx.treasureManaSpentToActivate();
             case CastDuringMainPhase ignored ->
@@ -1859,7 +1859,7 @@ public class ConditionEvaluationService {
                 Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
                 yield target != null && ctx.sourceCard() != null
                         && gameQueryService.getPermanentManaValue(gameData, target)
-                        <= gameData.getSpellCastColorsSpent(ctx.sourceCard().getId()).size();
+                        <= gameData.getSpellCastColorsSpent(spellPaymentCardId(ctx)).size();
             }
             case TargetToughnessAtMostControllerGraveyardCount ignored ->
                     targetToughnessAtMostControllerGraveyardCount(gameData, ctx);
@@ -2985,6 +2985,15 @@ public class ConditionEvaluationService {
         Permanent source = sourcePermanent(gameData, ctx);
         return source != null && ctx.controllerId() != null
                 && ctx.controllerId().equals(source.getCastFromGraveyardOwnerId());
+    }
+
+    /**
+     * The card id the payment for {@code ctx}'s source card is recorded under: an entering permanent's physical card's,
+     * which its spell kept whichever face it shows (CR 712.8c).
+     */
+    private static UUID spellPaymentCardId(ConditionContext ctx) {
+        return ctx.sourcePermanent() != null
+                ? ctx.sourcePermanent().spellPaymentCardId(ctx.sourceCard()) : ctx.sourceCard().getId();
     }
 
     /**

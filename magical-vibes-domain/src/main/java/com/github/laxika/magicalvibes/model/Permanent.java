@@ -812,6 +812,16 @@ public class Permanent {
     }
 
     /**
+     * The card id that what was paid for {@code card} is recorded under: when {@code card} is the card this permanent
+     * shows, the physical card it entered as, whose id the spell kept on the stack whichever face was up
+     * (CR 712.8c) or whatever it entered as a copy of; otherwise {@code card}'s own id.
+     */
+    public UUID spellPaymentCardId(Card card) {
+        return originalCard != null && this.card != null && this.card.getId().equals(card.getId())
+                ? originalCard.getId() : card.getId();
+    }
+
+    /**
      * Records the players {@code chooserId} chose as this permanent entered ({@code ChoosePlayerOnEnterEffect}): they
      * become its chosen players, a single one is also its remembered player ("the chosen player"), and only the chooser
      * can reveal a secret choice.

@@ -515,9 +515,9 @@ public class AmountEvaluationService {
                             : ctx.xValue();
             case SnowManaSpentToCast ignored ->
                     ctx.sourceCard() == null || ctx.stackEntry() != null && ctx.stackEntry().isCopy() ? 0
-                            : gameData.getSpellCastSnowManaSpent(ctx.sourceCard().getId());
+                            : gameData.getSpellCastSnowManaSpent(spellPaymentCardId(ctx));
             case TreasureManaSpentToCast ignored ->
-                    ctx.sourceCard() == null ? 0 : gameData.getSpellCastTreasureManaSpent(ctx.sourceCard().getId());
+                    ctx.sourceCard() == null ? 0 : gameData.getSpellCastTreasureManaSpent(spellPaymentCardId(ctx));
             case TreasureManaSpentToActivate ignored ->
                     ctx.stackEntry() == null ? 0 : ctx.stackEntry().getActivationTreasureManaSpent();
             case ColorsSpentToActivate ignored -> ctx.stackEntry() == null ? 0
@@ -525,11 +525,11 @@ public class AmountEvaluationService {
                             .filter(spent -> spent.getKey() != ManaColor.COLORLESS && spent.getValue() > 0)
                             .count();
             case ArtifactManaSpentToCast ignored ->
-                    ctx.sourceCard() == null ? 0 : gameData.getSpellCastArtifactManaSpent(ctx.sourceCard().getId());
+                    ctx.sourceCard() == null ? 0 : gameData.getSpellCastArtifactManaSpent(spellPaymentCardId(ctx));
             case CaveManaSpentToCast ignored ->
-                    ctx.sourceCard() == null ? 0 : gameData.getSpellCastCaveManaSpent(ctx.sourceCard().getId());
+                    ctx.sourceCard() == null ? 0 : gameData.getSpellCastCaveManaSpent(spellPaymentCardId(ctx));
             case DesertManaSpentToCast ignored ->
-                    ctx.sourceCard() == null ? 0 : gameData.getSpellCastDesertManaSpent(ctx.sourceCard().getId());
+                    ctx.sourceCard() == null ? 0 : gameData.getSpellCastDesertManaSpent(spellPaymentCardId(ctx));
             case EventValue ignored ->
                     ctx.eventValue();
             case CardsLookedAtWhileScrying ignored ->
@@ -730,7 +730,7 @@ public class AmountEvaluationService {
                             && ctx.stackEntry().getTriggeringCardId() != null
                             ? triggeringSpellColorsSpent(gameData, ctx.stackEntry())
                             : ctx.sourceCard() == null ? 0
-                            : gameData.getSpellCastColorsSpent(ctx.sourceCard().getId()).size();
+                            : gameData.getSpellCastColorsSpent(spellPaymentCardId(ctx)).size();
             case ColorsAmongControlledPermanents count ->
                     countColorsAmongControlledPermanents(gameData, count, ctx);
             case ColorsAmongControlledPermanentsAndSpellsCastThisTurn ignored ->
@@ -2794,6 +2794,15 @@ public class AmountEvaluationService {
     }
 
     /**
+     * The card id the payment for {@code ctx}'s source card is recorded under: an entering permanent's physical card's,
+     * which its spell kept whichever face it shows (CR 712.8c).
+     */
+    private static UUID spellPaymentCardId(AmountContext ctx) {
+        return ctx.sourcePermanent() != null
+                ? ctx.sourcePermanent().spellPaymentCardId(ctx.sourceCard()) : ctx.sourceCard().getId();
+    }
+
+    /**
      * The pairs of {@code amount}'s color of mana spent to cast the source: what the permanent the spell became recorded
      * as it resolved (read by each of its own enters abilities as it resolves, Bladecoil Serpent; its last-known
      * information once it has left, CR 608.2h), else the payment the spell still has on the stack (an "enters with"
@@ -2805,7 +2814,7 @@ public class AmountEvaluationService {
             return ctx.sourcePermanent().getManaSpentByColorToCast(amount.color()) / 2;
         }
         if (ctx.sourceCard() == null) return 0;
-        return gameData.getSpellCastManaSpentByColor(ctx.sourceCard().getId(), amount.color()) / 2;
+        return gameData.getSpellCastManaSpentByColor(spellPaymentCardId(ctx), amount.color()) / 2;
     }
 
     private int countColorManaSymbolsInGraveyard(

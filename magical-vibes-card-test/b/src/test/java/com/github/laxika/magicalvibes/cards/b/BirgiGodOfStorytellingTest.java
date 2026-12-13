@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.ArniBrokenbrow;
 import com.github.laxika.magicalvibes.cards.f.Frogify;
 import com.github.laxika.magicalvibes.cards.g.GrizzledOutrider;
 import com.github.laxika.magicalvibes.cards.h.HarnfelHornOfBounty;
+import com.github.laxika.magicalvibes.cards.s.SaiMasterThopterist;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredForest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -14,6 +15,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -22,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BirgiGodOfStorytelling.class, HarnfelHornOfBounty.class, ArniBrokenbrow.class,
-        GrizzledOutrider.class, SnowCoveredForest.class})
+        GrizzledOutrider.class, SnowCoveredForest.class, SaiMasterThopterist.class})
 class BirgiGodOfStorytellingTest extends BaseCardTest {
 
     @Test
@@ -163,6 +165,20 @@ class BirgiGodOfStorytellingTest extends BaseCardTest {
         gs.declareAttackers(gd, player1, List.of());
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("An artifact-spell cast trigger sees Harnfel, Horn of Bounty being cast")
+    void artifactCastTriggerSeesTheBackFace() {
+        harness.addToBattlefield(player1, new SaiMasterThopterist());
+        harness.setHand(player1, List.of(new BirgiGodOfStorytelling()));
+        harness.addMana(player1, ManaColor.RED, 5);
+
+        harness.castCreature(player1, 0, 1);
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Harnfel, Horn of Bounty");
+        assertThat(findPermanents(player1, "Thopter")).hasSize(1);
     }
 
     @Test

@@ -6009,7 +6009,9 @@ public class SpellCastingService {
         AdditionalSpellCostService.CostSelection paymentCostSelection = usingGrantedDiscardAlternativeCost
                 ? adjustCostSelectionAfterAlternativeCostDiscard(costSelection, alternativeCostDiscardHandCardIndex)
                 : costSelection;
-        Card castCharacteristics = castModalBackFace ? card.getBackFaceCard() : card;
+        // The spell is the physical card with the face being cast up (CR 712.8c): what the payment records and what the
+        // stack holds keep the card's identity.
+        Card castCharacteristics = castFace;
 
         if (card.hasType(CardType.LAND) && !castingFaceDown) {
             // Lands bypass the stack — go directly onto battlefield
@@ -6049,7 +6051,7 @@ public class SpellCastingService {
             int manaCostX = effectiveXValue;
             int stackX = effectiveXValue;
             UUID stackTarget = castCharacteristics.hasType(CardType.PLANESWALKER) ? null : targetId;
-            Card stackCard = castModalBackFace ? castCharacteristics : card;
+            Card stackCard = castCharacteristics;
             StackEntryType permanentEntryType = castingFaceDown
                     ? StackEntryType.CREATURE_SPELL
                     : cardTypeToStackEntryType(castCharacteristics);

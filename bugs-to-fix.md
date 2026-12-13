@@ -7,20 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 44. A modal double-faced card's permanent back-face spell is on the stack under its own id
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 36: reading `SpellCastingService.finishSpellCast` and `SpellEvents`
-
-**Failing tests:**
-- None yet. Add to a test of an MDFC with a creature or artifact back face: a "whenever you cast" trigger that reads the spell
-  sees the back face, the mana spent on it is read by its permanent (e.g. a "if mana from a Treasure was spent" check), and a
-  perpetual change on the card survives onto the back-face permanent.
-
-**What the rules require.** CR 712.8c: the face cast is the spell and the object it becomes. A permanent back-face spell's stack
-card is the raw back face with its own id, so `finishSpellCast`'s `latestEntry.getCard().getId().equals(card.getId())` match
-fails and cast triggers likely see the front face, spent mana is recorded under the back-face id while `SpellEvents` reads the
-physical id, and the physical card's perpetual changes are probably lost on the permanent. Read from the code, not reproduced.
-
 ## 49. An Adventure cast's client button, harness route, target check and modal X lag the main route
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 40 (an Adventure cast's announced choices): reading
@@ -107,3 +93,19 @@ the mode is applied in `playCardFromExileInternalOnce`. The exile cast refuses a
 card's back face can't be cast from a copy, so those names would give an uncastable copy. The paid casts made while an effect
 resolves offer an Adventure face but no MDFC face. It is unchecked whether the exile view marks a card playable when only its
 back face is affordable. Read from the code, not reproduced.
+
+## 55. A back-face permanent spell may show the front face's image, and contextless payment readers miss it
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 44 (a back-face permanent spell's identity): reading
+`SpellCastingService` and the "spent to cast" readers in `AmountEvaluationService` and `ConditionEvaluationService`
+
+**Failing tests:**
+- None yet. Add a stack view test: The Incredible Hulk cast from Bruce Banner's back face shows the back face's image on the
+  stack. Add a card test: an enters condition read without a source permanent (a disturb or back-face permanent) sees the mana
+  spent to cast it.
+
+**What the rules require.** CR 712.6e and 712.8c: a modal double-faced spell has only the characteristics of the face that's up.
+The back-face permanent spell's stack card is now a runtime copy that keeps the front face's set code and collector number, so
+the client may show the front image while the spell is on the stack (the instant back-face path already works this way). The
+"spent to cast" readers translate to the physical card's id only when the context has a source permanent, so a reader without
+one may still miss the payment on a disturb or back-face permanent. Read from the code, not reproduced.
