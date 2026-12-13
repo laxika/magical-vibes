@@ -66,12 +66,16 @@ public class FreeCastTargetSupport {
      * The targets a cast's flow checks before it asks: {@code oneTargetCandidates}, its own one-target list, for a
      * spell that takes one target; for one that takes more, its first target's candidates when every group can be
      * given its least number of targets (CR 601.2c), else none, so the flow ends as it does for a spell with no legal
-     * target.
+     * target. The card being cast is never among them: it is a spell on the stack as its targets are chosen
+     * (CR 601.2a), an illegal target for itself (CR 115.5), though its flow may judge them while it is still in the
+     * graveyard it is cast from.
      */
     public List<UUID> castableTargets(GameData gameData, Card card, List<CardEffect> spellEffects, UUID controllerId,
                                       int xValue, boolean kicked, List<UUID> oneTargetCandidates) {
         if (!takesSeveralTargets(gameData, card, controllerId, xValue, kicked)) {
-            return oneTargetCandidates;
+            return oneTargetCandidates.contains(card.getId())
+                    ? oneTargetCandidates.stream().filter(id -> !id.equals(card.getId())).toList()
+                    : oneTargetCandidates;
         }
         return hasLegalTargetSet(gameData, card, spellEffects, controllerId, xValue, kicked)
                 ? firstCandidates(gameData, card, spellEffects, controllerId, xValue, kicked)
@@ -223,11 +227,16 @@ public class FreeCastTargetSupport {
                 xValue, kicked, List.of(), List.of()));
     }
 
-    /** The objects and players that may be the next target of the group being chosen. */
+    /**
+     * The objects and players that may be the next target of the group being chosen; never the card being cast, a
+     * spell that can't target itself (CR 115.5) though it may still be in the graveyard it is cast from.
+     */
     private List<UUID> candidates(GameData gameData, PermanentChoiceContext.FreeCastTargets progress) {
         List<UUID> pool = new ArrayList<>(gameData.orderedPlayerIds);
         gameData.forEachPermanent((ignored, permanent) -> pool.add(permanent.getId()));
-        gameData.playerGraveyards.values().forEach(graveyard -> graveyard.forEach(card -> pool.add(card.getId())));
+        gameData.playerGraveyards.values().forEach(graveyard -> graveyard.stream()
+                .filter(card -> !card.getId().equals(progress.card().getId()))
+                .forEach(card -> pool.add(card.getId())));
         gameData.stack.stream().map(StackEntry::getTargetableId).forEach(pool::add);
         List<UUID> candidates = gameQueryService.withQueryScope(gameData, () -> pool.stream()
                 .filter(candidate -> allows(gameData, progress.withTargets(List.of(candidate))))

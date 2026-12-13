@@ -7,20 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 82. A targeted {0} hand offer under a tax can't use mana abilities, and a deferred zone cast's card stays in its zone
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 79 (free-cast cost increases before targets): reading
-`MayCastHandlerService`'s base-0 hand offer and the deferred cost-increase path
-
-**Failing tests:**
-- None yet. Add to a "cast without paying its mana cost" hand offer test with Thalia, Guardian of Thraben and a targeted
-  noncreature spell: with an empty pool and an untapped land, the tax is paid by activating the land after the target is chosen.
-
-**What the rules require.** CR 601.2g and 601.2h: the caster may activate mana abilities before paying the total cost. A
-targeted hand offer with base 0 under a tax pays only from the pool, and an empty pool declines the cast with no mana-ability
-window; route it through `payOrDefer(HandOfferCast(ability, 0))`. While a payment is deferred, the cast card stays in its zone
-during the target choice instead of moving to the stack (CR 601.2a). Read from the code, not reproduced.
-
 ## 83. A resolution cast with no legal graveyard targets is still cast, and graveyard targets come after payment
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 78 (hand-cast stamping after a graveyard choice): probing Epic Experiment
@@ -38,3 +24,16 @@ side-effect-free "graveyard targets available" check used like `hasLegalModeOrTa
 (CR 601.2c before 601.2h). Casts via Omniscience and Fist of Suns aren't flagged `isAlternateCost` though they are alternative
 costs (CR 118.9). `graveyardTargetOperation.physicalCard` and `castWithAdventure` may be missing from `simulationFrameCopy`.
 Reproduced by probe (Epic Experiment); the rest read from the code.
+
+## 84. A graveyard cast's tax is asked between its target player and its target cards
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 82 (the base-0 hand offer under a tax): probing Memory's Journey cast by
+Torrential Gearhulk under Thalia, Guardian of Thraben
+
+**Failing tests:**
+- None yet. Add to `TorrentialGearhulkTest`: Memory's Journey under Thalia chooses its target player and its up to three target
+  cards before the "Pay {1}" question.
+
+**What the rules require.** CR 601.2c, 601.2g and 601.2h: all targets are chosen before the total cost is paid. Memory's Journey
+cast by Torrential Gearhulk under Thalia asks "Pay {1}" after its target player and before its target cards (the graveyard cast
+path). Read from a probe.

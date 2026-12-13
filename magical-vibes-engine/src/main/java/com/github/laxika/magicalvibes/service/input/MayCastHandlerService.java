@@ -3141,10 +3141,11 @@ public class MayCastHandlerService {
         }
 
         int baseGenericCost = handOfferBaseGenericCost(ability);
-        // A spell that chooses targets pays once they are chosen (CR 601.2c, 601.2h): its {N}, from the pool or after
-        // a question during which the caster may activate mana abilities (CR 601.2g), is left for its target choice.
+        // A spell that chooses targets pays once they are chosen (CR 601.2c, 601.2h): its {N} or its cost increases,
+        // from the pool or after a question during which the caster may activate mana abilities (CR 601.2g), are left
+        // for its target choice.
         boolean paysAfterTargets = !splitCard && choosesTargetsAsCast(gameData, cardToCast, player.getId(), 0, false);
-        if (paysAfterTargets && baseGenericCost > 0) {
+        if (paysAfterTargets) {
             if (freeCastCostIncreaseSupport.payOrDefer(gameData, player.getId(), cardToCast, cardToCast.getId(),
                     Zone.HAND, new PayFreeCastCostIncreaseEffect.HandOfferCast(ability, baseGenericCost))
                     == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
@@ -3154,16 +3155,6 @@ public class MayCastHandlerService {
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
                 return;
             }
-        } else if (paysAfterTargets && baseGenericCost == 0) {
-            if (!canPayAsSpellCost(gameData, player.getId(), cardToCast, "{0}", Zone.HAND)) {
-                queueDeclineEffect(gameData, ability);
-                gameLogService.append(gameData, GameLog.cardThen(cardToCast,
-                        " cannot be cast because its additional mana cost cannot be paid."));
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-                return;
-            }
-            alternativeCostPaymentSupport.payAfterTargets(gameData, cardToCast.getId(), AlternativeCostPayment.mana(
-                    AlternativeCostPayment.Kind.SPELL_COST, "{0}", 0, 0, Zone.HAND));
         } else if (baseGenericCost > 0 && !splitCard) {
             // "By paying {N} rather than paying its mana cost" (CR 118.9): {N} with the spell's cost increases, less
             // its reductions (CR 118.9d, 601.2f), paid from the pool or after a question during which the caster may

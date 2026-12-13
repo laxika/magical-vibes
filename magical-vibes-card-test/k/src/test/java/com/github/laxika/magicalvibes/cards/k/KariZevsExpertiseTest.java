@@ -3,8 +3,11 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningAxe;
+import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SleekSchooner;
+import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -207,7 +210,55 @@ class KariZevsExpertiseTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }
 
-        private void castExpertise(Permanent target, List<com.github.laxika.magicalvibes.model.Card> hand) {
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Shock.class, Mountain.class})
+    @DisplayName("A free targeted spell's cost increase is paid by tapping a land after its target is chosen")
+    void freeTargetedSpellCostIncreaseIsPaidWithALandAfterItsTarget() {
+        Permanent stolen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Shock shock = new Shock();
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        castExpertise(stolen, List.of(new KariZevsExpertise(), shock));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, player2.getId());
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(shock);
+        assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(player2.getId());
+        assertThat(mountain.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(shock);
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Shock.class, Mountain.class})
+    @DisplayName("Declining a free targeted spell's cost increase after its target leaves it in hand")
+    void decliningTheCostIncreaseAfterTheTargetLeavesTheSpellInHand() {
+        Permanent stolen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Shock shock = new Shock();
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        castExpertise(stolen, List.of(new KariZevsExpertise(), shock));
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(mountain.isTapped()).isFalse();
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(shock);
+    }
+
+    private void castExpertise(Permanent target, List<com.github.laxika.magicalvibes.model.Card> hand) {
         harness.setHand(player1, hand);
         addExpertiseMana();
         harness.castSorcery(player1, 0, target.getId());

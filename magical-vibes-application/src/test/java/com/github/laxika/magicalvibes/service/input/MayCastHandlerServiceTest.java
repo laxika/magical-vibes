@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.AlternativeCostPayment;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AlternativeCostPaymentSupport;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -1390,23 +1389,44 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A targeted card leaves its cost increases on a {0} cost to be paid after its target is chosen")
+        @DisplayName("A targeted card leaves its cost increases to its target choice, which may ask for mana abilities")
         void targetedCardPaysCostIncreasesAfterItsTarget() {
             Card instant = createInstant("Taxed Mill");
             instant.setOwnerId(PLAYER1_ID);
             instant.addSpellEffect(new MillEffect(5, Subjects.targetPlayer()));
             gd.playerHands.get(PLAYER1_ID).add(instant);
             when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, instant)).thenReturn(true);
+            when(freeCastCostIncreaseSupport.payOrDefer(eq(gd), eq(PLAYER1_ID), eq(instant), eq(instant.getId()),
+                    eq(Zone.HAND), any())).thenReturn(FreeCastCostIncreaseSupport.Payment.DEFERRED);
 
             svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(instant, PLAYER1_ID,
                     List.of(new MayCastFromHandWithoutPayingManaCostEffect(false)), GameText.plain("Cast it?")));
 
+            verify(freeCastCostIncreaseSupport).payOrDefer(eq(gd), eq(PLAYER1_ID), eq(instant), eq(instant.getId()),
+                    eq(Zone.HAND), argThat(paused -> paused instanceof PayFreeCastCostIncreaseEffect.HandOfferCast
+                            && paused.baseGenericCost() == 0));
             verify(playerInputService).beginPermanentChoice(eq(gd), eq(PLAYER1_ID), anyList(), anyString());
             verify(spellCastingService, never()).paySpellManaCost(any(), any(), any(), anyInt(), anyList());
-            assertThat(gd.alternativeCostPaymentsAfterTargets.get(instant.getId())).satisfies(payment -> {
-                assertThat(payment.kind()).isEqualTo(AlternativeCostPayment.Kind.SPELL_COST);
-                assertThat(payment.manaCost()).isEqualTo("{0}");
-            });
+            assertThat(gd.alternativeCostPaymentsAfterTargets).doesNotContainKey(instant.getId());
+        }
+
+        @Test
+        @DisplayName("A targeted card whose cost increases can't be paid even with mana abilities isn't cast and stays in hand")
+        void targetedCardWithUnpayableCostIncreasesStaysInHand() {
+            Card instant = createInstant("Unpaid Taxed Mill");
+            instant.setOwnerId(PLAYER1_ID);
+            instant.addSpellEffect(new MillEffect(5, Subjects.targetPlayer()));
+            gd.playerHands.get(PLAYER1_ID).add(instant);
+            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, instant)).thenReturn(true);
+            when(freeCastCostIncreaseSupport.payOrDefer(eq(gd), eq(PLAYER1_ID), eq(instant), eq(instant.getId()),
+                    eq(Zone.HAND), any())).thenReturn(FreeCastCostIncreaseSupport.Payment.UNPAYABLE);
+
+            svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(instant, PLAYER1_ID,
+                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false)), GameText.plain("Cast it?")));
+
+            assertThat(gd.playerHands.get(PLAYER1_ID)).containsExactly(instant);
+            verify(playerInputService, never()).beginPermanentChoice(any(), any(), anyList(), anyString());
+            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
         }
 
         @Test

@@ -113,6 +113,16 @@ class FreeCastTargetSupportTest {
         }
 
         @Test
+        @DisplayName("never offers the card being cast, though it is still in the graveyard it is cast from")
+        void neverOffersTheCardBeingCast() {
+            Card sorcery = spell(CardType.SORCERY);
+            bounds(sorcery, new TargetGroupBounds(0, 1, 1));
+
+            assertThat(support.castableTargets(gd, sorcery, List.of(), PLAYER1_ID, 0, false,
+                    List.of(sorcery.getId(), firstCreature.getId()))).containsExactly(firstCreature.getId());
+        }
+
+        @Test
         @DisplayName("is how a permanent spell is asked, whatever its abilities' target groups")
         void permanentSpellTakesOneTarget() {
             Card creature = creatureCard("Creature");

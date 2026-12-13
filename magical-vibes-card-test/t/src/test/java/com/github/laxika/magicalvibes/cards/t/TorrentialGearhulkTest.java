@@ -5,7 +5,9 @@ import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.f.FallingTimber;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IncendiarySabotage;
+import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.MeteorCrater;
+import com.github.laxika.magicalvibes.cards.n.NoxiousRevival;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -75,6 +77,58 @@ class TorrentialGearhulkTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validCardIds()).containsExactly(instant.getId());
+    }
+
+    @Test
+    @CardUsed(NoxiousRevival.class)
+    @DisplayName("An instant that targets a graveyard card can't target itself as it is cast from the graveyard")
+    void graveyardTargetingInstantCannotTargetItself() {
+        NoxiousRevival revival = new NoxiousRevival();
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(revival, bears));
+        harness.setHand(player1, List.of(new TorrentialGearhulk()));
+        harness.addMana(player1, ManaColor.BLUE, 6);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(revival.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        PendingInteraction.PermanentChoice target =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(target.validIds()).contains(bears.getId()).doesNotContain(revival.getId());
+    }
+
+    @Test
+    @CardUsed({NoxiousRevival.class, ThaliaGuardianOfThraben.class, Island.class})
+    @DisplayName("A taxed instant that targets a graveyard card can't target itself while its tax waits for the target")
+    void taxedGraveyardTargetingInstantCannotTargetItself() {
+        NoxiousRevival revival = new NoxiousRevival();
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(revival, bears));
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Permanent island = harness.addToBattlefieldAndReturn(player1, new Island());
+        harness.setHand(player1, List.of(new TorrentialGearhulk()));
+        harness.addMana(player1, ManaColor.BLUE, 6);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(revival.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        PendingInteraction.PermanentChoice target =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(target.validIds()).contains(bears.getId()).doesNotContain(revival.getId());
+        harness.handlePermanentChosen(player1, bears.getId());
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(island));
+        harness.handleMayAbilityChosen(player1, true);
+
+        StackEntry cast = gd.stack.getLast();
+        assertThat(cast.getCard().getId()).isEqualTo(revival.getId());
+        assertThat(cast.getTargetId()).isEqualTo(bears.getId());
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(revival);
     }
 
     @Test
