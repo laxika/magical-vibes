@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -34,6 +35,23 @@ class StartingTownNpcTest extends BaseCardTest {
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(22);
         assertThat(gd.findExiledCard(bears.getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("A cast forced onto an unnamed alternative cost casts a creature card as the Fetch Herbs it's granted")
+    void forcedUnnamedAlternativeCostCastsGrantedAdventure() {
+        harness.addToBattlefield(player1, new StartingTownNpc());
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castWithAlternateCost(player1, 0, (UUID) null);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getDescription()).isEqualTo("Fetch Herbs");
+            assertThat(entry.isCastWithAdventure()).isTrue();
+        });
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 
     @Test

@@ -16,6 +16,8 @@ import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.AdventureCast;
+import com.github.laxika.magicalvibes.model.effect.GrantAdventureToCreatureCardsInHandEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsWithSameNameEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
@@ -2273,6 +2275,69 @@ class ValidTargetServiceTest {
                     gameData, spell, player1Id, null);
 
             assertThat(response.validGraveyardCardIds()).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("adventureCastFace")
+    class AdventureCastFace {
+
+        @Test
+        @DisplayName("Is a card's own Adventure under the card's identity")
+        void isTheCardsOwnAdventure() {
+            Card adventurer = adventurer();
+
+            Card face = validTargetService.adventureCastFace(gameData, player1Id, adventurer);
+
+            assertThat(face.getName()).isEqualTo("Stomp");
+            assertThat(face.getId()).isEqualTo(adventurer.getId());
+        }
+
+        @Test
+        @DisplayName("Is the Adventure a static effect grants a creature card in its caster's hand")
+        void isTheGrantedAdventureOfAHandCard() {
+            Card creature = grantedOnlyCreature();
+            gameData.playerHands.put(player1Id, new ArrayList<>(List.of(creature)));
+
+            Card face = validTargetService.adventureCastFace(gameData, player1Id, creature);
+
+            assertThat(face.getName()).isEqualTo("Fetch Herbs");
+            assertThat(face.getId()).isEqualTo(creature.getId());
+        }
+
+        @Test
+        @DisplayName("Is none for a creature card outside its caster's hand, which isn't granted an Adventure")
+        void isNoneOutsideTheHand() {
+            Card creature = grantedOnlyCreature();
+            gameData.playerHands.put(player1Id, new ArrayList<>());
+
+            assertThat(validTargetService.adventureCastFace(gameData, player1Id, creature)).isNull();
+        }
+
+        private Card grantedOnlyCreature() {
+            Card granter = new Card();
+            granter.setType(CardType.CREATURE);
+            granter.addStaticEffect(new GrantAdventureToCreatureCardsInHandEffect());
+            Permanent source = new Permanent(granter);
+            gameData.playerBattlefields.get(player1Id).add(source);
+            lenient().when(gameQueryService.hasActiveStaticEffect(gameData, source,
+                    GrantAdventureToCreatureCardsInHandEffect.class)).thenReturn(true);
+            Card creature = new Card();
+            creature.setName("Grizzly Bears");
+            creature.setType(CardType.CREATURE);
+            return creature;
+        }
+
+        private Card adventurer() {
+            Card adventurer = new Card();
+            adventurer.setName("Bonecrusher Giant");
+            adventurer.setType(CardType.CREATURE);
+            Card stomp = new Card();
+            stomp.setName("Stomp");
+            stomp.setType(CardType.INSTANT);
+            adventurer.setBackFaceCard(stomp);
+            adventurer.addCastingOption(new AdventureCast("{1}{R}"));
+            return adventurer;
         }
     }
 }

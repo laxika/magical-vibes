@@ -26,6 +26,8 @@ import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.networking.model.AlternativeCostView;
+import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -443,6 +445,43 @@ class DreamHallsTest extends BaseCardTest {
             assertThat(entry.isCastWithAdventure()).isFalse();
         });
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discarded);
+    }
+
+    @Test
+    @DisplayName("A cast request naming Dream Halls' discard on an Adventure casts the Adventure for that discard")
+    void namedDreamHallsDiscardCastsTheAdventure() {
+        harness.addToBattlefield(player1, new DreamHalls());
+        Shock discarded = new Shock();
+        harness.setHand(player1, List.of(new BonecrusherGiant(), discarded));
+        harness.ensurePriority(player1);
+
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, player2.getId(),
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, 1, null, null, null, null, null, null, null, null, null, null, null, true, true, null,
+                null, null, null, null, null, HandAlternativeCost.Source.GRANTED_DISCARD.id(), null, null));
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getName()).isEqualTo("Stomp");
+            assertThat(entry.isCastWithAdventure()).isTrue();
+        });
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discarded);
+        harness.passBothPriorities();
+        assertThat(gd.getLife(player2.getId())).isEqualTo(18);
+    }
+
+    @Test
+    @DisplayName("An adventurer card's hand view offers Dream Halls' discard for its Adventure")
+    void handViewOffersDreamHallsDiscardForTheAdventure() {
+        harness.addToBattlefield(player1, new DreamHalls());
+        harness.setHand(player1, List.of(new BonecrusherGiant(), new Shock()));
+
+        CardView adventure = harness.publishedHand(player1).getFirst().adventure();
+
+        assertThat(adventure.alternativeCosts()).extracting(AlternativeCostView::id)
+                .containsExactly(HandAlternativeCost.Source.GRANTED_DISCARD.id());
+        assertThat(adventure.hasAlternateCastingCost()).isTrue();
+        assertThat(adventure.alternateCostDiscardsHandCard()).isTrue();
     }
 
     @Test

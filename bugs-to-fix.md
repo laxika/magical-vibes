@@ -61,23 +61,6 @@ Adventures' names in `nonlandNamePool`, give the copy an exile play permission f
 a resolved Adventure copy with a play permission (CR 707.10a). `resumeCastWithX` passes
 `putOnBottomOfOwnersLibraryInsteadOfGraveyard=false` (no current card reaches it). Read from the code, not reproduced.
 
-## 63. An Adventure can't use a named alternative cost, and a granted-only Adventure is missed by targets and forced-cost requests
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 56 (the granted Adventure choice): reading `PlayCardRequestDispatchService`,
-`GameMessageHandler.castFaceOf` and `castsAnotherFaceOrPlots`
-
-**Failing tests:**
-- None yet. Add to a "you may pay [cost] rather than pay this spell's mana cost" card test (Fist of Suns, Jodah, Archmage
-  Eternal, Dream Halls) with Bonecrusher Giant in hand: Stomp can be cast for the alternative cost.
-
-**What the rules require.** CR 716.3 and 118.9: an Adventure cast is cast as that Adventure, and an alternative cost a static
-effect offers may pay for it. The dispatcher refuses `alternativeCostId` together with `adventure`, and
-`chooseHandAlternativeCost` judges the creature. Design: the Adventure's view lists its own `alternativeCosts`, the dispatcher
-allows both, `chooseHandAlternativeCost` judges the Adventure face, the printed `AlternateHandCast` reads stop applying to
-Adventure casts, and the client asks for the cost after the Adventure. Also `GameMessageHandler.castFaceOf` reads the physical
-card's Adventure, so a targets request for a granted-only Adventure would fail (Fetch Herbs never targets), and
-`castsAnotherFaceOrPlots` ignores a granted-only Adventure. Read from the code, not reproduced.
-
 ## 64. A modal double-faced card's {X} front face cast from a zone gets X 0, and zone land plays miss the lands-played record
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 62 (land back faces from exile and the library top): reading
@@ -110,3 +93,19 @@ the cast event and the trigger card filters read the front face's types and colo
 `castTransformed` (and maybe the physical card), so `spellManaValueOf(copy)` may give the front face's value; the copied-spell
 trigger reader in `SpellTriggers` stays card-based. `SpellCastingService.computeManaRestrictionFlags` reads the card before the
 entry exists. Read from the code, not reproduced.
+
+## 66. The client skips Phyrexian, kicker and buyback prompts after "Pay Mana" on a card with an alternative cost, and Adventure free casts lack their offer
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 63 (Adventure alternative costs): reading `targeting-choice.service.ts`
+(`choosePayMana`), `GameViewProjectionFactory.handAdventureView` and `ValidTargetsRequest`
+
+**Failing tests:**
+- None yet. Add to `targeting-choice.service.spec.ts`: a hand card with kicker and a named alternative cost (Dream Halls in play)
+  asks for kicker after "Pay Mana". Add a view test: an Adventure whose cast is free (Omniscience) carries `freeCastOffered`.
+
+**What the rules require.** CR 601.2b: the caster announces optional additional costs (kicker, buyback) and how Phyrexian mana is
+paid whatever cost is chosen. `choosePayMana` skips those prompts for a non-Adventure card that has an alternative cost (the
+Adventure path is fixed). Adventure views never get `withFreeCastOffer`, so the client's free-cast question on an Adventure reads
+`freeCastOffered` as undefined. `ValidTargetsRequest` has no `grantedAdventure`, so a targets request for a second granted
+Adventure reads the printed one (Fetch Herbs has no targets). An `adventure` + `alternateCost` request without a named id
+dispatches with `forceAlternateCost=false`. Read from the code, not reproduced.

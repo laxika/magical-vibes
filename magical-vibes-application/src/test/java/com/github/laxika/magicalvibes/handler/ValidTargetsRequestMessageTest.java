@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.handler;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
-import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -28,10 +27,8 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -104,26 +101,38 @@ class ValidTargetsRequestMessageTest {
     }
 
     @Test
-    @DisplayName("Enumerates the targets of a hand card's Adventure when the request casts it as its Adventure")
+    @DisplayName("Enumerates the targets of the Adventure the requester casts a hand card as, a granted one included")
     void enumeratesTargetsOfHandAdventure() throws Exception {
-        Card adventurer = new Card();
-        adventurer.setName("Bonecrusher Giant");
-        adventurer.setType(CardType.CREATURE);
-        Card stomp = new Card();
-        stomp.setName("Stomp");
-        stomp.setType(CardType.INSTANT);
-        adventurer.setBackFaceCard(stomp);
-        adventurer.addCastingOption(new AdventureCast("{1}{R}"));
-        game.playerHands.put(player.getId(), new ArrayList<>(List.of(adventurer)));
+        Card creature = new Card();
+        creature.setName("Grizzly Bears");
+        creature.setType(CardType.CREATURE);
+        Card fetchHerbs = new Card();
+        fetchHerbs.setName("Fetch Herbs");
+        fetchHerbs.setType(CardType.SORCERY);
+        Card adventure = creature.createRuntimeCopyWithFace(fetchHerbs);
+        game.playerHands.put(player.getId(), new ArrayList<>(List.of(creature)));
         ValidTargetsResponse response = new ValidTargetsResponse(List.of(), List.of(), 1, 1, "Select a target");
-        when(validTargets.computeValidTargetsForSpell(eq(game),
-                argThat(card -> card != null && "Stomp".equals(card.getName())
-                        && card.getId().equals(adventurer.getId())),
-                eq(player.getId()), eq(List.of()), isNull(), isNull(), isNull())).thenReturn(response);
+        when(validTargets.adventureCastFace(game, player.getId(), creature)).thenReturn(adventure);
+        when(validTargets.computeValidTargetsForSpell(game, adventure, player.getId(), List.of(), null, null, null))
+                .thenReturn(response);
 
         handler.handleValidTargetsRequest(connection, new ValidTargetsRequest(0, null, null, List.of(), null, null,
                 null, null, null, null, null, null, true));
 
         verify(connection).sendMessage(response);
+    }
+
+    @Test
+    @DisplayName("An Adventure targets request for a hand card with no Adventure is answered with an error")
+    void handCardWithoutAdventureIsAnError() throws Exception {
+        Card creature = new Card();
+        creature.setType(CardType.CREATURE);
+        game.playerHands.put(player.getId(), new ArrayList<>(List.of(creature)));
+
+        handler.handleValidTargetsRequest(connection, new ValidTargetsRequest(0, null, null, List.of(), null, null,
+                null, null, null, null, null, null, true));
+
+        verify(connection).sendMessage(any(ErrorMessage.class));
+        verify(validTargets, never()).computeValidTargetsForSpell(any(), any(), any(), any(), any(), any(), any());
     }
 }

@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.service.target;
 
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
+import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristicsService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -106,6 +108,16 @@ public class ValidTargetService {
     public ValidTargetService(GameQueryService gameQueryService,
                               PredicateEvaluationService predicateEvaluationService) {
         this(gameQueryService, predicateEvaluationService, null, null, null);
+    }
+
+    /**
+     * The Adventure {@code playerId} casts {@code card} as, whose characteristics alone choose its targets
+     * (CR 716.3a): its own, or the one a static effect grants it while it is in their hand (Starting Town NPC);
+     * {@code null} when it has none.
+     */
+    public Card adventureCastFace(GameData gameData, UUID playerId, Card card) {
+        return CastingPermissionService.adventureSpellCharacteristics(
+                HandCastCardCharacteristicsService.effectiveCardIfInHand(gameData, playerId, card, gameQueryService));
     }
 
     public ValidTargetsResponse computeValidTargetsForSpell(GameData gameData, Card card, UUID controllerId, List<UUID> alreadySelectedIds) {

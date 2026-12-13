@@ -604,6 +604,71 @@ describe('TargetingChoiceService hand Adventure cast', () => {
     expect(sent.filter(message => message.type === MessageType.PLAY_CARD)).toEqual([]);
   });
 
+  const discardOption = (id: string) => ({ id, label: 'Discard', manaCost: null, lifePayment: 0, sacrificeCount: 0,
+    tapCount: 0, returnCount: 0, exileHandCount: 1, exileHandLabel: 'a card that shares a color',
+    discardsHandCard: true, revealsHandCard: false });
+
+  function adventurerWithDiscard(): Card {
+    return adventurer({ hasAlternateCastingCost: true, alternateCostSacrificeCount: 0, alternateCostLifePayment: 0,
+      alternateCostTapCount: 0, alternateCostReturnCount: 0, alternateCostExileHandCount: 1,
+      alternateCostExileHandLabel: 'a card that shares a color', alternateCostDiscardsHandCard: true,
+      alternativeCosts: [discardOption('granted-discard')] } as Partial<Card>);
+  }
+
+  function handServiceOf(cards: Card[]) {
+    const sent: any[] = [];
+    const ws = { currentUser: { userId: ME }, send: (message: any) => sent.push(message) } as unknown as WebsocketService;
+    const service = new TargetingChoiceService(ws);
+    service.init(signal({ ...gameWithPriority(), manaPool: {}, hand: cards } as unknown as Game), () => [],
+      () => [], () => 5, () => true);
+    return { service, sent };
+  }
+
+  it('asks for the Adventure\'s own alternative cost once the Adventure is chosen', () => {
+    const { service, sent } = handServiceOf([adventurerWithDiscard(), { id: 'shock', name: 'Shock' } as Card]);
+    service.playCard(0, () => true);
+    service.choosePayAdventure();
+    expect(service.choosingAlternateCost).toBe(true);
+    expect(service.alternateCostAdventure).toBeNull();
+    expect(service.alternateCostDiscardsHandCard).toBe(true);
+    expect(sent.filter(message => message.type === MessageType.PLAY_CARD)).toEqual([]);
+  });
+
+  it('casts the Adventure for its alternative cost, sending the discarded hand card', () => {
+    const { service, sent } = handServiceOf([adventurerWithDiscard(), { id: 'shock', name: 'Shock' } as Card]);
+    service.playCard(0, () => true);
+    service.choosePayAdventure();
+    service.choosePayAlternateCost();
+    expect(service.selectingAlternateCostHandCard).toBe(true);
+    service.selectAlternateCostHandCard(1);
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, adventure: true,
+      alternativeCostDiscardHandCardIndex: 1 });
+  });
+
+  it('names the Adventure\'s alternative cost chosen among several with the Adventure cast', () => {
+    const giant = adventurer({ hasAlternateCastingCost: true, alternativeCosts: [discardOption('granted-discard'),
+      { ...discardOption('perpetual-0'), label: 'Alternative cost', manaCost: '{R}', exileHandCount: 0,
+        discardsHandCard: false }] } as Partial<Card>);
+    const { service, sent } = handServiceOf([giant]);
+    service.playCard(0, () => true);
+    service.choosePayAdventure();
+    expect(service.alternativeCostOptions.map(option => option.id)).toEqual(['granted-discard', 'perpetual-0']);
+    service.choosePayAlternativeCostOption(service.alternativeCostOptions[1]);
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, adventure: true,
+      alternateCost: true, alternativeCostId: 'perpetual-0' });
+  });
+
+  it('casts the Adventure for its mana cost when Pay Mana is chosen at its alternative-cost prompt', () => {
+    const { service, sent } = handServiceOf([adventurerWithDiscard(), { id: 'shock', name: 'Shock' } as Card]);
+    service.playCard(0, () => true);
+    service.choosePayAdventure();
+    service.choosePayMana();
+    const cast = sent.filter(message => message.type === MessageType.PLAY_CARD).pop();
+    expect(cast).toMatchObject({ cardIndex: 0, adventure: true });
+    expect(cast.alternateCost).toBeUndefined();
+    expect(cast.alternativeCostId).toBeUndefined();
+  });
+
   function withGrantedAdventure(card: Card): Card {
     return { ...card, grantedAdventure: { id: 'giant', name: 'Fetch Herbs', type: 'SORCERY', manaCost: '{1}{G}',
       keywords: [], activatedAbilities: [] } } as unknown as Card;

@@ -4008,9 +4008,12 @@ export class TargetingChoiceService {
     const savedIndex = this.alternateCostCardIndex;
     this.pendingAlternativeCostId = null;
     this.resetAlternateCostState();
+    // An Adventure that pays its mana cost still announces its Phyrexian mana, kicker and buyback
+    const continueCast = this.pendingHandAdventure
+      ? () => this.continueAfterAlternativeCost(savedIndex) : () => this.continuePlayCard(savedIndex);
     const card = this.castingCard(savedIndex);
-    if (card && this.offerFreeCast(card, () => this.continuePlayCard(savedIndex))) return;
-    this.continuePlayCard(savedIndex);
+    if (card && this.offerFreeCast(card, continueCast)) return;
+    continueCast();
   }
 
   /**
@@ -4330,7 +4333,8 @@ export class TargetingChoiceService {
   }
 
   /** Casts the card the alternative-cost prompt is for as its Adventure (CR 716.3): the rest of the cast reads the
-      Adventure's characteristics alone (CR 716.3a), and is sent with `adventure`. */
+      Adventure's characteristics alone (CR 716.3a), its alternative costs included, which are offered next, and is
+      sent with `adventure`. */
   choosePayAdventure(): void {
     this.castAsAdventure('own');
   }
@@ -4346,10 +4350,8 @@ export class TargetingChoiceService {
     this.pendingAlternativeCostId = null;
     this.resetAlternateCostState();
     this.pendingHandAdventure = which;
-    const card = this.castingCard(index);
-    if (!card) return;
-    if (this.offerFreeCast(card, () => this.continueAfterAlternativeCost(index))) return;
-    this.continueAfterAlternativeCost(index);
+    // An alternative cost may pay for the Adventure (CR 118.9): the Adventure's own, asked about now
+    this.beginAlternativeCostChoice(index);
   }
 
   choosePayAlternateCost(): void {

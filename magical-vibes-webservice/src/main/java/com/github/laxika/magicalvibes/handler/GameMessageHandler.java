@@ -45,7 +45,6 @@ import com.github.laxika.magicalvibes.networking.message.DraftPickRequest;
 import com.github.laxika.magicalvibes.networking.message.RequestCardListRequest;
 import com.github.laxika.magicalvibes.networking.message.SubmitDeckRequest;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsRequest;
-import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.networking.model.MessageType;
 import com.github.laxika.magicalvibes.ai.AiPlayerService;
@@ -902,14 +901,17 @@ public class GameMessageHandler implements MessageHandler {
 
     /**
      * The face of {@code card} whose targets {@code request} asks for: its Adventure when the request casts it as one,
-     * only whose characteristics are evaluated (CR 716.3a), else the card itself.
+     * only whose characteristics are evaluated (CR 716.3a), a granted one included
+     * ({@link ValidTargetService#adventureCastFace}), else the card itself.
      */
-    private static com.github.laxika.magicalvibes.model.Card castFaceOf(com.github.laxika.magicalvibes.model.Card card,
-                                                                       ValidTargetsRequest request) {
+    private com.github.laxika.magicalvibes.model.Card castFaceOf(GameData gameData, UUID playerId,
+                                                                com.github.laxika.magicalvibes.model.Card card,
+                                                                ValidTargetsRequest request) {
         if (!Boolean.TRUE.equals(request.adventure())) {
             return card;
         }
-        com.github.laxika.magicalvibes.model.Card adventure = CastingPermissionService.adventureSpellCharacteristics(card);
+        com.github.laxika.magicalvibes.model.Card adventure = validTargetService.adventureCastFace(gameData, playerId,
+                card);
         if (adventure == null) {
             throw new IllegalArgumentException("Card does not have an Adventure face");
         }
@@ -940,7 +942,7 @@ public class GameMessageHandler implements MessageHandler {
                             .filter(candidate -> candidate.getId().equals(request.commandCardId())).findFirst()
                             .orElseThrow(() -> new IllegalArgumentException("Commander is not in your command zone"));
                     response = validTargetService.computeValidTargetsForSpell(gameData,
-                            castFaceOf(card, request), actorId,
+                            castFaceOf(gameData, actorId, card, request), actorId,
                             request.alreadySelectedIds() == null ? java.util.List.of() : request.alreadySelectedIds(),
                             request.xValue(), request.kicked(), request.modalXValue());
                 } else if (request.planarObjectId() != null && request.abilityIndex() != null) {
@@ -967,7 +969,8 @@ public class GameMessageHandler implements MessageHandler {
                         handleError(connection, "Invalid card index");
                         return;
                     }
-                    com.github.laxika.magicalvibes.model.Card card = castFaceOf(hand.get(request.cardIndex()), request);
+                    com.github.laxika.magicalvibes.model.Card card = castFaceOf(gameData, player.getId(),
+                            hand.get(request.cardIndex()), request);
                     response = validTargetService.computeValidTargetsForSpell(
                             gameData, card, player.getId(),
                             request.alreadySelectedIds() != null ? request.alreadySelectedIds() : java.util.List.of(),

@@ -1598,6 +1598,16 @@ public class GameViewProjectionFactory {
                 : withAdditionalCostAlternatives(gameData, playerId, adventure, cardViewFactory.create(adventure));
     }
 
+    /**
+     * The {@link #adventureView} of a card in {@code playerId}'s hand, with the alternative costs the Adventure alone
+     * may be cast for ({@link #withHandAlternativeCosts}; CR 716.3a, 118.9).
+     */
+    private CardView handAdventureView(GameData gameData, UUID playerId, Card adventurerCard) {
+        CardView view = adventureView(gameData, playerId, adventurerCard);
+        return view == null ? null : withHandAlternativeCosts(gameData, playerId,
+                List.of(CastingPermissionService.adventureSpellCharacteristics(adventurerCard)), view);
+    }
+
     private CardView createHandCardView(GameData gameData, UUID playerId, Card card, List<CardSubtype> grantedSubtypes) {
         CardView view = withFreeCastOffer(gameData, playerId, card, Zone.HAND,
                 withAdditionalCostAlternatives(gameData, playerId, card,
@@ -1605,23 +1615,28 @@ public class GameViewProjectionFactory {
                         gameQueryService.computeGrantedHandAbilitiesForOwnedCard(gameData, playerId, card)))));
         // An adventurer card may be cast as its Adventure, whose characteristics alone that cast reads (CR 716.3), a
         // granted one included; one with an Adventure of its own may be cast as the granted one instead.
-        CardView adventure = adventureView(gameData, playerId,
+        CardView adventure = handAdventureView(gameData, playerId,
                 HandCastCardCharacteristicsService.effectiveCard(gameData, playerId, card, gameQueryService));
         if (adventure != null) {
             view = view.toBuilder()
                     .adventure(adventure)
-                    .grantedAdventure(adventureView(gameData, playerId,
+                    .grantedAdventure(handAdventureView(gameData, playerId,
                             HandCastCardCharacteristicsService.effectiveCardWithSecondGrantedAdventure(
                                     gameData, playerId, card, gameQueryService)))
                     .build();
         }
-        // Every alternative cost the card has, for the player to name the one they pay (CR 601.2b, 118.9a); a
-        // permanent's discard only while the hand holds a card it accepts, so it doesn't ask about every spell. A
-        // modal double-faced card has those of each face it can be cast as, each face judged alone and each cost
-        // tagged with the faces it is offered for (CR 712.8c).
+        return withHandAlternativeCosts(gameData, playerId, castableFaces(card), view);
+    }
+
+    /**
+     * {@code view} of a card in {@code playerId}'s hand with every alternative cost it has, for the player to name the
+     * one they pay (CR 601.2b, 118.9a); a permanent's discard only while the hand holds a card it accepts, so it
+     * doesn't ask about every spell. A card cast as one of several {@code faces} (a modal double-faced card) has those
+     * of each face, each face judged alone and each cost tagged with the faces it is offered for (CR 712.8c).
+     */
+    private CardView withHandAlternativeCosts(GameData gameData, UUID playerId, List<Card> faces, CardView view) {
         List<HandAlternativeCost> alternativeCosts = new ArrayList<>();
         Map<String, List<Integer>> facesByCostId = new HashMap<>();
-        List<Card> faces = castableFaces(card);
         for (int faceIndex = 0; faceIndex < faces.size(); faceIndex++) {
             Card face = faces.get(faceIndex);
             int index = faceIndex;

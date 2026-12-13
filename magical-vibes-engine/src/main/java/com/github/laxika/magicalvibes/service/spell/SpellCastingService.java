@@ -2286,8 +2286,8 @@ public class SpellCastingService {
         List<Card> hand = gameData.castingSourceCards(player.getId());
         Card attempted = !fromGraveyard && hand != null && cardIndex >= 0 && cardIndex < hand.size()
                 ? hand.get(cardIndex) : null;
-        if (forceAlternateCost && castsAnotherFaceOrPlots(gameData, attempted)) {
-            if (attempted.getCastingOption(AdventureCast.class).isPresent()) {
+        if (forceAlternateCost && castsAnotherFaceOrPlots(gameData, player.getId(), attempted)) {
+            if (hasAdventureToCast(gameData, player.getId(), attempted)) {
                 playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
                         convokeCreatureIds, false, sacrificePermanentId, phyrexianLifeCount,
                         alternateCostSacrificePermanentIds, exileGraveyardCardIndices, kicked, discardHandCardIndex,
@@ -2412,20 +2412,30 @@ public class SpellCastingService {
     }
 
     /**
-     * Whether a cast forced onto an alternative cost casts the hand card {@code attempted} as its Adventure or its
-     * Omen, or plots it: a cast request names those the way it forces an alternative cost. An alternative cost the
-     * cast names ({@link GameData#announcedAlternativeCostId}) and a warp cost are paid by the card itself, as only
-     * one alternative cost or alternative method of casting applies to a spell (CR 601.2b, 118.9a).
+     * Whether a cast forced onto an alternative cost casts the hand card {@code attempted} as its Adventure
+     * ({@link #hasAdventureToCast}) or its Omen, or plots it: a cast request names those the way it forces an
+     * alternative cost. An alternative cost the cast names ({@link GameData#announcedAlternativeCostId}) and a warp
+     * cost are paid by the card itself, as only one alternative cost or alternative method of casting applies to a
+     * spell (CR 601.2b, 118.9a).
      */
-    private static boolean castsAnotherFaceOrPlots(GameData gameData, Card attempted) {
+    private boolean castsAnotherFaceOrPlots(GameData gameData, UUID playerId, Card attempted) {
         if (attempted == null || gameData.announcedAlternativeCostId != null
                 || attempted.getKeywords().contains(Keyword.WARP)
                 || gameData.hasGrantedCardAbility(attempted.getId(), GrantedCardAbilityEffect.Ability.WARP)) {
             return false;
         }
-        return attempted.getCastingOption(AdventureCast.class).isPresent()
+        return hasAdventureToCast(gameData, playerId, attempted)
                 || attempted.getCastingOption(OmenCast.class).isPresent()
                 || attempted.getKeywords().contains(Keyword.PLOT);
+    }
+
+    /**
+     * Whether {@code playerId} may cast {@code attempted} as an Adventure: its own, or one a static effect grants it
+     * while it is in their hand (Starting Town NPC).
+     */
+    private boolean hasAdventureToCast(GameData gameData, UUID playerId, Card attempted) {
+        return HandCastCardCharacteristicsService.effectiveCardIfInHand(gameData, playerId, attempted,
+                gameQueryService).getCastingOption(AdventureCast.class).isPresent();
     }
 
     private void castOmenOrPlot(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
@@ -3861,8 +3871,11 @@ public class SpellCastingService {
         if (announcedAlternativeCostId != null) {
             forceAlternateCost = true;
         }
-        // Only the face being cast is evaluated for how it can be cast (CR 712.8c).
-        Card handCastFace = fromGraveyard ? null : modalDoubleFacedCastFace(handEarly.get(cardIndex), effectiveXValue);
+        // Only the face being cast is evaluated for how it can be cast (CR 712.8c), an Adventure's alone (CR 716.3a).
+        Card adventureCastFace = adventure && !fromGraveyard
+                ? CastingPermissionService.adventureSpellCharacteristics(handEarly.get(cardIndex)) : null;
+        Card handCastFace = fromGraveyard ? null : adventureCastFace != null ? adventureCastFace
+                : modalDoubleFacedCastFace(handEarly.get(cardIndex), effectiveXValue);
         HandAlternativeCost chosenAlternativeCost = fromGraveyard ? null
                 : chooseHandAlternativeCost(gameData, playerId, handCastFace, effectiveXValue,
                         announcedAlternativeCostId, forceAlternateCost, discardHandCardIndex,
@@ -3871,11 +3884,14 @@ public class SpellCastingService {
         HandAlternativeCost.Source chosenAlternativeCostSource = chosenAlternativeCost == null ? null
                 : chosenAlternativeCost.source();
         boolean payingUnprintedAlternativeCost = chosenAlternativeCost != null && !chosenAlternativeCost.isPrinted();
-        boolean hasExileHandAlternateCost = !fromGraveyard && !payingUnprintedAlternativeCost
+        // The card's own printed alternative cost, read from its normal characteristics, which an Adventure cast
+        // doesn't have (CR 716.3a); another alternative cost the cast pays rules it out too (CR 118.9a).
+        boolean readsCardPrintedAlternativeCost = !payingUnprintedAlternativeCost && !adventure;
+        boolean hasExileHandAlternateCost = !fromGraveyard && readsCardPrintedAlternativeCost
                 && handEarly.get(cardIndex).getCastingOption(AlternateHandCast.class)
                         .flatMap(a -> a.getCost(ExileCardsFromHandCastingCost.class))
                         .isPresent();
-        List<DiscardCardCastingCost> alternateDiscardCosts = !fromGraveyard && !payingUnprintedAlternativeCost
+        List<DiscardCardCastingCost> alternateDiscardCosts = !fromGraveyard && readsCardPrintedAlternativeCost
                 ? handEarly.get(cardIndex).getCastingOption(AlternateHandCast.class)
                         .map(a -> a.getCosts(DiscardCardCastingCost.class))
                         .orElse(List.of())
@@ -3892,7 +3908,7 @@ public class SpellCastingService {
         }
         boolean hasBestowCost = !fromGraveyard
                 && handEarly.get(cardIndex).getCastingOption(BestowCast.class).isPresent();
-        boolean hasGraveyardExileAlternateCost = !fromGraveyard && !payingUnprintedAlternativeCost
+        boolean hasGraveyardExileAlternateCost = !fromGraveyard && readsCardPrintedAlternativeCost
                 && chosenGraveyardExileIndex(exileGraveyardCardIndices) != null
                 && handEarly.get(cardIndex).getCastingOption(AlternateHandCast.class)
                 .flatMap(a -> a.getCost(ExileCardFromGraveyardCastingCost.class))
@@ -3929,7 +3945,7 @@ public class SpellCastingService {
         Integer alternateDiscardHandCardIndex = hasDiscardHandAlternateCost
                 ? discardHandCardIndex != null ? discardHandCardIndex : alternativeCostDiscardHandCardIndex
                 : null;
-        boolean usingMutateHandCast = forceAlternateCost && !payingUnprintedAlternativeCost && handEarly.get(cardIndex)
+        boolean usingMutateHandCast = forceAlternateCost && readsCardPrintedAlternativeCost && handEarly.get(cardIndex)
                 .getCastingOption(AlternateHandCast.class).map(AlternateHandCast::mutate).orElse(false);
         boolean choosingBattlefieldAlternativeCost = forceAlternateCost && !fromGraveyard
                 && !usingMutateHandCast
@@ -3991,7 +4007,7 @@ public class SpellCastingService {
                 gameData, playerId, physicalHandCard)) {
             casterPool.setAllManaSpendableAsAnyColor(true);
         }
-        boolean castingFaceDown = usingAlternateCost && !payingUnprintedAlternativeCost
+        boolean castingFaceDown = usingAlternateCost && readsCardPrintedAlternativeCost
                 && physicalHandCard.getMorphCost() != null;
         if (castingFaceDown && !castingPermissionService.canCastFaceDownWithTiming(
                 gameData, playerId, physicalHandCard)) {
@@ -4000,7 +4016,7 @@ public class SpellCastingService {
         boolean selectingModalBackFace = physicalHandCard.isModalDoubleFaced()
                 && physicalHandCard.getBackFaceCard() != null
                 && effectiveXValue == 1;
-        boolean castingTransformedAlternateCost = usingAlternateCost && !payingUnprintedAlternativeCost
+        boolean castingTransformedAlternateCost = usingAlternateCost && readsCardPrintedAlternativeCost
                 && physicalHandCard.getCastingOption(AlternateHandCast.class)
                 .map(AlternateHandCast::castTransformed)
                 .orElse(false);
@@ -4195,7 +4211,7 @@ public class SpellCastingService {
         List<Card> effectiveHand = new ArrayList<>(hand);
         effectiveHand.set(cardIndex, physicalHandCard);
         Card bestowOriginalCard = usingBestowCost ? physicalSourceCard : null;
-        boolean usingPrototypeCost = usingAlternateCost && !usingBestowCost && !payingUnprintedAlternativeCost
+        boolean usingPrototypeCost = usingAlternateCost && !usingBestowCost && readsCardPrintedAlternativeCost
                 && physicalHandCard.getCastingOption(AlternateHandCast.class)
                 .map(AlternateHandCast::isPrototype)
                 .orElse(false);

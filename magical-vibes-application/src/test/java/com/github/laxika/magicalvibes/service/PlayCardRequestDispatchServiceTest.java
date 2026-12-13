@@ -703,6 +703,47 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
+    @DisplayName("An Adventure cast from hand naming an alternative cost announces it around the Adventure cast")
+    void handAdventureCastNamingAlternativeCostIsAnnounced() {
+        PlayCardRequest request = new PlayCardRequest(1, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, true, true, null, null, null, null, null, null,
+                HandAlternativeCost.Source.GRANTED_DISCARD.id());
+
+        dispatchService.dispatch(gameData, player, request);
+
+        ArgumentCaptor<Runnable> cast = ArgumentCaptor.forClass(Runnable.class);
+        verify(gameService).castForAlternativeCost(eq(gameData), eq(HandAlternativeCost.Source.GRANTED_DISCARD.id()),
+                cast.capture());
+        cast.getValue().run();
+        verify(gameService).playCard(eq(gameData), eq(player), eq(1), isNull(), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(),
+                isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(), eq(List.of()),
+                eq(List.of()), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false),
+                eq(false), eq(List.of()), eq(true));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("An Adventure cast from exile or the top of a library can't name an alternative cost")
+    void zoneAdventureCastNamingAlternativeCostIsRefused() {
+        PlayCardRequest fromExile = new PlayCardRequest(0, null, null, null, null, null, null, null, null,
+                UUID.randomUUID(), null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, true, null, null, null, null, null, null,
+                null, HandAlternativeCost.Source.GRANTED_DISCARD.id());
+        PlayCardRequest fromLibraryTop = new PlayCardRequest(0, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, true, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, true, null, null, null, null, null, null,
+                null, HandAlternativeCost.Source.GRANTED_DISCARD.id());
+
+        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, fromExile))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, fromLibraryTop))
+                .isInstanceOf(IllegalArgumentException.class);
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
     @DisplayName("A cast from hand naming its optional costs' objects apart is refused")
     void handCastNamingOptionalCostObjectsApartIsRefused() {
         PlayCardRequest request = plainCast(0).withOptionalCostObjects(List.of(UUID.randomUUID()), null, null,
