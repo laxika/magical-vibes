@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
+import com.github.laxika.magicalvibes.cards.b.BoneSplinters;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.a.AvenEternal;
 import com.github.laxika.magicalvibes.cards.d.DiscoveryDispersal;
@@ -8,11 +10,13 @@ import com.github.laxika.magicalvibes.cards.j.JayasGreeting;
 import com.github.laxika.magicalvibes.cards.m.MemorysJourney;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SparkHarvest;
+import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.cards.v.VillageRites;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -160,6 +164,33 @@ class FinaleOfPromiseTest extends BaseCardTest {
         assertThat(gd.stack).filteredOn(entry -> entry.isCopy()).hasSize(2);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
                 .anyMatch(entry -> entry.contains("casts Village Rites from the graveyard without paying its mana cost."));
+    }
+
+    @Test
+    @CardUsed({BoneSplinters.class, GrizzlyBears.class, AshnodsAltar.class, ThaliaGuardianOfThraben.class})
+    @DisplayName("A chosen spell's cost increase paid after its sacrifice became impossible is refunded when it isn't cast")
+    void costIncreasePaidForASpellThatThenCantBeCastIsRefunded() {
+        FinaleOfPromise finale = new FinaleOfPromise();
+        BoneSplinters splinters = new BoneSplinters();
+        Permanent altar = harness.addToBattlefieldAndReturn(player1, new AshnodsAltar());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        Permanent thalia = harness.addToBattlefieldAndReturn(player2, new ThaliaGuardianOfThraben());
+        harness.setHand(player1, List.of(finale));
+        harness.setGraveyard(player1, List.of(splinters));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.RED, 4);
+
+        harness.castSorcery(player1, 0, 1, List.of(splinters.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, thalia.getId());
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(altar), null, null);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(splinters);
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(thalia);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test

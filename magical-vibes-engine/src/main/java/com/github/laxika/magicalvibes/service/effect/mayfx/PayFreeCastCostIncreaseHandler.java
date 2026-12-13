@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.mayfx;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
@@ -188,8 +189,11 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
             resume(gameData, player, ability, payment, afterGraveyardTargets.origin(), false);
             return;
         }
+        ManaPool poolBeforeIncrease = ExileFreeCastQueueSupport.poolBeforePayment(gameData, player.getId());
         spellCastingService.payFreeCastCostIncreases(gameData, player.getId(), ability.sourceCard(), payment.zone(),
                 afterGraveyardTargets.baseGenericCost());
+        ExileFreeCastQueueSupport.recordCostIncreasePaid(gameData, payment.cardId(), player.getId(),
+                poolBeforeIncrease);
         freeCastCostIncreaseSupport.leaveZone(gameData, payment.cardId(), payment.zone(),
                 afterGraveyardTargets.origin());
         StackEntry entry = afterGraveyardTargets.entry();
@@ -205,12 +209,12 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
     private void resumeAfterTargets(GameData gameData, Player player, PendingMayAbility ability,
                                     PayFreeCastCostIncreaseEffect payment,
                                     PayFreeCastCostIncreaseEffect.AfterTargets afterTargets, boolean paid) {
+        PermanentChoiceContext castChoice = afterTargets.targetChoice()
+                instanceof PermanentChoiceContext.FreeCastTargets targets
+                ? targets.castChoice() : afterTargets.targetChoice();
         if (!paid) {
             gameData.spellsGrantedHasteOnEntry.remove(payment.cardId());
             gameData.spellsGrantedSuspendHasteOnEntry.remove(payment.cardId());
-            PermanentChoiceContext castChoice = afterTargets.targetChoice()
-                    instanceof PermanentChoiceContext.FreeCastTargets targets
-                    ? targets.castChoice() : afterTargets.targetChoice();
             if (afterTargets.origin() instanceof PayFreeCastCostIncreaseEffect.HandOfferCast handOffer
                     && castChoice instanceof PermanentChoiceContext.HandCastSpellTarget handCast) {
                 mayCastHandlerService.declineHandOfferAfterTargets(gameData, player, handOffer, handCast);
@@ -219,8 +223,17 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
             resume(gameData, player, ability, payment, afterTargets.origin(), false);
             return;
         }
+        ManaPool poolBeforeIncrease = ExileFreeCastQueueSupport.poolBeforePayment(gameData, player.getId());
         spellCastingService.payFreeCastCostIncreases(gameData, player.getId(), ability.sourceCard(), payment.zone(),
                 afterTargets.baseGenericCost());
+        if (castChoice instanceof PermanentChoiceContext.GraveyardCastSpellTarget graveyardCast) {
+            // The target choice's completion keeps this payment on the cast it pauses, to give it back if the cast
+            // can't be finished (CR 734.1).
+            gameData.pausedGraveyardCasts.put(payment.cardId(),
+                    new GameData.PausedGraveyardCast(graveyardCast, null, false));
+            ExileFreeCastQueueSupport.recordCostIncreasePaid(gameData, payment.cardId(), player.getId(),
+                    poolBeforeIncrease);
+        }
         freeCastCostIncreaseSupport.leaveZone(gameData, payment.cardId(), payment.zone(), afterTargets.origin());
         gameData.freeCastTargetsChosenBeforePayment.add(payment.cardId());
         UUID chosenId = afterTargets.chosenId();

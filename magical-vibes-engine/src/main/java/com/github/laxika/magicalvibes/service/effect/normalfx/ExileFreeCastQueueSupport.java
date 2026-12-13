@@ -1050,9 +1050,11 @@ public class ExileFreeCastQueueSupport {
      * @return whether the cast paused for a choice or was abandoned; otherwise every cost is paid
      */
     private boolean payCostsAfterTargets(GameData gameData, StackEntry entry) {
+        ManaPool poolBeforeIncrease = poolBeforePayment(gameData, entry.getControllerId());
         if (freeCastCostIncreaseSupport.askAfterGraveyardTargets(gameData, entry)) {
             return true;
         }
+        recordCostIncreasePaid(gameData, entry.getCard().getId(), entry.getControllerId(), poolBeforeIncrease);
         GameData.PausedGraveyardCast pausedGraveyardCast = pausedGraveyardCast(gameData, entry);
         if (pausedGraveyardCast != null && pausedGraveyardCast.manaUnpaid()
                 && !payGraveyardCastMana(gameData, entry, pausedGraveyardCast)) {
@@ -1124,6 +1126,27 @@ public class ExileFreeCastQueueSupport {
         }
     }
 
+    /** A copy of {@code casterId}'s mana pool as a payment is about to be made from it, or null when they have none. */
+    public static ManaPool poolBeforePayment(GameData gameData, UUID casterId) {
+        ManaPool pool = gameData.playerManaPools.get(casterId);
+        return pool == null ? null : new ManaPool(pool);
+    }
+
+    /**
+     * Records on the paused graveyard cast of the card with id {@code cardId}, if there is one, the cost increases its
+     * caster just paid out of {@code poolBeforeIncrease} ({@link #poolBeforePayment}), to be given back if the cast
+     * can't be finished ({@link #abandonGraveyardCast}). Nothing is recorded when nothing was paid.
+     */
+    public static void recordCostIncreasePaid(GameData gameData, UUID cardId, UUID casterId,
+                                              ManaPool poolBeforeIncrease) {
+        ManaPool pool = gameData.playerManaPools.get(casterId);
+        if (poolBeforeIncrease != null && pool != null
+                && poolBeforeIncrease.getTotalAllMana() > pool.getTotalAllMana()) {
+            gameData.pausedGraveyardCasts.computeIfPresent(cardId,
+                    (id, paused) -> paused.withCostIncreasePaid(poolBeforeIncrease));
+        }
+    }
+
     /** The graveyard cast the prepared spell is, while it waits to be put on the stack, or null. */
     private static GameData.PausedGraveyardCast pausedGraveyardCast(GameData gameData, StackEntry entry) {
         return entry.getSourceZone() == Zone.GRAVEYARD
@@ -1166,18 +1189,21 @@ public class ExileFreeCastQueueSupport {
 
     /**
      * Abandons the graveyard cast {@code gct} before it reaches the stack, logged with {@code reason}: it forgets the
-     * cast, its paused record included, the mana it paid goes back to its caster's pool as the payment is canceled
-     * and the abilities that payment triggered are taken off the stack (CR 734.1), the card goes back to its owner's
-     * graveyard and the resolution goes on.
+     * cast, its paused record included, the mana it paid (its cost increases too) goes back to its caster's pool as the
+     * payment is canceled, the abilities that payment triggered are taken off the stack and what it granted the spell
+     * is forgotten (CR 734.1), the card goes back to its owner's graveyard and the resolution goes on.
      */
     public void abandonGraveyardCast(GameData gameData, PermanentChoiceContext.GraveyardCastSpellTarget gct,
                                      String reason) {
         GameData.PausedGraveyardCast paused = gameData.pausedGraveyardCasts.remove(gct.cardToCast().getId());
         if (paused != null && paused.poolBeforeMana() != null) {
             gameData.playerManaPools.put(gct.controllerId(), new ManaPool(paused.poolBeforeMana()));
-            gameData.clearSpellCastManaSpent(gct.cardToCast().getId());
             gameData.stack.removeIf(stacked -> paused.manaPaymentTriggers().stream()
                     .anyMatch(trigger -> trigger == stacked));
+        }
+        gameData.forgetUndoneCast(gct.cardToCast().getId());
+        if (gct.castWithAdventure()) {
+            gameData.forgetUndoneCast(gct.cardToCast().getBackFaceCard().getId());
         }
         FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, gct.cardToCast().getId());
         if (gameQueryService.findCardInGraveyardById(gameData, gct.physicalCard().getId()) == null) {

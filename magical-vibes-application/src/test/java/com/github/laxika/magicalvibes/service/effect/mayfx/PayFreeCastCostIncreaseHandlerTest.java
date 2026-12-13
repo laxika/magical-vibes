@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.service.effect.mayfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
@@ -17,6 +19,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.CastCardWithoutPay
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport;
 import com.github.laxika.magicalvibes.service.input.MayCastHandlerService;
+import com.github.laxika.magicalvibes.service.input.PermanentChoiceSpellHandlerService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -33,6 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -208,5 +212,54 @@ class PayFreeCastCostIncreaseHandlerTest {
         handler.handle(gd, player, false, questionAfterGraveyardTargets(entry));
 
         assertThat(gd.pausedGraveyardCasts).isEmpty();
+    }
+
+    private PermanentChoiceContext.GraveyardCastSpellTarget graveyardCastTarget() {
+        return new PermanentChoiceContext.GraveyardCastSpellTarget(card, PLAYER_ID, List.of(),
+                StackEntryType.INSTANT_SPELL, true, true);
+    }
+
+    /** Has the mocked cost increase payment spend the one colorless mana in the caster's pool. */
+    private void payingSpendsThePool() {
+        ManaPool pool = new ManaPool();
+        pool.add(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.put(PLAYER_ID, pool);
+        when(spellCastingService.canPayFreeCastCostIncreases(gd, PLAYER_ID, card, Zone.GRAVEYARD, 0)).thenReturn(true);
+        when(spellCastingService.payFreeCastCostIncreases(gd, PLAYER_ID, card, Zone.GRAVEYARD, 0)).thenAnswer(call -> {
+            gd.playerManaPools.put(PLAYER_ID, new ManaPool());
+            return true;
+        });
+    }
+
+    @Test
+    @DisplayName("Paying after the graveyard card targets records the paid mana on the paused cast, to give it back")
+    void payingAfterGraveyardTargetsRecordsThePaymentOnThePausedCast() {
+        StackEntry entry = graveyardCastEntry();
+        gd.pausedGraveyardCasts.put(card.getId(), new GameData.PausedGraveyardCast(graveyardCastTarget(), null, false));
+        payingSpendsThePool();
+
+        handler.handle(gd, player, true, questionAfterGraveyardTargets(entry));
+
+        assertThat(gd.pausedGraveyardCasts.get(card.getId()).poolBeforeMana().get(ManaColor.COLORLESS)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Paying a graveyard cast's increase after its target hands the paid mana to the target choice's completion")
+    void payingAGraveyardCastsIncreaseAfterItsTargetHandsThePaymentToItsCompletion() {
+        PermanentChoiceSpellHandlerService permanentChoiceSpellHandlerService =
+                mock(PermanentChoiceSpellHandlerService.class);
+        ReflectionTestUtils.setField(handler, "permanentChoiceSpellHandlerService", permanentChoiceSpellHandlerService);
+        payingSpendsThePool();
+        UUID chosenId = UUID.randomUUID();
+        PendingMayAbility question = new PendingMayAbility(card, PLAYER_ID,
+                List.of(new PayFreeCastCostIncreaseEffect(card.getId(), Zone.GRAVEYARD,
+                        new PayFreeCastCostIncreaseEffect.AfterTargets(new PayFreeCastCostIncreaseEffect.HandCast(),
+                                graveyardCastTarget(), chosenId))),
+                GameText.plain("Pay {1}?"));
+
+        handler.handle(gd, player, true, question);
+
+        verify(permanentChoiceSpellHandlerService).handleGraveyardCastSpellTarget(gd, chosenId, graveyardCastTarget());
+        assertThat(gd.pausedGraveyardCasts.get(card.getId()).poolBeforeMana().get(ManaColor.COLORLESS)).isEqualTo(1);
     }
 }

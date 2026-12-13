@@ -7,23 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 95. An abandoned graveyard cast keeps its cost increase and its payment's per-card grants
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 92 (the free untargeted graveyard cast's finishing path): reading
-`ExileFreeCastQueueSupport.abandonGraveyardCast` and `payGraveyardCostIncrease`
-
-**Failing tests:**
-- None yet. Add a graveyard cast abandoned after paying with mana that grants something per card (haste on entry, can't be
-  countered, snow or Treasure mana spent): a later cast of the same card doesn't keep the grant. Add a free graveyard cast whose
-  tax was paid and which is then abandoned: the tax mana is refunded.
-
-**What the rules require.** CR 734.1: an illegal cast is reversed, and nothing it did remains. `abandonGraveyardCast` refunds
-the pool and removes the payment's triggers, but leaves the payment's per-card records (`spellsGrantedHasteOnEntry`, the
-uncounterable and extra-counter grants, the snow or Treasure mana spent), keyed by the card's id, which carry over to a later
-cast of the same card; a free cast's cost increase paid by `payGraveyardCostIncrease` before the sacrifice isn't refunded.
-Paid resolution casts that are refused after paying (entry 91) may have the same Tax Taker gap (triggers from an undone payment
-stay on the stack). Read from the code.
-
 ## 96. An X madness cast is gated on the pool alone, and madness and miracle offers show the base cost
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 94 (madness casts ignored cost changes): reading
@@ -54,3 +37,22 @@ is the only caller left on the old `playCardFromExileAsResolutionCast` overloads
 One-Eye's six fixed cards (Regrowth targets a single card through the normal target path) and Pyromancy 101's teach, so no
 known card reaches the graveyard-target choice. Move it onto the `ResolutionCastFollowUp` overload anyway, so every resolution
 cast takes one path. Read from the code.
+
+## 98. An abandoned graveyard cast keeps its life payments, and some refunds and tax notices are missed
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 95 (an abandoned graveyard cast's leftover grants): reading
+`ExileFreeCastQueueSupport.abandonGraveyardCast`, `PermanentChoiceSpellHandlerService.completeGraveyardCast` and
+`payFreeCastCostIncreases`
+
+**Failing tests:**
+- None yet. Add a graveyard cast abandoned after paying Phyrexian mana with life, or a life cost: the life comes back. Add one
+  that consumed a "may spend mana as though it were mana of any type" permission: the permission is still there afterwards.
+  Add a graveyard cast whose alternative cost turns out unpayable after its tax was paid: the tax mana comes back.
+
+**What the rules require.** CR 734.1: an illegal cast is reversed. Read from the code: an abandoned cast doesn't give back
+Phyrexian life, life costs, or a consumed any-type permission (`spellsPaidUsingPendingAnyManaTypeThisTurn`); the
+`AlternativeCostPaymentSupport` UNPAYABLE branch in `completeGraveyardCast` returns the card without refunding a cost increase
+already paid by `askAfterTargets`. Also, unverified: `payFreeCastCostIncreases` never calls `notifyTaxPayment`, so a free cast's
+paid Thalia tax doesn't trigger Tax Taker (MB2; it is missing from the Scryfall feed, so check its text before fixing). And in a
+Finale of Promise cast of Bone Splinters the log reads "Finale of Promise — no card can be cast this way." before the cast
+starts (misleading text).

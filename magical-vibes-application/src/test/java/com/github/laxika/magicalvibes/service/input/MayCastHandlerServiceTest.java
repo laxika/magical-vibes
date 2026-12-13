@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -903,6 +904,30 @@ class MayCastHandlerServiceTest {
                 assertThat(paused.cast().withoutPayingManaCost()).isTrue();
                 assertThat(paused.manaUnpaid()).isFalse();
             });
+        }
+
+        @Test
+        @DisplayName("A free cast that pauses after paying its cost increase keeps that payment, to give it back")
+        void freeCastPausedAfterPayingItsCostIncreaseKeepsThePayment() {
+            allowGraveyardCasting();
+            Card card = createSorcery("Divination");
+            card.addSpellEffect(new DrawCardEffect(2));
+            PendingMayAbility ability = abilityFor(card);
+            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
+            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
+            when(exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(eq(gd), any(StackEntry.class)))
+                    .thenReturn(true);
+            gd.playerManaPools.get(PLAYER1_ID).add(ManaColor.COLORLESS, 1);
+            when(freeCastCostIncreaseSupport.payOrAsk(eq(gd), eq(PLAYER1_ID), eq(card), eq(card.getId()),
+                    eq(Zone.GRAVEYARD), any())).thenAnswer(invocation -> {
+                        gd.playerManaPools.put(PLAYER1_ID, new com.github.laxika.magicalvibes.model.ManaPool());
+                        return FreeCastCostIncreaseSupport.Payment.PAID;
+                    });
+
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree());
+
+            assertThat(gd.pausedGraveyardCasts.get(card.getId()).poolBeforeMana().get(ManaColor.COLORLESS))
+                    .isEqualTo(1);
         }
 
         @Test

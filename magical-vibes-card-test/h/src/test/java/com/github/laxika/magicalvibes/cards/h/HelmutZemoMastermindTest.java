@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.a.AltarsReap;
 import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
+import com.github.laxika.magicalvibes.cards.b.BoseijuWhoSheltersAll;
 import com.github.laxika.magicalvibes.cards.b.BoneSplinters;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -11,10 +13,12 @@ import com.github.laxika.magicalvibes.cards.r.RaiseDead;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.t.TaxTaker;
+import com.github.laxika.magicalvibes.cards.t.Thoughtbind;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -383,6 +387,48 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .noneMatch(permanent -> permanent.getCard().getName().equals("Treasure"));
+    }
+
+    @Test
+    @CardUsed({AltarsReap.class, AshnodsAltar.class, BoseijuWhoSheltersAll.class, Swamp.class, Thoughtbind.class})
+    @DisplayName("Mana that makes a spell uncounterable, paid for a cast that is then undone, doesn't protect a later cast")
+    void uncounterableManaPaidForAnAbandonedCastDoesNotProtectALaterCast() {
+        Permanent helmut = addReadyHelmut();
+        PermanentGrants.setPowerBoost(gd, helmut, 2);
+        Permanent altar = harness.addToBattlefieldAndReturn(player1, new AshnodsAltar());
+        Permanent boseiju = harness.addToBattlefieldAndReturn(player1, new BoseijuWhoSheltersAll());
+        Permanent swamp = harness.addToBattlefieldAndReturn(player1, new Swamp());
+        AltarsReap reap = new AltarsReap();
+        harness.setGraveyard(player1, List.of(reap));
+
+        declareAttack();
+        harness.handleMultipleCardsChosen(player1, List.of(reap.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        List<Permanent> battlefield = gd.playerBattlefields.get(player1.getId());
+        harness.activateAbility(player1, battlefield.indexOf(altar), null, null);
+        harness.activateAbility(player1, battlefield.indexOf(boseiju), null, null);
+        harness.tapPermanent(player1, battlefield.indexOf(swamp));
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(reap);
+
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setGraveyard(player1, List.of());
+        harness.setHand(player1, List.of(reap));
+        harness.setHand(player2, List.of(new Thoughtbind()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+        gd.playerManaPools.put(player1.getId(), new ManaPool());
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.ensurePriority(player1);
+        harness.castInstantWithSacrifice(player1, 0, null, bears.getId());
+        harness.ensurePriority(player2);
+        harness.castInstant(player2, 0, reap.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(reap);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
 
     private Permanent addReadyHelmut() {

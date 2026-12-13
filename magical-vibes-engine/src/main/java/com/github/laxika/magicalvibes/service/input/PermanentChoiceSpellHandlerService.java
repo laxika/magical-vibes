@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -989,6 +990,9 @@ public class PermanentChoiceSpellHandlerService {
                 || multiTarget && freeCastTargetsLegal(gameData, spellCard, targets)) {
             String tieredManaCost = gct.tieredManaCost() == null ? "" : gct.tieredManaCost();
             UUID castCardId = gct.cardToCast().getId();
+            // The cost increases paid as its target choice was answered come on the cast's record
+            // (PayFreeCastCostIncreaseHandler).
+            GameData.PausedGraveyardCast paidOnAnswer = gameData.pausedGraveyardCasts.remove(castCardId);
             GameText targetName = multiTarget ? targetNames(gameData, targets.chosenTargets())
                     : isPlayerTarget
                     ? GameText.plain(gameData.playerIdToName.get(permanentId))
@@ -1009,6 +1013,7 @@ public class PermanentChoiceSpellHandlerService {
                 return;
             }
             gameData.pausedGraveyardCasts.remove(castCardId);
+            ManaPool poolBeforeCosts = ExileFreeCastQueueSupport.poolBeforePayment(gameData, gct.controllerId());
             if (freeCastCostIncreaseSupport.askAfterTargets(gameData, gct.controllerId(), spellCard,
                     castCardId, multiTarget ? targets : gct, permanentId)) {
                 return;
@@ -1030,8 +1035,10 @@ public class PermanentChoiceSpellHandlerService {
             }
             StackEntry entry = graveyardCastEntry(gct, spellCard, permanentId, targets, isGraveyardTarget,
                     isSpellTarget);
-            gameData.pausedGraveyardCasts.put(castCardId,
-                    new GameData.PausedGraveyardCast(gct, targetName, manaUnpaid));
+            GameData.PausedGraveyardCast paused = new GameData.PausedGraveyardCast(gct, targetName, manaUnpaid);
+            gameData.pausedGraveyardCasts.put(castCardId, paidOnAnswer == null || paidOnAnswer.poolBeforeMana() == null
+                    ? paused : paused.withCostIncreasePaid(paidOnAnswer.poolBeforeMana()));
+            ExileFreeCastQueueSupport.recordCostIncreasePaid(gameData, castCardId, gct.controllerId(), poolBeforeCosts);
             // Its graveyard card targets are chosen, then its mana and additional costs are paid (CR 601.2c, 601.2h).
             if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
             gameData.pausedGraveyardCasts.remove(castCardId);

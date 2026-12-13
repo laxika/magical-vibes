@@ -202,5 +202,60 @@ class ExileFreeCastQueueSupportTest {
 
             assertThat(gd.stack).containsExactly(earlier);
         }
+
+        @Test
+        @DisplayName("Abandoning a cast forgets what paying for it granted the spell, so a later cast doesn't keep it")
+        void abandoningACastForgetsWhatItsPaymentGranted() {
+            UUID cardId = card.getId();
+            gd.spellsMadeUncounterable.add(cardId);
+            gd.spellsGrantedHasteOnEntry.add(cardId);
+            gd.spellsGrantedPermanentHasteOnEntry.add(cardId);
+            gd.spellsGrantedRiotOnEntry.add(cardId);
+            gd.spellAdditionalEnterCounters.put(cardId, 2);
+            gd.setSpellCastSnowManaSpent(cardId, 1);
+            gd.addSpellCastTreasureManaSpent(cardId, 1);
+            gd.markSpellCastUsedTreasureMana(cardId);
+            GameData.PausedGraveyardCast paused = gd.pausedGraveyardCasts.get(cardId);
+            gd.pausedGraveyardCasts.put(cardId, paused.withManaPaid(new ManaPool(), List.of()));
+
+            support.abandonGraveyardCast(gd, paused.cast(), " can't be cast because its additional cost can't be paid.");
+
+            assertThat(gd.spellsMadeUncounterable).doesNotContain(cardId);
+            assertThat(gd.spellsGrantedHasteOnEntry).doesNotContain(cardId);
+            assertThat(gd.spellsGrantedPermanentHasteOnEntry).doesNotContain(cardId);
+            assertThat(gd.spellsGrantedRiotOnEntry).doesNotContain(cardId);
+            assertThat(gd.spellAdditionalEnterCounters).doesNotContainKey(cardId);
+            assertThat(gd.spellCastSnowManaSpent).doesNotContainKey(cardId);
+            assertThat(gd.spellCastTreasureManaSpent).doesNotContainKey(cardId);
+            assertThat(gd.spellCastUsedTreasureMana(cardId)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Abandoning a cast gives back its paid cost increase along with the mana paid after it")
+        void abandoningACastGivesBackItsCostIncreaseAndLaterMana() {
+            ManaPool poolBeforeIncrease = new ManaPool();
+            poolBeforeIncrease.add(ManaColor.COLORLESS, 3);
+            gd.playerManaPools.get(PLAYER_ID).add(ManaColor.COLORLESS, 2);
+            ExileFreeCastQueueSupport.recordCostIncreasePaid(gd, card.getId(), PLAYER_ID, poolBeforeIncrease);
+            GameData.PausedGraveyardCast paused = gd.pausedGraveyardCasts.get(card.getId());
+            ManaPool poolBeforeMana = new ManaPool();
+            poolBeforeMana.add(ManaColor.COLORLESS, 2);
+            gd.pausedGraveyardCasts.put(card.getId(), paused.withManaPaid(poolBeforeMana, List.of()));
+            gd.playerManaPools.put(PLAYER_ID, new ManaPool());
+
+            support.abandonGraveyardCast(gd, paused.cast(), " can't be cast because its additional cost can't be paid.");
+
+            assertThat(gd.playerManaPools.get(PLAYER_ID).get(ManaColor.COLORLESS)).isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("A cost increase payment that paid no mana records nothing to give back")
+        void costIncreasePaymentThatPaidNothingRecordsNothing() {
+            ManaPool poolBeforeIncrease = new ManaPool(gd.playerManaPools.get(PLAYER_ID));
+
+            ExileFreeCastQueueSupport.recordCostIncreasePaid(gd, card.getId(), PLAYER_ID, poolBeforeIncrease);
+
+            assertThat(gd.pausedGraveyardCasts.get(card.getId()).poolBeforeMana()).isNull();
+        }
     }
 }

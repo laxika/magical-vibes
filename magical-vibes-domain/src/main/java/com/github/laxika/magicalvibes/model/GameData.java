@@ -2059,8 +2059,9 @@ public class GameData {
      * @param manaUnpaid whether the mana it is cast for (its mana cost, a chosen tier or kicker) is still to be paid,
      *                   once all its targets are chosen and mana abilities may be activated (CR 601.2c, 601.2g,
      *                   601.2h)
-     * @param poolBeforeMana its caster's mana pool as it was before that mana was paid, given back to them if the cast
-     *                       can't be finished (CR 734.1); null while the mana is unpaid or when it paid none
+     * @param poolBeforeMana its caster's mana pool as it was before the cast first paid mana (that mana, or the cost
+     *                       increases of a cast without paying its mana cost), given back to them if the cast can't be
+     *                       finished (CR 734.1); null while it has paid none
      * @param manaPaymentTriggers the abilities paying that mana triggered (a tax paid, Tax Taker), taken off the stack
      *                            if the cast can't be finished, as nothing triggers from an undone action (CR 734.1)
      */
@@ -2075,10 +2076,22 @@ public class GameData {
 
         /**
          * This paused cast with its mana paid out of {@code poolBeforeMana}, the payment triggering
-         * {@code manaPaymentTriggers}.
+         * {@code manaPaymentTriggers}. A pool recorded by an earlier payment ({@link #withCostIncreasePaid}) is kept.
          */
         public PausedGraveyardCast withManaPaid(ManaPool poolBeforeMana, List<StackEntry> manaPaymentTriggers) {
-            return new PausedGraveyardCast(cast, targetName, false, poolBeforeMana, List.copyOf(manaPaymentTriggers));
+            List<StackEntry> triggers = new ArrayList<>(this.manaPaymentTriggers);
+            triggers.addAll(manaPaymentTriggers);
+            return new PausedGraveyardCast(cast, targetName, false,
+                    this.poolBeforeMana != null ? this.poolBeforeMana : poolBeforeMana, List.copyOf(triggers));
+        }
+
+        /**
+         * This paused cast with the cost increases of a cast without paying its mana cost paid out of
+         * {@code poolBeforeIncrease}; a pool recorded by an earlier payment is kept.
+         */
+        public PausedGraveyardCast withCostIncreasePaid(ManaPool poolBeforeIncrease) {
+            return new PausedGraveyardCast(cast, targetName, manaUnpaid,
+                    poolBeforeMana != null ? poolBeforeMana : poolBeforeIncrease, manaPaymentTriggers);
         }
 
         /** This paused cast, its mana payment having triggered {@code manaPaymentTriggers}. */
@@ -8141,11 +8154,7 @@ public class GameData {
      * shares its original's card id.
      */
     public void forgetEarlierCastSnapshots(UUID spellCardId) {
-        if (spellCardId == null
-                || stack.stream().anyMatch(entry -> entry.getCard() != null
-                        && spellCardId.equals(entry.getCard().getId()))
-                || pendingEffectResolutionEntry != null && pendingEffectResolutionEntry.getCard() != null
-                        && spellCardId.equals(pendingEffectResolutionEntry.getCard().getId())) {
+        if (spellCardId == null || isSpellOnStackOrResolving(spellCardId)) {
             return;
         }
         spellCastManaSpent.remove(spellCardId);
@@ -8165,6 +8174,32 @@ public class GameData {
         spellCastSplicedNames.remove(spellCardId);
         spellCastSplicedKeywords.remove(spellCardId);
         spellCastManaSpentOnX.remove(spellCardId);
+    }
+
+    /**
+     * Forgets everything paying for an undone cast of {@code spellCardId} recorded (CR 734.1: the payments are canceled
+     * and no effect applies as a result of the undone action): its cast-time snapshots
+     * ({@link #forgetEarlierCastSnapshots}), its entry counters ({@link #clearSpellEntryGrants}), and the haste, riot
+     * and "can't be countered" its mana granted, none of which may reach a later cast of that card. Does nothing while
+     * a spell with that card is on the stack or resolving, as {@link #forgetEarlierCastSnapshots} doesn't.
+     */
+    public void forgetUndoneCast(UUID spellCardId) {
+        if (spellCardId == null || isSpellOnStackOrResolving(spellCardId)) {
+            return;
+        }
+        forgetEarlierCastSnapshots(spellCardId);
+        clearSpellEntryGrants(spellCardId);
+        spellsMadeUncounterable.remove(spellCardId);
+        spellsGrantedHasteOnEntry.remove(spellCardId);
+        spellsGrantedPermanentHasteOnEntry.remove(spellCardId);
+        spellsGrantedRiotOnEntry.remove(spellCardId);
+    }
+
+    /** Whether a spell with the card {@code spellCardId} (a copy shares its original's id) is on the stack or resolving. */
+    private boolean isSpellOnStackOrResolving(UUID spellCardId) {
+        return stack.stream().anyMatch(entry -> entry.getCard() != null && spellCardId.equals(entry.getCard().getId()))
+                || pendingEffectResolutionEntry != null && pendingEffectResolutionEntry.getCard() != null
+                        && spellCardId.equals(pendingEffectResolutionEntry.getCard().getId());
     }
 
     public void markSpellCastUsedTreasureMana(UUID spellCardId) {
