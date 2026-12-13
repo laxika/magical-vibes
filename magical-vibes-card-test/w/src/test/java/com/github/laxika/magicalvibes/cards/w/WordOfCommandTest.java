@@ -4,9 +4,14 @@ import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
+import com.github.laxika.magicalvibes.cards.l.LichsDuelMastery;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.m.MutagenicGrowth;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -212,5 +217,37 @@ class WordOfCommandTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == shock);
         assertThat(gd.playerHands.get(player2.getId())).contains(shock);
+    }
+
+    @Test
+    @CardUsed({MutagenicGrowth.class, GrizzlyBears.class, LichsDuelMastery.class, WheelOfSunAndMoon.class,
+            LeylineOfTheVoid.class})
+    @DisplayName("A chosen spell whose life payment sacrifices its owner's Mastery asks that sacrifice before paying, then is cast under control")
+    void chosenSpellAsksTheMasterySacrificeBeforePayingLife() {
+        MutagenicGrowth growth = new MutagenicGrowth();
+        harness.setHand(player1, List.of(new WordOfCommand()));
+        harness.setHand(player2, List.of(growth));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        Permanent mastery = harness.addToBattlefieldAndReturn(player2, new LichsDuelMastery());
+        harness.addToBattlefieldAndReturn(player2, new WheelOfSunAndMoon()).setAttachedTo(player2.getId());
+        harness.addToBattlefield(player1, new LeylineOfTheVoid());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
+        harness.assertLife(player2, 20);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(growth);
+        harness.handleListChoice(player1, "Exile it");
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(mastery.getCard());
+        harness.assertLife(player2, 20);
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(growth.getId()));
+        assertThat(gd.mindControlledPlayerId()).isNull();
+        resolveAllTriggers();
+        assertThat(gd.playerHands.get(player2.getId())).doesNotContain(growth);
     }
 }

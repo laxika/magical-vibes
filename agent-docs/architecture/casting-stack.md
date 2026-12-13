@@ -62,7 +62,7 @@ Owner: `AdditionalSpellCostService`, `SpellCastingService`.
 Why: payments are not rewound, so a late throw leaks what was paid.
 
 ### Cost sacrifices ask first and leave together (CR 616.1, 603.10a)
-Permanents chosen for sacrifice costs stay on the battlefield until every cost choice is made; their death-replacement questions are asked before anything is paid, then they leave as one batch.
+Permanents chosen for sacrifice costs stay on the battlefield until every cost choice is made; their death-replacement questions are asked before anything is paid, then they leave as one batch. A hand cast's convoke, improvise and conspire sources are tapped as they are validated but only become tapped as an event, and record their conspire copies, once the cast is past that question (`SpellCastingService.CastAssistanceTaps`); a cast that stops or fails before then untaps them.
 Owner: `ActivatedAbilityExecutionService.completeActivationAfterCosts`, `AbilityActivationService.sacrificeChosenCostPermanents`, `SpellCastingService.askCastCostSacrificesFirst`.
 Why: a mid-payment question cannot be undone; separate sacrifices miss each other's dies triggers.
 

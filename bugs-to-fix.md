@@ -7,24 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 89. A hand cast's cost-sacrifice stop leaves its convoke creatures tapped, and paid resolution casts still pay first
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 87 (hand casts choose graveyard targets before paying): reading
-`SpellCastingService.askCastCostSacrificesFirst` and `castExileReplay`
-
-**Failing tests:**
-- None yet. Add a convoke spell with a sacrifice cost (or conspire) cast from hand: the convoke creatures are untapped while the
-  sacrifice choice is open, and stay untapped if the cast is cancelled. Add a Word of Command hand cast with a sacrifice cost: it
-  isn't stopped and replayed.
-
-**What the rules require.** CR 601.2c and 601.2h: targets and choices are made before any cost is paid. Suspected, not
-reproduced: the hand path's `askCastCostSacrificesFirst` runs after the convoke/conspire creatures are tapped and its stop
-doesn't untap them; it treats Word of Command hand casts (made during a resolution) as replayable; if paying a cost adds new
-candidates after the early graveyard-target check found none (a sacrificed creature card), the after-payment branch can still
-offer them; a payment-derived X that differs from the announced X is used for the spell only when the choice carried X itself.
-Paid resolution casts (Chandra, Torch of Defiance, miracle, madness, Word of Command) still pay before their graveyard targets:
-`castExileReplay` hardcodes `resolutionCast=false`, so parking them needs a replay that resumes the parked resolution.
-
 ## 90. A paid graveyard cast pays its alternative cost before its card targets and has no mana-ability window at payment
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 88 (a paid graveyard cast's mana after its card targets): reading
@@ -40,3 +22,18 @@ total cost is paid. `alternativeCostPaymentSupport.pay` in `completeGraveyardCas
 graveyard cast pays only from its pool, now after its card targets, with no mana-ability window then (its only window is the
 earlier "may cast" prompt). An additional cost that fails after the mana is paid keeps that mana spent instead of rewinding the
 cast. Read from the code.
+
+## 91. A paid cast made during a resolution pays before its graveyard targets
+
+**Status:** open · **Found:** 2026-12-13, fixing entries 85, 87 and 89: reading `SpellCastingService.castExileReplay` and the paid
+resolution casts (Chandra, Torch of Defiance; miracle; madness)
+
+**Failing tests:**
+- None yet. Add to `ChandraTorchOfDefianceTest`: the exiled card with graveyard-card targets is cast for its mana cost, and the
+  pool still holds the mana while its graveyard targets are chosen.
+
+**What the rules require.** CR 601.2c and 601.2h: targets are chosen before the total cost is paid. A paid cast made while
+something resolves pays first, then asks for its graveyard targets, because `castExileReplay` hardcodes `resolutionCast=false`
+and such a cast can't stop and replay. Design: a resolution variant of `ExileCastReplay` that records the parked resolution
+(`resolvingEntry` or `pendingEffectResolutionEntry` and its effect index); its completion replays with `resolutionCast=true`
+and then resumes the parked resolution through the normal continuation. Read from the code, not reproduced.

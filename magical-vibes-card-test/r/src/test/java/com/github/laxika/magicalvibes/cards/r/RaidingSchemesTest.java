@@ -3,11 +3,17 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HowlingMine;
+import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
+import com.github.laxika.magicalvibes.cards.l.LichsDuelMastery;
+import com.github.laxika.magicalvibes.cards.m.MutagenicGrowth;
+import com.github.laxika.magicalvibes.cards.w.WheelOfSunAndMoon;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CopyControllerCastSpellEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -135,5 +141,36 @@ class RaidingSchemesTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Raiding Schemes")).isEqualTo(2);
         assertThat(findPermanents(player1, "Raiding Schemes"))
                 .noneMatch(p -> p.getCard().isToken());
+    }
+
+    @Test
+    @FailOnLegacyDepartureFallback
+    @CardUsed({MutagenicGrowth.class, LichsDuelMastery.class, WheelOfSunAndMoon.class, LeylineOfTheVoid.class})
+    @DisplayName("Conspire creatures stay untapped, and the spell is copied once, when the cast stops for its life payment's Mastery sacrifice")
+    void conspireIsPaidOnlyAfterTheLifePaymentSacrificeQuestion() {
+        harness.addToBattlefield(player1, new RaidingSchemes());
+        harness.addToBattlefield(player1, new LichsDuelMastery());
+        harness.addToBattlefieldAndReturn(player1, new WheelOfSunAndMoon()).setAttachedTo(player1.getId());
+        harness.addToBattlefield(player2, new LeylineOfTheVoid());
+        Permanent conspireA = addCreatureReady(player1, new GrizzlyBears());
+        Permanent conspireB = addCreatureReady(player1, new GrizzlyBears());
+        Permanent target = addCreatureReady(player1, new GrizzlyBears());
+        MutagenicGrowth growth = new MutagenicGrowth();
+        harness.setHand(player1, List.of(growth));
+
+        harness.castWithConspire(player1, 0, target.getId(), List.of(conspireA.getId(), conspireB.getId()));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
+        assertThat(conspireA.isTapped()).isFalse();
+        assertThat(conspireB.isTapped()).isFalse();
+        assertThat(gd.conspiredSpellCopyCounts).doesNotContainKey(growth.getId());
+
+        harness.handleListChoice(player1, "Exile it");
+
+        assertThat(conspireA.isTapped()).isTrue();
+        assertThat(conspireB.isTapped()).isTrue();
+        assertThat(gd.stack).filteredOn(entry -> entry.getEffectsToResolve().stream()
+                .anyMatch(effect -> effect instanceof CopyControllerCastSpellEffect)).hasSize(1);
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(growth.getId()));
     }
 }

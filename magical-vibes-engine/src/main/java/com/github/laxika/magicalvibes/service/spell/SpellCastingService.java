@@ -4141,6 +4141,7 @@ public class SpellCastingService {
             }
         }
         registerExplicitBeholdWaiver(gameData, player, cardIndex, fromGraveyard, beholdPermanentId, beholdHandCardIndex);
+        CastAssistanceTaps assistanceTaps = new CastAssistanceTaps();
         try {
             playCardInternalImpl(gameData, player, cardIndex, xValue, targetId, damageAssignments,
                     targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
@@ -4150,7 +4151,12 @@ public class SpellCastingService {
                     additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, overloaded,
                     spliceCostPermanentIds, alternativeCostDiscardHandCardIndex, beholdPermanentId,
                     beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype,
-                    chosenCreatureType, waterbendPaid, payLifeForAdditionalCost, adventure, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds);
+                    chosenCreatureType, waterbendPaid, payLifeForAdditionalCost, adventure, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds,
+                    assistanceTaps);
+            assistanceTaps.complete(gameData);
+        } catch (RuntimeException stoppedOrFailed) {
+            assistanceTaps.reverse();
+            throw stoppedOrFailed;
         } finally {
             if (announcedX) {
                 GameQueryService.endSpellCastX();
@@ -4218,7 +4224,8 @@ public class SpellCastingService {
                   List<UUID> spliceCostPermanentIds, Integer alternativeCostDiscardHandCardIndex,
                   UUID beholdPermanentId, Integer beholdHandCardIndex,
                   List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices,
-                  CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType, boolean waterbendPaid, Boolean payLifeForAdditionalCost, boolean adventure, boolean giftPromised, UUID chosenAdditionalCostObjectId, List<UUID> casualtyCreatureIds) {
+                  CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType, boolean waterbendPaid, Boolean payLifeForAdditionalCost, boolean adventure, boolean giftPromised, UUID chosenAdditionalCostObjectId, List<UUID> casualtyCreatureIds,
+                  CastAssistanceTaps assistanceTaps) {
         int effectiveXValue = xValue != null ? xValue : 0;
         if (repeatedAdditionalCosts == null) repeatedAdditionalCosts = List.of();
         if (additionalCostSacrificePermanentIds == null) additionalCostSacrificePermanentIds = List.of();
@@ -6211,26 +6218,7 @@ public class SpellCastingService {
             List<Permanent> validatedSources = convokeCreatureIds.stream()
                     .map(creatureId -> battlefield.stream().filter(p -> p.getId().equals(creatureId)).findFirst().orElseThrow())
                     .toList();
-            // Tap all casting-assistance sources after validation to ensure atomic failure.
-            // CR 603.2 + 603.3: any "whenever enchanted permanent becomes tapped" triggers
-            // are deferred so they don't sit on the stack mid-cast; finishSpellCast()
-            // flushes pendingManaAbilityTriggers onto the stack above the spell.
-            int stackBeforeTriggers = gameData.stack.size();
-            gameData.beginPermanentTapTriggerBatch();
-            try {
-                for (Permanent source : validatedSources) {
-                    source.tap();
-                    gameData.rulesEvents.occur(new TapEvent.BecameTapped(source, null, true));
-                }
-            } finally {
-                gameData.endPermanentTapTriggerBatch();
-            }
-            if (gameData.stack.size() > stackBeforeTriggers) {
-                List<StackEntry> deferred = new ArrayList<>(
-                        gameData.stack.subList(stackBeforeTriggers, gameData.stack.size()));
-                gameData.stack.subList(stackBeforeTriggers, gameData.stack.size()).clear();
-                gameData.pendingManaAbilityTriggers.addAll(deferred);
-            }
+            assistanceTaps.tap(validatedSources);
             convokeContributions = contributions;
         }
 
@@ -6285,24 +6273,8 @@ public class SpellCastingService {
                 }
                 conspireCreatures.add(creature);
             }
-            // Tap after validation for atomic failure; defer any tap triggers (see convoke above).
-            int stackBeforeTriggers = gameData.stack.size();
-            gameData.beginPermanentTapTriggerBatch();
-            try {
-                for (Permanent creature : conspireCreatures) {
-                    creature.tap();
-                    gameData.rulesEvents.occur(new TapEvent.BecameTapped(creature, null, true));
-                }
-            } finally {
-                gameData.endPermanentTapTriggerBatch();
-            }
-            if (gameData.stack.size() > stackBeforeTriggers) {
-                List<StackEntry> deferred = new ArrayList<>(
-                        gameData.stack.subList(stackBeforeTriggers, gameData.stack.size()));
-                gameData.stack.subList(stackBeforeTriggers, gameData.stack.size()).clear();
-                gameData.pendingManaAbilityTriggers.addAll(deferred);
-            }
-            gameData.conspiredSpellCopyCounts.merge(card.getId(), conspireInstances, Integer::sum);
+            assistanceTaps.tap(conspireCreatures);
+            assistanceTaps.conspire(card.getId(), conspireInstances);
         }
 
         if (usingGrantedDiscardAlternativeCost) {
@@ -6491,6 +6463,7 @@ public class SpellCastingService {
                             && !usingGrantedDiscardAlternativeCost && !usingCollectEvidenceAlternativeCost
                             ? alternateHandCast : null,
                     targetingLifeTax > 0 ? 1 : 0));
+            assistanceTaps.complete(gameData);
             // Clear the previous cast's grants before this cast's payment can grant new counters.
             gameData.clearSpellEntryGrants(card.getId());
             int waterbendAdditionalGenericCost = waterbendCostPaid
@@ -6939,6 +6912,7 @@ public class SpellCastingService {
                             && !usingGrantedDiscardAlternativeCost && !usingCollectEvidenceAlternativeCost
                             ? alternateHandCast : null,
                     (perTargetLifeCost > 0 ? 1 : 0) + (targetingLifeTax > 0 ? 1 : 0)));
+            assistanceTaps.complete(gameData);
 
             int waterbendAdditionalGenericCost = waterbendCostPaid
                     ? additionalCosts.waterbendCost().effectiveAmount(resolvedXValue) : 0;
@@ -9508,6 +9482,87 @@ public class SpellCastingService {
 
     private record SacrificedCreatureStats(UUID cardId, Card card, int manaValue, int power, int toughness,
                                            Permanent permanentSnapshot) {}
+
+    /**
+     * The creatures and artifacts a cast from hand taps for convoke, improvise or conspire (CR 702.51a, 702.126a,
+     * 702.78a). They are tapped as they are validated, so no other cost of the cast can tap them too, but they become
+     * tapped as a game event, and the conspire copies are recorded, only once the cast can no longer stop before its
+     * costs to ask its sacrifices' death replacements ({@link #askCastCostSacrificesFirst}), since tapping them is
+     * paying part of the total cost (CR 601.2h). A cast that stops or fails before then untaps them: nothing was paid.
+     */
+    private static final class CastAssistanceTaps {
+        private final List<Permanent> tapped = new ArrayList<>();
+        private final Set<UUID> turnedFaceUp = new HashSet<>();
+        private UUID conspiredCardId;
+        private int conspireInstances;
+
+        void tap(List<Permanent> sources) {
+            for (Permanent source : sources) {
+                boolean faceDown = source.isFaceDown();
+                source.tap();
+                if (faceDown && !source.isFaceDown()) {
+                    turnedFaceUp.add(source.getId());
+                }
+                tapped.add(source);
+            }
+        }
+
+        void conspire(UUID cardId, int instances) {
+            conspiredCardId = cardId;
+            conspireInstances = instances;
+        }
+
+        /**
+         * Lets the taps happen: each source becomes tapped (CR 603.2), any "whenever enchanted permanent becomes
+         * tapped" trigger waiting to go on the stack above the spell as the spell's cast finishes (CR 603.3,
+         * {@code GameData.pendingManaAbilityTriggers}), and each conspire cost paid records its copy.
+         */
+        void complete(GameData gameData) {
+            if (!tapped.isEmpty()) {
+                int stackBeforeTriggers = gameData.stack.size();
+                gameData.beginPermanentTapTriggerBatch();
+                try {
+                    for (Permanent source : tapped) {
+                        gameData.rulesEvents.occur(new TapEvent.BecameTapped(source, null, true));
+                    }
+                } finally {
+                    gameData.endPermanentTapTriggerBatch();
+                }
+                if (gameData.stack.size() > stackBeforeTriggers) {
+                    List<StackEntry> deferred = new ArrayList<>(
+                            gameData.stack.subList(stackBeforeTriggers, gameData.stack.size()));
+                    gameData.stack.subList(stackBeforeTriggers, gameData.stack.size()).clear();
+                    gameData.pendingManaAbilityTriggers.addAll(deferred);
+                }
+            }
+            if (conspiredCardId != null) {
+                gameData.conspiredSpellCopyCounts.merge(conspiredCardId, conspireInstances, Integer::sum);
+            }
+            clear();
+        }
+
+        /**
+         * Takes back the taps of a cast that didn't pay: each source is untapped as it was, and one a masked
+         * creature's tap turned face up is face down again, as {@code RulesEventPipeline} keeps a prevented one.
+         */
+        void reverse() {
+            for (Permanent source : tapped) {
+                source.reverseTap();
+                if (turnedFaceUp.contains(source.getId())) {
+                    source.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+                    source.setPendingAutomaticTurnFaceUp(false);
+                }
+            }
+            clear();
+        }
+
+        private void clear() {
+            tapped.clear();
+            turnedFaceUp.clear();
+            conspiredCardId = null;
+            conspireInstances = 0;
+        }
+    }
 
     /** Stops a cast, before any of its costs is paid, to ask its sacrifices' death replacements first. */
     private static final class CastStoppedForCostSacrificeAnswers extends RuntimeException {
