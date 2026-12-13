@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HalvarGodOfBattle;
 import com.github.laxika.magicalvibes.cards.h.HazeOfPollen;
@@ -37,6 +38,26 @@ class AsForetoldTest extends BaseCardTest {
 
         assertThat(harness.publishedHand(player1).getFirst().freeCastOffered()).isFalse();
         assertThat(harness.publishedHand(player1).getFirst().freeCastOfferedFaces()).containsExactly(1);
+    }
+
+    @Test
+    @CardUsed({HalvarGodOfBattle.class, FutureSight.class})
+    @DisplayName("Marks the free cast offered to a modal double-faced card's back face alone on the library's top card")
+    void libraryTopViewOffersTheFreeCastOfTheBackFaceAlone() {
+        Permanent asForetold = harness.addToBattlefieldAndReturn(player1, new AsForetold());
+        asForetold.setCounterCount(CounterType.TIME, 2);
+        harness.addToBattlefield(player1, new FutureSight());
+        // Halvar, God of Battle has mana value 4; its back face, Sword of the Realms, has mana value 2.
+        harness.setLibrary(player1, List.of(new HalvarGodOfBattle()));
+        harness.addMana(player1, ManaColor.WHITE, 4);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        var topCard = harness.publishedGameState(player1).playableLibraryTopCards().getFirst();
+
+        assertThat(topCard.freeCastOffered()).isFalse();
+        assertThat(topCard.freeCastOfferedFaces()).containsExactly(1);
     }
 
     @Test

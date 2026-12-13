@@ -992,7 +992,7 @@ export class TargetingChoiceService {
       () => this.continuePlayCard(index)))) return;
 
     // "[A] or [B]" additional cost — announce which alternative is paid, and pick what pays it
-    if ((card.additionalCostAlternatives?.length ?? 0) > 0
+    if ((this.castFaceView(card).additionalCostAlternatives?.length ?? 0) > 0
         && this.pendingCostAlternative?.cardId !== (card.id ?? null)) {
       this.beginCostAlternativeChoice(card, index);
       return;
@@ -1223,7 +1223,7 @@ export class TargetingChoiceService {
     }
     let repeatedHandCards = 0;
     let repeatedGraveyardCards = 0;
-    for (const option of card.repeatableCostOptions ?? []) {
+    for (const option of this.castFaceView(card).repeatableCostOptions ?? []) {
       const payments = this.pendingRepeatedAdditionalCosts.filter(cost => cost === option.manaCost).length;
       repeatedHandCards += payments * (option.handCardsPerPayment ?? 0);
       repeatedGraveyardCards += payments * (option.graveyardCardsPerPayment ?? 0);
@@ -1436,9 +1436,10 @@ export class TargetingChoiceService {
     }
   }
 
-  /** Offers, once per cast, how many times to pay each of the card's repeatable costs; true while that is asked. */
+  /** Offers, once per cast, how many times to pay each repeatable cost of the face of the card being cast; true while
+      that is asked. */
   private offerRepeatedCosts(card: Card, continueCast: () => void): boolean {
-    const options = card.repeatableCostOptions ?? [];
+    const options = this.castFaceView(card).repeatableCostOptions ?? [];
     const key = card.id ?? card.name;
     if (options.length === 0 || this.repeatedCostsAnnouncedFor === key) return false;
     this.repeatedCostsAnnouncedFor = key;
@@ -1821,8 +1822,8 @@ export class TargetingChoiceService {
   /** Goes on with a modal spell cast once its modes are chosen: the X it announces beside them, if any, then its
       targets and the cast. */
   private continueChosenModes(modalCast: PendingModalCast): void {
-    const { cardIndex, cardName, card, zoneCard, chosen } = modalCast;
-    const xCost = this.pendingModalXValue == null ? this.modalXCost(card, chosen) : null;
+    const { cardIndex, cardName, card, zoneCard, encoded, chosen } = modalCast;
+    const xCost = this.pendingModalXValue == null ? this.modalXCost(card, chosen, encoded) : null;
     if (xCost != null) {
       // An ordinary {X} modal spell announces X once its modes are chosen (CR 601.2b).
       this.pendingModalCast = modalCast;
@@ -1838,12 +1839,14 @@ export class TargetingChoiceService {
 
   /**
    * The cost a modal spell pays for the modes in {@code chosen} when it has an {X} to announce beside them: the one
-   * chosen mode's own cost (a split card's half), else the card's. Null when it has none, or is cast without paying
-   * its mana cost, which leaves X at 0.
+   * chosen mode's own cost (a split card's half), else that of the face being cast, a modal double-faced card's mode
+   * {@code encoded} naming its face (CR 712.8c). Null when it has none, or is cast without paying its mana cost, which
+   * leaves X at 0.
    */
-  private modalXCost(card: Card | null | undefined, chosen: ModalOptionView[]): string | null {
+  private modalXCost(card: Card | null | undefined, chosen: ModalOptionView[], encoded: number): string | null {
     if (!card || this.pendingFreeCast) return null;
-    const cost = chosen.length === 1 && chosen[0].manaCost ? chosen[0].manaCost : card.manaCost;
+    const cost = chosen.length === 1 && chosen[0].manaCost
+      ? chosen[0].manaCost : this.castFaceView(card, encoded).manaCost;
     return cost?.includes('{X}') ? cost : null;
   }
 
@@ -2410,7 +2413,7 @@ export class TargetingChoiceService {
   private continueZonePlay(card: Card): void {
     if (this.offerFreeCast(card, () => this.continueZonePlay(card))) return;
     // "[A] or [B]" additional cost — announced whatever zone the spell is cast from (CR 601.2b, 601.2f)
-    if ((card.additionalCostAlternatives?.length ?? 0) > 0
+    if ((this.castFaceView(card).additionalCostAlternatives?.length ?? 0) > 0
         && this.pendingCostAlternative?.cardId !== (card.id ?? null)) {
       this.beginCostAlternativeChoice(card, 0, () => this.continueZonePlay(card));
       return;
@@ -4088,10 +4091,11 @@ export class TargetingChoiceService {
     this.additionalCostManaCost = '';
   }
 
-  /** Offers the ways to pay the card's "[A] or [B]" additional cost, or goes straight to the only
-      payable one; once one is chosen, {@code continueCast} goes on with the cast (continuePlayCard when null). */
+  /** Offers the ways to pay the "[A] or [B]" additional cost of the face of the card being cast, or goes straight to
+      the only payable one; once one is chosen, {@code continueCast} goes on with the cast (continuePlayCard when
+      null). */
   private beginCostAlternativeChoice(card: Card, index: number, continueCast: (() => void) | null = null): void {
-    const options = card.additionalCostAlternatives ?? [];
+    const options = this.castFaceView(card).additionalCostAlternatives ?? [];
     this.costAlternativeCardIndex = index;
     this.costAlternativeCardId = card.id ?? null;
     this.costAlternativeContinuation = continueCast;
@@ -4336,7 +4340,7 @@ export class TargetingChoiceService {
     // (CR 601.2b, 601.2f). Plotting isn't casting, and a face-down spell has no additional cost of its card's.
     const alternateCostCard = this.castingCard(this.alternateCostCardIndex);
     if (alternateCostCard && !this.alternateCostIsPlot && !alternateCostCard.keywords?.includes('MORPH')
-        && (alternateCostCard.additionalCostAlternatives?.length ?? 0) > 0
+        && (this.castFaceView(alternateCostCard).additionalCostAlternatives?.length ?? 0) > 0
         && this.pendingCostAlternative?.cardId !== (alternateCostCard.id ?? null)) {
       this.beginCostAlternativeChoice(alternateCostCard, this.alternateCostCardIndex,
         () => this.choosePayAlternateCost());

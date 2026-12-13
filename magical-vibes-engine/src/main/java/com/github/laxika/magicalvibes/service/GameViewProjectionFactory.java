@@ -1314,7 +1314,7 @@ public class GameViewProjectionFactory {
         boolean alternativeZeroCost = !castFaceDown && castingCostService.hasAlternativeZeroCostFromBattlefield(
                 gameData, playerId, topCard, Zone.LIBRARY);
         CardView topCardView = withAdditionalCostAlternatives(gameData, playerId, topCard, view);
-        if (alternativeZeroCost) {
+        if (!castFaceDown) {
             topCardView = withFreeCastOffer(gameData, playerId, topCard, Zone.LIBRARY, topCardView);
         }
         if (!freeTopPlay && !canPayLifeAlternative && !alternativeZeroCost) {
@@ -1469,9 +1469,17 @@ public class GameViewProjectionFactory {
 
     /**
      * {@code view} with the ways {@code playerId} could pay {@code card}'s "[A] or [B]" additional cost, for them to
-     * announce one as they cast it from their hand, the command zone, exile or the top of a library (CR 601.2b).
+     * announce one as they cast it from their hand, the command zone, exile or the top of a library (CR 601.2b). A
+     * modal double-faced card's back face view gets those of its own, each face judged alone (CR 712.8c).
      */
     private CardView withAdditionalCostAlternatives(GameData gameData, UUID playerId, Card card, CardView view) {
+        List<Card> faces = castableFaces(card);
+        if (faces.size() > 1 && view.backFace() != null) {
+            CardView backFaceView = withAdditionalCostAlternatives(gameData, playerId, faces.get(1), view.backFace());
+            if (backFaceView != view.backFace()) {
+                view = view.toBuilder().backFace(backFaceView).build();
+            }
+        }
         List<CastCostAlternative> additionalCostAlternatives =
                 castingCostService.castCostAlternatives(gameData, playerId, card);
         if (additionalCostAlternatives.isEmpty()) {

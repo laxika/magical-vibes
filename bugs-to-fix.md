@@ -42,22 +42,6 @@ put a payment record (mana cost, X, generic tax, life, convoke creatures and con
 `completeHandCastDistribution` and `completeGraveyardCast` after `askAfterTargets`; give Lich's Duel Mastery's
 `askCastLifeCostFirst` a replay that resumes target completion; move the convoke tap triggers into completion.
 
-## 53. A modal double-faced card's back face is misread by the library-top free-cast mark and a few client prompts
-
-**Status:** open · **Found:** 2026-12-13, fixing entry 48 (client front-face prompts): reading `GameViewProjectionFactory`
-and `targeting-choice.service.ts`
-
-**Failing tests:**
-- None yet. Add to a library-top cast card test: a free cast offered to an MDFC's back face only is marked on the top card's
-  view. Add `targeting-choice.service.spec.ts` cases: a back face's modal X and repeatable or additional-cost prompts read
-  the back face.
-
-**What the rules require.** CR 712.8c: only the face being cast is evaluated. The library-top view calls `withFreeCastOffer`
-only when the front face has a zero-cost alternative, so a free cast offered to the back face alone may never be marked;
-`modalXCost` falls back to the card's own cost when the chosen option has no `withManaCost`, reading the front face for a back
-face (`backFace.manaCost` is now in the view); and the repeatable-cost and additional-cost alternative prompts still read the
-front face. Read from the code, not reproduced.
-
 ## 54. Discord's names miss split halves and Adventures, and resolution-time paid casts can't cast a back face
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 52 (paid exile casts of a back face): reading
@@ -109,3 +93,17 @@ CR 712.6e: a modal double-faced spell has only the characteristics of the face t
 `castTransformed`, so The Incredible Hulk would read as mana value 1. Also, stack entries of abilities from a back-face-up
 permanent still show the front art, and `ConditionContext.forStackEntry` passes only the source's last-known snapshot as
 `sourcePermanent` (no card known to read mana spent through it). Read from the code, not reproduced.
+
+## 58. A modal double-faced card on the library's top is judged castable by its front face only
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 53 (the library-top free-cast mark): reading
+`GameViewProjectionFactory.playableLibraryTopSpellView`
+
+**Failing tests:**
+- None yet. Add to a library-top cast card test (Future Sight, Bolas's Citadel): an MDFC whose front face can't be cast from the
+  top but whose back face can (affordable or free) is listed as playable.
+
+**What the rules require.** CR 712.8c: only the face being cast is evaluated. The library-top view judges playability,
+affordability, targets and restrictions on the front face only, so such a card isn't listed (the library-top counterpart of
+the exile view fix). The back face's "[A] or [B]" additional-cost alternatives are now sent in the view but no implemented MDFC
+is known to have one. Read from the code, not reproduced.

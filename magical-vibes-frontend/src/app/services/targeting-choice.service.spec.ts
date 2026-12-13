@@ -1927,4 +1927,54 @@ describe('TargetingChoiceService modal double-faced card cast', () => {
     expect(none.service.choosingBuyback).toBe(false);
     expect(none.casts()).toHaveLength(1);
   });
+
+  it('asks for X when the back face being cast has {X} in its mana cost, not when only the front face has', () => {
+    const back = castService(mdfc({ backFace: backFace({ manaCost: '{X}{B}{R}' }) }), { B: 5, R: 5 });
+    back.service.playCard(0, () => true);
+    chooseFace(back.service, 1);
+    expect(back.service.choosingXValue).toBe(true);
+    expect(back.casts()).toEqual([]);
+
+    const front = castService(mdfc({ manaCost: '{X}{W}{B}', backFace: backFace({ manaCost: '{B}{R}' }) }),
+      { B: 5, R: 5 });
+    front.service.playCard(0, () => true);
+    chooseFace(front.service, 1);
+    expect(front.service.choosingXValue).toBe(false);
+    expect(front.casts()).toHaveLength(1);
+    expect(front.casts()[0]).toMatchObject({ xValue: 1 });
+  });
+
+  it('offers the back face\'s repeatable cost for a cast of that face, and none of the front face\'s', () => {
+    const multikicker = (manaCost: string) => [{ manaCost, maxPayments: 2, multikicker: true }];
+    const back = castService(mdfc({ repeatableCostOptions: multikicker('{1}{W}') as any,
+      backFace: backFace({ repeatableCostOptions: multikicker('{1}{R}') as any }) }));
+    back.service.playCard(0, () => true);
+    chooseFace(back.service, 1);
+    expect(back.service.choosingRepeatedCosts).toBe(true);
+    expect(back.service.repeatedCostOptions.map(option => option.manaCost)).toEqual(['{1}{R}']);
+
+    const none = castService(mdfc({ repeatableCostOptions: multikicker('{1}{W}') as any, backFace: backFace() }));
+    none.service.playCard(0, () => true);
+    chooseFace(none.service, 1);
+    expect(none.service.choosingRepeatedCosts).toBe(false);
+    expect(none.casts()).toHaveLength(1);
+  });
+
+  it('offers the back face\'s "[A] or [B]" additional cost for a cast of that face, and none of the front face\'s', () => {
+    const alternative = (label: string): AdditionalCostAlternativeView => ({ kind: 'PAY_LIFE', label, payable: true,
+      permanentIds: [], handCardIndices: [], graveyardCardIndices: [], count: 0, manaCost: null });
+    const back = castService(mdfc({ additionalCostAlternatives: [alternative('Front A'), alternative('Front B')],
+      backFace: backFace({ additionalCostAlternatives: [alternative('Back A'), alternative('Back B')] }) }));
+    back.service.playCard(0, () => true);
+    chooseFace(back.service, 1);
+    expect(back.service.choosingCostAlternative).toBe(true);
+    expect(back.service.costAlternativeOptions.map(option => option.label)).toEqual(['Back A', 'Back B']);
+
+    const none = castService(mdfc({ additionalCostAlternatives: [alternative('Front A'), alternative('Front B')],
+      backFace: backFace() }));
+    none.service.playCard(0, () => true);
+    chooseFace(none.service, 1);
+    expect(none.service.choosingCostAlternative).toBe(false);
+    expect(none.casts()).toHaveLength(1);
+  });
 });
