@@ -7,7 +7,9 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.a.AnointedProcession;
+import com.github.laxika.magicalvibes.cards.e.EleshNornMotherOfMachines;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.t.TorporOrb;
 import com.github.laxika.magicalvibes.model.effect.EarthbendTargetLandEffect;
 import com.github.laxika.magicalvibes.model.effect.FightTargetsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExertAsItAttacksEffect;
@@ -61,6 +63,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.lang.reflect.Field;
@@ -75,6 +78,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -95,7 +99,8 @@ import static org.assertj.core.api.Assertions.fail;
  * returned to its owner's hand, another creature is sacrificed, a permanent is exiled), the accepted "you may" of
  * the resolving ability, a paid cost's "if you do", and a target group of the card walked target by target.</p>
  */
-@CardUsed({GrizzlyBears.class, AirElemental.class, AnointedProcession.class, Divination.class, Forest.class})
+@CardUsed({GrizzlyBears.class, AirElemental.class, AnointedProcession.class, Divination.class, Forest.class,
+        EleshNornMotherOfMachines.class, TorporOrb.class})
 class ReflexiveRouteRecordTest extends BaseCardTest {
 
     private static final Pattern RECORD_FIELD_NAME = Pattern.compile("^(triggering|event)[A-Z].*|.*AtTrigger$");
@@ -594,6 +599,64 @@ class ReflexiveRouteRecordTest extends BaseCardTest {
 
         assertThat(gd.getLife(player2.getId())).as("damage equal to the mana value of the card discarded for it")
                 .isEqualTo(lifeBefore - 2);
+    }
+
+    enum EntrySuppressor {
+        NONE(null, true),
+        TORPOR_ORB_ANYONES(TorporOrb::new, false),
+        ELESH_NORN_OPPONENTS(EleshNornMotherOfMachines::new, false);
+
+        private final Supplier<Card> card;
+        private final boolean triggers;
+
+        EntrySuppressor(Supplier<Card> card, boolean triggers) {
+            this.card = card;
+            this.triggers = triggers;
+        }
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(EntrySuppressor.class)
+    @DisplayName("A permanent's \"when that permanent enters\" about a creature it returned is made only when that entry"
+            + " causes its abilities to trigger")
+    void entersTriggerAboutReturnedPermanentIsMadeOnlyWhenTheEntryCausesTriggers(EntrySuppressor suppressor) {
+        Card fixture = new Card();
+        fixture.setName("Returned Entry Fixture");
+        fixture.setType(CardType.ENCHANTMENT);
+        fixture.setManaCost("{1}");
+        fixture.addTrigger(Triggers.youCastSpell(), SequenceEffect.of(
+                ReturnCardFromGraveyardEffect.builder()
+                        .destination(GraveyardChoiceDestination.BATTLEFIELD)
+                        .filter(new CardTypePredicate(CardType.CREATURE))
+                        .returnAll(true)
+                        .build(),
+                QueueReflexiveAbilityEffect.whenEnters(new GainLifeEffect(1), Subjects.returnedThisResolution(),
+                        null)));
+        harness.addToBattlefield(player1, fixture);
+        if (suppressor.card != null) {
+            // Torpor Orb stops every player's abilities; Elesh Norn only those of her controller's opponents.
+            harness.addToBattlefield(suppressor == EntrySuppressor.ELESH_NORN_OPPONENTS ? player2 : player1,
+                    suppressor.card.get());
+        }
+        harness.setGraveyard(player1, List.of(new AirElemental()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        int lifeBefore = gd.getLife(player1.getId());
+
+        harness.castFromHand(player1, new Divination(), "{2}{U}");
+        for (int round = 0; round < 8 && !gd.stack.isEmpty(); round++) {
+            if (gd.interaction.isAwaitingInput()) {
+                answerOnce();
+            } else {
+                harness.passBothPriorities();
+            }
+        }
+
+        harness.assertOnBattlefield(player1, "Air Elemental");
+        assertThat(gd.getLife(player1.getId())).as("the enters trigger about the returned creature gains 1 life")
+                .isEqualTo(lifeBefore + (suppressor.triggers ? 1 : 0));
     }
 
     private void answerOnce() {

@@ -1582,7 +1582,7 @@ public class AmountEvaluationService {
                     ? gameQueryService.getEffectivePower(gameData, permanent) : 0;
             case TOUGHNESS -> gameQueryService.isCreature(gameData, permanent)
                     ? gameQueryService.getEffectiveToughness(gameData, permanent) : 0;
-            case MANA_VALUE -> gameData.manaValueOf(permanent.getCard());
+            case MANA_VALUE -> gameQueryService.getPermanentManaValue(gameData, permanent);
             case AMOUNT, DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, NOT_PAID_FOR -> 0;
         };
     }

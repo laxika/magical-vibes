@@ -58,6 +58,9 @@ public class QueueReflexiveAbilityEffectHandler implements NormalEffectHandlerBe
             resolveEach(gameData, entry, queueEffect, recordSetup);
             return;
         }
+        if (queueEffect.whenEnters() != null && !entryCausesTriggers(gameData, entry, queueEffect)) {
+            return;
+        }
         // What the ability records is the same whichever route it takes: the resolving entry's X, event, source and
         // "that player". "That much" and "that many" are the event value, read as such, never the ability's X.
         StackEntry record;
@@ -125,6 +128,23 @@ public class QueueReflexiveAbilityEffectHandler implements NormalEffectHandlerBe
         }
         recordSetup.accept(record);
         triggeredAbilityStackService.putMade(gameData, record);
+    }
+
+    /**
+     * {@link QueueReflexiveAbilityEffect#whenEnters}: whether one of the permanents it names, each as it exists on the
+     * battlefield, entered in a way that causes abilities to trigger: not stopped by a static ability that stops every
+     * player's abilities triggering on its entering (Torpor Orb's and Hushbringer's rulings), nor, for an ability with a
+     * source permanent, by one that stops its controller's permanents' abilities (Elesh Norn, Mother of Machines).
+     */
+    private boolean entryCausesTriggers(GameData gameData, StackEntry entry, QueueReflexiveAbilityEffect queueEffect) {
+        List<Permanent> entered = subjectResolutionService.permanents(gameData, entry, queueEffect,
+                queueEffect.whenEnters());
+        if (entered.isEmpty() || (entry.getSourcePermanentId() != null
+                && gameQueryService.areOpponentPermanentETBTriggersSuppressed(gameData, entry.getControllerId()))) {
+            return false;
+        }
+        return entered.stream().anyMatch(permanent ->
+                !gameQueryService.areArtifactOrCreatureETBTriggersSuppressed(gameData, permanent.getCard()));
     }
 
     /**

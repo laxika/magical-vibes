@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.j;
 
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
+import com.github.laxika.magicalvibes.cards.d.DoorkeeperThrull;
+import com.github.laxika.magicalvibes.cards.e.EleshNornMotherOfMachines;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
@@ -20,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Jailbreak.class, AirElemental.class, GrizzlyBears.class, LlanowarElves.class, TorporOrb.class,
-        MarchOfTheMachines.class, MindStone.class})
+        MarchOfTheMachines.class, MindStone.class, DoorkeeperThrull.class, EleshNornMotherOfMachines.class})
 class JailbreakTest extends BaseCardTest {
 
     @Test
@@ -218,6 +220,55 @@ class JailbreakTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Llanowar Elves");
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Torpor Orb doesn't stop the follow-up when the returned permanent is a noncreature artifact")
+    void torporOrbDoesNotStopFollowUpForNoncreaturePermanent() {
+        Card opponentPermanent = new MindStone();
+        Card ownPermanent = new LlanowarElves();
+        prepare(opponentPermanent, ownPermanent);
+        harness.addToBattlefield(player1, new TorporOrb());
+
+        harness.castAndResolveSorcery(player1, 0, opponentPermanent.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(ownPermanent.getId()));
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player2, "Mind Stone");
+        harness.assertOnBattlefield(player1, "Llanowar Elves");
+    }
+
+    @Test
+    @DisplayName("Doorkeeper Thrull stops the follow-up when the returned permanent is a noncreature artifact")
+    void doorkeeperThrullStopsFollowUpForArtifact() {
+        Card opponentPermanent = new MindStone();
+        Card ownPermanent = new LlanowarElves();
+        prepare(opponentPermanent, ownPermanent);
+        harness.addToBattlefield(player1, new DoorkeeperThrull());
+
+        harness.castAndResolveSorcery(player1, 0, opponentPermanent.getId());
+
+        harness.assertOnBattlefield(player2, "Mind Stone");
+        harness.assertInGraveyard(player1, "Llanowar Elves");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An opponent's Elesh Norn, Mother of Machines doesn't stop the follow-up: it is the spell's ability, no"
+            + " permanent's")
+    void opponentsEleshNornDoesNotStopTheSpellsAbility() {
+        Card opponentPermanent = new GrizzlyBears();
+        Card ownPermanent = new LlanowarElves();
+        prepare(opponentPermanent, ownPermanent);
+        harness.addToBattlefield(player2, new EleshNornMotherOfMachines());
+
+        harness.castAndResolveSorcery(player1, 0, opponentPermanent.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(ownPermanent.getId()));
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+        harness.assertOnBattlefield(player1, "Llanowar Elves");
     }
 
     private void prepare(Card opponentPermanent, Card... ownGraveyardCards) {

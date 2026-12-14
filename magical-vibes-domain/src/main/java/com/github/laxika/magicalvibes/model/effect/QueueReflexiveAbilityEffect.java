@@ -60,11 +60,20 @@ import java.util.Objects;
  *                             ({@link com.github.laxika.magicalvibes.model.StepOutcome.Choice#forId()}), that player
  *                             (its triggering player), which its target restriction reads as it goes on the stack
  *                             (CR 603.3d); with none named no ability is made. {@code null} makes one ability
+ * @param whenEnters           "return target permanent card ... When that permanent enters, ...": the ability is an
+ *                             enters trigger about the permanents this names ({@code Subjects.returnedThisResolution()}),
+ *                             which entered earlier in the resolution that makes it. It triggers only on an entry that
+ *                             causes abilities to trigger, each permanent judged as it exists on the battlefield: none
+ *                             named, or every one's entering stopped from causing triggers (Torpor Orb, Hushbringer,
+ *                             Doorkeeper Thrull, their rulings; Elesh Norn, Mother of Machines when the ability has a
+ *                             source permanent an opponent of hers controls) makes no ability. Its source stays the
+ *                             resolving entry's: a spell's (CR 603.7d). {@code null} is no such condition
  */
 public record QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTargetAsTriggeringPermanent,
                                            boolean aboutPickedPermanent, DynamicAmount eventValue,
                                            TargetSpec declaredTarget, PermanentSubject actingPermanent,
-                                           PlayerSubject thatPlayer, PermanentSubject eachAbout)
+                                           PlayerSubject thatPlayer, PermanentSubject eachAbout,
+                                           PermanentSubject whenEnters)
         implements CardEffect {
 
     public QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTargetAsTriggeringPermanent,
@@ -72,7 +81,7 @@ public record QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTar
                                        TargetSpec declaredTarget, PermanentSubject actingPermanent,
                                        PlayerSubject thatPlayer) {
         this(effect, useEntryTargetAsTriggeringPermanent, aboutPickedPermanent, eventValue, declaredTarget,
-                actingPermanent, thatPlayer, null);
+                actingPermanent, thatPlayer, null, null);
     }
 
     public QueueReflexiveAbilityEffect(CardEffect effect) {
@@ -161,6 +170,20 @@ public record QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTar
      */
     public static QueueReflexiveAbilityEffect eachAbout(CardEffect effect, PermanentSubject permanents) {
         return new QueueReflexiveAbilityEffect(effect, false, false, null, null, null, null,
+                Objects.requireNonNull(permanents, "permanents"), null);
+    }
+
+    /**
+     * The enters trigger a resolution makes about the permanents {@code permanents} names, which entered earlier in it
+     * ("return target permanent card in an opponent's graveyard to the battlefield under their control. When that
+     * permanent enters, return up to one target permanent card with equal or lesser mana value from your graveyard",
+     * Jailbreak): made only when their entering causes abilities to trigger ({@link #whenEnters()}), with
+     * {@code eventValue}, if not {@code null}, as its event value ("equal or lesser mana value":
+     * {@code AmountThisWay.returnedManaValue()}).
+     */
+    public static QueueReflexiveAbilityEffect whenEnters(CardEffect effect, PermanentSubject permanents,
+                                                         DynamicAmount eventValue) {
+        return new QueueReflexiveAbilityEffect(effect, false, false, eventValue, null, null, null, null,
                 Objects.requireNonNull(permanents, "permanents"));
     }
 
@@ -173,6 +196,10 @@ public record QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTar
                 || declaredTarget != null || thatPlayer != null || eachAbout.declaresTarget())) {
             throw new IllegalArgumentException("One ability for each of several permanents is about that permanent: "
                     + eachAbout);
+        }
+        if (whenEnters != null && (eachAbout != null || aboutPickedPermanent || actingPermanent != null)) {
+            throw new IllegalArgumentException("An enters trigger a resolution makes keeps the resolving entry's"
+                    + " source: " + whenEnters);
         }
     }
 

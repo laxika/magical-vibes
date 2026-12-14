@@ -404,7 +404,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   "tapped and attacking that player" is `CreateTokenEffect.attacking(player)` (Combat Calligrapher, Soaring Lightbringer); both go
   through `ChooseAttackTargetsForCreatedTokensEffectHandler.chooseAttackTargets(..., side)`;
   a later step names the returned permanent with `returnedThisResolution()` and reads its toughness on the battlefield with
-  `AmountThisWay.returnedToughness()` ("if you do, discard cards equal to that creature's toughness").
+  `AmountThisWay.returnedToughness()` ("if you do, discard cards equal to that creature's toughness"), its mana value with
+  `AmountThisWay.returnedManaValue()` (as the permanent is, face down 0).
 - `DrawCardEffect` (run D): `eachEvaluatedFor(amount, players)` reads each drawing player's own number, all fixed before the first draw
   (CR 608.2h), APNAP (CR 101.4). The AI asks `AiUtils.drawRecipients(draw)` / `drawsForController(effect)` who draws (controller,
   opponents, each player, a target, other); only the controller's draw is its card advantage, an opponents' draw a cost.
@@ -654,6 +655,11 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   that player controls" after `ChoosePlayerAtRandomEffect`, Strax), both found as it is made; `.eachAbout(effect, PermanentSubject)`
   makes one ability per permanent the subject names (`thisWay(TAP)`), each one's own step, about its permanent (triggering
   permanent, as it is or last existed) and the player the CHOOSE step chose it for (triggering player): Nihiloor's rulings.
+  `.whenEnters(effect, PermanentSubject, eventValue)` is "when that permanent enters" about a permanent an earlier step put onto
+  the battlefield (`returnedThisResolution()`): its source stays the resolving entry's (a spell's, CR 603.7d) and it is made only
+  when that entry causes abilities to trigger, judged on the permanent as it exists (Torpor Orb, Hushbringer, Doorkeeper Thrull;
+  Elesh Norn, Mother of Machines for an ability with a source permanent). Jailbreak: `AmountThisWay.returnedManaValue()` as event
+  value, read by `CardManaValueAtMostEventValuePredicate`.
   Several target groups of a reflexive ability, some "up to one", are the card's own `target(...)` groups bound to the reflexive
   effect with `.bindEffect(effect)` (not to the carrying spell effect, so a spell doesn't choose them as it is cast): the made
   ability walks them group by group as it goes on the stack (CR 603.3d). Earth Rumble: `target(landYouControl()).addSpellEffect(

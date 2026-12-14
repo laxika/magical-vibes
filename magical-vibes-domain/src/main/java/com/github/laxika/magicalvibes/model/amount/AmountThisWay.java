@@ -580,6 +580,15 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
     }
 
     /**
+     * "Equal or lesser mana value" than "that permanent" after "return target permanent card to the battlefield": the
+     * mana value of what the most recent {@link StepKind#RETURN} step put onto the battlefield, as it is there now
+     * (Jailbreak); one that didn't enter counts 0.
+     */
+    public static AmountThisWay returnedManaValue() {
+        return new AmountThisWay(StepKind.RETURN, Stat.MANA_VALUE);
+    }
+
+    /**
      * "Draw a card for each card returned to your hand this way": how many cards the most recent {@link StepKind#RETURN}
      * step put into the amount's controller's hand. A permanent its controller doesn't own goes to its owner's hand and
      * isn't counted; a melded permanent is two cards; a token is no card.
