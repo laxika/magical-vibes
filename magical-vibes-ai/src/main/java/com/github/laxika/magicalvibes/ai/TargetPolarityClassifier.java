@@ -851,7 +851,6 @@ public class TargetPolarityClassifier {
             entry("MarkTargetCreatureExileInsteadOfDieThisTurnEffect", TargetPolarity.HARMFUL),
             entry("MakeTargetAttackingCreatureBlockedEffect", TargetPolarity.HARMFUL),
             entry("MustBlockSourceEffect", TargetPolarity.HARMFUL),
-            entry("MustBlockTargetCreatureEffect", TargetPolarity.HARMFUL),
             entry("MustAttackEffect", TargetPolarity.HARMFUL),
             entry("GoadTargetCreatureUntilNextTurnEffect", TargetPolarity.HARMFUL),
             entry("PreventTargetCreatureRegenerationThisTurnEffect", TargetPolarity.HARMFUL),

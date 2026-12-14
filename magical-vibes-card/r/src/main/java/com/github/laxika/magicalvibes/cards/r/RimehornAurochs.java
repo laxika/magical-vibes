@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.MustBlockTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.MustBlockSourceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
@@ -33,7 +33,7 @@ public class RimehornAurochs extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}{S}",
-                List.of(new MustBlockTargetCreatureEffect()),
+                List.of(MustBlockSourceEffect.targetBlocksTarget(0, 1)),
                 "Target creature blocks target creature this turn if able.",
                 List.of(TargetFilters.creature(), TargetFilters.creature()),
                 2,

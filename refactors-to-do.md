@@ -64,8 +64,6 @@ in rules terms, never one named after the card. Multiplayer-only cases go to `re
 **Problem.** These records wait for a sibling path, a client prompt or a floating payload to be unified first, and two survivors
 could take their siblings' options:
 
-- `MustBlockTargetCreatureEffect`: two positional targets (blocker and blocked), with `MustBlockSourceEffect` as its floating
-  payload; no verb floats a payload on one target that names another.
 - `GoadCreaturesUntilNextTurnEffect` (Kardur): a floating rule over a predicate, also requirement-only; not the locked goad
   designation of the target verb.
 - `LookAtTopCardsHandTopBottomEffect` (Expressive Iteration's sibling) and `LookAtTopCardsHandBottomExileEffect`: folding them into

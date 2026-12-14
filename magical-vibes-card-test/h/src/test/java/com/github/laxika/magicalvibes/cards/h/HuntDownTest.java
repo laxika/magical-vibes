@@ -2,12 +2,14 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.w.WoodlandChangeling;
 import com.github.laxika.magicalvibes.cards.p.Pestermite;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -193,6 +195,37 @@ class HuntDownTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.requiredBlockSourceIds(attacker.getId())).isEmpty();
+        harness.assertInGraveyard(player1, "Hunt Down");
+    }
+
+    @Test
+    @DisplayName("An illegal second target still on the battlefield must still be blocked")
+    void illegalSecondTargetStillHasToBeBlocked() {
+        Permanent attacker = harness.addToBattlefieldAndReturn(player1, new WoodlandChangeling());
+        Permanent blocker = harness.addToBattlefieldAndReturn(player2, new WoodlandChangeling());
+        harness.setHand(player1, List.of(new HuntDown()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castSorcery(player1, 0, List.of(blocker.getId(), attacker.getId()));
+        PermanentGrants.keywordUntilEndOfTurn(gd, attacker, Keyword.SHROUD);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.requiredBlockSourceIds(blocker.getId())).containsExactly(attacker.getId());
+    }
+
+    @Test
+    @DisplayName("An illegal first target is not required to block")
+    void illegalFirstTargetIsNotRequiredToBlock() {
+        Permanent attacker = harness.addToBattlefieldAndReturn(player1, new WoodlandChangeling());
+        Permanent blocker = harness.addToBattlefieldAndReturn(player2, new WoodlandChangeling());
+        harness.setHand(player1, List.of(new HuntDown()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castSorcery(player1, 0, List.of(blocker.getId(), attacker.getId()));
+        PermanentGrants.keywordUntilEndOfTurn(gd, blocker, Keyword.SHROUD);
+
+        harness.passBothPriorities();
+
+        assertThat(gd.requiredBlockSourceIds(blocker.getId())).isEmpty();
         harness.assertInGraveyard(player1, "Hunt Down");
     }
 }

@@ -2,11 +2,13 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.l.LeatherbackBaloth;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -67,6 +69,7 @@ class FeralContestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A tapped creature is not required to block")
     void tappedCreatureIsNotRequiredToBlock() {
         Permanent attacker = addCreatureReady(player1, new LeatherbackBaloth());
         Permanent blocker = addCreatureReady(player2, new LeatherbackBaloth());
@@ -82,6 +85,7 @@ class FeralContestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The second target may be a creature the caster controls")
     void secondTargetMayAlsoBeControlledByCaster() {
         Permanent counterTarget = addCreatureReady(player1, new LeatherbackBaloth());
         Permanent otherCreature = addCreatureReady(player1, new LeatherbackBaloth());
@@ -94,6 +98,7 @@ class FeralContestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The counter is still put on the first target when the second target leaves")
     void counterIsAddedWhenSecondTargetLeavesBeforeResolution() {
         Permanent counterTarget = addCreatureReady(player1, new LeatherbackBaloth());
         Permanent blocker = addCreatureReady(player2, new LeatherbackBaloth());
@@ -108,6 +113,7 @@ class FeralContestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No blocking requirement when the first target leaves before resolution")
     void noBlockingRequirementWhenFirstTargetLeavesBeforeResolution() {
         Permanent counterTarget = addCreatureReady(player1, new LeatherbackBaloth());
         Permanent otherAttacker = addCreatureReady(player1, new LeatherbackBaloth());
@@ -126,6 +132,7 @@ class FeralContestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Blocking another attacker does not satisfy the requirement")
     void blockingAnotherAttackerDoesNotSatisfyRequirement() {
         Permanent counterTarget = addCreatureReady(player1, new LeatherbackBaloth());
         Permanent otherAttacker = addCreatureReady(player1, new LeatherbackBaloth());
@@ -142,6 +149,7 @@ class FeralContestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The blocker may block another attacker when the first target does not attack")
     void blockerMayBlockAnotherAttackerWhenCounterTargetDoesNotAttack() {
         Permanent counterTarget = addCreatureReady(player1, new LeatherbackBaloth());
         Permanent otherAttacker = addCreatureReady(player1, new LeatherbackBaloth());
@@ -153,6 +161,28 @@ class FeralContestTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1)));
 
         assertThat(blocker.isBlocking()).isTrue();
+    }
+
+    @Test
+    @DisplayName("An illegal first target still on the battlefield gets no counter but must still be blocked")
+    void illegalFirstTargetStillHasToBeBlocked() {
+        Permanent counterTarget = addCreatureReady(player1, new LeatherbackBaloth());
+        Permanent blocker = addCreatureReady(player2, new LeatherbackBaloth());
+        harness.setHand(player1, List.of(new FeralContest()));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+        harness.castSorcery(player1, 0, List.of(counterTarget.getId(), blocker.getId()));
+        PermanentGrants.keywordUntilEndOfTurn(gd, counterTarget, Keyword.SHROUD);
+        harness.passBothPriorities();
+
+        assertThat(counterTarget.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(gd.requiredBlockSourceIds(blocker.getId())).containsExactly(counterTarget.getId());
+
+        counterTarget.setAttacking(true);
+        prepareDeclareBlockers(player1);
+
+        assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("must block");
     }
 
     private void castFeralContest(Permanent counterTarget, Permanent blockerTarget) {

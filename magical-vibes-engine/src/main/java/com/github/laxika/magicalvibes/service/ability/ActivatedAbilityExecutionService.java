@@ -1352,7 +1352,8 @@ public class ActivatedAbilityExecutionService {
                 snapshotEffects.add(remove.withSubject(Subjects.granter(ability.getGrantSourcePermanentId())));
             } else if (effect instanceof CantBlockSourceEffect) {
                 snapshotEffects.add(new CantBlockSourceEffect(permanent.getId()));
-            } else if (effect instanceof MustBlockSourceEffect mustBlock) {
+            } else if (effect instanceof MustBlockSourceEffect mustBlock
+                    && mustBlock.blocked() instanceof PermanentSubject.Source) {
                 snapshotEffects.add(new MustBlockSourceEffect(permanent.getId(),
                         mustBlock.targetRestriction(), mustBlock.untilEndOfCombat(), Subjects.source(),
                         mustBlock.blockers()));

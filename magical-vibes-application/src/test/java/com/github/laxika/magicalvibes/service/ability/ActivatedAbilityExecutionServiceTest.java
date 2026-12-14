@@ -1002,6 +1002,21 @@ class ActivatedAbilityExecutionServiceTest {
         }
 
         @Test
+        @DisplayName("A must-block naming another target keeps that target instead of the source")
+        void mustBlockOfAnotherTargetIsNotBoundToSource() {
+            Permanent perm = addReadyPermanent(player1Id, createCreature("Test Creature"));
+            Permanent target = addReadyPermanent(player2Id, createCreature("Target Creature"));
+            MustBlockSourceEffect mustBlock = MustBlockSourceEffect.targetBlocksTarget(0, 1);
+            List<CardEffect> effects = List.of(mustBlock);
+            ActivatedAbility ability = new ActivatedAbility(false, "{1}{R}", effects, "Must block");
+
+            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
+
+            assertThat(gameData.stack).hasSize(1);
+            assertThat(gameData.stack.getFirst().getEffectsToResolve()).containsExactly(mustBlock);
+        }
+
+        @Test
         @DisplayName("A gained \"the chosen creature\" ability binds the choice made under its gain, not the source's own")
         void gainedChosenCreatureAbilityBindsTheChoiceUnderItsGain() {
             Permanent perm = addReadyPermanent(player1Id, createCreature("Borrower"));

@@ -46,6 +46,36 @@ class StackEntryTargetGroupsTest {
     }
 
     @Test
+    @DisplayName("A group's declared targets keep one found illegal; its legal targets leave it out")
+    void declaredTargetsKeepIllegalTarget() {
+        Card card = new Card();
+        card.target(1, 1).addSpellEffect(BoostEffect.target(1, 1));
+        card.target(1, 1).addSpellEffect(BoostEffect.target(-1, -1));
+
+        UUID a = UUID.randomUUID();
+        UUID b = UUID.randomUUID();
+        StackEntry entry = spellEntry(card, List.of(a, b));
+        entry.markTargetIllegal(0);
+
+        assertThat(entry.targetsForGroup(0)).isEmpty();
+        assertThat(entry.declaredTargetsForGroup(0)).containsExactly(a);
+        assertThat(entry.declaredTargetsForGroup(1)).containsExactly(b);
+    }
+
+    @Test
+    @DisplayName("An activated ability's declared targets keep one found illegal at its position")
+    void activatedAbilityDeclaredTargetsKeepIllegalTarget() {
+        UUID a = UUID.randomUUID();
+        UUID b = UUID.randomUUID();
+        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, new Card(), CONTROLLER, "test",
+                List.of(), 0, List.of(a, b));
+        entry.markTargetIllegal(1);
+
+        assertThat(entry.targetsForGroup(1)).isEmpty();
+        assertThat(entry.declaredTargetsForGroup(1)).containsExactly(b);
+    }
+
+    @Test
     @DisplayName("An activated ability's targets are positional even when its card declares target groups")
     void activatedAbilityTargetsArePositional() {
         Card card = new Card();

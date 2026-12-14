@@ -2861,6 +2861,19 @@ public class StackEntry {
      * group 1.</p>
      */
     public List<UUID> targetsForGroup(int group) {
+        return targetsForGroup(group, false);
+    }
+
+    /**
+     * The targets chosen for target group {@code group}, as {@link #targetsForGroup} slices them, those found illegal
+     * as the entry resolves included (CR 608.2b): for an effect that only names the target, never acts on it ("another
+     * target creature blocks it"). A first target stored apart in {@link #targetId} and found illegal is not kept.
+     */
+    public List<UUID> declaredTargetsForGroup(int group) {
+        return targetsForGroup(group, true);
+    }
+
+    private List<UUID> targetsForGroup(int group, boolean includeIllegal) {
         UUID primaryTarget = targetIdOverriddenForEffectResolution
                 ? primaryTargetBeforeEffectResolution : targetId;
         if (targetIdsFromAssignments) {
@@ -2874,7 +2887,8 @@ public class StackEntry {
         List<TargetGroup> groups = targeting == null || entryType == StackEntryType.ACTIVATED_ABILITY
                 ? List.of() : targeting.getTargetGroups();
         if (groups.isEmpty()) {
-            return group >= 0 && group < targetIds.size() && !illegalTargetIndices.contains(group)
+            return group >= 0 && group < targetIds.size()
+                    && (includeIllegal || !illegalTargetIndices.contains(group))
                     ? List.of(targetIds.get(group)) : List.of();
         }
         int firstFlatGroup = 0;
@@ -2904,7 +2918,7 @@ public class StackEntry {
             if (g.getIndex() == group) {
                 List<UUID> legalTargets = new ArrayList<>(size);
                 for (int i = consumed; i < consumed + size; i++) {
-                    if (!illegalTargetIndices.contains(i)) {
+                    if (includeIllegal || !illegalTargetIndices.contains(i)) {
                         legalTargets.add(targetIds.get(i));
                     }
                 }
