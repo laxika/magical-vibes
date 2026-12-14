@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.a.ArtificialEvolution;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.c.Conspiracy;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -17,7 +19,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Conspiracy.class, RoshanHiddenMagister.class, GrizzlyBears.class, Forest.class})
+@CardUsed({Conspiracy.class, RoshanHiddenMagister.class, GrizzlyBears.class, Forest.class, ArtificialEvolution.class})
 class RoshanHiddenMagisterTest extends BaseCardTest {
 
     @Test
@@ -215,5 +217,23 @@ class RoshanHiddenMagisterTest extends BaseCardTest {
         harness.setHand(player2, List.of(opponentCard));
 
         assertThat(gqs.cardHasSubtype(opponentCard, CardSubtype.ASSASSIN, gd, player2.getId())).isFalse();
+    }
+
+    @Test
+    @DisplayName("Artificial Evolution from Assassin to Elf makes owned creature cards in hand Elves instead")
+    void artificialEvolutionChangesTheTypeCreatureCardsOutsideTheBattlefieldGain() {
+        Permanent roshan = addCreatureReady(player1, new RoshanHiddenMagister());
+        GrizzlyBears handCreature = new GrizzlyBears();
+        harness.setHand(player1, List.of(new ArtificialEvolution(), handCreature));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.castAndResolveInstant(player1, 0, roshan.getId());
+        harness.handleListChoice(player1, "ASSASSIN");
+        harness.handleListChoice(player1, "ELF");
+
+        assertThat(gqs.cardHasSubtype(handCreature, CardSubtype.ELF, gd, player1.getId())).isTrue();
+        assertThat(gqs.cardHasSubtype(handCreature, CardSubtype.ASSASSIN, gd, player1.getId())).isFalse();
+        assertThat(gqs.getCardSubtypes(handCreature, gd, player1.getId()))
+                .contains(CardSubtype.ELF).doesNotContain(CardSubtype.ASSASSIN);
     }
 }

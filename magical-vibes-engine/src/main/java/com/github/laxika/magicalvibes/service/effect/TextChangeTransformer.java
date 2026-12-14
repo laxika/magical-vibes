@@ -39,6 +39,9 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentBecomesTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSupertypeEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantNonAbilityEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -460,9 +463,10 @@ public final class TextChangeTransformer {
                 CardColor color = substitution.fromColor() != null && grant.color() == substitution.fromColor()
                         ? substitution.toColor() : grant.color();
                 PermanentPredicate filter = apply(grant.filter(), substitution);
-                yield color == grant.color() && filter == grant.filter() ? grant
+                CardSubject cards = applyReach(grant.cards(), substitution);
+                yield color == grant.color() && filter == grant.filter() && cards == grant.cards() ? grant
                         : new GrantColorEffect(color, grant.subject(), grant.overriding(), filter, grant.ofChosenColor(),
-                        grant.cards());
+                        cards);
             }
             case EnchantedPermanentBecomesTypeEffect becomes -> {
                 if (substitution.fromLandType() == null) {
@@ -490,9 +494,22 @@ public final class TextChangeTransformer {
             case GrantSubtypeEffect grant -> {
                 CardSubtype subtype = replaceSubtype(grant.subtype(), substitution);
                 PermanentPredicate filter = apply(grant.filter(), substitution);
-                yield subtype == grant.subtype() && filter == grant.filter() ? grant
+                CardSubject cards = applyReach(grant.cards(), substitution);
+                yield subtype == grant.subtype() && filter == grant.filter() && cards == grant.cards() ? grant
                         : new GrantSubtypeEffect(subtype, grant.subject(), grant.overriding(), filter, grant.chosen(),
-                        grant.cards());
+                        cards);
+            }
+            case GrantCardTypeEffect grant -> {
+                PermanentPredicate filter = apply(grant.filter(), substitution);
+                CardSubject cards = applyReach(grant.cards(), substitution);
+                yield filter == grant.filter() && cards == grant.cards() ? grant
+                        : new GrantCardTypeEffect(grant.cardType(), grant.subject(), filter, cards);
+            }
+            case GrantSupertypeEffect grant -> {
+                PermanentPredicate filter = apply(grant.filter(), substitution);
+                CardSubject cards = applyReach(grant.cards(), substitution);
+                yield filter == grant.filter() && cards == grant.cards() ? grant
+                        : new GrantSupertypeEffect(grant.supertype(), grant.subject(), filter, cards);
             }
             case StaticBoostEffect boost -> {
                 Set<Keyword> keywords = replaceLandwalk(boost.grantedKeywords(), substitution);
@@ -685,6 +702,26 @@ public final class TextChangeTransformer {
             result.add(transformed);
         }
         return changed ? result : conditions;
+    }
+
+    /**
+     * A characteristic grant's reach past the battlefield (the {@code cards} of {@link GrantColorEffect},
+     * {@link GrantSubtypeEffect}, {@link GrantCardTypeEffect} and {@link GrantSupertypeEffect}) with the words of its card
+     * filter rewritten, so the grant names the cards its changed text names (CR 612.1); the same instance when unchanged.
+     */
+    private static CardSubject applyReach(CardSubject cards, Substitution substitution) {
+        return switch (cards) {
+            case CardSubject.OutsideTheBattlefield outside -> {
+                CardPredicate filter = apply(outside.filter(), substitution);
+                yield filter == outside.filter() ? outside
+                        : new CardSubject.OutsideTheBattlefield(outside.owners(), outside.spellControllers(), filter);
+            }
+            case CardSubject.InLibrary in -> {
+                CardPredicate filter = apply(in.filter(), substitution);
+                yield filter == in.filter() ? in : new CardSubject.InLibrary(in.owners(), filter);
+            }
+            case null, default -> cards;
+        };
     }
 
     private static CardPredicate apply(CardPredicate predicate, Substitution substitution) {

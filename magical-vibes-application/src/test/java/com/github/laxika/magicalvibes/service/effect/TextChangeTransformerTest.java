@@ -1,6 +1,12 @@
 package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
+import com.github.laxika.magicalvibes.model.effect.GrantSupertypeEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TextReplacement;
@@ -89,6 +95,43 @@ class TextChangeTransformerTest {
 
         assertThat(result).isEqualTo(new GrantColorEffect(
                 CardColor.BLUE, Subjects.otherCreatures(), false, filter));
+    }
+
+    @Test
+    @DisplayName("A color word replacement rewrites the card filter of a grant's reach past the battlefield")
+    void colorReplacementRewritesGrantReachFilter() {
+        GrantColorEffect grant = new GrantColorEffect(CardColor.WHITE, Subjects.permanentsYouControl(), true, null,
+                false, Subjects.cardsOutsideTheBattlefield(Subjects.you(), Subjects.you(),
+                new CardColorPredicate(CardColor.BLACK)));
+
+        CardEffect result = TextChangeTransformer.transform(grant, List.of(BLACK_TO_BLUE));
+
+        assertThat(result).isEqualTo(new GrantColorEffect(CardColor.WHITE, Subjects.permanentsYouControl(), true, null,
+                false, Subjects.cardsOutsideTheBattlefield(Subjects.you(), Subjects.you(),
+                new CardColorPredicate(CardColor.BLUE))));
+    }
+
+    @Test
+    @DisplayName("A land type replacement rewrites a type grant's permanent filter and its library card filter")
+    void landTypeReplacementRewritesCardTypeGrantFilters() {
+        GrantCardTypeEffect grant = new GrantCardTypeEffect(CardType.ARTIFACT, Subjects.permanentsYouControl(),
+                new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN),
+                Subjects.cardsInYourLibrary(new CardSubtypePredicate(CardSubtype.MOUNTAIN)));
+
+        CardEffect result = TextChangeTransformer.transform(grant, List.of(MOUNTAIN_TO_ISLAND));
+
+        assertThat(result).isEqualTo(new GrantCardTypeEffect(CardType.ARTIFACT, Subjects.permanentsYouControl(),
+                new PermanentHasSubtypePredicate(CardSubtype.ISLAND),
+                Subjects.cardsInYourLibrary(new CardSubtypePredicate(CardSubtype.ISLAND))));
+    }
+
+    @Test
+    @DisplayName("A supertype grant whose filters hold no changed word comes back as the same instance")
+    void unchangedSupertypeGrantIsTheSameInstance() {
+        GrantSupertypeEffect grant = new GrantSupertypeEffect(CardSupertype.BASIC, Subjects.landsYouControl(), null,
+                Subjects.cardsInYourLibrary(new CardTypePredicate(CardType.LAND)));
+
+        assertThat(TextChangeTransformer.transform(grant, List.of(BLACK_TO_BLUE, MOUNTAIN_TO_ISLAND))).isSameAs(grant);
     }
 
     @Test

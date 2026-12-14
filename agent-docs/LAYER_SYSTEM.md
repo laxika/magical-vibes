@@ -339,7 +339,8 @@ turn, or none: CR 611.2a, ending as the permanent leaves), read in timestamp ord
 text changes — CR 707.2). Application lives in `TextChangeTransformer` (engine `service/effect/`, static
 identity-preserving visitor): given a `CardEffect` and the source's replacement list (applied in
 order — they compose, replacement N applies to the output of N�?�1), it rewrites color parameters
-(`ProtectionFromColorsEffect` colors, `GrantColorEffect` color), basic-land-type parameters
+(`ProtectionFromColorsEffect` colors, `GrantColorEffect` color), the permanent filters of `GrantCardTypeEffect`/
+`GrantSupertypeEffect` and the card filter of each characteristic grant's reach past the battlefield (`cards`), basic-land-type parameters
 (`EnchantedPermanentBecomesTypeEffect`/`NonbasicLandsBecomeTypeEffect`/`GrantSubtypeEffect`
 subtypes, `AllLandsAreCreaturesEffect` required land type and colour — its two printed-effect scans
 `matchesAnimateLand` in `GameQueryService`/`StaticEffectSupport` apply the source's own replacements too), landwalk keywords inside `StaticBoostEffect`/`GrantKeywordEffect` keyword sets
@@ -375,6 +376,9 @@ through its own `GameData.spellTextReplacements` (then the global change), so a 
 made to a spell on the stack can make its target illegal (Glamerdye on Soul Reap). Those
 replacements are dropped when the spell is cast or leaves the stack, and carried onto the
 permanent a permanent spell becomes (CR 400.7a).
+(g) `GameQueryService`'s card readers (`cardHasType`, `cardHasSupertype`, `cardHasSubtype`/`getCardSubtypes`,
+`getEffectiveCardColors`, `computeGrantedSubtypesForOwnedCreatureCard`) read a grant with a `cards` reach through its
+source's own and global replacements, so a Mind Bent Celestial Dawn makes the cards in hand the new colour.
 Chosen-as-enters colors stay handled by the resolution-time `chosenColor` update. **Known gaps**
 (effect types with color/basic-land-type words that are continuously read but NOT yet rewritten;
 extend the transformer's visitor when a card needs them): `PreventDamageEffect.fromColors(...)`,

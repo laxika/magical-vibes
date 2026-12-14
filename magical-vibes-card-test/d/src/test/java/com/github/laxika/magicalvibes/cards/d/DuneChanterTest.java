@@ -170,4 +170,15 @@ class DuneChanterTest extends BaseCardTest {
         assertThat(gqs.cardHasSubtype(handCreature, CardSubtype.DESERT, gd, player1.getId())).isFalse();
         assertThat(gqs.cardHasSubtype(opponentForest, CardSubtype.DESERT, gd, player2.getId())).isFalse();
     }
+
+    @Test
+    @DisplayName("A land card you own outside the battlefield lists Desert among its subtypes")
+    void ownedLandCardListsDesertAmongItsSubtypes() {
+        addCreatureReady(player1, new DuneChanter());
+        Forest handForest = new Forest();
+        harness.setHand(player1, List.of(handForest));
+
+        assertThat(gqs.getCardSubtypes(handForest, gd, player1.getId()))
+                .containsExactlyInAnyOrder(CardSubtype.FOREST, CardSubtype.DESERT);
+    }
 }

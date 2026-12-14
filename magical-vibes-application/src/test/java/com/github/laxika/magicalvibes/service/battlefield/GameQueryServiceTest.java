@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.battlefield;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsHostOfSourceAuraPredicate;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayersCantGainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.CantGetCountersEffect;
@@ -4723,6 +4724,34 @@ class GameQueryServiceTest {
             Permanent perm = addPermanent(player1Id, createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
 
             assertThat(gqs.getEffectiveColors(gd, perm)).containsExactly(CardColor.GREEN);
+        }
+    }
+
+    @Nested
+    @DisplayName("getEffectiveCardColors")
+    class GetEffectiveCardColors {
+
+        @Test
+        @DisplayName("A battlefield card read while static abilities are evaluated has its permanent's layered colors")
+        void battlefieldCardReadDuringStaticEvaluationHasLayeredColors() {
+            GrantColorEffect colorless = GrantColorEffect.colorless(Subjects.allPermanents(),
+                    Subjects.allCardsOutsideTheBattlefield());
+            Card lattice = createArtifact("Test Lattice");
+            lattice.addStaticEffect(colorless);
+            lenient().when(staticEffectRegistry.getHandler(colorless))
+                    .thenReturn((context, effect, accumulator) -> accumulator.setColorOverriding(true));
+            addPermanent(player1Id, lattice);
+            CardEffect probe = BoostEffect.self(0, 0);
+            Card creature = createCreature("Probe", 2, 2, CardColor.GREEN);
+            creature.addStaticEffect(probe);
+            List<Set<CardColor>> colorsSeen = new ArrayList<>();
+            lenient().when(staticEffectRegistry.getSelfHandler(probe)).thenReturn((context, effect, accumulator) ->
+                    colorsSeen.add(gqs.getEffectiveCardColors(gd, creature)));
+            Permanent permanent = addPermanent(player1Id, creature);
+
+            gqs.computeStaticBonus(gd, permanent);
+
+            assertThat(colorsSeen).isNotEmpty().allSatisfy(colors -> assertThat(colors).isEmpty());
         }
     }
 

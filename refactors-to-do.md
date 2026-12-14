@@ -48,39 +48,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 45. Out-of-battlefield characteristic grants miss text changes, noncreature subtypes and static-time colours
-
-**Status:** open · **Found:** 2026-12-02, refactors entry 16 C3 (characteristic grants' reach past the battlefield)
-
-**Problem.** Entry 16 C3 gave `GrantColor/CardType/Subtype/SupertypeEffect` a `CardSubject cards` scope, read one card at
-a time by `GameQueryService.cardHasType`, `cardHasSupertype`, `cardHasSubtype` and `getEffectiveCardColors`. Three gaps
-were left as they were:
-- A text change on the source (Mind Bend on Celestial Dawn) changes its battlefield half only; the grant to cards
-  outside the battlefield still reads the printed colour or type.
-- `GameQueryService.getCardSubtypes` doesn't list a granted noncreature subtype (a Desert grant), although
-  `cardHasSubtype` sees it.
-- While static abilities are being evaluated, a battlefield card's colour falls back to its own colours instead of
-  including the global colour grants.
-
-**Why it matters.** Each gives a wrong answer for a card whose characteristics depend on these grants: a Mind Bent
-Celestial Dawn still makes cards in hand white instead of the new colour; a subtype list shown or counted from
-`getCardSubtypes` misses the Desert; a static that reads a permanent's colour during layer evaluation can miss a grant.
-
-**Proposed direction.** Route the `cards` scope's grant through the source's text-changed values, make `getCardSubtypes`
-use the same reader as `cardHasSubtype`, and give the static-time colour read the global grants in timestamp order.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 45: close the three gaps entry 16 C3 left in the out-of-battlefield characteristic grants
-(text changes on the granting source, getCardSubtypes missing granted noncreature subtypes, static-time colour reads
-missing global grants). Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then the layer-system topic file. Verify
-every CR number with get_rule before citing it. Start with failing card tests (Mind Bend on Celestial Dawn with a card
-in hand; a Desert grant listed by getCardSubtypes). Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 46. Rhystic Cave activated while paying a resolving spell's cost loses or re-asks that payment
 
 **Status:** open · **Found:** 2026-12-04, refactors entry 16 R4 (audit of plain nested `resolveEffects` calls)

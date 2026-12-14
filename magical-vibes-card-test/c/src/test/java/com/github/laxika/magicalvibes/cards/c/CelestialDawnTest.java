@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.BadRiver;
 import com.github.laxika.magicalvibes.cards.d.Dissipate;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Incinerate;
+import com.github.laxika.magicalvibes.cards.m.MindBend;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.m.MycosynthLattice;
 import com.github.laxika.magicalvibes.cards.s.SkyDiamond;
@@ -38,7 +39,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         UnyaroGriffin.class,
         Incinerate.class,
         Sirocco.class,
-        Dissipate.class
+        Dissipate.class,
+        MindBend.class
 })
 class CelestialDawnTest extends BaseCardTest {
 
@@ -306,5 +308,20 @@ class CelestialDawnTest extends BaseCardTest {
         harness.castInstant(player2, 0, player1.getId());
 
         assertThat(gqs.getEffectiveCardColors(gd, incinerate)).containsExactly(CardColor.WHITE);
+    }
+
+    @Test
+    @DisplayName("Mind Bent from white to blue, it makes nonland cards you own in hand blue instead of white")
+    void mindBentDawnMakesCardsInHandTheNewColor() {
+        Permanent dawn = harness.addToBattlefieldAndReturn(player1, new CelestialDawn());
+        Dissipate handCard = new Dissipate();
+        harness.setHand(player1, List.of(new MindBend(), handCard));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castAndResolveInstant(player1, 0, dawn.getId());
+        harness.handleListChoice(player1, "WHITE");
+        harness.handleListChoice(player1, "BLUE");
+
+        assertThat(gqs.getEffectiveCardColors(gd, handCard)).containsExactly(CardColor.BLUE);
     }
 }
