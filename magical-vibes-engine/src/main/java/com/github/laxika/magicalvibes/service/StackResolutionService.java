@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.PlayerSourceNextDamageShield;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.effect.DelayedExiledCardReturns;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ReboundCastFromExileEffectHandler;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.SpellweaverVoluteEnterEffect;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -1458,7 +1457,7 @@ public class StackResolutionService {
 
         gameData.addToExile(entry.getOwnerId(), card);
         gameData.temporaryGlobalTriggeredAbilities.add(
-                ReboundCastFromExileEffectHandler.reboundAbility(entry.getControllerId(), card));
+                DelayedExiledCardReturns.rebound(gameData, entry.getControllerId(), card));
         gameLogService.append(gameData, GameLog.cardThen(card, " is exiled with rebound."));
         return true;
     }
@@ -1842,7 +1841,7 @@ public class StackResolutionService {
     private void exileSpellWithRebound(GameData gameData, UUID controllerId, UUID ownerId, Card card) {
         gameData.addToExile(ownerId, card);
         gameData.temporaryGlobalTriggeredAbilities.add(
-                ReboundCastFromExileEffectHandler.reboundAbility(controllerId, card));
+                DelayedExiledCardReturns.rebound(gameData, controllerId, card));
         gameLogService.append(gameData, GameLog.cardThen(card, " is exiled with rebound."));
     }
 

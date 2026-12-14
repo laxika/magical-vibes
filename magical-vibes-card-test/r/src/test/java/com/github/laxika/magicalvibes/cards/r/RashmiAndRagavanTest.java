@@ -40,7 +40,7 @@ class RashmiAndRagavanTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(topCard);
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
     }
 
     @Test
@@ -56,7 +56,7 @@ class RashmiAndRagavanTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(topCard.getId()));
+        harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Llanowar Elves");
@@ -109,7 +109,7 @@ class RashmiAndRagavanTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleMayAbilityChosen(player1, false);
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castFromExile(player1, topCard.getId());
@@ -133,7 +133,7 @@ class RashmiAndRagavanTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(topCard);
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
         harness.passBothPriorities();
@@ -157,7 +157,7 @@ class RashmiAndRagavanTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
     }
 
     @Test
@@ -217,7 +217,7 @@ class RashmiAndRagavanTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(topCard);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
     }
 
     @Test
@@ -233,7 +233,7 @@ class RashmiAndRagavanTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(topCard.getId()));
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Heart's Desire");
     }

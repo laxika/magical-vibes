@@ -70,9 +70,6 @@ could take their siblings' options:
   one destination set changes the client prompt (`handBottomExile` and `handTopBottom` are separate frontend flows).
 - `GuidedPassageEffect`: `ChooseCardEffect.oneOfEach` asks one quality at a time, so a land creature taken as the creature can
   leave the land choice empty; today's one prompt validates the whole set.
-- `ReboundCastFromExileEffect`: `CastCardsWithoutPayingManaCostEffect.upTo(1, that exiled card)` offers a pick-the-spells prompt,
-  not rebound's may: the fold changes the prompt of every rebound card (about 40 test classes) and needs a card subject for a
-  delayed ability's referent in its exile stay.
 - Not blocked: `CopySpellEffect` (token-with-haste, colour, legendary and target-controller options) and
   `CopyTargetActivatedOrTriggeredAbilityEffect` (dynamic copy count, "can't be copied" marker) could become
   `CopySpellOrAbilityEffect.target(filter)` options over the same `copy`.

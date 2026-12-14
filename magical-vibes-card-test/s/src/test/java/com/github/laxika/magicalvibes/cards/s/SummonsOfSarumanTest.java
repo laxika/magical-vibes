@@ -195,7 +195,7 @@ class SummonsOfSarumanTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 1);
 
         assertThat(gd.findExiledCard(shock.getId())).isNotNull();
-        harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
+        harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 

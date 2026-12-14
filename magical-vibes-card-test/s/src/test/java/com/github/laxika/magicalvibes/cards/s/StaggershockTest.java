@@ -39,6 +39,7 @@ class StaggershockTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Deals 2 damage and is exiled with rebound as it resolves")
     void dealsTwoDamageAndExilesForRebound() {
         harness.setLife(player2, 20);
         Staggershock card = new Staggershock();
@@ -53,6 +54,7 @@ class StaggershockTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("At your next upkeep you may cast it from exile without paying its mana cost")
     void reboundOffersAFreeCastAtNextUpkeep() {
         harness.setLife(player2, 20);
         Staggershock card = new Staggershock();
@@ -75,6 +77,7 @@ class StaggershockTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the rebound cast leaves the card in exile")
     void decliningReboundLeavesTheCardExiled() {
         Staggershock card = new Staggershock();
         harness.setHand(player1, List.of(card));
@@ -90,6 +93,7 @@ class StaggershockTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The rebound cast chooses new targets")
     void killsCreatureAndCanChooseADifferentTargetForRebound() {
         Staggershock card = new Staggershock();
         harness.addToBattlefield(player2, new NestInvader());
@@ -114,6 +118,7 @@ class StaggershockTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Rebound waits through an opponent's upkeep for your own")
     void reboundWaitsThroughOpponentsUpkeep() {
         Staggershock card = new Staggershock();
         harness.setHand(player1, List.of(card));
@@ -135,6 +140,7 @@ class StaggershockTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A spell that fizzles for an illegal target goes to the graveyard instead of rebounding")
     void illegalTargetDoesNotRebound() {
         Staggershock card = new Staggershock();
         harness.addToBattlefield(player2, new NestInvader());
@@ -150,5 +156,22 @@ class StaggershockTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(card);
         assertThat(gd.findExiledCard(card.getId())).isNull();
         assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A card that left exile and came back is a new object the rebound ability doesn't offer (CR 400.7)")
+    void cardThatLeftExileAndCameBackIsNotOffered() {
+        Staggershock card = new Staggershock();
+        harness.setHand(player1, List.of(card));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        gd.removeFromExile(card.getId());
+        gd.addToExile(player1.getId(), card);
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.findExiledCard(card.getId())).isNotNull();
     }
 }

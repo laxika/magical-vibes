@@ -190,7 +190,7 @@ class JacesMindseekerTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         int handBefore = gd.playerHands.get(player1.getId()).size();
-        harness.handleMultipleCardsChosen(player1, List.of(counsel.getId()));
+        harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 2);
     }

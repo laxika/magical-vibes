@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.condition.CardsStillInZone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -66,5 +67,19 @@ public final class DelayedExiledCardReturns {
         return TemporaryGlobalTriggeredAbility.atNextStep(controllerId, sourceCard,
                 new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY), options, effects.toArray(CardEffect[]::new)),
                 sourcePermanentId, null, null, exiled(gameData, cardIds));
+    }
+
+    /**
+     * Rebound's delayed triggered ability "at the beginning of your next upkeep, you may cast this card from exile
+     * without paying its mana cost" (CR 702.88a), made by {@code controllerId} as the spell {@code card} was exiled
+     * instead of being put into the graveyard. It is about the card in that exile stay: once the card leaves exile it is
+     * a new object the ability doesn't affect (CR 400.7, 603.7c). The card is cast during the ability's resolution or not
+     * at all, its timing permission ignored (CR 608.2g); a card not cast stays exiled.
+     */
+    public static TemporaryGlobalTriggeredAbility rebound(GameData gameData, UUID controllerId, Card card) {
+        return TemporaryGlobalTriggeredAbility.atNextStep(controllerId, card,
+                new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
+                        CastCardsWithoutPayingManaCostEffect.upTo(1, Subjects.cardsThisWay(StepKind.EXILE))),
+                null, null, null, exiled(gameData, List.of(card.getId())));
     }
 }

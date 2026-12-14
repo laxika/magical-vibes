@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.t.TheWarDoctor;
 import com.github.laxika.magicalvibes.cards.t.TwiceUponATimeUnlikelyMeeting;
 import com.github.laxika.magicalvibes.cards.u.UnlikelyMeeting;
 import com.github.laxika.magicalvibes.cards.v.VillageRites;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -38,11 +39,7 @@ class RyanSinclairTest extends BaseCardTest {
         declareAttackers(List.of(0));
         resolveAllTriggers();
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(bears.getId());
-        assertThat(choice.maxCount()).isEqualTo(1);
+        assertOffered(bears);
     }
 
     @Test
@@ -89,7 +86,7 @@ class RyanSinclairTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3).startsWith(untouched);
         assertThat(gd.playerDecks.get(player1.getId()).subList(1, 3))
@@ -158,7 +155,7 @@ class RyanSinclairTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handleMayAbilityChosen(player1, false);
         resolveAllTriggers();
 
         assertThat(doctor.getCounterCount(CounterType.TIME)).isEqualTo(3);
@@ -192,18 +189,19 @@ class RyanSinclairTest extends BaseCardTest {
         declareAttackers(List.of(0));
         resolveAllTriggers();
 
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(adventure.getId());
-        harness.handleMultipleCardsChosen(player1, List.of());
+        assertOffered(adventure);
+        harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(adventure);
     }
 
     private void chooseOffered() {
-        PendingInteraction.ImprovisationCapstoneCastChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
-        harness.handleMultipleCardsChosen(player1, choice.validCardIds());
+        harness.handleMayAbilityChosen(player1, true);
+    }
+
+    /** The one card offered is asked about as a "you may cast it". */
+    private void assertOffered(Card card) {
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+        assertThat(gd.pendingMayAbilities.getFirst().sourceCard()).isSameAs(card);
     }
 
     private void readyRyan() {

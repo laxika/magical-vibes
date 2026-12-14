@@ -14,7 +14,8 @@ import java.util.UUID;
  * resolution with no player getting priority after it, and each cast begins only if it may
  * ({@code CastingPermissionService.canCastDuringResolution}, CR 601.3). Casting a spell without paying its mana cost is
  * its alternative cost (CR 118.9), so no other alternative cost applies (CR 118.9a); its additional costs are still
- * paid (CR 118.8). A card not cast stays where it is.
+ * paid (CR 118.8). A card not cast stays where it is. One spell from among one offered card ("you may cast that card",
+ * rebound's "you may cast this card from exile", CR 702.88a) is asked as a may rather than as a choice among the cards.
  *
  * <p>The offered cards are those {@link #cards} names that are in exile, face up and spell cards (a land card can't be
  * cast; a face-down card has no characteristics, CR 406.3a). Narrow them with the subject's own filter

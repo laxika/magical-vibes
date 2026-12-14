@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
+import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,6 +49,7 @@ class MayPlayExiledCardWithoutPayingManaCostHandlerTest {
     private static final UUID PLAYER_ID = UUID.randomUUID();
 
     @Mock private ExileFreeCastSupport exileFreeCastSupport;
+    @Mock private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     @Mock private GameLogService gameLogService;
     @Mock private InputCompletionService inputCompletionService;
     @Mock private GameQueryService gameQueryService;
@@ -154,6 +156,29 @@ class MayPlayExiledCardWithoutPayingManaCostHandlerTest {
 
         verify(exileFreeCastSupport).castAsAdmittedSpell(gd, player, card.getId(), null, artifact, false, 0);
         verify(exileFreeCastSupport, never()).castFromExileWithoutPaying(any(), any(), any(), anyBoolean());
+    }
+
+    @Test
+    @DisplayName("Accepting the sole offer of a cast-from-among effect casts that card through the free-cast queue")
+    void acceptedSoleOfferIsCastThroughTheQueue() {
+        Card card = sorcery("Divination");
+
+        handler.handle(gd, player, true, offerFor(card, MayPlayExiledCardWithoutPayingManaCostEffect.soleOffer(3)));
+
+        assertThat(gd.pendingFreeCastSpellManaValueCap).isEqualTo(3);
+        verify(exileFreeCastQueueSupport).castChosenSpellsWithoutPaying(gd, player, List.of(card.getId()));
+        verify(exileFreeCastSupport, never()).castFromExileWithoutPaying(any(), any(), any(), anyBoolean());
+    }
+
+    @Test
+    @DisplayName("Declining the sole offer of a cast-from-among effect casts no spell")
+    void declinedSoleOfferCastsNoSpell() {
+        Card card = sorcery("Divination");
+
+        handler.handle(gd, player, false, offerFor(card, MayPlayExiledCardWithoutPayingManaCostEffect.soleOffer(null)));
+
+        verify(exileFreeCastQueueSupport).castChosenSpellsWithoutPaying(gd, player, List.of());
+        verify(inputCompletionService, never()).processMayAbilitiesThenAutoPass(gd);
     }
 
     private static MayPlayExiledCardWithoutPayingManaCostEffect roundOffer(CardEffect nextRound) {

@@ -743,6 +743,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   scry triggers; Spin into Myth, Mesmeric Sliver), `LookAtTopCardMayRevealMatchingToHandEffect`,
   `LookAtTopCardMayPutMatchingOntoBattlefieldEffect`, `LookAtTopCardsOfTargetLibraryEffect.lookingAt`, `LibrarySelectionFollowUp.inResolution`.
 - Casting now: `CastCardsWithoutPayingManaCostEffect` (`anyNumber`, `upTo`, `withTotalManaValueAtMost`; one ordered choice, CR 608.2g;
+  one spell from among one offered card asked as a may instead, cast through the same queue: rebound's delayed ability is
+  `upTo(1, cardsThisWay(EXILE))` over the spell's card bound to its exile stay, `DelayedExiledCardReturns.rebound`, CR 702.88a;
   with graveyard or hand cards among those named, one spell at a time over graveyard, hand and exile in one choice group, a total
   limit checked as each is cast against what the spells already cast left, the split half judged as cast, CR 709.3a; a face over X
   never offered, an Adventure alone fitting cast as it, CR 716.3a: Ryan Sinclair; `ofSpellsMatching` and `eachWithManaValueAtMost`

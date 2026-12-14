@@ -41,7 +41,9 @@ import org.springframework.stereotype.Component;
 /**
  * Resolves {@link CastCardsWithoutPayingManaCostEffect}: offers the face-up spell cards in exile its subject names to
  * the controller in one {@link PendingInteraction.ImprovisationCapstoneCastChoice}, whose answer is the spells to cast
- * in the order to cast them (CR 608.2g). The free-cast queue then casts them one by one, asking each whether it may be
+ * in the order to cast them (CR 608.2g); one spell from among one card ("you may cast that card", rebound's delayed
+ * ability, CR 702.88a) is asked as a may instead ({@link MayPlayExiledCardWithoutPayingManaCostEffect#soleOffer}),
+ * accepting it casting that card through the same queue. The free-cast queue then casts them one by one, asking each whether it may be
  * cast during the resolution first (CR 601.3), and resumes the resolution once it is empty. Nothing offered, nothing is
  * asked. A total mana-value limit is evaluated here, once (CR 608.2h), and checked against the chosen spells, each
  * split card by the half it is cast as (CR 709.3a). When the subject names spell cards in a graveyard or a hand, those
@@ -121,6 +123,14 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
             }
         }
         if (offered.isEmpty()) {
+            return;
+        }
+        if (cast.maxCount() == 1 && offered.size() == 1) {
+            // "You may cast that card": one spell from among one card is a yes-or-no choice, asked as a may.
+            Card card = inExile.stream().filter(c -> offered.contains(c.getId())).findFirst().orElseThrow();
+            gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, entry.getControllerId(),
+                    List.of(MayPlayExiledCardWithoutPayingManaCostEffect.soleOffer(oneSpellLimit)),
+                    offerText(gameData, entry, card), card.getId()));
             return;
         }
         int maxCount = Math.min(cast.maxCount(), offered.size());

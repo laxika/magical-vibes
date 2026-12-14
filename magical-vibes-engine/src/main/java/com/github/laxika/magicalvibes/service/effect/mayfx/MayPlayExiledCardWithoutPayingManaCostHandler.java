@@ -11,15 +11,20 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
+import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 /**
  * Play an exiled card without paying its mana cost — Guile's counter replacement, Spell Queller's
- * leaves-the-battlefield trigger. Declining leaves the card exiled.
+ * leaves-the-battlefield trigger. Declining leaves the card exiled. The sole offer of a cast-from-among effect
+ * ({@link MayPlayExiledCardWithoutPayingManaCostEffect#soleOffer}, rebound) is cast through the free-cast queue, as
+ * choosing that card from among the offered ones would cast it.
  */
 @Slf4j
 @Component
@@ -27,6 +32,7 @@ import org.springframework.stereotype.Component;
 public class MayPlayExiledCardWithoutPayingManaCostHandler implements MayEffectHandlerBean {
 
     private final ExileFreeCastSupport exileFreeCastSupport;
+    private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     private final GameLogService gameLogService;
     private final InputCompletionService inputCompletionService;
     private final GameQueryService gameQueryService;
@@ -39,6 +45,11 @@ public class MayPlayExiledCardWithoutPayingManaCostHandler implements MayEffectH
 
     @Override
     public void handle(GameData gameData, Player player, boolean accepted, PendingMayAbility ability) {
+        MayPlayExiledCardWithoutPayingManaCostEffect soleOffer = soleOffer(ability);
+        if (soleOffer != null) {
+            castSoleOffer(gameData, player, accepted, ability, soleOffer);
+            return;
+        }
         if (accepted && ability.targetCardId() != null) {
             if (grantsHaste(ability)) {
                 var exiled = gameData.findExiledCard(ability.targetCardId());
@@ -89,6 +100,25 @@ public class MayPlayExiledCardWithoutPayingManaCostHandler implements MayEffectH
                     player.getUsername(), ability.sourceCard().getName());
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
         }
+    }
+
+    private static MayPlayExiledCardWithoutPayingManaCostEffect soleOffer(PendingMayAbility ability) {
+        return ability.effects().stream()
+                .filter(effect -> effect instanceof MayPlayExiledCardWithoutPayingManaCostEffect e && e.soleOffer())
+                .map(MayPlayExiledCardWithoutPayingManaCostEffect.class::cast)
+                .findFirst().orElse(null);
+    }
+
+    /**
+     * The one card a cast-from-among effect allowing one spell offered: accepted, it is cast during the resolution if
+     * it may be (CR 608.2g, 601.3), each face within the offer's mana value limit; declined, no spell is cast and the
+     * card stays where it is.
+     */
+    private void castSoleOffer(GameData gameData, Player player, boolean accepted, PendingMayAbility ability,
+                               MayPlayExiledCardWithoutPayingManaCostEffect offer) {
+        gameData.pendingFreeCastSpellManaValueCap = offer.maxManaValue();
+        exileFreeCastQueueSupport.castChosenSpellsWithoutPaying(gameData, player,
+                accepted && ability.targetCardId() != null ? List.of(ability.targetCardId()) : List.of());
     }
 
     /**
