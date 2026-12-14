@@ -481,44 +481,6 @@ only the touched test classes by FQCN. Don't commit.
 
 ---
 
-## 62. Alternative costs with mana, free casts and target taxes misread Trinisphere and opt-in cost modifiers
-
-**Status:** open · **Found:** 2026-12-14, doing entry 44 (every alternative cost without mana pays the spell's cost changes)
-
-**Problem.** An alternative cost with a mana part (evoke, dash, blitz, prowl, a permanent's grant) reads only the
-modifiers that opt into `CostModificationHandlerBean.modifyAlternateCost` (`CastingCostService.getAlternateHandCastCostModifier`,
-used by `canPayAlternateHandCast` and `SpellCastingService.computeAlternateCastingManaPayment`): Trinisphere
-(`MinimumSpellCostEffectHandler`), Captain Eberhart (`ModifyCastCostForCardsDrawnThisTurnEffectHandler`), the
-first-spell, second-spell and chosen-colour reductions and every effect on the spell itself are skipped. A free cast
-(`SpellCastingService.freeCastCostIncrease`) and a permanent's or "next spell" permission's cost without mana (Demon of
-Fate's Design's life, collect evidence, `CastingCostService.canPayHandAlternativeCost`'s `GRANTED_*` and
-`NEXT_SPELL_LIFE` cases) read Trinisphere's floor against the spell's printed mana cost. And the chosen targets' taxes
-(`targetingTax`) are added after Trinisphere's floor, not before it.
-
-**Why it matters.** CR 601.2f and 118.9d: every increase and reduction applies to the alternative cost, and
-Trinisphere's ruling applies its floor last, to the mana of the cost actually paid. Shriekmaw evoked under Trinisphere
-costs {1}{B} instead of {3}; a one-mana card an effect casts without paying its mana cost costs {2} under Trinisphere,
-a three-mana one {0}, instead of {3}; Lightning Bolt under Trinisphere targeting a creature with a {2} tax costs {5}
-instead of {3}. (Read from the code; no test pins these yet.)
-
-**Proposed direction.** Price every cast as one total: the cost it pays (mana cost, alternative cost, or {0}) carried in
-`CostModificationContext` (as `paysCostWithoutMana` does for hand costs without mana), every `modifyCost` modifier plus
-the targets' changes, then the floor; keep `modifyAlternateCost` only for changes that name one alternative cost (dash,
-blitz).
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 62: make alternative costs with mana, free casts and granted costs without mana read every
-cast cost modifier, and make Trinisphere's floor judge the cost actually paid after the chosen targets' taxes
-(CR 601.2f, 118.9d — verify with get_rule; check Trinisphere's rulings with get_rulings). Read AGENTS.md and
-agent-docs/ARCHITECTURE.md first, then casting-stack.md and agent-docs/COST_MODIFICATION_HANDLERS.md. Start with
-failing card tests: Shriekmaw evoked under Trinisphere costs {3}; a one-mana card an effect casts without paying its
-mana cost under Trinisphere costs {3}. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## N. <Short title>
 
 **Status:** open · **Found:** YYYY-MM-DD, <context in which it was spotted>

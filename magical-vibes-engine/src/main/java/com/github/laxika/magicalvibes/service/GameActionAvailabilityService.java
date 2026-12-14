@@ -1189,14 +1189,13 @@ public class GameActionAvailabilityService {
         // total) — it is castable if any one of them is payable, so every candidate is tried below.
         List<ManaCost> candidateCosts = castableCosts(gameData, card, ctx.forbiddenCardNames());
         boolean collectEvidenceCostPaid = castingCostService.canPayCollectEvidenceCost(gameData, playerId, card);
-        int additionalCost = castingCostService.getCastCostModifier(
-                gameData, playerId, card, ctx.costSnapshot(), 0, collectEvidenceCostPaid)
-                + additionalGenericCost;
+        // The chosen targets' changes count toward a minimum total cost, as the cast prices them (CR 601.2f).
+        int changeOutsideModifiers = additionalGenericCost;
         if (castingCostService.hasTargetBasedCostIncrease(card)) {
             ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForSpell(
                     gameData, card, playerId, List.of());
             if (validTargets != null) {
-                additionalCost += castingCostService.getMinimumTargetBasedCostIncrease(
+                changeOutsideModifiers += castingCostService.getMinimumTargetBasedCostIncrease(
                         gameData, playerId, card, targetCandidates(validTargets));
             }
         }
@@ -1204,10 +1203,13 @@ public class GameActionAvailabilityService {
             ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForSpell(
                     gameData, card, playerId, List.of());
             if (validTargets != null) {
-                additionalCost += castingCostService.getMinimumPerTargetCastCostIncrease(
+                changeOutsideModifiers += castingCostService.getMinimumPerTargetCastCostIncrease(
                         gameData, playerId, validTargets.minTargets());
             }
         }
+        int additionalCost = castingCostService.getTotalCostChange(gameData, playerId, card, ctx.costSnapshot(), 0,
+                collectEvidenceCostPaid, null, changeOutsideModifiers);
+        int permanentCostChangeOutsideModifiers = changeOutsideModifiers;
         int delveReduction = castingCostService.maximumDelveReduction(
                 gameData, playerId, card, 0, additionalCost);
         int effectiveAdditionalCost = additionalCost - delveReduction;
@@ -1447,7 +1449,9 @@ public class GameActionAvailabilityService {
         }
 
         // Check non-zero alternative cost from battlefield (e.g. Jodah)
-        if (castingCostService.canAffordAlternativeCostFromBattlefield(gameData, playerId, card, paymentPool, additionalCost)) {
+        if (castingCostService.findAffordableAlternativeCostSelection(gameData, playerId, card, paymentPool,
+                paid -> castingCostService.getTotalCostChange(gameData, playerId, card, ctx.costSnapshot(), 0,
+                        collectEvidenceCostPaid, paid, permanentCostChangeOutsideModifiers), Zone.HAND) != null) {
             return true;
         }
         if (castingCostService.canPayGrantedWebSlingingCost(

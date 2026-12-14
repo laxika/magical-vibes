@@ -10,15 +10,16 @@ import java.util.UUID;
 /**
  * The spell whose effective cast cost is being computed: the game state, the player
  * casting it, the card itself, and the cast mode, source, and choices relevant to cost modifiers.
- * {@code paysCostWithoutMana} says the cast pays an alternative cost without mana rather than its
- * mana cost, so a modifier reading the cost the total starts from (a minimum total cost) reads {0}.
+ * {@code paidManaCost} is the mana of the cost the cast pays rather than its mana cost (an alternative
+ * cost, "" for one without mana or a cast without paying its mana cost), or null when it pays its
+ * mana cost: a modifier reading the cost the total starts from (a minimum total cost) reads it.
  */
 public record CostModificationContext(GameData gameData, UUID castingPlayerId, Card spell,
                                       boolean flashbackCost, int xValue, boolean plottingFromHand,
                                       Zone sourceZone, boolean castFaceDown,
                                       boolean collectEvidenceCostPaid, boolean kicked,
                                       UUID turnFaceUpPermanentId, boolean blitzCost,
-                                      List<UUID> targetIds, int minimumManaOffset, boolean paysCostWithoutMana) {
+                                      List<UUID> targetIds, int minimumManaOffset, String paidManaCost) {
 
     public CostModificationContext(GameData gameData, UUID castingPlayerId, Card spell,
                                    boolean flashbackCost, int xValue, boolean plottingFromHand,
@@ -28,7 +29,7 @@ public record CostModificationContext(GameData gameData, UUID castingPlayerId, C
                                    List<UUID> targetIds, int minimumManaOffset) {
         this(gameData, castingPlayerId, spell, flashbackCost, xValue, plottingFromHand, sourceZone,
                 castFaceDown, collectEvidenceCostPaid, kicked, turnFaceUpPermanentId, blitzCost,
-                targetIds, minimumManaOffset, false);
+                targetIds, minimumManaOffset, null);
     }
 
     public CostModificationContext(GameData gameData, UUID castingPlayerId, Card spell,

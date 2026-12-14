@@ -36,6 +36,7 @@ import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
 import com.github.laxika.magicalvibes.model.condition.MaxSpeed;
 import com.github.laxika.magicalvibes.model.condition.NotControllerTurn;
 import com.github.laxika.magicalvibes.model.effect.AlternativeCostForSpellsEffect;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
 import com.github.laxika.magicalvibes.model.effect.DelveCost;
@@ -2335,6 +2336,75 @@ class CastingCostServiceTest {
 
             assertThat(svc.getCastCostModifier(gd, player1Id, enchantmentCreature)).isEqualTo(3);
             assertThat(svc.getCastCostModifierForFaceDownSpell(gd, player1Id, enchantmentCreature)).isEqualTo(1);
+        }
+    }
+
+    @Nested
+    @DisplayName("Total cost change from the cost a cast pays")
+    class TotalCostChange {
+
+        private Permanent addSource(UUID controllerId, CardEffect effect) {
+            Card source = new Card();
+            source.addStaticEffect(effect);
+            Permanent permanent = new Permanent(source);
+            gd.playerBattlefields.get(controllerId).add(permanent);
+            return permanent;
+        }
+
+        @Test
+        @DisplayName("A minimum total cost judges the cost paid, with the changes priced outside the modifiers before it")
+        void minimumJudgesPaidCostAfterOutsideChanges() {
+            addSource(player2Id, new MinimumSpellCostEffect(3));
+            Card bolt = new Card();
+            bolt.setManaCost("{R}");
+
+            assertThat(svc.getTotalCostChange(gd, player1Id, bolt, 0, null, null, 0)).isEqualTo(2);
+            assertThat(svc.getTotalCostChange(gd, player1Id, bolt, 0, null, null, 2)).isEqualTo(2);
+            assertThat(svc.getTotalCostChange(gd, player1Id, bolt, 0, null, null, 3)).isEqualTo(3);
+            assertThat(svc.getTotalCostChange(gd, player1Id, bolt, 0, null, "", 0)).isEqualTo(3);
+            assertThat(svc.getTotalCostChange(gd, player1Id, bolt, 0, null, "{4}", 0)).isZero();
+        }
+
+        @Test
+        @DisplayName("An alternative cost with mana reads every cast cost change once, and dash's own change on a dash card")
+        void alternativeManaCostReadsEveryChangeOnce() {
+            addSource(player2Id, new IncreaseSpellCostEffect(new CardTruePredicate(), 1, CostModificationScope.OPPONENT));
+            addSource(player2Id, new ModifyCastCostForCardsDrawnThisTurnEffect(1, true));
+            addSource(player1Id, ModifyKeywordCostEffect.reduceYours(KeywordCost.DASH, 2));
+            evaluateCardTypePredicates();
+            Card spell = new Card();
+            spell.setManaCost("{4}{R}");
+            spell.setKeywords(Set.of());
+            gd.cardsDrawnThisTurnIds.computeIfAbsent(player1Id, id -> new ArrayList<>()).add(spell.getId());
+            AlternateHandCast evoke = new AlternateHandCast(List.of(new ManaCastingCost("{1}{R}")));
+
+            assertThat(svc.alternativeManaCostChange(gd, player1Id, spell, evoke, "{1}{R}", 0, 0)).isEqualTo(2);
+            assertThat(svc.alternativeManaCostChange(gd, player1Id, spell, evoke, "{1}{R}", 0, 1)).isEqualTo(3);
+
+            spell.setKeywords(Set.of(Keyword.DASH));
+            assertThat(svc.alternativeManaCostChange(gd, player1Id, spell, evoke, "{1}{R}", 0, 0)).isZero();
+        }
+
+        @Test
+        @DisplayName("A permanent's alternative cost is priced from its own mana, not the spell's mana cost")
+        void permanentAlternativeCostPricedFromItsOwnMana() {
+            addSource(player1Id, new AlternativeCostForSpellsEffect("{1}", new CardTruePredicate()));
+            addSource(player2Id, new MinimumSpellCostEffect(3));
+            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), eq(gd), eq(player1Id)))
+                    .thenReturn(true);
+            Card spell = new Card();
+            spell.setManaCost("{6}");
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.COLORLESS);
+
+            assertThat(svc.findAffordableAlternativeCostSelection(gd, player1Id, spell, pool,
+                    paid -> svc.getTotalCostChange(gd, player1Id, spell, 0, Zone.HAND, paid, 0), Zone.HAND)).isNull();
+
+            pool.add(ManaColor.COLORLESS, 2);
+            var selection = svc.findAffordableAlternativeCostSelection(gd, player1Id, spell, pool,
+                    paid -> svc.getTotalCostChange(gd, player1Id, spell, 0, Zone.HAND, paid, 0), Zone.HAND);
+            assertThat(selection).isNotNull();
+            assertThat(selection.paidManaCost()).isEqualTo("{1}");
         }
     }
 

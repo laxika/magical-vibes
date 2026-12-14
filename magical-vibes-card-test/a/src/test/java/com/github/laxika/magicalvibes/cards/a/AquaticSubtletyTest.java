@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.cards.z.ZephyrSprite;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -124,8 +125,9 @@ class AquaticSubtletyTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMultipleCardsChosen(player1, List.of(firstBottom.getId(), secondBottom.getId()));
         harness.ensurePriority(player1);
-        harness.inMutationScope(() -> harness.getSpellCastingService().playCardWithAlternateCost(
-                gd, player1, 0, 0, null, null, List.of(), 1));
+        harness.castNaming(HandAlternativeCost.Source.PERPETUAL.id() + "-0",
+                () -> harness.inMutationScope(() -> harness.getSpellCastingService().playCardWithAlternateCost(
+                        gd, player1, 0, 0, null, null, List.of(), 1)));
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.passBothPriorities();

@@ -33,8 +33,9 @@ public class MinimumSpellCostEffectHandler implements CostModificationHandlerBea
         if (source.sourcePermanent() == null || source.sourcePermanent().isTapped()) {
             return 0;
         }
-        // An alternative cost without mana is the cost the spell's total starts from, as {0} (CR 601.2f).
-        String baseManaCost = context.paysCostWithoutMana() ? "" : context.gameData().baseManaCostOf(context.spell());
+        // The total starts from the cost the cast pays: its mana cost or an alternative cost (CR 601.2f).
+        String baseManaCost = context.paidManaCost() != null
+                ? context.paidManaCost() : context.gameData().baseManaCostOf(context.spell());
         ManaCost manaCost = baseManaCost == null ? null : new ManaCost(baseManaCost);
         if (context.flashbackCost() && context.spell().effectiveFlashbackCast().isPresent()) {
             manaCost = context.spell().effectiveFlashbackCast()

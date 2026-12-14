@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.Shriekmaw;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -120,6 +122,30 @@ class CaptainEberhartTest extends BaseCardTest {
         resolveCombat();
 
         harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @CardUsed({Shriekmaw.class})
+    @DisplayName("An evoke cost of a card an opponent drew this turn costs {1} more")
+    void increasesAlternativeCostWithMana() {
+        harness.addToBattlefield(player1, new CaptainEberhart());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Shriekmaw shriekmaw = new Shriekmaw();
+        harness.setLibrary(player2, List.of(shriekmaw));
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player2.getId()));
+        harness.setHand(player2, List.of(shriekmaw));
+        harness.forceActivePlayer(player2);
+        harness.addMana(player2, ManaColor.BLACK, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.castCreatureWithEvoke(player2, 0, bears.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.castCreatureWithEvoke(player2, 0, bears.getId());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
     }
 
     private void drawCard(Player player, GrizzlyBears card) {

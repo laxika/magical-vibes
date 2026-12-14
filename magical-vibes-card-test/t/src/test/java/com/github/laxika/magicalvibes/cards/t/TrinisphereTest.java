@@ -1,19 +1,35 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.c.CrazedGoblin;
 import com.github.laxika.magicalvibes.cards.d.DarksteelIngot;
 import com.github.laxika.magicalvibes.cards.d.DeepAnalysis;
+import com.github.laxika.magicalvibes.cards.d.DemonOfFatesDesign;
+import com.github.laxika.magicalvibes.cards.e.EfficientConstruction;
+import com.github.laxika.magicalvibes.cards.g.GrizzledOutrider;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.j.JungleDelver;
+import com.github.laxika.magicalvibes.cards.k.KopalaWardenOfWaves;
+import com.github.laxika.magicalvibes.cards.l.LightningBolt;
+import com.github.laxika.magicalvibes.cards.o.Omniscience;
+import com.github.laxika.magicalvibes.cards.p.Pyroclasm;
+import com.github.laxika.magicalvibes.cards.s.SawItComing;
+import com.github.laxika.magicalvibes.cards.s.Shriekmaw;
 import com.github.laxika.magicalvibes.cards.g.GitaxianProbe;
 import com.github.laxika.magicalvibes.cards.w.WhispersOfTheMuse;
 import com.github.laxika.magicalvibes.cards.f.FelhideBrawler;
 import com.github.laxika.magicalvibes.cards.r.Ragemonger;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -154,5 +170,137 @@ class TrinisphereTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         harness.assertLife(player1, 18);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Nested
+    @DisplayName("A cast paying something other than the mana cost")
+    class OtherCosts {
+
+        @Test
+        @CardUsed({Shriekmaw.class, GrizzlyBears.class})
+        @DisplayName("A two-mana evoke cost costs three")
+        void evokeCostRaisedToThree() {
+            harness.addToBattlefield(player2, new Trinisphere());
+            harness.addToBattlefield(player2, new GrizzlyBears());
+            harness.setHand(player1, List.of(new Shriekmaw()));
+            harness.addMana(player1, ManaColor.BLACK, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+            UUID bears = harness.getPermanentId(player2, "Grizzly Bears");
+
+            assertThatThrownBy(() -> harness.castCreatureWithEvoke(player1, 0, bears))
+                    .isInstanceOf(IllegalStateException.class);
+
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+            harness.castCreatureWithEvoke(player1, 0, bears);
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        }
+
+        @Test
+        @CardUsed({Omniscience.class})
+        @DisplayName("A spell cast without paying its mana cost costs three")
+        void freeCastCostsThree() {
+            harness.addToBattlefield(player1, new Trinisphere());
+            harness.addToBattlefield(player1, new Omniscience());
+            harness.setHand(player1, List.of(new CrazedGoblin()));
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+            assertThatThrownBy(() -> harness.castCreature(player1, 0))
+                    .isInstanceOf(IllegalStateException.class);
+
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+            harness.castCreature(player1, 0);
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        }
+
+        @Test
+        @CardUsed({BloodbraidElf.class, Pyroclasm.class})
+        @DisplayName("A cascade hit cast without paying its mana cost costs three")
+        void cascadeHitCostsThree() {
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.forceActivePlayer(player1);
+            harness.addToBattlefield(player2, new Trinisphere());
+            Pyroclasm hit = new Pyroclasm();
+            harness.setLibrary(player1, List.of(hit));
+
+            harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+            harness.addMana(player1, ManaColor.RED, 3);
+            harness.passBothPriorities();
+            gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+
+            assertThat(gd.stack).anyMatch(entry -> entry.getCard() == hit);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        }
+
+        @Test
+        @CardUsed({DemonOfFatesDesign.class, EfficientConstruction.class})
+        @DisplayName("An enchantment cast for Demon of Fate's Design's life costs three mana too")
+        void permanentsLifeAlternativeCostsThree() {
+            harness.setLife(player1, 20);
+            harness.addToBattlefield(player2, new Trinisphere());
+            harness.addToBattlefield(player1, new DemonOfFatesDesign());
+            harness.setHand(player1, List.of(new EfficientConstruction()));
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+            String demonsLife = harness.permanentAlternativeCostId(player1, "Demon of Fate's Design");
+
+            assertThatThrownBy(() -> harness.castNaming(demonsLife, () -> harness.castEnchantment(player1, 0)))
+                    .isInstanceOf(IllegalStateException.class);
+
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+            harness.castNaming(demonsLife, () -> harness.castEnchantment(player1, 0));
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.getLife(player1.getId())).isEqualTo(16);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        }
+
+        @Test
+        @CardUsed({SawItComing.class, GrizzledOutrider.class})
+        @DisplayName("A two-mana foretell cost costs three")
+        void foretellCostRaisedToThree() {
+            SawItComing spell = new SawItComing();
+            harness.setHand(player1, List.of(spell));
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+            harness.foretell(player1, 0);
+            harness.addToBattlefield(player2, new Trinisphere());
+            gd.turnNumber++;
+            harness.forceActivePlayer(player2);
+            GrizzledOutrider creature = new GrizzledOutrider();
+            harness.castFromHand(player2, creature, "{4}{G}");
+            harness.addMana(player1, ManaColor.BLUE, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            assertThatThrownBy(() -> harness.castFromExile(player1, spell.getId(), creature.getId()))
+                    .isInstanceOf(IllegalStateException.class);
+
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+            harness.castFromExile(player1, spell.getId(), creature.getId());
+
+            assertThat(gd.stack).anyMatch(entry -> entry.getCard() == spell);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        }
+
+        @Test
+        @CardUsed({KopalaWardenOfWaves.class, JungleDelver.class, LightningBolt.class})
+        @DisplayName("A chosen target's tax counts toward the three rather than being added on top")
+        void targetTaxCountsTowardTheMinimum() {
+            harness.addToBattlefield(player2, new Trinisphere());
+            harness.addToBattlefield(player1, new KopalaWardenOfWaves());
+            harness.addToBattlefield(player1, new JungleDelver());
+            harness.setHand(player2, List.of(new LightningBolt()));
+            harness.addMana(player2, ManaColor.RED, 1);
+            harness.addMana(player2, ManaColor.COLORLESS, 2);
+
+            harness.castInstant(player2, 0, harness.getPermanentId(player1, "Jungle Delver"));
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
+        }
     }
 }

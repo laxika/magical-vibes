@@ -366,6 +366,17 @@ class SpellCastingServiceTest {
     void setUp() {
         lenient().when(gameQueryService.withQueryScope(any(), any()))
                 .thenAnswer(invocation -> invocation.<Supplier<?>>getArgument(1).get());
+        // The mocked total cost change is the stubbed cast cost modifier plus the change priced outside it, as the
+        // real one is without a minimum total cost.
+        lenient().when(castingCostService.getTotalCostChange(any(), any(), any(), anyInt(), any(), anyBoolean(),
+                        anyBoolean(), any(), anyInt()))
+                .thenAnswer(inv -> castingCostService.getCastCostModifier(inv.getArgument(0), inv.getArgument(1),
+                        inv.getArgument(2), inv.<Integer>getArgument(3), inv.getArgument(4),
+                        inv.<Boolean>getArgument(5), inv.<Boolean>getArgument(6)) + inv.<Integer>getArgument(8));
+        lenient().when(castingCostService.getTotalCostChange(any(), any(), any(), anyInt(), any(), any(), anyInt()))
+                .thenAnswer(inv -> castingCostService.getCastCostModifier(inv.getArgument(0), inv.getArgument(1),
+                        inv.getArgument(2), inv.<Integer>getArgument(3), inv.<Zone>getArgument(4))
+                        + inv.<Integer>getArgument(6));
         lenient().when(castingPermissionService.canCastWithCastCondition(any(), any(), any())).thenReturn(true);
         lenient().when(castingPermissionService.anyManaSpending(any(), any(), any()))
                 .thenReturn(com.github.laxika.magicalvibes.model.AnyManaSpending.NONE);

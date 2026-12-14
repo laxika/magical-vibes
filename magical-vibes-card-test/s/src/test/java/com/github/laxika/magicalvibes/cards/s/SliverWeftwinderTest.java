@@ -49,7 +49,8 @@ class SliverWeftwinderTest extends BaseCardTest {
         harness.setLibrary(player1, fiveGrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.castCreature(player1, 0);
+        harness.castNaming(harness.permanentAlternativeCostId(player1, "Sliver Weftwinder"),
+                () -> harness.castCreature(player1, 0));
         resolveAllTriggers();
 
         Permanent warpedSliver = findPermanent(player1, "Belligerent Sliver");

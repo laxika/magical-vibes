@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.p.ParallelLives;
 import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -191,7 +192,8 @@ class AshlingTheLimitlessTest extends BaseCardTest {
                 new AshlingTheLimitless(), new AshlingTheLimitless()));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.castCreatureWithEvoke(player1, 0, null);
+        harness.castNaming(HandAlternativeCost.Source.GRANTED_EVOKE.id(),
+                () -> harness.castCreatureWithEvoke(player1, 0, null));
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Mulldrifter")).hasSize(1);

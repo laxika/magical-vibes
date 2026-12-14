@@ -48,12 +48,14 @@ playability previews and actual payment; ordinary hand casts are unaffected.
      returns a signed generic-mana delta for an optional buyback cost. It defaults to zero so
      ordinary spell-cost modifiers do not affect buyback.
    - `int modifyAlternateCost(CostModificationContext, CardEffect, CostModificationSource)` —
-     returns a signed generic-mana delta for an alternate cost with a mana part explicitly affected
-     by the effect. It defaults to zero so ordinary spell-cost modifiers do not affect those costs.
-     An alternative cost without mana (Daze's returned Island, Force of Will's exiled card) reads
-     `modifyCost` instead, every cast-cost modifier, through
-     `CastingCostService.handAlternativeCostWithoutManaIncrease`; `CostModificationContext.paysCostWithoutMana`
-     is set there, so a modifier reading the cost the total starts from reads {0}.
+     returns a signed generic-mana delta only for an effect that names one kind of alternative cost
+     (a dash cost, a granted blitz). It defaults to zero. Every alternative cost already reads
+     `modifyCost` (CR 118.9d): `CastingCostService.alternativeManaCostChange` for one with mana,
+     `handAlternativeCostWithoutManaIncrease` for one without, so an ordinary increase or reduction
+     must not override this too, or it is counted twice.
+   - `CostModificationContext.paidManaCost` is the mana of the cost the cast pays rather than its
+     mana cost ("" for a free cast or a cost without mana; null for the mana cost), read by a
+     modifier that depends on the cost the total starts from (a minimum total cost).
    - Constructor-inject `CostModificationSupport`, `GameQueryService`, and/or
      `PredicateEvaluationService` as needed.
 4. **Scoping is the handler's responsibility.** Cast the `CardEffect` to its concrete type, then
@@ -169,10 +171,10 @@ use `CostModificationHandlerBean.applyManaCostPaymentAlternatives` (no handler i
 Son of Yawgmoth's `PayBlackManaWithLifeEffect` is read by `GameQueryService.canPayBlackManaWithLife` instead.
 ## Alternate-cost reductions
 
-Effects that reduce a named alternate cost, rather than a spell's normal mana cost, use the
-`CostModificationHandlerBean.modifyAlternateCost` channel and are included by
-`CastingCostService.getAlternateHandCastCostModifier` in both alternate-cost playability and
-actual payment. `ModifyKeywordCostEffect.reduceYours(KeywordCost.DASH, N)` reduces only the generic mana component of dash costs
+Effects that change only a named kind of alternate cost, rather than every cost a spell is cast
+for, use the `CostModificationHandlerBean.modifyAlternateCost` channel and are included by
+`CastingCostService.getAlternateHandCastCostModifier` (through `alternativeManaCostChange`) in both
+alternate-cost playability and actual payment. `ModifyKeywordCostEffect.reduceYours(KeywordCost.DASH, N)` reduces only the generic mana component of dash costs
 paid by the source permanent's controller; it does not affect ordinary casts, colored mana, or
 another player's dash costs.
 
@@ -230,8 +232,10 @@ another player's dash costs.
   `GrantStaticEffectToPlayerEffect.untilYourNextTurn` (Elspeth Conquers Death, Tax Collector).
 - `cast/costmod/MinimumSpellCostEffectHandler.java` — battlefield handler for
   `MinimumSpellCostEffect(int)`, evaluated after ordinary cost modifiers and active only while the
-  source permanent is untapped (Trinisphere uses a minimum of three mana). An alternative cost
-  without mana (`paysCostWithoutMana`) starts from {0}, not the spell's mana cost.
+  source permanent is untapped (Trinisphere uses a minimum of three mana). It judges the cost the
+  cast pays (`paidManaCost`: an alternative cost's mana, {0} for a free cast or a cost without mana),
+  with the changes the caller prices itself (the chosen targets' taxes) counted before it
+  (`CastingCostService.getTotalCostChange`'s `changeOutsideModifiers`).
 - `cast/costmod/ConditionalCostModificationHandler.java` — spell-self handler for
   `ConditionalEffect`; evaluates the `Condition` via `ConditionEvaluationService` and delegates to
   the wrapped effect's registered spell-self handler (it injects the registry, like

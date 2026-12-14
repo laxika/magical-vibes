@@ -229,6 +229,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -5430,9 +5431,13 @@ public class SpellCastingService {
                         ? castingCostService.getCastCostModifierForFaceDownSpell(gameData, playerId, card) : 0;
                 // A face-down morph cast is priced once, as a face-down spell (faceDownCostReduction); the alternate-cost
                 // modifier would apply the real card's reductions on top of it.
-                int alternateCostModifier = (card.getMorphCost() != null ? 0
-                        : castingCostService.getAlternateHandCastCostModifier(gameData, playerId, card, altCast.blitz()))
-                        + handAlternativeCostTargetIncrease;
+                int alternateCostModifier = card.getMorphCost() != null ? handAlternativeCostTargetIncrease
+                        : alternativeManaCostModifier(gameData, playerId, card, altCast,
+                                castingCostService.alternateHandCastManaCost(gameData, playerId, card, altCast,
+                                        manaCost.get().manaCost()) + handAlternativeCostManaSuffix,
+                                cost, effectiveXValue, handAlternativeCostTargetIncrease,
+                                computeEmergeManaReduction(gameData, altCast, alternateCostSacrificePermanentIds),
+                                sacrificedManaCost);
                 ManaPool.FaceDownSpellsOrTurnFaceUpManaState restrictedMana = card.getMorphCost() != null
                         ? pool.promoteFaceDownSpellsOrTurnFaceUpMana() : null;
                 boolean canPay;
@@ -5481,8 +5486,8 @@ public class SpellCastingService {
         // (CR 118.9d).
         if (usingGrantedDiscardAlternativeCost || usingCollectEvidenceAlternativeCost) {
             payFreeCastManaPortion(gameData, playerId, castFace, 0,
-                    castingCostService.getCastCostModifier(gameData, playerId, castFace)
-                            + targetingTax + (hasXCost ? 0 : perTargetCost),
+                    castingCostService.getTotalCostChange(gameData, playerId, castFace, 0, null, "",
+                            targetingTax + (hasXCost ? 0 : perTargetCost)),
                     perTargetManaCost + escalateManaSuffix, false);
         }
         if (targetingLifeTax > 0 && targetingLifeTax > gameData.getLife(playerId)) {
@@ -5526,10 +5531,11 @@ public class SpellCastingService {
                     ? targetIds : targetId != null ? List.of(targetId) : List.of();
             int targetBasedCostReduction = castingCostService.computeTargetBasedCostReduction(
                     gameData, playerId, castFace, affordabilityTargetIds);
-            int additionalCost = castingCostService.getCastCostModifier(
-                    gameData, playerId, castFace, castFaceXValue, null, kicked, collectEvidenceCostPaid)
-                    + targetingTax + (hasXCost ? 0 : perTargetCost) - targetBasedCostReduction
+            // The chosen targets' and the additional costs' changes count toward a minimum total cost (CR 601.2f).
+            int changeOutsideModifiers = targetingTax + (hasXCost ? 0 : perTargetCost) - targetBasedCostReduction
                     - exileFromHandCostReduction - exileFromGraveyardCostReduction - tapCreaturesCostReduction;
+            int additionalCost = castingCostService.getTotalCostChange(gameData, playerId, castFace, castFaceXValue,
+                    null, kicked, collectEvidenceCostPaid, null, changeOutsideModifiers);
             boolean usingBattlefieldAlternativeCost = false;
             ManaPool.NoncreatureSpellManaState noncreatureMana = !castFace.hasType(CardType.CREATURE)
                     ? pool.promoteNoncreatureSpellOnlyMana()
@@ -5562,8 +5568,10 @@ public class SpellCastingService {
                     // (CR 601.2b, 118.9a).
                     if (choosingBattlefieldAlternativeCost) {
                         CastingCostService.AlternativeCostSelection alternativeCost =
-                                castingCostService.namedAlternativeCostSelection(
-                                        gameData, playerId, castFace, pool, additionalCost, castSourceZone);
+                                castingCostService.namedAlternativeCostSelection(gameData, playerId, castFace, pool,
+                                        paid -> castingCostService.getTotalCostChange(gameData, playerId,
+                                                castFace, castFaceXValue, null, kicked, collectEvidenceCostPaid,
+                                                paid, changeOutsideModifiers), castSourceZone);
                         if (alternativeCost == null) {
                             throw new IllegalStateException("Cannot pay the alternative cost");
                         }
@@ -5692,9 +5700,8 @@ public class SpellCastingService {
         } else if (!usingAlternateCost && !escalateManaSuffix.isEmpty()) {
             // Free cast from battlefield (e.g. As Foretold): mana cost is waived, but escalate is still paid.
             ManaPool pool = gameData.playerManaPools.get(playerId);
-            int additionalCost = castingCostService.getCastCostModifier(
-                    gameData, playerId, castFace, castFaceXValue, null, kicked, collectEvidenceCostPaid)
-                    + targetingTax;
+            int additionalCost = castingCostService.getTotalCostChange(gameData, playerId, castFace, castFaceXValue,
+                    null, kicked, collectEvidenceCostPaid, "", targetingTax);
             ManaCost escalateOnly = new ManaCost(escalateManaSuffix);
             withMulticoloredSpellMana(gameData, playerId, castFace, () -> {
                 if (!escalateOnly.canPayWithAdditionalGenericCost(pool, 0, additionalCost)) {
@@ -6524,15 +6531,15 @@ public class SpellCastingService {
                     payBestowCastingCost(gameData, player, card, targetingTax, escalateManaSuffix);
                 } else if (usingGrantedDiscardAlternativeCost) {
                     payFreeCastManaPortion(gameData, playerId, castFace, 0,
-                            castingCostService.getCastCostModifier(gameData, playerId, castFace)
-                                    + targetingTax + (hasXCost ? 0 : perTargetCost),
+                            castingCostService.getTotalCostChange(gameData, playerId, castFace, 0, null, "",
+                                    targetingTax + (hasXCost ? 0 : perTargetCost)),
                             perTargetManaCost + escalateManaSuffix, true);
                     payGrantedDiscardAlternativeCost(gameData, player, castFace,
                     alternativeCostDiscardHandCardIndex, handCostIndex);
                 } else if (usingCollectEvidenceAlternativeCost) {
                     payFreeCastManaPortion(gameData, playerId, castFace, 0,
-                            castingCostService.getCastCostModifier(gameData, playerId, castFace)
-                                    + targetingTax + (hasXCost ? 0 : perTargetCost),
+                            castingCostService.getTotalCostChange(gameData, playerId, castFace, 0, null, "",
+                                    targetingTax + (hasXCost ? 0 : perTargetCost)),
                             perTargetManaCost + escalateManaSuffix, true);
                     payCollectEvidenceCost(gameData, player, card, collectEvidenceAlternativeCost,
                             exileGraveyardCardIndices);
@@ -6947,15 +6954,15 @@ public class SpellCastingService {
                     payBestowCastingCost(gameData, player, card, targetingTax, escalateManaSuffix);
                 } else if (usingGrantedDiscardAlternativeCost) {
                     payFreeCastManaPortion(gameData, playerId, castFace, 0,
-                            castingCostService.getCastCostModifier(gameData, playerId, castFace)
-                                    + targetingTax + (hasXCost ? 0 : perTargetCost),
+                            castingCostService.getTotalCostChange(gameData, playerId, castFace, 0, null, "",
+                                    targetingTax + (hasXCost ? 0 : perTargetCost)),
                             perTargetManaCost + escalateManaSuffix, true);
                     payGrantedDiscardAlternativeCost(gameData, player, castFace,
                     alternativeCostDiscardHandCardIndex, handCostIndex);
                 } else if (usingCollectEvidenceAlternativeCost) {
                     payFreeCastManaPortion(gameData, playerId, castFace, 0,
-                            castingCostService.getCastCostModifier(gameData, playerId, castFace)
-                                    + targetingTax + (hasXCost ? 0 : perTargetCost),
+                            castingCostService.getTotalCostChange(gameData, playerId, castFace, 0, null, "",
+                                    targetingTax + (hasXCost ? 0 : perTargetCost)),
                             perTargetManaCost + escalateManaSuffix, true);
                     payCollectEvidenceCost(gameData, player, card, collectEvidenceAlternativeCost,
                             exileGraveyardCardIndices);
@@ -13328,8 +13335,9 @@ public class SpellCastingService {
             ManaCost freeTotal = new ManaCost(withAnnouncedKickerMana(
                     (exileManaAlternative != null ? "{0}" + exileManaAlternative.manaCost() : "{0}")
                             + exileRepeatedMana, announcedKicker, effectiveXValue));
-            int costIncrease = Math.max(0, castingCostService.getCastCostModifier(gameData, playerId, castSplitHalf,
-                    effectiveXValue, gameData.exileCastZone(card.getId())));
+            int costIncrease = Math.max(0, castingCostService.getTotalCostChange(gameData, playerId, castSplitHalf,
+                    effectiveXValue, gameData.exileCastZone(card.getId()),
+                    exileManaAlternative != null ? exileManaAlternative.manaCost() : "", 0));
             if (!freeTotal.canPayWithAdditionalGenericCost(gameData.playerManaPools.get(playerId), 0, costIncrease)) {
                 throw new IllegalStateException("Not enough mana to pay the kicker cost");
             }
@@ -13531,12 +13539,12 @@ public class SpellCastingService {
                 if (!alternativeKickerMana.isEmpty()) {
                     cost = new ManaCost(cost.toManaCostString() + alternativeKickerMana);
                 }
+                String foretellPaidManaCost = cost.toManaCostString();
                 cost = castingCostService.applyColoredManaCostReductions(gameData, playerId, foretellFace, cost);
                 ManaPool.ForetellPaymentState paymentState = pool.beginForetellPayment();
                 try {
-                    int additionalCost = castingCostService.getCastCostModifier(
-                            gameData, playerId, foretellFace, card.isModalDoubleFaced() ? 0 : effectiveXValue,
-                            Zone.EXILE);
+                    int additionalCost = castingCostService.getTotalCostChange(gameData, playerId, foretellFace,
+                            card.isModalDoubleFaced() ? 0 : effectiveXValue, Zone.EXILE, foretellPaidManaCost, 0);
                     int manaXValue = cost.hasX() ? effectiveXValue : 0;
                     if (!cost.canPayWithAdditionalGenericCost(pool, manaXValue, additionalCost,
                             false, false, false, false, true)) {
@@ -13797,9 +13805,9 @@ public class SpellCastingService {
     private void payFreeExileCastCostIncrease(GameData gameData, UUID playerId, Card card, int effectiveXValue,
                                               UUID targetId, List<UUID> targetIds, String manaSuffix) {
         Zone zone = gameData.exileCastZone(card.getId());
-        int costIncrease = Math.max(0, castingCostService.getCastCostModifier(gameData, playerId, card,
-                effectiveXValue, zone)
-                + castingCostService.getTargetingSpellCostModifier(gameData, playerId, card, targetId, targetIds));
+        int costIncrease = Math.max(0, castingCostService.getTotalCostChange(gameData, playerId, card,
+                effectiveXValue, zone, "",
+                castingCostService.getTargetingSpellCostModifier(gameData, playerId, card, targetId, targetIds)));
         payFreeCastManaPortion(gameData, playerId, card, effectiveXValue, costIncrease, manaSuffix, true);
         if (costIncrease > 0) {
             List<UUID> castTargetIds = new ArrayList<>(targetIds);
@@ -13881,9 +13889,9 @@ public class SpellCastingService {
      */
     private int freeCastCostIncrease(GameData gameData, UUID playerId, Card card, Zone sourceZone,
                                     int baseGenericCost, List<UUID> targetIds) {
-        return baseGenericCost + castingCostService.getCastCostModifier(gameData, playerId, card, 0, sourceZone)
-                + (targetIds.isEmpty() ? 0
-                : castingCostService.getTargetingSpellCostModifier(gameData, playerId, card, null, targetIds));
+        return baseGenericCost + castingCostService.getTotalCostChange(gameData, playerId, card, 0, sourceZone,
+                baseGenericCost > 0 ? "{" + baseGenericCost + "}" : "", targetIds.isEmpty() ? 0
+                        : castingCostService.getTargetingSpellCostModifier(gameData, playerId, card, null, targetIds));
     }
 
     private void payFreeCastManaPortion(GameData gameData, UUID playerId, Card card, int effectiveXValue,
@@ -16323,9 +16331,14 @@ public class SpellCastingService {
         // mana never counts toward its cost.
         ManaPool pool = card.isRequiresNoMana() ? new ManaPool() : gameData.playerManaPools.get(playerId);
         int before = pool.getTotalAllMana();
-        int additionalCost = castingCostService.getCastCostModifier(
-                gameData, playerId, card, effectiveXValue, sourceZone, kicked, collectEvidenceCostPaid)
-                - extraCostReduction + targetingTax + additionalGenericCost;
+        // The total starts from the cost the cast pays, a replacement mana cost being one (CR 601.2f, 118.9d); the
+        // chosen targets' and the additional costs' changes count toward a minimum total cost.
+        int changeOutsideModifiers = -extraCostReduction + targetingTax + additionalGenericCost;
+        ToIntFunction<String> additionalCostFor = paidManaCost -> castingCostService.getTotalCostChange(
+                gameData, playerId, card, effectiveXValue, sourceZone, kicked, collectEvidenceCostPaid,
+                paidManaCost, changeOutsideModifiers);
+        String paidReplacementManaCost = hasExileManaCostOverride ? baseMana : null;
+        int additionalCost = additionalCostFor.applyAsInt(paidReplacementManaCost);
 
         // Alternative zero cost (e.g. Rooftop Storm, As Foretold): skip the mana cost, but escalate
         // is still paid (CR 702.124c — free cast waives the mana cost, not additional costs).
@@ -16333,10 +16346,11 @@ public class SpellCastingService {
                 && castingCostService.consumeFreeCastFromBattlefield(gameData, playerId, card, sourceZone)) {
             ManaCost additionalCosts = castingCostService.applyColoredManaCostReductions(
                     gameData, playerId, card, new ManaCost(additionalCostsMana), castTargetIds);
-            if (!additionalCosts.canPayWithAdditionalGenericCost(pool, 0, additionalCost)) {
+            int freeCastAdditionalCost = additionalCostFor.applyAsInt("");
+            if (!additionalCosts.canPayWithAdditionalGenericCost(pool, 0, freeCastAdditionalCost)) {
                 throw new IllegalStateException("Not enough mana to pay additional spell costs");
             }
-            additionalCosts.payWithAdditionalGenericCost(pool, 0, additionalCost);
+            additionalCosts.payWithAdditionalGenericCost(pool, 0, freeCastAdditionalCost);
             return new SpellManaPayment(before - pool.getTotalAllMana(), 0);
         }
         castingCostService.discardNextSpellFreeCastPermission(gameData, playerId, card);
@@ -16365,12 +16379,13 @@ public class SpellCastingService {
             // The permanent's or "next spell" permission's life or energy the cast names, paid rather than the mana
             // cost (CR 118.9); a mana one arrives as the replacement mana cost.
             CastingCostService.AlternativeCostSelection named = castingCostService.namedAlternativeCostSelection(
-                    gameData, playerId, card, pool, additionalCost, sourceZone);
+                    gameData, playerId, card, pool, additionalCostFor, sourceZone);
             if (named == null) {
                 throw new IllegalStateException("Cannot pay the alternative cost");
             }
-            return payAlternativeCostSelection(gameData, playerId, card, pool, before, additionalCost,
-                    additionalCostsMana, blackManaLifePaymentPermission, named);
+            return payAlternativeCostSelection(gameData, playerId, card, pool, before,
+                    additionalCostFor.applyAsInt(named.paidManaCost()), additionalCostsMana,
+                    blackManaLifePaymentPermission, named);
         }
         boolean hasPayableManaCost = ownManaCost != null || hasExileManaCostOverride;
         if (hasPayableManaCost && card.isRequiresCreatureMana()) {
@@ -16460,10 +16475,11 @@ public class SpellCastingService {
             CastingCostService.AlternativeCostSelection alternativeCost = sourceZone == Zone.HAND
                     || sourceZone == Zone.COMMAND ? null
                     : castingCostService.findAffordableAlternativeCostSelection(
-                            gameData, playerId, card, pool, additionalCost, sourceZone);
+                            gameData, playerId, card, pool, additionalCostFor, sourceZone);
             if (alternativeCost != null) {
-                return payAlternativeCostSelection(gameData, playerId, card, pool, before, additionalCost,
-                        additionalCostsMana, blackManaLifePaymentPermission, alternativeCost);
+                return payAlternativeCostSelection(gameData, playerId, card, pool, before,
+                        additionalCostFor.applyAsInt(alternativeCost.paidManaCost()), additionalCostsMana,
+                        blackManaLifePaymentPermission, alternativeCost);
             }
             if (targetingTax > 0) {
                 throw new IllegalStateException("Not enough mana to pay targeting tax");
@@ -16508,9 +16524,7 @@ public class SpellCastingService {
                 break;
             }
             gameData.castCostMinimumManaOffset = lifeOffset;
-            additionalCost = castingCostService.getCastCostModifier(
-                    gameData, playerId, card, effectiveXValue, sourceZone, kicked, collectEvidenceCostPaid)
-                    - extraCostReduction + targetingTax + additionalGenericCost;
+            additionalCost = additionalCostFor.applyAsInt(paidReplacementManaCost);
         }
         gameData.castCostMinimumManaOffset = costModifierOffset;
         if (previewLifeCost > 0 && (gameData.getLife(playerId) < previewLifeCost
@@ -17528,10 +17542,13 @@ public class SpellCastingService {
         ManaPool pool = gameData.playerManaPools.get(playerId);
         if (castForForetell) {
             ManaCost foretold = gameData.foretoldCardCosts.get(exileCardId);
-            int increase = Math.max(0, castingCostService.getCastCostModifier(gameData, playerId, card,
-                    effectiveXValue, Zone.EXILE));
-            if (foretold == null || !new ManaCost(foretold.toManaCostString() + kickerMana)
-                    .canPayWithAdditionalGenericCost(pool, 0, increase)) {
+            if (foretold == null) {
+                throw new IllegalStateException("Not enough mana to pay the kicker cost");
+            }
+            String foretellPaidManaCost = foretold.toManaCostString() + kickerMana;
+            int increase = Math.max(0, castingCostService.getTotalCostChange(gameData, playerId, card,
+                    effectiveXValue, Zone.EXILE, foretellPaidManaCost, 0));
+            if (!new ManaCost(foretellPaidManaCost).canPayWithAdditionalGenericCost(pool, 0, increase)) {
                 throw new IllegalStateException("Not enough mana to pay the kicker cost");
             }
             return;
@@ -17550,8 +17567,8 @@ public class SpellCastingService {
             return;
         }
         payFreeCastManaPortion(gameData, playerId, card, effectiveXValue,
-                Math.max(0, castingCostService.getCastCostModifier(gameData, playerId, card, effectiveXValue,
-                        Zone.EXILE)), kickerMana, false);
+                Math.max(0, castingCostService.getTotalCostChange(gameData, playerId, card, effectiveXValue,
+                        Zone.EXILE, "", 0)), kickerMana, false);
     }
 
     /** The permanents an announced {@code kicker} sacrifices, asked about before anything is paid (CR 616.1). */
@@ -19307,6 +19324,22 @@ public class SpellCastingService {
      * the chosen X, which the cost multiplies by its {X} symbol count (CR 107.3b); otherwise it is
      * the negated emerge reduction. No alternate cost combines the two.
      */
+    /**
+     * The generic change to {@code altCast}'s mana, {@code paidManaCost} ({@code cost} with its colored reductions),
+     * the payment adds itself: {@link CastingCostService#alternativeManaCostChange} with {@code targetCostIncrease}.
+     * Emerge's and a sacrificed permanent's reductions are applied by the payment, but a minimum total cost
+     * (Trinisphere) still sees them among the changes before it (CR 601.2f).
+     */
+    private int alternativeManaCostModifier(GameData gameData, UUID playerId, Card card, AlternateHandCast altCast,
+                                            String paidManaCost, ManaCost cost, int xValue, int targetCostIncrease,
+                                            int emergeReduction, ManaCost sacrificedManaCost) {
+        int reductionsPaidSeparately = (altCast.reduceManaBySacrificedManaCost() && sacrificedManaCost != null
+                ? sacrificedManaCost.getManaValue() : 0)
+                - alternateCostXArgument(cost, 0, emergeReduction);
+        return castingCostService.alternativeManaCostChange(gameData, playerId, card, altCast, paidManaCost, xValue,
+                targetCostIncrease - reductionsPaidSeparately) + reductionsPaidSeparately;
+    }
+
     private int alternateCostXArgument(ManaCost cost, int xValue, int emergeReduction) {
         return cost.hasX() ? xValue : -emergeReduction;
     }
@@ -19384,12 +19417,6 @@ public class SpellCastingService {
             throw new IllegalStateException("Card does not have an alternate casting cost");
         }
         UUID playerId = player.getId();
-        // A face-down morph cast is priced once, as a face-down spell (faceDownCostReduction); the alternate-cost
-        // modifier would apply the real card's reductions on top of it. The chosen targets' cost changes apply to the
-        // alternative cost too (CR 601.2f).
-        int alternateCostModifier = (card.getMorphCost() != null ? 0
-                : castingCostService.getAlternateHandCastCostModifier(gameData, playerId, card, altCast.blitz()))
-                + targetCostIncrease;
         int faceDownCostModifier = card.getMorphCost() == null ? 0
                 : castingCostService.getCastCostModifier(gameData, playerId, card, xValue, true);
 
@@ -19581,10 +19608,17 @@ public class SpellCastingService {
         }
         ManaPool pool = gameData.playerManaPools.get(playerId);
         int before = pool.getTotalAllMana();
+        String paidManaCost = castingCostService.alternateHandCastManaCost(
+                gameData, playerId, card, altCast, manaCostOpt.get().manaCost())
+                + (escalateManaSuffix == null ? "" : escalateManaSuffix);
         ManaCost cost = castingCostService.applyColoredManaCostReductions(
-                gameData, playerId, card, new ManaCost(castingCostService.alternateHandCastManaCost(
-                        gameData, playerId, card, altCast, manaCostOpt.get().manaCost())
-                        + (escalateManaSuffix == null ? "" : escalateManaSuffix)));
+                gameData, playerId, card, new ManaCost(paidManaCost));
+        // A face-down morph cast is priced once, as a face-down spell (faceDownCostReduction); the alternate-cost
+        // modifier would apply the real card's reductions on top of it. The chosen targets' cost changes apply to the
+        // alternative cost too (CR 601.2f).
+        int alternateCostModifier = card.getMorphCost() != null ? targetCostIncrease
+                : alternativeManaCostModifier(gameData, playerId, card, altCast, paidManaCost, cost, xValue,
+                        targetCostIncrease, emergeReduction, sacrificedManaCost);
         ManaPool.FaceDownSpellsOrTurnFaceUpManaState restrictedMana = card.getMorphCost() != null
                 ? pool.promoteFaceDownSpellsOrTurnFaceUpMana() : null;
         ManaPool.MulticoloredSpellManaState multicoloredMana =

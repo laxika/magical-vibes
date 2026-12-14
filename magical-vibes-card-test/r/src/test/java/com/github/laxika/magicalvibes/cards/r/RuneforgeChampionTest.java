@@ -78,7 +78,8 @@ class RuneforgeChampionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RuneOfSustenance()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castEnchantment(player1, 0, target.getId());
+        harness.castNaming(harness.permanentAlternativeCostId(player1, "Runeforge Champion"),
+                () -> harness.castEnchantment(player1, 0, target.getId()));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
@@ -113,7 +114,8 @@ class RuneforgeChampionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new StarnheimCourser());
         harness.setHand(player1, List.of(new RuneOfSustenance()));
 
-        harness.castEnchantment(player1, 0, champion.getId());
+        harness.castNaming(harness.permanentAlternativeCostId(player1, "Runeforge Champion"),
+                () -> harness.castEnchantment(player1, 0, champion.getId()));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();

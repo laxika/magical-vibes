@@ -36,14 +36,4 @@ public class ReduceCastCostForNextMatchingSpellEffectHandler implements CostModi
                         Set.of(), false, next.faceDownOnly()), source);
         return next.costsMore() ? -reduction : reduction;
     }
-
-    /**
-     * The change applies to the spell's total cost, so it also changes an alternate cost such as dash (CR 601.2f: the
-     * alternative cost plus increases and minus reductions).
-     */
-    @Override
-    public int modifyAlternateCost(CostModificationContext context, CardEffect effect,
-                                   CostModificationSource source) {
-        return modifyCost(context, effect, source);
-    }
 }

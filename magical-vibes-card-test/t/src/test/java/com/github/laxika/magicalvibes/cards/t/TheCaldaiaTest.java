@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.c.CaldaiaGuardian;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -46,7 +47,7 @@ class TheCaldaiaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castForAlternativeCost(player1, 0, HandAlternativeCost.Source.GRANTED_BLITZ.id(), List.of());
         harness.passBothPriorities();
         resolveAllTriggers();
 

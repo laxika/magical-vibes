@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.i.IvyElemental;
 import com.github.laxika.magicalvibes.cards.r.RiveteersRequisitioner;
 import com.github.laxika.magicalvibes.cards.t.TorporOrb;
 import com.github.laxika.magicalvibes.cards.w.WorkshopWarchief;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -115,7 +116,7 @@ class HenzieToolboxTorreTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castForAlternativeCost(player1, 0, HandAlternativeCost.Source.GRANTED_BLITZ.id(), List.of());
         resolveAllTriggers();
 
         assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Workshop Warchief"), Keyword.HASTE)).isTrue();
