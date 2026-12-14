@@ -69,7 +69,8 @@ class CrampedVentsAccessMazeTest extends BaseCardTest {
 
         harness.setHand(player1, List.of(new GrizzlyBears()));
         assertThatThrownBy(() -> castForMazeLife(() -> harness.castCreature(player1, 0)))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Card does not have that alternative cost");
 
         Permanent room = findPermanent(player1, "Cramped Vents // Access Maze");
         harness.addMana(player1, ManaColor.BLACK, 7);
@@ -82,7 +83,8 @@ class CrampedVentsAccessMazeTest extends BaseCardTest {
 
         harness.setHand(player1, List.of(new GrizzlyBears()));
         assertThatThrownBy(() -> castForMazeLife(() -> harness.castCreature(player1, 0)))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Card does not have that alternative cost");
     }
 
     @Test
@@ -121,11 +123,14 @@ class CrampedVentsAccessMazeTest extends BaseCardTest {
         castRoom(1);
         harness.setLife(player1, 1);
         harness.setHand(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
 
         assertThatThrownBy(() -> castForMazeLife(() -> harness.castCreature(player1, 0)))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Cannot pay the alternative cost");
         assertThat(gd.getLife(player1.getId())).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
     }
 
     @Test
@@ -167,7 +172,8 @@ class CrampedVentsAccessMazeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GiantGrowth()));
 
         assertThatThrownBy(() -> castForMazeLife(() -> harness.castInstant(player1, 0, target.getId())))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Card does not have that alternative cost");
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
         assertThat(gd.stack).isEmpty();
 
