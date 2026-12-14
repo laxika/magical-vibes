@@ -58,7 +58,10 @@ import java.util.Set;
  * <p>A card choice's {@link Stat#MANA_VALUE} ({@link #chosenManaValue()}), {@link Stat#POWER} and {@link Stat#TOUGHNESS}
  * ({@link #chosenToughness()}) total the chosen cards, each as it is now wherever it went: "you gain life equal to that
  * creature card's toughness" of a card chosen from a revealed hand is read while it is still in that hand (Talara's
- * Bane's ruling). A library search's ({@link #searchedManaValue()}) totals the cards it found the same way. A put into a
+ * Bane's ruling). A permanent choice's ({@code ChoosePermanentsEffect}, its {@link StepKind#CHOOSE} or, kept apart,
+ * {@link StepKind#CHOOSE_APART} outcome) totals the chosen permanents as they are on the battlefield now, one that isn't
+ * a creature having no power or toughness ({@link #chosenPermanentsPower}: "the total power of those creatures",
+ * Benthic Anomaly). A library search's ({@link #searchedManaValue()}) totals the cards it found the same way. A put into a
  * library ({@link #putIntoLibraryPower()}) totals the cards it put there, a card put from a graveyard as the step
  * recorded it there before it left (CR 608.2h: "damage equal to that card's power" is the power it had in the graveyard,
  * Dead Reckoning's ruling), any other as it is now.
@@ -128,8 +131,8 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
     }
 
     /** The kinds whose step records cards, a stat read from each card it recorded. */
-    private static final Set<StepKind> CARD_KINDS = Set.of(StepKind.MILL, StepKind.CHOOSE, StepKind.SEARCH,
-            StepKind.DISCARD, StepKind.PUT_INTO_LIBRARY);
+    private static final Set<StepKind> CARD_KINDS = Set.of(StepKind.MILL, StepKind.CHOOSE, StepKind.CHOOSE_APART,
+            StepKind.SEARCH, StepKind.DISCARD, StepKind.PUT_INTO_LIBRARY);
 
     /** What {@link AmountThisWay} reads from the step. */
     public enum Stat {
@@ -601,6 +604,28 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
      */
     public static AmountThisWay chosenToughness() {
         return new AmountThisWay(StepKind.CHOOSE, Stat.TOUGHNESS);
+    }
+
+    /**
+     * "The total power of those creatures" after a choice of permanents ({@code ChoosePermanentsEffect}): the total power
+     * of the permanents the most recent {@code kind} step chose ({@link StepKind#CHOOSE}, or {@link StepKind#CHOOSE_APART}
+     * when a later choice follows), each as it is on the battlefield now; a negative total is kept, for an effect that sets
+     * a power to it (CR 107.1b; Benthic Anomaly).
+     */
+    public static AmountThisWay chosenPermanentsPower(StepKind kind) {
+        return chosenPermanents(kind, Stat.POWER);
+    }
+
+    /** "The total toughness of those creatures": {@link #chosenPermanentsPower}'s toughness. */
+    public static AmountThisWay chosenPermanentsToughness(StepKind kind) {
+        return chosenPermanents(kind, Stat.TOUGHNESS);
+    }
+
+    private static AmountThisWay chosenPermanents(StepKind kind, Stat stat) {
+        if (kind != StepKind.CHOOSE && kind != StepKind.CHOOSE_APART) {
+            throw new IllegalArgumentException("Only a choice chooses permanents: " + kind);
+        }
+        return new AmountThisWay(kind, stat).keepingNegative();
     }
 
     /**

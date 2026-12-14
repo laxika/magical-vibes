@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.CelestialJudgmentE
 import com.github.laxika.magicalvibes.service.effect.normalfx.BendOrBreakEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DawnbreakReclaimerEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopyOfChosenCreatureEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.EachOpponentChoosesCreatureCreateTokenCopyWithTotalPowerToughnessEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EarthbendTargetLandThenFightEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GrantKeywordToChosenCreatureUntilEndOfTurnEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSourceEffectHandler;
@@ -114,8 +113,6 @@ public class PermanentChoiceHandlerService {
     private final CreateTokenCopyOfChosenCreatureEffectHandler esixCreatureCopyHandler;
     private final ZndrsplatsJudgmentEffectHandler zndrsplatsJudgmentEffectHandler;
     private final CelestialJudgmentEffectHandler celestialJudgmentEffectHandler;
-    private final EachOpponentChoosesCreatureCreateTokenCopyWithTotalPowerToughnessEffectHandler
-            benthicAnomalyEffectHandler;
     private final org.springframework.beans.factory.ObjectProvider<MultiPermanentChoiceHandlerService>
             multiPermanentChoiceHandlerServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<ChoiceHandlerService> choiceHandlerServiceProvider;
@@ -513,11 +510,6 @@ public class PermanentChoiceHandlerService {
             battlefieldHandler.handleMeldPartnerChoice(gameData, permanentId, meldChoice);
         } else if (context instanceof PermanentChoiceContext.BalduvianWarlordChoosesAttacker chooseAttacker) {
             battlefieldHandler.handleBalduvianWarlordChoosesAttacker(gameData, permanentId, chooseAttacker);
-        } else if (context instanceof PermanentChoiceContext.EachOpponentChoosesCreatureForTokenCopy benthicChoice) {
-            battlefieldHandler.handleEachOpponentChoosesCreatureForTokenCopy(gameData, permanentId, benthicChoice);
-        } else if (context instanceof PermanentChoiceContext.ChooseBenthicAnomalyCopy benthicCopyChoice) {
-            benthicAnomalyEffectHandler.completeCopyChoice(gameData, permanentId, benthicCopyChoice);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
         } else if (context instanceof PermanentChoiceContext.ChooseOpponentGainsControlOfSource chooseOpponent) {
             battlefieldHandler.handleChooseOpponentGainsControlOfSource(gameData, permanentId, chooseOpponent);
         } else if (context instanceof PermanentChoiceContext.ToymakersTrapOpponentChoice chooseOpponent) {

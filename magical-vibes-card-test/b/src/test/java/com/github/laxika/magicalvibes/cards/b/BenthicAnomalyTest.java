@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.c.CribSwap;
+import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mortivore;
 import com.github.laxika.magicalvibes.cards.s.SolemnSimulacrum;
@@ -18,6 +19,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -27,12 +29,13 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({BenthicAnomaly.class, GrizzlyBears.class, HillGiant.class, BurnishedHart.class,
-        Cancel.class, CribSwap.class, Mortivore.class, SolemnSimulacrum.class, TransguildCourier.class})
+        Cancel.class, CribSwap.class, DryadArbor.class, Mortivore.class, SolemnSimulacrum.class, TransguildCourier.class})
 class BenthicAnomalyTest extends BaseCardTest {
 
     private Player player3;
 
     @Test
+    @DisplayName("Creates a colorless Eldrazi copy whose power and toughness are the chosen creatures' totals")
     void createsAColorlessEldraziCopyWithTheSelectedCreaturesTotalPowerAndToughness() {
         player3 = harness.addOpponent("Charlie");
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -67,6 +70,7 @@ class BenthicAnomalyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creates no token when no opponent controls a creature")
     void createsNoTokenWhenOpponentsControlNoCreatures() {
         harness.addToBattlefield(player1, new BurnishedHart());
 
@@ -81,6 +85,7 @@ class BenthicAnomalyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Entering without being cast creates no token")
     void enteringWithoutBeingCastDoesNotCreateAToken() {
         harness.addToBattlefield(player2, new BurnishedHart());
 
@@ -92,6 +97,7 @@ class BenthicAnomalyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The caster chooses one creature of each opponent, then which of those to copy")
     void casterChoosesOneCreatureFromEachOpponentBeforeChoosingTheCopy() {
         player3 = harness.addOpponent("Charlie");
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -128,6 +134,7 @@ class BenthicAnomalyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Totals the creatures' current power and toughness but copies no counters or tapped status")
     void skipsAnEmptyOpponentAndUsesCurrentStatsWithoutCopyingCountersOrTappedStatus() {
         player3 = harness.addOpponent("Charlie");
         Permanent hart = harness.addToBattlefieldAndReturn(player2, new BurnishedHart());
@@ -150,6 +157,7 @@ class BenthicAnomalyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The copy's enters ability triggers before Benthic Anomaly resolves")
     void copiedEntersAbilityTriggersBeforeTheAnomalyResolves() {
         harness.addToBattlefield(player2, new SolemnSimulacrum());
 
@@ -167,6 +175,7 @@ class BenthicAnomalyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The copy's power and toughness stay fixed when the copied creature defines its own")
     void powerAndToughnessRemainFixedWhenTheCopiedCreatureHasDefiningAbilities() {
         harness.setGraveyard(player1, List.of(new BurnishedHart(), new BurnishedHart()));
         Permanent mortivore = harness.addToBattlefieldAndReturn(player2, new Mortivore());
@@ -184,6 +193,7 @@ class BenthicAnomalyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A copy of a changeling doesn't copy changeling")
     void copyingAChangelingTokenDoesNotCopyItsSubtypeDefiningAbility() {
         Permanent hart = harness.addToBattlefieldAndReturn(player2, new BurnishedHart());
         harness.setHand(player1, List.of(new CribSwap()));
@@ -206,6 +216,7 @@ class BenthicAnomalyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A copy of a creature that defines its own color is colorless")
     void copyingAColorDefiningCreatureCreatesAColorlessToken() {
         Permanent courier = harness.addToBattlefieldAndReturn(player2, new TransguildCourier());
         assertThat(gqs.getEffectiveColors(gd, courier)).hasSize(5);
@@ -218,6 +229,7 @@ class BenthicAnomalyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A copy of a face-down creature doesn't copy the hidden card")
     void copyingAFaceDownCreatureDoesNotCopyTheHiddenCardsManaCostOrAbilities() {
         Permanent manifested = harness.addToBattlefieldAndReturn(player2, new SolemnSimulacrum());
         manifested.setFaceDown(2, 2, Set.of(CardType.CREATURE));
@@ -238,6 +250,7 @@ class BenthicAnomalyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The cast trigger still creates a token when Benthic Anomaly is countered")
     void castAbilityStillCreatesATokenWhenTheAnomalySpellIsCountered() {
         harness.addToBattlefield(player2, new BurnishedHart());
         harness.setHand(player2, List.of(new Cancel()));
@@ -254,6 +267,23 @@ class BenthicAnomalyTest extends BaseCardTest {
 
         assertThat(token().getCard().getName()).isEqualTo("Burnished Hart");
         harness.assertNotOnBattlefield(player1, "Benthic Anomaly");
+    }
+
+    @Test
+    @DisplayName("A negative total power is the copy's power, and a creature land copy keeps no land type")
+    void negativeTotalPowerIsKeptAndALandTypeGoes() {
+        Permanent arbor = harness.addToBattlefieldAndReturn(player2, new DryadArbor());
+        PermanentGrants.setPowerBoost(gd, arbor, -3);
+
+        castAnomaly();
+        harness.passBothPriorities();
+
+        Permanent token = token();
+        assertThat(token.getCard().getPower()).isEqualTo(-2);
+        assertThat(token.getCard().getToughness()).isEqualTo(1);
+        assertThat(gqs.getEffectiveCardTypes(gd, token)).containsExactly(CardType.CREATURE);
+        assertThat(token.getCard().getSubtypes()).containsExactly(CardSubtype.ELDRAZI);
+        assertThat(gqs.getEffectiveColors(gd, token)).isEmpty();
     }
 
     private void castAnomaly() {

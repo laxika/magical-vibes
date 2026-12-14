@@ -607,7 +607,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   is a PUT_COUNTERS step; `HappenedThisWay.toAPlayer(kind, PlayerRelation)`; "if two cards that share a card type are discarded
   this way" / "share all their card types were milled this way" is `HappenedThisWay.twoSharing(kind, SharedTypes.A_CARD_TYPE /
   ALL_CARD_TYPES)` over the step's cards (Rowdy Crew, Demonic Covenant; entry 16 C77); `AmountThisWay.milledManaValue()` (CR 701.17c),
-  `chosenManaValue()`, `chosenToughness()` (any card-recording step, MILL / CHOOSE / SEARCH / DISCARD / PUT_INTO_LIBRARY, reads
+  `chosenManaValue()`, `chosenToughness()`, `chosenPermanentsPower(CHOOSE | CHOOSE_APART)` (a permanent choice's permanents as
+  they are now, negative kept; entry 47 12) (any card-recording step, MILL / CHOOSE / SEARCH / DISCARD / PUT_INTO_LIBRARY, reads
   POWER, TOUGHNESS and MANA_VALUE; a card put into a library from a graveyard as it was there, `putIntoLibraryPower()`, Dead
   Reckoning), `.greatest()` ("the greatest mana value among the milled cards", `greatestMilledManaValue()`, Heretic's Punishment;
   entry 16 C78), `revealedCards(filter)`, `revealedManaValue()`, `permanentsDealtDamage(filter)` ("for each creature dealt
@@ -847,7 +848,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - `CreateTokenCopyOfTargetPermanentEffect` (`forController(PlayerSubject)`, CR 111.2; `withSubject(departedThisWay(kind))`; `ofSource()`
   for the effect's own source, as it last existed or as the source card, with the `CopyExceptions` component for no mana cost,
   a starting loyalty and left-off abilities, CR 707.9b; entry 16 P1; `withPowerToughness(DynamicAmount, DynamicAmount)`
-  measured as it resolves, Saw in Half; a permanent this resolution exiled, destroyed or returned is copied from its
+  measured as it resolves, Saw in Half; `.ofTypes(creatureTypes...)` / `.colorless()` "it's a colorless Eldrazi creature",
+  its other types and subtypes gone (CR 205.1a) and abilities defining what it sets not copied (CR 707.9d), Benthic Anomaly
+  with `AmountThisWay.chosenPermanentsPower(CHOOSE_APART)`, entry 47 12; a permanent this resolution exiled, destroyed or returned is copied from its
   departure snapshot as it last existed, so "exile/return target X. Create a token that's a copy of it" is the verb then
   the copy on the same target, entry 16 C41; a linked copy is `CreateTokenLinkedToCardsExiledThisWayEffect(copy)`, Hofri),
   `CreateTokenCopyOfCardEffect.of` (its options' `forController(players)` names who creates a copy of a fixed card too:

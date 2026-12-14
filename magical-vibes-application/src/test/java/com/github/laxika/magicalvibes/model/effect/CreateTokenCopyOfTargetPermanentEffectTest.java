@@ -105,6 +105,27 @@ class CreateTokenCopyOfTargetPermanentEffectTest {
         }
 
         @Test
+        @DisplayName("A colorless Eldrazi creature copy keeps being colorless once its power and toughness are measured")
+        void colorlessCreatureCopyKeepsItsExceptions() {
+            CreateTokenCopyOfTargetPermanentEffect copy = new CreateTokenCopyOfTargetPermanentEffect()
+                    .withPowerToughness(new Fixed(1), new Fixed(2))
+                    .ofTypes(com.github.laxika.magicalvibes.model.CardSubtype.ELDRAZI)
+                    .colorless();
+
+            CreateTokenCopyOfTargetPermanentEffect measured = copy.withMeasuredPowerToughness(3, 4);
+
+            assertThat(measured.exceptions().colorless()).isTrue();
+            assertThat(measured.exceptions().measuresPowerToughness()).isFalse();
+            assertThat(measured.powerOverride()).isEqualTo(3);
+            assertThat(measured.toughnessOverride()).isEqualTo(4);
+            assertThat(measured.additionalTypes())
+                    .containsExactly(com.github.laxika.magicalvibes.model.CardType.CREATURE);
+            assertThat(measured.replaceCardTypes()).isTrue();
+            assertThat(measured.creatureSubtypeOverride())
+                    .containsExactly(com.github.laxika.magicalvibes.model.CardSubtype.ELDRAZI);
+        }
+
+        @Test
         @DisplayName("Measured counters are added to the fixed ones the tokens enter with")
         void measuredCountersAddToTheFixedOnes() {
             CreateTokenCopyOfTargetPermanentEffect copy = new CreateTokenCopyOfTargetPermanentEffect(

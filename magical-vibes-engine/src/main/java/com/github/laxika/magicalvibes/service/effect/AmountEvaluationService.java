@@ -1309,10 +1309,24 @@ public class AmountEvaluationService {
                     greatest);
             return thisWay.negativeKept() ? total : Math.max(0, total);
         }
-        if (thisWay.kind() == StepKind.CHOOSE || thisWay.kind() == StepKind.SEARCH
-                || thisWay.kind() == StepKind.PUT_INTO_LIBRARY) {
+        if (thisWay.kind() == StepKind.CHOOSE || thisWay.kind() == StepKind.CHOOSE_APART
+                || thisWay.kind() == StepKind.SEARCH || thisWay.kind() == StepKind.PUT_INTO_LIBRARY) {
             StepOutcome chosen = results.outcome(thisWay.kind());
-            return Math.max(0, exiledStat(gameData, entry, chosen, thisWay.stat(), chosen.objectIds(), greatest));
+            // A chosen permanent as it is on the battlefield now ("the total power of those creatures"); a chosen card
+            // as it is wherever it went.
+            boolean choice = thisWay.kind() == StepKind.CHOOSE || thisWay.kind() == StepKind.CHOOSE_APART;
+            int total = 0;
+            List<UUID> cards = new ArrayList<>();
+            for (UUID id : chosen.objectIds()) {
+                Permanent permanent = choice ? gameQueryService.findPermanentById(gameData, id) : null;
+                if (permanent != null) {
+                    total = combine(greatest, total, enteredStat(gameData, permanent, thisWay.stat()));
+                } else {
+                    cards.add(id);
+                }
+            }
+            total = combine(greatest, total, exiledStat(gameData, entry, chosen, thisWay.stat(), cards, greatest));
+            return thisWay.negativeKept() ? total : Math.max(0, total);
         }
         if (thisWay.kind() == StepKind.RETURN) {
             StepOutcome returned = results.outcome(StepKind.RETURN);

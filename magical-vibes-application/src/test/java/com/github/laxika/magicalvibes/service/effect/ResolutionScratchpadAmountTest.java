@@ -385,6 +385,35 @@ class ResolutionScratchpadAmountTest {
     }
 
     @Test
+    @DisplayName("A permanent choice kept apart totals the chosen creatures' power as they are now, a negative one kept")
+    void chosenPermanentsPowerTotalsTheChosenCreatures() {
+        com.github.laxika.magicalvibes.model.Permanent bears =
+                new com.github.laxika.magicalvibes.model.Permanent(new Card());
+        com.github.laxika.magicalvibes.model.Permanent shrunk =
+                new com.github.laxika.magicalvibes.model.Permanent(new Card());
+        entry.recordStep(StepKind.CHOOSE_APART, StepOutcome.ofObjects(List.of(bears.getId(), shrunk.getId()),
+                List.of(controllerId)));
+        when(gameQueryService.findPermanentById(gd, bears.getId())).thenReturn(bears);
+        when(gameQueryService.findPermanentById(gd, shrunk.getId())).thenReturn(shrunk);
+        when(gameQueryService.isCreature(gd, bears)).thenReturn(true);
+        when(gameQueryService.isCreature(gd, shrunk)).thenReturn(true);
+        when(gameQueryService.getEffectivePower(gd, bears)).thenReturn(2);
+        when(gameQueryService.getEffectivePower(gd, shrunk)).thenReturn(-5);
+        when(gameQueryService.getEffectiveToughness(gd, bears)).thenReturn(2);
+        when(gameQueryService.getEffectiveToughness(gd, shrunk)).thenReturn(1);
+
+        assertThat(evaluate(AmountThisWay.chosenPermanentsPower(StepKind.CHOOSE_APART))).isEqualTo(-3);
+        assertThat(evaluate(AmountThisWay.chosenPermanentsToughness(StepKind.CHOOSE_APART))).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Only a choice's outcome is read as chosen permanents")
+    void chosenPermanentsRequireAChoice() {
+        assertThatThrownBy(() -> AmountThisWay.chosenPermanentsPower(StepKind.EXILE))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     @DisplayName("A put into a library reads a card from a graveyard as the step recorded it there")
     void putIntoLibraryPowerIsTheGraveyardPower() {
         Card creature = new Card();

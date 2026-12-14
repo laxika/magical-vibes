@@ -48,69 +48,17 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 47. Fold the per-player records once a step sequence runs once per player
-
-**Status:** open, each record blocked on the piece its line names (none is a to-do entry yet) · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
-
-Entries 47, 54 and 55 are what is left of entry 16 at step C124 (its last version: `git show 63bad900f3f:refactors-to-do.md`; what
-the effect cleanup built is in `agent-docs/architecture/effect-building-blocks.md`). Each line is a record whose latest verdict in
-`scripts/effect-audit-ledger.csv` is `blocked-*`; read its full note there before starting it. A fold rewrites the cards, deletes
-the record and its handler, adds a ledger row (step name `entry <N> <run>`), updates agent-docs and lowers
-`EffectCountRatchetTest`'s baselines. The owner decided (2026-12-05) that one-card records fold too, onto a general option named
-in rules terms, never one named after the card. Multiplayer-only cases go to `required-by-multiplayer.md`.
-
-**Problem.** 1 record runs "each player chooses, then all act" (CR 101.4) or a per-player sequence in their own handler. The step
-repeat over players, `RepeatEffect.forEachPlayer`, landed on 2026-12-11 (Grave Sifter, Orzhov Advokist, Agitator Ant and
-Protection Racket folded, ledger step `entry 47 1`), then one reflexive ability per permanent, `QueueReflexiveAbilityEffect.eachAbout`
-with `ChoosePermanentsEffect.upToOneOfThemForEach` (Nihiloor and Explosion of Riches folded, ledger step `entry 47 2`), then a
-repeat until no one does it, `RepeatEffect.untilNoOne` (Plague of Vermin folded, ledger step `entry 47 3`), then a name chosen
-by each player and kept by player, `ChooseCardNameAtResolutionEffect.by` with `CardHasNameChosenThisResolutionPredicate.byItsOwner`
-(Conundrum Sphinx folded, ledger step `entry 47 4`), then piles every player separates before any is chosen,
-`SeparateIntoPilesEffect.eachSeparatesTheirOwn` (Make an Example folded, ledger step `entry 47 5`), then a cast offered to each
-player in turn, `forEachPlayer` over `CastCardEffect.castBy(triggeringPlayer())`, with a shuffle step that records its
-permanents for `controllerOf(departedThisWay(SHUFFLE_INTO_LIBRARY))` (Guff Rewrites History folded, ledger step `entry 47 6`),
-then each player's picks kept in the order made, `ChoosePermanentsEffect.eachChoosesBetween` read by `Subjects.nthChosenByEach(n)`
-and `NthChosenPower(n)`, with `PutCountersEffect...placedByEachController().evaluatedForEach()` working the amount out for each
-placer (Human-Time Lord Meta-Crisis folded, ledger step `entry 47 7`), then a shuffle of permanents that records the card each
-put into a library, read by `ownersOf(cardsThisWay(SHUFFLE_INTO_LIBRARY))`, and over `ownedBy(players, filter)` shuffles every
-one of those players' libraries (CR 701.24d) (Collision of Realms folded, ledger step `entry 47 8`), then
-`UnlessPaysEffect.forEach` over targets with `.payingTogether()`, a draw ransom drawn once per object paid for and not offered
-past a "can't draw" limit (CR 608.2d, 121.3) (Decoy Gambit folded, ledger step `entry 47 9`), then each player's choice among their permanents and
-the cards in their hand, `ChoosePermanentsEffect...andCardsInTheirHand()`, exiled as one event by `SequenceEffect.simultaneous`
-over `thisWay(CHOOSE)` and `cardsThisWay(CHOOSE)` (Nicol Bolas, Dragon-God and Descent into Madness folded, ledger step
-`entry 47 10`), then a ban on each named creature, `CreaturesCantAttackControllerUntilNextTurnEffect.creatures` and
-`.creaturesWhileTheyHave(creatures, players, planeswalkers, kind)` ending for good once the counter is gone, its handler's `banOn`
-now the one floating shape Illusionist's Gambit and the d20 restriction use too (Promise of Loyalty folded, ledger step
-`entry 47 11`); the record below still needs the
-piece its line names:
-
-- `EachOpponentChoosesCreatureCreateTokenCopyWithTotalPowerToughnessEffect` (Benthic Anomaly): `oneForEach(eachOpponent(), ...)`
-  fits the choice; left: a total power / toughness over the chosen set (`AmountThisWay` POWER / TOUGHNESS read only card steps and
-  removals), a copy over `thisWay(CHOOSE_APART)` that is a colorless Eldrazi creature (`CreateTokenCopyOfTargetPermanentEffect`
-  has no colorless override, keeps noncreature subtypes, and keeps devoid and colour-defining statics), and a second choice of
-  "one of those creatures".
-
-**Why it matters.** 3 handlers each keep their own APNAP loop.
-
-**Proposed direction.** Build the piece each record's line names, then fold it onto that with the choice steps,
-`thisWay(CHOOSE)` and `RepeatEffect.forEachPlayer` (that player `triggeringPlayer()` in their run).
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 47: build the piece one record's line names, then fold that record onto it,
-RepeatEffect.forEachPlayer and the existing choice steps. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
-agent-docs/architecture/effect-building-blocks.md first; read each record and handler to the end and its ledger note in
-scripts/effect-audit-ledger.csv. Check Oracle text with get_card and rulings with get_rulings, verify CR numbers with get_rule.
-Rewrite the cards, delete the records and handlers, add a ledger row per class, update agent-docs, lower EffectCountRatchetTest.
-Run the test classes of every card that used a deleted class (python3 -I scripts/effect-inventory.py --tests-for). Don't commit.
-```
-
 ## 54. One-card effect records that each need a small general option
 
 **Status:** open · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
 
-How to fold, and where the history is: entry 47's opening paragraph.
+Entries 54 and 55 are what is left of entry 16 at step C124 (its last version: `git show 63bad900f3f:refactors-to-do.md`; what
+the effect cleanup built is in `agent-docs/architecture/effect-building-blocks.md`). Entry 47, the per-player records, closed on
+2026-12-14 with Benthic Anomaly's fold (ledger steps `entry 47 1` to `entry 47 12`). Each line is a record whose latest verdict in
+`scripts/effect-audit-ledger.csv` is `blocked-*`; read its full note there before starting it. A fold rewrites the cards, deletes
+the record and its handler, adds a ledger row (step name `entry <N> <run>`), updates agent-docs and lowers
+`EffectCountRatchetTest`'s baselines. The owner decided (2026-12-05) that one-card records fold too, onto a general option named
+in rules terms, never one named after the card. Multiplayer-only cases go to `required-by-multiplayer.md`.
 
 **Problem.** 21 records each wait for one part only their card needs; each line names it. Build it as a general option on a
 shared verb, subject, predicate, amount or condition, then fold:
@@ -176,7 +124,7 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 **Status:** open · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
 
-How to fold, and where the history is: entry 47's opening paragraph.
+How to fold, and where the history is: entry 54's opening paragraph.
 
 **Problem.** 8 records wait for a sibling path, a client prompt or a floating payload to be unified first, and two survivors
 could take their siblings' options:

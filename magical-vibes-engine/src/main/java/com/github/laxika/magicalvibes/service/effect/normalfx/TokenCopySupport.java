@@ -31,7 +31,10 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfChosenCreatu
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantAllCreatureTypesToOwnCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.replacement.TokenCopyBatch;
@@ -1138,6 +1141,11 @@ public class TokenCopySupport {
                                            Predicate<CardSubtype> isCreatureSubtype, Card targetingSourceCard,
                                            boolean deathGrantsOnPermanent) {
         boolean hasPTOverride = effect.powerOverride() != null || effect.toughnessOverride() != null;
+        boolean colorless = effect.exceptions() != null && effect.exceptions().colorless();
+        // A copy given its color doesn't copy an ability that defines its color (CR 707.9d).
+        boolean colorSet = colorless || effect.colorOverride() != null;
+        // A copy that is a creature alone has no land, artifact or enchantment subtype left (CR 205.1a).
+        boolean creatureAlone = effect.replaceCardTypes() && Set.of(CardType.CREATURE).equals(effect.additionalTypes());
 
         Card tokenCard = new Card();
         tokenCard.setName(effect.nameOverride() != null ? effect.nameOverride() : sourceCard.getName());
@@ -1162,9 +1170,11 @@ public class TokenCopySupport {
                         isCreatureSubtype, targetingSourceCard, deathGrantsOnPermanent));
             }
         }
-        CardColor color = effect.colorOverride() != null ? effect.colorOverride() : sourceCard.getColor();
+        CardColor color = colorless ? null
+                : effect.colorOverride() != null ? effect.colorOverride() : sourceCard.getColor();
         tokenCard.setColor(color);
-        List<CardColor> colors = effect.colorOverride() != null
+        List<CardColor> colors = colorless ? new ArrayList<>()
+                : effect.colorOverride() != null
                 ? new ArrayList<>(List.of(effect.colorOverride()))
                 : sourceCard.getColors() == null
                         ? new ArrayList<>()
@@ -1202,7 +1212,7 @@ public class TokenCopySupport {
             if (isCreatureSubtype == null) {
                 throw new IllegalStateException("Creature subtype override requires subtype classification");
             }
-            if (sourceCard.getSubtypes() != null) {
+            if (sourceCard.getSubtypes() != null && !creatureAlone) {
                 for (CardSubtype subtype : sourceCard.getSubtypes()) {
                     if (!isCreatureSubtype.test(subtype)) {
                         subtypes.add(subtype);
@@ -1216,7 +1226,12 @@ public class TokenCopySupport {
             }
         } else {
             if (sourceCard.getSubtypes() != null) {
-                subtypes.addAll(sourceCard.getSubtypes());
+                for (CardSubtype subtype : sourceCard.getSubtypes()) {
+                    if (!creatureAlone || (isCreatureSubtype != null ? isCreatureSubtype.test(subtype)
+                            : subtype.isCreatureType())) {
+                        subtypes.add(subtype);
+                    }
+                }
             }
             if (effect.additionalSubtypes() != null) {
                 // CR 205.3d: a creature subtype can't be gained by an object that is not a creature
@@ -1267,13 +1282,18 @@ public class TokenCopySupport {
         if (creatureSubtypesReplaced) {
             keywords.remove(Keyword.CHANGELING);
         }
+        if (colorSet) {
+            keywords.remove(Keyword.DEVOID);
+        }
         if (!keywords.isEmpty()) {
             tokenCard.setKeywords(keywords);
         }
 
         tokenCard.addCastingCostsAndSpellEffectsFrom(sourceCard,
                 copied -> !hasPTOverride || !copied.isPowerToughnessDefining());
-        tokenCard.addStaticAbilitiesFrom(sourceCard, copied -> !hasPTOverride || !copied.isPowerToughnessDefining());
+        tokenCard.addStaticAbilitiesFrom(sourceCard, copied -> (!hasPTOverride || !copied.isPowerToughnessDefining())
+                && !(colorSet && definesOwnColor(copied))
+                && !(creatureSubtypesReplaced && definesOwnCreatureTypes(copied)));
         for (TriggeredAbility ability : sourceCard.getTriggeredAbilities()) {
             if (!hasPTOverride || ability.effects().stream()
                     .noneMatch(registration -> registration.effect().isPowerToughnessDefining())) {
@@ -1307,6 +1327,18 @@ public class TokenCopySupport {
         }
         applyCopyExceptions(tokenCard, effect.exceptions());
         return tokenCard;
+    }
+
+    /** "This is [color]" or "this is all colors": a static ability of the copied card defining its own color. */
+    private static boolean definesOwnColor(CardEffect effect) {
+        return effect instanceof GrantColorEffect grant && grant.subject() instanceof PermanentSubject.Source
+                && grant.filter() == null && !grant.ofChosenColor();
+    }
+
+    /** "This is every creature type": a static ability of the copied card defining its own creature types. */
+    private static boolean definesOwnCreatureTypes(CardEffect effect) {
+        return effect instanceof GrantAllCreatureTypesToOwnCreaturesEffect grant
+                && grant.subject() instanceof PermanentSubject.Source && grant.filter() == null;
     }
 
     /**

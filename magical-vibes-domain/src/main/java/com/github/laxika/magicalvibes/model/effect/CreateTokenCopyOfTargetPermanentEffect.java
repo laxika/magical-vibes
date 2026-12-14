@@ -103,10 +103,12 @@ public record CreateTokenCopyOfTargetPermanentEffect(
      * @param basePower       the copy's power measured as the effect resolves ("except their power is half that
      *                        creature's power", Saw in Half), or {@code null}; set with {@code baseToughness}
      * @param baseToughness   the copy's toughness measured as the effect resolves, or {@code null}
+     * @param colorless       "it's colorless": the copy has no color, and doesn't copy devoid or another ability that
+     *                        defines its color (CR 707.9d; Benthic Anomaly)
      */
     public record CopyExceptions(boolean noManaCost, Integer startingLoyalty,
                                  Set<Class<? extends CardEffect>> withoutEffects, Set<Keyword> withoutKeywords,
-                                 DynamicAmount basePower, DynamicAmount baseToughness) {
+                                 DynamicAmount basePower, DynamicAmount baseToughness, boolean colorless) {
 
         /** No exception beyond the flat components. */
         public static final CopyExceptions NONE = new CopyExceptions(false, null, Set.of(), Set.of());
@@ -122,13 +124,20 @@ public record CreateTokenCopyOfTargetPermanentEffect(
         /** Exceptions with no power and toughness measured as the effect resolves. */
         public CopyExceptions(boolean noManaCost, Integer startingLoyalty,
                               Set<Class<? extends CardEffect>> withoutEffects, Set<Keyword> withoutKeywords) {
-            this(noManaCost, startingLoyalty, withoutEffects, withoutKeywords, null, null);
+            this(noManaCost, startingLoyalty, withoutEffects, withoutKeywords, null, null, false);
+        }
+
+        /** Exceptions that keep the copied color. */
+        public CopyExceptions(boolean noManaCost, Integer startingLoyalty,
+                              Set<Class<? extends CardEffect>> withoutEffects, Set<Keyword> withoutKeywords,
+                              DynamicAmount basePower, DynamicAmount baseToughness) {
+            this(noManaCost, startingLoyalty, withoutEffects, withoutKeywords, basePower, baseToughness, false);
         }
 
         /** Whether these change nothing. */
         public boolean isNone() {
             return !noManaCost && startingLoyalty == null && withoutEffects.isEmpty() && withoutKeywords.isEmpty()
-                    && basePower == null;
+                    && basePower == null && !colorless;
         }
 
         /** Whether the copy's power and toughness are measured as the effect resolves. */
@@ -517,13 +526,15 @@ public record CreateTokenCopyOfTargetPermanentEffect(
     /** This copy effect, "except it has no mana cost" (embalm, eternalize). */
     public CreateTokenCopyOfTargetPermanentEffect withoutManaCost() {
         return withExceptions(new CopyExceptions(true, exceptions.startingLoyalty(), exceptions.withoutEffects(),
-                exceptions.withoutKeywords(), exceptions.basePower(), exceptions.baseToughness()));
+                exceptions.withoutKeywords(), exceptions.basePower(), exceptions.baseToughness(),
+                exceptions.colorless()));
     }
 
     /** This copy effect, "except it has starting loyalty {@code loyalty}". */
     public CreateTokenCopyOfTargetPermanentEffect withStartingLoyalty(int loyalty) {
         return withExceptions(new CopyExceptions(exceptions.noManaCost(), loyalty, exceptions.withoutEffects(),
-                exceptions.withoutKeywords(), exceptions.basePower(), exceptions.baseToughness()));
+                exceptions.withoutKeywords(), exceptions.basePower(), exceptions.baseToughness(),
+                exceptions.colorless()));
     }
 
     /**
@@ -533,13 +544,14 @@ public record CreateTokenCopyOfTargetPermanentEffect(
      */
     public CreateTokenCopyOfTargetPermanentEffect withPowerToughness(DynamicAmount power, DynamicAmount toughness) {
         return withExceptions(new CopyExceptions(exceptions.noManaCost(), exceptions.startingLoyalty(),
-                exceptions.withoutEffects(), exceptions.withoutKeywords(), power, toughness));
+                exceptions.withoutEffects(), exceptions.withoutKeywords(), power, toughness, exceptions.colorless()));
     }
 
     /** This copy effect with its power and toughness measured as it resolves replaced by {@code power}/{@code toughness}. */
     public CreateTokenCopyOfTargetPermanentEffect withMeasuredPowerToughness(int power, int toughness) {
         return withExceptions(new CopyExceptions(exceptions.noManaCost(), exceptions.startingLoyalty(),
-                exceptions.withoutEffects(), exceptions.withoutKeywords())).withPowerToughness(power, toughness);
+                exceptions.withoutEffects(), exceptions.withoutKeywords(), null, null, exceptions.colorless()))
+                .withPowerToughness(power, toughness);
     }
 
     /**
@@ -549,7 +561,35 @@ public record CreateTokenCopyOfTargetPermanentEffect(
     public CreateTokenCopyOfTargetPermanentEffect without(Set<Class<? extends CardEffect>> effects,
                                                           Set<Keyword> keywords) {
         return withExceptions(new CopyExceptions(exceptions.noManaCost(), exceptions.startingLoyalty(), effects,
-                keywords, exceptions.basePower(), exceptions.baseToughness()));
+                keywords, exceptions.basePower(), exceptions.baseToughness(), exceptions.colorless()));
+    }
+
+    /**
+     * This copy effect, "except ... it's a colorless Eldrazi creature" (Benthic Anomaly): with {@link #ofTypes} the
+     * copy's color as well as its types; it has no color, and no devoid or other ability that defines its color
+     * (CR 707.9d).
+     */
+    public CreateTokenCopyOfTargetPermanentEffect colorless() {
+        return withExceptions(new CopyExceptions(exceptions.noManaCost(), exceptions.startingLoyalty(),
+                exceptions.withoutEffects(), exceptions.withoutKeywords(), exceptions.basePower(),
+                exceptions.baseToughness(), true));
+    }
+
+    /**
+     * This copy effect, "except it's a [creature types] creature" instead of its other types and subtypes: its card
+     * type is creature alone (CR 205.1a: with no other type left, a land, artifact or enchantment subtype goes too) and
+     * its creature types are {@code creatureTypes}, so changeling and other abilities that define its creature types
+     * aren't copied (CR 707.9d). Benthic Anomaly's "colorless Eldrazi creature" is {@code ofTypes(ELDRAZI).colorless()}.
+     */
+    public CreateTokenCopyOfTargetPermanentEffect ofTypes(CardSubtype... creatureTypes) {
+        if (creatureTypes.length == 0) {
+            throw new IllegalArgumentException("A creature with no creature type is no override");
+        }
+        return rebuilt(parts -> {
+            parts.additionalTypes = Set.of(CardType.CREATURE);
+            parts.replaceCardTypes = true;
+            parts.creatureSubtypeOverride = List.of(creatureTypes);
+        });
     }
 
     /** This copy effect with {@code newExceptions} as its copy exceptions beyond the flat components. */
@@ -613,6 +653,8 @@ public record CreateTokenCopyOfTargetPermanentEffect(
     /** The components of a copy effect, changed one at a time by {@link #rebuilt}. */
     private static final class Parts {
         private final CreateTokenCopyOfTargetPermanentEffect from;
+        private Set<CardType> additionalTypes;
+        private List<CardSubtype> creatureSubtypeOverride;
         private Integer powerOverride;
         private Integer toughnessOverride;
         private Map<CounterType, Integer> initialCounters;
@@ -630,6 +672,8 @@ public record CreateTokenCopyOfTargetPermanentEffect(
 
         private Parts(CreateTokenCopyOfTargetPermanentEffect from) {
             this.from = from;
+            additionalTypes = from.additionalTypes;
+            creatureSubtypeOverride = from.creatureSubtypeOverride;
             powerOverride = from.powerOverride;
             toughnessOverride = from.toughnessOverride;
             initialCounters = from.initialCounters;
@@ -647,11 +691,11 @@ public record CreateTokenCopyOfTargetPermanentEffect(
         }
 
         private CreateTokenCopyOfTargetPermanentEffect build() {
-            return new CreateTokenCopyOfTargetPermanentEffect(from.additionalSubtypes, from.additionalTypes,
+            return new CreateTokenCopyOfTargetPermanentEffect(from.additionalSubtypes, additionalTypes,
                     powerOverride, toughnessOverride, initialCounters, from.grantHaste, exileAtEndStep,
                     from.sacrificeAtEndStep, from.tappedAndAttacking, from.trackWithSource,
                     from.createForTargetController, from.colorOverride, additionalKeywords,
-                    from.sacrificeAtNextUpkeep, from.additionalAbilities, from.creatureSubtypeOverride, from.tapped,
+                    from.sacrificeAtNextUpkeep, from.additionalAbilities, creatureSubtypeOverride, from.tapped,
                     removeLegendary, amount, from.exileAtEndOfCombat, from.additionalSupertypes,
                     from.chooseAttackTarget, from.additionalColors, from.nameOverride, replaceCardTypes,
                     hasteUntilEndOfTurn, animateIfNotCreature, subject, tokenController, exceptions,

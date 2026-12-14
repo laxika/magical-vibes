@@ -361,35 +361,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record BalduvianWarlordChoosesAttacker(UUID blockerId, String sourceCardName)
             implements PermanentChoiceContext {}
 
-    /** Benthic Anomaly: the controller chooses one creature controlled by each opponent. */
-    record EachOpponentChoosesCreatureForTokenCopy(
-            StackEntry resolvingEntry,
-            UUID controllerId,
-            UUID opponentId,
-            List<UUID> remainingOpponentIds,
-            List<UUID> chosenPermanentIds,
-            int totalPower,
-            int totalToughness
-    ) implements PermanentChoiceContext {
-        public EachOpponentChoosesCreatureForTokenCopy {
-            remainingOpponentIds = List.copyOf(remainingOpponentIds);
-            chosenPermanentIds = List.copyOf(chosenPermanentIds);
-        }
-    }
-
-    /** Benthic Anomaly: the controller chooses which selected creature supplies the token copy. */
-    record ChooseBenthicAnomalyCopy(
-            StackEntry resolvingEntry,
-            UUID controllerId,
-            List<UUID> chosenPermanentIds,
-            int totalPower,
-            int totalToughness
-    ) implements PermanentChoiceContext {
-        public ChooseBenthicAnomalyCopy {
-            chosenPermanentIds = List.copyOf(chosenPermanentIds);
-        }
-    }
-
     /** Goblin Festival: the ability controller chooses which opponent gains control of the source. */
     record ChooseOpponentGainsControlOfSource(UUID sourcePermanentId, String sourceCardName)
             implements PermanentChoiceContext {}

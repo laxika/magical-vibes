@@ -2,7 +2,12 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.EachOpponentChoosesCreatureCreateTokenCopyWithTotalPowerToughnessEffect;
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "M3C", collectorNumber = "46")
@@ -10,6 +15,15 @@ public class BenthicAnomaly extends Card {
 
     public BenthicAnomaly() {
         addTrigger(Triggers.youCastThisSpell(),
-                new EachOpponentChoosesCreatureCreateTokenCopyWithTotalPowerToughnessEffect());
+                ChoosePermanentsEffect.oneForEach(Subjects.eachOpponent(), Subjects.allCreatures(),
+                        "a creature that opponent controls").keptApart(),
+                ChoosePermanentsEffect.exactly(1, Subjects.thisWay(StepKind.CHOOSE_APART),
+                        "one of those creatures to copy"),
+                new CreateTokenCopyOfTargetPermanentEffect()
+                        .withSubject(Subjects.thisWay(StepKind.CHOOSE))
+                        .withPowerToughness(AmountThisWay.chosenPermanentsPower(StepKind.CHOOSE_APART),
+                                AmountThisWay.chosenPermanentsToughness(StepKind.CHOOSE_APART))
+                        .ofTypes(CardSubtype.ELDRAZI)
+                        .colorless());
     }
 }
