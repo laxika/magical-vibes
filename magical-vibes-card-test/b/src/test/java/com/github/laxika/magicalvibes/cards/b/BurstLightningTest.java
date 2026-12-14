@@ -308,9 +308,9 @@ class BurstLightningTest extends BaseCardTest {
         }
 
         private void dispatchKicked(UUID targetId, UUID exileCardId) {
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, targetId,
-                    null, null, null, null, null, null, exileCardId, null, null, null,
-                    true, exileCardId == null ? true : null, null, null, null, null, null));
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
+                    .targetId(targetId).fromExileCardId(exileCardId).kicked(true)
+                    .fromLibraryTop(exileCardId == null ? true : null).build());
         }
     }
 }

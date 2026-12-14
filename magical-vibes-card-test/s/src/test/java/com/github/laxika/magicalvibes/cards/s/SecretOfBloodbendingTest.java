@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -52,7 +54,8 @@ class SecretOfBloodbendingTest extends BaseCardTest {
                 addCreatureReady(player1, new GrizzlyBears()), addCreatureReady(player1, new GrizzlyBears()));
 
         gs.playCard(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
-                .additionalCostSacrificePermanentIds(sources.stream().map(Permanent::getId).toList())
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                        sources.stream().map(Permanent::getId).toList()))
                 .waterbendPaid(true).build());
         harness.passBothPriorities();
 

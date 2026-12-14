@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -32,7 +34,7 @@ class ImmoralBargainTest extends BaseCardTest {
             return;
         }
         gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(targetIds)
-                .additionalCostSacrificePermanentIds(sacrificeIds).build());
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, sacrificeIds)).build());
     }
 
     @Test

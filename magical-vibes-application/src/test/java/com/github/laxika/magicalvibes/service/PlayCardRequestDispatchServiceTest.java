@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -54,8 +56,7 @@ class PlayCardRequestDispatchServiceTest {
 
     /** All-null request except the fields a plain cast uses. */
     private static PlayCardRequest plainCast(int cardIndex) {
-        return new PlayCardRequest(cardIndex, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null);
+        return PlayCardRequest.forCard(cardIndex).build();
     }
 
     @Test
@@ -81,27 +82,39 @@ class PlayCardRequestDispatchServiceTest {
         UUID multiBeholdPermanent = UUID.randomUUID();
         Map<UUID, Integer> damage = Map.of(targetId, 2);
 
-        PlayCardRequest request = new PlayCardRequest(1, 4, targetId, damage,
-                List.of(extraTarget), List.of(convoke), true,
-                sacrifice, 2, null,
-                List.of(altSacrifice), null, List.of(6, 7),
-                true, null, null,
-                8, List.of(9, 10), List.of(imposedSacrifice), List.of(multiSacrifice),
-                List.of("{1}{G}"), true, null,
-                beholdPermanent, 11, List.of(multiBeholdPermanent), List.of(12, 13),
-                null, "ELF", false, "GOBLIN", null, true, true, false, null);
+        PlayCardRequest request = PlayCardRequest.forCard(1).xValue(4).targetId(targetId)
+                .damageAssignments(damage).targetIds(List.of(extraTarget)).convokeCreatureIds(List.of(convoke))
+                .fromGraveyard(true).phyrexianLifeCount(2).kicked(true)
+                .repeatedAdditionalCosts(List.of("{1}{G}")).buyback(true).beholdCreatureType("ELF").morph(false)
+                .chosenCreatureType("GOBLIN").waterbendPaid(true).payLifeForAdditionalCost(true)
+                .adventure(false).pay(CostPayment.permanent(CostId.SACRIFICE, sacrifice))
+                .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of(altSacrifice)))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(6, 7)))
+                .pay(CostPayment.handCard(CostId.DISCARD, 8))
+                .pay(CostPayment.handCards(CostId.DISCARDS, List.of(9, 10)))
+                .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, List.of(imposedSacrifice)))
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(multiSacrifice)))
+                .pay(CostPayment.of(CostId.BEHOLD, List.of(beholdPermanent), List.of(11), null))
+                .pay(CostPayment.of(CostId.BEHOLD_SELECTION, List.of(multiBeholdPermanent), List.of(12, 13), null))
+                .build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCard(gameData, player, CastRequest.forCard(1).xValue(4).targetId(targetId)
                 .targetIds(List.of(extraTarget)).damageAssignments(damage).fromGraveyard(true)
-                .convokeCreatureIds(List.of(convoke)).phyrexianLifeCount(2).sacrificePermanentId(sacrifice)
-                .alternateCostSacrificePermanentIds(List.of(altSacrifice)).exileGraveyardCardIndices(List.of(6, 7))
-                .kicked(true).discardHandCardIndex(8).discardHandCardIndices(List.of(9, 10))
-                .imposedSacrificePermanentIds(List.of(imposedSacrifice))
-                .additionalCostSacrificePermanentIds(List.of(multiSacrifice)).repeatedAdditionalCosts(List.of("{1}{G}"))
-                .buyback(true).beholdPermanentId(beholdPermanent).beholdHandCardIndex(11)
-                .beholdPermanentIds(List.of(multiBeholdPermanent)).beholdHandCardIndices(List.of(12, 13))
+                .convokeCreatureIds(List.of(convoke)).phyrexianLifeCount(2)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrifice))
+                .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of(altSacrifice)))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(6, 7)))
+                .kicked(true).pay(CostPayment.handCard(CostId.DISCARD, 8))
+                .pay(CostPayment.handCards(CostId.DISCARDS, List.of(9, 10)))
+                .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, List.of(imposedSacrifice)))
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                        List.of(multiSacrifice))).repeatedAdditionalCosts(List.of("{1}{G}"))
+                .buyback(true).pay(CostPayment.permanent(CostId.BEHOLD, beholdPermanent))
+                .pay(CostPayment.handCard(CostId.BEHOLD, 11))
+                .pay(CostPayment.permanents(CostId.BEHOLD_SELECTION, List.of(multiBeholdPermanent)))
+                .pay(CostPayment.handCards(CostId.BEHOLD_SELECTION, List.of(12, 13)))
                 .beholdChosenSubtype(CardSubtype.ELF).chosenCreatureType(CardSubtype.GOBLIN).waterbendPaid(true)
                 .payLifeForAdditionalCost(true).build());
         verifyNoMoreInteractions(gameService);
@@ -112,16 +125,17 @@ class PlayCardRequestDispatchServiceTest {
     void alternativeCostDiscardKeepsOtherCostChoices() {
         UUID beholdPermanent = UUID.randomUUID();
         UUID chosenObject = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, 1,
-                beholdPermanent, null, null, null,
-                null, "ELF", null, "GOBLIN", null, true, true, null, null, null, chosenObject);
+        PlayCardRequest request = PlayCardRequest.forCard(0).beholdCreatureType("ELF")
+                .chosenCreatureType("GOBLIN").waterbendPaid(true).payLifeForAdditionalCost(true)
+                .chosenAdditionalCostObjectId(chosenObject)
+                .pay(CostPayment.handCard(CostId.ALTERNATIVE_COST_DISCARD, 1))
+                .pay(CostPayment.permanent(CostId.BEHOLD, beholdPermanent)).build();
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCard(gameData, player, CastRequest.forCard(0).alternativeCostDiscardHandCardIndex(1)
-                .beholdPermanentId(beholdPermanent).beholdChosenSubtype(CardSubtype.ELF)
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(0)
+                .pay(CostPayment.handCard(CostId.ALTERNATIVE_COST_DISCARD, 1))
+                .pay(CostPayment.permanent(CostId.BEHOLD, beholdPermanent)).beholdChosenSubtype(CardSubtype.ELF)
                 .chosenCreatureType(CardSubtype.GOBLIN).waterbendPaid(true).payLifeForAdditionalCost(true)
                 .chosenAdditionalCostObjectId(chosenObject).build());
         verifyNoMoreInteractions(gameService);
@@ -132,18 +146,17 @@ class PlayCardRequestDispatchServiceTest {
     void casualtyKeepsOtherCostChoices() {
         UUID casualty = UUID.randomUUID();
         UUID chosenObject = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null,
-                null, null, null, null, null, null, true, null, null, 2,
-                null, null, null, null, null, null,
-                null, null, null, null, null, null, null, "GOBLIN", null, true, true, null, null, null, chosenObject,
-                List.of(casualty), null, null, null, null, null, 4);
+        PlayCardRequest request = PlayCardRequest.forCard(0).kicked(true).chosenCreatureType("GOBLIN")
+                .waterbendPaid(true).payLifeForAdditionalCost(true).chosenAdditionalCostObjectId(chosenObject)
+                .modalXValue(4).pay(CostPayment.handCard(CostId.DISCARD, 2))
+                .pay(CostPayment.permanents(CostId.CASUALTY, List.of(casualty))).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCard(gameData, player, CastRequest.forCard(0).modalXValue(4).kicked(true)
-                .discardHandCardIndex(2).chosenCreatureType(CardSubtype.GOBLIN).waterbendPaid(true)
+                .pay(CostPayment.handCard(CostId.DISCARD, 2)).chosenCreatureType(CardSubtype.GOBLIN).waterbendPaid(true)
                 .payLifeForAdditionalCost(true).chosenAdditionalCostObjectId(chosenObject)
-                .casualtyCreatureIds(List.of(casualty)).build());
+                .pay(CostPayment.permanents(CostId.CASUALTY, List.of(casualty))).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -152,16 +165,16 @@ class PlayCardRequestDispatchServiceTest {
     void giftKeepsOtherCostChoices() {
         UUID sacrificed = UUID.randomUUID();
         UUID target = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, List.of(target), null, null,
-                sacrificed, null, null, null, null, null, true, null, null, 1,
-                null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, true, true, null, null, true, null,
-                null, null, null, null, null, null, null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).targetIds(List.of(target)).kicked(true)
+                .waterbendPaid(true).payLifeForAdditionalCost(true).giftPromised(true)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed))
+                .pay(CostPayment.handCard(CostId.DISCARD, 1)).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCard(gameData, player, CastRequest.forCard(0).targetIds(List.of(target))
-                .sacrificePermanentId(sacrificed).kicked(true).discardHandCardIndex(1).waterbendPaid(true)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed)).kicked(true)
+                .pay(CostPayment.handCard(CostId.DISCARD, 1)).waterbendPaid(true)
                 .payLifeForAdditionalCost(true).giftPromised(true).build());
         verifyNoMoreInteractions(gameService);
     }
@@ -173,11 +186,9 @@ class PlayCardRequestDispatchServiceTest {
         warpCard.setKeywords(Set.of(Keyword.WARP));
         gameData.playerHands.put(player.getId(), new ArrayList<>(List.of(warpCard)));
         UUID chosenObject = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null,
-                null, null, null, List.of(), null, null, true, null, null, null,
-                null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, true, true, null, null, null, chosenObject,
-                null, null, null, null, null, null, null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).kicked(true).waterbendPaid(true)
+                .payLifeForAdditionalCost(true).chosenAdditionalCostObjectId(chosenObject)
+                .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of())).build();
 
         dispatchService.dispatch(gameData, player, request);
 
@@ -187,13 +198,77 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
+    @DisplayName("A warp card cast without naming its alternative cost is a plain cast")
+    void warpCardWithoutAlternativeCostPaymentIsPlainCast() {
+        Card warpCard = new Card();
+        warpCard.setKeywords(Set.of(Keyword.WARP));
+        gameData.playerHands.put(player.getId(), new ArrayList<>(List.of(warpCard)));
+
+        dispatchService.dispatch(gameData, player, plainCast(0));
+
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(0).build());
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A plot card naming its alternative cost with no objects is plotted")
+    void plotCardNamingEmptyAlternativeCostIsPlotted() {
+        Card plotCard = new Card();
+        plotCard.setKeywords(Set.of(Keyword.PLOT));
+        gameData.playerHands.put(player.getId(), new ArrayList<>(List.of(plotCard)));
+        UUID targetId = UUID.randomUUID();
+        PlayCardRequest request = PlayCardRequest.forCard(0).targetId(targetId)
+                .pay(CostPayment.none(CostId.ALTERNATIVE_COST)).build();
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCardWithAlternateCost(gameData, player, 0, null, targetId, null, List.of());
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A plot card naming permanents for its alternative cost is cast, not plotted")
+    void plotCardNamingAlternativeCostObjectsIsCast() {
+        Card plotCard = new Card();
+        plotCard.setKeywords(Set.of(Keyword.PLOT));
+        gameData.playerHands.put(player.getId(), new ArrayList<>(List.of(plotCard)));
+        UUID sacrificed = UUID.randomUUID();
+        PlayCardRequest request = PlayCardRequest.forCard(0)
+                .pay(CostPayment.permanent(CostId.ALTERNATIVE_COST, sacrificed)).build();
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(0)
+                .pay(CostPayment.permanent(CostId.ALTERNATIVE_COST, sacrificed)).build());
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A hand cast leaves out the payments only other routes read")
+    void handCastLeavesOutOtherRoutesPayments() {
+        UUID counterSource = UUID.randomUUID();
+        UUID tapped = UUID.randomUUID();
+        PlayCardRequest request = PlayCardRequest.forCard(0)
+                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL, List.of(counterSource)))
+                .pay(CostPayment.permanents(CostId.TAP, List.of(tapped)))
+                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, 1))
+                .pay(CostPayment.handCard(CostId.DISCARD, 2)).build();
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(0)
+                .pay(CostPayment.handCard(CostId.DISCARD, 2)).build());
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
     @DisplayName("A modal X announced for a warp cast is refused, since the engine reads X there as the mode")
     void modalXValueRefusedForWarp() {
         Card warpCard = new Card();
         warpCard.setKeywords(Set.of(Keyword.WARP));
         gameData.playerHands.put(player.getId(), new ArrayList<>(List.of(warpCard)));
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null,
-                null, null, null, List.of(), null, null, null, null, null, null, null, null, null)
+        PlayCardRequest request = PlayCardRequest.forCard(0)
+                .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of())).build()
                 .withModalXValue(1);
 
         assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, request))
@@ -204,9 +279,12 @@ class PlayCardRequestDispatchServiceTest {
     @Test
     @DisplayName("Empty cost lists mean 'cost not used' and are normalized to null")
     void emptyCostListsNormalizedToNull() {
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null,
-                null, null, null, List.of(), null, List.of(), null, null, null, null,
-                List.of(), List.of(), List.of());
+        PlayCardRequest request = PlayCardRequest.forCard(0)
+                .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of()))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of()))
+                .pay(CostPayment.handCards(CostId.DISCARDS, List.of()))
+                .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, List.of()))
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of())).build();
 
         dispatchService.dispatch(gameData, player, request);
 
@@ -227,10 +305,7 @@ class PlayCardRequestDispatchServiceTest {
     @DisplayName("A modal spell's announced X is passed through a commander cast to playCard")
     void modalXValuePassedThroughCommanderCast() {
         UUID commandCardId = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, commandCardId).withModalXValue(2);
+        PlayCardRequest request = PlayCardRequest.forCard(0).commandCardId(commandCardId).build().withModalXValue(2);
 
         dispatchService.dispatch(gameData, player, request);
 
@@ -244,8 +319,7 @@ class PlayCardRequestDispatchServiceTest {
     @Test
     @DisplayName("A modal spell's announced X reaches a graveyard cast in its cost choices")
     void modalXValuePassedThroughGraveyardCast() {
-        PlayCardRequest request = new PlayCardRequest(0, 1, null, null, null, null, null,
-                null, null, null, null, true, null, null, null, null, null, null, null, null)
+        PlayCardRequest request = PlayCardRequest.forCard(0).xValue(1).flashback(true).build()
                 .withModalXValue(3);
 
         dispatchService.dispatch(gameData, player, request);
@@ -258,8 +332,7 @@ class PlayCardRequestDispatchServiceTest {
     @Test
     @DisplayName("A modal spell's announced X reaches a cast from the top of a library in its cost choices")
     void modalXValuePassedThroughLibraryTopCast() {
-        PlayCardRequest request = new PlayCardRequest(0, 1, null, null, null, null, null,
-                null, null, null, null, null, null, null, true, null, null, null, null, null)
+        PlayCardRequest request = PlayCardRequest.forCard(0).xValue(1).fromLibraryTop(true).build()
                 .withModalXValue(2);
 
         dispatchService.dispatch(gameData, player, request);
@@ -273,8 +346,7 @@ class PlayCardRequestDispatchServiceTest {
     @DisplayName("A modal spell's announced X reaches a cast from exile in its cost choices")
     void modalXValuePassedThroughExileCast() {
         UUID exileCardId = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, 1, null, null, null, null, null,
-                null, null, exileCardId, null, null, null, null, null, null, null, null, null, null)
+        PlayCardRequest request = PlayCardRequest.forCard(0).xValue(1).fromExileCardId(exileCardId).build()
                 .withModalXValue(4);
 
         dispatchService.dispatch(gameData, player, request);
@@ -287,9 +359,7 @@ class PlayCardRequestDispatchServiceTest {
     @Test
     @DisplayName("A modal Adventure's announced X is passed to playCard beside its mode selection")
     void modalXValuePassedThroughAdventureCast() {
-        PlayCardRequest request = new PlayCardRequest(1, 2, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, true, null)
+        PlayCardRequest request = PlayCardRequest.forCard(1).xValue(2).adventure(true).build()
                 .withModalXValue(3);
 
         dispatchService.dispatch(gameData, player, request);
@@ -302,9 +372,7 @@ class PlayCardRequestDispatchServiceTest {
     @Test
     @DisplayName("A modal X announced for an Adventure cast from a graveyard is refused, since that route can't carry it")
     void modalXValueRefusedForGraveyardAdventureCast() {
-        PlayCardRequest request = new PlayCardRequest(1, null, null, null, null, null, true, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, true, null)
+        PlayCardRequest request = PlayCardRequest.forCard(1).fromGraveyard(true).adventure(true).build()
                 .withModalXValue(1);
 
         assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, request))
@@ -315,10 +383,8 @@ class PlayCardRequestDispatchServiceTest {
     @Test
     @DisplayName("A modal X announced for a flashforward cast from exile is refused, since that route can't carry it")
     void modalXValueRefusedForFlashforwardCast() {
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null, null, null,
-                UUID.randomUUID(), null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, true)
+        PlayCardRequest request = PlayCardRequest.forCard(0).fromExileCardId(UUID.randomUUID())
+                .alternateCost(true).build()
                 .withModalXValue(1);
 
         assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, request))
@@ -329,11 +395,7 @@ class PlayCardRequestDispatchServiceTest {
     @Test
     @DisplayName("An explicit alternate cost forces the alternative cost on the request it casts from hand")
     void alternateCostRoutes() {
-        PlayCardRequest request = new PlayCardRequest(
-                2, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, true);
+        PlayCardRequest request = PlayCardRequest.forCard(2).alternateCost(true).build();
 
         dispatchService.dispatch(gameData, player, request);
 
@@ -347,16 +409,16 @@ class PlayCardRequestDispatchServiceTest {
         UUID convoker = UUID.randomUUID();
         UUID beheld = UUID.randomUUID();
         UUID chosenObject = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, List.of(convoker), null,
-                null, 2, null, null, null, null, true, null, null, null,
-                null, null, null, null, null, null,
-                beheld, null, null, null, null, null, null, null, null, true, null, null, true, null, chosenObject,
-                null, null, null, null, null, null, null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).convokeCreatureIds(List.of(convoker))
+                .phyrexianLifeCount(2).kicked(true).waterbendPaid(true).alternateCost(true)
+                .chosenAdditionalCostObjectId(chosenObject).pay(CostPayment.permanent(CostId.BEHOLD, beheld))
+                .build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCard(gameData, player, CastRequest.forCard(0).forceAlternateCost(true)
-                .convokeCreatureIds(List.of(convoker)).phyrexianLifeCount(2).kicked(true).beholdPermanentId(beheld)
+                .convokeCreatureIds(List.of(convoker)).phyrexianLifeCount(2).kicked(true)
+                .pay(CostPayment.permanent(CostId.BEHOLD, beheld))
                 .waterbendPaid(true).chosenAdditionalCostObjectId(chosenObject).build());
         verifyNoMoreInteractions(gameService);
     }
@@ -365,16 +427,13 @@ class PlayCardRequestDispatchServiceTest {
     @DisplayName("A cast forced onto its alternative cost keeps the gift it promises and the creature its casualty sacrifices")
     void alternateCostKeepsGiftAndCasualty() {
         UUID casualty = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, true, true, null,
-                List.of(casualty), null, null, null, null, null, null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).alternateCost(true).giftPromised(true)
+                .pay(CostPayment.permanents(CostId.CASUALTY, List.of(casualty))).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCard(gameData, player, CastRequest.forCard(0).forceAlternateCost(true)
-                .giftPromised(true).casualtyCreatureIds(List.of(casualty)).build());
+                .giftPromised(true).pay(CostPayment.permanents(CostId.CASUALTY, List.of(casualty))).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -383,17 +442,20 @@ class PlayCardRequestDispatchServiceTest {
     void alternateCostCarriesAdditionalCostChoices() {
         UUID sacrificed = UUID.randomUUID();
         UUID tapped = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(
-                2, null, null, null, null, null, null, sacrificed, null, null,
-                null, null, List.of(0, 1), null, null, null, 3, null, null,
-                List.of(tapped), null, null, null, null, null, null, null, null, null,
-                null, null, null, null, true, null, true);
+        PlayCardRequest request = PlayCardRequest.forCard(2).payLifeForAdditionalCost(true).alternateCost(true)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1)))
+                .pay(CostPayment.handCard(CostId.DISCARD, 3))
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(tapped))).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCard(gameData, player, CastRequest.forCard(2).forceAlternateCost(true)
-                .sacrificePermanentId(sacrificed).exileGraveyardCardIndices(List.of(0, 1)).discardHandCardIndex(3)
-                .additionalCostSacrificePermanentIds(List.of(tapped)).payLifeForAdditionalCost(true).build());
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1)))
+                .pay(CostPayment.handCard(CostId.DISCARD, 3))
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                        List.of(tapped))).payLifeForAdditionalCost(true).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -442,32 +504,23 @@ class PlayCardRequestDispatchServiceTest {
 
     /** A request naming the granted Adventure; every other field unset. */
     private static PlayCardRequest namingGrantedAdventure(int cardIndex, Boolean fromGraveyard, Boolean adventure) {
-        return new PlayCardRequest(cardIndex, null, null, null, null, null, fromGraveyard, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, adventure, null,
-                null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, true);
+        return PlayCardRequest.forCard(cardIndex).fromGraveyard(fromGraveyard).adventure(adventure)
+                .grantedAdventure(true).build();
     }
 
     /** A request naming the alternative cost {@code alternativeCostId}; every other field unset. */
     private static PlayCardRequest namingAlternativeCost(int cardIndex, Boolean fromGraveyard, Boolean alternateCost,
                                                          String alternativeCostId) {
-        return new PlayCardRequest(cardIndex, null, null, null, null, null, fromGraveyard, null, null, null,
-                null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, alternateCost, null, null, null,
-                null, null, null, alternativeCostId);
+        return PlayCardRequest.forCard(cardIndex).fromGraveyard(fromGraveyard).alternateCost(alternateCost)
+                .alternativeCostId(alternativeCostId).build();
     }
 
     @Test
     @DisplayName("A cast from exile naming its mana cost announces it around the exile cast")
     void exileCastNamingManaCostIsAnnounced() {
         UUID exiled = UUID.randomUUID();
-        dispatchService.dispatch(gameData, player, new PlayCardRequest(0, null, null, null, null, null, null, null,
-                null, exiled, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null,
-                null, null, null, HandAlternativeCost.MANA_COST_ID));
+        dispatchService.dispatch(gameData, player, PlayCardRequest.forCard(0).fromExileCardId(exiled)
+                .alternativeCostId(HandAlternativeCost.MANA_COST_ID).build());
 
         ArgumentCaptor<Runnable> cast = ArgumentCaptor.forClass(Runnable.class);
         verify(gameService).castForAlternativeCost(eq(gameData), eq(HandAlternativeCost.MANA_COST_ID),
@@ -483,11 +536,8 @@ class PlayCardRequestDispatchServiceTest {
         assertThatThrownBy(() -> dispatchService.dispatch(gameData, player,
                 namingAlternativeCost(1, true, null, HandAlternativeCost.MANA_COST_ID)))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, new PlayCardRequest(0, null, null, null,
-                null, null, null, null, null, UUID.randomUUID(), null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null,
-                null, null, null, "perpetual-0")))
+        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, PlayCardRequest.forCard(0)
+                .fromExileCardId(UUID.randomUUID()).alternativeCostId("perpetual-0").build()))
                 .isInstanceOf(IllegalArgumentException.class);
         verifyNoMoreInteractions(gameService);
     }
@@ -514,8 +564,8 @@ class PlayCardRequestDispatchServiceTest {
 
     /** A request naming the graveyard cast permission {@code castPermissionId}; every other field unset. */
     private static PlayCardRequest namingCastPermission(int cardIndex, Boolean flashback, String castPermissionId) {
-        return new PlayCardRequest(cardIndex, null, null, null, null, null, null, null, null, null, null, flashback,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, castPermissionId);
+        return PlayCardRequest.forCard(cardIndex).flashback(flashback).castPermissionId(castPermissionId)
+                .build();
     }
 
     @Test
@@ -524,17 +574,22 @@ class PlayCardRequestDispatchServiceTest {
         UUID targetId = UUID.randomUUID();
         UUID tapPayment = UUID.randomUUID();
 
-        PlayCardRequest request = new PlayCardRequest(2, 1, targetId, null,
-                null, null, null, null, null, null,
-                List.of(tapPayment), true,
-                List.of(4), null, null, "CREATURE", 3, null, null, null);
+        PlayCardRequest request = PlayCardRequest.forCard(2).xValue(1).targetId(targetId).flashback(true)
+                .chosenGraveyardType("CREATURE")
+                .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of(tapPayment)))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(4)))
+                .pay(CostPayment.handCard(CostId.DISCARD, 3)).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(2).xValue(1).targetId(targetId)
-                .exileGraveyardCardIndices(List.of(4)).chosenGraveyardType(CardType.CREATURE)
-                .tapPermanentIds(List.of(tapPayment)).retraceDiscardHandCardIndex(3)
-                .costChoices(new CastCostChoices(null, List.of(tapPayment), List.of(4), 3, false)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE,
+                        List.of(4))).chosenGraveyardType(CardType.CREATURE)
+                .pay(CostPayment.permanents(CostId.TAP, List.of(tapPayment)))
+                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, 3))
+                .costChoices(CastCostChoices.naming(List.of(CostPayment.permanents(CostId.TAP, List.of(tapPayment)),
+                        CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(4)),
+                        CostPayment.handCard(CostId.DISCARD, 3)))).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -542,14 +597,16 @@ class PlayCardRequestDispatchServiceTest {
     @DisplayName("A kicked graveyard cast routes with its kicker and repeated payments announced in its cost choices")
     void kickedGraveyardCastRoutesWithTheKickerAndRepeatedPayments() {
         UUID sacrificed = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null, sacrificed, null, null,
-                null, true, null, true, null, null, null, null, null, null, List.of("{1}{G}", "{1}{G}"), null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).flashback(true).kicked(true)
+                .repeatedAdditionalCosts(List.of("{1}{G}", "{1}{G}"))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed)).build();
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(0).sacrificePermanentId(sacrificed)
-                .costChoices(new CastCostChoices(sacrificed, List.of(), List.of(), null, false, true,
-                        List.of("{1}{G}", "{1}{G}")))
+        verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(0)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed))
+                .costChoices(CastCostChoices.paying(true, List.of("{1}{G}", "{1}{G}"))
+                        .with(CostPayment.permanent(CostId.SACRIFICE, sacrificed)))
                 .build());
         verifyNoMoreInteractions(gameService);
     }
@@ -558,8 +615,8 @@ class PlayCardRequestDispatchServiceTest {
     @DisplayName("A cast from exile paying a repeatable cost routes with the payments as cost choices")
     void exileCastPayingRepeatedCostsRoutesWithThePayments() {
         UUID exileCardId = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null, null, null, exileCardId,
-                null, null, null, null, null, null, null, null, null, null, List.of("{1}"), null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).fromExileCardId(exileCardId)
+                .repeatedAdditionalCosts(List.of("{1}")).build();
 
         dispatchService.dispatch(gameData, player, request);
 
@@ -572,17 +629,20 @@ class PlayCardRequestDispatchServiceTest {
     @DisplayName("A kicked graveyard cast routes with its kicker's and its repeated payments' objects apart")
     void graveyardCastRoutesWithTheOptionalCostObjectsApart() {
         UUID kickerLand = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null, null, null, null,
-                null, true, List.of(0, 1, 2), true, null, null, null, null, null, null, List.of("{0}"), null)
-                .withOptionalCostObjects(List.of(kickerLand), 2, List.of(5), List.of(1), List.of(3, 4));
+        PlayCardRequest request = PlayCardRequest.forCard(0).flashback(true).kicked(true)
+                .repeatedAdditionalCosts(List.of("{0}"))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2)))
+                .pay(CostPayment.of(CostId.KICKER, List.of(kickerLand), List.of(2), List.of(5)))
+                .pay(CostPayment.of(CostId.REPEATED_COST, List.of(), List.of(1), List.of(3, 4))).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(0)
-                .exileGraveyardCardIndices(List.of(0, 1, 2))
-                .costChoices(new CastCostChoices(null, List.of(), List.of(0, 1, 2), null, false, true, List.of("{0}"),
-                        new CastCostChoices.CostObjects(List.of(kickerLand), List.of(2), List.of(5)),
-                        new CastCostChoices.CostObjects(List.of(), List.of(1), List.of(3, 4))))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2)))
+                .costChoices(CastCostChoices.paying(true, List.of("{0}"))
+                        .with(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2)))
+                        .with(CostPayment.of(CostId.KICKER, List.of(kickerLand), List.of(2), List.of(5)))
+                        .with(CostPayment.of(CostId.REPEATED_COST, List.of(), List.of(1), List.of(3, 4))))
                 .build());
         verifyNoMoreInteractions(gameService);
     }
@@ -591,15 +651,15 @@ class PlayCardRequestDispatchServiceTest {
     @DisplayName("A cast from exile naming only its repeated payments' objects routes with them as cost choices")
     void exileCastNamingRepeatedPaymentObjectsRoutesWithThem() {
         UUID exileCardId = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null, null, null, exileCardId,
-                null, null, null, null, null, null, null, null, null, null, List.of("{1}"), null)
-                .withOptionalCostObjects(null, null, null, List.of(0), null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).fromExileCardId(exileCardId)
+                .repeatedAdditionalCosts(List.of("{1}"))
+                .pay(CostPayment.handCards(CostId.REPEATED_COST, List.of(0))).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId)
                 .costChoices(CastCostChoices.paying(false, List.of("{1}")).withRepeatedPayments(List.of("{1}"),
-                        new CastCostChoices.CostObjects(List.of(), List.of(0), List.of())))
+                        CostPayment.handCards(CostId.REPEATED_COST, List.of(0))))
                 .build());
         verifyNoMoreInteractions(gameService);
     }
@@ -607,9 +667,8 @@ class PlayCardRequestDispatchServiceTest {
     @Test
     @DisplayName("An Adventure cast from a graveyard routes with its cost choices")
     void graveyardAdventureCastRoutesWithItsCostChoices() {
-        PlayCardRequest request = new PlayCardRequest(1, null, null, null, null, null, true, null, null, null,
-                null, null, null, true, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, true, null);
+        PlayCardRequest request = PlayCardRequest.forCard(1).fromGraveyard(true).kicked(true).adventure(true)
+                .build();
 
         dispatchService.dispatch(gameData, player, request);
 
@@ -624,24 +683,26 @@ class PlayCardRequestDispatchServiceTest {
         UUID target = UUID.randomUUID();
         UUID convoker = UUID.randomUUID();
         UUID sacrificed = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(1, null, target, null, null, List.of(convoker), null,
-                sacrificed, 2, null, null, null, List.of(0), true, null, null, 3, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, true, null);
+        PlayCardRequest request = PlayCardRequest.forCard(1).targetId(target)
+                .convokeCreatureIds(List.of(convoker)).phyrexianLifeCount(2).kicked(true).adventure(true)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0)))
+                .pay(CostPayment.handCard(CostId.DISCARD, 3)).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCard(gameData, player, CastRequest.forCard(1).targetId(target).adventure(true)
-                .convokeCreatureIds(List.of(convoker)).phyrexianLifeCount(2).sacrificePermanentId(sacrificed)
-                .exileGraveyardCardIndices(List.of(0)).kicked(true).discardHandCardIndex(3).build());
+                .convokeCreatureIds(List.of(convoker)).phyrexianLifeCount(2)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0))).kicked(true)
+                .pay(CostPayment.handCard(CostId.DISCARD, 3)).build());
         verifyNoMoreInteractions(gameService);
     }
 
     @Test
     @DisplayName("An Adventure cast from hand that also asks for an alternative cost is cast as the Adventure forced onto it")
     void handAdventureCastNamingAlternateCostIsCastAsTheAdventure() {
-        PlayCardRequest request = new PlayCardRequest(1, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, true, true);
+        PlayCardRequest request = PlayCardRequest.forCard(1).adventure(true).alternateCost(true).build();
 
         dispatchService.dispatch(gameData, player, request);
 
@@ -653,10 +714,8 @@ class PlayCardRequestDispatchServiceTest {
     @Test
     @DisplayName("An Adventure cast from hand naming an alternative cost announces it around the Adventure cast")
     void handAdventureCastNamingAlternativeCostIsAnnounced() {
-        PlayCardRequest request = new PlayCardRequest(1, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, true, true, null, null, null, null, null, null,
-                HandAlternativeCost.Source.GRANTED_DISCARD.id());
+        PlayCardRequest request = PlayCardRequest.forCard(1).adventure(true).alternateCost(true)
+                .alternativeCostId(HandAlternativeCost.Source.GRANTED_DISCARD.id()).build();
 
         dispatchService.dispatch(gameData, player, request);
 
@@ -672,14 +731,10 @@ class PlayCardRequestDispatchServiceTest {
     @Test
     @DisplayName("An Adventure cast from exile or the top of a library can't name an alternative cost")
     void zoneAdventureCastNamingAlternativeCostIsRefused() {
-        PlayCardRequest fromExile = new PlayCardRequest(0, null, null, null, null, null, null, null, null,
-                UUID.randomUUID(), null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, true, null, null, null, null, null, null,
-                null, HandAlternativeCost.Source.GRANTED_DISCARD.id());
-        PlayCardRequest fromLibraryTop = new PlayCardRequest(0, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, true, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, true, null, null, null, null, null, null,
-                null, HandAlternativeCost.Source.GRANTED_DISCARD.id());
+        PlayCardRequest fromExile = PlayCardRequest.forCard(0).fromExileCardId(UUID.randomUUID())
+                .adventure(true).alternativeCostId(HandAlternativeCost.Source.GRANTED_DISCARD.id()).build();
+        PlayCardRequest fromLibraryTop = PlayCardRequest.forCard(0).fromLibraryTop(true).adventure(true)
+                .alternativeCostId(HandAlternativeCost.Source.GRANTED_DISCARD.id()).build();
 
         assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, fromExile))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -691,8 +746,8 @@ class PlayCardRequestDispatchServiceTest {
     @Test
     @DisplayName("A cast from hand naming its optional costs' objects apart is refused")
     void handCastNamingOptionalCostObjectsApartIsRefused() {
-        PlayCardRequest request = plainCast(0).withOptionalCostObjects(List.of(UUID.randomUUID()), null, null,
-                null, null);
+        PlayCardRequest request = plainCast(0)
+                .withPayment(CostPayment.permanents(CostId.KICKER, List.of(UUID.randomUUID())));
 
         assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, request))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -702,8 +757,7 @@ class PlayCardRequestDispatchServiceTest {
     @Test
     @DisplayName("Cast from library top routes to playCardFromLibraryTop")
     void fromLibraryTopRoutes() {
-        PlayCardRequest request = new PlayCardRequest(0, 2, null, null, null, null, null,
-                null, null, null, null, null, null, null, true, null, null, null, null, null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).xValue(2).fromLibraryTop(true).build();
 
         dispatchService.dispatch(gameData, player, request);
 
@@ -714,8 +768,8 @@ class PlayCardRequestDispatchServiceTest {
     @Test
     @DisplayName("Cast from library top naming a discard routes to playCardFromLibraryTop with the discarded card")
     void fromLibraryTopWithDiscardRoutesWithTheDiscard() {
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, true, null, 1, null, null, null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).fromLibraryTop(true)
+                .pay(CostPayment.handCard(CostId.DISCARD, 1)).build();
 
         dispatchService.dispatch(gameData, player, request);
 
@@ -729,13 +783,17 @@ class PlayCardRequestDispatchServiceTest {
     void fromLibraryTopWithCostObjectsRoutesWithTheCostChoices() {
         UUID tapped = UUID.randomUUID();
         UUID blighted = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null,
-                blighted, null, null, List.of(tapped), null, List.of(0, 2), null, true, null, null, null, null, null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).fromLibraryTop(true)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, blighted))
+                .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of(tapped)))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 2))).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromLibraryTop(gameData, player, CastRequest.builder()
-                .costChoices(new CastCostChoices(blighted, List.of(tapped), List.of(0, 2), null, false)).build());
+                .costChoices(CastCostChoices.naming(List.of(CostPayment.permanent(CostId.SACRIFICE, blighted),
+                        CostPayment.permanents(CostId.TAP, List.of(tapped)),
+                        CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 2))))).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -743,10 +801,8 @@ class PlayCardRequestDispatchServiceTest {
     @DisplayName("Adventure cast from library top routes to playCardFromLibraryTop as an Adventure")
     void adventureFromLibraryTopRoutes() {
         UUID targetId = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, null, targetId, null, null, null, null,
-                null, null, null, null, null, null, null, true, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                true, null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).targetId(targetId).fromLibraryTop(true)
+                .adventure(true).build();
 
         dispatchService.dispatch(gameData, player, request);
 
@@ -760,26 +816,21 @@ class PlayCardRequestDispatchServiceTest {
     void adventureFromExileRoutes() {
         UUID exileCardId = UUID.randomUUID();
         UUID targetId = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, null, targetId, null, null, null, null,
-                null, null, exileCardId, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                true, null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).targetId(targetId).fromExileCardId(exileCardId)
+                .adventure(true).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId).targetId(targetId)
-                .adventure(true).costChoices(new CastCostChoices(null, List.of(), List.of(), null, false, false))
-                .build());
+                .adventure(true).build());
         verifyNoMoreInteractions(gameService);
     }
 
     @Test
     @DisplayName("An Adventure cast from exile naming another source is refused")
     void adventureFromExileWithAnotherSourceIsRefused() {
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, true,
-                null, null, UUID.randomUUID(), null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                true, null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).fromGraveyard(true)
+                .fromExileCardId(UUID.randomUUID()).adventure(true).build();
 
         assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, request))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -790,10 +841,8 @@ class PlayCardRequestDispatchServiceTest {
     @DisplayName("Cast from a named library top routes to playCardFromLibraryTop with that library's owner")
     void fromNamedLibraryTopRoutesWithLibraryOwner() {
         UUID libraryOwnerId = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, true,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                libraryOwnerId);
+        PlayCardRequest request = PlayCardRequest.forCard(0).fromLibraryTop(true).libraryOwnerId(libraryOwnerId)
+                .build();
 
         dispatchService.dispatch(gameData, player, request);
 
@@ -806,8 +855,8 @@ class PlayCardRequestDispatchServiceTest {
     @DisplayName("Cast from exile naming a discard routes to playCardFromExile with the discarded card")
     void fromExileWithDiscardRoutesWithTheDiscard() {
         UUID exileCardId = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null,
-                null, null, exileCardId, null, null, null, null, null, null, 2, null, null, null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).fromExileCardId(exileCardId)
+                .pay(CostPayment.handCard(CostId.DISCARD, 2)).build();
 
         dispatchService.dispatch(gameData, player, request);
 
@@ -820,13 +869,14 @@ class PlayCardRequestDispatchServiceTest {
     @DisplayName("Cast from exile naming exiled graveyard cards routes to playCardFromExile with them as cost choices")
     void fromExileWithGraveyardExileRoutesWithTheCostChoices() {
         UUID exileCardId = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null,
-                null, null, exileCardId, null, null, List.of(1, 3), null, null, null, null, null, null, null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).fromExileCardId(exileCardId)
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 3))).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId)
-                .costChoices(new CastCostChoices(null, List.of(), List.of(1, 3), null, false)).build());
+                .costChoices(CastCostChoices.naming(
+                        List.of(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 3))))).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -834,13 +884,13 @@ class PlayCardRequestDispatchServiceTest {
     @DisplayName("A kicked cast from library top routes with the kicker announced in its cost choices")
     void kickedFromLibraryTopRoutesWithTheKicker() {
         UUID targetId = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, null, targetId, null, null, null, null,
-                null, null, null, null, null, null, true, true, null, null, null, null, null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).targetId(targetId).kicked(true)
+                .fromLibraryTop(true).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromLibraryTop(gameData, player, CastRequest.builder().targetId(targetId)
-                .costChoices(new CastCostChoices(null, List.of(), List.of(), null, false, true)).build());
+                .costChoices(CastCostChoices.paying(true, List.of())).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -850,14 +900,15 @@ class PlayCardRequestDispatchServiceTest {
         UUID first = UUID.randomUUID();
         UUID second = UUID.randomUUID();
         UUID sacrificed = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, List.of(first, second), null, null,
-                sacrificed, null, null, null, null, null, true, true, null, null, null, null, null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).targetIds(List.of(first, second)).kicked(true)
+                .fromLibraryTop(true).pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed)).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromLibraryTop(gameData, player, CastRequest.builder()
                 .targetIds(List.of(first, second))
-                .costChoices(new CastCostChoices(sacrificed, List.of(), List.of(), null, false, true)).build());
+                .costChoices(CastCostChoices.paying(true, List.of())
+                        .with(CostPayment.permanent(CostId.SACRIFICE, sacrificed))).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -867,13 +918,14 @@ class PlayCardRequestDispatchServiceTest {
         UUID exileCardId = UUID.randomUUID();
         UUID landId = UUID.randomUUID();
         List<UUID> targetIds = List.of(UUID.randomUUID(), UUID.randomUUID());
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, targetIds, null, null,
-                landId, null, exileCardId, null, null, null, true, null, null, null, null, null, null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).targetIds(targetIds).fromExileCardId(exileCardId)
+                .kicked(true).pay(CostPayment.permanent(CostId.SACRIFICE, landId)).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId).targetIds(targetIds)
-                .costChoices(new CastCostChoices(landId, List.of(), List.of(), null, false, true)).build());
+                .costChoices(CastCostChoices.paying(true, List.of())
+                        .with(CostPayment.permanent(CostId.SACRIFICE, landId))).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -882,13 +934,8 @@ class PlayCardRequestDispatchServiceTest {
     void fromExileRoutes() {
         UUID exileCardId = UUID.randomUUID();
         UUID convokeCreatureId = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(
-                0, null, null, null,
-                null, List.of(convokeCreatureId), null, null,
-                null, exileCardId, null, null,
-                null, null, null,
-                null, null, null, null,
-                null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).convokeCreatureIds(List.of(convokeCreatureId))
+                .fromExileCardId(exileCardId).build();
 
         dispatchService.dispatch(gameData, player, request);
 
@@ -902,10 +949,8 @@ class PlayCardRequestDispatchServiceTest {
     void flashforwardCastFromExileRoutesAsFlashforward() {
         UUID exileCardId = UUID.randomUUID();
         UUID targetId = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, 2, targetId, null, null, null, null, null, null,
-                exileCardId, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, true);
+        PlayCardRequest request = PlayCardRequest.forCard(0).xValue(2).targetId(targetId)
+                .fromExileCardId(exileCardId).alternateCost(true).build();
 
         dispatchService.dispatch(gameData, player, request);
 
@@ -920,15 +965,15 @@ class PlayCardRequestDispatchServiceTest {
         UUID exileCardId = UUID.randomUUID();
         UUID tapped = UUID.randomUUID();
         UUID counterSource = UUID.randomUUID();
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null, null, null,
-                exileCardId, null, null, null, null, null, null, null, null, null,
-                List.of(tapped), null, null, null, null, null, null, null, List.of(counterSource), null,
-                null, null, null, true, null, null, null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).fromExileCardId(exileCardId).waterbendPaid(true)
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(tapped)))
+                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL, List.of(counterSource))).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId)
-                .counterCostPermanentIds(List.of(counterSource)).additionalCostSacrificePermanentIds(List.of(tapped))
+                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL, List.of(counterSource)))
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(tapped)))
                 .waterbendPaid(true).build());
         verifyNoMoreInteractions(gameService);
     }
@@ -939,15 +984,13 @@ class PlayCardRequestDispatchServiceTest {
         UUID exileCardId = UUID.randomUUID();
         UUID counterSource = UUID.randomUUID();
         List<UUID> targetIds = List.of(UUID.randomUUID(), UUID.randomUUID());
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, targetIds, null, null, null, null,
-                exileCardId, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, List.of(counterSource), null,
-                null, null, null, null, null, null, null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).targetIds(targetIds).fromExileCardId(exileCardId)
+                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL, List.of(counterSource))).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId).targetIds(targetIds)
-                .counterCostPermanentIds(List.of(counterSource)).build());
+                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL, List.of(counterSource))).build());
         verifyNoMoreInteractions(gameService);
     }
 }

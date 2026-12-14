@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.n.NessianHornbeetle;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -59,7 +61,7 @@ class SentinelsEyesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId())
-                .exileGraveyardCardIndices(List.of(1, 2)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2))).build());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(first, second);
@@ -81,7 +83,7 @@ class SentinelsEyesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId())
-                .exileGraveyardCardIndices(List.of(0)).build()))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0))).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -112,7 +114,7 @@ class SentinelsEyesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId())
-                .exileGraveyardCardIndices(List.of(1, 2)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2))).build());
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Sentinel's Eyes").isEscaped()).isTrue();
@@ -149,7 +151,7 @@ class SentinelsEyesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId())
-                .exileGraveyardCardIndices(List.of(0, 1)).build()))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1))).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(aura, first, second);
@@ -168,7 +170,7 @@ class SentinelsEyesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId())
-                .exileGraveyardCardIndices(List.of(1, 1)).build()))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 1))).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(aura, first, second);

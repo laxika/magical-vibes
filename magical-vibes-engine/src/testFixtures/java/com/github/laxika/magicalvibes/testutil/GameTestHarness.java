@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.GameStatus;
@@ -663,7 +665,8 @@ public class GameTestHarness {
                                                           List<Integer> discardHandCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                .discardHandCardIndices(discardHandCardIndices).repeatedAdditionalCosts(repeatedAdditionalCosts)
+                .pay(CostPayment.handCards(CostId.DISCARDS,
+                        discardHandCardIndices)).repeatedAdditionalCosts(repeatedAdditionalCosts)
                 .build());
     }
 
@@ -672,14 +675,16 @@ public class GameTestHarness {
             List<Integer> exileGraveyardCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                .exileGraveyardCardIndices(exileGraveyardCardIndices).repeatedAdditionalCosts(repeatedAdditionalCosts)
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE,
+                        exileGraveyardCardIndices)).repeatedAdditionalCosts(repeatedAdditionalCosts)
                 .build());
     }
 
     public void castCreatureTappingPermanents(Player player, int cardIndex, List<UUID> tapPermanentIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                .additionalCostSacrificePermanentIds(tapPermanentIds).waterbendPaid(false).build());
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                        tapPermanentIds)).waterbendPaid(false).build());
     }
 
     /** Casts a creature spell, tapping the given permanents for convoke or improvise. */
@@ -717,7 +722,7 @@ public class GameTestHarness {
     public void castKickedCreatureWithPermanent(Player player, int cardIndex, UUID permanentId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                .sacrificePermanentId(permanentId).kicked(true).build());
+                .pay(CostPayment.permanent(CostId.SACRIFICE, permanentId)).kicked(true).build());
     }
 
     public void castKickedInstant(Player player, int cardIndex) {
@@ -734,7 +739,7 @@ public class GameTestHarness {
     public void castKickedInstantWithSacrifice(Player player, int cardIndex, UUID targetId, UUID sacrificePermanentId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .sacrificePermanentId(sacrificePermanentId).kicked(true).build());
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId)).kicked(true).build());
     }
 
     public void castKickedInstantWithSacrifices(Player player, int cardIndex, UUID targetId,
@@ -742,7 +747,8 @@ public class GameTestHarness {
                                                  List<UUID> sacrificePermanentIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .targetIds(additionalTargetIds).kicked(true).additionalCostSacrificePermanentIds(sacrificePermanentIds)
+                .targetIds(additionalTargetIds).kicked(true)
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, sacrificePermanentIds))
                 .waterbendPaid(false).build());
     }
 
@@ -760,26 +766,28 @@ public class GameTestHarness {
     public void castKickedSorceryWithSacrifice(Player player, int cardIndex, UUID targetId, UUID kickerTargetId, UUID sacrificePermanentId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .targetIds(List.of(kickerTargetId)).sacrificePermanentId(sacrificePermanentId).kicked(true).build());
+                .targetIds(List.of(kickerTargetId))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId)).kicked(true).build());
     }
 
     public void castKickedSorceryWithSacrificeNoKickerTarget(Player player, int cardIndex, UUID targetId, UUID sacrificePermanentId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .sacrificePermanentId(sacrificePermanentId).kicked(true).build());
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId)).kicked(true).build());
     }
 
     public void castKickedSorceryWithSacrifices(Player player, int cardIndex, UUID targetId,
                                                 List<UUID> sacrificePermanentIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId).kicked(true)
-                .additionalCostSacrificePermanentIds(sacrificePermanentIds).waterbendPaid(false).build());
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                        sacrificePermanentIds)).waterbendPaid(false).build());
     }
 
     public void castKickedSorceryWithTap(Player player, int cardIndex, UUID targetId, UUID tappedPermanentId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .sacrificePermanentId(tappedPermanentId).kicked(true).build());
+                .pay(CostPayment.permanent(CostId.SACRIFICE, tappedPermanentId)).kicked(true).build());
     }
 
     public void castInstantWithBuyback(Player player, int cardIndex, UUID targetId) {
@@ -792,14 +800,14 @@ public class GameTestHarness {
                                               List<Integer> discardHandCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .discardHandCardIndices(discardHandCardIndices).buyback(true).build());
+                .pay(CostPayment.handCards(CostId.DISCARDS, discardHandCardIndices)).buyback(true).build());
     }
 
     /** Cast an instant paying both buyback and a sacrifice additional cost (Worthy Cause). */
     public void castInstantWithSacrificeAndBuyback(Player player, int cardIndex, UUID targetId, UUID sacrificePermanentId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .sacrificePermanentId(sacrificePermanentId).buyback(true).build());
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId)).buyback(true).build());
     }
 
     public void castSorceryWithBuyback(Player player, int cardIndex, UUID targetId) {
@@ -811,14 +819,15 @@ public class GameTestHarness {
     public void castSorceryWithSacrificeAndBuyback(Player player, int cardIndex, UUID sacrificePermanentId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                .sacrificePermanentId(sacrificePermanentId).buyback(true).build());
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId)).buyback(true).build());
     }
 
     public void castSorceryWithSacrificesAndBuyback(Player player, int cardIndex, UUID targetId,
                                                      List<UUID> sacrificePermanentIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .additionalCostSacrificePermanentIds(sacrificePermanentIds).buyback(true).waterbendPaid(false).build());
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                        sacrificePermanentIds)).buyback(true).waterbendPaid(false).build());
     }
 
     public void castCreatureWithGraveyardExile(Player player, int cardIndex, int exileGraveyardCardIndex) {
@@ -828,7 +837,7 @@ public class GameTestHarness {
     public void castCreatureWithMultipleGraveyardExile(Player player, int cardIndex, List<Integer> exileGraveyardCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                .exileGraveyardCardIndices(exileGraveyardCardIndices).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, exileGraveyardCardIndices)).build());
     }
 
     public void castFromGraveyard(Player player, int graveyardCardIndex) {
@@ -865,21 +874,23 @@ public class GameTestHarness {
                                               List<Integer> additionalDiscardHandCardIndices) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex)
-                .damageAssignments(Map.of()).discardHandCardIndices(additionalDiscardHandCardIndices)
-                .retraceDiscardHandCardIndex(firstDiscardHandCardIndex).build());
+                .damageAssignments(Map.of())
+                .pay(CostPayment.handCards(CostId.DISCARDS, additionalDiscardHandCardIndices))
+                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, firstDiscardHandCardIndex)).build());
     }
 
     public void castFromGraveyardWithCounterCost(Player player, int graveyardCardIndex,
                                                   List<UUID> counterCostPermanentIds) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex)
-                .damageAssignments(Map.of()).additionalCostSacrificePermanentIds(counterCostPermanentIds).build());
+                .damageAssignments(Map.of())
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, counterCostPermanentIds)).build());
     }
 
     public void castFromGraveyardWithSacrifice(Player player, int graveyardCardIndex, UUID sacrificePermanentId) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex)
-                .sacrificePermanentId(sacrificePermanentId).build());
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId)).build());
     }
 
     public void castFromGraveyardWithSacrifices(Player player, int graveyardCardIndex, UUID targetId,
@@ -890,7 +901,7 @@ public class GameTestHarness {
         castWithDeclaredEtbTargets(player, graveyardCard, true, targetId, null, 0, false,
                 (castTargetId, castTargetIds) -> gameService.playFlashbackSpell(gameData, player,
                         CastRequest.forCard(graveyardCardIndex).targetId(castTargetId).damageAssignments(Map.of())
-                        .additionalCostSacrificePermanentIds(sacrificePermanentIds).build()));
+                        .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, sacrificePermanentIds)).build()));
     }
 
     public void castFromGraveyard(Player player, int graveyardCardIndex, CardType chosenGraveyardType) {
@@ -902,7 +913,7 @@ public class GameTestHarness {
     public void castFromGraveyard(Player player, int graveyardCardIndex, List<Integer> exileGraveyardCardIndices) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex)
-                .exileGraveyardCardIndices(exileGraveyardCardIndices).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, exileGraveyardCardIndices)).build());
     }
 
     /** Casts the graveyard card at {@code graveyardCardIndex} at a single target. */
@@ -920,28 +931,28 @@ public class GameTestHarness {
     public void castRetrace(Player player, int graveyardCardIndex, int discardHandCardIndex) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex)
-                .retraceDiscardHandCardIndex(discardHandCardIndex).build());
+                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, discardHandCardIndex)).build());
     }
 
     /** Retrace a targeted spell from the graveyard, discarding the hand card at {@code discardHandCardIndex}. */
     public void castRetrace(Player player, int graveyardCardIndex, int discardHandCardIndex, UUID targetId) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).targetId(targetId)
-                .retraceDiscardHandCardIndex(discardHandCardIndex).build());
+                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, discardHandCardIndex)).build());
     }
 
     /** Casts a jump-start spell from the graveyard, discarding the selected hand card. */
     public void castJumpStart(Player player, int graveyardCardIndex, int discardHandCardIndex) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex)
-                .retraceDiscardHandCardIndex(discardHandCardIndex).build());
+                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, discardHandCardIndex)).build());
     }
 
     /** Casts a targeted jump-start spell from the graveyard, discarding the selected hand card. */
     public void castJumpStart(Player player, int graveyardCardIndex, int discardHandCardIndex, UUID targetId) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).targetId(targetId)
-                .retraceDiscardHandCardIndex(discardHandCardIndex).build());
+                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, discardHandCardIndex)).build());
     }
 
     public void castFromExile(Player player, UUID exileCardId) {
@@ -997,7 +1008,7 @@ public class GameTestHarness {
     public void castFromExile(Player player, UUID exileCardId, List<UUID> counterCostPermanentIds) {
         ensurePriority(player);
         gameService.playCardFromExile(gameData, player, CastRequest.forCard(exileCardId)
-                .counterCostPermanentIds(counterCostPermanentIds).build());
+                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL, counterCostPermanentIds)).build());
     }
 
     public void castFromExileWithConvoke(Player player, UUID exileCardId, List<UUID> convokeCreatureIds) {
@@ -1009,7 +1020,8 @@ public class GameTestHarness {
     public void castFromExileWithWaterbend(Player player, UUID exileCardId, List<UUID> waterbendPermanentIds) {
         ensurePriority(player);
         gameService.playCardFromExile(gameData, player, CastRequest.forCard(exileCardId)
-                .additionalCostSacrificePermanentIds(waterbendPermanentIds).waterbendPaid(true).build());
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                        waterbendPermanentIds)).waterbendPaid(true).build());
     }
 
     public void castFromExile(Player player, UUID exileCardId, UUID targetId) {
@@ -1094,7 +1106,7 @@ public class GameTestHarness {
             gameService.playCardWithAlternateCost(gameData, player, cardIndex, 0, null, null, List.of());
         } else {
             gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                    .alternateCostSacrificePermanentIds(sacrificePermanentIds).build());
+                    .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, sacrificePermanentIds)).build());
         }
     }
 
@@ -1142,7 +1154,7 @@ public class GameTestHarness {
             gameService.playCardWithAlternateCost(gameData, player, cardIndex, 0, null, null, List.of());
         } else {
             gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                    .alternateCostSacrificePermanentIds(alternateCostPermanentIds).build());
+                    .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, alternateCostPermanentIds)).build());
         }
     }
 
@@ -1172,14 +1184,15 @@ public class GameTestHarness {
 
     public void castCreatureWithBeholdPermanent(Player player, int cardIndex, UUID permanentId) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).beholdPermanentId(permanentId)
+        gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
+                .pay(CostPayment.permanent(CostId.BEHOLD, permanentId))
                 .build());
     }
 
     public void castCreatureWithBeholdHandCard(Player player, int cardIndex, int beholdHandCardIndex) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                .beholdHandCardIndex(beholdHandCardIndex).build());
+                .pay(CostPayment.handCard(CostId.BEHOLD, beholdHandCardIndex)).build());
     }
 
     public void castCreatureWithChosenType(Player player, int cardIndex, CardSubtype chosenSubtype) {
@@ -1197,7 +1210,8 @@ public class GameTestHarness {
                         castTargetIds);
             } else {
                 gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(castTargetId)
-                        .targetIds(castTargetIds).alternateCostSacrificePermanentIds(alternateCostPermanentIds)
+                        .targetIds(castTargetIds)
+                        .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, alternateCostPermanentIds))
                         .build());
             }
         });
@@ -1237,14 +1251,15 @@ public class GameTestHarness {
     public void castCreatureWithSacrificeForReduction(Player player, int cardIndex, UUID targetId, List<UUID> sacrificePermanentIds) {
         castPermanentFromHand(player, cardIndex, targetId, null, 0, false, (castTargetId, castTargetIds) ->
                 gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(castTargetId)
-                        .targetIds(castTargetIds).alternateCostSacrificePermanentIds(sacrificePermanentIds).build()));
+                        .targetIds(castTargetIds)
+                        .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, sacrificePermanentIds)).build()));
     }
 
     public void castCreatureWithCounterCostReduction(Player player, int cardIndex,
                                                       List<UUID> permanentIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                .alternateCostSacrificePermanentIds(permanentIds).build());
+                .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, permanentIds)).build());
     }
 
     public void castEnchantment(Player player, int cardIndex) {
@@ -1316,7 +1331,8 @@ public class GameTestHarness {
                                       List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue)
-                .beholdPermanentIds(beholdPermanentIds).beholdHandCardIndices(beholdHandCardIndices)
+                .pay(CostPayment.permanents(CostId.BEHOLD_SELECTION, beholdPermanentIds))
+                .pay(CostPayment.handCards(CostId.BEHOLD_SELECTION, beholdHandCardIndices))
                 .beholdChosenSubtype(chosenType).build());
     }
 
@@ -1374,14 +1390,14 @@ public class GameTestHarness {
     public void castSorceryWithSacrifice(Player player, int cardIndex, UUID sacrificePermanentId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                .sacrificePermanentId(sacrificePermanentId).build());
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId)).build());
     }
 
     /** Cast paying a battlefield-imposed sacrifice tax (e.g. Drought). */
     public void castCreatureWithImposedSacrifice(Player player, int cardIndex, List<UUID> imposedSacrificePermanentIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                .imposedSacrificePermanentIds(imposedSacrificePermanentIds).build());
+                .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, imposedSacrificePermanentIds)).build());
     }
 
     /**
@@ -1392,7 +1408,8 @@ public class GameTestHarness {
                                           List<UUID> sacrificePermanentIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .additionalCostSacrificePermanentIds(sacrificePermanentIds).waterbendPaid(false).build());
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                        sacrificePermanentIds)).waterbendPaid(false).build());
     }
 
     public void castInstantWithSacrifices(Player player, int cardIndex, UUID targetId,
@@ -1421,7 +1438,8 @@ public class GameTestHarness {
                                                List<UUID> returnPermanentIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                .damageAssignments(damageAssignments).additionalCostSacrificePermanentIds(returnPermanentIds)
+                .damageAssignments(damageAssignments)
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, returnPermanentIds))
                 .waterbendPaid(false).build());
     }
 
@@ -1433,7 +1451,7 @@ public class GameTestHarness {
                                         List<Integer> discardHandCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
-                .discardHandCardIndices(discardHandCardIndices).build());
+                .pay(CostPayment.handCards(CostId.DISCARDS, discardHandCardIndices)).build());
     }
 
     /**
@@ -1444,7 +1462,7 @@ public class GameTestHarness {
                                         List<Integer> discardHandCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetIds(targetIds)
-                .discardHandCardIndices(discardHandCardIndices).build());
+                .pay(CostPayment.handCards(CostId.DISCARDS, discardHandCardIndices)).build());
     }
 
     /**
@@ -1455,13 +1473,13 @@ public class GameTestHarness {
                                             List<Integer> discardHandCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetIds(targetIds)
-                .discardHandCardIndices(discardHandCardIndices).build());
+                .pay(CostPayment.handCards(CostId.DISCARDS, discardHandCardIndices)).build());
     }
 
     public void castSorceryWithDiscard(Player player, int cardIndex, int discardHandCardIndex) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                .discardHandCardIndex(discardHandCardIndex).build());
+                .pay(CostPayment.handCard(CostId.DISCARD, discardHandCardIndex)).build());
     }
 
     public void castSorceryWithSharedColorDiscard(Player player, int cardIndex, int discardHandCardIndex) {
@@ -1488,16 +1506,18 @@ public class GameTestHarness {
                                                    List<Integer> discardHandCardIndices,
                                                    int alternativeCostDiscardHandCardIndex) {
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
-                .fromGraveyard(fromGraveyard).discardHandCardIndex(discardHandCardIndex)
-                .discardHandCardIndices(discardHandCardIndices)
-                .alternativeCostDiscardHandCardIndex(alternativeCostDiscardHandCardIndex).build());
+                .fromGraveyard(fromGraveyard).pay(CostPayment.handCard(CostId.DISCARD, discardHandCardIndex))
+                .pay(CostPayment.handCards(CostId.DISCARDS, discardHandCardIndices))
+                .pay(CostPayment.handCard(CostId.ALTERNATIVE_COST_DISCARD,
+                        alternativeCostDiscardHandCardIndex)).build());
     }
 
     /** Cast a targeted instant, discarding the hand card at {@code discardHandCardIndex} as an additional cost. */
     public void castInstantWithDiscard(Player player, int cardIndex, UUID targetId, Integer discardHandCardIndex) {
         castHandCard(player, cardIndex, targetId, null, 0, false, (castTargetId, castTargetIds) ->
                 gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(castTargetId)
-                        .targetIds(castTargetIds).discardHandCardIndex(discardHandCardIndex).build()));
+                        .targetIds(castTargetIds)
+                        .pay(CostPayment.handCard(CostId.DISCARD, discardHandCardIndex)).build()));
     }
 
     /** Casts a targeted instant with multiple hand cards paying its alternate discard cost. */
@@ -1507,8 +1527,10 @@ public class GameTestHarness {
         castHandCard(player, cardIndex, targetId, null, 0, false,
                 (castTargetId, castTargetIds) ->
                         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                                .targetId(castTargetId).discardHandCardIndex(firstDiscardHandCardIndex)
-                                .discardHandCardIndices(additionalDiscardHandCardIndices).build()));
+                                .targetId(castTargetId)
+                                .pay(CostPayment.handCard(CostId.DISCARD, firstDiscardHandCardIndex))
+                                .pay(CostPayment.handCards(CostId.DISCARDS,
+                                        additionalDiscardHandCardIndices)).build()));
     }
 
     /**
@@ -1525,8 +1547,9 @@ public class GameTestHarness {
                                                       List<Integer> exileHandCardIndices) {
         castHandCard(player, cardIndex, targetId, null, 0, false, (castTargetId, castTargetIds) ->
                 gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(castTargetId)
-                        .targetIds(castTargetIds).discardHandCardIndex(exileHandCardIndices.getFirst())
-                        .discardHandCardIndices(exileHandCardIndices).build()));
+                        .targetIds(castTargetIds)
+                        .pay(CostPayment.handCard(CostId.DISCARD, exileHandCardIndices.getFirst()))
+                        .pay(CostPayment.handCards(CostId.DISCARDS, exileHandCardIndices)).build()));
     }
 
     /** Cast a multi-target instant using an exile-from-hand alternate casting cost. */
@@ -1534,7 +1557,8 @@ public class GameTestHarness {
                                                       int exileHandCardIndex) {
         castHandCard(player, cardIndex, null, targetIds, 0, false, (castTargetId, castTargetIds) ->
                 gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(castTargetId)
-                        .targetIds(castTargetIds).discardHandCardIndex(exileHandCardIndex).build()));
+                        .targetIds(castTargetIds)
+                        .pay(CostPayment.handCard(CostId.DISCARD, exileHandCardIndex)).build()));
     }
 
     /**
@@ -1546,7 +1570,8 @@ public class GameTestHarness {
         castHandCard(player, cardIndex, targetId, null, xValue, false,
                 (castTargetId, castTargetIds) ->
                         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue)
-                                .targetId(castTargetId).discardHandCardIndex(exileHandCardIndex).build()));
+                                .targetId(castTargetId)
+                                .pay(CostPayment.handCard(CostId.DISCARD, exileHandCardIndex)).build()));
     }
 
     /**
@@ -1558,13 +1583,14 @@ public class GameTestHarness {
                                                       int exileHandCardIndex) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                .damageAssignments(damageAssignments).discardHandCardIndex(exileHandCardIndex).build());
+                .damageAssignments(damageAssignments)
+                .pay(CostPayment.handCard(CostId.DISCARD, exileHandCardIndex)).build());
     }
 
     public void castSorceryWithSacrifice(Player player, int cardIndex, UUID targetId, UUID sacrificePermanentId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .sacrificePermanentId(sacrificePermanentId).build());
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId)).build());
     }
 
     public void castInstant(Player player, int cardIndex) {
@@ -1615,7 +1641,8 @@ public class GameTestHarness {
     public void castWithGift(Player player, int cardIndex, UUID targetId, List<UUID> targetIds,
                              Integer discardHandCardIndex, boolean giftPromised) {
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .targetIds(targetIds != null ? targetIds : List.of()).discardHandCardIndex(discardHandCardIndex)
+                .targetIds(targetIds != null ? targetIds : List.of())
+                .pay(CostPayment.handCard(CostId.DISCARD, discardHandCardIndex))
                 .giftPromised(giftPromised).build());
     }
 
@@ -1630,15 +1657,16 @@ public class GameTestHarness {
                                       List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .beholdPermanentIds(beholdPermanentIds).beholdHandCardIndices(beholdHandCardIndices).build());
+                .pay(CostPayment.permanents(CostId.BEHOLD_SELECTION, beholdPermanentIds))
+                .pay(CostPayment.handCards(CostId.BEHOLD_SELECTION, beholdHandCardIndices)).build());
     }
 
     public void castSorceryWithBehold(Player player, int cardIndex, UUID targetId, List<UUID> targetIds,
                                       List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .targetIds(targetIds).beholdPermanentIds(beholdPermanentIds)
-                .beholdHandCardIndices(beholdHandCardIndices).build());
+                .targetIds(targetIds).pay(CostPayment.permanents(CostId.BEHOLD_SELECTION, beholdPermanentIds))
+                .pay(CostPayment.handCards(CostId.BEHOLD_SELECTION, beholdHandCardIndices)).build());
     }
 
     public void castInstantWithChosenAdditionalCostObject(Player player, int cardIndex, UUID targetId,
@@ -1800,7 +1828,8 @@ public class GameTestHarness {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
                 .xValue(ChooseOneEffect.encodeModeSelection(choicesRequired, choicesMax, modeIndices))
-                .additionalCostSacrificePermanentIds(sacrificePermanentIds).waterbendPaid(false).build());
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                        sacrificePermanentIds)).waterbendPaid(false).build());
     }
 
     /** Casts a modal sorcery while paying a single creature sacrifice cost and supplying targets. */
@@ -1811,7 +1840,7 @@ public class GameTestHarness {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
                 .xValue(ChooseOneEffect.encodeModeSelection(choicesRequired, choicesMax, modeIndices))
-                .targetIds(targetIds).sacrificePermanentId(sacrificePermanentId).build());
+                .targetIds(targetIds).pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId)).build());
     }
 
     /** Casts a modal sorcery while paying a conditional multi-permanent tap cost. */
@@ -1822,7 +1851,8 @@ public class GameTestHarness {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
                 .xValue(ChooseOneEffect.encodeModeSelection(choicesRequired, choicesMax, modeIndices))
-                .targetIds(targetIds).additionalCostSacrificePermanentIds(tapPermanentIds).waterbendPaid(false)
+                .targetIds(targetIds)
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, tapPermanentIds)).waterbendPaid(false)
                 .build());
     }
 
@@ -1836,7 +1866,7 @@ public class GameTestHarness {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
                 .xValue(ChooseOneEffect.encodeModeSelection(choicesRequired, choicesMax, modeIndices))
-                .targetIds(targetIds).discardHandCardIndices(discardHandCardIndices).build());
+                .targetIds(targetIds).pay(CostPayment.handCards(CostId.DISCARDS, discardHandCardIndices)).build());
     }
 
     public void castInstant(Player player, int cardIndex, UUID spellTargetId, UUID permanentTargetId) {
@@ -1889,7 +1919,7 @@ public class GameTestHarness {
     public void castInstantWithSacrifice(Player player, int cardIndex, UUID targetId, UUID sacrificePermanentId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .sacrificePermanentId(sacrificePermanentId).build());
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId)).build());
     }
 
     public void castInstantWithGraveyardExile(Player player, int cardIndex, UUID targetId, int exileGraveyardCardIndex) {
@@ -1899,7 +1929,7 @@ public class GameTestHarness {
     public void castInstantWithMultipleGraveyardExile(Player player, int cardIndex, UUID targetId, List<Integer> exileGraveyardCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .exileGraveyardCardIndices(exileGraveyardCardIndices).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, exileGraveyardCardIndices)).build());
     }
 
     public void castInstantWithConvoke(Player player, int cardIndex, List<UUID> targetIds, List<UUID> convokeCreatureIds) {
@@ -1930,7 +1960,7 @@ public class GameTestHarness {
                                  List<UUID> casualtyCreatureIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .targetIds(targetIds).casualtyCreatureIds(casualtyCreatureIds).build());
+                .targetIds(targetIds).pay(CostPayment.permanents(CostId.CASUALTY, casualtyCreatureIds)).build());
     }
 
     public void castWithSplice(Player player, int cardIndex, UUID targetId, List<Integer> spliceHandCardIndices) {
@@ -1981,7 +2011,7 @@ public class GameTestHarness {
     public void castFromLibraryTop(Player player, List<UUID> counterCostPermanentIds) {
         ensurePriority(player);
         gameService.playCardFromLibraryTop(gameData, player, CastRequest.builder()
-                .counterCostPermanentIds(counterCostPermanentIds).build());
+                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL, counterCostPermanentIds)).build());
     }
 
     /** Casts the adventurer card on top of the player's library as its Adventure. */
@@ -2007,7 +2037,7 @@ public class GameTestHarness {
     public void castFromLibraryTopWithAdditionalCost(Player player, UUID sacrificePermanentId) {
         ensurePriority(player);
         gameService.playCardFromLibraryTop(gameData, player, CastRequest.builder()
-                .additionalCostSacrificePermanentIds(List.of(sacrificePermanentId)).build());
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(sacrificePermanentId))).build());
     }
 
     public void castAndResolveFromLibraryTop(Player player) {
@@ -2056,7 +2086,7 @@ public class GameTestHarness {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).xValue(xValue)
                 .targetId(targetId).damageAssignments(Map.of())
-                .additionalCostSacrificePermanentIds(counterCostPermanentIds).build());
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, counterCostPermanentIds)).build());
     }
 
     public void castFlashback(Player player, int graveyardCardIndex, Map<UUID, Integer> damageAssignments) {
@@ -2070,13 +2100,15 @@ public class GameTestHarness {
                                                List<Integer> discardHandCardIndices) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).xValue(xValue)
-                .damageAssignments(damageAssignments).discardHandCardIndices(discardHandCardIndices).build());
+                .damageAssignments(damageAssignments)
+                .pay(CostPayment.handCards(CostId.DISCARDS, discardHandCardIndices)).build());
     }
 
     public void castFlashbackWithDiscard(Player player, int graveyardCardIndex, int discardHandCardIndex) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex)
-                .damageAssignments(Map.of()).discardHandCardIndices(List.of(discardHandCardIndex)).build());
+                .damageAssignments(Map.of())
+                .pay(CostPayment.handCards(CostId.DISCARDS, List.of(discardHandCardIndex))).build());
     }
 
     public void castFlashback(Player player, int graveyardCardIndex, List<UUID> targetIds) {
@@ -2088,27 +2120,28 @@ public class GameTestHarness {
     public void castFlashback(Player player, int graveyardCardIndex, List<UUID> targetIds, List<UUID> tapPermanentIds) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).targetIds(targetIds)
-                .tapPermanentIds(tapPermanentIds).build());
+                .pay(CostPayment.permanents(CostId.TAP, tapPermanentIds)).build());
     }
 
     public void castFlashbackWithTapCost(Player player, int graveyardCardIndex, List<UUID> tapPermanentIds) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex)
-                .tapPermanentIds(tapPermanentIds).build());
+                .pay(CostPayment.permanents(CostId.TAP, tapPermanentIds)).build());
     }
 
     public void castFlashbackWithTapCost(Player player, int graveyardCardIndex, UUID targetId,
                                          List<UUID> tapPermanentIds) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).targetId(targetId)
-                .tapPermanentIds(tapPermanentIds).build());
+                .pay(CostPayment.permanents(CostId.TAP, tapPermanentIds)).build());
     }
 
     public void castFlashbackWithAdditionalCostTappingPermanents(Player player, int graveyardCardIndex,
                                                                   UUID targetId, List<UUID> tapPermanentIds) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).targetId(targetId)
-                .damageAssignments((Map<UUID, Integer>) null).additionalCostSacrificePermanentIds(tapPermanentIds)
+                .damageAssignments((Map<UUID, Integer>) null)
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, tapPermanentIds))
                 .build());
     }
 
@@ -2116,21 +2149,23 @@ public class GameTestHarness {
                                            UUID sacrificePermanentId) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).targetId(targetId)
-                .sacrificePermanentId(sacrificePermanentId).build());
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId)).build());
     }
 
     public void castFlashbackWithSacrifices(Player player, int graveyardCardIndex, UUID targetId,
                                             List<UUID> sacrificePermanentIds) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).targetId(targetId)
-                .damageAssignments(Map.of()).additionalCostSacrificePermanentIds(sacrificePermanentIds).build());
+                .damageAssignments(Map.of())
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, sacrificePermanentIds)).build());
     }
 
     public void castFlashbackWithBehold(Player player, int graveyardCardIndex, UUID targetId,
                                         List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).targetId(targetId)
-                .beholdPermanentIds(beholdPermanentIds).beholdHandCardIndices(beholdHandCardIndices).build());
+                .pay(CostPayment.permanents(CostId.BEHOLD_SELECTION, beholdPermanentIds))
+                .pay(CostPayment.handCards(CostId.BEHOLD_SELECTION, beholdHandCardIndices)).build());
     }
 
     public void castAndResolveFlashback(Player player, int graveyardCardIndex, UUID targetId) {

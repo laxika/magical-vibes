@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.cards.s.StandardBearer;
 import com.github.laxika.magicalvibes.cards.v.VoiceOfAll;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -48,7 +50,8 @@ class PollenRemedyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .damageAssignments(Map.of(spider.getId(), 3, player2.getId(), 3)).sacrificePermanentId(land.getId())
+                .damageAssignments(Map.of(spider.getId(), 3, player2.getId(), 3))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId()))
                 .kicked(true).build());
         harness.passBothPriorities();
 
@@ -78,7 +81,8 @@ class PollenRemedyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
-                .damageAssignments(Map.of(player2.getId(), 6)).sacrificePermanentId(nonland.getId()).kicked(true)
+                .damageAssignments(Map.of(player2.getId(), 6))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, nonland.getId())).kicked(true)
                 .build()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -198,7 +202,8 @@ class PollenRemedyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
-                .damageAssignments(Map.of(player2.getId(), 3)).sacrificePermanentId(land.getId()).kicked(true).build()))
+                .damageAssignments(Map.of(player2.getId(), 3))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId())).kicked(true).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Prevention assignments must sum to 6");
     }
@@ -210,7 +215,8 @@ class PollenRemedyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
-                .damageAssignments(Map.of(player2.getId(), 6)).sacrificePermanentId(land.getId()).kicked(true).build()))
+                .damageAssignments(Map.of(player2.getId(), 6))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId())).kicked(true).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

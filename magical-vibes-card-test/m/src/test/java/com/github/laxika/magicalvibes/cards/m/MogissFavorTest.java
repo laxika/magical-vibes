@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -93,7 +95,7 @@ class MogissFavorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId())
-                .exileGraveyardCardIndices(List.of(1, 2)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2))).build());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(first, second);
@@ -114,7 +116,7 @@ class MogissFavorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId())
-                .exileGraveyardCardIndices(List.of(0)).build()))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0))).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -150,7 +152,7 @@ class MogissFavorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId())
-                .exileGraveyardCardIndices(List.of(1, 2)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2))).build());
         gd.playerBattlefields.get(player1.getId()).remove(bears);
         harness.passBothPriorities();
 
@@ -169,7 +171,7 @@ class MogissFavorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId())
-                .exileGraveyardCardIndices(List.of(0, 1)).build()))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1))).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(aura, first, second);

@@ -140,12 +140,8 @@ class SpiritcallEnthusiastScrollboostTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.ensurePriority(player1);
-        PlayCardRequest request = new PlayCardRequest(
-                0, null, spiritcall.getId(), null,
-                List.of(spiritcall.getId(), other.getId()), null, null, null,
-                null, copyId, null, null,
-                null, null, null,
-                null, null, null, null, null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).targetId(spiritcall.getId())
+                .targetIds(List.of(spiritcall.getId(), other.getId())).fromExileCardId(copyId).build();
 
         new PlayCardRequestDispatchService(gs).dispatch(gd, player1, request);
         harness.passBothPriorities();

@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.n.NyxbornCourser;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -65,7 +67,7 @@ class ClingToDustTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(target.getId())
-                .exileGraveyardCardIndices(List.of(1, 2, 3, 4, 5)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3, 4, 5))).build());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(target);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrderElementsOf(otherCards);
@@ -118,7 +120,7 @@ class ClingToDustTest extends BaseCardTest {
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(target.getId())
-                .exileGraveyardCardIndices(List.of(1, 2, 3, 4, 5)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3, 4, 5))).build());
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(5).contains(target);
@@ -144,12 +146,12 @@ class ClingToDustTest extends BaseCardTest {
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(firstTarget.getId())
-                .exileGraveyardCardIndices(List.of(1, 2, 3, 4, 5)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3, 4, 5))).build());
         harness.passBothPriorities();
         int cardIndex = gd.playerGraveyards.get(player1.getId()).indexOf(clingToDust);
         assertThat(cardIndex).isNotNegative();
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(cardIndex).targetId(secondTarget.getId())
-                .exileGraveyardCardIndices(List.of(0, 1, 2, 3, 4)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2, 3, 4))).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(clingToDust);
@@ -169,7 +171,7 @@ class ClingToDustTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(target.getId())
-                .exileGraveyardCardIndices(List.of(0, 1, 2, 3, 4)).build()))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2, 3, 4))).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(clingToDust).hasSize(6);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
@@ -187,7 +189,7 @@ class ClingToDustTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(target.getId())
-                .exileGraveyardCardIndices(List.of(1, 2, 3, 4)).build()))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3, 4))).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GoblinElectromancer;
 import com.github.laxika.magicalvibes.cards.i.IronApprentice;
 import com.github.laxika.magicalvibes.cards.s.ScrabblingClaws;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -261,9 +263,9 @@ class DisruptionProtocolTest extends BaseCardTest {
             gd.grantExilePlayPermission(protocol.getId(), player2.getId(), Duration.PERMANENT);
             harness.addMana(player2, ManaColor.BLUE, 2);
 
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player2, new PlayCardRequest(0, null, bears.getId(),
-                    null, null, null, null, null, null, protocol.getId(), List.of(artifact.getId()), null, null,
-                    null, null, null, null, null, null, null));
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player2, PlayCardRequest.forCard(0)
+                    .targetId(bears.getId()).fromExileCardId(protocol.getId())
+                    .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of(artifact.getId()))).build());
 
             assertThat(artifact.isTapped()).isTrue();
             assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
@@ -280,9 +282,9 @@ class DisruptionProtocolTest extends BaseCardTest {
             harness.setLibrary(player2, List.of(new DisruptionProtocol()));
             harness.addMana(player2, ManaColor.BLUE, 2);
 
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player2, new PlayCardRequest(0, null, bears.getId(),
-                    null, null, null, null, null, null, null, List.of(artifact.getId()), null, null,
-                    null, true, null, null, null, null, null));
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player2, PlayCardRequest.forCard(0)
+                    .targetId(bears.getId()).fromLibraryTop(true)
+                    .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of(artifact.getId()))).build());
 
             assertThat(artifact.isTapped()).isTrue();
             assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();

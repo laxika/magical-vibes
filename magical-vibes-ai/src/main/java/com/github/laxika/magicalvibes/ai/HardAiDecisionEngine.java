@@ -247,7 +247,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 String.format("%.1f", bestSpellValue), bestColorCoverage, gameId);
         final int idx = bestLandIndex;
         send(() -> gameActions.handlePlayCard(
-                new PlayCardRequest(idx, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null)));
+                PlayCardRequest.forCard(idx).build()));
         // Identity check: hand size alone is unreliable because landfall/ETB triggers
         // can add cards to hand (e.g. "draw a card" effects), masking a successful play.
         if (hand.contains(landCard)) {

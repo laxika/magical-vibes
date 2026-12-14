@@ -174,12 +174,9 @@ class StridingShotcallerRunThePlayTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.ensurePriority(player1);
-        PlayCardRequest request = new PlayCardRequest(
-                0, 3, shotcaller.getId(), null,
-                List.of(shotcaller.getId(), other.getId()), null, null, null,
-                null, shotcaller.getPreparedSpellCardId(), null, null,
-                null, null, null,
-                null, null, null, null, null);
+        PlayCardRequest request = PlayCardRequest.forCard(0).xValue(3).targetId(shotcaller.getId())
+                .targetIds(List.of(shotcaller.getId(), other.getId()))
+                .fromExileCardId(shotcaller.getPreparedSpellCardId()).build();
 
         new PlayCardRequestDispatchService(gs).dispatch(gd, player1, request);
         harness.passBothPriorities();

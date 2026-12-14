@@ -64,6 +64,8 @@ import com.github.laxika.magicalvibes.cards.w.WildUnraveling;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -647,7 +649,7 @@ class GlimpseTheUnthinkablePlaytestTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 5);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1)
-                .sacrificePermanentId(glimpse.getId()).build()))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, glimpse.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(glimpse.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();

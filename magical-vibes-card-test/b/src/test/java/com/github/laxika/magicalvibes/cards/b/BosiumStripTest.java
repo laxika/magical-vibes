@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.cards.s.StripedBears;
 import com.github.laxika.magicalvibes.cards.t.TolarianDrake;
 import com.github.laxika.magicalvibes.cards.v.Vitalize;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -396,7 +398,7 @@ class BosiumStripTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(1).targetIds(List.of(player2.getId()))
-                .damageAssignments(Map.of()).discardHandCardIndices(List.of(0)).build());
+                .damageAssignments(Map.of()).pay(CostPayment.handCards(CostId.DISCARDS, List.of(0))).build());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 19);

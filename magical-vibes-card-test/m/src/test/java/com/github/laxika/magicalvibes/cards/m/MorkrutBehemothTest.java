@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -26,7 +28,8 @@ class MorkrutBehemothTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MorkrutBehemoth()));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
-        gs.playCard(gd, player1, CastRequest.forCard(0).sacrificePermanentId(sacrifice.getId()).build());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrifice.getId())).build());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -64,7 +67,8 @@ class MorkrutBehemothTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCard(gd, player1, CastRequest.forCard(0).sacrificePermanentId(sacrifice.getId()).build());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrifice.getId())).build());
 
         harness.assertInGraveyard(player1, "Morkrut Behemoth");
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
@@ -97,7 +101,7 @@ class MorkrutBehemothTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 5);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
-                .sacrificePermanentId(creature.getId()).build()))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(creature);

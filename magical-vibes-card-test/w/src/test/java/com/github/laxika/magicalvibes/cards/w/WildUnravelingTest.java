@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
@@ -142,9 +144,9 @@ class WildUnravelingTest extends BaseCardTest {
             gd.grantExilePlayPermission(unraveling.getId(), player2.getId(), Duration.PERMANENT);
             harness.addMana(player2, ManaColor.BLUE, 2);
 
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player2, new PlayCardRequest(0, null, bears.getId(),
-                    null, null, null, null, creature.getId(), null, unraveling.getId(), null, null, null,
-                    null, null, null, null, null, null, null));
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player2, PlayCardRequest.forCard(0)
+                    .targetId(bears.getId()).fromExileCardId(unraveling.getId())
+                    .pay(CostPayment.permanent(CostId.SACRIFICE, creature.getId())).build());
 
             assertThat(creature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
             assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
@@ -161,9 +163,9 @@ class WildUnravelingTest extends BaseCardTest {
             harness.setLibrary(player2, List.of(new WildUnraveling()));
             harness.addMana(player2, ManaColor.BLUE, 2);
 
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player2, new PlayCardRequest(0, null, bears.getId(),
-                    null, null, null, null, creature.getId(), null, null, null, null, null,
-                    null, true, null, null, null, null, null));
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player2, PlayCardRequest.forCard(0)
+                    .targetId(bears.getId()).fromLibraryTop(true)
+                    .pay(CostPayment.permanent(CostId.SACRIFICE, creature.getId())).build());
 
             assertThat(creature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
             assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();

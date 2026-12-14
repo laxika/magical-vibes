@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ForetellCast;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -882,7 +884,8 @@ public class GameService {
         if (runAsActionIfNeeded(gameData, () -> playAdventureCard(gameData, player, cardIndex, xValue, targetId,
                 targetIds, damageAssignments, sacrificePermanentId))) return;
         playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
-                .damageAssignments(damageAssignments).targetIds(targetIds).sacrificePermanentId(sacrificePermanentId)
+                .damageAssignments(damageAssignments).targetIds(targetIds)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId))
                 .adventure(true).build());
     }
 

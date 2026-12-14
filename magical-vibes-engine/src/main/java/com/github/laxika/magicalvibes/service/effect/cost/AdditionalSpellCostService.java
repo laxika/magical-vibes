@@ -65,6 +65,7 @@ import com.github.laxika.magicalvibes.model.effect.TieredManaCost;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -435,10 +436,11 @@ public class AdditionalSpellCostService {
          */
         public static CostSelection of(com.github.laxika.magicalvibes.model.CastCostChoices choices,
                                        UUID sacrificePermanentId) {
-            return new CostSelection(sacrificePermanentId,
-                    choices.exileGraveyardCardIndices().isEmpty() ? null : choices.exileGraveyardCardIndices(),
-                    choices.discardHandCardIndex(), null, 0, -1, choices.sacrificePermanentIds(), null, null,
-                    List.of(), List.of(), null, null, choices.payLifeForAdditionalCost());
+            List<Integer> exiled = choices.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices();
+            return new CostSelection(sacrificePermanentId, exiled.isEmpty() ? null : exiled,
+                    choices.payment(CostId.DISCARD).handCardIndex(), null, 0, -1,
+                    choices.payment(CostId.TAP).permanentIds(), null, null, List.of(), List.of(), null, null,
+                    choices.payLifeForAdditionalCost());
         }
 
         /** Convenience for the common single-discard / no-escalate case. */

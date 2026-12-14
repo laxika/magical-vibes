@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.cards.h.HaplessResearcher;
 import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer.CardOrder;
@@ -75,7 +77,8 @@ class FlashOfInsightTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.ensurePriority(player1);
-        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(1).xValue(2).exileGraveyardCardIndices(List.of(0, 3))
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(1).xValue(2)
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 3)))
                 .build());
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(nonBlue);
@@ -99,7 +102,7 @@ class FlashOfInsightTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(2)
-                .exileGraveyardCardIndices(List.of(1, 1)).build()))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 1))).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell, blue);
@@ -156,7 +159,8 @@ class FlashOfInsightTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.ensurePriority(player1);
-        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(3).exileGraveyardCardIndices(List.of(1, 2, 3))
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(3)
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3)))
                 .build());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -191,7 +195,7 @@ class FlashOfInsightTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(2)
-                .exileGraveyardCardIndices(List.of(1, 2)).build()))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2))).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell, blue, nonBlue);
@@ -237,7 +241,7 @@ class FlashOfInsightTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(1)
-                .exileGraveyardCardIndices(List.of(0)).build()))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0))).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell, blue);
@@ -283,7 +287,8 @@ class FlashOfInsightTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.ensurePriority(player1);
-        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(3).exileGraveyardCardIndices(List.of(1, 2, 3))
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(3)
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3)))
                 .build());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -376,10 +381,10 @@ class FlashOfInsightTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(2)
-                .exileGraveyardCardIndices(List.of(1)).build()))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1))).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(2)
-                .exileGraveyardCardIndices(List.of(1, 2)).build()))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2))).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell, blue, nonBlue);
@@ -398,7 +403,7 @@ class FlashOfInsightTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(2)
-                .exileGraveyardCardIndices(List.of(0, 1)).build()))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1))).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell, blue, secondBlue);

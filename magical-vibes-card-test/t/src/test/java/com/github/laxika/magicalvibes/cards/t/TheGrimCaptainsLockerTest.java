@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -69,7 +71,7 @@ class TheGrimCaptainsLockerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
-                .exileGraveyardCardIndices(List.of(1, 2, 3, 4)).build()))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3, 4))).build()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInGraveyard(player1, "Shock");
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();

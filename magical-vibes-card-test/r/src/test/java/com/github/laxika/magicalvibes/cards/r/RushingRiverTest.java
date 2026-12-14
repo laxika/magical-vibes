@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.cards.m.MeteorCrater;
 import com.github.laxika.magicalvibes.cards.m.MoggJailer;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -41,7 +43,8 @@ class RushingRiverTest extends BaseCardTest {
         addBaseMana();
 
         harness.getGameService().playCard(harness.getGameData(), player1, CastRequest.forCard(0)
-                .targetIds(List.of(firstTarget.getId(), secondTarget.getId())).sacrificePermanentId(land.getId())
+                .targetIds(List.of(firstTarget.getId(), secondTarget.getId()))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId()))
                 .kicked(true).build());
         harness.passBothPriorities();
 
@@ -86,7 +89,7 @@ class RushingRiverTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.getGameService().playCard(harness.getGameData(), player1,
                 CastRequest.forCard(0).targetIds(List.of(target.getId(), target.getId()))
-                .sacrificePermanentId(land.getId())
+                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId()))
                 .kicked(true).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -101,7 +104,7 @@ class RushingRiverTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.getGameService().playCard(harness.getGameData(), player1,
                 CastRequest.forCard(0).targetIds(List.of(firstTarget.getId(), secondTarget.getId()))
-                .sacrificePermanentId(invalidSacrifice.getId()).kicked(true).build()))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, invalidSacrifice.getId())).kicked(true).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("a land");
     }
@@ -118,7 +121,8 @@ class RushingRiverTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .targetIds(List.of(firstTarget.getId(), secondTarget.getId())).sacrificePermanentId(land.getId())
+                .targetIds(List.of(firstTarget.getId(), secondTarget.getId()))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId()))
                 .kicked(true).build());
         harness.castInstant(player2, 0, firstTarget.getId());
         harness.passBothPriorities();

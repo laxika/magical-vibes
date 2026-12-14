@@ -144,10 +144,8 @@ class FistOfSunsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.ensurePriority(player1);
 
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null,
-                player2.getId(), null, null, null, null, null, null, null, null, null, null, true, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, true, null, null, null, null, null, null, null, null, null));
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
+                .targetId(player2.getId()).kicked(true).alternateCost(true).build());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(16);
@@ -162,10 +160,8 @@ class FistOfSunsTest extends BaseCardTest {
         addWubrg(player1);
         harness.ensurePriority(player1);
 
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null,
-                player2.getId(), null, null, null, null, null, 1, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, true, null, null, null, null, null, null, null, null, null));
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
+                .targetId(player2.getId()).phyrexianLifeCount(1).alternateCost(true).build());
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
@@ -263,10 +259,8 @@ class FistOfSunsTest extends BaseCardTest {
     }
 
     private void dispatchForcedCast(Integer xValue, UUID targetId) {
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, xValue, targetId, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, true, null, null,
-                null, null, null, null, null, null, null));
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0).xValue(xValue)
+                .targetId(targetId).alternateCost(true).build());
     }
 
     private void setUpRealmCloakedGiant() {
@@ -277,10 +271,8 @@ class FistOfSunsTest extends BaseCardTest {
     }
 
     private void dispatchGiant(boolean adventure, boolean alternateCost, String alternativeCostId) {
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, adventure ? true : null,
-                alternateCost ? true : null, null, null, null, null, null, null, null, null, null)
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
+                .adventure(adventure ? true : null).alternateCost(alternateCost ? true : null).build()
                 .withAlternativeCostId(alternativeCostId));
     }
 

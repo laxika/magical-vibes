@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.networking.message;
 
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
+
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -12,479 +15,370 @@ import java.util.UUID;
  * selection {@code xValue} carries instead (CR 601.2b), or is {@code null} when the request announces none; a "choose X"
  * modal (Doomsday Confluence) must announce it, and its X equals the number of modes chosen.
  *
- * <p>A cast from a graveyard, from exile or from the top of a library names the objects its kicker's costs use in
- * {@code kickerPermanentIds} (sacrificed, tapped or returned, or a forage's Food), {@code kickerHandCardIndex} (discarded)
- * and {@code kickerGraveyardCardIndices} (a forage's exiles), and those its repeated payments use (squad) in
- * {@code repeatedCostHandCardIndices} (discarded) and {@code repeatedCostGraveyardCardIndices} (exiled), so they don't
- * share fields with the costs of the way it is cast (CR 601.2b). A graveyard index on a cast from a graveyard counts
- * that graveyard without the card being cast. Left empty, a kicker's objects may come in the shared fields when the
- * cast's own costs name none there.
+ * <p>{@code costPayments} name the objects each cost of the cast uses, one entry per {@link CostId} ({@link #payment});
+ * the cast route the request takes decides which of its own costs each pays. A payment named with no object differs
+ * from none named ({@link #names}): an empty {@link CostId#ALTERNATIVE_COST} asks for a plot or warp cast, and an
+ * empty {@link CostId#GRAVEYARD_EXILE} on a cast from a graveyard exiles none. A cast from a graveyard, from exile or
+ * from the top of a library names the objects its kicker's costs use (sacrificed, tapped or returned, or a forage's
+ * Food; discarded; a forage's exiles) in {@link CostId#KICKER}, and those its repeated payments use (squad) in
+ * {@link CostId#REPEATED_COST}, so they don't share entries with the costs of the way it is cast (CR 601.2b). A
+ * graveyard index on a cast from a graveyard counts that graveyard without the card being cast. Left empty, a kicker's
+ * objects may come in the shared entries when the cast's own costs name none there.
  *
  * <p>{@code grantedAdventure} on an {@code adventure} cast from the player's own hand casts the Adventure a static
  * effect grants the card (Starting Town NPC) rather than its printed one, the one the caster chooses (CR 716.3).
  */
 public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
                               List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
-                              UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
-                              Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
-                              Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                              List<UUID> imposedSacrificePermanentIds,
-                              List<UUID> additionalCostSacrificePermanentIds,
-                              List<String> repeatedAdditionalCosts,
-                              Boolean buyback,
-                              Integer alternativeCostDiscardHandCardIndex,
-                              UUID beholdPermanentId,
-                              Integer beholdHandCardIndex,
-                              List<UUID> beholdPermanentIds,
-                              List<Integer> beholdHandCardIndices,
-                              List<UUID> exileCounterCostPermanentIds,
-                              String beholdCreatureType,
-                              Boolean morph,
-                              String chosenCreatureType,
-                              Boolean foretell,
-                              Boolean waterbendPaid,
-                              Boolean payLifeForAdditionalCost,
-                              Boolean adventure,
-                              Boolean alternateCost,
-                              Boolean giftPromised,
-                              UUID chosenAdditionalCostObjectId, List<UUID> casualtyCreatureIds, UUID commandCardId,
-                              UUID handOwnerId, UUID libraryOwnerId, String alternativeCostId, String castPermissionId,
-                              Integer modalXValue, List<UUID> kickerPermanentIds, Integer kickerHandCardIndex,
-                              List<Integer> kickerGraveyardCardIndices, List<Integer> repeatedCostHandCardIndices,
-                              List<Integer> repeatedCostGraveyardCardIndices,
-                              Boolean grantedAdventure) {
-    /** As the canonical constructor, casting a card's own Adventure rather than one a static effect grants it. */
-    public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
-                              List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
-                              UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
-                              Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
-                              Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                              List<UUID> imposedSacrificePermanentIds,
-                              List<UUID> additionalCostSacrificePermanentIds,
-                              List<String> repeatedAdditionalCosts,
-                              Boolean buyback,
-                              Integer alternativeCostDiscardHandCardIndex,
-                              UUID beholdPermanentId,
-                              Integer beholdHandCardIndex,
-                              List<UUID> beholdPermanentIds,
-                              List<Integer> beholdHandCardIndices,
-                              List<UUID> exileCounterCostPermanentIds,
-                              String beholdCreatureType,
-                              Boolean morph,
-                              String chosenCreatureType,
-                              Boolean foretell,
-                              Boolean waterbendPaid,
-                              Boolean payLifeForAdditionalCost,
-                              Boolean adventure,
-                              Boolean alternateCost,
-                              Boolean giftPromised,
-                              UUID chosenAdditionalCostObjectId, List<UUID> casualtyCreatureIds, UUID commandCardId,
-                              UUID handOwnerId, UUID libraryOwnerId, String alternativeCostId, String castPermissionId,
-                              Integer modalXValue, List<UUID> kickerPermanentIds, Integer kickerHandCardIndex,
-                              List<Integer> kickerGraveyardCardIndices, List<Integer> repeatedCostHandCardIndices,
-                              List<Integer> repeatedCostGraveyardCardIndices) {
-        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, handOwnerId, libraryOwnerId, alternativeCostId, castPermissionId, modalXValue, kickerPermanentIds, kickerHandCardIndex, kickerGraveyardCardIndices, repeatedCostHandCardIndices, repeatedCostGraveyardCardIndices, null);
+                              Integer phyrexianLifeCount, UUID fromExileCardId, Boolean flashback, Boolean kicked,
+                              Boolean fromLibraryTop, String chosenGraveyardType,
+                              List<String> repeatedAdditionalCosts, Boolean buyback, String beholdCreatureType,
+                              Boolean morph, String chosenCreatureType, Boolean foretell, Boolean waterbendPaid,
+                              Boolean payLifeForAdditionalCost, Boolean adventure, Boolean alternateCost,
+                              Boolean giftPromised, UUID chosenAdditionalCostObjectId, UUID commandCardId,
+                              UUID handOwnerId, UUID libraryOwnerId, String alternativeCostId,
+                              String castPermissionId, Integer modalXValue, Boolean grantedAdventure,
+                              List<CostPayment> costPayments) {
+
+    public PlayCardRequest {
+        costPayments = CostPayment.normalize(costPayments);
     }
-    /** As the canonical constructor, the kicker and the repeated payments naming no objects of their own. */
-    public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
-                              List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
-                              UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
-                              Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
-                              Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                              List<UUID> imposedSacrificePermanentIds,
-                              List<UUID> additionalCostSacrificePermanentIds,
-                              List<String> repeatedAdditionalCosts,
-                              Boolean buyback,
-                              Integer alternativeCostDiscardHandCardIndex,
-                              UUID beholdPermanentId,
-                              Integer beholdHandCardIndex,
-                              List<UUID> beholdPermanentIds,
-                              List<Integer> beholdHandCardIndices,
-                              List<UUID> exileCounterCostPermanentIds,
-                              String beholdCreatureType,
-                              Boolean morph,
-                              String chosenCreatureType,
-                              Boolean foretell,
-                              Boolean waterbendPaid,
-                              Boolean payLifeForAdditionalCost,
-                              Boolean adventure,
-                              Boolean alternateCost,
-                              Boolean giftPromised,
-                              UUID chosenAdditionalCostObjectId, List<UUID> casualtyCreatureIds, UUID commandCardId,
-                              UUID handOwnerId, UUID libraryOwnerId, String alternativeCostId, String castPermissionId,
-                              Integer modalXValue) {
-        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, handOwnerId, libraryOwnerId, alternativeCostId, castPermissionId, modalXValue, null, null, null, null, null);
+
+    /** A request to play the card at {@code cardIndex}. */
+    public static Builder forCard(int cardIndex) {
+        return new Builder().cardIndex(cardIndex);
     }
-    /** As the canonical constructor, announcing no X for a modal spell. */
-    public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
-                              List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
-                              UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
-                              Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
-                              Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                              List<UUID> imposedSacrificePermanentIds,
-                              List<UUID> additionalCostSacrificePermanentIds,
-                              List<String> repeatedAdditionalCosts,
-                              Boolean buyback,
-                              Integer alternativeCostDiscardHandCardIndex,
-                              UUID beholdPermanentId,
-                              Integer beholdHandCardIndex,
-                              List<UUID> beholdPermanentIds,
-                              List<Integer> beholdHandCardIndices,
-                              List<UUID> exileCounterCostPermanentIds,
-                              String beholdCreatureType,
-                              Boolean morph,
-                              String chosenCreatureType,
-                              Boolean foretell,
-                              Boolean waterbendPaid,
-                              Boolean payLifeForAdditionalCost,
-                              Boolean adventure,
-                              Boolean alternateCost,
-                              Boolean giftPromised,
-                              UUID chosenAdditionalCostObjectId, List<UUID> casualtyCreatureIds, UUID commandCardId,
-                              UUID handOwnerId, UUID libraryOwnerId, String alternativeCostId, String castPermissionId) {
-        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, handOwnerId, libraryOwnerId, alternativeCostId, castPermissionId, null);
+
+    /** A request whose card index is 0, as one naming its card another way (exile, library top, command zone) sends. */
+    public static Builder builder() {
+        return new Builder();
     }
-    /** As the canonical constructor, naming no graveyard cast permission. */
-    public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
-                              List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
-                              UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
-                              Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
-                              Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                              List<UUID> imposedSacrificePermanentIds,
-                              List<UUID> additionalCostSacrificePermanentIds,
-                              List<String> repeatedAdditionalCosts,
-                              Boolean buyback,
-                              Integer alternativeCostDiscardHandCardIndex,
-                              UUID beholdPermanentId,
-                              Integer beholdHandCardIndex,
-                              List<UUID> beholdPermanentIds,
-                              List<Integer> beholdHandCardIndices,
-                              List<UUID> exileCounterCostPermanentIds,
-                              String beholdCreatureType,
-                              Boolean morph,
-                              String chosenCreatureType,
-                              Boolean foretell,
-                              Boolean waterbendPaid,
-                              Boolean payLifeForAdditionalCost,
-                              Boolean adventure,
-                              Boolean alternateCost,
-                              Boolean giftPromised,
-                              UUID chosenAdditionalCostObjectId, List<UUID> casualtyCreatureIds, UUID commandCardId,
-                              UUID handOwnerId, UUID libraryOwnerId, String alternativeCostId) {
-        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, handOwnerId, libraryOwnerId, alternativeCostId, null);
+
+    /** A builder holding every component of this request. */
+    public Builder toBuilder() {
+        return new Builder(this);
     }
-    /** As the canonical constructor, naming none of the card's alternative costs. */
-    public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
-                              List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
-                              UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
-                              Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
-                              Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                              List<UUID> imposedSacrificePermanentIds,
-                              List<UUID> additionalCostSacrificePermanentIds,
-                              List<String> repeatedAdditionalCosts,
-                              Boolean buyback,
-                              Integer alternativeCostDiscardHandCardIndex,
-                              UUID beholdPermanentId,
-                              Integer beholdHandCardIndex,
-                              List<UUID> beholdPermanentIds,
-                              List<Integer> beholdHandCardIndices,
-                              List<UUID> exileCounterCostPermanentIds,
-                              String beholdCreatureType,
-                              Boolean morph,
-                              String chosenCreatureType,
-                              Boolean foretell,
-                              Boolean waterbendPaid,
-                              Boolean payLifeForAdditionalCost,
-                              Boolean adventure,
-                              Boolean alternateCost,
-                              Boolean giftPromised,
-                              UUID chosenAdditionalCostObjectId, List<UUID> casualtyCreatureIds, UUID commandCardId,
-                              UUID handOwnerId, UUID libraryOwnerId) {
-        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, handOwnerId, libraryOwnerId, null);
+
+    /** The objects the request names to pay {@code costId}: its entry, or one naming nothing when it has none. */
+    public CostPayment payment(CostId costId) {
+        return CostPayment.findOrEmpty(costPayments, costId);
     }
-    /** As the canonical constructor, playing a library-top card from the first library open to the player. */
-    public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
-                              List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
-                              UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
-                              Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
-                              Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                              List<UUID> imposedSacrificePermanentIds,
-                              List<UUID> additionalCostSacrificePermanentIds,
-                              List<String> repeatedAdditionalCosts,
-                              Boolean buyback,
-                              Integer alternativeCostDiscardHandCardIndex,
-                              UUID beholdPermanentId,
-                              Integer beholdHandCardIndex,
-                              List<UUID> beholdPermanentIds,
-                              List<Integer> beholdHandCardIndices,
-                              List<UUID> exileCounterCostPermanentIds,
-                              String beholdCreatureType,
-                              Boolean morph,
-                              String chosenCreatureType,
-                              Boolean foretell,
-                              Boolean waterbendPaid,
-                              Boolean payLifeForAdditionalCost,
-                              Boolean adventure,
-                              Boolean alternateCost,
-                              Boolean giftPromised,
-                              UUID chosenAdditionalCostObjectId, List<UUID> casualtyCreatureIds, UUID commandCardId,
-                              UUID handOwnerId) {
-        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, handOwnerId, null);
+
+    /** Whether the request has an entry for {@code costId}, even one naming no object. */
+    public boolean names(CostId costId) {
+        return CostPayment.find(costPayments, costId) != null;
     }
-    public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
-                              List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
-                              UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
-                              Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
-                              Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                              List<UUID> imposedSacrificePermanentIds,
-                              List<UUID> additionalCostSacrificePermanentIds,
-                              List<String> repeatedAdditionalCosts,
-                              Boolean buyback,
-                              Integer alternativeCostDiscardHandCardIndex,
-                              UUID beholdPermanentId,
-                              Integer beholdHandCardIndex,
-                              List<UUID> beholdPermanentIds,
-                              List<Integer> beholdHandCardIndices,
-                              List<UUID> exileCounterCostPermanentIds,
-                              String beholdCreatureType,
-                              Boolean morph,
-                              String chosenCreatureType,
-                              Boolean foretell,
-                              Boolean waterbendPaid,
-                              Boolean payLifeForAdditionalCost,
-                              Boolean adventure,
-                              Boolean alternateCost,
-                              Boolean giftPromised,
-                              UUID chosenAdditionalCostObjectId, List<UUID> casualtyCreatureIds, UUID commandCardId) {
-        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, null);
+
+    /** This request naming {@code payment} in place of any payment of the same cost; unchanged when it is null. */
+    public PlayCardRequest withPayment(CostPayment payment) {
+        return toBuilder().costPayments(CostPayment.with(costPayments, payment)).build();
     }
-    public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
-                              List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
-                              UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
-                              Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
-                              Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                              List<UUID> imposedSacrificePermanentIds,
-                              List<UUID> additionalCostSacrificePermanentIds,
-                              List<String> repeatedAdditionalCosts,
-                              Boolean buyback,
-                              Integer alternativeCostDiscardHandCardIndex,
-                              UUID beholdPermanentId,
-                              Integer beholdHandCardIndex,
-                              List<UUID> beholdPermanentIds,
-                              List<Integer> beholdHandCardIndices,
-                              List<UUID> exileCounterCostPermanentIds,
-                              String beholdCreatureType,
-                              Boolean morph,
-                              String chosenCreatureType,
-                              Boolean foretell,
-                              Boolean waterbendPaid,
-                              Boolean payLifeForAdditionalCost,
-                              Boolean adventure,
-                              Boolean alternateCost,
-                              Boolean giftPromised,
-                              UUID chosenAdditionalCostObjectId, List<UUID> casualtyCreatureIds) {
-        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, null);
-    }
+
+    /** This request played from the command zone no longer, its card index reset. */
     public PlayCardRequest withoutCommandSource() {
-        return new PlayCardRequest(0, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, null, handOwnerId, libraryOwnerId, alternativeCostId, castPermissionId, modalXValue, kickerPermanentIds, kickerHandCardIndex, kickerGraveyardCardIndices, repeatedCostHandCardIndices, repeatedCostGraveyardCardIndices, grantedAdventure);
+        return toBuilder().cardIndex(0).commandCardId(null).build();
     }
+
+    /** This request playing the command zone card {@code id}, its card index reset. */
     public PlayCardRequest withCommandSource(UUID id) {
-        return new PlayCardRequest(0, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, id, handOwnerId, libraryOwnerId, alternativeCostId, castPermissionId, modalXValue, kickerPermanentIds, kickerHandCardIndex, kickerGraveyardCardIndices, repeatedCostHandCardIndices, repeatedCostGraveyardCardIndices, grantedAdventure);
+        return toBuilder().cardIndex(0).commandCardId(id).build();
     }
+
     /** This request without the other player's hand it plays from, once that hand has been selected. */
     public PlayCardRequest withoutHandOwner() {
-        return new PlayCardRequest(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, null, libraryOwnerId, alternativeCostId, castPermissionId, modalXValue, kickerPermanentIds, kickerHandCardIndex, kickerGraveyardCardIndices, repeatedCostHandCardIndices, repeatedCostGraveyardCardIndices, grantedAdventure);
+        return toBuilder().handOwnerId(null).build();
     }
+
     /** This request without the alternative cost it names, once that cost has been announced. */
     public PlayCardRequest withoutAlternativeCost() {
-        return new PlayCardRequest(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, handOwnerId, libraryOwnerId, null, castPermissionId, modalXValue, kickerPermanentIds, kickerHandCardIndex, kickerGraveyardCardIndices, repeatedCostHandCardIndices, repeatedCostGraveyardCardIndices, grantedAdventure);
+        return toBuilder().alternativeCostId(null).build();
     }
+
     /** This request without the graveyard cast permission it names, once that permission has been announced. */
     public PlayCardRequest withoutCastPermission() {
-        return new PlayCardRequest(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, handOwnerId, libraryOwnerId, alternativeCostId, null, modalXValue, kickerPermanentIds, kickerHandCardIndex, kickerGraveyardCardIndices, repeatedCostHandCardIndices, repeatedCostGraveyardCardIndices, grantedAdventure);
+        return toBuilder().castPermissionId(null).build();
     }
+
     /** This request announcing {@code x} as the X of the modal spell it casts (CR 601.2b). */
     public PlayCardRequest withModalXValue(Integer x) {
-        return new PlayCardRequest(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, handOwnerId, libraryOwnerId, alternativeCostId, castPermissionId, x, kickerPermanentIds, kickerHandCardIndex, kickerGraveyardCardIndices, repeatedCostHandCardIndices, repeatedCostGraveyardCardIndices, grantedAdventure);
+        return toBuilder().modalXValue(x).build();
     }
+
     /** This request naming {@code id} as the alternative cost its hand cast pays (CR 601.2b, 118.9a). */
     public PlayCardRequest withAlternativeCostId(String id) {
-        return new PlayCardRequest(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, handOwnerId, libraryOwnerId, id, castPermissionId, modalXValue, kickerPermanentIds, kickerHandCardIndex, kickerGraveyardCardIndices, repeatedCostHandCardIndices, repeatedCostGraveyardCardIndices, grantedAdventure);
+        return toBuilder().alternativeCostId(id).build();
     }
+
     /** This request playing its card from {@code ownerId}'s hand (Sen Triplets). */
     public PlayCardRequest withHandOwner(UUID ownerId) {
-        return new PlayCardRequest(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, ownerId, libraryOwnerId, alternativeCostId, castPermissionId, modalXValue, kickerPermanentIds, kickerHandCardIndex, kickerGraveyardCardIndices, repeatedCostHandCardIndices, repeatedCostGraveyardCardIndices, grantedAdventure);
+        return toBuilder().handOwnerId(ownerId).build();
     }
 
-    public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
-                              List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
-                              UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                              List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
-                              Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
-                              Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                              List<UUID> imposedSacrificePermanentIds,
-                              List<UUID> additionalCostSacrificePermanentIds,
-                              List<String> repeatedAdditionalCosts,
-                              Boolean buyback,
-                              Integer alternativeCostDiscardHandCardIndex,
-                              UUID beholdPermanentId,
-                              Integer beholdHandCardIndex,
-                              List<UUID> beholdPermanentIds,
-                              List<Integer> beholdHandCardIndices,
-                              List<UUID> exileCounterCostPermanentIds,
-                              String beholdCreatureType,
-                              Boolean morph,
-                              String chosenCreatureType,
-                              Boolean foretell,
-                              Boolean waterbendPaid,
-                              Boolean payLifeForAdditionalCost,
-                              Boolean adventure,
-                              Boolean alternateCost,
-                              Boolean giftPromised,
-                              UUID chosenAdditionalCostObjectId) {
-        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, null);
-    }
-
-
-    public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId,
-                           Map<UUID, Integer> damageAssignments,
-                           List<UUID> targetIds, List<UUID> convokeCreatureIds,
-                           Boolean fromGraveyard, UUID sacrificePermanentId,
-                           Integer phyrexianLifeCount, UUID fromExileCardId,
-                           List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
-                           Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
-                           Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                           List<UUID> imposedSacrificePermanentIds,
-                           List<UUID> additionalCostSacrificePermanentIds,
-                           List<String> repeatedAdditionalCosts, Boolean buyback,
-                           Integer alternativeCostDiscardHandCardIndex, UUID beholdPermanentId,
-                           Integer beholdHandCardIndex, List<UUID> beholdPermanentIds,
-                           List<Integer> beholdHandCardIndices,
-                           List<UUID> exileCounterCostPermanentIds, String beholdCreatureType,
-                           Boolean morph, String chosenCreatureType, Boolean foretell,
-                           Boolean waterbendPaid, Boolean payLifeForAdditionalCost,
-                           Boolean adventure, Boolean alternateCost) {
-        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds,
-                fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId,
-                alternateCostSacrificePermanentIds, flashback,
-                exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType,
-                discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds,
-                additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
-                alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex,
-                beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds,
-                 beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid,
-                 payLifeForAdditionalCost, adventure, alternateCost, null, null);
-     }
-
-    public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId,
-                           Map<UUID, Integer> damageAssignments,
-                           List<UUID> targetIds, List<UUID> convokeCreatureIds,
-                           Boolean fromGraveyard, UUID sacrificePermanentId,
-                           Integer phyrexianLifeCount, UUID fromExileCardId,
-                           List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
-                           Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
-                           Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                           List<UUID> imposedSacrificePermanentIds,
-                           List<UUID> additionalCostSacrificePermanentIds,
-                           List<String> repeatedAdditionalCosts, Boolean buyback,
-                           Integer alternativeCostDiscardHandCardIndex, UUID beholdPermanentId,
-                           Integer beholdHandCardIndex, List<UUID> beholdPermanentIds,
-                           List<Integer> beholdHandCardIndices,
-                           List<UUID> exileCounterCostPermanentIds, String beholdCreatureType,
-                           Boolean morph, String chosenCreatureType, Boolean foretell,
-                           Boolean adventure, UUID chosenAdditionalCostObjectId) {
-        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds,
-                fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId,
-                alternateCostSacrificePermanentIds, flashback,
-                exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType,
-                discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds,
-                additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
-                alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex,
-                beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds,
-                beholdCreatureType, morph, chosenCreatureType, foretell, null, null,
-                adventure, null, null, chosenAdditionalCostObjectId);
-    }
-
-    public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
-                           List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
-                           UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                           List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
-                           Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
-                           Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                           List<UUID> imposedSacrificePermanentIds,
-                           List<UUID> additionalCostSacrificePermanentIds,
-                           List<String> repeatedAdditionalCosts, Boolean buyback,
-                           Integer alternativeCostDiscardHandCardIndex, UUID beholdPermanentId,
-                           Integer beholdHandCardIndex, List<UUID> beholdPermanentIds,
-                           List<Integer> beholdHandCardIndices, List<UUID> exileCounterCostPermanentIds,
-                           String beholdCreatureType, Boolean morph, String chosenCreatureType) {
-        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds,
-                fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId,
-                alternateCostSacrificePermanentIds, flashback,
-                exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType,
-                discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds,
-                additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
-                alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex,
-                beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds,
-                beholdCreatureType, morph, chosenCreatureType, null, null, null, null, null, null, null);
-    }
-
-    public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
-                           List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
-                           UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                           List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
-                           Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
-                           Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                           List<UUID> imposedSacrificePermanentIds,
-                           List<UUID> additionalCostSacrificePermanentIds,
-                           List<String> repeatedAdditionalCosts,
-                           Boolean buyback) {
-        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard,
-                sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds,
-                flashback, exileGraveyardCardIndices, kicked, fromLibraryTop,
-                chosenGraveyardType, discardHandCardIndex, discardHandCardIndices,
-                imposedSacrificePermanentIds, additionalCostSacrificePermanentIds,
-                repeatedAdditionalCosts, buyback, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null);
-    }
-
-    /** Convenience for the overwhelming majority of casts, which pay no repeatable additional cost. */
-    public PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
-                           List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
-                           UUID sacrificePermanentId, Integer phyrexianLifeCount, UUID fromExileCardId,
-                           List<UUID> alternateCostSacrificePermanentIds, Boolean flashback, List<Integer> exileGraveyardCardIndices,
-                           Boolean kicked, Boolean fromLibraryTop, String chosenGraveyardType,
-                           Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                           List<UUID> imposedSacrificePermanentIds,
-                           List<UUID> additionalCostSacrificePermanentIds) {
-        this(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard,
-                sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds,
-                flashback, exileGraveyardCardIndices, kicked, fromLibraryTop,
-                chosenGraveyardType, discardHandCardIndex, discardHandCardIndices,
-                imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, List.of(), null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
-    }
-    /**
-     * This request naming the objects its kicker's costs and its repeated payments use in fields of their own, for a
-     * cast from a graveyard, from exile or from the top of a library.
-     */
-    public PlayCardRequest withOptionalCostObjects(List<UUID> kickerPermanentIds, Integer kickerHandCardIndex,
-                                                   List<Integer> kickerGraveyardCardIndices,
-                                                   List<Integer> repeatedCostHandCardIndices,
-                                                   List<Integer> repeatedCostGraveyardCardIndices) {
-        return new PlayCardRequest(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, handOwnerId, libraryOwnerId, alternativeCostId, castPermissionId, modalXValue, kickerPermanentIds, kickerHandCardIndex, kickerGraveyardCardIndices, repeatedCostHandCardIndices, repeatedCostGraveyardCardIndices, grantedAdventure);
-    }
     /** This request without naming the granted Adventure it casts, once that choice has been announced. */
     public PlayCardRequest withoutGrantedAdventure() {
-        return new PlayCardRequest(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, fromExileCardId, alternateCostSacrificePermanentIds, flashback, exileGraveyardCardIndices, kicked, fromLibraryTop, chosenGraveyardType, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, exileCounterCostPermanentIds, beholdCreatureType, morph, chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost, giftPromised, chosenAdditionalCostObjectId, casualtyCreatureIds, commandCardId, handOwnerId, libraryOwnerId, alternativeCostId, castPermissionId, modalXValue, kickerPermanentIds, kickerHandCardIndex, kickerGraveyardCardIndices, repeatedCostHandCardIndices, repeatedCostGraveyardCardIndices, null);
+        return toBuilder().grantedAdventure(null).build();
+    }
+
+    /**
+     * Builds a {@link PlayCardRequest}. Each component starts as a wire request that leaves it out sends it:
+     * {@code cardIndex} 0, no cost payment and everything else {@code null}.
+     */
+    public static final class Builder {
+        private int cardIndex;
+        private Integer xValue;
+        private UUID targetId;
+        private Map<UUID, Integer> damageAssignments;
+        private List<UUID> targetIds;
+        private List<UUID> convokeCreatureIds;
+        private Boolean fromGraveyard;
+        private Integer phyrexianLifeCount;
+        private UUID fromExileCardId;
+        private Boolean flashback;
+        private Boolean kicked;
+        private Boolean fromLibraryTop;
+        private String chosenGraveyardType;
+        private List<String> repeatedAdditionalCosts;
+        private Boolean buyback;
+        private String beholdCreatureType;
+        private Boolean morph;
+        private String chosenCreatureType;
+        private Boolean foretell;
+        private Boolean waterbendPaid;
+        private Boolean payLifeForAdditionalCost;
+        private Boolean adventure;
+        private Boolean alternateCost;
+        private Boolean giftPromised;
+        private UUID chosenAdditionalCostObjectId;
+        private UUID commandCardId;
+        private UUID handOwnerId;
+        private UUID libraryOwnerId;
+        private String alternativeCostId;
+        private String castPermissionId;
+        private Integer modalXValue;
+        private Boolean grantedAdventure;
+        private List<CostPayment> costPayments = List.of();
+
+        private Builder() {
+        }
+
+        private Builder(PlayCardRequest request) {
+            cardIndex = request.cardIndex;
+            xValue = request.xValue;
+            targetId = request.targetId;
+            damageAssignments = request.damageAssignments;
+            targetIds = request.targetIds;
+            convokeCreatureIds = request.convokeCreatureIds;
+            fromGraveyard = request.fromGraveyard;
+            phyrexianLifeCount = request.phyrexianLifeCount;
+            fromExileCardId = request.fromExileCardId;
+            flashback = request.flashback;
+            kicked = request.kicked;
+            fromLibraryTop = request.fromLibraryTop;
+            chosenGraveyardType = request.chosenGraveyardType;
+            repeatedAdditionalCosts = request.repeatedAdditionalCosts;
+            buyback = request.buyback;
+            beholdCreatureType = request.beholdCreatureType;
+            morph = request.morph;
+            chosenCreatureType = request.chosenCreatureType;
+            foretell = request.foretell;
+            waterbendPaid = request.waterbendPaid;
+            payLifeForAdditionalCost = request.payLifeForAdditionalCost;
+            adventure = request.adventure;
+            alternateCost = request.alternateCost;
+            giftPromised = request.giftPromised;
+            chosenAdditionalCostObjectId = request.chosenAdditionalCostObjectId;
+            commandCardId = request.commandCardId;
+            handOwnerId = request.handOwnerId;
+            libraryOwnerId = request.libraryOwnerId;
+            alternativeCostId = request.alternativeCostId;
+            castPermissionId = request.castPermissionId;
+            modalXValue = request.modalXValue;
+            grantedAdventure = request.grantedAdventure;
+            costPayments = request.costPayments;
+        }
+
+        public Builder cardIndex(int cardIndex) {
+            this.cardIndex = cardIndex;
+            return this;
+        }
+
+        public Builder xValue(Integer xValue) {
+            this.xValue = xValue;
+            return this;
+        }
+
+        public Builder targetId(UUID targetId) {
+            this.targetId = targetId;
+            return this;
+        }
+
+        public Builder damageAssignments(Map<UUID, Integer> damageAssignments) {
+            this.damageAssignments = damageAssignments;
+            return this;
+        }
+
+        public Builder targetIds(List<UUID> targetIds) {
+            this.targetIds = targetIds;
+            return this;
+        }
+
+        public Builder convokeCreatureIds(List<UUID> convokeCreatureIds) {
+            this.convokeCreatureIds = convokeCreatureIds;
+            return this;
+        }
+
+        public Builder fromGraveyard(Boolean fromGraveyard) {
+            this.fromGraveyard = fromGraveyard;
+            return this;
+        }
+
+        public Builder phyrexianLifeCount(Integer phyrexianLifeCount) {
+            this.phyrexianLifeCount = phyrexianLifeCount;
+            return this;
+        }
+
+        public Builder fromExileCardId(UUID fromExileCardId) {
+            this.fromExileCardId = fromExileCardId;
+            return this;
+        }
+
+        public Builder flashback(Boolean flashback) {
+            this.flashback = flashback;
+            return this;
+        }
+
+        public Builder kicked(Boolean kicked) {
+            this.kicked = kicked;
+            return this;
+        }
+
+        public Builder fromLibraryTop(Boolean fromLibraryTop) {
+            this.fromLibraryTop = fromLibraryTop;
+            return this;
+        }
+
+        public Builder chosenGraveyardType(String chosenGraveyardType) {
+            this.chosenGraveyardType = chosenGraveyardType;
+            return this;
+        }
+
+        public Builder repeatedAdditionalCosts(List<String> repeatedAdditionalCosts) {
+            this.repeatedAdditionalCosts = repeatedAdditionalCosts;
+            return this;
+        }
+
+        public Builder buyback(Boolean buyback) {
+            this.buyback = buyback;
+            return this;
+        }
+
+        public Builder beholdCreatureType(String beholdCreatureType) {
+            this.beholdCreatureType = beholdCreatureType;
+            return this;
+        }
+
+        public Builder morph(Boolean morph) {
+            this.morph = morph;
+            return this;
+        }
+
+        public Builder chosenCreatureType(String chosenCreatureType) {
+            this.chosenCreatureType = chosenCreatureType;
+            return this;
+        }
+
+        public Builder foretell(Boolean foretell) {
+            this.foretell = foretell;
+            return this;
+        }
+
+        public Builder waterbendPaid(Boolean waterbendPaid) {
+            this.waterbendPaid = waterbendPaid;
+            return this;
+        }
+
+        public Builder payLifeForAdditionalCost(Boolean payLifeForAdditionalCost) {
+            this.payLifeForAdditionalCost = payLifeForAdditionalCost;
+            return this;
+        }
+
+        public Builder adventure(Boolean adventure) {
+            this.adventure = adventure;
+            return this;
+        }
+
+        public Builder alternateCost(Boolean alternateCost) {
+            this.alternateCost = alternateCost;
+            return this;
+        }
+
+        public Builder giftPromised(Boolean giftPromised) {
+            this.giftPromised = giftPromised;
+            return this;
+        }
+
+        public Builder chosenAdditionalCostObjectId(UUID chosenAdditionalCostObjectId) {
+            this.chosenAdditionalCostObjectId = chosenAdditionalCostObjectId;
+            return this;
+        }
+
+        public Builder commandCardId(UUID commandCardId) {
+            this.commandCardId = commandCardId;
+            return this;
+        }
+
+        public Builder handOwnerId(UUID handOwnerId) {
+            this.handOwnerId = handOwnerId;
+            return this;
+        }
+
+        public Builder libraryOwnerId(UUID libraryOwnerId) {
+            this.libraryOwnerId = libraryOwnerId;
+            return this;
+        }
+
+        public Builder alternativeCostId(String alternativeCostId) {
+            this.alternativeCostId = alternativeCostId;
+            return this;
+        }
+
+        public Builder castPermissionId(String castPermissionId) {
+            this.castPermissionId = castPermissionId;
+            return this;
+        }
+
+        public Builder modalXValue(Integer modalXValue) {
+            this.modalXValue = modalXValue;
+            return this;
+        }
+
+        public Builder grantedAdventure(Boolean grantedAdventure) {
+            this.grantedAdventure = grantedAdventure;
+            return this;
+        }
+
+        /** Names {@code costPayments} in place of every payment named so far. */
+        public Builder costPayments(List<CostPayment> costPayments) {
+            this.costPayments = costPayments == null ? List.of() : costPayments;
+            return this;
+        }
+
+        /**
+         * Names {@code payment}'s objects to pay its cost, with those named for it so far; a {@code null} payment
+         * names nothing.
+         */
+        public Builder pay(CostPayment payment) {
+            this.costPayments = CostPayment.adding(costPayments, payment);
+            return this;
+        }
+
+        public PlayCardRequest build() {
+            return new PlayCardRequest(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds,
+                    fromGraveyard, phyrexianLifeCount, fromExileCardId, flashback, kicked, fromLibraryTop,
+                    chosenGraveyardType, repeatedAdditionalCosts, buyback, beholdCreatureType, morph,
+                    chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost,
+                    giftPromised, chosenAdditionalCostObjectId, commandCardId, handOwnerId, libraryOwnerId,
+                    alternativeCostId, castPermissionId, modalXValue, grantedAdventure, costPayments);
+        }
     }
 }

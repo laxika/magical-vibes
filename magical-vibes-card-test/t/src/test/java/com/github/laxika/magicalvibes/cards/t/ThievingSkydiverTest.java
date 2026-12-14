@@ -234,9 +234,8 @@ class ThievingSkydiverTest extends BaseCardTest {
         }
 
         private void dispatchFromExile(ThievingSkydiver skydiver, int xValue, boolean kicked) {
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, xValue,
-                    null, null, null, null, null, null, null, skydiver.getId(),
-                    null, null, null, kicked, null, null, null, null, null, null));
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
+                    .xValue(xValue).fromExileCardId(skydiver.getId()).kicked(kicked).build());
         }
     }
 

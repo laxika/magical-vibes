@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.cards.h.Hex;
 import com.github.laxika.magicalvibes.cards.s.SpiritWaterRevival;
 import com.github.laxika.magicalvibes.cards.w.WanderingMusicians;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -248,10 +250,9 @@ class AnheloThePainterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 7);
         harness.ensurePriority(player1);
 
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, true, null, null, null,
-                null, null, List.of(fodder.getId()), null, null, null, null, null, null));
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
+                .waterbendPaid(true).pay(CostPayment.permanents(CostId.CASUALTY, List.of(fodder.getId())))
+                .build());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(fodder);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();

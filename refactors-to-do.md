@@ -259,34 +259,6 @@ Run only the touched test classes by FQCN. Don't commit.
 
 ---
 
-## 64. Fold the per-cost-kind fields of `CastRequest` into a list of cost payments
-
-**Status:** open · **Found:** 2026-12-14, deferred from the `CastRequest` refactor
-
-**Problem.** `CastRequest` (and the wire `PlayCardRequest`) name the objects that pay each kind of cost in a field
-of their own: behold ×5, kicker objects, repeated-cost objects, casualty, conspire, splice, tap, counter-removal,
-discards, sacrifices, graveyard exiles. `CastCostChoices` repeats several of them for the zone casts.
-
-**Why it matters.** A new cost kind adds a component to `CastRequest`, a field to `PlayCardRequest`, a mapping in
-`PlayCardRequestDispatchService` and a reader in the cast path; two kinds paid by the same sort of object can't share
-code.
-
-**Proposed direction.** One list of `CostPayment(costId, permanentIds, handIndices, graveyardIndices)` in `CastRequest`,
-each cost's payer reading the entry with its id. Migrate one cost kind at a time. Behavior doesn't change.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 64: fold CastRequest's per-cost-kind fields (behold, kicker objects, repeated-cost objects,
-casualty, conspire, splice, tap, counter-removal, discards, sacrifices, graveyard exiles) into a list of
-CostPayment(costId, permanentIds, handIndices, graveyardIndices). Read AGENTS.md, agent-docs/ARCHITECTURE.md and
-agent-docs/architecture/casting-stack.md first. Pure refactor: no behavior change. Propose the cost ids and the order of
-migration before changing code, then move one cost kind per step. Run only the touched test classes by FQCN plus the
-card tests I name. Don't commit.
-```
-
----
-
 ## 65. One casting pipeline for every zone instead of one per zone
 
 **Status:** open · **Found:** 2026-12-14, a code-size survey
@@ -403,6 +375,100 @@ and promote path, every caller outside ManaPool (CastingCostService, PotentialMa
 behind each bucket. Propose the unit type, the restriction-predicate set and the payment's choice of units, and show me
 before changing code. Then migrate one restriction family per step behind the existing public API, deleting the buckets as
 they empty. Run only the touched test classes by FQCN plus the card tests of each migrated family. Don't commit.
+```
+
+---
+
+## 68. Check a `CostPayment`'s objects against what its `CostId` takes
+
+**Status:** open · **Found:** 2026-12-14, the cost-payment refactor
+
+**Problem.** `CostPayment` holds three lists (permanents, hand cards, graveyard cards) whatever its `CostId`. The old
+`CastRequest` fields had a shape per cost: `discardHandCardIndex` was one `Integer`, `sacrificePermanentId` one `UUID`.
+Now a `DISCARD` payment can name three hand cards or a permanent, and `CostPayment.handCardIndex()` /
+`permanentId()` quietly read null when it names several, so the cast pays nothing for that cost instead of being
+refused.
+
+**Why it matters.** A client or AI bug that fills the wrong slot, or names two objects for a one-object cost, is ignored
+rather than reported, and the cast goes ahead without the cost's objects. The types used to make that impossible.
+
+**Proposed direction.** Each `CostId` declares the slots it takes and whether it takes one object or any number. The
+`CostPayment` constructor refuses a payment that names objects in another slot, or several where one is allowed. Derive
+each id's shape from how the dispatch and `SpellCastingService` read it today, not from its name.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 68: give each CostId the slots it takes (permanents, hand cards, graveyard cards) and
+whether it takes one object or several, and make CostPayment refuse a payment that doesn't fit. Read AGENTS.md,
+agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md first. First list, for every CostId, the slots
+and counts PlayCardRequestDispatchService, SpellCastingService, AdditionalSpellCostService and the AI actually read
+and write, and show me that table before changing code. Add CostPaymentTest cases for each rule. Run only the touched
+test classes by FQCN plus the card tests I name. Don't commit.
+```
+
+---
+
+## 69. The client builds cost payments instead of the old per-cost fields
+
+**Status:** open · **Found:** 2026-12-14, the cost-payment refactor
+
+**Problem.** The wire `PlayCardRequest` takes one `costPayments` list, but `targeting-choice.service.ts` still builds
+PLAY_CARD messages with the old per-cost fields (`sacrificePermanentId`, `discardHandCardIndex`,
+`alternateCostSacrificePermanentIds`, `kickerPermanentIds`, ...). `foldCostPayments` in `cost-payments.ts` turns them
+into payments in `sendMessage`, just before sending. The messages are untyped `any` objects, so nothing checks a field
+name against that table.
+
+**Why it matters.** A new cost needs a field name in the client plus a row in the table, and a misspelled field is
+silently left out of the request. The spec asserts on the folded message, so the code that builds the message and the
+spec describe it in different shapes.
+
+**Proposed direction.** A typed PLAY_CARD message (an interface with `costPayments: CostPayment[]`), with the
+cost-collecting code adding payments to it directly. Then delete `foldCostPayments` and its field table.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 69: make magical-vibes-frontend build PLAY_CARD cost payments directly. Read AGENTS.md
+first. Add a typed PlayCardMessage interface in websocket.service.ts, change targeting-choice.service.ts (and
+damage-choice.service.ts, game.component.ts) to build it, writing costPayments entries where the legacy fields are set
+today, then delete foldCostPayments and its field table from cost-payments.ts. No behavior change: the messages sent
+must match what the fold produces now, including an empty ALTERNATIVE_COST payment for plot and warp. Keep
+targeting-choice.service.spec.ts green, and run only the touched specs. Don't commit.
+```
+
+---
+
+## 70. Key cost payments to the cost they pay, not to a former field name
+
+**Status:** open · **Found:** 2026-12-14, the cost-payment refactor
+
+**Problem.** The `CostId` values are the old `CastRequest` fields in enum form, not costs.
+- `SACRIFICE` carries the one permanent that pays any one-permanent cost: a sacrifice, a blight
+  (`PutCounterOnControlledCreatureCost`), a return to hand, an exile, or an "[A] or [B]" alternative.
+- `ADDITIONAL_COST_SACRIFICE` carries the permanents of a tap cost.
+- `PlayCardRequestDispatchService` renames ids for each cast route: the wire's `ALTERNATIVE_COST` becomes `TAP` on a
+  flashback cast, and `DISCARD` becomes `RETRACE_DISCARD`.
+- `CastCostChoices.kickerCostObjects()` falls back to the shared entries when `KICKER` names nothing.
+
+**Why it matters.** Two costs of one spell that both want "one permanent" can't both be paid in one request, and the
+dispatch's per-route renaming is a table that must be kept in step with every cast path. A reader can't tell from a
+payment which cost it pays (CR 601.2b announces the choices for each cost).
+
+**Proposed direction.** Key each payment to the cost it pays: the card's cost (casting cost, optional cost, kicker,
+alternative cost) by its position, or a stable cost id the card view publishes. The client then names objects per
+offered cost, and the dispatch stops renaming. Best done with or after entry 65, once one casting pipeline reads the
+payments.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 70: key CostPayment to the specific cost of the spell it pays instead of the CostId kinds.
+Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md first; verify every CR number
+with get_rule. First map every CostId to the cost effects whose objects it carries today (per cast route, including the
+dispatch's renamings and kickerCostObjects' fallback), and propose how a cost is identified on the card view and in the
+request. Show me that design before changing code. Migrate one cost family per step, deleting the old id when it
+empties. Run only the touched test classes by FQCN plus the card tests I name. Don't commit.
 ```
 
 ---

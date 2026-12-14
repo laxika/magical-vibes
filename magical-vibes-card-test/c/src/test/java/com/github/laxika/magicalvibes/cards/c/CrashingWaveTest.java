@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.t.TurtleDuck;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -30,7 +32,8 @@ class CrashingWaveTest extends BaseCardTest {
 
         gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
                 .targetIds(List.of(firstTarget.getId(), secondTarget.getId()))
-                .additionalCostSacrificePermanentIds(List.of(waterbendSourceOne.getId(), waterbendSourceTwo.getId()))
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                        List.of(waterbendSourceOne.getId(), waterbendSourceTwo.getId())))
                 .waterbendPaid(false).build());
         harness.passBothPriorities();
 

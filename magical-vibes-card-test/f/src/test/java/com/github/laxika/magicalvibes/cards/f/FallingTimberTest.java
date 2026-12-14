@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.cards.s.SilverDrake;
 import com.github.laxika.magicalvibes.cards.s.SlingshotGoblin;
 import com.github.laxika.magicalvibes.cards.u.UnderworldBreach;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -52,7 +54,8 @@ class FallingTimberTest extends BaseCardTest {
         addBaseMana();
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .targetIds(List.of(firstTarget.getId(), secondTarget.getId())).sacrificePermanentId(land.getId())
+                .targetIds(List.of(firstTarget.getId(), secondTarget.getId()))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId()))
                 .kicked(true).build());
         harness.passBothPriorities();
         declareAttackers(player2, List.of(0, 1));
@@ -70,7 +73,8 @@ class FallingTimberTest extends BaseCardTest {
         addBaseMana();
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
-                .targetIds(List.of(target.getId(), target.getId())).sacrificePermanentId(land.getId()).kicked(true)
+                .targetIds(List.of(target.getId(), target.getId()))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId())).kicked(true)
                 .build()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -129,7 +133,8 @@ class FallingTimberTest extends BaseCardTest {
         addBaseMana();
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
-                .targetIds(List.of(firstTarget.getId(), secondTarget.getId())).sacrificePermanentId(nonland.getId())
+                .targetIds(List.of(firstTarget.getId(), secondTarget.getId()))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, nonland.getId()))
                 .kicked(true).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(nonland);
@@ -146,7 +151,8 @@ class FallingTimberTest extends BaseCardTest {
         addBaseMana();
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .targetIds(List.of(firstTarget.getId(), secondTarget.getId())).sacrificePermanentId(land.getId())
+                .targetIds(List.of(firstTarget.getId(), secondTarget.getId()))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId()))
                 .kicked(true).build());
         gd.playerBattlefields.get(player2.getId()).remove(firstTarget);
         gd.playerGraveyards.get(player2.getId()).add(firstTarget.getCard());
@@ -228,9 +234,10 @@ class FallingTimberTest extends BaseCardTest {
             gd.grantExilePlayPermission(fallingTimber.getId(), player1.getId(), Duration.PERMANENT);
             addBaseMana();
 
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, null, null,
-                    List.of(firstTarget.getId(), secondTarget.getId()), null, null, land.getId(), null,
-                    fallingTimber.getId(), null, null, null, true, null, null, null, null, null, null));
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
+                    .targetIds(List.of(firstTarget.getId(), secondTarget.getId()))
+                    .fromExileCardId(fallingTimber.getId()).kicked(true)
+                    .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId())).build());
             harness.passBothPriorities();
             declareAttackers(player2, List.of(0, 1));
             resolveCombat(player2);
@@ -251,8 +258,8 @@ class FallingTimberTest extends BaseCardTest {
             addBaseMana();
 
             assertThatThrownBy(() -> new PlayCardRequestDispatchService(gs).dispatch(gd, player1,
-                    new PlayCardRequest(0, null, target.getId(), null, null, null, null, land.getId(), null,
-                            fallingTimber.getId(), null, null, null, true, null, null, null, null, null, null)))
+                    PlayCardRequest.forCard(0).targetId(target.getId()).fromExileCardId(fallingTimber.getId())
+                            .kicked(true).pay(CostPayment.permanent(CostId.SACRIFICE, land.getId())).build()))
                     .isInstanceOf(IllegalStateException.class);
 
             harness.assertOnBattlefield(player1, "Meteor Crater");
@@ -270,9 +277,8 @@ class FallingTimberTest extends BaseCardTest {
             addBaseMana();
 
             assertThatThrownBy(() -> new PlayCardRequestDispatchService(gs).dispatch(gd, player1,
-                    new PlayCardRequest(0, null, null, null, List.of(firstTarget.getId(), secondTarget.getId()),
-                            null, null, null, null, fallingTimber.getId(), null, null, null, false, null, null, null,
-                            null, null, null)))
+                    PlayCardRequest.forCard(0).targetIds(List.of(firstTarget.getId(), secondTarget.getId()))
+                            .fromExileCardId(fallingTimber.getId()).kicked(false).build()))
                     .isInstanceOf(IllegalStateException.class);
 
             assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
@@ -295,7 +301,7 @@ class FallingTimberTest extends BaseCardTest {
             prepareEscape();
 
             dispatch(escapeRequest(List.of(firstTarget.getId(), secondTarget.getId()))
-                    .withOptionalCostObjects(List.of(land.getId()), null, null, null, null));
+                    .withPayment(CostPayment.permanents(CostId.KICKER, List.of(land.getId()))));
             harness.passBothPriorities();
             declareAttackers(player2, List.of(0, 1));
             resolveCombat(player2);
@@ -313,9 +319,10 @@ class FallingTimberTest extends BaseCardTest {
             Permanent secondTarget = addCreatureReady(player2, new AlphaKavu());
             prepareEscape();
 
-            PlayCardRequest request = new PlayCardRequest(0, null, null, null,
-                    List.of(firstTarget.getId(), secondTarget.getId()), null, null, land.getId(), null, null, null,
-                    true, List.of(0, 1, 2), true, null, null, null, null, null, null);
+            PlayCardRequest request = PlayCardRequest.forCard(0)
+                    .targetIds(List.of(firstTarget.getId(), secondTarget.getId())).flashback(true).kicked(true)
+                    .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId()))
+                    .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))).build();
             assertThatThrownBy(() -> dispatch(request)).isInstanceOf(IllegalStateException.class);
 
             harness.assertOnBattlefield(player1, "Meteor Crater");
@@ -333,8 +340,8 @@ class FallingTimberTest extends BaseCardTest {
 
         /** Escapes the Falling Timber at graveyard index 0, exiling the three other cards, kicked. */
         private PlayCardRequest escapeRequest(List<java.util.UUID> targetIds) {
-            return new PlayCardRequest(0, null, null, null, targetIds, null, null, null, null, null, null, true,
-                    List.of(0, 1, 2), true, null, null, null, null, null, null);
+            return PlayCardRequest.forCard(0).targetIds(targetIds).flashback(true).kicked(true)
+                    .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))).build();
         }
 
         private void dispatch(PlayCardRequest request) {

@@ -168,8 +168,8 @@ class VerdelothTheAncientTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.addMana(player1, ManaColor.GREEN, 8);
 
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, 2, null, null, null,
-                null, null, null, null, null, null, null, null, true, true, null, null, null, null, null));
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0).xValue(2)
+                .kicked(true).fromLibraryTop(true).build());
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         assertThat(gd.stack.getLast().isKicked()).isTrue();
         harness.passBothPriorities();

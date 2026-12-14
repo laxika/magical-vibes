@@ -1,0 +1,167 @@
+package com.github.laxika.magicalvibes.networking.message;
+
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
+
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class PlayCardRequestTest {
+
+    private static final UUID FIRST = UUID.fromString("11111111-2222-3333-4444-555555555555");
+    private static final UUID SECOND = UUID.fromString("66666666-7777-8888-9999-000000000000");
+
+    @Nested
+    @DisplayName("Building")
+    class Building {
+
+        @Test
+        @DisplayName("A request for a card names nothing but the card")
+        void forCardNamesOnlyTheCard() {
+            PlayCardRequest request = PlayCardRequest.forCard(3).build();
+
+            assertThat(request.cardIndex()).isEqualTo(3);
+            assertThat(request.xValue()).isNull();
+            assertThat(request.targetId()).isNull();
+            assertThat(request.kicked()).isNull();
+            assertThat(request.costPayments()).isEmpty();
+            assertThat(PlayCardRequest.builder().build().cardIndex()).isZero();
+        }
+
+        @Test
+        @DisplayName("Paying a cost twice joins its objects into one payment")
+        void payMerges() {
+            PlayCardRequest request = PlayCardRequest.forCard(0)
+                    .pay(CostPayment.permanent(CostId.BEHOLD, FIRST))
+                    .pay(CostPayment.handCard(CostId.BEHOLD, 2))
+                    .pay(null)
+                    .build();
+
+            assertThat(request.costPayments())
+                    .containsExactly(CostPayment.of(CostId.BEHOLD, List.of(FIRST), List.of(2), List.of()));
+        }
+
+        @Test
+        @DisplayName("A payment named afterwards replaces the one of the same cost")
+        void withPaymentReplaces() {
+            PlayCardRequest request = PlayCardRequest.forCard(0)
+                    .pay(CostPayment.permanent(CostId.KICKER, FIRST))
+                    .pay(CostPayment.handCard(CostId.DISCARD, 1))
+                    .build()
+                    .withPayment(CostPayment.permanent(CostId.KICKER, SECOND));
+
+            assertThat(request.payment(CostId.KICKER).permanentIds()).containsExactly(SECOND);
+            assertThat(request.payment(CostId.DISCARD).handCardIndex()).isEqualTo(1);
+            assertThat(request.withPayment(null)).isEqualTo(request);
+        }
+
+        @Test
+        @DisplayName("Setting the payment list replaces every payment")
+        void costPaymentsReplaces() {
+            PlayCardRequest request = PlayCardRequest.forCard(0)
+                    .pay(CostPayment.permanent(CostId.KICKER, FIRST))
+                    .costPayments(List.of(CostPayment.handCard(CostId.DISCARD, 1)))
+                    .build();
+
+            assertThat(request.costPayments()).containsExactly(CostPayment.handCard(CostId.DISCARD, 1));
+            assertThat(PlayCardRequest.forCard(0).costPayments(null).build().costPayments()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A copy keeps every component, the payments too")
+        void toBuilderKeepsEverything() {
+            PlayCardRequest request = PlayCardRequest.forCard(4).xValue(2).targetId(FIRST).kicked(true)
+                    .alternativeCostId("evoke").commandCardId(SECOND)
+                    .pay(CostPayment.permanent(CostId.SACRIFICE, FIRST)).build();
+
+            assertThat(request.toBuilder().build()).isEqualTo(request);
+            assertThat(request.withoutCommandSource().cardIndex()).isZero();
+            assertThat(request.withoutCommandSource().commandCardId()).isNull();
+            assertThat(request.withoutCommandSource().costPayments()).isEqualTo(request.costPayments());
+            assertThat(request.withoutAlternativeCost().alternativeCostId()).isNull();
+        }
+
+        @Test
+        @DisplayName("Two payments of one cost are refused")
+        void duplicatesRefused() {
+            assertThatThrownBy(() -> PlayCardRequest.forCard(0).costPayments(List.of(
+                    CostPayment.permanent(CostId.TAP, FIRST), CostPayment.permanent(CostId.TAP, SECOND))).build())
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("Naming a cost")
+    class NamingACost {
+
+        @Test
+        @DisplayName("A payment naming no object still names its cost")
+        void emptyPaymentStillNames() {
+            PlayCardRequest request = PlayCardRequest.forCard(0)
+                    .pay(CostPayment.none(CostId.ALTERNATIVE_COST)).build();
+
+            assertThat(request.names(CostId.ALTERNATIVE_COST)).isTrue();
+            assertThat(request.payment(CostId.ALTERNATIVE_COST).isEmpty()).isTrue();
+        }
+
+        @Test
+        @DisplayName("A cost without a payment isn't named and reads as naming nothing")
+        void missingPaymentIsNotNamed() {
+            PlayCardRequest request = PlayCardRequest.forCard(0).build();
+
+            assertThat(request.names(CostId.ALTERNATIVE_COST)).isFalse();
+            assertThat(request.payment(CostId.ALTERNATIVE_COST)).isEqualTo(CostPayment.none(CostId.ALTERNATIVE_COST));
+        }
+    }
+
+    @Nested
+    @DisplayName("Reading the wire")
+    class ReadingTheWire {
+
+        private final ObjectMapper objectMapper = new ObjectMapper();
+
+        @Test
+        @DisplayName("Cost payments sent by the client bind to their costs, a slot left out naming nothing")
+        void bindsCostPayments() {
+            String json = """
+                    {"cardIndex":2,"kicked":true,"costPayments":[\
+                    {"costId":"KICKER","permanentIds":["11111111-2222-3333-4444-555555555555"],"handCardIndices":[1]},\
+                    {"costId":"DISCARD","handCardIndices":[3]}]}""";
+
+            PlayCardRequest request = objectMapper.readValue(json, PlayCardRequest.class);
+
+            assertThat(request.cardIndex()).isEqualTo(2);
+            assertThat(request.kicked()).isTrue();
+            assertThat(request.costPayments()).containsExactly(
+                    CostPayment.handCard(CostId.DISCARD, 3),
+                    CostPayment.of(CostId.KICKER, List.of(FIRST), List.of(1), List.of()));
+        }
+
+        @Test
+        @DisplayName("A cost sent with no objects stays named")
+        void bindsEmptyPayment() {
+            String json = """
+                    {"cardIndex":0,"costPayments":[{"costId":"ALTERNATIVE_COST","permanentIds":[]}]}""";
+
+            PlayCardRequest request = objectMapper.readValue(json, PlayCardRequest.class);
+
+            assertThat(request.names(CostId.ALTERNATIVE_COST)).isTrue();
+            assertThat(request.payment(CostId.ALTERNATIVE_COST).isEmpty()).isTrue();
+        }
+
+        @Test
+        @DisplayName("A request without cost payments binds to none")
+        void bindsWithoutPayments() {
+            PlayCardRequest request = objectMapper.readValue("{\"cardIndex\":1}", PlayCardRequest.class);
+
+            assertThat(request.costPayments()).isEmpty();
+        }
+    }
+}

@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.WorldspineWurm;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -105,8 +107,9 @@ class RuthlessDisposalTest extends BaseCardTest {
         addMana();
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
-                .targetIds(List.of(first.getId(), second.getId())).sacrificePermanentId(sacrifice.getId())
-                .discardHandCardIndex(0).build()))
+                .targetIds(List.of(first.getId(), second.getId()))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrifice.getId()))
+                .pay(CostPayment.handCard(CostId.DISCARD, 0)).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("discard");
     }
@@ -166,8 +169,9 @@ class RuthlessDisposalTest extends BaseCardTest {
     }
 
     private void playRuthlessDisposal(List<java.util.UUID> targetIds, java.util.UUID sacrificeId) {
-        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(targetIds).sacrificePermanentId(sacrificeId)
-                .discardHandCardIndex(1).build());
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(targetIds)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificeId))
+                .pay(CostPayment.handCard(CostId.DISCARD, 1)).build());
     }
 
     private void addMana() {

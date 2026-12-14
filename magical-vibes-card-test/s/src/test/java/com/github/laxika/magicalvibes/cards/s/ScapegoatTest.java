@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.h.HonorGuard;
 import com.github.laxika.magicalvibes.cards.v.VenerableMonk;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -30,7 +32,7 @@ class ScapegoatTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(targetA.getId(), targetB.getId()))
-                .sacrificePermanentId(sacrifice.getId()).build());
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrifice.getId())).build());
 
         harness.assertInGraveyard(player1, "Honor Guard");
         harness.assertOnBattlefield(player1, "Venerable Monk");
@@ -123,7 +125,8 @@ class ScapegoatTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .targetIds(List.of(sacrifice.getId(), remaining.getId())).sacrificePermanentId(sacrifice.getId())
+                .targetIds(List.of(sacrifice.getId(), remaining.getId()))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrifice.getId()))
                 .build());
         harness.passBothPriorities();
 
@@ -182,7 +185,7 @@ class ScapegoatTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(targets)
-                .sacrificePermanentId(sacrifice.getId()).build());
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrifice.getId())).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(100);

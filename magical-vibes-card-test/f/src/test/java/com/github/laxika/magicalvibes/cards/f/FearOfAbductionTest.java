@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -27,7 +29,8 @@ class FearOfAbductionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCard(gd, player1, CastRequest.forCard(0).sacrificePermanentId(sacrificed.getId()).build());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed.getId())).build());
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(Card::getId)
                 .containsExactly(sacrificed.getCard().getId());
@@ -52,7 +55,8 @@ class FearOfAbductionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCard(gd, player1, CastRequest.forCard(0).sacrificePermanentId(sacrificed.getId()).build());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed.getId())).build());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -86,7 +90,8 @@ class FearOfAbductionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCard(gd, player1, CastRequest.forCard(0).sacrificePermanentId(sacrificed.getId()).build());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed.getId())).build());
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ownTarget.getId()))
@@ -106,7 +111,8 @@ class FearOfAbductionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCard(gd, player1, CastRequest.forCard(0).sacrificePermanentId(costCreature.getId()).build());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, costCreature.getId())).build());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
 
@@ -141,7 +147,7 @@ class FearOfAbductionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
-                .sacrificePermanentId(opponentCreature.getId()).build()))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, opponentCreature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player2, "Fear of Lost Teeth");
         harness.assertInHand(player1, "Fear of Abduction");

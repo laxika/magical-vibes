@@ -17,6 +17,8 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CombatAttackTarget;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.effect.BeholdAndExileCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrRevealCreatureCardCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardXCardsCost;
@@ -390,8 +392,7 @@ public abstract class AiDecisionEngine {
             Card card = ownerHand.get(index);
             PlayCardRequest request;
             if (card.hasType(CardType.LAND)) {
-                request = new PlayCardRequest(index, null, null, null, null, null, null, null, null, null, null, null,
-                        null, null, null, null, null, null, null, null).withHandOwner(ownerId);
+                request = PlayCardRequest.forCard(index).build().withHandOwner(ownerId);
             } else {
                 UUID target = null;
                 List<UUID> targets = null;
@@ -811,7 +812,7 @@ public abstract class AiDecisionEngine {
                 log.info("AI: Playing land {} in game {}", card.getName(), gameId);
                 final int idx = i;
                 send(() -> gameActions.handlePlayCard(
-                        new PlayCardRequest(idx, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null)));
+                        PlayCardRequest.forCard(idx).build()));
                 // Verify the land was actually played — handlePlayCard silently
                 // swallows errors, so we must confirm the state actually changed.
                 // Identity check: hand size alone is unreliable because landfall/ETB
@@ -2842,6 +2843,12 @@ public abstract class AiDecisionEngine {
 
     /** The single-object selection fields carried by a regular spell cast request. */
     protected record BeholdSelection(UUID permanentId, Integer handCardIndex) {
+
+        /** The behold payment naming this selection's permanent and hand card. */
+        CostPayment payment() {
+            return CostPayment.of(CostId.BEHOLD, permanentId == null ? List.of() : List.of(permanentId),
+                    handCardIndex == null ? List.of() : List.of(handCardIndex), List.of());
+        }
     }
 
     /** The optional creatures and generic reduction selected for a spell's alternate cost. */
@@ -2961,17 +2968,25 @@ public abstract class AiDecisionEngine {
         if (chosenAdditionalCostObjectId == null) {
             chosenAdditionalCostObjectId = chooseCreatureOrWarpedCard(gameData, card);
         }
-        return new PlayCardRequest(
-                cardIndex, effectiveXValue, collectEvidencePlan.targetId(), damageAssignments,
-                collectEvidencePlan.targetIds(), convokeCreatureIds,
-                null, sacrificePermanentId, null, null, alternateCostSacrificePermanentIds, null,
-                collectEvidencePlan.graveyardCardIndices(), null, null, null, discardHandCardIndex,
-                discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds,
-                List.of(), null,
-                null, selection.permanentId(), selection.handCardIndex(), null, null, null,
-                chosenAdditionalCostCreatureType == null ? null : chosenAdditionalCostCreatureType.name(), null,
-                chosenCreatureType == null ? null : chosenCreatureType.name(), null, null,
-                payLifeForManaReductions(gameData, card), null, null, null, chosenAdditionalCostObjectId)
+        return PlayCardRequest.forCard(cardIndex).xValue(effectiveXValue)
+                .targetId(collectEvidencePlan.targetId()).damageAssignments(damageAssignments)
+                .targetIds(collectEvidencePlan.targetIds()).convokeCreatureIds(convokeCreatureIds)
+                .beholdCreatureType(chosenAdditionalCostCreatureType == null ? null
+                        : chosenAdditionalCostCreatureType.name())
+                .chosenCreatureType(chosenCreatureType == null ? null : chosenCreatureType.name())
+                .payLifeForAdditionalCost(payLifeForManaReductions(gameData, card))
+                .chosenAdditionalCostObjectId(chosenAdditionalCostObjectId)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId))
+                .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, alternateCostSacrificePermanentIds))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE,
+                        collectEvidencePlan.graveyardCardIndices()))
+                .pay(CostPayment.handCard(CostId.DISCARD, discardHandCardIndex))
+                .pay(CostPayment.handCards(CostId.DISCARDS, discardHandCardIndices))
+                .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, imposedSacrificePermanentIds))
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                        additionalCostSacrificePermanentIds))
+                .pay(selection.payment())
+                .build()
                 .withModalXValue(announcedModalXValue(card, xValue))
                 .withAlternativeCostId(discardHandCardIndex == null
                         && (alternateCostSacrificePermanentIds == null || alternateCostSacrificePermanentIds.isEmpty())

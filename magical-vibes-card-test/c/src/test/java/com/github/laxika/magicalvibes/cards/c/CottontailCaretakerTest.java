@@ -99,7 +99,7 @@ class CottontailCaretakerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         gs.playCardFromLibraryTop(gd, player1, CastRequest.builder()
-                .costChoices(new CastCostChoices(null, List.of(), List.of(), null, false, true)).build());
+                .costChoices(CastCostChoices.paying(true, List.of())).build());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Glory Seeker");

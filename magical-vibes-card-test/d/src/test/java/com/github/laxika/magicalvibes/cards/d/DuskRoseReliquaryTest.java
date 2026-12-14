@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -161,6 +163,6 @@ class DuskRoseReliquaryTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.castDeclaringEtbTargets(player1, 0, targetId, null, (castTargetId, castTargetIds) ->
                 gs.playCard(gd, player1, CastRequest.forCard(0).targetId(castTargetId)
-                        .targetIds(castTargetIds).sacrificePermanentId(sacrificeId).build()));
+                        .targetIds(castTargetIds).pay(CostPayment.permanent(CostId.SACRIFICE, sacrificeId)).build()));
     }
 }

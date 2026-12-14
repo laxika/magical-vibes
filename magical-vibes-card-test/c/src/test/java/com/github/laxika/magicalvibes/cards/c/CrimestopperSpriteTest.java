@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.n.NervousGardener;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -44,7 +46,7 @@ class CrimestopperSpriteTest extends BaseCardTest {
 
         harness.castDeclaringEtbTargets(player1, 0, target.getId(), null, (targetId, targetIds) ->
                 gs.playCard(gd, player1, CastRequest.forCard(0).targetId(targetId).targetIds(targetIds)
-                        .exileGraveyardCardIndices(List.of(0, 1, 2)).build()));
+                        .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))).build()));
         resolveAllTriggers();
 
         assertThat(target.isTapped()).isTrue();
@@ -80,7 +82,7 @@ class CrimestopperSpriteTest extends BaseCardTest {
 
         harness.castDeclaringEtbTargets(player1, 0, target.getId(), null, (targetId, targetIds) ->
                 gs.playCard(gd, player1, CastRequest.forCard(0).targetId(targetId).targetIds(targetIds)
-                        .exileGraveyardCardIndices(List.of(0, 1, 2)).build()));
+                        .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))).build()));
         resolveAllTriggers();
 
         assertThat(target.getCounterCount(CounterType.STUN)).isEqualTo(1);
@@ -102,7 +104,7 @@ class CrimestopperSpriteTest extends BaseCardTest {
 
         harness.castDeclaringEtbTargets(player1, 0, target.getId(), null, (targetId, targetIds) ->
                 gs.playCard(gd, player1, CastRequest.forCard(0).targetId(targetId).targetIds(targetIds)
-                        .exileGraveyardCardIndices(List.of(0, 1, 2, 3)).build()));
+                        .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2, 3))).build()));
         resolveAllTriggers();
 
         assertThat(target.isTapped()).isTrue();
@@ -121,7 +123,8 @@ class CrimestopperSpriteTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castDeclaringEtbTargets(player1, 0, target.getId(), null,
                 (targetId, targetIds) -> gs.playCard(gd, player1, CastRequest.forCard(0).targetId(targetId)
-                        .targetIds(targetIds).exileGraveyardCardIndices(List.of(0, 1)).build())))
+                        .targetIds(targetIds)
+                        .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1))).build())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("collect evidence 6");
 

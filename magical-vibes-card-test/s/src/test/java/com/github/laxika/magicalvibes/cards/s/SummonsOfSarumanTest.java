@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.cards.w.WearTear;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -62,7 +64,8 @@ class SummonsOfSarumanTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(2).exileGraveyardCardIndices(List.of(1, 2))
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(2)
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2)))
                 .build());
         harness.passBothPriorities();
 

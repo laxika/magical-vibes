@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.cards.c.CaptainEberhart;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.t.Trinisphere;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -100,10 +102,9 @@ class DazeTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passPriority(player1);
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player2, new PlayCardRequest(0, null,
-                elemental.getId(), null, null, null, null, null, null, null, List.of(island.getId()), null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null));
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player2, PlayCardRequest.forCard(0)
+                .targetId(elemental.getId())
+                .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of(island.getId()))).build());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Air Elemental");

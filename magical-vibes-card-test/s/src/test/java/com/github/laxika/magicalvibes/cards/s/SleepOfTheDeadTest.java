@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.n.NyxbornColossus;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -86,7 +88,7 @@ class SleepOfTheDeadTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(target.getId())
-                .exileGraveyardCardIndices(List.of(1, 2, 3)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3))).build());
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(first, second, third);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -112,7 +114,7 @@ class SleepOfTheDeadTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(target.getId())
-                .exileGraveyardCardIndices(List.of(1, 2)).build()))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2))).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell, first, second);
@@ -133,7 +135,7 @@ class SleepOfTheDeadTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(target.getId())
-                .exileGraveyardCardIndices(List.of(0, 1, 2)).build()))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell, first, second, third);

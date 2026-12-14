@@ -183,11 +183,9 @@ class OmniscienceTest extends BaseCardTest {
 
         private void dispatchFreeCast(UUID targetId, Integer phyrexianLifeCount, boolean kicked, boolean buyback) {
             harness.ensurePriority(player1);
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, targetId,
-                    null, null, null, null, null, phyrexianLifeCount, null, null, null, null, kicked, null, null,
-                    null, null, null, null, null, buyback, null, null, null, null, null, null, null, null, null,
-                    null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                    null, null, null, null));
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
+                    .targetId(targetId).phyrexianLifeCount(phyrexianLifeCount).kicked(kicked).buyback(buyback)
+                    .build());
         }
     }
 

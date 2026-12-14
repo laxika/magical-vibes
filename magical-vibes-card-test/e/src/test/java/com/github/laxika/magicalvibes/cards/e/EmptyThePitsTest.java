@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -27,7 +29,8 @@ class EmptyThePitsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.ensurePriority(player1);
-        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).exileGraveyardCardIndices(List.of(0, 1, 2)).build());
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))).build());
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -83,7 +86,8 @@ class EmptyThePitsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 4);
 
         harness.ensurePriority(player1);
-        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).exileGraveyardCardIndices(List.of(0, 1)).build());
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1)
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1))).build());
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .containsExactlyInAnyOrderElementsOf(graveyard);
@@ -102,7 +106,7 @@ class EmptyThePitsTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1)
-                .exileGraveyardCardIndices(List.of(0, 1)).build()))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1))).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
     }

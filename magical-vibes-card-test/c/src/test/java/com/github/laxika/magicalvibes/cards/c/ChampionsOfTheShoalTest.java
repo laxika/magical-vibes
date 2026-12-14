@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -38,7 +40,7 @@ class ChampionsOfTheShoalTest extends BaseCardTest {
     private void castWithBeholdAndTarget(Permanent beheldPermanent, Permanent target) {
         harness.castDeclaringEtbTargets(player1, 0, target.getId(), null, (targetId, targetIds) ->
                 gs.playCard(gd, player1, CastRequest.forCard(0).targetId(targetId).targetIds(targetIds)
-                        .beholdPermanentId(beheldPermanent.getId()).build()));
+                        .pay(CostPayment.permanent(CostId.BEHOLD, beheldPermanent.getId())).build()));
     }
 
     @Test

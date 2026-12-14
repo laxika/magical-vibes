@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.cards.g.GristTheHungerTide;
 import com.github.laxika.magicalvibes.cards.o.OrnithopterOfParadise;
 import com.github.laxika.magicalvibes.cards.m.MistyRainforest;
 import com.github.laxika.magicalvibes.cards.o.Omniscience;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -229,10 +231,10 @@ class BoneShardsTest extends BaseCardTest {
 
         private void castForAlternativeCost(UUID targetId, UUID sacrificePermanentId, Integer discardHandCardIndex) {
             harness.ensurePriority(player1);
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, targetId, null,
-                    null, null, null, sacrificePermanentId, null, null, null, null, null, null, null, null,
-                    discardHandCardIndex, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                    null, null, null, null, null, true, null, null, null, null, null, null, null, null, null));
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
+                    .targetId(targetId).alternateCost(true)
+                    .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId))
+                    .pay(CostPayment.handCard(CostId.DISCARD, discardHandCardIndex)).build());
         }
     }
 

@@ -6,6 +6,7 @@ import {
   AdditionalCostAlternativeKind
 } from './websocket.service';
 import { isPermanentArtifact, isPermanentCreature } from '../components/game/battlefield.utils';
+import { foldCostPayments } from './cost-payments';
 
 /** The alternative of an "[A] or [B]" additional cost a hand cast pays, and what was picked to pay it. */
 /**
@@ -2362,6 +2363,7 @@ export class TargetingChoiceService {
       }
       this.pendingRepeatedAdditionalCosts = [];
       this.repeatedCostsAnnouncedFor = null;
+      foldCostPayments(message);
     }
     this.websocketService.send(message);
   }

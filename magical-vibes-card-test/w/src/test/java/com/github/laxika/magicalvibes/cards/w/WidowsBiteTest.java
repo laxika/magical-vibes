@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.CrawWurm;
 import com.github.laxika.magicalvibes.cards.l.LlanowarWastes;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -179,7 +181,7 @@ class WidowsBiteTest extends BaseCardTest {
         } else {
             harness.getGameService().playCard(gd, player1, CastRequest.forCard(0)
                     .xValue(ChooseOneEffect.encodeModeSelection(1, 2, modes)).targetIds(targetIds)
-                    .additionalCostSacrificePermanentIds(teamworkIds).build());
+                    .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, teamworkIds)).build());
         }
         harness.passBothPriorities();
     }

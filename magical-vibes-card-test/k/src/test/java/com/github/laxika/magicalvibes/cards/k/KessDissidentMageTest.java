@@ -274,9 +274,8 @@ class KessDissidentMageTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         prepareMainPhase(player1);
 
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, null, null, null,
-                null, true, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, true, null));
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
+                .fromGraveyard(true).adventure(true).build());
         harness.passBothPriorities();
 
         assertThat(gd.findExiledCard(beast.getId())).isNotNull();

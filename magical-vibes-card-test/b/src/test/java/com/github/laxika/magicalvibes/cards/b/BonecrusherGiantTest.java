@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.cards.s.Stomp;
 import com.github.laxika.magicalvibes.cards.t.TevalArbiterOfVirtue;
 import com.github.laxika.magicalvibes.cards.w.WandOfTheWorldsoul;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -334,9 +336,8 @@ class BonecrusherGiantTest extends BaseCardTest {
     /** A hand cast of the Giant targeting player 2, as its Adventure or for its alternative cost. */
     private PlayCardRequest stompRequest(List<UUID> convokeCreatureIds, List<Integer> delvedCardIndices,
                                          boolean adventure, boolean alternateCost) {
-        return new PlayCardRequest(0, null, player2.getId(), null, null, convokeCreatureIds, null, null, null, null,
-                null, null, delvedCardIndices, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, adventure ? true : null,
-                alternateCost ? true : null, null, null, null, null, null, null, null, null, null);
+        return PlayCardRequest.forCard(0).targetId(player2.getId()).convokeCreatureIds(convokeCreatureIds)
+                .adventure(adventure ? true : null).alternateCost(alternateCost ? true : null)
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, delvedCardIndices)).build();
     }
 }

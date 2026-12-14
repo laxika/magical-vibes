@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
@@ -225,9 +227,9 @@ class DwarvenLandslideTest extends BaseCardTest {
 
         private void dispatchKicked(List<UUID> targetIds, UUID sacrificeId) {
             UUID targetId = targetIds.size() == 1 ? targetIds.getFirst() : null;
-            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, targetId,
-                    null, targetIds.size() == 1 ? null : targetIds, null, null, sacrificeId, null, null, null, null,
-                    null, true, true, null, null, null, null, null));
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
+                    .targetId(targetId).targetIds(targetIds.size() == 1 ? null : targetIds).kicked(true)
+                    .fromLibraryTop(true).pay(CostPayment.permanent(CostId.SACRIFICE, sacrificeId)).build());
         }
     }
 

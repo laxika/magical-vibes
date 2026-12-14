@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.b.BlindPhantasm;
 import com.github.laxika.magicalvibes.cards.h.HorizonCanopy;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -33,7 +35,7 @@ class LogicKnotTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passPriority(player1);
         gs.playCard(gd, player2, CastRequest.forCard(0).xValue(1).targetId(phantasm.getId())
-                .exileGraveyardCardIndices(List.of(0)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0))).build());
 
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
@@ -129,7 +131,7 @@ class LogicKnotTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passPriority(player1);
         gs.playCard(gd, player2, CastRequest.forCard(0).xValue(3).targetId(phantasm.getId())
-                .exileGraveyardCardIndices(List.of(0, 1)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1))).build());
 
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();

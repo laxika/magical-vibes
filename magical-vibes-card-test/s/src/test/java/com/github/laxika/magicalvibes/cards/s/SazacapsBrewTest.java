@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.b.BarkformHarvester;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
@@ -163,10 +165,9 @@ class SazacapsBrewTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.ensurePriority(player1);
 
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, null, null,
-                List.of(player2.getId(), bear.getId()), null, null, null, null, null, null, null, null, null, null,
-                null, 1, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, true, null, null, null, null, null, null, null, null));
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
+                .targetIds(List.of(player2.getId(), bear.getId())).giftPromised(true)
+                .pay(CostPayment.handCard(CostId.DISCARD, 1)).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getId).contains(discarded.getId());

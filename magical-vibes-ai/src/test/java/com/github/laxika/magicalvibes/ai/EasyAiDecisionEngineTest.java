@@ -128,6 +128,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
@@ -1833,10 +1834,8 @@ class EasyAiDecisionEngineTest {
         verify(messageHandler).handlePassPriority(any());
     }
 
-    // ===== Sacrifice cost passes sacrificePermanentId =====
-
     @Test
-    @DisplayName("Easy AI passes sacrificePermanentId in PlayCardRequest for sacrifice-cost spell")
+    @DisplayName("Easy AI names the sacrificed permanent as the sacrifice payment of a sacrifice-cost spell")
     void passesSacrificePermanentIdInPlayCardRequest() throws Exception {
         Card sacrificeSpell = new Card();
         sacrificeSpell.setName("Test Sac Spell");
@@ -1872,11 +1871,11 @@ class EasyAiDecisionEngineTest {
         verify(messageHandler).handlePlayCard(captor.capture());
 
         PlayCardRequest request = captor.getValue();
-        assertThat(request.sacrificePermanentId()).isEqualTo(creature.getId());
+        assertThat(request.payment(CostId.SACRIFICE).permanentId()).isEqualTo(creature.getId());
     }
 
     @Test
-    @DisplayName("Easy AI passes sacrificePermanentId for a put-counter additional cast cost")
+    @DisplayName("Easy AI names the creature for a put-counter additional cast cost as the sacrifice payment")
     void passesSacrificePermanentIdForPutCounterCost() throws Exception {
         Card counterSpell = new Card();
         counterSpell.setName("Test Counter Cost Spell");
@@ -1908,11 +1907,11 @@ class EasyAiDecisionEngineTest {
         ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
         verify(messageHandler).handlePlayCard(captor.capture());
 
-        assertThat(captor.getValue().sacrificePermanentId()).isEqualTo(creature.getId());
+        assertThat(captor.getValue().payment(CostId.SACRIFICE).permanentId()).isEqualTo(creature.getId());
     }
 
     @Test
-    @DisplayName("Easy AI passes sacrificePermanentId for a return-to-hand additional cast cost")
+    @DisplayName("Easy AI names the permanent a return-to-hand cast cost returns as the sacrifice payment")
     void passesSacrificePermanentIdForReturnPermanentToHandCost() throws Exception {
         Card bounceSpell = new Card();
         bounceSpell.setName("Test Bounce Cost Spell");
@@ -1945,11 +1944,11 @@ class EasyAiDecisionEngineTest {
         ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
         verify(messageHandler).handlePlayCard(captor.capture());
 
-        assertThat(captor.getValue().sacrificePermanentId()).isEqualTo(creature.getId());
+        assertThat(captor.getValue().payment(CostId.SACRIFICE).permanentId()).isEqualTo(creature.getId());
     }
 
     @Test
-    @DisplayName("Easy AI passes null sacrificePermanentId for spells without sacrifice cost")
+    @DisplayName("Easy AI names no sacrifice payment for spells without a sacrifice cost")
     void passesNullSacrificePermanentIdForNormalSpell() throws Exception {
         Card creature = new Card();
         creature.setName("Test Bear");
@@ -1974,7 +1973,7 @@ class EasyAiDecisionEngineTest {
         verify(messageHandler).handlePlayCard(captor.capture());
 
         PlayCardRequest request = captor.getValue();
-        assertThat(request.sacrificePermanentId()).isNull();
+        assertThat(request.payment(CostId.SACRIFICE).permanentId()).isNull();
     }
 
     // ===== tryCastSpell silent failure recovery =====
@@ -3274,7 +3273,7 @@ class EasyAiDecisionEngineTest {
     // ===== ExileCardsFromGraveyardCost (e.g. Skaab Ruinator) =====
 
     @Test
-    @DisplayName("Easy AI passes exileGraveyardCardIndices in PlayCardRequest for ExileCardsFromGraveyardCost")
+    @DisplayName("Easy AI names the exiled graveyard cards as the graveyard-exile payment for ExileCardsFromGraveyardCost")
     void passesExileGraveyardCardIndicesForExileNCost() throws Exception {
         Card skaab = new Card();
         skaab.setName("Skaab Ruinator");
@@ -3304,9 +3303,9 @@ class EasyAiDecisionEngineTest {
         verify(messageHandler).handlePlayCard(captor.capture());
 
         PlayCardRequest request = captor.getValue();
-        assertThat(request.exileGraveyardCardIndices()).isNotNull();
-        assertThat(request.exileGraveyardCardIndices()).hasSize(3);
-        assertThat(request.exileGraveyardCardIndices()).containsExactly(0, 1, 2);
+        assertThat(request.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices()).isNotNull();
+        assertThat(request.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices()).hasSize(3);
+        assertThat(request.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices()).containsExactly(0, 1, 2);
     }
 
     @Test
@@ -3357,10 +3356,10 @@ class EasyAiDecisionEngineTest {
         verify(messageHandler).handlePlayCard(captor.capture());
 
         PlayCardRequest request = captor.getValue();
-        assertThat(request.exileGraveyardCardIndices()).isNotNull();
-        assertThat(request.exileGraveyardCardIndices()).hasSize(3);
+        assertThat(request.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices()).isNotNull();
+        assertThat(request.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices()).hasSize(3);
         // Should pick indices 1, 3, 4 (the creature indices, skipping instants at 0 and 2)
-        assertThat(request.exileGraveyardCardIndices()).containsExactly(1, 3, 4);
+        assertThat(request.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices()).containsExactly(1, 3, 4);
     }
 
     // ===== Mass damage spell evaluation =====

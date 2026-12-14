@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.w.WanderingMusicians;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -58,7 +60,8 @@ class SpiritWaterRevivalTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .additionalCostSacrificePermanentIds(sources.stream().map(Permanent::getId).toList())
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                        sources.stream().map(Permanent::getId).toList()))
                 .waterbendPaid(true).build());
         harness.passBothPriorities();
 
@@ -174,7 +177,8 @@ class SpiritWaterRevivalTest extends BaseCardTest {
 
     private void castWithWaterbend(List<UUID> sourceIds) {
         harness.ensurePriority(player1);
-        gs.playCard(gd, player1, CastRequest.forCard(0).additionalCostSacrificePermanentIds(sourceIds)
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, sourceIds))
                 .waterbendPaid(true).build());
     }
 }

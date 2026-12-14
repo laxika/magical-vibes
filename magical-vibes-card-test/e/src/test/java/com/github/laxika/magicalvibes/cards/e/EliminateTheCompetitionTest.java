@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.d.DukharaScavenger;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -25,7 +27,7 @@ class EliminateTheCompetitionTest extends BaseCardTest {
 
     private void castWithSacrifices(List<UUID> targetIds, List<UUID> sacrificeIds) {
         gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(targetIds)
-                .additionalCostSacrificePermanentIds(sacrificeIds).build());
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, sacrificeIds)).build());
     }
 
     @Test

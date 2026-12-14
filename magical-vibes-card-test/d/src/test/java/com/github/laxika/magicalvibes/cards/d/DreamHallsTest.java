@@ -24,6 +24,8 @@ import com.github.laxika.magicalvibes.cards.s.SliverQueen;
 import com.github.laxika.magicalvibes.cards.s.SphereOfResistance;
 import com.github.laxika.magicalvibes.cards.t.TormentingVoice;
 import com.github.laxika.magicalvibes.cards.y.YawgmothsWill;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -418,10 +420,10 @@ class DreamHallsTest extends BaseCardTest {
         harness.setHand(player1, List.of(spell, discarded));
         harness.ensurePriority(player1);
 
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null,
-                harness.getPermanentId(player2, "Fortress Kin-Guard"), null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, 1,
-                null, null, List.of(dragon.getId()), null, null, null, null, null, null, null, null, null, null)
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
+                .targetId(harness.getPermanentId(player2, "Fortress Kin-Guard"))
+                .pay(CostPayment.handCard(CostId.ALTERNATIVE_COST_DISCARD, 1))
+                .pay(CostPayment.permanents(CostId.BEHOLD_SELECTION, List.of(dragon.getId()))).build()
                 .withAlternativeCostId(HandAlternativeCost.Source.GRANTED_DISCARD.id()));
 
         assertThat(gd.stack).hasSize(1);
@@ -440,10 +442,9 @@ class DreamHallsTest extends BaseCardTest {
         harness.setHand(player1, List.of(giant, discarded));
         harness.ensurePriority(player1);
 
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, 1, null, null, null, null, null, null, null, null, null, null, null, null, true, null, null,
-                null, null, null, null, HandAlternativeCost.Source.GRANTED_DISCARD.id(), null, null));
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
+                .alternateCost(true).alternativeCostId(HandAlternativeCost.Source.GRANTED_DISCARD.id())
+                .pay(CostPayment.handCard(CostId.ALTERNATIVE_COST_DISCARD, 1)).build());
 
         assertThat(gd.stack).singleElement().satisfies(entry -> {
             assertThat(entry.getCard()).isSameAs(giant);
@@ -460,10 +461,10 @@ class DreamHallsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BonecrusherGiant(), discarded));
         harness.ensurePriority(player1);
 
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, player2.getId(),
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, 1, null, null, null, null, null, null, null, null, null, null, null, true, true, null,
-                null, null, null, null, null, HandAlternativeCost.Source.GRANTED_DISCARD.id(), null, null));
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
+                .targetId(player2.getId()).adventure(true).alternateCost(true)
+                .alternativeCostId(HandAlternativeCost.Source.GRANTED_DISCARD.id())
+                .pay(CostPayment.handCard(CostId.ALTERNATIVE_COST_DISCARD, 1)).build());
 
         assertThat(gd.stack).singleElement().satisfies(entry -> {
             assertThat(entry.getCard().getName()).isEqualTo("Stomp");
@@ -535,12 +536,10 @@ class DreamHallsTest extends BaseCardTest {
 
     private void dispatchNamingDreamHallsDiscard(UUID targetId, boolean kicked, boolean buyback) {
         harness.ensurePriority(player1);
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, targetId,
-                null, null, null, null, null, null, null, null, null, null, kicked, null, null,
-                null, null, null, null, null, buyback, 1, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null,
-                HandAlternativeCost.Source.GRANTED_DISCARD.id(), null, null, null, null,
-                null, null, null, null));
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
+                .targetId(targetId).kicked(kicked).buyback(buyback)
+                .alternativeCostId(HandAlternativeCost.Source.GRANTED_DISCARD.id())
+                .pay(CostPayment.handCard(CostId.ALTERNATIVE_COST_DISCARD, 1)).build());
     }
 
     private void castForDreamHalls(Runnable cast) {

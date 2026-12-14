@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.Solemnity;
 import com.github.laxika.magicalvibes.cards.s.ScatheZombies;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -57,7 +59,8 @@ class PyrrhicStrikeTest extends BaseCardTest {
         harness.ensurePriority(player1);
         gs.playCard(gd, player1, CastRequest.forCard(0)
                 .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}))
-                .targetIds(List.of(artifact.getId(), creature.getId())).sacrificePermanentId(costCreature.getId())
+                .targetIds(List.of(artifact.getId(), creature.getId()))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, costCreature.getId()))
                 .build());
 
         assertThat(costCreature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
@@ -93,7 +96,7 @@ class PyrrhicStrikeTest extends BaseCardTest {
         harness.ensurePriority(player1);
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
                 .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0})).targetIds(List.of(artifact.getId()))
-                .sacrificePermanentId(costCreature.getId()).build()))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, costCreature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("all modes");
 
@@ -189,7 +192,8 @@ class PyrrhicStrikeTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
                 .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}))
-                .targetIds(List.of(artifact.getId(), creature.getId())).sacrificePermanentId(creature.getId()).build()))
+                .targetIds(List.of(artifact.getId(), creature.getId()))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(creature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
@@ -207,7 +211,8 @@ class PyrrhicStrikeTest extends BaseCardTest {
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
                 .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}))
-                .targetIds(List.of(artifact.getId(), creature.getId())).sacrificePermanentId(costCreature.getId())
+                .targetIds(List.of(artifact.getId(), creature.getId()))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, costCreature.getId()))
                 .build());
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -228,7 +233,8 @@ class PyrrhicStrikeTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
                 .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}))
-                .targetIds(List.of(artifact.getId(), creature.getId())).sacrificePermanentId(costCreature.getId())
+                .targetIds(List.of(artifact.getId(), creature.getId()))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, costCreature.getId()))
                 .build()))
                 .isInstanceOf(IllegalStateException.class);
 

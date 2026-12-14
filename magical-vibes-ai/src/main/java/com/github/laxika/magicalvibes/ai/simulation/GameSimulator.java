@@ -21,6 +21,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.InteractionOptions;
@@ -836,12 +838,14 @@ public class GameSimulator {
                 || beholdSelection.permanentId() != null || beholdSelection.handCardIndex() != null
                 || chosenAdditionalCostObjectId != null) {
             gameService.playCard(gd, player, CastRequest.forCard(pc.handIndex()).xValue(pc.xValue())
-                    .targetId(pc.targetId()).sacrificePermanentId(sacrificeId).exileGraveyardCardIndices(exileIndices)
-                    .discardHandCardIndex(discardIndex).discardHandCardIndices(discardIndices)
-                    .imposedSacrificePermanentIds(imposedSacrificeIds)
-                    .additionalCostSacrificePermanentIds(multiSacrificeIds)
-                    .beholdPermanentId(beholdSelection.permanentId())
-                    .beholdHandCardIndex(beholdSelection.handCardIndex())
+                    .targetId(pc.targetId()).pay(CostPayment.permanent(CostId.SACRIFICE, sacrificeId))
+                    .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, exileIndices))
+                    .pay(CostPayment.handCard(CostId.DISCARD, discardIndex))
+                    .pay(CostPayment.handCards(CostId.DISCARDS, discardIndices))
+                    .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, imposedSacrificeIds))
+                    .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, multiSacrificeIds))
+                    .pay(CostPayment.permanent(CostId.BEHOLD, beholdSelection.permanentId()))
+                    .pay(CostPayment.handCard(CostId.BEHOLD, beholdSelection.handCardIndex()))
                     .chosenAdditionalCostObjectId(chosenAdditionalCostObjectId).build());
         } else {
             gameService.playCard(gd, player, pc.handIndex(), pc.xValue(), pc.targetId(), null);

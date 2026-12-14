@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.m.MemoryDrain;
 import com.github.laxika.magicalvibes.cards.n.NyxbornColossus;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -47,7 +49,7 @@ class SweetOblivionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
-                .exileGraveyardCardIndices(List.of(1, 2, 3, 4)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3, 4))).build());
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrderElementsOf(otherCards);
 
@@ -67,7 +69,8 @@ class SweetOblivionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
-                .exileGraveyardCardIndices(List.of(1, 2, 3)).build())).isInstanceOf(IllegalStateException.class);
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE,
+                        List.of(1, 2, 3))).build())).isInstanceOf(IllegalStateException.class);
     }
 
     @Test
@@ -132,7 +135,7 @@ class SweetOblivionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player1.getId())
-                .exileGraveyardCardIndices(List.of(1, 2, 3, 4)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3, 4))).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -141,7 +144,7 @@ class SweetOblivionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(4).targetId(player2.getId())
-                .exileGraveyardCardIndices(List.of(0, 1, 2, 3)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2, 3))).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(sweetOblivion);
@@ -168,7 +171,7 @@ class SweetOblivionTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player1.getId())
-                .exileGraveyardCardIndices(List.of(1, 2, 3, 4)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3, 4))).build());
         harness.castInstant(player2, 0, sweetOblivion.getId());
         harness.passBothPriorities();
 
@@ -187,7 +190,8 @@ class SweetOblivionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
-                .exileGraveyardCardIndices(List.of(0, 1, 2, 3)).build())).isInstanceOf(IllegalStateException.class);
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE,
+                        List.of(0, 1, 2, 3))).build())).isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(graveyard);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
@@ -204,7 +208,8 @@ class SweetOblivionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
-                .exileGraveyardCardIndices(List.of(1, 2, 3, 4)).build())).isInstanceOf(IllegalStateException.class);
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE,
+                        List.of(1, 2, 3, 4))).build())).isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(graveyard);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();

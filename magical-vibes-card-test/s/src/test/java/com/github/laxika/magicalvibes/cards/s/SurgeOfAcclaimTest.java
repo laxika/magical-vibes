@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HangarbackAssembler;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -171,7 +173,8 @@ class SurgeOfAcclaimTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.ensurePriority(player1);
-        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(-2).retraceDiscardHandCardIndex(0).build());
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(-2)
+                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, 0)).build());
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discard);

@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.t.ThoughtPartition;
 import com.github.laxika.magicalvibes.cards.w.Worldweave;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -179,10 +181,8 @@ class GraviticHeraldTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.ensurePriority(player1);
 
-        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, null, null,
-                null, null, null, null, null, null, List.of(), null, null, true, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null));
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0).kicked(true)
+                .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of())).build());
         harness.passBothPriorities();
 
         Permanent titan = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Kavu Titan"));

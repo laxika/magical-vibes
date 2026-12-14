@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.cards.v.VedalkenOrrery;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -40,7 +42,8 @@ class FoggySwampVisionsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
-                .additionalCostSacrificePermanentIds(List.of(waterbendSourceOne.getId(), waterbendSourceTwo.getId()))
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                        List.of(waterbendSourceOne.getId(), waterbendSourceTwo.getId())))
                 .waterbendPaid(false).build());
 
         assertThat(waterbendSourceOne.isTapped()).isFalse();
@@ -209,7 +212,8 @@ class FoggySwampVisionsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 4);
 
         gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
-                .additionalCostSacrificePermanentIds(List.of(artifact.getId())).waterbendPaid(false).build());
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                        List.of(artifact.getId()))).waterbendPaid(false).build());
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 

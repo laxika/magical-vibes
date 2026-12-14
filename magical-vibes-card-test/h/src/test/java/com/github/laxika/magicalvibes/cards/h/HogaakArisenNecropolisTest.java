@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -45,7 +47,7 @@ class HogaakArisenNecropolisTest extends BaseCardTest {
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
                 .convokeCreatureIds(List.of(firstCreature.getId(), secondCreature.getId()))
-                .exileGraveyardCardIndices(List.of(0, 1, 2, 3, 4)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2, 3, 4))).build());
 
         assertThat(firstCreature.isTapped()).isTrue();
         assertThat(secondCreature.isTapped()).isTrue();
@@ -68,7 +70,7 @@ class HogaakArisenNecropolisTest extends BaseCardTest {
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of())
                 .convokeCreatureIds(List.of(firstCreature.getId(), secondCreature.getId()))
-                .exileGraveyardCardIndices(List.of(1, 2, 3, 4, 5)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3, 4, 5))).build());
 
         assertThat(firstCreature.isTapped()).isTrue();
         assertThat(secondCreature.isTapped()).isTrue();
@@ -102,7 +104,8 @@ class HogaakArisenNecropolisTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
-                .convokeCreatureIds(List.of(creature.getId())).exileGraveyardCardIndices(List.of(0, 1, 2, 3, 4))
+                .convokeCreatureIds(List.of(creature.getId()))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2, 3, 4)))
                 .build()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -130,7 +133,7 @@ class HogaakArisenNecropolisTest extends BaseCardTest {
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of())
                 .convokeCreatureIds(creatures.stream().map(Permanent::getId).toList())
-                .exileGraveyardCardIndices(List.of()).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of())).build());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(7);
         assertThat(creatures).allMatch(Permanent::isTapped);
@@ -147,7 +150,7 @@ class HogaakArisenNecropolisTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of())
                 .convokeCreatureIds(List.of(first.getId(), second.getId()))
-                .exileGraveyardCardIndices(List.of(0, 1, 2, 3, 4)).build()))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2, 3, 4))).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -160,7 +163,7 @@ class HogaakArisenNecropolisTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of())
                 .convokeCreatureIds(creatures.stream().map(Permanent::getId).toList())
-                .exileGraveyardCardIndices(List.of()).build()))
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of())).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
@@ -13,8 +15,9 @@ import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.EnumSet;
 import java.util.List;
-import java.util.UUID;
+import java.util.Set;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 
 /**
@@ -32,6 +35,14 @@ import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 @Service
 @RequiredArgsConstructor
 public class PlayCardRequestDispatchService {
+
+    /**
+     * The costs a cast from hand (or the command zone, or another player's hand) pays with the objects the request
+     * names for them, as it names them. Its graveyard exiles count only when it names one ({@link #castFromHand}).
+     */
+    private static final Set<CostId> HAND_CAST_COSTS = EnumSet.of(CostId.SACRIFICE, CostId.ALTERNATIVE_COST,
+            CostId.DISCARD, CostId.DISCARDS, CostId.IMPOSED_SACRIFICE, CostId.ADDITIONAL_COST_SACRIFICE,
+            CostId.ALTERNATIVE_COST_DISCARD, CostId.BEHOLD, CostId.BEHOLD_SELECTION, CostId.CASUALTY);
 
     private final GameService gameService;
 
@@ -106,9 +117,9 @@ public class PlayCardRequestDispatchService {
             }
             gameService.playCardFromExile(gameData, player, CastRequest.forCard(request.fromExileCardId())
                     .xValue(request.xValue()).targetId(request.targetId()).targetIds(request.targetIds())
-                    .counterCostPermanentIds(request.exileCounterCostPermanentIds())
+                    .pay(named(request, CostId.COUNTER_REMOVAL))
                     .convokeCreatureIds(request.convokeCreatureIds())
-                    .additionalCostSacrificePermanentIds(request.additionalCostSacrificePermanentIds())
+                    .pay(named(request, CostId.ADDITIONAL_COST_SACRIFICE))
                     .waterbendPaid(request.waterbendPaid()).costChoices(costChoices(request)).adventure(true).build());
             return;
         }
@@ -129,8 +140,8 @@ public class PlayCardRequestDispatchService {
         if (Boolean.TRUE.equals(request.fromLibraryTop())) {
             gameService.playCardFromLibraryTop(gameData, player, CastRequest.builder().xValue(request.xValue())
                     .targetId(request.targetId()).targetIds(request.targetIds())
-                    .counterCostPermanentIds(request.exileCounterCostPermanentIds())
-                    .additionalCostSacrificePermanentIds(request.additionalCostSacrificePermanentIds())
+                    .pay(named(request, CostId.COUNTER_REMOVAL))
+                    .pay(named(request, CostId.ADDITIONAL_COST_SACRIFICE))
                     .castFaceDown(Boolean.TRUE.equals(request.morph()))
                     .adventure(Boolean.TRUE.equals(request.adventure())).libraryOwnerId(request.libraryOwnerId())
                     .costChoices(costChoices(request)).build());
@@ -139,17 +150,16 @@ public class PlayCardRequestDispatchService {
         if (Boolean.TRUE.equals(request.flashback())) {
             gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(request.cardIndex())
                     .xValue(request.xValue()).targetId(request.targetId()).targetIds(request.targetIds())
-                    .exileGraveyardCardIndices(request.exileGraveyardCardIndices())
+                    .pay(named(request, CostId.GRAVEYARD_EXILE))
                     .chosenGraveyardType(request.chosenGraveyardType() != null
                             ? CardType.valueOf(request.chosenGraveyardType()) : null)
-                    .tapPermanentIds(request.alternateCostSacrificePermanentIds())
-                    .retraceDiscardHandCardIndex(request.discardHandCardIndex())
-                    .sacrificePermanentId(request.sacrificePermanentId())
-                    .additionalCostSacrificePermanentIds(request.additionalCostSacrificePermanentIds())
+                    .pay(CostPayment.permanents(CostId.TAP, request.payment(CostId.ALTERNATIVE_COST).permanentIds()))
+                    .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, request.payment(CostId.DISCARD).handCardIndex()))
+                    .pay(named(request, CostId.SACRIFICE))
+                    .pay(named(request, CostId.ADDITIONAL_COST_SACRIFICE))
                     .damageAssignments(request.damageAssignments())
-                    .beholdPermanentIds(request.beholdPermanentIds())
-                    .beholdHandCardIndices(request.beholdHandCardIndices())
-                    .discardHandCardIndices(request.discardHandCardIndices())
+                    .pay(named(request, CostId.BEHOLD_SELECTION))
+                    .pay(named(request, CostId.DISCARDS))
                     .convokeCreatureIds(request.convokeCreatureIds()).costChoices(costChoices(request)).build());
             return;
         }
@@ -163,7 +173,8 @@ public class PlayCardRequestDispatchService {
         boolean alternateCost = Boolean.TRUE.equals(request.alternateCost());
         if (!alternateCost && Boolean.TRUE.equals(request.morph())) {
             gameService.playCardWithMorph(gameData, player, request.cardIndex(), request.xValue(), request.targetId(),
-                    request.damageAssignments(), listOrEmpty(request.targetIds()), request.discardHandCardIndex());
+                    request.damageAssignments(), listOrEmpty(request.targetIds()),
+                    request.payment(CostId.DISCARD).handCardIndex());
             return;
         }
         if (!alternateCost && isPlotAlternateCast(gameData, player, request)) {
@@ -190,25 +201,20 @@ public class PlayCardRequestDispatchService {
                 .targetId(request.targetId()).damageAssignments(request.damageAssignments())
                 .targetIds(request.targetIds()).convokeCreatureIds(request.convokeCreatureIds())
                 .fromGraveyard(Boolean.TRUE.equals(request.fromGraveyard()))
-                .sacrificePermanentId(request.sacrificePermanentId())
                 .phyrexianLifeCount(request.phyrexianLifeCount())
-                .alternateCostSacrificePermanentIds(request.alternateCostSacrificePermanentIds())
-                .exileGraveyardCardIndices(nullIfEmpty(request.exileGraveyardCardIndices()))
-                .kicked(Boolean.TRUE.equals(request.kicked())).discardHandCardIndex(request.discardHandCardIndex())
-                .discardHandCardIndices(request.discardHandCardIndices())
-                .imposedSacrificePermanentIds(request.imposedSacrificePermanentIds())
-                .additionalCostSacrificePermanentIds(request.additionalCostSacrificePermanentIds())
+                .costPayments(request.costPayments().stream()
+                        .filter(payment -> HAND_CAST_COSTS.contains(payment.costId())).toList())
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE,
+                        nullIfEmpty(request.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices())))
+                .kicked(Boolean.TRUE.equals(request.kicked()))
                 .repeatedAdditionalCosts(request.repeatedAdditionalCosts())
-                .buyback(Boolean.TRUE.equals(request.buyback())).beholdPermanentId(request.beholdPermanentId())
-                .beholdHandCardIndex(request.beholdHandCardIndex()).beholdPermanentIds(request.beholdPermanentIds())
-                .beholdHandCardIndices(request.beholdHandCardIndices()).beholdChosenSubtype(chosenBeholdType)
+                .buyback(Boolean.TRUE.equals(request.buyback())).beholdChosenSubtype(chosenBeholdType)
                 .chosenCreatureType(chosenCreatureType).waterbendPaid(request.waterbendPaid())
                 .payLifeForAdditionalCost(request.payLifeForAdditionalCost())
                 .chosenAdditionalCostObjectId(request.chosenAdditionalCostObjectId())
                 .modalXValue(request.modalXValue())
-                .alternativeCostDiscardHandCardIndex(request.alternativeCostDiscardHandCardIndex())
                 .forceAlternateCost(forceAlternateCost).giftPromised(Boolean.TRUE.equals(request.giftPromised()))
-                .casualtyCreatureIds(request.casualtyCreatureIds()).adventure(adventure).build());
+                .adventure(adventure).build());
     }
 
     /**
@@ -232,7 +238,7 @@ public class PlayCardRequestDispatchService {
             return true;
         }
         return !isPlotAlternateCast(gameData, player, request) && !isWarpAlternateCast(gameData, player, request)
-                && request.alternativeCostDiscardHandCardIndex() == null;
+                && request.payment(CostId.ALTERNATIVE_COST_DISCARD).handCardIndex() == null;
     }
 
     /**
@@ -246,20 +252,19 @@ public class PlayCardRequestDispatchService {
                 .targetId(request.targetId());
         boolean flashforwardCast = Boolean.TRUE.equals(request.alternateCost());
         if (flashforwardCast && request.waterbendPaid() == null
-                && listOrEmpty(request.additionalCostSacrificePermanentIds()).isEmpty()
-                && listOrEmpty(request.exileCounterCostPermanentIds()).isEmpty()
+                && request.payment(CostId.ADDITIONAL_COST_SACRIFICE).permanentIds().isEmpty()
+                && request.payment(CostId.COUNTER_REMOVAL).permanentIds().isEmpty()
                 && listOrEmpty(request.convokeCreatureIds()).isEmpty()) {
             return cast.flashforwardCast(true).build();
         }
-        cast.counterCostPermanentIds(request.exileCounterCostPermanentIds())
-                .convokeCreatureIds(request.convokeCreatureIds());
+        cast.pay(named(request, CostId.COUNTER_REMOVAL)).convokeCreatureIds(request.convokeCreatureIds());
         CastCostChoices costChoices = costChoices(request);
         if (!costChoices.isEmpty()) {
             cast.targetIds(request.targetIds()).costChoices(costChoices);
         }
         if (!costChoices.isEmpty() || request.waterbendPaid() != null
-                || !listOrEmpty(request.additionalCostSacrificePermanentIds()).isEmpty()) {
-            return cast.additionalCostSacrificePermanentIds(request.additionalCostSacrificePermanentIds())
+                || !request.payment(CostId.ADDITIONAL_COST_SACRIFICE).permanentIds().isEmpty()) {
+            return cast.pay(named(request, CostId.ADDITIONAL_COST_SACRIFICE))
                     .waterbendPaid(request.waterbendPaid()).build();
         }
         return cast.targetIds(request.targetIds()).build();
@@ -267,31 +272,42 @@ public class PlayCardRequestDispatchService {
 
     /**
      * The objects a cast from a graveyard, from exile or from the top of a library names to pay its additional costs,
-     * whether it is kicked, the payments of its repeatable costs and a modal spell's X, read from the fields a cast
+     * whether it is kicked, the payments of its repeatable costs and a modal spell's X, read from the payments a cast
      * from hand names them with, so each announces an "[A] or [B]" alternative, a kicker, repeated payments and X
-     * alike (CR 601.2b); the objects its kicker and its repeated payments name come from fields of their own.
+     * alike (CR 601.2b): the permanent of {@link CostId#SACRIFICE}, those of {@link CostId#ALTERNATIVE_COST} as the
+     * ones a tap alternative taps ({@link CostId#TAP}), the graveyard cards of {@link CostId#GRAVEYARD_EXILE} and the
+     * hand card of {@link CostId#DISCARD}. The objects its kicker and its repeated payments name come from payments of
+     * their own, a repeated payment's hand and graveyard cards alone.
      */
     private static CastCostChoices costChoices(PlayCardRequest request) {
-        return new CastCostChoices(request.sacrificePermanentId(), request.alternateCostSacrificePermanentIds(),
-                request.exileGraveyardCardIndices(), request.discardHandCardIndex(),
+        CostPayment repeated = request.payment(CostId.REPEATED_COST);
+        return new CastCostChoices(List.of(
+                CostPayment.permanents(CostId.SACRIFICE, nullableList(request.payment(CostId.SACRIFICE).permanentId())),
+                CostPayment.permanents(CostId.TAP, request.payment(CostId.ALTERNATIVE_COST).permanentIds()),
+                CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE,
+                        request.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices()),
+                CostPayment.handCards(CostId.DISCARD, nullableList(request.payment(CostId.DISCARD).handCardIndex())),
+                request.payment(CostId.KICKER),
+                CostPayment.of(CostId.REPEATED_COST, List.of(), repeated.handCardIndices(),
+                        repeated.graveyardCardIndices())),
                 Boolean.TRUE.equals(request.payLifeForAdditionalCost()), Boolean.TRUE.equals(request.kicked()),
-                listOrEmpty(request.repeatedAdditionalCosts()),
-                new CastCostChoices.CostObjects(request.kickerPermanentIds(),
-                        request.kickerHandCardIndex() == null ? List.of() : List.of(request.kickerHandCardIndex()),
-                        request.kickerGraveyardCardIndices()),
-                new CastCostChoices.CostObjects(List.of(), request.repeatedCostHandCardIndices(),
-                        request.repeatedCostGraveyardCardIndices()), request.modalXValue());
+                listOrEmpty(request.repeatedAdditionalCosts()), request.modalXValue(), null);
     }
 
     /**
-     * Refuses a cast from hand that names its kicker's or its repeated payments' objects in the fields a cast from a
-     * graveyard, from exile or from the top of a library uses for them, which a cast from hand doesn't read.
+     * The request's payment of {@code costId} to pass on to the cast as it names it, or {@code null} when it names
+     * none, so a payment named with no object stays apart from none named ({@link CostId#GRAVEYARD_EXILE}).
+     */
+    private static CostPayment named(PlayCardRequest request, CostId costId) {
+        return request.names(costId) ? request.payment(costId) : null;
+    }
+
+    /**
+     * Refuses a cast from hand that names its kicker's or its repeated payments' objects in the payments a cast from
+     * a graveyard, from exile or from the top of a library uses for them, which a cast from hand doesn't read.
      */
     private static void requireNoOptionalCostObjectsApart(PlayCardRequest request) {
-        if (!listOrEmpty(request.kickerPermanentIds()).isEmpty() || request.kickerHandCardIndex() != null
-                || !listOrEmpty(request.kickerGraveyardCardIndices()).isEmpty()
-                || !listOrEmpty(request.repeatedCostHandCardIndices()).isEmpty()
-                || !listOrEmpty(request.repeatedCostGraveyardCardIndices()).isEmpty()) {
+        if (!request.payment(CostId.KICKER).isEmpty() || !request.payment(CostId.REPEATED_COST).isEmpty()) {
             throw new IllegalArgumentException("A cast from hand names its optional costs' objects with its other costs");
         }
     }
@@ -301,12 +317,21 @@ public class PlayCardRequestDispatchService {
     }
 
     private static <T> List<T> nullIfEmpty(List<T> list) {
-        return list == null || list.isEmpty() ? null : list;
+        return list.isEmpty() ? null : list;
+    }
+
+    private static <T> List<T> nullableList(T value) {
+        return value == null ? List.of() : List.of(value);
+    }
+
+    /** Whether the request names its alternative cost's objects, and names none (plot, warp). */
+    private static boolean namesNoAlternativeCostObjects(PlayCardRequest request) {
+        return request.names(CostId.ALTERNATIVE_COST)
+                && request.payment(CostId.ALTERNATIVE_COST).permanentIds().isEmpty();
     }
 
     private static boolean isPlotAlternateCast(GameData gameData, Player player, PlayCardRequest request) {
-        List<UUID> alternateCostIds = request.alternateCostSacrificePermanentIds();
-        if (alternateCostIds == null || !alternateCostIds.isEmpty() || Boolean.TRUE.equals(request.fromGraveyard())
+        if (!namesNoAlternativeCostObjects(request) || Boolean.TRUE.equals(request.fromGraveyard())
                 || request.cardIndex() < 0) {
             return false;
         }
@@ -316,8 +341,7 @@ public class PlayCardRequestDispatchService {
     }
 
     private static boolean isWarpAlternateCast(GameData gameData, Player player, PlayCardRequest request) {
-        List<UUID> alternateCostIds = request.alternateCostSacrificePermanentIds();
-        if (alternateCostIds == null || !alternateCostIds.isEmpty() || Boolean.TRUE.equals(request.fromGraveyard())
+        if (!namesNoAlternativeCostObjects(request) || Boolean.TRUE.equals(request.fromGraveyard())
                 || request.cardIndex() < 0) {
             return false;
         }

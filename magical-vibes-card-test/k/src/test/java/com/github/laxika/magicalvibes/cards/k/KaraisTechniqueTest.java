@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -93,7 +95,8 @@ class KaraisTechniqueTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         gs.playCard(gd, player1, CastRequest.forCard(0).xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0}))
-                .targetIds(List.of(target.getId())).alternateCostSacrificePermanentIds(List.of(attacker.getId()))
+                .targetIds(List.of(target.getId()))
+                .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of(attacker.getId())))
                 .build());
         harness.passBothPriorities();
 
@@ -181,7 +184,7 @@ class KaraisTechniqueTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
                 .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0})).targetIds(List.of(target.getId()))
-                .alternateCostSacrificePermanentIds(List.of(attacker.getId())).build()))
+                .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of(attacker.getId()))).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Karai's Technique");

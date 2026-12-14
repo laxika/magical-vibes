@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.cards.r.RedHerring;
 import com.github.laxika.magicalvibes.cards.t.TunnelTipster;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -55,7 +57,7 @@ class UrgentNecropsyTest extends BaseCardTest {
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
                 .targetIds(List.of(artifact.getId(), creature.getId(), enchantment.getId(), planeswalker.getId()))
-                .exileGraveyardCardIndices(evidenceIndices(evidence.size())).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, evidenceIndices(evidence.size()))).build());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Fountain of Youth");
@@ -77,7 +79,7 @@ class UrgentNecropsyTest extends BaseCardTest {
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
                 .targetIds(List.of(artifactCreature.getId(), artifactCreature.getId()))
-                .exileGraveyardCardIndices(List.of(0)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0))).build());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Omega Myr");
@@ -144,7 +146,7 @@ class UrgentNecropsyTest extends BaseCardTest {
         harness.setHand(player1, List.of(new UrgentNecropsy()));
         addManaForUrgentNecropsy();
         gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(artifact.getId(), creature.getId()))
-                .exileGraveyardCardIndices(List.of(0, 1)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1))).build());
 
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, 1, null, artifact.getId());
@@ -166,7 +168,7 @@ class UrgentNecropsyTest extends BaseCardTest {
         addManaForUrgentNecropsy();
         gs.playCard(gd, player1, CastRequest.forCard(0)
                 .targetIds(List.of(artifactCreature.getId(), artifactCreature.getId()))
-                .exileGraveyardCardIndices(List.of(0)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0))).build());
 
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, 1, null, artifactCreature.getId());
@@ -206,7 +208,7 @@ class UrgentNecropsyTest extends BaseCardTest {
         addManaForUrgentNecropsy();
 
         gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(first.getId(), second.getId()))
-                .exileGraveyardCardIndices(List.of(0, 1)).build());
+                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1))).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(first, second);

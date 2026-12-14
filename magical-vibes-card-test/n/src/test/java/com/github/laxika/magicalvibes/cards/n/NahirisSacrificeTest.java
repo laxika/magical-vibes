@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -34,7 +36,8 @@ class NahirisSacrificeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .damageAssignments(Map.of(first.getId(), 1, second.getId(), 2)).sacrificePermanentId(sacrifice.getId())
+                .damageAssignments(Map.of(first.getId(), 1, second.getId(), 2))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrifice.getId()))
                 .build());
         harness.passBothPriorities();
 
@@ -55,7 +58,7 @@ class NahirisSacrificeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         gs.playCard(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of(target.getId(), 2))
-                .sacrificePermanentId(sacrifice.getId()).build());
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrifice.getId())).build());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -99,7 +102,8 @@ class NahirisSacrificeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
-                .damageAssignments(Map.of(player2.getId(), 2)).sacrificePermanentId(sacrifice.getId()).build()))
+                .damageAssignments(Map.of(player2.getId(), 2))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrifice.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -113,7 +117,8 @@ class NahirisSacrificeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
-                .damageAssignments(Map.of(first.getId(), 0, second.getId(), 2)).sacrificePermanentId(sacrifice.getId())
+                .damageAssignments(Map.of(first.getId(), 0, second.getId(), 2))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrifice.getId()))
                 .build()))
                 .isInstanceOf(IllegalStateException.class);
     }

@@ -287,10 +287,9 @@ export interface Card {
   backFaceUp?: boolean;
 }
 
-/** What the player collects to pay an "[A] or [B]" additional cost alternative, and the cast request
- *  field it fills in: nothing (mana), payLifeForAdditionalCost, discardHandCardIndex,
- *  sacrificePermanentId (sacrifice, counters), additionalCostSacrificePermanentIds (tap) or
- *  exileGraveyardCardIndices. */
+/** What the player collects to pay an "[A] or [B]" additional cost alternative, and what the cast request
+ *  names for it: nothing (mana), payLifeForAdditionalCost, or the DISCARD, SACRIFICE (sacrifice, counters),
+ *  ADDITIONAL_COST_SACRIFICE (tap) or GRAVEYARD_EXILE cost payment. */
 export type AdditionalCostAlternativeKind = 'PAY_MANA' | 'PAY_LIFE' | 'DISCARD' | 'SACRIFICE' | 'PUT_COUNTERS'
   | 'TAP' | 'EXILE_FROM_GRAVEYARD';
 
@@ -358,7 +357,7 @@ export interface AlternativeCostView {
   faces?: number[];
   /** The energy it pays (Nissa, Worldsoul Speaker's); 0 for none. */
   energyPayment?: number;
-  /** The total mana value of graveyard cards it exiles as evidence, sent in `exileGraveyardCardIndices`; 0 for none. */
+  /** The total mana value of graveyard cards it exiles as evidence, sent as the GRAVEYARD_EXILE cost payment; 0 for none. */
   collectEvidenceAmount?: number;
   /** A bestowed cast: the Aura spell targets a creature (CR 702.103b). */
   requiresTarget?: boolean;
