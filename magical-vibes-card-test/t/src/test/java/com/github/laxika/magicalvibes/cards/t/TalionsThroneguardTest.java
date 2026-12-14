@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class TalionsThroneguardTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Without bargain, returns a permanent that costs no more to cast")
     void withoutBargainReturnsPermanentWithoutIncreasingItsCost() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new TalionsThroneguard()));
@@ -41,6 +43,7 @@ class TalionsThroneguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Bargained, the returned permanent card perpetually costs {2} more to cast")
     void bargainReturnsNonlandPermanentAndTaxesItPerpetually() {
         Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new DarksteelRelic());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -65,6 +68,7 @@ class TalionsThroneguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Bargained, a returned spell's card perpetually costs {2} more to cast")
     void bargainCanReturnAspellAndTaxItsPhysicalCard() {
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -88,6 +92,30 @@ class TalionsThroneguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Without bargain, a returned spell's card costs no more to cast")
+    void withoutBargainReturnsSpellWithoutIncreasingItsCost() {
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.forceActivePlayer(player2);
+        harness.castInstant(player2, 0, player1.getId());
+        UUID shockId = gd.stack.getFirst().getCard().getId();
+
+        harness.setHand(player1, List.of(new TalionsThroneguard()));
+        addTalionMana(4);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, shockId);
+        harness.passBothPriorities();
+
+        harness.assertInHand(player2, "Shock");
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.castInstant(player2, 0, player1.getId());
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player2, "Shock");
+    }
+
+    @Test
+    @DisplayName("Cannot target a land")
     void cannotTargetALandPermanent() {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Island());
         Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new DarksteelRelic());
@@ -103,6 +131,7 @@ class TalionsThroneguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot bargain by sacrificing a nontoken land")
     void cannotBargainBySacrificingANontokenLand() {
         Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new Island());
         harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -115,6 +144,7 @@ class TalionsThroneguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can bargain by sacrificing a creature token")
     void canBargainBySacrificingANonartifactNonenchantmentCreatureToken() {
         GrizzlyBears token = new GrizzlyBears();
         token.setToken(true);
@@ -133,6 +163,7 @@ class TalionsThroneguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Bargained, it can enter without choosing a target (up to one)")
     void bargainedCreatureCanBeCastWithoutChoosingABounceTarget() {
         Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new DarksteelRelic());
         harness.setHand(player1, List.of(new TalionsThroneguard()));

@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.EmpowerJaceEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetSpellOrCreatureToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 import java.util.List;
 
@@ -21,7 +22,7 @@ public class FateholdCharm extends Card {
                         List.of(new DrawCardEffect(1), new EmpowerJaceEffect(2))),
                 // • Return target spell or creature to its owner's hand.
                 new ChooseOneEffect.ChooseOneOption("Return target spell or creature to its owner's hand",
-                        new ReturnTargetSpellOrCreatureToHandEffect()),
+                        ReturnToHandEffect.targetSpellOrPermanent(new PermanentIsCreaturePredicate())),
                 // • Creatures you control get +1/+2 until end of turn.
                 new ChooseOneEffect.ChooseOneOption("Creatures you control get +1/+2 until end of turn",
                         BoostEffect.creaturesYouControl(1, 2))

@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.v;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetSpellOrPermanentToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -17,6 +17,6 @@ public class VenserShaperSavant extends Card {
 
     public VenserShaperSavant() {
         target(TargetFilters.permanent()).addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new ReturnTargetSpellOrPermanentToHandEffect());
+                ReturnToHandEffect.targetSpellOrPermanent(null));
     }
 }

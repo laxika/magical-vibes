@@ -44,7 +44,8 @@ import org.springframework.stereotype.Component;
  * {@link SubjectResolutionService}. A target or the triggering permanent is returned one at a time with the optional
  * controller rider (Vapor Snag's life loss, Call to Heel's draw) and the last-known card recorded; the source is
  * returned as itself; every other subject's permanents leave as one simultaneous batch. The subjectless
- * {@link ReturnToHandEffect#selfSpell()} returns the resolving spell, and a target suspended card returns from exile.
+ * {@link ReturnToHandEffect#selfSpell()} returns the resolving spell, a target suspended card returns from exile, and a
+ * target spell leaves the stack for its owner's hand. Every card that went to a hand is the RETURN step's.
  */
 @Slf4j
 @Component
@@ -75,20 +76,22 @@ public class ReturnToHandEffectHandler implements NormalEffectHandlerBean {
         // What each was as it left, and the cards it was, for "that creature's power" and a perpetual rider.
         Map<UUID, LastKnownCardStats> known = new HashMap<>();
         Map<UUID, List<Card>> leaving = new HashMap<>();
+        List<StepOutcome> spells = new ArrayList<>();
         returnToHand(gameData, entry, returning, permanent -> {
             known.put(permanent.getId(), ReturnStepSupport.lastKnown(gameData, gameQueryService, permanent));
             leaving.put(permanent.getId(), List.copyOf(permanent.cardsLeavingBattlefield()));
-        });
-        recordReturned(gameData, entry, before, known, leaving);
+        }, spells::add);
+        recordReturned(gameData, entry, before, known, leaving, spells);
     }
 
     /**
      * The step's result: the permanents that were on the battlefield before it and whose card is now in a hand (by
      * their id as the step acted on them), and the players whose hand each went to, its owner. A permanent a
-     * replacement exiled instead was not returned.
+     * replacement exiled instead was not returned. A target spell returned is added after them ({@code spells}).
      */
     private void recordReturned(GameData gameData, StackEntry entry, Map<UUID, Permanent> before,
-                                Map<UUID, LastKnownCardStats> known, Map<UUID, List<Card>> leaving) {
+                                Map<UUID, LastKnownCardStats> known, Map<UUID, List<Card>> leaving,
+                                List<StepOutcome> spells) {
         Map<UUID, UUID> handOwners = new HashMap<>();
         gameData.playerHands.forEach((playerId, hand) -> hand.forEach(card -> handOwners.put(card.getId(), playerId)));
         List<UUID> returned = new ArrayList<>();
@@ -115,11 +118,15 @@ public class ReturnToHandEffectHandler implements NormalEffectHandlerBean {
                 }
             }
         });
-        entry.recordStep(StepKind.RETURN, StepOutcome.ofObjects(returned, owners, moved)
-                .withLastKnownPermanents(lastKnown));
+        StepOutcome outcome = StepOutcome.ofObjects(returned, owners, moved).withLastKnownPermanents(lastKnown);
+        for (StepOutcome spell : spells) {
+            outcome = outcome.plus(spell);
+        }
+        entry.recordStep(StepKind.RETURN, outcome);
     }
 
-    private void returnToHand(GameData gameData, StackEntry entry, ReturnToHandEffect e, Consumer<Permanent> leaves) {
+    private void returnToHand(GameData gameData, StackEntry entry, ReturnToHandEffect e, Consumer<Permanent> leaves,
+                              Consumer<StepOutcome> spellReturned) {
         if (e.returnsResolvingSpell()) {
             resolveSelfSpell(gameData, entry);
             return;
@@ -129,7 +136,7 @@ public class ReturnToHandEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         switch (e.subject()) {
-            case PermanentSubject.Target ignored -> resolveTarget(gameData, entry, e, leaves);
+            case PermanentSubject.Target ignored -> resolveTarget(gameData, entry, e, leaves, spellReturned);
             case PermanentSubject.Triggering ignored -> {
                 for (UUID permanentId : subjectResolutionService.permanentIds(gameData, entry, e, e.subject())) {
                     bounceTarget(gameData, entry, e, permanentId, leaves);
@@ -170,9 +177,11 @@ public class ReturnToHandEffectHandler implements NormalEffectHandlerBean {
      * Each target of this effect (its target group's slice for an effect bound through
      * {@code target(...).addEffect(...)}, e.g. Leave's "any number of target permanents you own", else the entry's
      * targets) is returned on its own; none chosen returns nothing. With {@link ReturnToHandEffect#ofChosenCreatureType()}
-     * only a creature of the type chosen while casting returns.
+     * only a creature of the type chosen while casting returns. A target that is a spell
+     * ({@link ReturnToHandEffect#spellFilter()}) leaves the stack for its owner's hand.
      */
-    private void resolveTarget(GameData gameData, StackEntry entry, ReturnToHandEffect e, Consumer<Permanent> leaves) {
+    private void resolveTarget(GameData gameData, StackEntry entry, ReturnToHandEffect e, Consumer<Permanent> leaves,
+                               Consumer<StepOutcome> spellReturned) {
         PermanentPredicate chosenTypeFilter = null;
         FilterContext filterContext = null;
         if (e.ofChosenCreatureType()) {
@@ -188,6 +197,10 @@ public class ReturnToHandEffectHandler implements NormalEffectHandlerBean {
                     .withXValue(entry.getXValue());
         }
         for (UUID targetId : subjectResolutionService.permanentIds(gameData, entry, e, e.subject())) {
+            if (e.spellFilter() != null && gameQueryService.findPermanentById(gameData, targetId) == null) {
+                spellReturned.accept(bounceSupport.returnSpellToOwnerHand(gameData, entry, targetId));
+                continue;
+            }
             if (chosenTypeFilter != null) {
                 Permanent target = gameQueryService.findPermanentById(gameData, targetId);
                 if (target == null || !predicateEvaluationService.matchesPermanentPredicate(

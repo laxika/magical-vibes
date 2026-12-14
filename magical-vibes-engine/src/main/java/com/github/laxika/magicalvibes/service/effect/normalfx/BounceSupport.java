@@ -15,7 +15,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import com.github.laxika.magicalvibes.model.LastKnownCardStats;
+import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.Zone;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -137,8 +140,13 @@ public class BounceSupport {
      * Removes a spell from the stack and returns its card to its owner's hand. Not countering —
      * uncounterable spells are still bounced; copies cease to exist. Abilities on the stack are
      * ignored (only true spells are returned).
+     *
+     * @return what a {@link StepKind#RETURN} step records of it: the spell by {@code targetCardId} and its owner, with
+     *         the card it became in that hand ({@link StepOutcome#movedCards()}); a copy, which ceases to exist in the
+     *         hand (CR 707.10a), became no card; nothing when no spell was returned (gone, an ability, or a flashback
+     *         spell exiled instead)
      */
-    public void returnSpellToOwnerHand(GameData gameData, StackEntry source, UUID targetCardId) {
+    public StepOutcome returnSpellToOwnerHand(GameData gameData, StackEntry source, UUID targetCardId) {
         StackEntry target = null;
         for (StackEntry se : gameData.stack) {
             if (se.isIdentifiedBy(targetCardId)) {
@@ -148,21 +156,23 @@ public class BounceSupport {
         }
         if (target == null) {
             log.info("Game {} - Spell bounce target no longer on stack", gameData.id);
-            return;
+            return StepOutcome.NONE;
         }
 
         StackEntryType type = target.getEntryType();
         if (type == StackEntryType.ACTIVATED_ABILITY || type == StackEntryType.TRIGGERED_ABILITY) {
             log.info("Game {} - Spell bounce ignores ability on stack", gameData.id);
-            return;
+            return StepOutcome.NONE;
         }
 
         gameData.stack.remove(target);
         stateTriggerService.cleanupResolvedStateTrigger(gameData, target);
 
+        UUID ownerId = target.getControllerId();
+        List<MovedCard> moved = new ArrayList<>();
         if (!target.isCopy()) {
             Card spell = target.getPhysicalCard();
-            UUID ownerId = spell.getOwnerId() != null ? spell.getOwnerId() : target.getControllerId();
+            ownerId = spell.getOwnerId() != null ? spell.getOwnerId() : target.getControllerId();
             if (target.isCastWithFlashback()) {
                 // CR 702.34a / 702.127a: a flashback or aftermath spell is exiled instead of going anywhere else
                 // when it would leave the stack.
@@ -170,14 +180,16 @@ public class BounceSupport {
                 gameLogService.append(gameData, GameLog.isExiled(target.getCard()));
                 log.info("Game {} - {} exiled {} instead of returning it to hand", gameData.id,
                         source.getCard().getName(), target.getCard().getName());
-                return;
+                return StepOutcome.NONE;
             }
             gameData.playerHands.computeIfAbsent(ownerId, id -> new java.util.ArrayList<>()).add(spell);
+            moved.add(new MovedCard(targetCardId, spell.getId(), Zone.HAND, ownerId));
         }
 
         gameLogService.append(gameData,
                 GameLog.cardThen(target.getCard(), " is returned to its owner's hand."));
         log.info("Game {} - {} returned {} to owner's hand",
                 gameData.id, source.getCard().getName(), target.getCard().getName());
+        return StepOutcome.ofObjects(List.of(targetCardId), List.of(ownerId), moved);
     }
 }

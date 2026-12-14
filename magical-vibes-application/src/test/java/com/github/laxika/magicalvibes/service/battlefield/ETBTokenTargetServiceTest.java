@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetSpellOrPermanentToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -161,7 +161,7 @@ class ETBTokenTargetServiceTest {
 
         Card sourceCard = new Card();
         sourceCard.setName("Venser, Shaper Savant");
-        var effect = new ReturnTargetSpellOrPermanentToHandEffect();
+        var effect = ReturnToHandEffect.targetSpellOrPermanent(null);
         sourceCard.target(TargetFilters.permanent()).addTrigger(Triggers.enters(ObjectRelation.THIS), effect);
         gd.queueInteraction(new PermanentChoiceContext.ETBSpellTargetTrigger(
                 sourceCard, player1Id, List.of(effect), null, false, null));

@@ -24,6 +24,8 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.effect.RemovalKind;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayersLoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
@@ -369,6 +371,82 @@ class ReturnToHandEffectHandlerTest {
             handler.resolve(gd, entry, effect);
 
             verify(playerInteractionSupport).applyDrawCards(gd, player2Id, 1);
+        }
+    }
+
+    @Nested
+    @DisplayName("Target spell or permanent")
+    class TargetSpellOrPermanent {
+
+        private StackEntry castSpell(UUID controllerId) {
+            Card spellCard = createCard("Shock");
+            spellCard.setType(CardType.INSTANT);
+            spellCard.setOwnerId(controllerId);
+            StackEntry spell = new StackEntry(StackEntryType.INSTANT_SPELL, spellCard, controllerId,
+                    spellCard.getName(), List.of());
+            gd.stack.addLast(spell);
+            gd.playerHands.put(controllerId, new ArrayList<>());
+            return spell;
+        }
+
+        @Test
+        @DisplayName("Returns a target spell's card to its owner's hand and records it as the RETURN step's card")
+        void returnsTargetSpellAndRecordsItsCard() {
+            StackEntry spell = castSpell(player2Id);
+            UUID spellId = spell.getCard().getId();
+            ReturnToHandEffect effect = ReturnToHandEffect.targetSpellOrPermanent(null);
+            StackEntry entry = entryWithTarget(createCard("Venser, Shaper Savant"), player1Id, List.of(effect),
+                    spellId);
+
+            handler.resolve(gd, entry, effect);
+
+            assertThat(gd.stack).doesNotContain(spell);
+            assertThat(gd.playerHands.get(player2Id)).containsExactly(spell.getPhysicalCard());
+            StepOutcome returned = entry.getResolutionResults().outcome(StepKind.RETURN);
+            assertThat(returned.objectIds()).containsExactly(spellId);
+            assertThat(returned.playerIds()).containsExactly(player2Id);
+            assertThat(returned.movedCards()).extracting(MovedCard::cardId)
+                    .containsExactly(spell.getPhysicalCard().getId());
+        }
+
+        @Test
+        @DisplayName("A copy of a spell leaves the stack but becomes no card in a hand (CR 707.10a)")
+        void copyOfSpellBecomesNoCard() {
+            StackEntry spell = castSpell(player2Id);
+            spell.setCopy(true);
+            ReturnToHandEffect effect = ReturnToHandEffect.targetSpellOrPermanent(null);
+            StackEntry entry = entryWithTarget(createCard("Venser, Shaper Savant"), player1Id, List.of(effect),
+                    spell.getCard().getId());
+
+            handler.resolve(gd, entry, effect);
+
+            assertThat(gd.stack).doesNotContain(spell);
+            assertThat(gd.playerHands.get(player2Id)).isEmpty();
+            assertThat(entry.getResolutionResults().outcome(StepKind.RETURN).movedCards()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A plain target return leaves a spell it can't target alone")
+        void plainTargetReturnIgnoresSpells() {
+            StackEntry spell = castSpell(player2Id);
+            ReturnToHandEffect effect = ReturnToHandEffect.target();
+            StackEntry entry = entryWithTarget(createCard("Boomerang"), player1Id, List.of(effect),
+                    spell.getCard().getId());
+
+            handler.resolve(gd, entry, effect);
+
+            assertThat(gd.stack).contains(spell);
+            assertThat(entry.getResolutionResults().outcome(StepKind.RETURN).happened()).isFalse();
+        }
+
+        @Test
+        @DisplayName("Declares a target that is a filtered permanent or a spell")
+        void declaresPermanentOrSpellTarget() {
+            ReturnToHandEffect effect = ReturnToHandEffect.targetSpellOrPermanent(new PermanentIsCreaturePredicate());
+
+            assertThat(effect.targetSpec().admits(TargetPredicate.Kind.SPELL)).isTrue();
+            assertThat(effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT)).isTrue();
+            assertThat(effect.removalKind()).isEqualTo(RemovalKind.BOUNCE);
         }
     }
 

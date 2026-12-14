@@ -23,7 +23,8 @@ package com.github.laxika.magicalvibes.model;
  *   <li>{@link #RETURN}: the number of permanents or cards returned, the permanents (to a hand: by their id as the step
  *       acted on them; to the battlefield: the permanent each card became, the exile-and-return-transformed of the
  *       source included; what {@code PutCardsOntoBattlefieldEffect} put there too) or cards (what
- *       {@code PutCardsIntoHandEffect} put into a hand too), their owners; what went to a hand has its
+ *       {@code PutCardsIntoHandEffect} put into a hand too) or spells (a target spell a return took off the stack: by its
+ *       id on the stack), their owners; what went to a hand has its
  *       {@link StepOutcome#movedCards()} there
  *       (read by perpetual riders and a delayed ability about those cards), and a permanent returned to a hand its last-known stats
  *       ({@link StepOutcome#lastKnownPermanents()});</li>

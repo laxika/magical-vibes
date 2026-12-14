@@ -75,10 +75,6 @@ could take their siblings' options:
 - `ReboundCastFromExileEffect`: `CastCardsWithoutPayingManaCostEffect.upTo(1, that exiled card)` offers a pick-the-spells prompt,
   not rebound's may: the fold changes the prompt of every rebound card (about 40 test classes) and needs a card subject for a
   delayed ability's referent in its exile stay.
-- `ReturnTargetSpellOrNonlandPermanentToHandAndPerpetuallyIncreaseCastCostEffect` (Nightclub Bouncer, Talion): unify the
-  spell-or-permanent returns (`ReturnTargetSpellOrCreatureToHandEffect`, `ReturnTargetSpellOrPermanentToHandEffect`) into one verb
-  that records RETURN (`BounceSupport.returnSpellToOwnerHand` records none), then `ReturnToHandEffect` +
-  `PerpetuallyChangeCastCostEffect(cardsThisWay(RETURN), 2)`.
 - Not blocked: `CopySpellEffect` (token-with-haste, colour, legendary and target-controller options) and
   `CopyTargetActivatedOrTriggeredAbilityEffect` (dynamic copy count, "can't be copied" marker) could become
   `CopySpellOrAbilityEffect.target(filter)` options over the same `copy`.

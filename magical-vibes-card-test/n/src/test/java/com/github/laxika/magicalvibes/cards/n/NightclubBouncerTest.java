@@ -33,7 +33,10 @@ class NightclubBouncerTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.setHand(player2, List.of(returnedCard));
         harness.addMana(player2, ManaColor.GREEN, 1);
-        harness.addMana(player2, ManaColor.COLORLESS, 3);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        assertThatThrownBy(() -> harness.castCreature(player2, 0))
+                .isInstanceOf(IllegalStateException.class);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.castCreature(player2, 0);
         harness.passBothPriorities();
 

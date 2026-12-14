@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTargetSpellOrCreatureOnTopOrBottomOfLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetSpellOrCreatureToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -15,7 +15,7 @@ public class PowerOfPersuasion extends Card {
     public PowerOfPersuasion() {
         target(TargetFilters.creatureAnOpponentControls())
                 .addSpellEffect(new RollD20Effect(
-                        new ReturnTargetSpellOrCreatureToHandEffect(),
+                        ReturnToHandEffect.target(),
                         new PutTargetSpellOrCreatureOnTopOrBottomOfLibraryEffect(),
                         new GainControlOfTargetEffect(Duration.UNTIL_END_OF_YOUR_NEXT_TURN)));
     }
