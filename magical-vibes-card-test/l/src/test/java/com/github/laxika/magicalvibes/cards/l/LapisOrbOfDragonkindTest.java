@@ -141,11 +141,12 @@ class LapisOrbOfDragonkindTest extends BaseCardTest {
         PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
         assertThat(scry).isNotNull();
         assertThat(scry.cards()).containsExactly(first, second);
-        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack).hasSize(2).contains(gd.pendingEffectResolutionEntry);
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.ScryOrder(List.of(1), List.of(0)));
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(second, third, first);
+        assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
     }
