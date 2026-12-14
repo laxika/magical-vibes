@@ -81,6 +81,27 @@ class ConjureCardsEffectHandlerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A named card drafted into a hand was chosen in secret, so the log doesn't name it")
+    void draftedCardIntoHandIsNotNamed() {
+        harness.setHand(player1, List.of());
+
+        resolve(evendo(ConjureDestination.intoHand()).drafted());
+
+        assertThat(gameLogContains(EVENDO)).isFalse();
+        assertThat(gameLogContains("puts a card into their hand.")).isTrue();
+    }
+
+    @Test
+    @DisplayName("A card named by the text and conjured into a hand is named in the log")
+    void conjuredNamedCardIntoHandIsNamed() {
+        harness.setHand(player1, List.of());
+
+        resolve(evendo(ConjureDestination.intoHand()));
+
+        assertThat(gameLogContains("conjures " + EVENDO + " into their hand.")).isTrue();
+    }
+
+    @Test
     @DisplayName("A card conjured onto the battlefield with counters enters with them")
     void entersWithCounters() {
         resolve(evendo(ConjureDestination.ontoBattlefieldTapped()).withCounters(CounterType.CHARGE, 8));

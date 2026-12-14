@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.c.CascadingCataracts;
 import com.github.laxika.magicalvibes.cards.c.ContestedWarZone;
 import com.github.laxika.magicalvibes.cards.d.DesertedTemple;
 import com.github.laxika.magicalvibes.cards.d.DustBowl;
+import com.github.laxika.magicalvibes.cards.h.ThayanEvokers;
 import com.github.laxika.magicalvibes.cards.k.KavaronMemorialWorld;
 import com.github.laxika.magicalvibes.cards.m.Mutavault;
 import com.github.laxika.magicalvibes.cards.n.NestingGrounds;
@@ -31,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         CascadingCataracts.class, ContestedWarZone.class, DesertedTemple.class, DustBowl.class,
         KavaronMemorialWorld.class, Mutavault.class, NestingGrounds.class, PlazaOfHeroes.class,
         SunkenCitadel.class, SusurSecundiVoidAltar.class, TerrainGenerator.class,
-        UthrosTitanicGodcore.class})
+        UthrosTitanicGodcore.class, ThayanEvokers.class})
 class EumidianLifeseedTest extends BaseCardTest {
 
     @Test
@@ -78,6 +79,28 @@ class EumidianLifeseedTest extends BaseCardTest {
             assertThat(card.getSetCode()).isNotNull();
             assertThat(card.getCollectorNumber()).isNotNull();
         });
+    }
+
+    @Test
+    @DisplayName("The drafted card is not conjured and triggers no conjure ability")
+    void draftedCardIsNotConjured() {
+        Permanent evokers = harness.addToBattlefieldAndReturn(player1, new ThayanEvokers());
+        harness.setHand(player1, List.of(new EumidianLifeseed()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.castArtifact(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        com.github.laxika.magicalvibes.model.ChoiceContext.ChooseModeChoice context =
+                (com.github.laxika.magicalvibes.model.ChoiceContext.ChooseModeChoice) gd.interaction
+                        .activeInteraction(PendingInteraction.ColorChoice.class).context();
+        harness.handleListChoice(player1, context.effect().options().getFirst().label());
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).singleElement()
+                .satisfies(card -> assertThat(card.isConjured()).isFalse());
+        assertThat(evokers.getPlusOnePlusOneCounters()).isZero();
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test
@@ -143,6 +166,6 @@ class EumidianLifeseedTest extends BaseCardTest {
         harness.assertInHand(player1, chosenName);
         assertThat(gd.gameLog).noneMatch(line -> line.plainText().contains(chosenName));
         assertThat(gd.gameLog).anyMatch(line -> line.plainText().equals(
-                player1.getUsername() + " drafts a card from Eumidian Lifeseed's spellbook into their hand."));
+                player1.getUsername() + " puts a card into their hand."));
     }
 }

@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
-import com.github.laxika.magicalvibes.model.effect.DraftCardIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -45,11 +44,7 @@ public class DraftFromSpellbookEffectHandler implements NormalEffectHandlerBean 
                     .limit(draft.offeredCardCount())
                     .map(printing -> {
                         Card preview = cardCatalog.createCard(printing);
-                        return new ChooseOneEffect.ChooseOneOption(
-                                preview.getName(),
-                                draft.mode() == DraftFromSpellbookEffect.DraftMode.CONJURE_TO_HAND
-                                        ? new DraftCardIntoHandEffect(printing)
-                                        : ontoBattlefield(draft, printing));
+                        return new ChooseOneEffect.ChooseOneOption(preview.getName(), putChosen(draft, printing));
                     })
                     .toList();
             if (draft.mode() == DraftFromSpellbookEffect.DraftMode.CONJURE_TO_HAND) {
@@ -86,11 +81,17 @@ public class DraftFromSpellbookEffectHandler implements NormalEffectHandlerBean 
                 draft.mode(), 1, 1, draft.conjure()));
     }
 
-    /** The step that puts the chosen named option onto the battlefield, conjured or drafted as the draft says. */
-    private static ConjureCardsEffect ontoBattlefield(DraftFromSpellbookEffect draft,
-                                                      DraftFromSpellbookEffect.SpellbookCard printing) {
-        ConjureCardsEffect step = ConjureCardsEffect.named(printing.setCode(), printing.collectorNumber(),
-                draft.entersTapped() ? ConjureDestination.ontoBattlefieldTapped() : ConjureDestination.ontoBattlefield());
+    /**
+     * The step that puts the chosen named option into the controller's hand ({@link
+     * DraftFromSpellbookEffect.DraftMode#CONJURE_TO_HAND}) or onto the battlefield, conjured or drafted as the draft
+     * says.
+     */
+    private static ConjureCardsEffect putChosen(DraftFromSpellbookEffect draft,
+                                                DraftFromSpellbookEffect.SpellbookCard printing) {
+        ConjureDestination destination = draft.mode() == DraftFromSpellbookEffect.DraftMode.CONJURE_TO_HAND
+                ? ConjureDestination.intoHand()
+                : draft.entersTapped() ? ConjureDestination.ontoBattlefieldTapped() : ConjureDestination.ontoBattlefield();
+        ConjureCardsEffect step = ConjureCardsEffect.named(printing.setCode(), printing.collectorNumber(), destination);
         if (draft.entryCounterType() != null) {
             step = step.withCounters(draft.entryCounterType(), draft.entryCounterCount());
         }

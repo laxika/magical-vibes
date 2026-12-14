@@ -187,8 +187,9 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
                 if (implemented.isEmpty()) {
                     return groups;
                 }
-                // A card the text names (one printing) may be named; the cards of one printing are one line.
-                boolean named = implemented.size() == 1;
+                // A card the text names (one printing) may be named; the cards of one printing are one line. A
+                // drafted card was chosen in secret, so the text doesn't name it.
+                boolean named = implemented.size() == 1 && !conjure.draft();
                 List<Card> picks = new ArrayList<>(count);
                 for (int i = 0; i < count; i++) {
                     var printing = implemented.get(ThreadLocalRandom.current().nextInt(implemented.size()));
