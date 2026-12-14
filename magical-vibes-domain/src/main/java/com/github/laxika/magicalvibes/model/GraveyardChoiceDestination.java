@@ -11,6 +11,5 @@ public enum GraveyardChoiceDestination {
     EXILE,
     DREDGE,
     MAY_ABILITY_TARGET,
-    CONJURE_DUPLICATE_INTO_HAND,
     ENCHANT_GRAVEYARD_CARD
 }

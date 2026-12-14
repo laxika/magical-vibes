@@ -36,8 +36,9 @@ import java.util.Objects;
  *
  * <p>The log names a card only where the zone it goes to is public, the card was public already, or the text names
  * it (CR 400.2): a card going onto the battlefield, a duplicate of a card in a graveyard, in exile, on the battlefield
- * or on the stack, or a card of a single printing; a random pick or a duplicate of a hidden card (in a hand, a library
- * or chosen from outside the game) going into a hand or library is "a card"
+ * or on the stack (unless it was secretly chosen, {@link #secretDuplicateOf}), or a card of a single printing; a random
+ * pick or a duplicate of a hidden card (in a hand, a library or chosen from outside the game) going into a hand or
+ * library is "a card"
  * ({@code GameLog.conjuresIntoHand} for a hand), and no library position is logged.
  *
  * @param cards                     what is conjured
@@ -136,6 +137,19 @@ public record ConjureCardsEffect(Cards cards, DynamicAmount count, ConjureDestin
      */
     public static ConjureCardsEffect duplicateOf(CardSubject of, ConjureDestination destination) {
         return new ConjureCardsEffect(new DuplicatesOfCards(of), new Fixed(1), destination);
+    }
+
+    /**
+     * "Secretly choose a card in your graveyard and conjure a duplicate of it into your hand": a duplicate of each card
+     * {@code of} names, the original a secret choice ({@code ChooseCardEffect.secretly()}), so the log names neither it
+     * nor the duplicate; only into a hand or library, where the duplicate stays hidden (CR 400.2).
+     */
+    public static ConjureCardsEffect secretDuplicateOf(CardSubject of, ConjureDestination destination) {
+        if (destination.zone() != Zone.HAND && destination.zone() != Zone.LIBRARY) {
+            throw new IllegalArgumentException("A duplicate of a secret choice is kept secret only in a hidden zone: "
+                    + destination);
+        }
+        return new ConjureCardsEffect(new DuplicatesOfCards(of, true), new Fixed(1), destination);
     }
 
     /** This step conjuring {@code count} cards, or {@code count} duplicates of each original. */
@@ -305,12 +319,19 @@ public record ConjureCardsEffect(Cards cards, DynamicAmount count, ConjureDestin
     /**
      * A duplicate of each card {@code of} names, as it is in its zone.
      *
-     * @param of the originals
+     * @param of     the originals
+     * @param secret whether the originals were secretly chosen, so the log names no duplicate even of a public card
+     *               ({@link #secretDuplicateOf})
      */
-    public record DuplicatesOfCards(CardSubject of) implements Cards {
+    public record DuplicatesOfCards(CardSubject of, boolean secret) implements Cards {
 
         public DuplicatesOfCards {
             Objects.requireNonNull(of, "of");
+        }
+
+        /** A duplicate of each card {@code of} names, named in the log where the original is public. */
+        public DuplicatesOfCards(CardSubject of) {
+            this(of, false);
         }
     }
 }

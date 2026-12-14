@@ -154,7 +154,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   duplicate of a hidden card (a library or hand card, a drawn card); a duplicate of a public card may be named. A perpetual change to
   cards in a hand or library is one line per hand or library with no name and no count, logged also when no card there matches
   (`PerpetualChangeLog`); a choice among hidden cards is one line counting no more than the instruction does (`ChooseCardEffectHandler`);
-  a card chosen by `ChooseCardEffect` while it is in a hand is logged without its name. A hand count is public (CR 402.3), so "conjures
+  a card chosen by `ChooseCardEffect` while it is in a hand is logged without its name, and one chosen `.secretly()` ("secretly choose a card
+  in your graveyard") is never named, nor is its duplicate (`ConjureCardsEffect.secretDuplicateOf`). A perpetual change over a filtered
+  step result (`cardsThisWay(CONJURE, nonland)`) logs the hand or library line of the step's cards whether or not they match. A hand count is public (CR 402.3), so "conjures
   7 cards" is fine. Lines name players, never "you".
 
 **Rules every handler keeps:**
@@ -557,6 +559,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 **Steps, choices and readers:**
 
 - `ChooseCardEffect` (`oneOf`, `upTo`, `exactly` (a number or a `DynamicAmount`), `oneOfEach`, `atRandom`, `fromEachOwner()`, a chooser `.by(...)`,
+  `.secretly()` ("secretly choose": the log names no chosen card, entry 54 6a; Nashi),
   `eachChooses(players)`: each of those players, in APNAP order, makes the choice among their own cards of the subject (hand,
   graveyard), all of it one CHOOSE step, so the next verb acts on all at once, CR 101.4; entry 16 C13; `eachChoosesADifferentOne(players)`:
   each among all the cards of a public or revealed zone, a card an earlier chooser chose no longer offered, `.startingWith(FirstChooser.
@@ -898,7 +901,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - `ConjureCardsEffect` + `ConjureDestination` (`atRandomFrom`, `atRandomWithManaValue(type, manaValue, dest)` (a random implemented card
   of that type and mana value, entry 54 1a; "that creature gains haste. Exile it at the beginning of the next end step"
   is `GrantKeywordEffect(HASTE, createdThisResolution(), PERMANENT)` + `ScheduleCreatedPermanentsEffect(EXILE_AT_END_STEP)`
-  after it: Cosmic Sovereign), `duplicateOf`, `named`, `eachOf(printings)`, `of(List<EachOf.Printing>)`,
+  after it: Cosmic Sovereign), `duplicateOf`, `secretDuplicateOf` (of a secret choice, into a hand or library, named in no
+  line; entry 54 6a), `named`, `eachOf(printings)`, `of(List<EachOf.Printing>)`,
   `intoHand()`, `intoLibrary()`, `ontoBattlefield()` / `ontoBattlefieldTapped()`, `.into(players)`, `.conjuredBy(players)` (`controllerOf(triggering())`: Thendar), `.times`,
   `.withCounters(counter, n)` (onto the battlefield with counters, an `EnteringAs` given as each enters, CR 122.6; Volatile Orbit) and `.drafted()`
   (drafted, not conjured: no conjured card, no conjure event; Brood Astronomer), both entry 54 3c, the step `DraftFromSpellbookEffect`'s named options

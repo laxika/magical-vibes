@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -648,5 +650,56 @@ class ChooseCardEffectHandlerTest {
 
         verify(cardRevealService).revealToAllPlayers(gd, otherId,
                 com.github.laxika.magicalvibes.model.event.GameEventFact.RevealZone.OUTSIDE_GAME, List.of(outside));
+    }
+
+    @Nested
+    @DisplayName("A secret choice")
+    class SecretChoice {
+
+        private final ChooseCardEffect choose = ChooseCardEffect.oneOf(Subjects.cardsInYourGraveyard(null),
+                "a card in your graveyard").secretly();
+
+        @Test
+        @DisplayName("Records the chosen graveyard card and logs the choice without naming it")
+        void logsTheChoiceWithoutNamingTheCard() {
+            Card bear = card("Bear");
+            Card forest = card("Forest");
+            when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class), eq(choose.cards())))
+                    .thenReturn(List.of(new LocatedCard(bear, Zone.GRAVEYARD, otherId),
+                            new LocatedCard(forest, Zone.GRAVEYARD, otherId)));
+            when(subjectResolutionService.player(gd, entry, choose, choose.chooser())).thenReturn(otherId);
+            gd.graveyardTargetOperation.chooseCardAnswer = List.of(bear.getId());
+
+            handler.resolve(gd, entry, choose);
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(bear.getId());
+            ArgumentCaptor<GameLogEntry> line = ArgumentCaptor.forClass(GameLogEntry.class);
+            verify(gameLogService).append(eq(gd), line.capture());
+            assertThat(line.getValue().plainText()).isEqualTo("Player2 secretly chooses a card.");
+        }
+
+        @Test
+        @DisplayName("Logs nothing when no card is chosen")
+        void logsNothingWhenNoneIsChosen() {
+            when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class), eq(choose.cards())))
+                    .thenReturn(List.of());
+            when(subjectResolutionService.player(gd, entry, choose, choose.chooser())).thenReturn(otherId);
+
+            handler.resolve(gd, entry, choose);
+
+            verify(gameLogService, never()).append(any(), any());
+        }
+
+        @Test
+        @DisplayName("Only one player's choice that reveals nothing is secret")
+        void onlyOnePlayersUnrevealedChoiceIsSecret() {
+            assertThatThrownBy(() -> ChooseCardEffect.atRandom(Subjects.cardsInYourGraveyard(null), "a card")
+                    .secretly()).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> ChooseCardEffect.upTo(Subjects.cardsInYourHand(null), 1, "a card").revealing()
+                    .secretly()).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> ChooseCardEffect.oneOf(Subjects.cardsInYourGraveyard(null), "a card")
+                    .eachChooses(Subjects.eachPlayer()).secretly()).isInstanceOf(IllegalArgumentException.class);
+        }
     }
 }

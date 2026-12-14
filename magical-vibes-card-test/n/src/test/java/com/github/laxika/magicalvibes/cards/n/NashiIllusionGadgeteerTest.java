@@ -8,11 +8,15 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -20,39 +24,115 @@ import static org.assertj.core.api.Assertions.assertThat;
 class NashiIllusionGadgeteerTest extends BaseCardTest {
 
     @Test
-    void secretlyConjuresAFlashDuplicateOfAChosenNonland() {
+    @DisplayName("Conjures a duplicate of the chosen nonland card into hand, leaving the original in the graveyard")
+    void conjuresADuplicateOfTheChosenNonland() {
         Card creature = new GrizzlyBears();
         Card land = new Forest();
         harness.setGraveyard(player1, List.of(creature, land));
 
         castNashi();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).cards())
+                .extracting(Card::getId).containsExactlyInAnyOrder(creature.getId(), land.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         Card duplicate = gd.playerHands.get(player1.getId()).getFirst();
         assertThat(duplicate.getName()).isEqualTo("Grizzly Bears");
         assertThat(duplicate.isConjured()).isTrue();
-        assertThat(duplicate.hasKeyword(Keyword.FLASH)).isTrue();
         assertThat(duplicate.getId()).isNotEqualTo(creature.getId());
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(creature, land);
     }
 
     @Test
-    void automaticallyConjuresAChosenLandWhenItIsTheOnlyGraveyardCard() {
+    @DisplayName("A nonland duplicate perpetually gains flash and can be cast at instant speed")
+    void nonlandDuplicatePerpetuallyGainsFlash() {
+        Card creature = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(creature, new Forest()));
+        castNashi();
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        Card duplicate = gd.playerHands.get(player1.getId()).getFirst();
+
+        assertThat(gd.perpetualCardKeywords.getOrDefault(duplicate.getId(), Set.of())).contains(Keyword.FLASH);
+        assertThat(gd.perpetualCardKeywords.getOrDefault(creature.getId(), Set.of())).doesNotContain(Keyword.FLASH);
+
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.castCreature(player1, 0);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.CREATURE_SPELL);
+        assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A land duplicate doesn't gain flash, and a lone graveyard card is chosen without a prompt")
+    void landDuplicateDoesNotGainFlash() {
         Card land = new Forest();
         harness.setGraveyard(player1, List.of(land));
 
         castNashi();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction()).isNull();
         Card duplicate = gd.playerHands.get(player1.getId()).getFirst();
         assertThat(duplicate.getName()).isEqualTo("Forest");
         assertThat(duplicate.isConjured()).isTrue();
-        assertThat(duplicate.hasKeyword(Keyword.FLASH)).isFalse();
+        assertThat(gd.perpetualCardKeywords.getOrDefault(duplicate.getId(), Set.of())).doesNotContain(Keyword.FLASH);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(land);
+    }
+
+    @Test
+    @DisplayName("Conjures nothing when the graveyard is empty")
+    void conjuresNothingFromAnEmptyGraveyard() {
+        harness.setGraveyard(player1, List.of());
+
+        castNashi();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The log names neither the secretly chosen card nor its duplicate")
+    void logNamesNoSecretlyChosenCard() {
+        Card creature = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(creature, new Forest()));
+
+        castNashi();
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+
+        assertThat(gd.gameLog).noneMatch(line -> line.plainText().contains("Grizzly Bears"));
+        assertThat(gd.gameLog).anyMatch(line -> line.plainText().equals(
+                player1.getUsername() + " secretly chooses a card."));
+        assertThat(gd.gameLog).anyMatch(line -> line.plainText().equals(
+                player1.getUsername() + " conjures a card into their hand."));
+    }
+
+    @Test
+    @DisplayName("The flash line is logged for a land duplicate too, so the log doesn't tell whether it is a land")
+    void flashLineDoesNotTellWhetherTheDuplicateIsALand() {
+        harness.setGraveyard(player1, List.of(new Forest()));
+
+        castNashi();
+
+        String flashLine = "Each affected card in " + player1.getUsername() + "'s hand perpetually gains flash.";
+        assertThat(gd.gameLog).noneMatch(line -> line.plainText().contains("Forest"));
+        assertThat(gd.gameLog).anyMatch(line -> line.plainText().equals(flashLine));
+    }
+
+    @Test
+    @DisplayName("Conjuring the duplicate triggers conjure abilities")
+    void conjuringTheDuplicateTriggersConjureAbilities() {
+        Permanent evokers = harness.addToBattlefieldAndReturn(player1, new ThayanEvokers());
+        Card creature = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(creature, new Forest()));
+
+        castNashi();
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
+        resolveAllTriggers();
+
+        assertThat(evokers.getPlusOnePlusOneCounters()).isEqualTo(1);
     }
 
     private void castNashi() {
@@ -64,17 +144,5 @@ class NashiIllusionGadgeteerTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-    }
-
-    @Test
-    void conjuringTheDuplicateTriggersConjureAbilities() {
-        Permanent evokers = harness.addToBattlefieldAndReturn(player1, new ThayanEvokers());
-        harness.setGraveyard(player1, List.of(new GrizzlyBears(), new Forest()));
-
-        castNashi();
-        harness.handleGraveyardCardChosen(player1, 0);
-        resolveAllTriggers();
-
-        assertThat(evokers.getPlusOnePlusOneCounters()).isEqualTo(1);
     }
 }

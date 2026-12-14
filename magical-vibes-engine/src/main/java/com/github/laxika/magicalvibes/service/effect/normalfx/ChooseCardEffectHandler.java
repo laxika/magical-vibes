@@ -299,6 +299,15 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
             reveal(gameData, chooserId, chosen);
             return;
         }
+        if (choose.secret()) {
+            // "Secretly choose": which card was chosen stays out of the log even where every player sees the cards.
+            if (!chosen.isEmpty()) {
+                boolean one = choose.each().isEmpty() && choose.count() instanceof Fixed fixed && fixed.value() == 1;
+                gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(chooserId)
+                        + " secretly chooses " + (one ? "a card." : "cards.")));
+            }
+            return;
+        }
         if (hidden) {
             logHiddenChoice(gameData, choose, chosen);
             return;

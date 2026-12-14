@@ -20,7 +20,8 @@ import java.util.UUID;
  * public (CR 400.2): a card in a public zone is named, one line each, but the cards in a hand or library get one line
  * per owner and zone, "Each affected card in Alice's hand perpetually gains an ability.", which names no card and gives
  * no count. An instruction over the cards in a hand or library ({@link CardSubject#inHiddenZone()}) logs that line also
- * when no card there matches, so the line doesn't tell whether one did. An instruction over every card a player owns
+ * when no card there matches, so the line doesn't tell whether one did; so does one over a step's cards narrowed by a
+ * filter ({@link CardSubject.CardsThisWay#filter()}) for the hands and libraries those cards are in. An instruction over every card a player owns
  * ({@link CardSubject.Owned}) is one line per owner, "Each affected card Alice owns perpetually gets +1/+1.", which
  * names no card even where some are public: it may name hidden and face-down ones too.
  */
@@ -96,6 +97,13 @@ final class PerpetualChangeLog {
                     addHiddenZones(subjectResolutionService, gameData, entry, effect, except.cards(), zones);
             case CardSubject.AllOf allOf -> allOf.subjects().forEach(part ->
                     addHiddenZones(subjectResolutionService, gameData, entry, effect, part, zones));
+            // "If the duplicate isn't a land card, it perpetually gains flash": the step's cards in a hand or library
+            // get the line whether or not they match, so it doesn't tell what they are.
+            case CardSubject.CardsThisWay thisWay when thisWay.filter() != null ->
+                    subjectResolutionService.locatedCards(gameData, entry, effect,
+                                    new CardSubject.CardsThisWay(thisWay.kind())).stream()
+                            .filter(card -> isHidden(card.zone()))
+                            .forEach(card -> zones.add(new HiddenZone(card.ownerId(), card.zone())));
             default -> {
             }
         }

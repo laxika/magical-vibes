@@ -164,7 +164,6 @@ public class GraveyardChoiceHandlerService {
         if (cardIndex == -1) {
             if (destination == GraveyardChoiceDestination.EXILE
                     || destination == GraveyardChoiceDestination.MAY_ABILITY_TARGET
-                    || destination == GraveyardChoiceDestination.CONJURE_DUPLICATE_INTO_HAND
                     || graveyardChoice.mandatory()) {
                 throw new IllegalStateException("Cannot decline forced graveyard choice");
             }
@@ -306,7 +305,6 @@ public class GraveyardChoiceHandlerService {
         if (cardIndex == -1) {
             if (destination == GraveyardChoiceDestination.EXILE
                     || destination == GraveyardChoiceDestination.MAY_ABILITY_TARGET
-                    || destination == GraveyardChoiceDestination.CONJURE_DUPLICATE_INTO_HAND
                     || graveyardChoice.mandatory()) {
                 throw new IllegalStateException("Cannot decline forced graveyard choice");
             }
@@ -351,8 +349,7 @@ public class GraveyardChoiceHandlerService {
             UUID cardGraveyardOwnerId = null;
             // A card that can't enter the battlefield (Grafdigger's Cage) never leaves the graveyard.
             boolean blockedFromEntering = false;
-            if (destination == GraveyardChoiceDestination.MAY_ABILITY_TARGET
-                    || destination == GraveyardChoiceDestination.CONJURE_DUPLICATE_INTO_HAND) {
+            if (destination == GraveyardChoiceDestination.MAY_ABILITY_TARGET) {
                 // MAY_ABILITY_TARGET: get reference without removal — the effect handler will exile it
                 if (cardPool != null) {
                     card = cardPool.get(cardIndex);
@@ -620,15 +617,6 @@ public class GraveyardChoiceHandlerService {
                         gameData.graveyardExileChoiceLeaveBatchOpen = false;
                         graveyardService.endGraveyardLeaveBatch(gameData);
                     }
-                }
-                case CONJURE_DUPLICATE_INTO_HAND -> {
-                    StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-                    if (pendingEntry == null) {
-                        throw new IllegalStateException("No pending effect resolution for graveyard duplicate choice");
-                    }
-                    pendingEntry.setTargetId(card.getId());
-                    gameLogService.append(gameData, GameLog.text(
-                            player.getUsername() + " secretly chooses a card from their graveyard."));
                 }
                 case MAY_ABILITY_TARGET -> {
                     // The card a resolving effect had its controller choose (not a target): record it on the

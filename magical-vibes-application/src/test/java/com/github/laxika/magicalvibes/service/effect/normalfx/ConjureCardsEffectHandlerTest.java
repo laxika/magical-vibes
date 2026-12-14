@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.cards.d.DoublingSeason;
 import com.github.laxika.magicalvibes.cards.e.EvendoWakingHaven;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.ThayanEvokers;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -9,9 +10,12 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +27,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({EvendoWakingHaven.class, ThayanEvokers.class, DoublingSeason.class})
+@CardUsed({EvendoWakingHaven.class, ThayanEvokers.class, DoublingSeason.class, GrizzlyBears.class})
 class ConjureCardsEffectHandlerTest extends BaseCardTest {
 
     private static final String EVENDO = "Evendo, Waking Haven";
@@ -100,6 +104,41 @@ class ConjureCardsEffectHandlerTest extends BaseCardTest {
     void countersOnlyOntoTheBattlefield() {
         assertThatThrownBy(() -> evendo(ConjureDestination.intoHand()).withCounters(CounterType.CHARGE, 8))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("A duplicate of a graveyard card conjured into a hand is named, the original being public")
+    void duplicateOfAGraveyardCardIsNamed() {
+        harness.setHand(player1, List.of());
+        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+
+        resolve(ChooseCardEffect.oneOf(Subjects.cardsInYourGraveyard(null), "a card in your graveyard"),
+                ConjureCardsEffect.duplicateOf(Subjects.cardsThisWay(StepKind.CHOOSE), ConjureDestination.intoHand()));
+
+        assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName).containsExactly("Grizzly Bears");
+        assertThat(gameLogContains("conjures a duplicate of Grizzly Bears into their hand.")).isTrue();
+    }
+
+    @Test
+    @DisplayName("A duplicate of a secretly chosen graveyard card conjured into a hand is named in no line")
+    void duplicateOfASecretlyChosenCardIsNotNamed() {
+        harness.setHand(player1, List.of());
+        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+
+        resolve(ChooseCardEffect.oneOf(Subjects.cardsInYourGraveyard(null), "a card in your graveyard").secretly(),
+                ConjureCardsEffect.secretDuplicateOf(Subjects.cardsThisWay(StepKind.CHOOSE),
+                        ConjureDestination.intoHand()));
+
+        assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName).containsExactly("Grizzly Bears");
+        assertThat(gameLogContains("Grizzly Bears")).isFalse();
+        assertThat(gameLogContains(player1.getUsername() + " conjures a card into their hand.")).isTrue();
+    }
+
+    @Test
+    @DisplayName("A secret duplicate goes only into a hand or library, where it stays hidden")
+    void secretDuplicateOnlyIntoAHiddenZone() {
+        assertThatThrownBy(() -> ConjureCardsEffect.secretDuplicateOf(Subjects.cardsThisWay(StepKind.CHOOSE),
+                ConjureDestination.ontoBattlefield())).isInstanceOf(IllegalArgumentException.class);
     }
 
     private StackEntry resolve(CardEffect... effects) {

@@ -2863,7 +2863,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             // forced, as is anything explicitly marked mandatory.
                     boolean declinable = destination != GraveyardChoiceDestination.EXILE
                     && destination != GraveyardChoiceDestination.MAY_ABILITY_TARGET
-                    && destination != GraveyardChoiceDestination.CONJURE_DUPLICATE_INTO_HAND
                     && !mandatory;
             return new InteractionOptions.GraveyardIndexPick(validIndices, declinable);
         }
