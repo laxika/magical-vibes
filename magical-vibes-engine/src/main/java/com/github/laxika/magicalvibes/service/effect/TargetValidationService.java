@@ -205,8 +205,9 @@ public class TargetValidationService {
                 throw new IllegalStateException("Target card doesn't have the required owner");
             }
             UUID sourceCardId = ctx.sourceCard() == null ? null : ctx.sourceCard().getId();
-            if (!predicateEvaluationService.matchesCardPredicate(
-                    exiled.card(), restriction.inner(), sourceCardId, ctx.gameData(), exiled.ownerId(),
+            if (!predicateEvaluationService.matchesCardPredicate(exiled.card(),
+                    PredicateEvaluationService.bindTriggeringPlayerOwner(restriction.inner(), ctx.triggeringPlayerId(),
+                            exiled.ownerId()), sourceCardId, ctx.gameData(), exiled.ownerId(),
                     ctx.sourcePermanentId(), ctx.sourcePowerAtTrigger(), ctx.xValue(), ctx.sourcePermanentSnapshot())) {
                 throw new IllegalStateException("Target card does not match the required predicate ("
                         + CardPredicateUtils.describeFilter(restriction.inner()) + ")");

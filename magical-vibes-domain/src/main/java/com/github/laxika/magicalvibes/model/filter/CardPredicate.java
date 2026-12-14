@@ -127,6 +127,7 @@ public sealed interface CardPredicate permits
         CardManaValueAtMostAmountPredicate,
         CardSharesNameWithTriggeringPermanentPredicate,
         CardIsTriggeringCardPredicate,
+        CardOwnedByTriggeringPlayerPredicate,
         CardSharesNameWithLegendaryControlledPermanentPredicate,
         CardSubtypePredicate,
         CardSupertypePredicate,

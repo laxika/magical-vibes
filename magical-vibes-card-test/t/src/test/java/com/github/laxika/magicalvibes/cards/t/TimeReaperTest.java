@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.p.PathToExile;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -15,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class TimeReaperTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Puts the damaged player's exiled card on the bottom of their library and gains 3 life")
     void putsDamagedPlayersExiledCardOnBottomAndGainsLife() {
         PathToExile exiledCard = new PathToExile();
         harness.setExile(player2, List.of(exiledCard));
@@ -29,12 +32,30 @@ class TimeReaperTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.findExiledCard(exiledCard.getId())).isNull();
-        List<com.github.laxika.magicalvibes.model.Card> library = gd.playerDecks.get(player2.getId());
-        assertThat(library.get(library.size() - 1)).isSameAs(exiledCard);
-        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(23);
+        List<Card> library = gd.playerDecks.get(player2.getId());
+        assertThat(library.getLast()).isSameAs(exiledCard);
+        harness.assertLife(player1, 23);
     }
 
     @Test
+    @DisplayName("Offers only the exiled cards the damaged player owns as targets")
+    void offersOnlyCardsTheDamagedPlayerOwns() {
+        PathToExile theirCard = new PathToExile();
+        PathToExile yourCard = new PathToExile();
+        harness.setExile(player2, List.of(theirCard));
+        harness.setExile(player1, List.of(yourCard));
+        Permanent timeReaper = addCreatureReady(player1, new TimeReaper());
+        timeReaper.setAttacking(true);
+
+        resolveCombat();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .contains(theirCard.getId())
+                .doesNotContain(yourCard.getId());
+    }
+
+    @Test
+    @DisplayName("Is removed without a target when only its controller's cards are in exile")
     void cannotTargetACardNotOwnedByTheDamagedPlayer() {
         PathToExile exiledCard = new PathToExile();
         harness.setExile(player1, List.of(exiledCard));
@@ -46,10 +67,11 @@ class TimeReaperTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.findExiledCard(exiledCard.getId())).isNotNull();
-        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
+        harness.assertLife(player1, 20);
     }
 
     @Test
+    @DisplayName("Can't target a face-down exiled card")
     void cannotTargetFaceDownExiledCard() {
         PathToExile exiledCard = new PathToExile();
         gd.addToExile(player2.getId(), exiledCard, null, true);
@@ -65,6 +87,7 @@ class TimeReaperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Gains no life when the target leaves exile before the ability resolves")
     void doesNotGainLifeWhenTargetLeavesExileBeforeResolution() {
         PathToExile exiledCard = new PathToExile();
         harness.setExile(player2, List.of(exiledCard));
@@ -84,6 +107,7 @@ class TimeReaperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still resolves after Time Reaper leaves the battlefield")
     void triggerStillResolvesAfterTimeReaperLeavesBattlefield() {
         PathToExile exiledCard = new PathToExile();
         PathToExile libraryCard = new PathToExile();

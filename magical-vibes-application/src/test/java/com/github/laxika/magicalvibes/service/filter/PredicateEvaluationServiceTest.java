@@ -72,6 +72,7 @@ import com.github.laxika.magicalvibes.model.filter.CardManaValueLessThanXPredica
 import com.github.laxika.magicalvibes.model.filter.CardManaValueEqualsXPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNameInControllerGraveyardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardOwnedByTriggeringPlayerPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPowerToughnessTotalAtMostPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithImprintedCardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCreatureTypeWithControlledCreatureOrGraveyardPredicate;
@@ -4157,6 +4158,57 @@ class PredicateEvaluationServiceTest {
         @DisplayName("Doesn't match when nothing is resolving")
         void doesNotMatchWithoutAResolvingEntry() {
             assertThat(evaluator.matchesPermanentPredicate(gd, greenBears(), predicate)).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("CardOwnedByTriggeringPlayerPredicate")
+    class OwnedByTriggeringPlayer {
+
+        private final Card bears = createCreature("Grizzly Bears", 2, 2, CardColor.GREEN);
+
+        @Test
+        @DisplayName("Matches a card the event's player owns once bound")
+        void matchesACardTheTriggeringPlayerOwns() {
+            CardPredicate bound = PredicateEvaluationService.bindTriggeringPlayerOwner(
+                    new CardOwnedByTriggeringPlayerPredicate(), player2Id, player2Id);
+
+            assertThat(evaluator.matchesCardPredicate(bears, bound, null, gd)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Doesn't match a card another player owns")
+        void doesNotMatchAnotherOwnersCard() {
+            CardPredicate bound = PredicateEvaluationService.bindTriggeringPlayerOwner(
+                    new CardOwnedByTriggeringPlayerPredicate(), player2Id, player1Id);
+
+            assertThat(evaluator.matchesCardPredicate(bears, bound, null, gd)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Matches nothing without a triggering player, bound or not")
+        void matchesNothingWithoutATriggeringPlayer() {
+            CardPredicate predicate = new CardOwnedByTriggeringPlayerPredicate();
+
+            assertThat(evaluator.matchesCardPredicate(bears,
+                    PredicateEvaluationService.bindTriggeringPlayerOwner(predicate, null, player1Id), null, gd))
+                    .isFalse();
+            assertThat(evaluator.matchesCardPredicate(bears, predicate, null, gd)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Binds the predicate inside a combined filter")
+        void bindsInsideACombinedFilter() {
+            CardPredicate filter = new CardAllOfPredicate(List.of(
+                    new CardColorPredicate(CardColor.GREEN),
+                    new CardNotPredicate(new CardOwnedByTriggeringPlayerPredicate())));
+
+            assertThat(evaluator.matchesCardPredicate(bears,
+                    PredicateEvaluationService.bindTriggeringPlayerOwner(filter, player2Id, player1Id), null, gd))
+                    .isTrue();
+            assertThat(evaluator.matchesCardPredicate(bears,
+                    PredicateEvaluationService.bindTriggeringPlayerOwner(filter, player2Id, player2Id), null, gd))
+                    .isFalse();
         }
     }
 }

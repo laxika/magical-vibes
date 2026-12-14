@@ -612,7 +612,8 @@ The door also stamps `TriggeredAbility.targetFilter()`, read by the target choic
   description picks the target for any departure (`GraveyardTargetingSupport.findTarget`: Iname, Life Aspect; Exhumer
   Thrull). "Another target card" is judged against the source's physical card (Gixian Puppeteer); "other than it" is
   `CardIsTriggeringCardPredicate`, bound by `AmountEvaluationService.bindTriggeringCard`; `CardIsSelfPredicate` is the
-  source's card.
+  source's card. An exiled-card target "they own" (Time Reaper) is `CardOwnedByTriggeringPlayerPredicate`, bound with the
+  record's triggering player by `PredicateEvaluationService.bindTriggeringPlayerOwner`.
 - **Groups.** Several groups (bound groups; a bare positional group belongs to the next bound group's ability: Gimli's
   Reckless Might), a dynamic count, one "up to one" group, or an Aura's group after what it enchants (Super-Soldier
   Serum) are chosen group by group (`ETBTokenMultiTargetTrigger`); otherwise one choice (`AttackTriggerTarget`), a

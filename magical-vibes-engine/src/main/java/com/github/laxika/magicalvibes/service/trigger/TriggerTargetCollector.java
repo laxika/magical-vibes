@@ -541,7 +541,8 @@ public class TriggerTargetCollector {
                                 new TargetValidationContext(gameData, cardId, Zone.EXILE, sourceCard,
                                         0, controllerId, sourcePermanentSnapshot,
                                         sourcePermanentSnapshot == null ? null : sourcePermanentSnapshot.getId(),
-                                        null, defendingPlayerId)).isEmpty());
+                                        null, defendingPlayerId).withTriggeringPlayerId(triggeringPlayerId))
+                                .isEmpty());
                 if (valid) {
                     validTargets.add(cardId);
                 }

@@ -60,7 +60,7 @@ the record and its handler, adds a ledger row (step name `entry <N> <run>`), upd
 `EffectCountRatchetTest`'s baselines. The owner decided (2026-12-05) that one-card records fold too, onto a general option named
 in rules terms, never one named after the card. Multiplayer-only cases go to `required-by-multiplayer.md`.
 
-**Problem.** 20 records each wait for one part only their card needs; each line names it. Build it as a general option on a
+**Problem.** 19 records each wait for one part only their card needs; each line names it. Build it as a general option on a
 shared verb, subject, predicate, amount or condition, then fold:
 
 - Roalesk, Prime Specimen (`PayXManaConjureRandomCreatureWithManaValueAndCloakEffect`): a step that cloaks a card from a hand, a
@@ -77,8 +77,6 @@ shared verb, subject, predicate, amount or condition, then fold:
   from the hand.
 - `LandsOfChosenTypeBecomeChosenBasicTypeUntilEndOfTurnEffect` (Vision Charm): a land-type choice step (any land type) and a
   chosen-land-type predicate.
-- `PutTargetExiledCardOwnedByDamagedPlayerOnBottomOfOwnersLibraryAndGainLifeEffect` (Time Reaper): a card-owner predicate on
-  `targetExiledCard`.
 - `PutTimeCountersOnTargetExiledCardWithSuspendEffect` (Soovril): a "put into exile from your graveyard this turn" predicate, and
   a choice among the exiled-card counter verbs.
 - `SuspectChosenOtherCreatureEffect` (Frantic Scapegoat): `SuspectEffect` recording a step for "if you do" (`UnsuspectEffect`

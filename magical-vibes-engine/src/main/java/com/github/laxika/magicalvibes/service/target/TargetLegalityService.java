@@ -4176,7 +4176,9 @@ public class TargetLegalityService {
                             new TargetValidationContext(gameData, entry.getTargetId(), Zone.EXILE,
                                     entry.getCard(), entry.getXValue(), entry.getControllerId(),
                                     entry.getSourcePermanentSnapshot(), entry.getSourcePermanentId(),
-                                    entry.getTriggeringPermanentPowerAtTrigger()), entry.isTeamworkCostPaid()).isPresent();
+                                    entry.getTriggeringPermanentPowerAtTrigger())
+                                    .withTriggeringPlayerId(entry.getTriggeringPlayerId()),
+                            entry.isTeamworkCostPaid()).isPresent();
                 }
             } else if (entry.getTargetZone() == Zone.GRAVEYARD) {
                 targetFizzled = gameQueryService.findCardInGraveyardById(gameData, entry.getTargetId()) == null;
@@ -4343,7 +4345,8 @@ public class TargetLegalityService {
                 new TargetValidationContext(gameData, targetId, Zone.EXILE,
                         entry.getCard(), entry.getXValue(), entry.getControllerId(),
                         entry.getSourcePermanentSnapshot(), entry.getSourcePermanentId(),
-                        entry.getTriggeringPermanentPowerAtTrigger()))
+                        entry.getTriggeringPermanentPowerAtTrigger())
+                        .withTriggeringPlayerId(entry.getTriggeringPlayerId()))
                 .isEmpty();
     }
 
@@ -4541,7 +4544,9 @@ public class TargetLegalityService {
                     new TargetValidationContext(gameData, targetId, Zone.EXILE,
                             entry.getCard(), entry.getXValue(), entry.getControllerId(),
                             entry.getSourcePermanentSnapshot(), entry.getSourcePermanentId(),
-                            entry.getTriggeringPermanentPowerAtTrigger()), entry.isTeamworkCostPaid()).isEmpty();
+                            entry.getTriggeringPermanentPowerAtTrigger())
+                            .withTriggeringPlayerId(entry.getTriggeringPlayerId()),
+                    entry.isTeamworkCostPaid()).isEmpty();
         }
         if (entry.getTargetZone() == Zone.GRAVEYARD) {
             if (gameQueryService.findCardInGraveyardById(gameData, targetId) == null) {

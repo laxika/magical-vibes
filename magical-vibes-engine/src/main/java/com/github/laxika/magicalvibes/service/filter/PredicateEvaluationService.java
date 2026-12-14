@@ -95,6 +95,7 @@ import com.github.laxika.magicalvibes.model.filter.CardIsMulticoloredPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsTriggeringCardPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardOwnedByTriggeringPlayerPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardKeywordPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostControlledLandsPredicate;
@@ -685,6 +686,29 @@ public class PredicateEvaluationService {
                                         Permanent sourcePermanentSnapshot, Integer eventValue) {
         return matchesCardPredicateInternal(card, bindEventValue(predicate, eventValue), sourceCardId, gameData,
                 cardOwnerId, sourcePermanentId, sourcePowerAtTrigger, xValue, sourcePermanentSnapshot);
+    }
+
+    /**
+     * {@code filter} with "a card they own" ({@link CardOwnedByTriggeringPlayerPredicate}) judged for a card owned by
+     * {@code ownerId}: it matches when {@code triggeringPlayerId}, the player the triggered ability's event was about
+     * (the trigger's as the target is chosen, the stack entry's as it resolves), owns the card, and nothing without
+     * one. A filter without the predicate is returned as it is.
+     */
+    public static CardPredicate bindTriggeringPlayerOwner(CardPredicate filter, UUID triggeringPlayerId,
+                                                          UUID ownerId) {
+        return switch (filter) {
+            case null -> null;
+            case CardOwnedByTriggeringPlayerPredicate ignored ->
+                    triggeringPlayerId != null && triggeringPlayerId.equals(ownerId)
+                            ? new CardTruePredicate() : new CardNotPredicate(new CardTruePredicate());
+            case CardAllOfPredicate all -> new CardAllOfPredicate(all.predicates().stream()
+                    .map(part -> bindTriggeringPlayerOwner(part, triggeringPlayerId, ownerId)).toList());
+            case CardAnyOfPredicate any -> new CardAnyOfPredicate(any.predicates().stream()
+                    .map(part -> bindTriggeringPlayerOwner(part, triggeringPlayerId, ownerId)).toList());
+            case CardNotPredicate not -> new CardNotPredicate(
+                    bindTriggeringPlayerOwner(not.predicate(), triggeringPlayerId, ownerId));
+            default -> filter;
+        };
     }
 
     /**
@@ -1509,6 +1533,8 @@ public class PredicateEvaluationService {
             case CardSharesCardTypeWithTriggeringSpellPredicate ignored -> false;
             case CardSharesNameWithTriggeringPermanentPredicate ignored -> false;
             case CardIsTriggeringCardPredicate ignored -> false;
+            // Bound to the event's player and the card's owner by bindTriggeringPlayerOwner.
+            case CardOwnedByTriggeringPlayerPredicate ignored -> false;
             // Bound to the resolving entry's triggering spell by AmountEvaluationService.bindTriggeringSpellManaValue.
             case CardManaValueEqualsTriggeringSpellPredicate ignored -> false;
             // Bound to the event's value by the matchesCardPredicate overload that is given one (bindEventValue).
