@@ -259,6 +259,163 @@ Run only the touched test classes by FQCN. Don't commit.
 
 ---
 
+## 64. A cast request object in place of the `playCard` overload chains
+
+**Status:** open · **Found:** 2026-12-14, a code-size survey; first step of entry 65
+
+**Problem.** `SpellCastingService` (20.1k lines, 573 methods) takes a cast's announced choices as positional parameters
+through overload chains: 17 `playCard` overloads (the longest has about 35 parameters), 16 `playFlashbackSpell`, 10
+`playCardFromLibraryTop`, 9 `playCardFromExile`, each one filling in `null`/`false`/`List.of()` and calling the next.
+`GameData.SpellCastReplay` (49 components) carries the same choices again, and every `with*` method on it re-lists all 49.
+The wire message `PlayCardRequest` (about 50 fields, with telescoping constructors of its own) is already one object, and
+`PlayCardRequestDispatchService` spreads it back out into positional arguments.
+
+**Why it matters.** Every new cast-time choice (gift, casualty, behold, waterbend) adds an overload, a replay component and
+edits to every caller and every `with*` method. Positional runs of `null, null, List.of(), false` are easy to misorder, and
+the compiler can't catch two swapped `UUID`s or `List<Integer>`s.
+
+**Proposed direction.** One immutable `CastRequest` record (card reference, X, targets, and the announced choices of
+CR 601.2b: mode, alternative cost id, additional costs, Phyrexian payments) with a builder and named defaults. `playCard`
+and the zone entry points take it; `SpellCastReplay` becomes, or wraps, the request; `PlayCardRequestDispatchService` builds
+it from `PlayCardRequest` once. `GameTestHarness` and the AI build requests through the builder. Behavior doesn't change.
+Optionally, in the same pass, fold the about 25 per-cost-kind fields (behold ×5, kicker ×3, repeated cost ×3, casualty, …)
+into a list of `CostPayment(costId, permanentIds, handIndices, graveyardIndices)`.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 64: replace SpellCastingService's playCard / playFlashbackSpell / playCardFromLibraryTop /
+playCardFromExile overload chains with one immutable CastRequest record plus a builder, and make GameData.SpellCastReplay
+carry it instead of its 49 components. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
+agent-docs/architecture/casting-stack.md. Pure refactor: no behavior change. Inventory every caller (engine, AI,
+GameTestHarness, card tests calling playCard directly), propose the record's fields, its defaults and where the builder
+lives, and show me before moving call sites. Then convert callers in batches, delete the overloads and the with* copy
+methods, and update agent-docs. Run only the touched test classes by FQCN plus the casting-heavy card tests I name. Don't
+commit.
+```
+
+---
+
+## 65. One casting pipeline for every zone instead of one per zone
+
+**Status:** open · **Found:** 2026-12-14, a code-size survey; do entry 64 first
+
+**Problem.** A spell cast from hand (`playCard`), a graveyard (`playFlashbackSpell`), the top of a library
+(`playCardFromLibraryTop`) or exile (`playCardFromExile`) goes through its own pipeline in `SpellCastingService`, each with
+its own pause and resume code: `SpellCastReplay`, `GraveyardCastReplay`, `ExileCastReplay` and `LibraryTopCastReplay`;
+`completeCastAfterCostSacrificeAnswers`, `completeGraveyardCastAfterCostSacrificeAnswers`,
+`completeExileCastAfterCostSacrificeAnswers` and `completeLibraryTopCastAfterCostSacrificeAnswers`;
+`completeExileCounterTypeChoice` and `completeLibraryTopCounterTypeChoice`; `paySpellManaCost` (9 overloads) and
+`paySpellManaCostFromNonHandZone` (11). `ChoiceContext.ExileCastCounterTypeChoice` repeats about 18 cast parameters as
+record components of its own.
+
+**Why it matters.** CR 601.2 is one process wherever the card is: the zone only decides whether a rule or effect allows
+the cast (CR 601.3) and which alternative costs are on offer (CR 601.2b, 601.2f). Separate pipelines drift: entry 61 is
+one such drift (exile, library-top and graveyard casts still fall back to a permanent's alternative cost by
+affordability), and `casting-stack.md` lists several more zone-by-zone differences. A fix or a new cost has to be made
+four times.
+
+**Proposed direction.** One pipeline over the `CastRequest` from entry 64, with the source (hand, another player's hand,
+command zone, graveyard, exile, library top, outside the game) and the card. A small per-zone strategy supplies only what
+differs: the permission that allows the cast, the alternative costs offered, how the card leaves its zone, and what an
+abandoned cast puts back. One replay, one set of `complete*` resumes, one counter-type choice. Migrate one zone at a time
+onto the hand pipeline, deleting that zone's methods as it lands.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 65 (entry 64 must have landed): merge SpellCastingService's per-zone cast pipelines (graveyard,
+exile, library top) into the hand pipeline, so one CR 601.2 process serves every zone. Read AGENTS.md,
+agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md first; verify every CR number with get_rule. First
+map, for each zone, every way its pipeline differs from the hand's, and mark each difference as either a real rules
+difference (permission, offered alternative costs, zone exit, undo) or drift. Show me that table before changing code; a
+drift difference that is rules-incorrect gets a failing card test first. Then migrate one zone per step, deleting its
+replay record, its complete* methods and its ChoiceContext variants as it lands. Run only the touched test classes by FQCN
+plus the card tests I name for each zone. Don't commit.
+```
+
+---
+
+## 66. Derive "this turn" facts from a kept turn history instead of a field per fact
+
+**Status:** open · **Found:** 2026-12-14, a code-size survey
+
+**Problem.** `GameData` has 187 `…ThisTurn` fields. A typical one has a single writer (for example
+`PermanentRemovalService` adding to `playersWhoSacrificedArtifactsThisTurn`), one or two readers (usually a branch in
+`ConditionEvaluationService` or `AmountEvaluationService`), a `clear()` in `TurnProgressionService` (166 clears) and a copy
+line in `simulationCopy`. Many also have a second `clear()` in `KarnRestartGameEffectHandler`, which has only 55, so most
+per-turn facts aren't reset there; whether each missing one is a bug is unchecked. Several fields record the same
+occurrence: `permanentsSacrificedThisTurn`, `sacrificedPermanentCountThisTurn`, `sacrificedPermanentSubtypeCountThisTurn`,
+`playersWhoSacrificedPermanentsThisTurn` and `playersWhoSacrificedArtifactsThisTurn` are all one sacrifice. Meanwhile
+`RulesEventLog` already emits typed events for these occurrences (`ZoneChangeEvent` with the last-known snapshot and cause,
+`SpellEvent`, `CounterChangeEvent`, `AttackEvent`, `LifeEvent`, `LibraryEvent` and others), then drops them once the
+trigger pipeline has taken them.
+
+**Why it matters.** Each new "if you … this turn" card adds a field and five edits, and forgetting the reset, the Karn
+restart or the simulation copy is a silent bug. The parallel fields can also disagree about one occurrence.
+
+**Proposed direction.** Keep each turn's rules events in a `TurnHistory` (immutable events, appended as batches close,
+cleared at the turn's start, shared rather than copied by `simulationCopy`). Replace the fields that are pure history with
+queries over it (for example "players who sacrificed an artifact this turn" = zone-change events with cause sacrifice
+whose last-known snapshot is an artifact, grouped by controller). Fields that are real state rather than history stay:
+`oncePerTurn…PermissionsUsedThisTurn`, `additionalLandsThisTurn`, and any other permission or budget. Emit an event where
+an occurrence (scry, surveil, investigate, venture, coin flip, library search) has none yet. Migrate cluster by cluster,
+deleting each field's declaration, writer, clears and copy line.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 66: keep each turn's rules events in a TurnHistory and replace GameData's pure-history
+…ThisTurn fields with queries over it. Read AGENTS.md and agent-docs/ARCHITECTURE.md first (GameData deep copies for the AI,
+thread safety), then the RulesEventLog Javadoc and agent-docs/architecture/triggers.md. First classify all 187 …ThisTurn
+fields: pure history derivable from existing events, history needing a new event, or real state that stays. Also list which
+fields KarnRestartGameEffectHandler doesn't clear and whether each is a bug. Show me the classification and the
+TurnHistory design (where it lives, how simulationCopy shares it, query API) before changing code. Then migrate one cluster
+per step (sacrifices first), deleting each field's declaration, writer, clears and copy. Run only the touched test classes
+by FQCN plus the card tests that read each migrated field. Don't commit.
+```
+
+---
+
+## 67. The mana pool as mana units with a spend restriction and riders, not a bucket per restriction
+
+**Status:** open · **Found:** 2026-12-14, a code-size survey
+
+**Problem.** `ManaPool` is 5.9k lines with 474 public methods. Each spending restriction is its own field or per-colour
+map: `artifactOnlyColorless`, `myrOnlyColorless`, `powerstoneOnlyColorless`, `kickedOnlyGreen`,
+`legendarySpellOnlyColorless`, `xSpellOnlyColorless`, `spellOnlyMana`, `abilityOnlyMana`, `landAbilityOnlyMana`,
+`commanderOnlyMana` and about 25 more. Several have a `promoted…` twin they are moved into the regular pool through while
+an ability is being paid for, and a tag (`spellProhibitedMana`, `nonartifactSpellProhibitedMana`) that "may transiently
+exceed the bucket while the bucket is promoted; reads clamp it". Each rider is its own tag map: `hasteGrantingMana`,
+`permanentHasteGrantingMana`, `subtypeHasteGrantingMana`, `uncounterableGrantingMana`, four kinds of counter-granting mana,
+`riotGrantingMana`, `copyGrantingMana`. Duration is kept the same way (`persistentMana`, `combatMana`).
+
+**Why it matters.** Every new restricted-mana card adds a bucket, its promote and restore paths, its drain rule, its copy
+and the payment code that knows about it. The promote/clamp dance is fragile, and a unit that is both restricted and has
+a rider has no single place to live.
+
+**Proposed direction.** CR 106.6 models restriction and riders as properties of the mana itself. Hold the pool as mana
+units `(colour, spend restriction, riders, expiry)`. The restriction is a predicate over what is being paid for (spell or
+ability, the spell's or source's characteristics, kicked, X, commander), parameterized like `PermanentPredicate` rather
+than one class per card. A payment spends the units whose restriction accepts it, unrestricted and rider-less last where a
+rider can't fire. The restriction carries over when mana is doubled or copied (CR 106.6's Doubling Cube example). The
+promoted buckets go away. Keep `ManaPool`'s public read API (`get`, `getTotal`) during the migration so callers move in
+steps.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 67: re-model ManaPool as mana units (colour, spend restriction predicate, riders, expiry) per
+CR 106.6 (verify with get_rule), replacing the per-restriction buckets, their promoted twins and the per-rider tag maps.
+Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then the casting-stack topic file. First inventory every bucket, tag
+and promote path, every caller outside ManaPool (CastingCostService, PotentialManaService, AI, card handlers) and the cards
+behind each bucket. Propose the unit type, the restriction-predicate set and the payment's choice of units, and show me
+before changing code. Then migrate one restriction family per step behind the existing public API, deleting the buckets as
+they empty. Run only the touched test classes by FQCN plus the card tests of each migrated family. Don't commit.
+```
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 
