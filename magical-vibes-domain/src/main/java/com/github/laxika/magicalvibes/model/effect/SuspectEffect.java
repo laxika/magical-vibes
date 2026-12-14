@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.model.effect;
 
-/** Gives a creature the suspected designation. */
+/**
+ * Gives a creature the suspected designation (CR 701.60a). A {@link com.github.laxika.magicalvibes.model.StepKind#SUSPECT}
+ * step: "you may suspect one of them. If you do" reads it with {@code HappenedThisWay.suspected()}.
+ */
 public record SuspectEffect(PermanentSubject subject) implements CardEffect {
 
     @Override

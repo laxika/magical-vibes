@@ -2227,8 +2227,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record RemoveCounterFromChosenOwnPermanent(PermanentPredicate permanentFilter)
             implements PermanentChoiceContext {}
 
-    record SuspectChosenOtherCreature() implements PermanentChoiceContext {}
-
     /** Twilight Diviner: choose which of the creatures that entered together a token copy is made of. */
     record CreateTokenCopyOfOneOfTriggeringPermanents() implements PermanentChoiceContext {}
 

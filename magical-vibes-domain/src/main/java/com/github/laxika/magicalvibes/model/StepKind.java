@@ -128,6 +128,10 @@ package com.github.laxika.magicalvibes.model;
  *       ({@code TurnSourceFaceUpEffect}, never prompting; one that wasn't face down, couldn't be turned face up, or is
  *       an instant or sorcery card revealed and left face down is not counted), those permanents, their controllers:
  *       "turn this creature face up. If you can't" ({@code NotCondition(HappenedThisWay.turnedFaceUp())}).</li>
+ *   <li>{@link #SUSPECT}: the number of creatures the step suspected ({@code SuspectEffect}, never prompting; one already
+ *       suspected, which can't become suspected again (CR 701.60d), or one that can't become suspected is not counted),
+ *       those creatures, their controllers: "you may suspect one of them. If you do"
+ *       ({@code HappenedThisWay.suspected()}).</li>
  *   <li>{@link #SEARCH}: the number of cards a library search found ({@code SearchLibraryEffect},
  *       {@code SearchTargetLibraryEffect}, {@code IntuitionEffect}, {@code EachPlayerSearchesLibraryEffect}, the
  *       same-name searches of {@code SearchLibraryForSameNameAsEachPermanentEffect}), those cards, the searching player, each one's
@@ -202,7 +206,8 @@ package com.github.laxika.magicalvibes.model;
  * the coin flips ({@code FlipUntilLoseEffect}: it resolves again from its last checkpoint and records after
  * its last flip), the tap ({@code TapPermanentsEffect}: its up-to-N choice adds what it taps as it is answered), the surveil
  * ({@code SurveilEffect}: it records as its choice is answered), the goad
- * ({@code GoadTargetCreatureUntilNextTurnEffect}, never prompting), the turn face up ({@code TurnSourceFaceUpEffect}, never
+ * ({@code GoadTargetCreatureUntilNextTurnEffect}, never prompting), the suspect ({@code SuspectEffect}, never
+ * prompting), the turn face up ({@code TurnSourceFaceUpEffect}, never
  * prompting before it records: a copy choice as a permanent turns is asked once it is face up), the shuffle of each player's zones into their library
  * ({@code EachPlayerShufflesZonesIntoLibraryEffect}, never prompting), the card name choice
  * ({@code ChooseCardNameAtResolutionEffect}: it records as its choice is answered), the vote ({@code VoteEffect}: it records as its last
@@ -254,6 +259,7 @@ public enum StepKind {
     TAP,
     GOAD,
     TURN_FACE_UP,
+    SUSPECT,
     SEARCH,
     BID,
     ATTACH,

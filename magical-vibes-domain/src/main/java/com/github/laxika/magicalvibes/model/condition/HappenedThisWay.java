@@ -313,6 +313,14 @@ public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate fil
         return new HappenedThisWay(StepKind.ABANDON);
     }
 
+    /**
+     * "You may suspect one of them. If you do" after a {@code SuspectEffect} step: a creature became suspected, which
+     * one already suspected can't again (CR 701.60d).
+     */
+    public static HappenedThisWay suspected() {
+        return new HappenedThisWay(StepKind.SUSPECT);
+    }
+
     /** "Transform [convert] this. If you do / When you do" after a transform step: the source transformed. */
     public static HappenedThisWay transformed() {
         return new HappenedThisWay(StepKind.TRANSFORM);
@@ -369,6 +377,7 @@ public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate fil
             case TAP -> "tapped";
             case GOAD -> "goaded";
             case TURN_FACE_UP -> "turned face up";
+            case SUSPECT -> "suspected";
             case SEARCH -> "found";
             case BID -> "bid";
             case ATTACH -> "attached";

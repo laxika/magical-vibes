@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class FranticScapegoatTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Suspects itself when it enters")
     void entersTheBattlefieldSuspected() {
         harness.castFromHand(player1, new FranticScapegoat(), "{R}");
         harness.passBothPriorities();
@@ -27,6 +29,7 @@ class FranticScapegoatTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Suspecting the entering creature makes this creature no longer suspected")
     void maySuspectOneOtherCreatureAndClearItself() {
         Permanent scapegoat = addCreatureReady(player1, new FranticScapegoat());
         scapegoat.setSuspected(true);
@@ -41,6 +44,7 @@ class FranticScapegoatTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only a creature that entered can be suspected, and a lone one is chosen unasked")
     void onlyTheEnteringCreatureCanBeSuspected() {
         Permanent scapegoat = addCreatureReady(player1, new FranticScapegoat());
         scapegoat.setSuspected(true);
@@ -58,6 +62,7 @@ class FranticScapegoatTest extends BaseCardTest {
 
     @Test
     @CardUsed(CallTheCavalry.class)
+    @DisplayName("Creatures entering together trigger once and the controller chooses which one to suspect")
     void tokenBatchCreatesOneMayTrigger() {
         Permanent scapegoat = addCreatureReady(player1, new FranticScapegoat());
         scapegoat.setSuspected(true);
@@ -79,6 +84,7 @@ class FranticScapegoatTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining leaves both creatures as they were")
     void decliningLeavesBothCreaturesUnchanged() {
         Permanent scapegoat = addCreatureReady(player1, new FranticScapegoat());
         scapegoat.setSuspected(true);
@@ -93,6 +99,7 @@ class FranticScapegoatTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger while this creature is not suspected")
     void unsuspectedScapegoatDoesNotTrigger() {
         Permanent scapegoat = addCreatureReady(player1, new FranticScapegoat());
         harness.castFromHand(player1, new FugitiveCodebreaker(), "{1}{R}");
@@ -105,6 +112,7 @@ class FranticScapegoatTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing if this creature is no longer suspected as the ability resolves")
     void becomingUnsuspectedBeforeResolutionPreventsTransfer() {
         Permanent scapegoat = addCreatureReady(player1, new FranticScapegoat());
         scapegoat.setSuspected(true);
@@ -120,6 +128,7 @@ class FranticScapegoatTest extends BaseCardTest {
 
     @Test
     @CardUsed(Deduce.class)
+    @DisplayName("A noncreature token entering does not trigger it")
     void noncreatureTokenDoesNotTrigger() {
         Permanent scapegoat = addCreatureReady(player1, new FranticScapegoat());
         scapegoat.setSuspected(true);
@@ -134,6 +143,7 @@ class FranticScapegoatTest extends BaseCardTest {
 
     @Test
     @CardUsed(Shock.class)
+    @DisplayName("Still suspects the creature after this creature died while suspected")
     void transferStillResolvesAfterSuspectedScapegoatDies() {
         Permanent scapegoat = addCreatureReady(player1, new FranticScapegoat());
         scapegoat.setSuspected(true);
@@ -154,7 +164,8 @@ class FranticScapegoatTest extends BaseCardTest {
     }
 
     @Test
-    void alreadySuspectedEnteringCreatureStillClearsScapegoat() {
+    @DisplayName("Choosing an entering creature that is already suspected leaves this creature suspected")
+    void alreadySuspectedEnteringCreatureKeepsScapegoatSuspected() {
         Permanent scapegoat = addCreatureReady(player1, new FranticScapegoat());
         scapegoat.setSuspected(true);
         harness.castFromHand(player1, new FugitiveCodebreaker(), "{1}{R}");
@@ -166,10 +177,34 @@ class FranticScapegoatTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(codebreaker.isSuspected()).isTrue();
-        assertThat(scapegoat.isSuspected()).isFalse();
+        assertThat(scapegoat.isSuspected()).isTrue();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
     @Test
+    @CardUsed(CallTheCavalry.class)
+    @DisplayName("Of creatures entering together, choosing one already suspected leaves this creature suspected")
+    void choosingAlreadySuspectedTokenKeepsScapegoatSuspected() {
+        Permanent scapegoat = addCreatureReady(player1, new FranticScapegoat());
+        scapegoat.setSuspected(true);
+        harness.castFromHand(player1, new CallTheCavalry(), "{3}{W}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        List<Permanent> knights = findPermanents(player1, "Knight");
+        Permanent suspectedKnight = knights.getFirst();
+        suspectedKnight.setSuspected(true);
+
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, suspectedKnight.getId());
+
+        assertThat(suspectedKnight.isSuspected()).isTrue();
+        assertThat(knights.getLast().isSuspected()).isFalse();
+        assertThat(scapegoat.isSuspected()).isTrue();
+    }
+
+    @Test
+    @DisplayName("An opponent's creature entering does not trigger it")
     void opponentCreatureDoesNotTrigger() {
         Permanent scapegoat = addCreatureReady(player1, new FranticScapegoat());
         scapegoat.setSuspected(true);

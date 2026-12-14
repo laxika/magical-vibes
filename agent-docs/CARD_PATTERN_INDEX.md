@@ -472,7 +472,7 @@ This index has been split into smaller files for faster lookup. Each file is und
 | creature that damages a target opponent on entry and when turned face up based on noncreature spells cast since the beginning of the controller's last turn | `c/ConcertKaboomist.java` + `SpellsCastSinceBeginningOfLastTurn` + opponent player target |
 | enter/turn face up power-scaled boost with negamorph | `f/FlavorDisaster.java` |
 | end-step may manifest plus exile a face-down permanent and play that exact card | `p/PrimordialMist.java` + `AllowPlayCardsFromExileEffect.thisTurn(Subjects.exiledAsCost())` |
-| suspect a creature / clear suspected creatures | `SuspectEffect(Subjects.target())` + `UnsuspectEffect(Subjects.allCreatures())`; for optional non-targeted selection use `MayEffect(SuspectChosenOtherCreatureEffect())` |
+| suspect a creature / clear suspected creatures | `SuspectEffect(Subjects.target())` + `UnsuspectEffect(Subjects.allCreatures())`; "you may suspect one of them. If you do" is `SuspectEffect(Subjects.thisWay(CHOOSE))` + `ConditionalEffect(HappenedThisWay.suspected(), ...)` (`f/FranticScapegoat.java`) |
 | combat damage suspects a creature and perpetually grants it the same ability; suspected opposing creature dies from graveyard | `SuspectAndPerpetuallyGrantAbilityToTargetCreatureEffect()` + `TriggerCondition(Triggers.creatureDies(PermanentIsSuspectedPredicate, OPPONENT_CONTROLS), GRAVEYARD)` with `ConditionalEffect(SourceCardInGraveyard, ...)` |
 | combat damage trigger, block trigger | CARD_PATTERNS_CREATURES_TRIGGERED.md |
 | combat damage → damaged player chooses a nonland permanent controlled by one of the source controller's opponents to destroy | `b/BladegriffPrototype.java` + `setCombatTriggerTargetChosenByDefendingPlayer(true)` |

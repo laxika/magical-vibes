@@ -591,6 +591,10 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - Step kinds beyond Design's list, each with its readers: TAP (`TapPermanentsEffect`), GOAD (`GoadTargetCreatureUntilNextTurnEffect.of`),
   TURN_FACE_UP (`TurnSourceFaceUpEffect` over any `PermanentSubject`; "if you can't" is `NotCondition(HappenedThisWay.turnedFaceUp())`,
   Etrata, Deadly Fugitive; "return it face down, then turn it face up" names `returnedThisResolution()`, Yarus; entry 16 C82),
+  SUSPECT (`SuspectEffect`, never prompting; one already suspected can't become suspected again and isn't counted, CR 701.60d:
+  "you may suspect one of the other creatures. If you do, this creature is no longer suspected" is
+  `MayEffect(SequenceEffect.of(ChoosePermanentsEffect.exactly(1, triggeringAll(), ..), SuspectEffect(thisWay(CHOOSE)),
+  ConditionalEffect(HappenedThisWay.suspected(), UnsuspectEffect(source()))))`, Frantic Scapegoat, entry 54),
   SEARCH (`HappenedThisWay.searched()`, `toACard(SEARCH, filter)` (its amounts bound as judged: "if that card's mana value is less than or equal to the sacrificed artifact's" is `CardManaValueAtMostAmountPredicate(sacrificedManaValue())`, Transmute Artifact), `AmountThisWay.searchedManaValue()`, `Subjects.foundThisWay()`), SEEK
   (`SeekLibraryEffect`), CONJURE (`ConjureCardsEffect`, the drafts), VOTE (`VoteEffect`, `VoteResult`, `VotesFor`, `VotesReceived`,
   `Subjects.mostVoted()` / `votedFor()` / `mostVotedCards()` / `playersWithNoVotes()`), BID (`BidLifeEffect`), ATTACH, FLIP
