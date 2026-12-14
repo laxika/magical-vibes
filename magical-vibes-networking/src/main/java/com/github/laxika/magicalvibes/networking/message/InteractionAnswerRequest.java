@@ -22,15 +22,14 @@ import java.util.UUID;
  *   <li>{@code CARD_ORDER} — {@code order}</li>
  *   <li>{@code SCRY_ORDER} — {@code order} (top), {@code secondOrder} (bottom), and optional
  *       {@code scrycastIndex}</li>
- *   <li>{@code HAND_TOP_BOTTOM} — {@code index} (to hand) and {@code secondIndex} (to top)</li>
- *   <li>{@code HAND_BOTTOM_EXILE} — {@code index} (to hand) and {@code secondIndex} (to bottom)</li>
+ *   <li>{@code CARD_DISTRIBUTION} — {@code order}: for each destination of the prompt, the index of the card put
+ *       there</li>
  * </ul>
  */
 public record InteractionAnswerRequest(
         MessageType type,
         InteractionShape shape,
         Integer index,
-        Integer secondIndex,
         UUID id,
         List<UUID> ids,
         String choice,

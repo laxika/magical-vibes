@@ -94,3 +94,58 @@ describe('GameChoiceService graveyard index pick over a card pool', () => {
     expect(shown.map(e => e.owner)).toEqual(['Opp', 'Exile']);
   });
 });
+
+describe('GameChoiceService looked-at cards distribution', () => {
+  function distribute(destinations: string[], cardIds: string[]) {
+    const ctx = setup();
+    ctx.service.handleInteractionPrompt(prompt({
+      shape: 'CARD_DISTRIBUTION', cards: cardIds.map(id => card(id)), options: destinations,
+    }));
+    return ctx;
+  }
+
+  it('asks for each destination in order and answers the card index for each', () => {
+    const { service, sent } = distribute(['Hand', 'Top of library', 'Bottom of library'], ['a', 'b', 'c']);
+    const library = service.library;
+
+    expect(library.distributingCards).toBe(true);
+    expect(library.distributionNextDestination).toBe('Hand');
+    library.selectDistributionCard(2);
+    expect(library.distributionNextDestination).toBe('Top of library');
+    library.confirmDistribution();
+    expect(sent.length).toBe(0);
+
+    library.selectDistributionCard(0);
+
+    expect(library.distributionComplete).toBe(true);
+    expect(library.distributionPlacements.map(p => p.destination + ':' + p.card.id))
+      .toEqual(['Hand:c', 'Top of library:a', 'Bottom of library:b']);
+    library.confirmDistribution();
+    expect(sent.length).toBe(1);
+    expect(sent[0].shape).toBe('CARD_DISTRIBUTION');
+    expect(sent[0].order).toEqual([2, 0, 1]);
+    expect(library.distributingCards).toBe(false);
+  });
+
+  it('undoes the last placement', () => {
+    const { service } = distribute(['Hand', 'Bottom of library', 'Exile'], ['a', 'b', 'c']);
+    const library = service.library;
+
+    library.selectDistributionCard(1);
+    library.undoDistribution();
+
+    expect(library.distributionAssigned).toEqual([]);
+    expect(library.distributionNextDestination).toBe('Hand');
+    expect(library.distributionAvailableCards.length).toBe(3);
+  });
+
+  it('puts the last card into the last destination with two cards', () => {
+    const { service, sent } = distribute(['Hand', 'Graveyard'], ['a', 'b']);
+    const library = service.library;
+
+    library.selectDistributionCard(1);
+    library.confirmDistribution();
+
+    expect(sent[0].order).toEqual([1, 0]);
+  });
+});

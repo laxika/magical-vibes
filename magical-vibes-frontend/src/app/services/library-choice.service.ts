@@ -32,16 +32,12 @@ export class LibraryChoiceService {
   reorderOriginalIndices: number[] = [];
   reorderPrompt = '';
 
-  // --- Telling Time state ---
-  choosingHandTopBottom = false;
-  handTopBottomCards: Card[] = [];
-  handTopBottomHandIndex: number | null = null;
-  handTopBottomTopIndex: number | null = null;
-
-  choosingHandBottomExile = false;
-  handBottomExileCards: Card[] = [];
-  handBottomExileHandIndex: number | null = null;
-  handBottomExileBottomIndex: number | null = null;
+  distributingCards = false;
+  distributionCards: Card[] = [];
+  distributionDestinations: string[] = [];
+  distributionPrompt = '';
+  /** The card index put into each destination so far, in destination order. */
+  distributionAssigned: number[] = [];
 
   reset(): void {
     this.scrying = false;
@@ -60,14 +56,7 @@ export class LibraryChoiceService {
     this.reorderAvailableIndices = [];
     this.reorderOriginalIndices = [];
     this.reorderPrompt = '';
-    this.choosingHandTopBottom = false;
-    this.handTopBottomCards = [];
-    this.handTopBottomHandIndex = null;
-    this.handTopBottomTopIndex = null;
-    this.choosingHandBottomExile = false;
-    this.handBottomExileCards = [];
-    this.handBottomExileHandIndex = null;
-    this.handBottomExileBottomIndex = null;
+    this.clearDistribution();
   }
 
   // ========== Message handlers ==========
@@ -97,18 +86,12 @@ export class LibraryChoiceService {
     this.librarySearchCanFailToFind = msg.declinable ?? false;
   }
 
-  handleChooseHandTopBottom(msg: InteractionPromptNotification): void {
-    this.choosingHandTopBottom = true;
-    this.handTopBottomCards = msg.cards ?? [];
-    this.handTopBottomHandIndex = null;
-    this.handTopBottomTopIndex = null;
-  }
-
-  handleChooseHandBottomExile(msg: InteractionPromptNotification): void {
-    this.choosingHandBottomExile = true;
-    this.handBottomExileCards = msg.cards ?? [];
-    this.handBottomExileHandIndex = null;
-    this.handBottomExileBottomIndex = null;
+  handleDistributeCards(msg: InteractionPromptNotification): void {
+    this.distributingCards = true;
+    this.distributionCards = msg.cards ?? [];
+    this.distributionDestinations = msg.options ?? [];
+    this.distributionPrompt = msg.prompt;
+    this.distributionAssigned = [];
   }
 
   // ========== Scry ==========
@@ -271,115 +254,59 @@ export class LibraryChoiceService {
     this.reorderPrompt = '';
   }
 
-  // ========== Hand/Top/Bottom (Telling Time) ==========
-
-  get handTopBottomStep(): number {
-    if (this.handTopBottomHandIndex === null) return 0;
-    if (this.handTopBottomTopIndex === null) return 1;
-    return 2;
+  /** The destination the next clicked card goes to, or null once every destination has its card. */
+  get distributionNextDestination(): string | null {
+    return this.distributionDestinations[this.distributionAssigned.length] ?? null;
   }
 
-  get handTopBottomPrompt(): string {
-    if (this.handTopBottomStep === 0) return 'Choose a card to put into your hand:';
-    if (this.handTopBottomStep === 1) return 'Choose a card to put on top of your library:';
-    return 'Confirm your choices:';
-  }
-
-  get handTopBottomAvailableCards(): { card: Card; originalIndex: number }[] {
-    return this.handTopBottomCards
+  get distributionAvailableCards(): { card: Card; originalIndex: number }[] {
+    return this.distributionCards
       .map((card, i) => ({ card, originalIndex: i }))
-      .filter(item => item.originalIndex !== this.handTopBottomHandIndex && item.originalIndex !== this.handTopBottomTopIndex);
+      .filter(item => !this.distributionAssigned.includes(item.originalIndex));
   }
 
-  selectHandTopBottomCard(originalIndex: number): void {
-    if (this.handTopBottomHandIndex === null) {
-      this.handTopBottomHandIndex = originalIndex;
-      // If only 2 cards total, auto-select the remaining one for top
-      const remaining = this.handTopBottomCards
-        .map((_, i) => i)
-        .filter(i => i !== this.handTopBottomHandIndex);
-      if (remaining.length === 1) {
-        this.handTopBottomTopIndex = remaining[0];
-      }
-    } else if (this.handTopBottomTopIndex === null) {
-      this.handTopBottomTopIndex = originalIndex;
+  /** Each destination that has its card, with that card. */
+  get distributionPlacements(): { destination: string; card: Card }[] {
+    return this.distributionAssigned.map((cardIndex, i) => ({
+      destination: this.distributionDestinations[i],
+      card: this.distributionCards[cardIndex]
+    }));
+  }
+
+  get distributionComplete(): boolean {
+    return this.distributionCards.length > 0
+      && this.distributionAssigned.length === this.distributionDestinations.length;
+  }
+
+  selectDistributionCard(originalIndex: number): void {
+    if (this.distributionNextDestination === null || this.distributionAssigned.includes(originalIndex)) return;
+    this.distributionAssigned = [...this.distributionAssigned, originalIndex];
+    // The last card left has only the last destination left.
+    const remaining = this.distributionAvailableCards;
+    if (remaining.length === 1 && this.distributionNextDestination !== null) {
+      this.distributionAssigned = [...this.distributionAssigned, remaining[0].originalIndex];
     }
   }
 
-  undoHandTopBottom(): void {
-    if (this.handTopBottomTopIndex !== null) {
-      this.handTopBottomTopIndex = null;
-    } else if (this.handTopBottomHandIndex !== null) {
-      this.handTopBottomHandIndex = null;
-    }
+  undoDistribution(): void {
+    this.distributionAssigned = this.distributionAssigned.slice(0, -1);
   }
 
-  confirmHandTopBottom(): void {
-    if (this.handTopBottomHandIndex === null || this.handTopBottomTopIndex === null) return;
+  confirmDistribution(): void {
+    if (!this.distributionComplete) return;
     this.websocketService.send({
       type: MessageType.INTERACTION_ANSWER,
-      shape: 'HAND_TOP_BOTTOM',
-      index: this.handTopBottomHandIndex,
-      secondIndex: this.handTopBottomTopIndex
+      shape: 'CARD_DISTRIBUTION',
+      order: this.distributionAssigned
     });
-    this.choosingHandTopBottom = false;
-    this.handTopBottomCards = [];
-    this.handTopBottomHandIndex = null;
-    this.handTopBottomTopIndex = null;
+    this.clearDistribution();
   }
 
-  get handBottomExileStep(): number {
-    if (this.handBottomExileHandIndex === null) return 0;
-    if (this.handBottomExileBottomIndex === null) return 1;
-    return 2;
-  }
-
-  get handBottomExilePrompt(): string {
-    if (this.handBottomExileStep === 0) return 'Choose a card to put into your hand:';
-    if (this.handBottomExileStep === 1) return 'Choose a card to put on the bottom of your library:';
-    return 'Confirm your choices:';
-  }
-
-  get handBottomExileAvailableCards(): { card: Card; originalIndex: number }[] {
-    return this.handBottomExileCards
-      .map((card, i) => ({ card, originalIndex: i }))
-      .filter(item => item.originalIndex !== this.handBottomExileHandIndex &&
-        item.originalIndex !== this.handBottomExileBottomIndex);
-  }
-
-  selectHandBottomExileCard(originalIndex: number): void {
-    if (this.handBottomExileHandIndex === null) {
-      this.handBottomExileHandIndex = originalIndex;
-      const remaining = this.handBottomExileCards
-        .map((_, i) => i)
-        .filter(i => i !== this.handBottomExileHandIndex);
-      if (remaining.length === 1) {
-        this.handBottomExileBottomIndex = remaining[0];
-      }
-    } else if (this.handBottomExileBottomIndex === null) {
-      this.handBottomExileBottomIndex = originalIndex;
-    }
-  }
-
-  undoHandBottomExile(): void {
-    if (this.handBottomExileBottomIndex !== null) {
-      this.handBottomExileBottomIndex = null;
-    } else if (this.handBottomExileHandIndex !== null) {
-      this.handBottomExileHandIndex = null;
-    }
-  }
-
-  confirmHandBottomExile(): void {
-    if (this.handBottomExileHandIndex === null || this.handBottomExileBottomIndex === null) return;
-    this.websocketService.send({
-      type: MessageType.INTERACTION_ANSWER,
-      shape: 'HAND_BOTTOM_EXILE',
-      index: this.handBottomExileHandIndex,
-      secondIndex: this.handBottomExileBottomIndex
-    });
-    this.choosingHandBottomExile = false;
-    this.handBottomExileCards = [];
-    this.handBottomExileHandIndex = null;
-    this.handBottomExileBottomIndex = null;
+  private clearDistribution(): void {
+    this.distributingCards = false;
+    this.distributionCards = [];
+    this.distributionDestinations = [];
+    this.distributionPrompt = '';
+    this.distributionAssigned = [];
   }
 }

@@ -1057,7 +1057,11 @@ public class GameSimulator {
                     gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.CardOrder(order));
                 }
             }
-            case PendingInteraction.HandTopBottomChoice ignored -> gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.HandTopBottom(0, 1));
+            case PendingInteraction.LookedAtCardsDistribution distribution -> {
+                List<Integer> cardIndices = new ArrayList<>();
+                for (int k = 0; k < distribution.cards().size(); k++) cardIndices.add(k);
+                gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.CardDistribution(cardIndices));
+            }
             case PendingInteraction.LibraryRevealChoice lrc -> {
                 if (lrc.validCardIds() != null && !lrc.validCardIds().isEmpty()) {
                     if (lrc.lifeCostPerSelection() > 0) {

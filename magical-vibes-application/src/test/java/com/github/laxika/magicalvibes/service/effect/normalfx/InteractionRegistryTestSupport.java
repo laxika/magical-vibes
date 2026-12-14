@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.interaction.ColorChoiceInteractionHandler;
 import com.github.laxika.magicalvibes.service.interaction.LibraryRevealChoiceInteractionHandler;
 import com.github.laxika.magicalvibes.service.interaction.LibrarySearchInteractionHandler;
-import com.github.laxika.magicalvibes.service.interaction.HandTopBottomChoiceInteractionHandler;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.interaction.LibraryReorderInteractionHandler;
 import com.github.laxika.magicalvibes.service.interaction.ScryInteractionHandler;
@@ -34,8 +33,6 @@ final class InteractionRegistryTestSupport {
                 () -> mock(com.github.laxika.magicalvibes.service.event.GameMutationCoordinator.class));
         registry.register(new LibraryReorderInteractionHandler(
                 gameLogService, mock(WarpWorldService.class), mock(InputCompletionService.class)));
-        registry.register(new HandTopBottomChoiceInteractionHandler(
-                gameLogService, mock(InputCompletionService.class)));
         registry.register(new ScryInteractionHandler(
                 gameLogService, mock(InputCompletionService.class)));
         registry.register(new ColorChoiceInteractionHandler(mock(ChoiceHandlerService.class)));

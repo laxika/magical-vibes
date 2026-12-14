@@ -21,8 +21,7 @@ public final class AiInteractionStrategies {
         register(new AlternateCastXValueChoiceAiStrategy());
         register(new TurnFaceUpXValueChoiceAiStrategy());
         register(new ScryAiStrategy());
-        register(new HandTopBottomChoiceAiStrategy());
-        register(new HandBottomExileChoiceAiStrategy());
+        register(new LookedAtCardsDistributionAiStrategy());
         register(new VerdantMasterySearchChoiceAiStrategy());
         register(new VerdantMasteryLandChoiceAiStrategy());
         register(new PutCardsFromHandOnLibraryCardChoiceAiStrategy());

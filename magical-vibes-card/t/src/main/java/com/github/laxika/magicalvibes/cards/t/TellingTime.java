@@ -1,7 +1,8 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsHandTopBottomEffect;
+import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsDistributeEffect;
+import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 
 @CardRegistration(set = "10E", collectorNumber = "114")
@@ -14,6 +15,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 public class TellingTime extends Card {
 
     public TellingTime() {
-        addSpellEffect(new LookAtTopCardsHandTopBottomEffect(3));
+        addSpellEffect(LookAtTopCardsDistributeEffect.oneEach(LookDestination.HAND,
+                LookDestination.TOP_OF_LIBRARY, LookDestination.BOTTOM_OF_LIBRARY));
     }
 }

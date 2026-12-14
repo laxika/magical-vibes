@@ -1871,7 +1871,7 @@ export class GameComponent implements OnInit, OnDestroy {
       || c.choosingPermanent || c.choosingMultiplePermanents || c.choosingGraveyardCards
       || c.revealingHand || c.choosingFromGraveyard || c.awaitingXValueChoice
       || c.library.scrying || c.library.reorderingLibrary || c.library.searchingLibrary
-      || c.library.choosingHandTopBottom || c.library.choosingHandBottomExile
+      || c.library.distributingCards
       || c.damage.assigningCombatDamage || c.damage.distributingDamage
       || t.selectingTarget || t.targetingSpell || t.multiTargeting || t.convoking || t.harmonizing || t.payingForCast || t.payingForAbility
       || t.choosingAbility || t.choosingXValue || t.choosingMode || t.choosingKicker || t.choosingKickerPermanent || t.choosingBuyback

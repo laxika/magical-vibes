@@ -228,13 +228,13 @@ public record InteractionPromptMessage(
                 null, null, null, null, null, null, null);
     }
 
-    public static InteractionPromptMessage handTopBottom(List<CardView> cards, String prompt) {
-        return of(InteractionShape.HAND_TOP_BOTTOM, prompt, null, cards, null, null, null, null,
-                null, null, null, null, null, null, null);
-    }
-
-    public static InteractionPromptMessage handBottomExile(List<CardView> cards, String prompt) {
-        return of(InteractionShape.HAND_BOTTOM_EXILE, prompt, null, cards, null, null, null, null,
+    /**
+     * Put each presented card into one of the destinations named in {@code destinations} (the {@code options} field),
+     * one card to each, as many destinations as cards.
+     */
+    public static InteractionPromptMessage cardDistribution(List<CardView> cards, List<String> destinations,
+                                                            String prompt) {
+        return of(InteractionShape.CARD_DISTRIBUTION, prompt, null, cards, null, null, null, destinations,
                 null, null, null, null, null, null, null);
     }
 }

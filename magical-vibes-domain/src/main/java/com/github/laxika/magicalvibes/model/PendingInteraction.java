@@ -40,7 +40,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.AlternateCastXValueChoice,
         PendingInteraction.TurnFaceUpXValueChoice,
         PendingInteraction.Scry,
-        PendingInteraction.HandTopBottomChoice, PendingInteraction.HandBottomExileChoice,
+        PendingInteraction.LookedAtCardsDistribution,
         PendingInteraction.PlanarCardChoice, PendingInteraction.PlanarDieChoice,
         PendingInteraction.SpellbookDraftChoice,
         PendingInteraction.SpellbookDraftToExileChoice,
@@ -165,10 +165,20 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         return null;
     }
 
-    record HandBottomExileChoice(UUID playerId, java.util.List<Card> cards)
+    /**
+     * The looked-at top cards of a library, one to go to each of {@code destinations} (as many destinations as cards,
+     * in the order the effect's text gives them); the player answers which card goes where
+     * ({@code LookAtTopCardsDistributeEffect}).
+     */
+    record LookedAtCardsDistribution(UUID playerId, java.util.List<Card> cards,
+                                     java.util.List<com.github.laxika.magicalvibes.model.effect.LookDestination> destinations)
             implements PendingInteraction {
-        public HandBottomExileChoice {
+        public LookedAtCardsDistribution {
             cards = java.util.List.copyOf(cards);
+            destinations = java.util.List.copyOf(destinations);
+            if (destinations.size() != cards.size()) {
+                throw new IllegalArgumentException("One destination for each looked-at card");
+            }
         }
 
         @Override
@@ -435,25 +445,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
 
         public Scry(UUID playerId, java.util.List<Card> cards, boolean toGraveyard) {
             this(playerId, cards, toGraveyard, playerId, !toGraveyard);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return InteractionOptions.UNENUMERATED;
-        }
-    }
-
-    /** "Look at the top N cards: one to hand, one on top, rest on the bottom" (e.g. Anticipate-style picks). */
-    record HandTopBottomChoice(UUID playerId, java.util.List<Card> cards, boolean topToGraveyard)
-            implements PendingInteraction {
-
-        public HandTopBottomChoice(UUID playerId, java.util.List<Card> cards) {
-            this(playerId, cards, false);
         }
 
         @Override

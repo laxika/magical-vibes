@@ -741,7 +741,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   arranges it by default, `LibraryDecisionMaker.CONTROLLER` gives it to the controller; `ScryEffect.fateseal(n, opponent)` is "fateseal N",
   CR 701.29a: after `ChoosePlayerEffect.opponent()` over `playersThisWay(CHOOSE)`, the controller arranges that opponent's library, no
   scry triggers; Spin into Myth, Mesmeric Sliver), `LookAtTopCardMayRevealMatchingToHandEffect`,
-  `LookAtTopCardMayPutMatchingOntoBattlefieldEffect`, `LookAtTopCardsOfTargetLibraryEffect.lookingAt`, `LibrarySelectionFollowUp.inResolution`.
+  `LookAtTopCardMayPutMatchingOntoBattlefieldEffect`, `LookAtTopCardsOfTargetLibraryEffect.lookingAt`, `LibrarySelectionFollowUp.inResolution`,
+  `LookAtTopCardsDistributeEffect.oneEach(destinations...)` (one looked-at card into each destination in one prompt, the first
+  destinations taking a short library's cards; an `EXILE` destination an EXILE step: Telling Time, Moment of Truth, Expressive Iteration).
 - Casting now: `CastCardsWithoutPayingManaCostEffect` (`anyNumber`, `upTo`, `withTotalManaValueAtMost`; one ordered choice, CR 608.2g;
   one spell from among one offered card asked as a may instead, cast through the same queue: rebound's delayed ability is
   `upTo(1, cardsThisWay(EXILE))` over the spell's card bound to its exile stay, `DelayedExiledCardReturns.rebound`, CR 702.88a;

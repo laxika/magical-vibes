@@ -60,8 +60,8 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  * nothing chosen yet. Its exile forms ({@code EXILE}, {@code EXILE_FACE_DOWN}) begin and record the
  * {@code StepKind.EXILE} step instead.
  *
- * <p>Still separate records (genuinely different mechanics): the hand/top/bottom three-way split
- * ({@code LookAtTopCardsHandTopBottomEffect}), the two-bounded-picks Gift of the Gargantuan / Benefaction
+ * <p>Still separate records (genuinely different mechanics): one card to each of several destinations
+ * ({@link LookAtTopCardsDistributeEffect}: Telling Time, Moment of Truth, Expressive Iteration), the two-bounded-picks Gift of the Gargantuan / Benefaction
  * of Rhonas shape ({@code LookAtTopCardsRevealTwoTypesToHandThenRestEffect}), the attachment-relative
  * Call to the Kindred shape, the X-based multi-select-to-battlefield shape, and the target-library
  * family ({@link LookAtTopCardsOfTargetLibraryEffect}).

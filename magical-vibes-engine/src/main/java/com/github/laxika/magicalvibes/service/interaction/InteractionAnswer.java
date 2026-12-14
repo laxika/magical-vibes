@@ -22,12 +22,11 @@ public sealed interface InteractionAnswer {
         }
     }
 
-    /** One viewed card to hand and one on top of the library (the rest go to the bottom). */
-    record HandTopBottom(int handCardIndex, int topCardIndex) implements InteractionAnswer {
-    }
-
-    /** One viewed card to hand and one on the bottom of the library; any remainder is exiled. */
-    record HandBottomExile(int handCardIndex, int bottomCardIndex) implements InteractionAnswer {
+    /**
+     * Which viewed card goes to each destination of a distribution: {@code cardIndices.get(i)} is the index of the
+     * card put into the prompt's {@code i}-th destination, every viewed card named once.
+     */
+    record CardDistribution(java.util.List<Integer> cardIndices) implements InteractionAnswer {
     }
 
     /** A full ordering of the viewed cards (indices into the viewed list). */

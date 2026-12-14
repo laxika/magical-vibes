@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.networking.message.AttackTarget;
 import com.github.laxika.magicalvibes.networking.message.AvailableAttackersMessage;
@@ -77,8 +78,7 @@ public class InteractionPromptProjectionRegistry {
         register(PendingInteraction.AlternateCastXValueChoice.class, this::projectAlternateCastXValueChoice);
         registerForRecipient(PendingInteraction.TurnFaceUpXValueChoice.class, this::projectTurnFaceUpXValueChoice);
         register(PendingInteraction.Scry.class, this::projectScry);
-        register(PendingInteraction.HandTopBottomChoice.class, this::projectHandTopBottomChoice);
-        register(PendingInteraction.HandBottomExileChoice.class, this::projectHandBottomExileChoice);
+        register(PendingInteraction.LookedAtCardsDistribution.class, this::projectLookedAtCardsDistribution);
         register(PendingInteraction.PlanarCardChoice.class, this::projectPlanarCardChoice);
         register(PendingInteraction.PlanarDieChoice.class, this::projectPlanarDieChoice);
         registerForRecipient(PendingInteraction.SpellbookDraftChoice.class, this::projectSpellbookDraftChoice);
@@ -363,22 +363,44 @@ public class InteractionPromptProjectionRegistry {
                 cardViews(interaction.cards()), prompt, interaction.toGraveyard(), interaction.scrycastCardIndices());
     }
 
-    private InteractionPromptMessage projectHandTopBottomChoice(
-            GameData gameData, PendingInteraction.HandTopBottomChoice interaction) {
-        return InteractionPromptMessage.handTopBottom(
-                cardViews(interaction.cards()),
-                "Look at the top " + interaction.cards().size()
-                        + " cards of your library. Choose one to put into your hand"
-                        + (interaction.topToGraveyard() ? " and one to put into your graveyard." : "."));
-    }
-
-    private InteractionPromptMessage projectHandBottomExileChoice(
-            GameData gameData, PendingInteraction.HandBottomExileChoice interaction) {
-        return InteractionPromptMessage.handBottomExile(
-                cardViews(interaction.cards()),
-                "Look at the top " + interaction.cards().size()
-                        + " cards of your library. Choose one to put into your hand and one to put"
-                        + " on the bottom of your library. Exile the rest.");
+    private InteractionPromptMessage projectLookedAtCardsDistribution(
+            GameData gameData, PendingInteraction.LookedAtCardsDistribution interaction) {
+        List<String> labels = new ArrayList<>();
+        List<String> placements = new ArrayList<>();
+        for (LookDestination destination : interaction.destinations()) {
+            switch (destination) {
+                case HAND -> {
+                    labels.add("Hand");
+                    placements.add("into your hand");
+                }
+                case TOP_OF_LIBRARY -> {
+                    labels.add("Top of library");
+                    placements.add("on top of your library");
+                }
+                case BOTTOM_OF_LIBRARY -> {
+                    labels.add("Bottom of library");
+                    placements.add("on the bottom of your library");
+                }
+                case GRAVEYARD -> {
+                    labels.add("Graveyard");
+                    placements.add("into your graveyard");
+                }
+                case EXILE -> {
+                    labels.add("Exile");
+                    placements.add("into exile");
+                }
+                default -> throw new IllegalStateException("Unsupported distribution destination: " + destination);
+            }
+        }
+        StringBuilder prompt = new StringBuilder("Look at the top ").append(interaction.cards().size())
+                .append(" cards of your library.");
+        for (int i = 0; i < placements.size(); i++) {
+            boolean last = i == placements.size() - 1;
+            prompt.append(i == 0 ? " Put " : placements.size() > 2 ? ", " : " ")
+                    .append(i > 0 && last ? "and " : "").append("one ").append(placements.get(i))
+                    .append(last ? "." : "");
+        }
+        return InteractionPromptMessage.cardDistribution(cardViews(interaction.cards()), labels, prompt.toString());
     }
 
     private InteractionPromptMessage projectLibraryReorder(

@@ -187,11 +187,11 @@ class ReconnectionServiceTest {
                         InteractionPromptMessage.class,
                         InteractionShape.CARD_ORDER),
                 Arguments.of(
-                        "hand top bottom",
+                        "looked-at cards distribution",
                         (Function<UUID, PendingInteraction>) id ->
-                                new PendingInteraction.HandTopBottomChoice(id, List.of()),
+                                new PendingInteraction.LookedAtCardsDistribution(id, List.of(), List.of()),
                         InteractionPromptMessage.class,
-                        InteractionShape.HAND_TOP_BOTTOM),
+                        InteractionShape.CARD_DISTRIBUTION),
                 Arguments.of(
                         "attackers",
                         (Function<UUID, PendingInteraction>)

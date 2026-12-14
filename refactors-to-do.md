@@ -66,8 +66,6 @@ could take their siblings' options:
 
 - `GoadCreaturesUntilNextTurnEffect` (Kardur): a floating rule over a predicate, also requirement-only; not the locked goad
   designation of the target verb.
-- `LookAtTopCardsHandTopBottomEffect` (Expressive Iteration's sibling) and `LookAtTopCardsHandBottomExileEffect`: folding them into
-  one destination set changes the client prompt (`handBottomExile` and `handTopBottom` are separate frontend flows).
 - `GuidedPassageEffect`: `ChooseCardEffect.oneOfEach` asks one quality at a time, so a land creature taken as the creature can
   leave the land choice empty; today's one prompt validates the whole set.
 - Not blocked: `CopySpellEffect` (token-with-haste, colour, legendary and target-controller options) and

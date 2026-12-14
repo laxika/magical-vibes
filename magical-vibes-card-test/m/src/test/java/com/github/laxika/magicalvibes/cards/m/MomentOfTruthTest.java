@@ -31,9 +31,9 @@ class MomentOfTruthTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandTopBottomChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LookedAtCardsDistribution.class);
         harness.getGameService().handleInteractionAnswer(gd, player1,
-                new InteractionAnswer.HandTopBottom(1, 0));
+                new InteractionAnswer.CardDistribution(List.of(1, 0, 2)));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(handCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(topCard);
@@ -51,7 +51,7 @@ class MomentOfTruthTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         harness.castAndResolveInstant(player1, 0);
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.HandTopBottom(1, 0));
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardDistribution(List.of(1, 0, 2)));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(handCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(graveyardCard);
@@ -68,7 +68,7 @@ class MomentOfTruthTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         harness.castAndResolveInstant(player1, 0);
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.HandTopBottom(0, 1));
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardDistribution(List.of(0, 1)));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(handCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(graveyardCard);
@@ -120,7 +120,7 @@ class MomentOfTruthTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         harness.castAndResolveInstant(player1, 0);
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.HandTopBottom(1, 0));
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardDistribution(List.of(1, 0, 2)));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(handCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(graveyardCard).doesNotContain(unseenCard, bottomCard);

@@ -300,11 +300,8 @@ export class GameChoiceService {
       case 'LIBRARY_INDEX_PICK':
         this.library.handleChooseCardFromLibrary(msg);
         break;
-      case 'HAND_TOP_BOTTOM':
-        this.library.handleChooseHandTopBottom(msg);
-        break;
-      case 'HAND_BOTTOM_EXILE':
-        this.library.handleChooseHandBottomExile(msg);
+      case 'CARD_DISTRIBUTION':
+        this.library.handleDistributeCards(msg);
         break;
     }
   }

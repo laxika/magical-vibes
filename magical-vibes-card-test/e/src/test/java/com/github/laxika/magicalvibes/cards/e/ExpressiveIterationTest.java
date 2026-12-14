@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -41,9 +42,11 @@ class ExpressiveIterationTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandBottomExileChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LookedAtCardsDistribution.class)
+                .destinations()).containsExactly(
+                LookDestination.HAND, LookDestination.BOTTOM_OF_LIBRARY, LookDestination.EXILE);
         harness.getGameService().handleInteractionAnswer(gd, player1,
-                new InteractionAnswer.HandBottomExile(0, 1));
+                new InteractionAnswer.CardDistribution(List.of(0, 1, 2)));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(first);
         assertThat(deck).doesNotContain(first, third);
@@ -71,7 +74,7 @@ class ExpressiveIterationTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.getGameService().handleInteractionAnswer(gd, player1,
-                new InteractionAnswer.HandBottomExile(0, 1));
+                new InteractionAnswer.CardDistribution(List.of(0, 1)));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(first);
         assertThat(deck).containsExactly(second);
@@ -90,7 +93,7 @@ class ExpressiveIterationTest extends BaseCardTest {
         Card exiled = gd.playerDecks.get(player1.getId()).get(2);
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.getGameService().handleInteractionAnswer(gd, player1,
-                new InteractionAnswer.HandBottomExile(0, 1));
+                new InteractionAnswer.CardDistribution(List.of(0, 1, 2)));
 
         assertThat(gd.exilePlayPermissionHolders()).containsKey(exiled.getId());
         harness.inMutationScope(() ->
@@ -101,6 +104,7 @@ class ExpressiveIterationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With one library card, puts it into hand without a choice")
     void oneLibraryCardGoesIntoHandWithoutAChoice() {
         Card onlyCard = new ExpressiveIteration();
         harness.setLibrary(player1, List.of(onlyCard));
@@ -117,6 +121,7 @@ class ExpressiveIterationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With an empty library, asks nothing and the caster does not lose")
     void emptyLibraryDoesNotPromptOrCauseADrawLoss() {
         harness.setLibrary(player1, List.of());
         harness.setHand(player1, List.of(new ExpressiveIteration()));
@@ -132,6 +137,7 @@ class ExpressiveIterationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The exiled spell is cast by paying its mana cost")
     void exiledSpellRequiresItsManaCost() {
         Card exiled = exileWithIteration(new ExpressiveIteration());
 
@@ -143,13 +149,14 @@ class ExpressiveIterationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castFromExile(player1, exiled.getId());
         harness.passBothPriorities();
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.HandBottomExile(0, 1));
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardDistribution(List.of(0, 1)));
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(exiled);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(exiled);
     }
 
     @Test
+    @DisplayName("The exiled sorcery still follows sorcery timing")
     void exiledSorceryStillRequiresSorceryTiming() {
         Card exiled = exileWithIteration(new ExpressiveIteration());
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -162,6 +169,7 @@ class ExpressiveIterationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An unplayed exiled card stays exiled and cannot be cast after this turn")
     void unplayedCardRemainsExiledAndCannotBeCastAfterCleanup() {
         Card exiled = exileWithIteration(new ExpressiveIteration());
         harness.inMutationScope(() ->
@@ -175,6 +183,7 @@ class ExpressiveIterationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled land can be played with an available land play")
     void exiledLandCanBePlayedWithAnAvailableLandPlay() {
         Card exiled = exileWithIteration(new PrismariCampus());
 
@@ -186,6 +195,7 @@ class ExpressiveIterationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled land needs a land play still available")
     void exiledLandDoesNotGrantAnAdditionalLandPlay() {
         Card exiled = exileWithIteration(new PrismariCampus());
         gd.landsPlayedThisTurn.put(player1.getId(), 1);
@@ -198,6 +208,7 @@ class ExpressiveIterationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled Plumb the Forbidden can be cast without sacrificing creatures")
     void exiledPlumbTheForbiddenCanBeCastWithoutSacrificingCreatures() {
         Card exiled = exileWithIteration(new PlumbTheForbidden());
         Card remaining = gd.playerDecks.get(player1.getId()).getFirst();
@@ -219,7 +230,7 @@ class ExpressiveIterationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveSorcery(player1, 0, 0);
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.HandBottomExile(0, 1));
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardDistribution(List.of(0, 1, 2)));
         return exiled;
     }
 }

@@ -231,161 +231,43 @@
       </div>
     }
 
-    @if (choice.library.choosingHandTopBottom) {
+    @if (choice.library.distributingCards) {
       <div class="reveal-hand-overlay">
         <div class="reveal-hand-card">
-        <h2>{{ choice.library.handTopBottomPrompt }}</h2>
-        @if (choice.library.handTopBottomAvailableCards.length > 0) {
+        <h2>{{ choice.library.distributionPrompt }}</h2>
+        @if (choice.library.distributionNextDestination !== null) {
           <div class="reorder-section">
-            <div class="reorder-label">
-              @if (choice.library.handTopBottomStep === 0) {
-                Click a card to put into your hand:
-              } @else {
-                Click a card to put on top of your library:
-              }
-            </div>
+            <div class="reorder-label">Click a card for {{ choice.library.distributionNextDestination }}:</div>
             <div class="reorder-cards">
-              @for (item of choice.library.handTopBottomAvailableCards; track item.originalIndex) {
+              @for (item of choice.library.distributionAvailableCards; track item.originalIndex) {
                 <app-card-display
                   [card]="item.card"
                   class="reorder-card available"
-                  (click)="choice.library.selectHandTopBottomCard(item.originalIndex)"
+                  (click)="choice.library.selectDistributionCard(item.originalIndex)"
                   (mouseenter)="onCardHover(item.card)"
                   (mouseleave)="onCardHoverEnd()" />
               }
             </div>
           </div>
         }
-        @if (choice.library.handTopBottomHandIndex !== null) {
+        @for (placement of choice.library.distributionPlacements; track $index) {
           <div class="reorder-section">
-            <div class="reorder-label">Hand:</div>
+            <div class="reorder-label">{{ placement.destination }}:</div>
             <div class="reorder-cards">
               <div class="reorder-card-wrapper">
-                <div class="reorder-position-badge">H</div>
+                <div class="reorder-position-badge">{{ placement.destination.charAt(0) }}</div>
                 <app-card-display
-                  [card]="choice.library.handTopBottomCards[choice.library.handTopBottomHandIndex]"
+                  [card]="placement.card"
                   class="reorder-card placed"
-                  (mouseenter)="onCardHover(choice.library.handTopBottomCards[choice.library.handTopBottomHandIndex])"
+                  (mouseenter)="onCardHover(placement.card)"
                   (mouseleave)="onCardHoverEnd()" />
               </div>
-            </div>
-          </div>
-        }
-        @if (choice.library.handTopBottomTopIndex !== null) {
-          <div class="reorder-section">
-            <div class="reorder-label">Top of library:</div>
-            <div class="reorder-cards">
-              <div class="reorder-card-wrapper">
-                <div class="reorder-position-badge">T</div>
-                <app-card-display
-                  [card]="choice.library.handTopBottomCards[choice.library.handTopBottomTopIndex]"
-                  class="reorder-card placed"
-                  (mouseenter)="onCardHover(choice.library.handTopBottomCards[choice.library.handTopBottomTopIndex])"
-                  (mouseleave)="onCardHoverEnd()" />
-              </div>
-            </div>
-          </div>
-        }
-        @if (choice.library.handTopBottomStep === 2 && choice.library.handTopBottomAvailableCards.length > 0) {
-          <div class="reorder-section">
-            <div class="reorder-label">Bottom of library:</div>
-            <div class="reorder-cards">
-              @for (item of choice.library.handTopBottomAvailableCards; track item.originalIndex) {
-                <div class="reorder-card-wrapper">
-                  <div class="reorder-position-badge">B</div>
-                  <app-card-display
-                    [card]="item.card"
-                    class="reorder-card placed"
-                    (mouseenter)="onCardHover(item.card)"
-                    (mouseleave)="onCardHoverEnd()" />
-                </div>
-              }
             </div>
           </div>
         }
         <div class="reorder-actions">
-          <button class="btn-keep" (click)="choice.library.undoHandTopBottom()" [disabled]="choice.library.handTopBottomHandIndex === null">Undo</button>
-          <button class="btn-keep" (click)="choice.library.confirmHandTopBottom()" [disabled]="choice.library.handTopBottomStep !== 2">Confirm</button>
-        </div>
-        </div>
-      </div>
-    }
-
-    @if (choice.library.choosingHandBottomExile) {
-      <div class="reveal-hand-overlay">
-        <div class="reveal-hand-card">
-        <h2>{{ choice.library.handBottomExilePrompt }}</h2>
-        @if (choice.library.handBottomExileAvailableCards.length > 0) {
-          <div class="reorder-section">
-            <div class="reorder-label">
-              @if (choice.library.handBottomExileStep === 0) {
-                Click a card to put into your hand:
-              } @else {
-                Click a card to put on the bottom of your library:
-              }
-            </div>
-            <div class="reorder-cards">
-              @for (item of choice.library.handBottomExileAvailableCards; track item.originalIndex) {
-                <app-card-display
-                  [card]="item.card"
-                  class="reorder-card available"
-                  (click)="choice.library.selectHandBottomExileCard(item.originalIndex)"
-                  (mouseenter)="onCardHover(item.card)"
-                  (mouseleave)="onCardHoverEnd()" />
-              }
-            </div>
-          </div>
-        }
-        @if (choice.library.handBottomExileHandIndex !== null) {
-          <div class="reorder-section">
-            <div class="reorder-label">Hand:</div>
-            <div class="reorder-cards">
-              <div class="reorder-card-wrapper">
-                <div class="reorder-position-badge">H</div>
-                <app-card-display
-                  [card]="choice.library.handBottomExileCards[choice.library.handBottomExileHandIndex]"
-                  class="reorder-card placed"
-                  (mouseenter)="onCardHover(choice.library.handBottomExileCards[choice.library.handBottomExileHandIndex])"
-                  (mouseleave)="onCardHoverEnd()" />
-              </div>
-            </div>
-          </div>
-        }
-        @if (choice.library.handBottomExileBottomIndex !== null) {
-          <div class="reorder-section">
-            <div class="reorder-label">Bottom of library:</div>
-            <div class="reorder-cards">
-              <div class="reorder-card-wrapper">
-                <div class="reorder-position-badge">B</div>
-                <app-card-display
-                  [card]="choice.library.handBottomExileCards[choice.library.handBottomExileBottomIndex]"
-                  class="reorder-card placed"
-                  (mouseenter)="onCardHover(choice.library.handBottomExileCards[choice.library.handBottomExileBottomIndex])"
-                  (mouseleave)="onCardHoverEnd()" />
-              </div>
-            </div>
-          </div>
-        }
-        @if (choice.library.handBottomExileStep === 2 && choice.library.handBottomExileAvailableCards.length > 0) {
-          <div class="reorder-section">
-            <div class="reorder-label">Exile:</div>
-            <div class="reorder-cards">
-              @for (item of choice.library.handBottomExileAvailableCards; track item.originalIndex) {
-                <div class="reorder-card-wrapper">
-                  <div class="reorder-position-badge">E</div>
-                  <app-card-display
-                    [card]="item.card"
-                    class="reorder-card placed"
-                    (mouseenter)="onCardHover(item.card)"
-                    (mouseleave)="onCardHoverEnd()" />
-                </div>
-              }
-            </div>
-          </div>
-        }
-        <div class="reorder-actions">
-          <button class="btn-keep" (click)="choice.library.undoHandBottomExile()" [disabled]="choice.library.handBottomExileHandIndex === null">Undo</button>
-          <button class="btn-keep" (click)="choice.library.confirmHandBottomExile()" [disabled]="choice.library.handBottomExileStep !== 2">Confirm</button>
+          <button class="btn-keep" (click)="choice.library.undoDistribution()" [disabled]="choice.library.distributionAssigned.length === 0">Undo</button>
+          <button class="btn-keep" (click)="choice.library.confirmDistribution()" [disabled]="!choice.library.distributionComplete">Confirm</button>
         </div>
         </div>
       </div>

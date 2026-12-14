@@ -743,8 +743,7 @@ public class GameMessageHandler implements MessageHandler {
             case SCRY_ORDER -> new InteractionAnswer.ScryOrder(
                     request.order(), request.secondOrder(), request.scrycastIndex());
             case CARD_ORDER -> new InteractionAnswer.CardOrder(request.order());
-            case HAND_TOP_BOTTOM -> new InteractionAnswer.HandTopBottom(request.index(), request.secondIndex());
-            case HAND_BOTTOM_EXILE -> new InteractionAnswer.HandBottomExile(request.index(), request.secondIndex());
+            case CARD_DISTRIBUTION -> new InteractionAnswer.CardDistribution(request.order());
         };
     }
 

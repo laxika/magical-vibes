@@ -206,7 +206,8 @@ package com.github.laxika.magicalvibes.model;
  * ({@code EachPlayerPaysAnyManaEffect}: it resolves again at its own index for each answer and records after the last),
  * the coin flips ({@code FlipUntilLoseEffect}: it resolves again from its last checkpoint and records after
  * its last flip), the tap ({@code TapPermanentsEffect}: its up-to-N choice adds what it taps as it is answered), the surveil
- * ({@code SurveilEffect}: it records as its choice is answered), the goad
+ * ({@code SurveilEffect}: it records as its choice is answered), the looked-at cards distribution
+ * ({@code LookAtTopCardsDistributeEffect}: its exile, begun as nothing, adds the card as its choice is answered), the goad
  * ({@code GoadTargetCreatureUntilNextTurnEffect}, never prompting), the suspect ({@code SuspectEffect}, never
  * prompting), the turn face up ({@code TurnSourceFaceUpEffect}, never
  * prompting before it records: a copy choice as a permanent turns is asked once it is face up), the shuffle of each player's zones into their library

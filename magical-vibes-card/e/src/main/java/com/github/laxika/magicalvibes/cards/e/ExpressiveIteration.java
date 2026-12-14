@@ -2,7 +2,11 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsHandBottomExileEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
+import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsDistributeEffect;
+import com.github.laxika.magicalvibes.model.effect.LookDestination;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "STX", collectorNumber = "186")
 @CardRegistration(set = "SLD", collectorNumber = "2060")
@@ -18,6 +22,8 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsHandBottomExile
 public class ExpressiveIteration extends Card {
 
     public ExpressiveIteration() {
-        addSpellEffect(new LookAtTopCardsHandBottomExileEffect(3));
+        addSpellEffect(LookAtTopCardsDistributeEffect.oneEach(LookDestination.HAND,
+                LookDestination.BOTTOM_OF_LIBRARY, LookDestination.EXILE));
+        addSpellEffect(AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE)));
     }
 }

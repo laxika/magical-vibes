@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -27,8 +28,6 @@ class TellingTimeTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    // ===== Casting =====
-
     @Test
     @DisplayName("Casting Telling Time puts it on the stack")
     void castingPutsOnStack() {
@@ -44,17 +43,17 @@ class TellingTimeTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
 
-    // ===== Resolving with 3+ cards =====
-
     @Test
-    @DisplayName("Resolving enters hand/top/bottom choice state")
-    void resolvingEntersHandTopBottomChoiceState() {
+    @DisplayName("Resolving asks which of the top three cards goes to hand, top and bottom")
+    void resolvingAsksForTheDistribution() {
         castAndResolveTellingTime();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandTopBottomChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandTopBottomChoice.class).playerId()).isEqualTo(player1.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandTopBottomChoice.class).cards()).hasSize(3);
+        var choice = gd.interaction.activeInteraction(PendingInteraction.LookedAtCardsDistribution.class);
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.cards()).hasSize(3);
+        assertThat(choice.destinations()).containsExactly(
+                LookDestination.HAND, LookDestination.TOP_OF_LIBRARY, LookDestination.BOTTOM_OF_LIBRARY);
     }
 
     @Test
@@ -64,13 +63,11 @@ class TellingTimeTest extends BaseCardTest {
 
         GameData gd = harness.getGameData();
         // The spell only reaches the graveyard once its resolution finishes
-        harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.HandTopBottom(0, 1));
+        harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.CardDistribution(List.of(0, 1, 2)));
 
         harness.assertInGraveyard(player1, "Telling Time");
         assertThat(gd.stack).isEmpty();
     }
-
-    // ===== Choosing cards =====
 
     @Test
     @DisplayName("Choosing distributes cards to hand, top, and bottom correctly")
@@ -85,7 +82,7 @@ class TellingTimeTest extends BaseCardTest {
         castAndResolveTellingTime();
 
         // Choose: card 1 to hand, card 0 to top, card 2 to bottom
-        harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.HandTopBottom(1, 0));
+        harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.CardDistribution(List.of(1, 0, 2)));
 
         // Hand should contain the chosen card
         assertThat(gd.playerHands.get(player1.getId())).contains(originalTop1);
@@ -112,7 +109,7 @@ class TellingTimeTest extends BaseCardTest {
         castAndResolveTellingTime();
 
         // Choose: card 0 to hand, card 2 to top, card 1 to bottom
-        harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.HandTopBottom(0, 2));
+        harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.CardDistribution(List.of(0, 2, 1)));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(originalTop0);
         assertThat(deck.get(0)).isSameAs(originalTop2);
@@ -125,13 +122,11 @@ class TellingTimeTest extends BaseCardTest {
         castAndResolveTellingTime();
 
         GameData gd = harness.getGameData();
-        harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.HandTopBottom(0, 1));
+        harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.CardDistribution(List.of(0, 1, 2)));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandTopBottomChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LookedAtCardsDistribution.class)).isNull();
     }
-
-    // ===== Library edge cases =====
 
     @Test
     @DisplayName("With 2 cards in library, one goes to hand and one to top")
@@ -144,11 +139,11 @@ class TellingTimeTest extends BaseCardTest {
 
         castAndResolveTellingTime();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandTopBottomChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandTopBottomChoice.class).cards()).hasSize(2);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LookedAtCardsDistribution.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LookedAtCardsDistribution.class).cards()).hasSize(2);
 
         // Choose cardA for hand, cardB for top
-        harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.HandTopBottom(0, 1));
+        harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.CardDistribution(List.of(0, 1)));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(cardA);
         assertThat(deck.get(0)).isSameAs(cardB);
@@ -184,18 +179,16 @@ class TellingTimeTest extends BaseCardTest {
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("library is empty"));
     }
 
-    // ===== Validation =====
-
     @Test
-    @DisplayName("Rejects same index for hand and top")
+    @DisplayName("Rejects one card named for two destinations")
     void rejectsSameIndex() {
         castAndResolveTellingTime();
 
         GameData gd = harness.getGameData();
-        assertThatThrownBy(() ->
-                harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.HandTopBottom(1, 1))
+        assertThatThrownBy(() -> harness.getGameService().handleInteractionAnswer(gd, player1,
+                new InteractionAnswer.CardDistribution(List.of(1, 1, 0)))
         ).isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must be different");
+                .hasMessageContaining("one destination");
     }
 
     @Test
@@ -204,37 +197,42 @@ class TellingTimeTest extends BaseCardTest {
         castAndResolveTellingTime();
 
         GameData gd = harness.getGameData();
-        assertThatThrownBy(() ->
-                harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.HandTopBottom(0, 0))
+        assertThatThrownBy(() -> harness.getGameService().handleInteractionAnswer(gd, player1,
+                new InteractionAnswer.CardDistribution(List.of(0, 0, 1)))
         ).isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must be different");
+                .hasMessageContaining("one destination");
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandTopBottomChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LookedAtCardsDistribution.class)).isNotNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
 
     @Test
-    @DisplayName("Rejects out-of-range hand card index")
-    void rejectsOutOfRangeHandIndex() {
+    @DisplayName("Rejects an out-of-range card index")
+    void rejectsOutOfRangeIndex() {
         castAndResolveTellingTime();
 
         GameData gd = harness.getGameData();
-        assertThatThrownBy(() ->
-                harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.HandTopBottom(5, 0))
+        assertThatThrownBy(() -> harness.getGameService().handleInteractionAnswer(gd, player1,
+                new InteractionAnswer.CardDistribution(List.of(5, 0, 1)))
         ).isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid hand card index");
+                .hasMessageContaining("Invalid card index");
+        assertThatThrownBy(() -> harness.getGameService().handleInteractionAnswer(gd, player1,
+                new InteractionAnswer.CardDistribution(List.of(0, -1, 1)))
+        ).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Invalid card index");
     }
 
     @Test
-    @DisplayName("Rejects out-of-range top card index")
-    void rejectsOutOfRangeTopIndex() {
+    @DisplayName("Rejects an answer that leaves a looked-at card without a destination")
+    void rejectsAnswerMissingACard() {
         castAndResolveTellingTime();
 
         GameData gd = harness.getGameData();
-        assertThatThrownBy(() ->
-                harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.HandTopBottom(0, -1))
+        assertThatThrownBy(() -> harness.getGameService().handleInteractionAnswer(gd, player1,
+                new InteractionAnswer.CardDistribution(List.of(0, 1)))
         ).isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid top card index");
+                .hasMessageContaining("one card for each");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LookedAtCardsDistribution.class)).isNotNull();
     }
 
     @Test
@@ -244,22 +242,20 @@ class TellingTimeTest extends BaseCardTest {
 
         GameData gd = harness.getGameData();
         assertThatThrownBy(() ->
-                harness.getGameService().handleInteractionAnswer(gd, player2, new InteractionAnswer.HandTopBottom(0, 1))
+                harness.getGameService().handleInteractionAnswer(gd, player2, new InteractionAnswer.CardDistribution(List.of(0, 1, 2)))
         ).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not your turn");
     }
 
     @Test
-    @DisplayName("Rejects response when not in hand/top/bottom choice state")
+    @DisplayName("Rejects a distribution answer when none is asked")
     void rejectsWhenNotAwaiting() {
         GameData gd = harness.getGameData();
         assertThatThrownBy(() ->
-                harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.HandTopBottom(0, 1))
+                harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.CardDistribution(List.of(0, 1, 2)))
         ).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not awaiting");
     }
-
-    // ===== Game log =====
 
     @Test
     @DisplayName("Game log records looking at cards and distributing them")
@@ -269,7 +265,7 @@ class TellingTimeTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("looks at the top") && log.contains("3"));
 
-        harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.HandTopBottom(0, 1));
+        harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.CardDistribution(List.of(0, 1, 2)));
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log ->
                 log.contains("puts one card into their hand") && log.contains("on the bottom"));
     }
@@ -282,7 +278,7 @@ class TellingTimeTest extends BaseCardTest {
 
         castAndResolveTellingTime();
 
-        harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.HandTopBottom(0, 1));
+        harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.CardDistribution(List.of(0, 1)));
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log ->
                 log.contains("puts one card into their hand") && log.contains("on top of their library")
                         && !log.contains("bottom"));
@@ -299,7 +295,7 @@ class TellingTimeTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, second, third, fourth, fifth));
 
         castAndResolveTellingTime();
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.HandTopBottom(2, 1));
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardDistribution(List.of(2, 1, 0)));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(third);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(second, fourth, fifth, first);
@@ -320,11 +316,11 @@ class TellingTimeTest extends BaseCardTest {
         harness.castFromHand(player2, new TellingTime(), "{1}{U}");
         harness.passBothPriorities();
 
-        PendingInteraction.HandTopBottomChoice choice = gd.interaction
-                .activeInteraction(PendingInteraction.HandTopBottomChoice.class);
+        PendingInteraction.LookedAtCardsDistribution choice = gd.interaction
+                .activeInteraction(PendingInteraction.LookedAtCardsDistribution.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.cards()).containsExactly(first, second, third);
-        gs.handleInteractionAnswer(gd, player2, new InteractionAnswer.HandTopBottom(0, 2));
+        gs.handleInteractionAnswer(gd, player2, new InteractionAnswer.CardDistribution(List.of(0, 2, 1)));
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(first);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(third, second);
