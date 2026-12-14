@@ -77,7 +77,6 @@ public final class AiInteractionStrategies {
         register(new IntuitionSearchChoiceAiStrategy());
         register(new TurtlesForeverSearchChoiceAiStrategy());
         register(new TurtlesForeverOpponentChoiceAiStrategy());
-        register(new GuidedPassageChoiceAiStrategy());
         register(new PermanentAuctionChoiceAiStrategy());
         register(new LifeBidChoiceAiStrategy());
         register(new ExileNonlandCardFromTargetHandOrGraveyardChoiceAiStrategy());

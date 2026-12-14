@@ -19,7 +19,7 @@
 - Cosmic Rebirth (`c/CosmicRebirth.java`): target a permanent card in your graveyard; gate `ReturnCardFromGraveyardEffect` battlefield/hand branches with `TargetGraveyardCardManaValueAtMost(3)` and `TargetGraveyardCardManaValueAtLeast(4)`, then add `GainLifeEffect(3)`.
 - Targeted low-mana permanent reanimate + optional graveyard-cast self-copy + flashback | `s/SevinnesReclamation.java` | `target(new GraveyardCardPredicateTargetFilter(CardAllOfPredicate(CardIsPermanentPredicate, CardMaxManaValuePredicate(3)), CONTROLLERS_GRAVEYARD))` + targeted `ReturnCardFromGraveyardEffect` to `BATTLEFIELD` + `ConditionalEffect(new CastFromZone(GRAVEYARD), MayEffect(new CopyThisSpellForControllerEffect(), prompt))` + `FlashbackCast("{4}{W}")` |
 
-Guided Passage's full-library reveal with category-constrained opponent choice is implemented by `g/GuidedPassage.java` and `GuidedPassageEffect()`.
+Guided Passage's full-library reveal with an opponent's choice of one card per quality is `g/GuidedPassage.java`: `RevealTopCardOfLibraryEffect.wholeLibrary` + `ChoosePlayerEffect.opponent()` + `ChooseCardEffect.oneOfEach(...).by(playersThisWay(CHOOSE))` + `PutCardsIntoHandEffect` + `ShuffleLibraryEffect`.
 
 | Graveyard creature to top plus power damage | `d/DeadReckoning.java` | group 0 `GraveyardCardPredicateTargetFilter(creature, CONTROLLERS_GRAVEYARD)` + `MayEffect(PutCardsIntoLibraryEffect.onTop(Subjects.targetCard(creature, CONTROLLERS_GRAVEYARD)), prompt)`; group 1 `TargetFilters.creature()` + `ConditionalEffect(HappenedThisWay(PUT_INTO_LIBRARY), DealDamageEffect.toTargetCreature(AmountThisWay.putIntoLibraryPower()))` — the put step records the card's power as it was in the graveyard (CR 608.2h) |
 All paths relative to `cards/`.

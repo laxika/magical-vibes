@@ -24,8 +24,7 @@ public class NoxiousVapors extends Card {
                         color(CardColor.BLACK, "a black card to keep"),
                         color(CardColor.RED, "a red card to keep"),
                         color(CardColor.GREEN, "a green card to keep"))
-                .eachChooses(Subjects.eachPlayer())
-                .offeringChosenAgain());
+                .eachChooses(Subjects.eachPlayer()));
         addSpellEffect(new DiscardCardsEffect(Subjects.except(
                 Subjects.cardsInHands(Subjects.eachPlayer(), new CardNotPredicate(new CardTypePredicate(CardType.LAND))),
                 Subjects.cardsThisWay(StepKind.CHOOSE))));

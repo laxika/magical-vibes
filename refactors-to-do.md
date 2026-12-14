@@ -64,8 +64,6 @@ in rules terms, never one named after the card. Multiplayer-only cases go to `re
 **Problem.** These records wait for a sibling path, a client prompt or a floating payload to be unified first, and two survivors
 could take their siblings' options:
 
-- `GuidedPassageEffect`: `ChooseCardEffect.oneOfEach` asks one quality at a time, so a land creature taken as the creature can
-  leave the land choice empty; today's one prompt validates the whole set.
 - Not blocked: `CopySpellEffect` (token-with-haste, colour, legendary and target-controller options) and
   `CopyTargetActivatedOrTriggeredAbilityEffect` (dynamic copy count, "can't be copied" marker) could become
   `CopySpellOrAbilityEffect.target(filter)` options over the same `copy`.

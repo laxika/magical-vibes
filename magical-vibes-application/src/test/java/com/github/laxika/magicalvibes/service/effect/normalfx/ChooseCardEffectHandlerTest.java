@@ -121,8 +121,8 @@ class ChooseCardEffectHandlerTest {
     }
 
     @Nested
-    @DisplayName("A required choice for each quality offering a chosen card again")
-    class OfferedAgain {
+    @DisplayName("A required choice for each quality")
+    class OneOfEach {
 
         private final CardPredicate black = new CardTypePredicate(CardType.INSTANT);
         private final CardPredicate red = new CardTypePredicate(CardType.SORCERY);
@@ -146,7 +146,7 @@ class ChooseCardEffectHandlerTest {
         @Test
         @DisplayName("Offers the card chosen for one quality again for the next, and records it once")
         void offersTheChosenCardAgain() {
-            ChooseCardEffect choose = choice().offeringChosenAgain();
+            ChooseCardEffect choose = choice();
             candidates(choose);
 
             handler.resolve(gd, entry, choose);
@@ -166,9 +166,25 @@ class ChooseCardEffectHandlerTest {
         }
 
         @Test
-        @DisplayName("Without the option, the card left for the next quality is taken unasked")
-        void withoutTheOptionTheChosenCardIsNotOfferedAgain() {
+        @DisplayName("A card of both qualities chosen for the first leaves the next still to be filled by another")
+        void theNextQualityMayStillBeFilledByAnotherCard() {
             ChooseCardEffect choose = choice();
+            candidates(choose);
+
+            handler.resolve(gd, entry, choose);
+            gd.graveyardTargetOperation.chooseCardAnswer = List.of(both.getId());
+            handler.resolve(gd, entry, choose);
+            gd.graveyardTargetOperation.chooseCardAnswer = List.of(other.getId());
+            handler.resolve(gd, entry, choose);
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactlyInAnyOrder(both.getId(), other.getId());
+        }
+
+        @Test
+        @DisplayName("Where the cards leave those chosen among, the card left for the next quality is taken unasked")
+        void offeredOnceTheChosenCardIsNotOfferedAgain() {
+            ChooseCardEffect choose = choice().offeringEachOnce();
             candidates(choose);
 
             handler.resolve(gd, entry, choose);
@@ -179,17 +195,6 @@ class ChooseCardEffectHandlerTest {
                     "Choose a red card.");
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
                     .containsExactlyInAnyOrder(both.getId(), other.getId());
-        }
-
-        @Test
-        @DisplayName("Only a required choice for each of several qualities offers a chosen card again")
-        void onlyARequiredChoiceForEachQualityOffersAgain() {
-            assertThatThrownBy(() -> ChooseCardEffect.upToOneOfEach(Subjects.revealedThisWay(),
-                    new ChooseCardEffect.Each(black, "a black card")).offeringChosenAgain())
-                    .isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> ChooseCardEffect.oneOf(Subjects.revealedThisWay(), "a card")
-                    .offeringChosenAgain())
-                    .isInstanceOf(IllegalArgumentException.class);
         }
     }
 

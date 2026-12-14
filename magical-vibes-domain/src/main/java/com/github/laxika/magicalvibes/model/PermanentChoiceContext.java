@@ -388,14 +388,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
-    /** Guided Passage: the controller chooses which opponent makes the library choice. */
-    record GuidedPassageOpponentChoice(UUID controllerId, List<Card> library)
-            implements PermanentChoiceContext {
-        public GuidedPassageOpponentChoice {
-            library = List.copyOf(library);
-        }
-    }
-
     /** Mausoleum Turnkey: the controller chooses which opponent chooses the graveyard target. */
     record MausoleumTurnkeyOpponentChoice(Card sourceCard, UUID controllerId, List<CardEffect> effects,
                                           UUID sourcePermanentId, List<Card> matchingCards)

@@ -19,12 +19,14 @@ import java.util.Objects;
  * <p>"Return up to X cards from among cards exiled with this", "any number of creature cards milled this way" is
  * {@link #upTo}, "return two cards exiled with this" {@link #exactly}; "return a creature card and a land card" is
  * {@link #oneOfEach}, "for each permanent type, return up to one card of that type" {@link #upToOneOfEach}: one
- * choice after another, a card chosen once no longer offered where one has to be chosen (choosing it again where none
- * has to be is choosing none), or at all where the cards leave those chosen among ({@link #offeringEachOnce}: "for each
- * card type, you may put a card of that type from among the revealed cards into your hand"). Where the chosen cards are
- * the ones kept and one card may stand for each of its qualities ("chooses one card of each color from it, then
- * discards all other nonland cards"), {@link #offeringChosenAgain} offers a chosen card again for the next quality
- * where one has to be chosen.
+ * choice after another, a card chosen for one quality offered again for the next, so one card of several qualities may
+ * stand for each of them: "an opponent chooses from among them a creature card, a land card, and a noncreature, nonland
+ * card" may choose a land creature card as both the creature and the land card, as Cataclysm's "chooses from among the
+ * permanents they control an artifact, a creature, an enchantment, and a land" may an artifact creature (its ruling of
+ * 2004-10-04), and as every quality is chosen for that some card has, the choice never leaves one empty that it could
+ * have filled. Where none has to be chosen, choosing a card again is choosing none; where the cards leave those chosen
+ * among ({@link #offeringEachOnce}: "for each card type, you may put a card of that type from among the revealed cards
+ * into your hand"), a chosen card isn't offered again at all.
  *
  * <p>"Its controller may put a creature card from their hand ..." names who chooses ({@link #by}); "choose a creature
  * card at random", "a random instant card" is nobody's choice ({@link #atRandom}): nothing is asked or shown.
@@ -51,7 +53,7 @@ import java.util.Objects;
  * @param upTo        whether fewer, or none, may be chosen
  * @param each        the qualities one card is chosen for each of, in this order; empty for none
  * @param chooser     who chooses; {@code null} for nobody, where the cards are chosen at random
- * @param offeredOnce whether a card chosen for one quality isn't offered for the next also where none has to be
+ * @param offeredOnce whether a card chosen for one quality isn't offered for the next ({@link #offeringEachOnce})
  * @param fromEach    "choose three cards in each graveyard", "exile a card from each graveyard": {@code count} cards
  *                    are chosen from each owner's cards on their own, one owner after another in turn order
  * @param choosers    how each player {@code chooser} names makes this choice ({@link #eachChooses},
@@ -67,8 +69,6 @@ import java.util.Objects;
  *                    card types the chosen cards, as a whole, must have among them, a card of several types counting
  *                    each of them ({@link #withCardTypesAmongThemAtLeast}); 0 for none. Choosing none is still a
  *                    choice of none. Only of one player's single choice of up to a number of cards
- * @param offeredAgain whether a card chosen for one quality is offered again for the next where one has to be chosen
- *                    ({@link #offeringChosenAgain})
  * @param differentNames "exactly two cards you own with different names": the chosen cards have different names, an
  *                    answer naming one twice asked again; a choice of exactly a number of them with fewer names among
  *                    all the cards offered chooses none ({@link #withDifferentNames}). Only of one player's single
@@ -80,7 +80,7 @@ import java.util.Objects;
 public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
                                boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
                                boolean fromEach, Choosers choosers, DynamicAmount maxTotalPower, boolean revealed,
-                               int minCardTypes, boolean offeredAgain, boolean differentNames, boolean secret)
+                               int minCardTypes, boolean differentNames, boolean secret)
         implements CardEffect {
 
     /**
@@ -172,10 +172,6 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
             throw new IllegalArgumentException("A card types among them minimum is of one player's single choice of "
                     + "up to a number of cards");
         }
-        if (offeredAgain && (each.isEmpty() || upTo || offeredOnce)) {
-            throw new IllegalArgumentException("Only a required choice for each of several qualities offers a chosen "
-                    + "card again");
-        }
         if (differentNames && (chooser == null || !each.isEmpty() || fromEach || choosers != null)) {
             throw new IllegalArgumentException("Cards with different names are one player's single choice");
         }
@@ -188,9 +184,9 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
     public ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
                             boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
                             boolean fromEach, Choosers choosers, DynamicAmount maxTotalPower, boolean revealed,
-                            int minCardTypes, boolean offeredAgain, boolean differentNames) {
+                            int minCardTypes, boolean differentNames) {
         this(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach, choosers, maxTotalPower,
-                revealed, minCardTypes, offeredAgain, differentNames, false);
+                revealed, minCardTypes, differentNames, false);
     }
 
     /**
@@ -200,17 +196,9 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect secretly() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, maxTotalPower, revealed, minCardTypes, offeredAgain, differentNames, true);
+                choosers, maxTotalPower, revealed, minCardTypes, differentNames, true);
     }
 
-    /** A choice the chosen cards' names don't restrict. */
-    public ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
-                            boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
-                            boolean fromEach, Choosers choosers, DynamicAmount maxTotalPower, boolean revealed,
-                            int minCardTypes, boolean offeredAgain) {
-        this(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach, choosers, maxTotalPower,
-                revealed, minCardTypes, offeredAgain, false);
-    }
 
     /**
      * "Reveal exactly two cards you own with different names": this choice, the chosen cards' names all different (an
@@ -219,10 +207,10 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect withDifferentNames() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, maxTotalPower, revealed, minCardTypes, offeredAgain, true, secret);
+                choosers, maxTotalPower, revealed, minCardTypes, true, secret);
     }
 
-    /** A choice not offering a chosen card again where one has to be chosen. */
+    /** A choice the chosen cards' names don't restrict. */
     public ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
                             boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
                             boolean fromEach, Choosers choosers, DynamicAmount maxTotalPower, boolean revealed,
@@ -261,7 +249,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect withTotalPowerAtMost(DynamicAmount max) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, Objects.requireNonNull(max, "max"), revealed, minCardTypes, offeredAgain, differentNames,
+                choosers, Objects.requireNonNull(max, "max"), revealed, minCardTypes, differentNames,
                 secret);
     }
 
@@ -272,7 +260,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect withCardTypesAmongThemAtLeast(int min) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, maxTotalPower, revealed, min, offeredAgain, differentNames, secret);
+                choosers, maxTotalPower, revealed, min, differentNames, secret);
     }
 
     /** One player's choice, or one from each owner's cards ({@link #fromEachOwner}). */
@@ -339,16 +327,6 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         this(cards, label, alwaysAsked, count, upTo, each, chooser, false);
     }
 
-    /**
-     * "Chooses one card of each color from it, then discards all other nonland cards": this required choice for each
-     * quality, a card chosen for one offered again for the next, so one card of several qualities may stand for each
-     * of them (as one permanent of several types may in Cataclysm's choice).
-     */
-    public ChooseCardEffect offeringChosenAgain() {
-        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, maxTotalPower, revealed, minCardTypes, true, differentNames, secret);
-    }
-
     /** This choice, not offering a card again once it is chosen for one of the qualities. */
     public ChooseCardEffect offeringEachOnce() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, true, fromEach, choosers,
@@ -369,7 +347,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
     /** "Its controller may put ... from their hand": this choice made by the player {@code player} names. */
     public ChooseCardEffect by(PlayerSubject player) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, player, offeredOnce, fromEach,
-                choosers, maxTotalPower, revealed, minCardTypes, offeredAgain, differentNames, secret);
+                choosers, maxTotalPower, revealed, minCardTypes, differentNames, secret);
     }
 
     /**
@@ -378,7 +356,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect revealing() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, maxTotalPower, true, minCardTypes, offeredAgain, differentNames, secret);
+                choosers, maxTotalPower, true, minCardTypes, differentNames, secret);
     }
 
     /** The player whose cards are chosen among, where that is a target. */
@@ -420,7 +398,10 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         return new ChooseCardEffect(cards, label, false, count, false, List.of());
     }
 
-    /** "A creature card and a land card": one card for each quality, a lone one taken unasked. */
+    /**
+     * "A creature card and a land card": one card for each quality that some card has, a lone one taken unasked, and
+     * one card may be chosen for each of its qualities.
+     */
     public static ChooseCardEffect oneOfEach(CardSubject cards, Each... each) {
         return new ChooseCardEffect(cards, "a card for each", false, new Fixed(1), false, List.of(each));
     }

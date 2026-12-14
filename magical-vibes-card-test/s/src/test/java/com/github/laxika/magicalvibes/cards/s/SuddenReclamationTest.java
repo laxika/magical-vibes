@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.a.AinokGuide;
+import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.r.Refocus;
 import com.github.laxika.magicalvibes.cards.t.TormodTheDesecrator;
@@ -61,6 +62,30 @@ class SuddenReclamationTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);
         assertThat(gd.interaction.activeInteraction()).isNull();
+    }
+
+    @Test
+    @CardUsed(DryadArbor.class)
+    @DisplayName("A land creature card returned as the creature may also be the land card, or another land may be")
+    void landCreatureMayStandForBothQualities() {
+        Card arbor = new DryadArbor();
+        Card land = new Forest();
+        harness.setGraveyard(player1, List.of(arbor, land));
+        harness.setLibrary(player1, List.of(new Shock(), new Shock(), new Shock(), new Shock()));
+        harness.setHand(player1, List.of(new SuddenReclamation()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castAndResolveInstant(player1, 0);
+
+        PendingInteraction.MultiGraveyardChoice landChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(landChoice.cards()).containsExactly(arbor, land);
+
+        harness.handleMultipleCardsChosen(player1, List.of(arbor.getId()));
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(arbor);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(land);
     }
 
     @Test
