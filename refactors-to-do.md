@@ -60,7 +60,7 @@ the record and its handler, adds a ledger row (step name `entry <N> <run>`), upd
 `EffectCountRatchetTest`'s baselines. The owner decided (2026-12-05) that one-card records fold too, onto a general option named
 in rules terms, never one named after the card. Multiplayer-only cases go to `required-by-multiplayer.md`.
 
-**Problem.** 18 records each wait for one part only their card needs; each line names it. Build it as a general option on a
+**Problem.** 17 records each wait for one part only their card needs; each line names it. Build it as a general option on a
 shared verb, subject, predicate, amount or condition, then fold:
 
 - `ConjureRandomCreatureWithManaValueEffect` (Variable Solutions, Cosmic Sovereign, Anina, Expansive Reapplication, Fear of
@@ -70,8 +70,6 @@ shared verb, subject, predicate, amount or condition, then fold:
   drafted-not-conjured form (Brood Astronomer) and entering counters (Volatile Orbit's eight charge counters).
 - `MayCastExiledCreatureCardsWithHatchingCountersEffect`: a card subject over face-down exiled cards judged by their face
   (`exiledCards(...)` judges a face-down card without characteristics, CR 406.3a).
-- `AttachSourceAuraToRandomOpponentEffect` (Maddening Hex): a filter for the opponents the Aura could enchant, and a verb that
-  attaches the source Aura to a player.
 - `EarthbendTargetLandThenFightEffect` (Earth Rumble): two target groups, one optional, on an ability a resolution makes.
 - `GrizzledHuntmasterEffect`: `IntuitionEffect` over a hand (an `andHand()` zone) and an amount of the exiled cards that came
   from the hand.

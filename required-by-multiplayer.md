@@ -331,3 +331,17 @@ with two or more opponents, so no test can pin the decision yet.
 **Needs.** Once a game can have two opponents, a `GildedAmbusherTest` case with two opponents that checks each is dealt only the
 mana value of the two cards they exiled.
 
+
+## 24. Maddening Hex picks its random opponent only among those it could enchant
+
+**Found:** 2026-12-14, refactors entry 54 run 2a (Maddening Hex fold)
+
+**Problem.** "Then attach Maddening Hex to another one of your opponents chosen at random." The card is now
+`ChoosePlayerAtRandomEffect(except(eachOpponent(), enchantedPlayer())).thatCanHost(source())` + `AttachSourceEquipmentToTargetCreatureEffect.toPlayer`,
+which keeps the old handler's reading: the random pick is made only among the other opponents the Aura could enchant
+(protection, an enchant restriction). The other reading picks among every other opponent, and the Aura stays where it is when
+the picked one can't be enchanted (CR 701.3b). The card has no ruling on it, and the readings differ only with two or more
+other opponents.
+
+**Needs.** An owner decision once games can have three or more players; the second reading drops `.thatCanHost(source())`. A
+`MaddeningHexTest` case with two other opponents, one of them with protection from the Hex's color, pins it.

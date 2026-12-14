@@ -34,6 +34,9 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.effect.ChoosePlayerAtRandomEffect;
+import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
+import com.github.laxika.magicalvibes.cards.a.Archnemesis;
+import com.github.laxika.magicalvibes.cards.m.MaddeningHex;
 import com.github.laxika.magicalvibes.model.amount.VotesFor;
 import com.github.laxika.magicalvibes.model.amount.NthChosenPower;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
@@ -93,7 +96,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * permanents" / "that player" ({@code Subjects.thisWay} / {@code Subjects.playersThisWay}). Every case composes the
  * primitives the way a real card's text reads, without the card's own fused effect.
  */
-@CardUsed({GrizzlyBears.class, HillGiant.class, Forest.class, GloriousAnthem.class, DarksteelMyr.class,
+@CardUsed({Archnemesis.class, MaddeningHex.class, GrizzlyBears.class, HillGiant.class, Forest.class, GloriousAnthem.class, DarksteelMyr.class,
         BonecrusherGiant.class, DelverOfSecrets.class, RestInPeace.class, RealityIsMineToControl.class})
 class StepResultsTest extends BaseCardTest {
 
@@ -1747,6 +1750,68 @@ class StepResultsTest extends BaseCardTest {
                             Subjects.playersThisWay(StepKind.CHOOSE)));
 
             assertThat(gd.stack.getLast().getTriggeringPlayerId()).isEqualTo(player2.getId());
+        }
+    }
+
+    @Nested
+    @DisplayName("A player chosen at random that the attachments could be attached to")
+    class RandomPlayerThatCanHost {
+
+        @Test
+        @DisplayName("Only a player the Aura could enchant is chosen: an \"enchant opponent\" Aura never picks its controller")
+        void onlyPlayersTheAuraCouldEnchant() {
+            Permanent curse = harness.addToBattlefieldAndReturn(player1, new Archnemesis());
+            curse.setAttachedTo(player2.getId());
+
+            for (int i = 0; i < 10; i++) {
+                StackEntry entry = resolve(player1, null, curse.getId(),
+                        new ChoosePlayerAtRandomEffect(Subjects.eachPlayer()).thatCanHost(Subjects.source()));
+
+                assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).playerIds())
+                        .containsExactly(player2.getId());
+            }
+        }
+
+        @Test
+        @DisplayName("With no player the attachment could be attached to, nobody is chosen and the attach does nothing")
+        void nobodyWhenNoneCouldHost() {
+            Permanent curse = harness.addToBattlefieldAndReturn(player1, new Archnemesis());
+            curse.setAttachedTo(player2.getId());
+
+            StackEntry entry = resolve(player1, null, curse.getId(),
+                    new ChoosePlayerAtRandomEffect(Subjects.except(Subjects.eachOpponent(), Subjects.enchantedPlayer()))
+                            .thatCanHost(Subjects.source()),
+                    AttachSourceEquipmentToTargetCreatureEffect.toPlayer(Subjects.source(),
+                            Subjects.playersThisWay(StepKind.CHOOSE)));
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE)).isEqualTo(StepOutcome.NONE);
+            assertThat(curse.getAttachedTo()).isEqualTo(player2.getId());
+        }
+
+        @Test
+        @DisplayName("A permanent that is no Aura can be attached to no player, so nobody is chosen")
+        void nobodyForANonAura() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+            StackEntry entry = resolve(player1, null, bears.getId(),
+                    new ChoosePlayerAtRandomEffect(Subjects.eachPlayer()).thatCanHost(Subjects.source()));
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE)).isEqualTo(StepOutcome.NONE);
+        }
+
+        @Test
+        @DisplayName("The chosen player is the one the attach verb attaches the Aura to")
+        void attachesToTheChosenPlayer() {
+            Permanent curse = harness.addToBattlefieldAndReturn(player1, new MaddeningHex());
+            curse.setAttachedTo(player1.getId());
+
+            resolve(player1, null, curse.getId(),
+                    new ChoosePlayerAtRandomEffect(Subjects.except(Subjects.eachPlayer(), Subjects.enchantedPlayer()))
+                            .thatCanHost(Subjects.source()),
+                    AttachSourceEquipmentToTargetCreatureEffect.toPlayer(Subjects.source(),
+                            Subjects.playersThisWay(StepKind.CHOOSE)));
+
+            assertThat(curse.getAttachedTo()).isEqualTo(player2.getId());
         }
     }
 

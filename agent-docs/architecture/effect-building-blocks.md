@@ -574,7 +574,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   together, `thisWay(CHOOSE_APART)` the first and `thisWay(CHOOSE)` / `playersThisWay(CHOOSE)` the second; Risky Move,
   Lynde, Gilgamesh; entry 16 C39),
   `thatTheTriggeringSpellCouldTarget()`) over permanents; `ChoosePlayerEffect` (`opponent()`, `chosenBy(player)`) /
-  `ChoosePlayerAtRandomEffect` (`playersThisWay(CHOOSE)`); in a bespoke handler or completion, "an opponent" after an exile or reveal is
+  `ChoosePlayerAtRandomEffect` (`playersThisWay(CHOOSE)`; `.thatCanHost(attachments)`: only the players they could be attached
+  to, "attach this Aura to another one of your opponents chosen at random" + the attach verb's `toPlayer`, Maddening Hex); in a bespoke handler or completion, "an opponent" after an exile or reveal is
   `ChosenOpponentSupport.chooseThen` (a `ChosenOpponentFollowUp` record and its `ChosenOpponentContinuation`; CR 608.2d); `ChooseCardNameAtResolutionEffect` + `CardHasNameChosenThisResolutionPredicate` (`.by(chooser)` in a `forEachPlayer` run: "each player chooses a card name", every name kept by its chooser in the `NAME` step after the loop, `byItsOwner()` "the name they chose", Conundrum Sphinx);
   `ChooseDamageSourceEffect.any()` / `.youControl()` (CR 609.7a candidates); `ChooseOneAtRandomEffect`; `ChooseOneEffect.anOpponentChooses`
   (announced before priority, CR 700.2e; targets after the mode, CR 601.2c; `Subjects.modeChooser()`); `ChoosePermanentOnEnterEffect`;

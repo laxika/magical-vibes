@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -16,13 +17,17 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
-/** Picks the player and records {@link StepKind#CHOOSE}. */
+/**
+ * Picks the player and records {@link StepKind#CHOOSE}. With {@link ChoosePlayerAtRandomEffect#hostFor()}, only the
+ * players every named attachment could be attached to are candidates ({@link EquipSupport#canAttachToPlayer}).
+ */
 @Component
 @RequiredArgsConstructor
 public class ChoosePlayerAtRandomEffectHandler implements NormalEffectHandlerBean {
 
     private final SubjectResolutionService subjectResolutionService;
     private final GameLogService gameLogService;
+    private final EquipSupport equipSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -33,6 +38,14 @@ public class ChoosePlayerAtRandomEffectHandler implements NormalEffectHandlerBea
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var choose = (ChoosePlayerAtRandomEffect) effect;
         List<UUID> players = subjectResolutionService.players(gameData, entry, effect, choose.players());
+        if (choose.hostFor() != null) {
+            List<Permanent> attachments = subjectResolutionService.permanents(gameData, entry, effect,
+                    choose.hostFor());
+            players = attachments.isEmpty() ? List.of() : players.stream()
+                    .filter(player -> attachments.stream()
+                            .allMatch(attachment -> equipSupport.canAttachToPlayer(gameData, attachment, player)))
+                    .toList();
+        }
         if (players.isEmpty()) {
             entry.recordStep(StepKind.CHOOSE, StepOutcome.NONE);
             return;
