@@ -1296,8 +1296,18 @@ public class StackEntry {
     @Getter(AccessLevel.NONE)
     private final Set<UUID> addedByReplacementPermanentIds = new LinkedHashSet<>();
 
-    /** Cards actually drawn and still identifiable during this entry's resolution. */
+    /**
+     * Cards actually drawn and still identifiable during this entry's resolution, a replacement's draws included (The
+     * Royal Scions' and Ancient Excavation's rulings): what "the number of cards drawn" counts.
+     */
     private final List<UUID> drawnCardIdsThisResolution = new ArrayList<>();
+
+    /**
+     * Of {@link #drawnCardIdsThisResolution}, the cards whose draw no replacement effect changed: the only ones an
+     * additional action on the drawn cards ("discard one of them", "reveal them and you may cast one of them") is
+     * performed on (CR 614.11b, 121.6c).
+     */
+    private final List<UUID> unreplacedDrawnCardIdsThisResolution = new ArrayList<>();
 
     /**
      * Of a draw instruction of this entry that stopped for an answer before its draws were done (an optional
@@ -1306,9 +1316,20 @@ public class StackEntry {
      */
     @Setter private List<DrawnThisWay> drawsAwaitingAnswer = List.of();
 
-    public void recordCardDrawnThisResolution(UUID cardId) {
-        if (cardId != null && !drawnCardIdsThisResolution.contains(cardId)) {
+    /**
+     * Records a card this entry drew while resolving.
+     *
+     * @param unreplaced whether its draw is the one the instruction asked for, unchanged by any replacement effect
+     */
+    public void recordCardDrawnThisResolution(UUID cardId, boolean unreplaced) {
+        if (cardId == null) {
+            return;
+        }
+        if (!drawnCardIdsThisResolution.contains(cardId)) {
             drawnCardIdsThisResolution.add(cardId);
+        }
+        if (unreplaced && !unreplacedDrawnCardIdsThisResolution.contains(cardId)) {
+            unreplacedDrawnCardIdsThisResolution.add(cardId);
         }
     }
 
@@ -1832,6 +1853,7 @@ public class StackEntry {
         this.grantedAdditionalLoyaltyCounters = source.grantedAdditionalLoyaltyCounters;
         this.startingLoyalty = source.startingLoyalty;
         this.drawnCardIdsThisResolution.addAll(source.drawnCardIdsThisResolution);
+        this.unreplacedDrawnCardIdsThisResolution.addAll(source.unreplacedDrawnCardIdsThisResolution);
         this.drawsAwaitingAnswer = source.drawsAwaitingAnswer;
         source.noncombatExcessDamageTriggerEffectsFired.forEach((sourceId, effects) ->
                 this.noncombatExcessDamageTriggerEffectsFired.put(sourceId, new HashSet<>(effects)));

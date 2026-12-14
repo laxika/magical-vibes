@@ -58,10 +58,11 @@ public class MayCastAnySpellFromHandWithoutPayingManaCostEffectHandler implement
             resolveDeclineEffectNext(entry, e);
             return;
         }
+        // "Reveal them" and "cast one of them" are not performed on a card a replacement drew (CR 614.11b).
         if (e.revealDrawnCards()) {
             cardRevealService.revealToAllPlayers(gameData, controllerId,
                     com.github.laxika.magicalvibes.model.event.GameEventFact.RevealZone.HAND,
-                    hand.stream().filter(card -> entry.getDrawnCardIdsThisResolution().contains(card.getId())).toList());
+                    hand.stream().filter(card -> entry.getUnreplacedDrawnCardIdsThisResolution().contains(card.getId())).toList());
         }
         AmountContext amountContext = AmountContext.forStackEntry(entry, entry.getSourcePermanentId() == null
                 ? null
@@ -87,7 +88,7 @@ public class MayCastAnySpellFromHandWithoutPayingManaCostEffectHandler implement
                         entry.getSourcePermanentSnapshot());
         List<HandFreeCastOfferSupport.HandOffer> offers = handFreeCastOfferSupport.offers(gameData, controllerId,
                 hand.stream()
-                        .filter(c -> !e.drawnCardsOnly() || entry.getDrawnCardIdsThisResolution().contains(c.getId()))
+                        .filter(c -> !e.drawnCardsOnly() || entry.getUnreplacedDrawnCardIdsThisResolution().contains(c.getId()))
                         .toList(),
                 qualifies);
         if (offers.isEmpty()) {

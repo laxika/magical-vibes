@@ -253,6 +253,28 @@ class DrawCardEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
         assertThat(outcome.movedCards()).isEmpty();
     }
 
+    @Test
+    @DisplayName("Every card drawn counts as drawn this resolution, but only an unreplaced draw is one an additional action acts on (CR 614.11b)")
+    void onlyUnreplacedDrawsAreRecordedForAdditionalActions() {
+        Card replacedDraw = createCard("Grizzly Bears");
+        Card unreplacedDraw = createCard("Llanowar Elves");
+        gd.playerDecks.put(player1Id, new ArrayList<>(List.of(replacedDraw, unreplacedDraw)));
+        gd.playerHands.get(player1Id).clear();
+        DrawCardEffect effect = new DrawCardEffect(2);
+        StackEntry entry = createEntry(createCard("Sindbad"), player1Id, List.of(effect));
+        doAnswer(invocation -> {
+            draw(replacedDraw, false);
+            draw(unreplacedDraw, true);
+            return null;
+        }).when(drawService).resolveDrawCards(gd, player1Id, 2);
+
+        resolveEffect(gd, entry, effect);
+
+        assertThat(entry.getDrawnCardIdsThisResolution())
+                .containsExactly(replacedDraw.getId(), unreplacedDraw.getId());
+        assertThat(entry.getUnreplacedDrawnCardIdsThisResolution()).containsExactly(unreplacedDraw.getId());
+    }
+
     private Card givenLibraryTop() {
         Card top = createCard("Grizzly Bears");
         gd.playerDecks.put(player1Id, new ArrayList<>(List.of(top)));

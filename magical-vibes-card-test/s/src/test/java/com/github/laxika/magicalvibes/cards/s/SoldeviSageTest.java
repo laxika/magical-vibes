@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.b.BloodScrivener;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +21,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SoldeviSage.class, Forest.class, GrizzlyBears.class, Island.class, Plains.class})
+@CardUsed({SoldeviSage.class, Forest.class, GrizzlyBears.class, Island.class, Plains.class, BloodScrivener.class})
 class SoldeviSageTest extends BaseCardTest {
 
     private void seedLibrary() {
@@ -85,6 +87,30 @@ class SoldeviSageTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
         assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices())
                 .containsExactly(1, 2, 3);
+    }
+
+    @Test
+    @DisplayName("Cards a replacement drew are not among those that can be discarded")
+    void cardsAReplacementDrewCannotBeDiscarded() {
+        addCreatureReady(player1, new SoldeviSage());
+        harness.addToBattlefield(player1, new BloodScrivener());
+        harness.addToBattlefield(player1, new Forest());
+        harness.addToBattlefield(player1, new Island());
+        harness.setHand(player1, List.of());
+        Card replacedFirst = new GrizzlyBears();
+        Card replacedSecond = new GrizzlyBears();
+        Card unreplacedFirst = new GrizzlyBears();
+        Card unreplacedSecond = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(replacedFirst, replacedSecond, unreplacedFirst, unreplacedSecond));
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId()))
+                .containsExactly(replacedFirst, replacedSecond, unreplacedFirst, unreplacedSecond);
+        assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices())
+                .containsExactly(2, 3);
+        harness.assertLife(player1, 19);
     }
 
     @Test

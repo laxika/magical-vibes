@@ -1,19 +1,27 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.cards.b.BloodScrivener;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.t.ThoughtReflection;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Dungeon;
 import com.github.laxika.magicalvibes.model.DungeonProgress;
+import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.event.GameEventEnvelope;
+import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({VeteranDungeoneer.class, Forest.class})
+@CardUsed({VeteranDungeoneer.class, Forest.class, GrizzlyBears.class, BloodScrivener.class, ThoughtReflection.class})
 class VeteranDungeoneerTest extends BaseCardTest {
 
     @Test
@@ -124,6 +132,59 @@ class VeteranDungeoneerTest extends BaseCardTest {
         harness.assertLife(player1, 20);
         harness.assertOnBattlefield(player2, "Forest");
         harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Mad Wizard's Lair reveals and offers only the cards drawn without a replacement")
+    void madWizardsLairOffersOnlyUnreplacedDraws() throws Exception {
+        gd.playerDungeonProgress.put(player1.getId(),
+                new DungeonProgress(Dungeon.DUNGEON_OF_THE_MAD_MAGE, 7));
+        harness.addToBattlefield(player1, new BloodScrivener());
+        Card replacedFirst = new GrizzlyBears();
+        Card replacedSecond = new GrizzlyBears();
+        Card unreplacedFirst = new GrizzlyBears();
+        Card unreplacedSecond = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(replacedFirst, replacedSecond, unreplacedFirst, unreplacedSecond));
+        List<GameEventEnvelope> events = new ArrayList<>();
+
+        harness.castFromHand(player1, new VeteranDungeoneer(), "{3}{W}");
+        harness.setHand(player1, List.of());
+        try (AutoCloseable ignored = harness.subscribeToGameEvents(batch -> events.addAll(batch.events()))) {
+            resolveAllTriggers();
+        }
+
+        assertThat(gd.playerHands.get(player1.getId()))
+                .containsExactly(replacedFirst, replacedSecond, unreplacedFirst, unreplacedSecond);
+        assertThat(gd.pendingMayAbilities).extracting(PendingMayAbility::sourceCard)
+                .containsExactlyInAnyOrder(unreplacedFirst, unreplacedSecond);
+        assertThat(events)
+                .filteredOn(event -> event.fact() instanceof GameEventFact.PrivateReveal reveal
+                        && reveal.zone() == GameEventFact.RevealZone.HAND
+                        && reveal.subjectPlayerId().equals(player1.getId()))
+                .singleElement()
+                .satisfies(event -> assertThat(((GameEventFact.PrivateReveal) event.fact()).cards())
+                        .extracting(GameEventFact.CardSnapshot::cardId)
+                        .containsExactlyInAnyOrder(unreplacedFirst.getId(), unreplacedSecond.getId()));
+    }
+
+    @Test
+    @DisplayName("Mad Wizard's Lair offers no spell when a replacement doubles every draw, and the dungeon is completed")
+    void madWizardsLairOffersNothingWhenEveryDrawIsReplaced() {
+        gd.playerDungeonProgress.put(player1.getId(),
+                new DungeonProgress(Dungeon.DUNGEON_OF_THE_MAD_MAGE, 7));
+        harness.addToBattlefield(player1, new ThoughtReflection());
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(),
+                new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+
+        harness.castFromHand(player1, new VeteranDungeoneer(), "{3}{W}");
+        harness.setHand(player1, List.of());
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(6);
+        assertThat(gd.pendingMayAbilities).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerDungeonProgress).doesNotContainKey(player1.getId());
+        assertThat(gd.completedDungeonsByPlayer.get(player1.getId())).contains(Dungeon.DUNGEON_OF_THE_MAD_MAGE);
     }
 
     @Test

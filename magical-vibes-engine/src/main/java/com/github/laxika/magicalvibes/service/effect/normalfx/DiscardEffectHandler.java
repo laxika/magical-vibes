@@ -183,10 +183,11 @@ public class DiscardEffectHandler implements NormalEffectHandlerBean {
             playerInteractionSupport.resolveDiscardCards(gameData, playerId, amount,
                     matchingIndices(gameData, entry, e, playerId));
         } else if (e.onlyCardsDrawnThisResolution()) {
+            // "Discard one of them" is not performed on a card a replacement drew (CR 614.11b).
             List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
             List<Integer> validIndices = new ArrayList<>();
             for (int i = 0; i < hand.size(); i++) {
-                if (entry.getDrawnCardIdsThisResolution().contains(hand.get(i).getId())) {
+                if (entry.getUnreplacedDrawnCardIdsThisResolution().contains(hand.get(i).getId())) {
                     validIndices.add(i);
                 }
             }

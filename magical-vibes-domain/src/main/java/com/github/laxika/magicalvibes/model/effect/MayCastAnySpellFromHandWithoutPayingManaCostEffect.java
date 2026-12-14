@@ -17,6 +17,10 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  *
  * @param spellFilter which hand cards are eligible ({@code null} = any nonland)
  * @param maxManaValue maximum eligible mana value ({@code null} = no maximum)
+ * @param drawnCardsOnly only the cards drawn earlier while resolving the same stack entry are offered ("draw three
+ *                       cards ... you may cast one of them"), and of those only the cards whose draw no replacement
+ *                       effect changed (CR 614.11b)
+ * @param revealDrawnCards those same cards are revealed first ("draw three cards and reveal them")
  * @param afterSuccessfulCastEffect optional "if you do" follow-up, resolved as part of this ability once the spell is cast
  * @param declineEffect optional "if you don't" follow-up, resolved as part of this ability once no spell is cast: every
  *                      offer was declined or couldn't be cast, or nothing was offered (In Search of Greatness's

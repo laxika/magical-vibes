@@ -80,41 +80,6 @@ FQCN. Don't commit.
 
 ---
 
-## 57. "Discard one of them" and "drawn cards only" offer cards a replacement drew
-
-**Status:** open · **Found:** 2026-11-27, rules-fixes run DR-1; the owner decided 2026-12-13 (entry 17's open question)
-
-**Problem.** `StackEntry.drawnCardIdsThisResolution` (filled by `DrawCardEffectHandler`) holds every card a draw instruction drew,
-a replacement's draws included. Two readers treat it as "the cards drawn" and act on them: `DiscardEffect`'s
-`onlyCardsDrawnThisResolution` (`DiscardEffectHandler`; Casting of Bones, Krovikan Sorcerer, Soldevi Sage: "draw N cards, then
-discard one of them") and `MayCastAnySpellFromHandWithoutPayingManaCostEffect.drawnCardsOnly` (and its `revealDrawnCards`). DR-1
-made them offer a replacement's draws (a doubled draw used to offer none).
-
-**Why it matters.** CR 614.11b: "If an effect would have a player both draw a card and perform an additional action on that
-card, and the draw is replaced, the additional action is not performed on any cards that are drawn as a result of that
-replacement effect" (also CR 121.6c; Pact Weapon's and Jace, Mirror Mage's rulings apply it). Discarding or casting one of the
-drawn cards is such an action, so with Alhammarret's Archive doubling every draw, Casting of Bones draws six and discards none.
-The counts stay as they are: `CardsDrawnThisResolution` and "if you drew N" include a replacement's draws (The Royal Scions' and
-Ancient Excavation's rulings).
-
-**Proposed direction.** Keep `drawnCardIdsThisResolution` for counts; the two card readers read only the cards whose draw no
-replacement changed (`GameData.unreplacedDrawnCards`, as `DrawCardEffectHandler` already does for `cardsThisWay(DRAW)`'s "that
-card").
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 57: DiscardEffect.onlyCardsDrawnThisResolution and MayCastAnySpellFromHandWithoutPayingManaCostEffect's
-drawnCardsOnly / revealDrawnCards must offer only the cards whose draw no replacement changed (CR 614.11b, owner's decision),
-while CardsDrawnThisResolution keeps counting a replacement's draws. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
-DrawCardEffectHandler's unreplacedDrawnCards bookkeeping. Verify every CR number with get_rule. Find the DR-1 tests that assert a
-replacement's draws are offered (CastingOfBonesTest, KrovikanSorcererTest, SoldeviSageTest and the free-cast readers' tests) and
-rewrite them to the new rule; add one where a draw is partly replaced (only the unreplaced cards are offered) and one where every
-draw is (nothing to discard). Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 58. Mana an opponent pays into join forces or Mana-Charged Dragon is not a tax for Tax Taker
 
 **Status:** open · **Found:** 2026-11-28, rules-fixes entry 18 line O60; the owner decided 2026-12-13 (entry 17's open question)

@@ -28,7 +28,9 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  *                                     optional; {@code null} when using a card type or for an
  *                                     ordinary discard
  * @param onlyCardsDrawnThisResolution when {@code true}, choices are restricted to cards drawn
- *                                earlier while resolving the same stack entry
+ *                                earlier while resolving the same stack entry ("draw three cards, then discard one
+ *                                of them"), and only to those whose draw no replacement effect changed: a card a
+ *                                replacement drew is not one of them (CR 614.11b)
  * @param filter                  "discard a land card", "discard a nonland card" ({@link #matching}): only cards
  *                                matching it may be chosen, and a player with fewer of them discards those they
  *                                have (CR 609.3); {@code null} for any card. Only a chosen discard by players the

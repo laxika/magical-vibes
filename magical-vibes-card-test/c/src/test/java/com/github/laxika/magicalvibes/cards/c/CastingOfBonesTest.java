@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.b.BloodScrivener;
 import com.github.laxika.magicalvibes.cards.s.StormCrow;
+import com.github.laxika.magicalvibes.cards.t.ThoughtReflection;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -16,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({CastingOfBones.class, Contagion.class, StormCrow.class})
+@CardUsed({CastingOfBones.class, Contagion.class, StormCrow.class, BloodScrivener.class, ThoughtReflection.class})
 class CastingOfBonesTest extends BaseCardTest {
 
     @Test
@@ -97,6 +99,49 @@ class CastingOfBonesTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
         assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices())
                 .containsExactly(1, 2, 3);
+    }
+
+    @Test
+    @DisplayName("A card a replacement drew is not one of them: with Blood Scrivener and an empty hand only the last two draws can be discarded")
+    void cardsAReplacementDrewCannotBeDiscarded() {
+        harness.addToBattlefield(player1, new BloodScrivener());
+        Permanent creature = addCreatureWithAura(player1, player1);
+        harness.setHand(player1, List.of());
+        Card replacedFirst = new StormCrow();
+        Card replacedSecond = new StormCrow();
+        Card unreplacedFirst = new StormCrow();
+        Card unreplacedSecond = new StormCrow();
+        harness.setLibrary(player1, List.of(replacedFirst, replacedSecond, unreplacedFirst, unreplacedSecond));
+
+        destroyWithContagion(player2, creature);
+
+        assertThat(gd.playerHands.get(player1.getId()))
+                .containsExactly(replacedFirst, replacedSecond, unreplacedFirst, unreplacedSecond);
+        assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices())
+                .containsExactly(2, 3);
+        harness.assertLife(player1, 19);
+
+        harness.handleCardChosen(player1, 3);
+
+        assertThat(gd.playerHands.get(player1.getId()))
+                .containsExactly(replacedFirst, replacedSecond, unreplacedFirst);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(unreplacedSecond);
+    }
+
+    @Test
+    @DisplayName("When a replacement doubles every draw, all six cards are kept and nothing is discarded")
+    void nothingIsDiscardedWhenEveryDrawIsReplaced() {
+        harness.addToBattlefield(player1, new ThoughtReflection());
+        Permanent creature = addCreatureWithAura(player1, player1);
+        harness.setHand(player1, List.of());
+        List<Card> library = List.of(new StormCrow(), new StormCrow(), new StormCrow(),
+                new StormCrow(), new StormCrow(), new StormCrow());
+        harness.setLibrary(player1, library);
+
+        destroyWithContagion(player2, creature);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactlyElementsOf(library);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test

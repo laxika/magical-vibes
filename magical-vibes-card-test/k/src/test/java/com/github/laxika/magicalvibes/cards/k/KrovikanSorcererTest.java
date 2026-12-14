@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.ScatheZombies;
+import com.github.laxika.magicalvibes.cards.t.ThoughtReflection;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -21,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({KrovikanSorcerer.class, Forest.class, GrizzlyBears.class, Island.class, Mountain.class,
-        ScatheZombies.class})
+        ScatheZombies.class, ThoughtReflection.class})
 class KrovikanSorcererTest extends BaseCardTest {
 
     // ===== Ability 0: discard a nonblack card, draw a card =====
@@ -201,6 +202,25 @@ class KrovikanSorcererTest extends BaseCardTest {
                 .containsExactly("Mountain");
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Black ability discards nothing when a replacement doubles both draws, so all four cards are kept")
+    void blackAbilityDiscardsNothingWhenEveryDrawIsReplaced() {
+        addCreatureReady(player1, new KrovikanSorcerer());
+        harness.addToBattlefield(player1, new ThoughtReflection());
+        harness.setHand(player1, List.of(new GrizzlyBears(), new ScatheZombies()));
+        harness.setLibrary(player1, List.of(new Forest(), new Island(), new Mountain(), new Forest()));
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.handleCardChosen(player1, 1);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).extracting(card -> card.getName())
+                .containsExactly("Grizzly Bears", "Forest", "Island", "Mountain", "Forest");
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
     }
 
 }
