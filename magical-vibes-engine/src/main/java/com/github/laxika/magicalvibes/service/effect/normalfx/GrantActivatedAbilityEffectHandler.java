@@ -67,8 +67,10 @@ public class GrantActivatedAbilityEffectHandler implements NormalEffectHandlerBe
                 count++;
             }
         } else {
-            // Any other subject has always meant the creatures you control, the source included.
-            PermanentSubject set = subject.isSet() ? subject : Subjects.creaturesYouControl();
+            // A step result ("it" after "cloak it") names its permanents; any other subject has always meant the
+            // creatures you control, the source included.
+            PermanentSubject set = subject.isSet() || subject.needsStackEntry() ? subject
+                    : Subjects.creaturesYouControl();
             for (Permanent permanent : subjectResolutionService.permanents(gameData, entry, effect,
                     Subjects.narrowed(set, e.filter()))) {
                 grantTo(gameData, entry, permanent, e);
@@ -83,6 +85,7 @@ public class GrantActivatedAbilityEffectHandler implements NormalEffectHandlerBe
                 : Duration.WHILE_SOURCE_ON_BATTLEFIELD.equals(duration) || Duration.WHILE_SOURCE_REMAINS.equals(duration)
                 ? "for as long as the source remains on the battlefield"
                 : Duration.UNTIL_SOURCE_LEAVES.equals(duration) ? "until the source leaves the battlefield"
+                : Duration.WHILE_FACE_DOWN.equals(duration) ? "for as long as it remains face down"
                 : Duration.PERMANENT.equals(duration) || Duration.STATIC.equals(duration) ? "indefinitely"
                 : "until end of turn";
         String recipientText = subject instanceof PermanentSubject.Source ? "permanent(s)" :
@@ -102,6 +105,8 @@ public class GrantActivatedAbilityEffectHandler implements NormalEffectHandlerBe
                 || Duration.UNTIL_SOURCE_LEAVES.equals(duration)
                 || Duration.PERMANENT.equals(duration)
                 || Duration.UNTIL_SOURCE_CARD_CAST_FROM_EXILE.equals(duration)
+                // "For as long as it remains face down" ends as that permanent is turned face up.
+                || Duration.WHILE_FACE_DOWN.equals(duration)
                 // "Until your next turn" ends on the turn of the effect's controller, even if the
                 // permanent has changed control since (Hydro-Man, Fluid Felon).
                 || Duration.UNTIL_YOUR_NEXT_TURN.equals(duration)) {

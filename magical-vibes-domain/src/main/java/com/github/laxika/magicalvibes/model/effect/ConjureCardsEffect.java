@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.Ability;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -18,8 +19,9 @@ import java.util.Objects;
  * into your library" puts them there and shuffles.
  *
  * <p>The cards are one of {@link Cards}: a random one of listed printings each time ("a random card from [this]'s
- * spellbook"; "a card named X" is one printing), each of listed printings ("a card named A and a card named B",
- * "each card from [this]'s spellbook"), or a duplicate of each object a subject names, which copies the
+ * spellbook"; "a card named X" is one printing), a random one of every implemented card of a type and mana value
+ * ("a duplicate of a random creature card with mana value X"), each of listed printings ("a card named A and a card
+ * named B", "each card from [this]'s spellbook"), or a duplicate of each object a subject names, which copies the
  * copiable values of that object as it is or last was (CR 707.2, 608.2h; a face-down permanent's are a nameless 2/2,
  * CR 708.2a). A token has no card and no duplicate.
  *
@@ -96,6 +98,16 @@ public record ConjureCardsEffect(Cards cards, DynamicAmount count, ConjureDestin
     }
 
     /**
+     * "Conjure a duplicate of a random {@code type} card with mana value {@code manaValue} into [destination]": each
+     * card a random pick among every implemented card of that type and mana value, the mana value read as the step
+     * resolves.
+     */
+    public static ConjureCardsEffect atRandomWithManaValue(CardType type, DynamicAmount manaValue,
+                                                           ConjureDestination destination) {
+        return new ConjureCardsEffect(new AtRandomWithManaValue(type, manaValue), new Fixed(1), destination);
+    }
+
+    /**
      * "Conjure a duplicate of [it] into [destination]": the permanents {@code of} names, not targeted; for
      * {@code Subjects.targetSpell()} "a duplicate of target spell", which this step declares.
      */
@@ -166,7 +178,7 @@ public record ConjureCardsEffect(Cards cards, DynamicAmount count, ConjureDestin
     }
 
     /** What a {@link ConjureCardsEffect} conjures. */
-    public sealed interface Cards permits AtRandomFrom, EachOf, DuplicatesOf, DuplicatesOfCards {
+    public sealed interface Cards permits AtRandomFrom, AtRandomWithManaValue, EachOf, DuplicatesOf, DuplicatesOfCards {
     }
 
     /**
@@ -221,6 +233,21 @@ public record ConjureCardsEffect(Cards cards, DynamicAmount count, ConjureDestin
             if (printings.isEmpty()) {
                 throw new IllegalArgumentException("A random conjure picks from at least one printing");
             }
+        }
+    }
+
+    /**
+     * Each card a random one of every implemented card of {@code type} whose mana value is {@code manaValue}, read as
+     * the step resolves; none when no such card is implemented.
+     *
+     * @param type      the card type each pick has
+     * @param manaValue the mana value each pick has
+     */
+    public record AtRandomWithManaValue(CardType type, DynamicAmount manaValue) implements Cards, CatalogCardGenerator {
+
+        public AtRandomWithManaValue {
+            Objects.requireNonNull(type, "type");
+            Objects.requireNonNull(manaValue, "manaValue");
         }
     }
 

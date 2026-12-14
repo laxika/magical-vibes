@@ -78,7 +78,9 @@ public class PutCardsOntoBattlefieldEffectHandler implements NormalEffectHandler
             }
             Permanent permanent = new Permanent(located.card(), located.zone());
             var faceDown = enteringAs == null ? null : enteringAs.faceDown();
-            if (faceDown != null) {
+            if (faceDown != null && faceDown.cloaked()) {
+                permanent.setFaceDownAsCloaked();
+            } else if (faceDown != null) {
                 permanent.setFaceDown(faceDown.power(), faceDown.toughness(), faceDown.types(), faceDown.subtypes());
                 permanent.setManifested(faceDown.manifested());
             }

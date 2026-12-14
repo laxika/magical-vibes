@@ -63,9 +63,9 @@ in rules terms, never one named after the card. Multiplayer-only cases go to `re
 **Problem.** 19 records each wait for one part only their card needs; each line names it. Build it as a general option on a
 shared verb, subject, predicate, amount or condition, then fold:
 
-- Roalesk, Prime Specimen (`PayXManaConjureRandomCreatureWithManaValueAndCloakEffect`): a step that cloaks a card from a hand, a
-  grant lasting `WHILE_FACE_DOWN`, and `UnlessPaysEffect.youMayPayX` (`ConjureCardsEffect.intoHand()` exists). Defect meanwhile:
-  the handler puts the card straight onto the battlefield cloaked instead of conjuring it into the hand first.
+- `ConjureRandomCreatureWithManaValueEffect` (Variable Solutions, Cosmic Sovereign, Anina, Expansive Reapplication, Fear of
+  Change; found by run 1a): `ConjureCardsEffect.atRandomWithManaValue(CREATURE, amount, ontoBattlefield())` now exists; its
+  temporary form also needs haste for the turn and exile at the next end step as steps over `createdThisResolution()`.
 - `ConjureCardOntoBattlefieldEffect` (engine-built option of `DraftFromSpellbookEffect`): `ConjureCardsEffect` with a
   drafted-not-conjured form (Brood Astronomer) and entering counters (Volatile Orbit's eight charge counters).
 - `MayCastExiledCreatureCardsWithHatchingCountersEffect`: a card subject over face-down exiled cards judged by their face

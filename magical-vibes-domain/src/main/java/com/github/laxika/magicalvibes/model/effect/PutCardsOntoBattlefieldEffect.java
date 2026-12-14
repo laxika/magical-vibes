@@ -163,17 +163,22 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
      *
      * @param manifested whether the card is manifested (CR 701.40a): a manifested creature card may be turned face up
      *                   for its mana cost (CR 701.40b)
+     * @param cloaked    whether the card is cloaked (CR 701.58a): a 2/2 with ward {2}, which a creature card may be
+     *                   turned face up for its mana cost (CR 701.58b)
      */
     public record FaceDown(int power, int toughness, Set<CardType> types, Set<CardSubtype> subtypes,
-                           boolean manifested) {
+                           boolean manifested, boolean cloaked) {
 
         public FaceDown {
             types = Set.copyOf(types);
             subtypes = Set.copyOf(subtypes);
+            if (manifested && cloaked) {
+                throw new IllegalArgumentException("A card is manifested or cloaked, not both");
+            }
         }
 
         public FaceDown(int power, int toughness, Set<CardType> types, Set<CardSubtype> subtypes) {
-            this(power, toughness, types, subtypes, false);
+            this(power, toughness, types, subtypes, false, false);
         }
     }
 
@@ -209,10 +214,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
     /** These cards entering face down as a permanent with these characteristics. */
     public PutCardsOntoBattlefieldEffect faceDown(int power, int toughness, Set<CardType> types,
                                                   Set<CardSubtype> subtypes) {
-        EnteringAs as = enteringAs();
-        return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
-                new EnteringAs(new FaceDown(power, toughness, types, subtypes), as.counter(), as.counters(), as.grants(),
-                        as.host(), as.exiledIfItLeaves(), as.entryCounters(), as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
+        return faceDown(new FaceDown(power, toughness, types, subtypes));
     }
 
     /** These cards entering face down as 2/2 creatures (CR 708.2a). */
@@ -222,11 +224,23 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
 
     /** "Manifest [those cards]": each entering face down as a manifested 2/2 creature (CR 701.40a). */
     public PutCardsOntoBattlefieldEffect manifested() {
+        return faceDown(new FaceDown(2, 2, Set.of(CardType.CREATURE), Set.of(), true, false));
+    }
+
+    /**
+     * "Cloak [those cards]": each entering face down as a cloaked 2/2 creature with ward {2} (CR 701.58a), from
+     * whichever zone {@code cards} names it in: "conjure a card into your hand. Cloak it" is
+     * {@code new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CONJURE)).cloaked()}.
+     */
+    public PutCardsOntoBattlefieldEffect cloaked() {
+        return faceDown(new FaceDown(2, 2, Set.of(CardType.CREATURE), Set.of(), false, true));
+    }
+
+    private PutCardsOntoBattlefieldEffect faceDown(FaceDown faceDown) {
         EnteringAs as = enteringAs();
         return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
-                new EnteringAs(new FaceDown(2, 2, Set.of(CardType.CREATURE), Set.of(), true), as.counter(),
-                        as.counters(), as.grants(), as.host(), as.exiledIfItLeaves(), as.entryCounters(),
-                        as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
+                new EnteringAs(faceDown, as.counter(), as.counters(), as.grants(), as.host(), as.exiledIfItLeaves(),
+                        as.entryCounters(), as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
     }
 
     /** These cards each entering with {@code count} counters of that kind. */

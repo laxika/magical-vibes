@@ -681,7 +681,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 
 **Movers, library, casting:**
 
-- Movers over card subjects: `PutCardsOntoBattlefieldEffect` (`underControlOf`, `manifested()`, `attachedTo(host)`, face down, entering
+- Movers over card subjects: `PutCardsOntoBattlefieldEffect` (`underControlOf`, `manifested()`, `cloaked()` (CR 701.58a, from any zone,
+  entry 54 1a), `attachedTo(host)`, face down, entering
   effects, `exiledIfItLeaves()` for "it gains 'if it would leave the battlefield, exile it instead'", entry 16 C25), `PutCardsIntoHandEffect`, `PutCardsIntoLibraryEffect` (`shuffledIn`, `alwaysShuffling`, `onBottomInRandomOrder`; each library
   shuffled once, CR 701.24c, 701.24d), `ShuffleTargetPermanentIntoLibraryEffect.of(subject)` (over `ownedBy(players, filter)` every one of
   those players shuffles, CR 701.24d; "each player who shuffled a nontoken creature into their library this way" is
@@ -864,7 +865,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `replaceFirstTokenCreation(gd, entry, amount, creatorId, instructions)` and `TokenCopySupport.createSubstituteTokenCopies`.
 - `CopyTriggeringSpellEffect` (`copiedBy`, `mayBeCopiedBy`, `targetingEach`), `CopyTargetActivatedOrTriggeredAbilityEffect`,
   `CopyControllerActivatedAbilityEffectHandler.copy` (the one ability copier), `RegisterDelayedControllerSpellCastTriggerEffect.nextThisTurn`.
-- `ConjureCardsEffect` + `ConjureDestination` (`atRandomFrom`, `duplicateOf`, `named`, `eachOf(printings)`, `of(List<EachOf.Printing>)`,
+- `ConjureCardsEffect` + `ConjureDestination` (`atRandomFrom`, `atRandomWithManaValue(type, manaValue, dest)` (a random implemented card
+  of that type and mana value, entry 54 1a), `duplicateOf`, `named`, `eachOf(printings)`, `of(List<EachOf.Printing>)`,
   `intoHand()`, `intoLibrary()`, `ontoBattlefield()` / `ontoBattlefieldTapped()`, `.into(players)`, `.conjuredBy(players)` (`controllerOf(triggering())`: Thendar), `.times`; run J:
   onto the battlefield one entry batch from `OUTSIDE_GAME`, one conjure event, CONJURE + `createdThisResolution()` as each enters);
   `duplicateOf(subject, ontoBattlefield())` with "the duplicate perpetually has base power and toughness N/M" as

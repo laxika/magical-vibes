@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.cards.CardCatalog;
+import com.github.laxika.magicalvibes.cards.CardPrinting;
 import com.github.laxika.magicalvibes.cards.CardSet;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -37,6 +39,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.IntStream;
 
@@ -63,6 +66,7 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
     private final GameLogService gameLogService;
     private final BattlefieldEntryService battlefieldEntryService;
     private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
+    private final Map<TypeAndManaValue, List<CardPrinting>> printingsByTypeAndManaValue = new ConcurrentHashMap<>();
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -160,6 +164,10 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
     private record Group(Card original, List<Card> cards, boolean named, boolean ofSpell) {
     }
 
+    /** The implemented printings of a type and mana value are looked up once for each pair. */
+    private record TypeAndManaValue(CardType type, int manaValue) {
+    }
+
     private List<Group> groups(GameData gameData, StackEntry entry, ConjureCardsEffect conjure, int count) {
         List<Group> groups = new ArrayList<>();
         switch (conjure.cards()) {
@@ -186,6 +194,21 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
                 }
                 if (!picks.isEmpty()) {
                     groups.add(new Group(null, picks, true, false));
+                }
+            }
+            case ConjureCardsEffect.AtRandomWithManaValue random -> {
+                int manaValue = amountEvaluationService.evaluate(gameData, random.manaValue(),
+                        AmountContext.forStackEntry(entry, null));
+                List<CardPrinting> printings = printingsByTypeAndManaValue.computeIfAbsent(
+                        new TypeAndManaValue(random.type(), manaValue), key -> cardCatalog.findPrintings(oracle ->
+                                oracle.hasType(key.type()) && oracle.manaValue() == key.manaValue()));
+                if (printings.isEmpty()) {
+                    return groups;
+                }
+                for (int i = 0; i < count; i++) {
+                    Card card = printings.get(ThreadLocalRandom.current().nextInt(printings.size())).createCard();
+                    card.setConjured(true);
+                    groups.add(new Group(null, List.of(card), false, false));
                 }
             }
             case ConjureCardsEffect.EachOf each -> {
