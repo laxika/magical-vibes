@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.effect.CantBeChosenEffect;
 import com.github.laxika.magicalvibes.model.TurnDamageRedirectToCreatureShield;
 import com.github.laxika.magicalvibes.cards.d.DemonBolt;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.Pyroclasm;
 import com.github.laxika.magicalvibes.cards.r.RighteousValkyrie;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -60,6 +61,7 @@ class AscentOfTheWorthyTest extends BaseCardTest {
     }
 
     @Test
+    @CardUsed(Pyroclasm.class)
     @DisplayName("A creature that can't be chosen is not offered, so the other creature is chosen unasked (CR 608.2d)")
     void creatureThatCantBeChosenIsNotOffered() {
         harness.addToBattlefield(player1, new GrizzlyBears());
@@ -77,12 +79,18 @@ class AscentOfTheWorthyTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        harness.setHand(player2, List.of(new Shock()));
+        harness.setHand(player2, List.of(new Pyroclasm()));
         harness.addMana(player2, ManaColor.RED, 1);
-        harness.castAndResolveInstant(player2, 0, unchoosable.getId());
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castSorcery(player2, 0, 0);
+        harness.passBothPriorities();
 
         assertThat(unchoosable.getMarkedDamage()).isZero();
-        assertThat(chosen.getMarkedDamage()).isEqualTo(2);
+        assertThat(findPermanents(player1, "Grizzly Bears")).containsExactly(unchoosable);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(chosen.getCard());
     }
 
     @Test
