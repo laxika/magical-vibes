@@ -379,36 +379,6 @@ they empty. Run only the touched test classes by FQCN plus the card tests of eac
 
 ---
 
-## 69. The client builds cost payments instead of the old per-cost fields
-
-**Status:** open · **Found:** 2026-12-14, the cost-payment refactor
-
-**Problem.** The wire `PlayCardRequest` takes one `costPayments` list, but `targeting-choice.service.ts` still builds
-PLAY_CARD messages with the old per-cost fields (`sacrificePermanentId`, `discardHandCardIndex`,
-`alternateCostSacrificePermanentIds`, `kickerPermanentIds`, ...). `foldCostPayments` in `cost-payments.ts` turns them
-into payments in `sendMessage`, just before sending. The messages are untyped `any` objects, so nothing checks a field
-name against that table.
-
-**Why it matters.** A new cost needs a field name in the client plus a row in the table, and a misspelled field is
-silently left out of the request. The spec asserts on the folded message, so the code that builds the message and the
-spec describe it in different shapes.
-
-**Proposed direction.** A typed PLAY_CARD message (an interface with `costPayments: CostPayment[]`), with the
-cost-collecting code adding payments to it directly. Then delete `foldCostPayments` and its field table.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 69: make magical-vibes-frontend build PLAY_CARD cost payments directly. Read AGENTS.md
-first. Add a typed PlayCardMessage interface in websocket.service.ts, change targeting-choice.service.ts (and
-damage-choice.service.ts, game.component.ts) to build it, writing costPayments entries where the legacy fields are set
-today, then delete foldCostPayments and its field table from cost-payments.ts. No behavior change: the messages sent
-must match what the fold produces now, including an empty ALTERNATIVE_COST payment for plot and warp. Keep
-targeting-choice.service.spec.ts green, and run only the touched specs. Don't commit.
-```
-
----
-
 ## 70. Key cost payments to the cost they pay, not to a former field name
 
 **Status:** open · **Found:** 2026-12-14, the cost-payment refactor

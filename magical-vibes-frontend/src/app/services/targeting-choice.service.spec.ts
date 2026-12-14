@@ -876,6 +876,15 @@ describe('TargetingChoiceService alternative cost choice', () => {
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, alternativeCostId: 'printed' });
   });
 
+  it('plots a card by naming its alternative cost with no objects', () => {
+    const plot = option('plot', 'Plot', '{1}{R}');
+    const { service, sent } = handService([plot], { keywords: ['PLOT'] });
+    service.playCard(0, () => true);
+    service.choosePayAlternativeCostOption(plot);
+    expect(sent[sent.length - 1]).toEqual({ type: MessageType.PLAY_CARD, cardIndex: 0, alternateCost: true,
+      morph: false, alternativeCostId: 'plot', costPayments: [{ costId: 'ALTERNATIVE_COST', permanentIds: [] }] });
+  });
+
   it('describes what each alternative cost takes on its button', () => {
     const { service } = handService([]);
     expect(service.alternativeCostOptionText({ ...option('permanent-x', 'Pay energy', ''), manaCost: null,

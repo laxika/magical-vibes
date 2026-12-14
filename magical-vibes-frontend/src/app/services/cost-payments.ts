@@ -11,55 +11,43 @@ export interface CostPayment {
   graveyardCardIndices?: number[];
 }
 
-type Slot = 'permanentIds' | 'handCardIndices' | 'graveyardCardIndices';
+/** The lists of a {@link CostPayment} that name its objects, by the kind of object each names. */
+export type CostObjectSlots = Required<Omit<CostPayment, 'costId'>>;
 
-/** Each field a cast is built with that names a cost's objects: the cost it pays, the slot, and whether it holds one
- *  object rather than a list. */
-const COST_FIELDS: ReadonlyArray<[field: string, costId: CostId, slot: Slot, single: boolean]> = [
-  ['sacrificePermanentId', 'SACRIFICE', 'permanentIds', true],
-  ['alternateCostSacrificePermanentIds', 'ALTERNATIVE_COST', 'permanentIds', false],
-  ['exileGraveyardCardIndices', 'GRAVEYARD_EXILE', 'graveyardCardIndices', false],
-  ['discardHandCardIndex', 'DISCARD', 'handCardIndices', true],
-  ['discardHandCardIndices', 'DISCARDS', 'handCardIndices', false],
-  ['imposedSacrificePermanentIds', 'IMPOSED_SACRIFICE', 'permanentIds', false],
-  ['additionalCostSacrificePermanentIds', 'ADDITIONAL_COST_SACRIFICE', 'permanentIds', false],
-  ['alternativeCostDiscardHandCardIndex', 'ALTERNATIVE_COST_DISCARD', 'handCardIndices', true],
-  ['beholdPermanentId', 'BEHOLD', 'permanentIds', true],
-  ['beholdHandCardIndex', 'BEHOLD', 'handCardIndices', true],
-  ['beholdPermanentIds', 'BEHOLD_SELECTION', 'permanentIds', false],
-  ['beholdHandCardIndices', 'BEHOLD_SELECTION', 'handCardIndices', false],
-  ['exileCounterCostPermanentIds', 'COUNTER_REMOVAL', 'permanentIds', false],
-  ['casualtyCreatureIds', 'CASUALTY', 'permanentIds', false],
-  ['kickerPermanentIds', 'KICKER', 'permanentIds', false],
-  ['kickerHandCardIndex', 'KICKER', 'handCardIndices', true],
-  ['kickerGraveyardCardIndices', 'KICKER', 'graveyardCardIndices', false],
-  ['repeatedCostHandCardIndices', 'REPEATED_COST', 'handCardIndices', false],
-  ['repeatedCostGraveyardCardIndices', 'REPEATED_COST', 'graveyardCardIndices', false],
-];
-
-/**
- * Moves the cost fields a PLAY_CARD message was built with (`sacrificePermanentId`, `discardHandCardIndex`, ...)
- * into the one `costPayments` list the server reads, a payment per cost. A field left null or unset names nothing;
- * a list set empty still names its cost, as an empty `alternateCostSacrificePermanentIds` asks for a plot or warp cast.
- * Mutates and returns `message`.
- */
-export function foldCostPayments<T extends Record<string, any>>(message: T): T {
-  const payments = new Map<CostId, CostPayment>();
-  for (const [field, costId, slot, single] of COST_FIELDS) {
-    const value = message[field];
-    delete message[field];
-    if (value === null || value === undefined) continue;
-    const payment = payments.get(costId) ?? { costId };
-    payment[slot] = [...(payment[slot] ?? []), ...(single ? [value] : value)] as any;
-    payments.set(costId, payment);
-  }
-  if (payments.size > 0) {
-    (message as Record<string, any>)['costPayments'] = [...payments.values()];
-  }
-  return message;
+/** A message that names its costs' objects in one `costPayments` list, at most one payment per cost. */
+export interface PaysCosts {
+  costPayments?: CostPayment[];
 }
 
-/** The payment of `costId` a folded message names, or undefined when it names none. */
-export function paymentOf(message: { costPayments?: CostPayment[] }, costId: CostId): CostPayment | undefined {
+/**
+ * Names {@code objects} in the {@code slot} of the payment of {@code costId} on {@code message}, in place of what that
+ * slot named before. An empty list still names the cost, as an empty ALTERNATIVE_COST asks for a plot or warp cast;
+ * null or undefined names nothing there, and a payment left naming nothing is removed, as is an empty `costPayments`.
+ */
+export function nameCostObjects<S extends keyof CostObjectSlots>(message: PaysCosts, costId: CostId, slot: S,
+                                                                 objects: CostObjectSlots[S] | null | undefined): void {
+  const payment = paymentOf(message, costId);
+  if (objects === null || objects === undefined) {
+    if (!payment) return;
+    delete payment[slot];
+    if (payment.permanentIds || payment.handCardIndices || payment.graveyardCardIndices) return;
+    message.costPayments = message.costPayments!.filter(other => other !== payment);
+    if (message.costPayments.length === 0) delete message.costPayments;
+    return;
+  }
+  const slots: Partial<CostObjectSlots> = payment ?? {};
+  slots[slot] = [...objects] as CostObjectSlots[S];
+  if (!payment) message.costPayments = [...(message.costPayments ?? []), { costId, ...slots }];
+}
+
+/** Adds {@code objects} after those the {@code slot} of the payment of {@code costId} on {@code message} names. */
+export function addCostObjects<S extends keyof CostObjectSlots>(message: PaysCosts, costId: CostId, slot: S,
+                                                                objects: CostObjectSlots[S]): void {
+  const named = paymentOf(message, costId)?.[slot] ?? [];
+  nameCostObjects(message, costId, slot, [...named, ...objects] as CostObjectSlots[S]);
+}
+
+/** The payment of `costId` a message names, or undefined when it names none. */
+export function paymentOf(message: PaysCosts, costId: CostId): CostPayment | undefined {
   return message.costPayments?.find(payment => payment.costId === costId);
 }

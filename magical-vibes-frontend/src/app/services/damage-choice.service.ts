@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import {
-  WebsocketService, MessageType,
+  WebsocketService, MessageType, PlayCardMessage,
   CombatDamageTargetView, CombatDamageAssignmentNotification
 } from './websocket.service';
 
@@ -87,12 +87,13 @@ export class DamageChoiceService {
     if (this.damageDistributionRemaining !== 0) return;
     const assignments: Record<string, number> = {};
     this.damageAssignments.forEach((v, k) => assignments[k] = v);
-    this.websocketService.send({
+    const message: PlayCardMessage = {
       type: MessageType.PLAY_CARD,
       cardIndex: this.damageDistributionCardIndex,
       xValue: this.damageDistributionXValue,
       damageAssignments: assignments
-    });
+    };
+    this.websocketService.send(message);
     this.cancelDamageDistribution();
   }
 

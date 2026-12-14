@@ -2,11 +2,11 @@ import { Injectable, Signal, signal } from '@angular/core';
 import {
   WebsocketService, Game, MessageType, DelayedTriggerPayment, Card, Permanent, StackEntry, ActivatedAbilityView,
   ValidTargetsResponse, ModalOptionView, AlternativeCostView, AdditionalCostAlternativeView, CastPermissionView,
-  RepeatableCostOptionView,
+  RepeatableCostOptionView, PlayCardMessage,
   AdditionalCostAlternativeKind
 } from './websocket.service';
 import { isPermanentArtifact, isPermanentCreature } from '../components/game/battlefield.utils';
-import { foldCostPayments } from './cost-payments';
+import { addCostObjects, nameCostObjects, paymentOf } from './cost-payments';
 
 /** The alternative of an "[A] or [B]" additional cost a hand cast pays, and what was picked to pay it. */
 /**
@@ -587,7 +587,7 @@ export class TargetingChoiceService {
       names: the request is sent with `alternateCost`. */
   private pendingAlternateCost = false;
   /** The permanents a hand or command-zone cast sacrifices, taps or returns for its alternative cost, sent as
-      `alternateCostSacrificePermanentIds`. */
+      the ALTERNATIVE_COST payment. */
   private pendingAlternateCostPermanentIds: string[] = [];
   /** A hand or command-zone cast pays an alternative cost without {X}, so X can only be 0 and isn't asked
       (CR 107.3b). */
@@ -679,7 +679,7 @@ export class TargetingChoiceService {
   /** Cost to re-check client-side before firing (X/kicker portion); null = trust strict playability. */
   private pendingCastManaCost: string | null = null;
   private pendingCastXValue = 0;
-  private pendingCastMessage: any = null;
+  private pendingCastMessage: PlayCardMessage | null = null;
   /** The chosen mana alternative of an "[A] or [B]" additional cost the held-back cast also pays. */
   private pendingCastAdditionalManaCost: string | null = null;
 
@@ -1468,29 +1468,35 @@ export class TargetingChoiceService {
    * cast from hand, whose kicker names its permanent on the existing prompt. Graveyard indices of a card cast from
    * its owner's graveyard are those after the spell leaves it, like its other graveyard costs.
    */
-  private addOptionalCostObjectsToMsg(message: any, named: PendingOptionalCostObjects): void {
+  private addOptionalCostObjectsToMsg(message: PlayCardMessage, named: PendingOptionalCostObjects): void {
     const slot = named.castGraveyardIndex;
     const graveyardIndices = (indices: number[]) =>
       slot >= 0 ? indices.map(index => index > slot ? index - 1 : index) : indices;
     const zoneCast = message.flashback || message.fromExileCardId != null || message.fromLibraryTop;
     if (!zoneCast) {
       if (named.repeatedHandCardIndices.length > 0) {
-        message.discardHandCardIndices = [...(message.discardHandCardIndices ?? []), ...named.repeatedHandCardIndices];
+        addCostObjects(message, 'DISCARDS', 'handCardIndices', named.repeatedHandCardIndices);
       }
       if (named.repeatedGraveyardCardIndices.length > 0) {
-        message.exileGraveyardCardIndices = [...(message.exileGraveyardCardIndices ?? []),
-          ...named.repeatedGraveyardCardIndices];
+        addCostObjects(message, 'GRAVEYARD_EXILE', 'graveyardCardIndices', named.repeatedGraveyardCardIndices);
       }
       return;
     }
-    if (named.kickerPermanentIds.length > 0) message.kickerPermanentIds = named.kickerPermanentIds;
-    if (named.kickerHandCardIndex != null) message.kickerHandCardIndex = named.kickerHandCardIndex;
-    if (named.kickerGraveyardCardIndices.length > 0) {
-      message.kickerGraveyardCardIndices = graveyardIndices(named.kickerGraveyardCardIndices);
+    if (named.kickerPermanentIds.length > 0) {
+      nameCostObjects(message, 'KICKER', 'permanentIds', named.kickerPermanentIds);
     }
-    if (named.repeatedHandCardIndices.length > 0) message.repeatedCostHandCardIndices = named.repeatedHandCardIndices;
+    if (named.kickerHandCardIndex != null) {
+      nameCostObjects(message, 'KICKER', 'handCardIndices', [named.kickerHandCardIndex]);
+    }
+    if (named.kickerGraveyardCardIndices.length > 0) {
+      nameCostObjects(message, 'KICKER', 'graveyardCardIndices', graveyardIndices(named.kickerGraveyardCardIndices));
+    }
+    if (named.repeatedHandCardIndices.length > 0) {
+      nameCostObjects(message, 'REPEATED_COST', 'handCardIndices', named.repeatedHandCardIndices);
+    }
     if (named.repeatedGraveyardCardIndices.length > 0) {
-      message.repeatedCostGraveyardCardIndices = graveyardIndices(named.repeatedGraveyardCardIndices);
+      nameCostObjects(message, 'REPEATED_COST', 'graveyardCardIndices',
+        graveyardIndices(named.repeatedGraveyardCardIndices));
     }
   }
 
@@ -2363,7 +2369,6 @@ export class TargetingChoiceService {
       }
       this.pendingRepeatedAdditionalCosts = [];
       this.repeatedCostsAnnouncedFor = null;
-      foldCostPayments(message);
     }
     this.websocketService.send(message);
   }
@@ -2394,7 +2399,7 @@ export class TargetingChoiceService {
 
   /** Casts the graveyard card at {@code graveyardIndex} with nothing more to choose. */
   playFromGraveyard(graveyardIndex: number): void {
-    const msg: any = { type: MessageType.PLAY_CARD, cardIndex: graveyardIndex, targetId: null, flashback: true };
+    const msg: PlayCardMessage = { type: MessageType.PLAY_CARD, cardIndex: graveyardIndex, targetId: null, flashback: true };
     this.addPendingKickedToMsg(msg);
     this.sendMessage(msg);
   }
@@ -2604,9 +2609,9 @@ export class TargetingChoiceService {
 
   /** Sends the cast of the card at {@code cardIndex} with every choice made for it. {@code holdForPayment}: a plain
       hand cast whose cost the pool doesn't cover yet is held back while the player taps mana sources. */
-  private sendPlayCardMessage(cardIndex: number, targetId: string | null, extra?: Record<string, any>,
+  private sendPlayCardMessage(cardIndex: number, targetId: string | null, extra?: Partial<PlayCardMessage>,
                               holdForPayment = true): void {
-    const msg: any = {
+    const msg: PlayCardMessage = {
       type: MessageType.PLAY_CARD,
       cardIndex,
       targetId
@@ -2616,14 +2621,14 @@ export class TargetingChoiceService {
       const alternateHandCardIndices = [this.pendingAlternateExileHandIndex,
         ...this.pendingAlternateHandCardIndices];
       if (this.pendingAlternateHandCardDiscards || this.alternateCostDiscardsHandCard) {
-        msg.alternativeCostDiscardHandCardIndex = alternateHandCardIndices[0];
+        nameCostObjects(msg, 'ALTERNATIVE_COST_DISCARD', 'handCardIndices', [alternateHandCardIndices[0]]);
         if (alternateHandCardIndices.length > 1) {
-          msg.discardHandCardIndices = alternateHandCardIndices.slice(1);
+          nameCostObjects(msg, 'DISCARDS', 'handCardIndices', alternateHandCardIndices.slice(1));
         }
       } else {
-        msg.discardHandCardIndex = alternateHandCardIndices[0];
+        nameCostObjects(msg, 'DISCARD', 'handCardIndices', [alternateHandCardIndices[0]]);
         if (this.pendingAlternateExileHandIndices.length > 1) {
-          msg.discardHandCardIndices = this.pendingAlternateExileHandIndices;
+          nameCostObjects(msg, 'DISCARDS', 'handCardIndices', this.pendingAlternateExileHandIndices);
         }
       }
       if (this.castingCard(cardIndex)?.keywords?.includes('MORPH')) {
@@ -2637,44 +2642,44 @@ export class TargetingChoiceService {
     // Evidence collected for an alternative cost pays it instead of the mana cost (CR 118.9)
     const collectsEvidence = this.pendingAlternateExileGraveyardIndices.length > 0;
     if (collectsEvidence) {
-      msg.exileGraveyardCardIndices = this.pendingAlternateExileGraveyardIndices;
+      nameCostObjects(msg, 'GRAVEYARD_EXILE', 'graveyardCardIndices', this.pendingAlternateExileGraveyardIndices);
       this.pendingAlternateExileGraveyardIndices = [];
     }
     if (this.pendingAlternateCostPermanentIds.length > 0) {
-      msg.alternateCostSacrificePermanentIds = this.pendingAlternateCostPermanentIds;
+      nameCostObjects(msg, 'ALTERNATIVE_COST', 'permanentIds', this.pendingAlternateCostPermanentIds);
       this.pendingAlternateCostPermanentIds = [];
     }
     this.pendingAlternativeCostWithoutX = false;
     if (this.pendingGraveyardCastDiscardHandIndex != null) {
-      msg.discardHandCardIndex = this.pendingGraveyardCastDiscardHandIndex;
+      nameCostObjects(msg, 'DISCARD', 'handCardIndices', [this.pendingGraveyardCastDiscardHandIndex]);
       this.pendingGraveyardCastDiscardHandIndex = null;
     }
     if (this.pendingGraveyardCastDiscardHandIndices.length > 0) {
-      msg.discardHandCardIndices = this.pendingGraveyardCastDiscardHandIndices;
+      nameCostObjects(msg, 'DISCARDS', 'handCardIndices', this.pendingGraveyardCastDiscardHandIndices);
       this.pendingGraveyardCastDiscardHandIndices = [];
     }
     if (this.pendingGraveyardCastExileIndices.length > 0) {
-      msg.exileGraveyardCardIndices = this.pendingGraveyardCastExileIndices;
+      nameCostObjects(msg, 'GRAVEYARD_EXILE', 'graveyardCardIndices', this.pendingGraveyardCastExileIndices);
       this.pendingGraveyardCastExileIndices = [];
     }
     if (this.pendingGraveyardCastExilePermanentId != null) {
-      msg.sacrificePermanentId = this.pendingGraveyardCastExilePermanentId;
+      nameCostObjects(msg, 'SACRIFICE', 'permanentIds', [this.pendingGraveyardCastExilePermanentId]);
       this.pendingGraveyardCastExilePermanentId = null;
     }
     if (this.pendingBeholdPermanentId != null) {
-      msg.beholdPermanentId = this.pendingBeholdPermanentId;
+      nameCostObjects(msg, 'BEHOLD', 'permanentIds', [this.pendingBeholdPermanentId]);
       this.pendingBeholdPermanentId = null;
     }
     if (this.pendingBeholdHandCardIndex != null) {
-      msg.beholdHandCardIndex = this.pendingBeholdHandCardIndex;
+      nameCostObjects(msg, 'BEHOLD', 'handCardIndices', [this.pendingBeholdHandCardIndex]);
       this.pendingBeholdHandCardIndex = null;
     }
     if (this.pendingBeholdPermanentIds.length > 0) {
-      msg.beholdPermanentIds = this.pendingBeholdPermanentIds;
+      nameCostObjects(msg, 'BEHOLD_SELECTION', 'permanentIds', this.pendingBeholdPermanentIds);
       this.pendingBeholdPermanentIds = [];
     }
     if (this.pendingBeholdHandCardIndices.length > 0) {
-      msg.beholdHandCardIndices = this.pendingBeholdHandCardIndices;
+      nameCostObjects(msg, 'BEHOLD_SELECTION', 'handCardIndices', this.pendingBeholdHandCardIndices);
       this.pendingBeholdHandCardIndices = [];
     }
     if (this.pendingBeholdChosenType != null) {
@@ -2693,7 +2698,7 @@ export class TargetingChoiceService {
       this.pendingFlashback = false;
     }
     if (this.pendingHarmonizePermanentId != null) {
-      msg.alternateCostSacrificePermanentIds = [this.pendingHarmonizePermanentId];
+      nameCostObjects(msg, 'ALTERNATIVE_COST', 'permanentIds', [this.pendingHarmonizePermanentId]);
       this.pendingHarmonizePermanentId = null;
     }
     if (this.pendingCommandCardId != null) {
@@ -2718,7 +2723,7 @@ export class TargetingChoiceService {
       this.pendingLibraryTopOwnerId = null;
     }
     if (this.pendingExileCounterCostPermanentIds.length > 0) {
-      msg.exileCounterCostPermanentIds = this.pendingExileCounterCostPermanentIds;
+      nameCostObjects(msg, 'COUNTER_REMOVAL', 'permanentIds', this.pendingExileCounterCostPermanentIds);
       this.pendingExileCounterCostPermanentIds = [];
     }
     this.pendingZoneCard = null;
@@ -2731,7 +2736,7 @@ export class TargetingChoiceService {
       this.pendingKicked = false;
     }
     if (this.pendingKickerPermanentId != null) {
-      msg.sacrificePermanentId = this.pendingKickerPermanentId;
+      nameCostObjects(msg, 'SACRIFICE', 'permanentIds', [this.pendingKickerPermanentId]);
       this.pendingKickerPermanentId = null;
     }
     if (this.pendingBuyback) {
@@ -2739,19 +2744,19 @@ export class TargetingChoiceService {
       this.pendingBuyback = false;
     }
     if (this.pendingBuybackDiscardHandIndices != null) {
-      msg.discardHandCardIndices = this.pendingBuybackDiscardHandIndices;
+      nameCostObjects(msg, 'DISCARDS', 'handCardIndices', this.pendingBuybackDiscardHandIndices);
       this.pendingBuybackDiscardHandIndices = null;
     }
     if (this.pendingBuybackSacrificePermanentId != null) {
-      msg.sacrificePermanentId = this.pendingBuybackSacrificePermanentId;
+      nameCostObjects(msg, 'SACRIFICE', 'permanentIds', [this.pendingBuybackSacrificePermanentId]);
       this.pendingBuybackSacrificePermanentId = null;
     }
     if (this.pendingBuybackSacrificePermanentIds.length > 0) {
-      msg.additionalCostSacrificePermanentIds = this.pendingBuybackSacrificePermanentIds;
+      nameCostObjects(msg, 'ADDITIONAL_COST_SACRIFICE', 'permanentIds', this.pendingBuybackSacrificePermanentIds);
       this.pendingBuybackSacrificePermanentIds = [];
     }
     if (this.pendingAdditionalSacrificePermanentId != null) {
-      msg.sacrificePermanentId = this.pendingAdditionalSacrificePermanentId;
+      nameCostObjects(msg, 'SACRIFICE', 'permanentIds', [this.pendingAdditionalSacrificePermanentId]);
       this.pendingAdditionalSacrificePermanentId = null;
     }
     if (this.pendingModalXValue != null) {
@@ -2773,10 +2778,10 @@ export class TargetingChoiceService {
     // keep the immediate path — the server marked them strictly affordable.
     const isZonePlay = msg.flashback || msg.commandCardId != null || msg.handOwnerId != null
         || msg.fromExileCardId != null || msg.fromLibraryTop
-        || (msg.discardHandCardIndex != null && costAlternative?.kind !== 'DISCARD')
-        || msg.alternativeCostDiscardHandCardIndex != null
+        || (paymentOf(msg, 'DISCARD') != null && costAlternative?.kind !== 'DISCARD')
+        || paymentOf(msg, 'ALTERNATIVE_COST_DISCARD') != null
         || msg.morph === true || msg.alternateCost === true || collectsEvidence
-        || (msg.alternateCostSacrificePermanentIds?.length ?? 0) > 0;
+        || (paymentOf(msg, 'ALTERNATIVE_COST')?.permanentIds?.length ?? 0) > 0;
     const additionalManaCost = costAlternative?.kind === 'PAY_MANA' ? costAlternative.manaCost : null;
     if (holdForPayment && !isZonePlay && this.beginCastPaymentIfUnaffordable(msg, additionalManaCost)) {
       this.pendingModalTargeting = false;
@@ -2800,39 +2805,41 @@ export class TargetingChoiceService {
   /** Names in {@code msg} the "[A] or [B]" alternative announced for the card at {@code cardIndex}, if any. */
   /** Names the face chosen for a modal double-faced card's cast as the xValue of a cast request that names no mode;
       the face is spent either way. */
-  private addPendingCastFaceToMsg(msg: any): void {
+  private addPendingCastFaceToMsg(msg: PlayCardMessage): void {
     if (this.pendingCastFace != null && msg.xValue == null) {
       msg.xValue = this.pendingCastFace;
     }
     this.pendingCastFace = null;
   }
 
-  private addPendingCostAlternativeToMsg(msg: any, cardIndex: number): void {
+  private addPendingCostAlternativeToMsg(msg: PlayCardMessage, cardIndex: number): void {
     const costAlternative = this.takePendingCostAlternative(cardIndex);
     if (costAlternative) {
       this.addCostAlternative(msg, costAlternative);
     }
   }
 
-  /** Names the chosen alternative of an "[A] or [B]" additional cost in the cast request, by the field
+  /** Names the chosen alternative of an "[A] or [B]" additional cost in the cast request, by the cost payment
       the server reads it from; the mana alternative is named by naming none. */
-  private addCostAlternative(msg: any, costAlternative: PendingCostAlternative): void {
+  private addCostAlternative(msg: PlayCardMessage, costAlternative: PendingCostAlternative): void {
     switch (costAlternative.kind) {
       case 'PAY_LIFE':
         msg.payLifeForAdditionalCost = true;
         break;
       case 'DISCARD':
-        msg.discardHandCardIndex = costAlternative.handCardIndex;
+        nameCostObjects(msg, 'DISCARD', 'handCardIndices',
+          costAlternative.handCardIndex != null ? [costAlternative.handCardIndex] : null);
         break;
       case 'SACRIFICE':
       case 'PUT_COUNTERS':
-        msg.sacrificePermanentId = costAlternative.permanentIds[0];
+        nameCostObjects(msg, 'SACRIFICE', 'permanentIds',
+          costAlternative.permanentIds[0] != null ? [costAlternative.permanentIds[0]] : null);
         break;
       case 'TAP':
-        msg.additionalCostSacrificePermanentIds = costAlternative.permanentIds;
+        nameCostObjects(msg, 'ADDITIONAL_COST_SACRIFICE', 'permanentIds', costAlternative.permanentIds);
         break;
       case 'EXILE_FROM_GRAVEYARD':
-        msg.exileGraveyardCardIndices = costAlternative.graveyardCardIndices;
+        nameCostObjects(msg, 'GRAVEYARD_EXILE', 'graveyardCardIndices', costAlternative.graveyardCardIndices);
         break;
     }
   }
@@ -2841,7 +2848,7 @@ export class TargetingChoiceService {
       covered by the current pool. Returns true when the message was held back.
       {@code additionalManaCost} is the chosen mana alternative of an "[A] or [B]" additional
       cost, which the server's strict playability doesn't price in. */
-  private beginCastPaymentIfUnaffordable(msg: any, additionalManaCost: string | null = null): boolean {
+  private beginCastPaymentIfUnaffordable(msg: PlayCardMessage, additionalManaCost: string | null = null): boolean {
     const g = this.gameSignal();
     const handCard = g?.hand?.[msg.cardIndex];
     if (!handCard) return false;
@@ -3360,7 +3367,7 @@ export class TargetingChoiceService {
       this.enterConvokeMode(cardIndex, card);
       return;
     } else {
-      const extra: Record<string, any> = {};
+      const extra: Partial<PlayCardMessage> = {};
       if (this.pendingAbilityXValue != null) {
         extra['xValue'] = this.pendingAbilityXValue;
       }
@@ -3378,7 +3385,7 @@ export class TargetingChoiceService {
     if (!this.selectingTarget) return;
     const card = this.gameSignal()?.hand?.[handIndex];
     if (!card?.id || !this.validHandTargetIds().has(card.id)) return;
-    const extra: Record<string, any> = {};
+    const extra: Partial<PlayCardMessage> = {};
     if (this.pendingAbilityXValue != null) {
       extra['xValue'] = this.pendingAbilityXValue;
     }
@@ -3411,7 +3418,7 @@ export class TargetingChoiceService {
       }
       this.sendActivateAbilityMessage(msg);
     } else {
-      const extra: Record<string, any> = {};
+      const extra: Partial<PlayCardMessage> = {};
       if (this.pendingAbilityXValue != null) {
         extra['xValue'] = this.pendingAbilityXValue;
       }
@@ -3444,7 +3451,7 @@ export class TargetingChoiceService {
       }
       return;
     }
-    const extra: Record<string, any> = {};
+    const extra: Partial<PlayCardMessage> = {};
     if (this.pendingAbilityXValue != null) {
       extra['xValue'] = this.pendingAbilityXValue;
     }
@@ -3590,13 +3597,13 @@ export class TargetingChoiceService {
       if (this.spellTargetSelectedIds.includes(entry.cardId)) return;
       this.spellTargetSelectedIds = [...this.spellTargetSelectedIds, entry.cardId];
       if (this.spellTargetSelectedIds.length < this.spellTargetCount) return;
-      const extra: Record<string, any> = { targetIds: this.spellTargetSelectedIds };
+      const extra: Partial<PlayCardMessage> = { targetIds: this.spellTargetSelectedIds };
       if (this.pendingAbilityXValue != null) {
         extra['xValue'] = this.pendingAbilityXValue;
       }
       this.sendPlayCardMessage(this.targetingSpellCardIndex, null, extra);
     } else {
-      const extra: Record<string, any> = {};
+      const extra: Partial<PlayCardMessage> = {};
       if (this.pendingAbilityXValue != null) {
         extra['xValue'] = this.pendingAbilityXValue;
       }
@@ -3736,7 +3743,7 @@ export class TargetingChoiceService {
     }
 
     // Send directly
-    const multiExtra: Record<string, any> = { targetIds: this.pendingMultiTargetIds };
+    const multiExtra: Partial<PlayCardMessage> = { targetIds: this.pendingMultiTargetIds };
     if (this.pendingAbilityXValue != null) {
       multiExtra['xValue'] = this.pendingAbilityXValue;
     }
@@ -3831,7 +3838,7 @@ export class TargetingChoiceService {
   /** Sends the cast waiting on its convoke answer with every choice made for it, and the targets and X chosen
       before the convoke prompt. The creatures and artifacts tapped pay part of its cost, so it isn't held back
       for mana payment. */
-  private sendConvokeCast(extra: Record<string, any>): void {
+  private sendConvokeCast(extra: Partial<PlayCardMessage>): void {
     this.addPendingTargetsToMsg(extra);
     this.addPendingXValueToMsg(extra);
     this.sendPlayCardMessage(this.convokeCardIndex, null, extra, false);
@@ -4487,10 +4494,10 @@ export class TargetingChoiceService {
       this.continueAfterAlternativeCost(savedIndex, false);
       return;
     }
-    const msg: any = {
+    const msg: PlayCardMessage = {
       type: MessageType.PLAY_CARD,
       cardIndex: this.alternateCostCardIndex,
-      alternateCostSacrificePermanentIds: [],
+      costPayments: [{ costId: 'ALTERNATIVE_COST', permanentIds: [] }],
       alternateCost: true,
       morph
     };

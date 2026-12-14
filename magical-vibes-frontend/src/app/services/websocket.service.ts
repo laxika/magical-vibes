@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
+import type { CostPayment } from './cost-payments';
 
 export enum MessageType {
   ROLL_PLANAR_DIE = 'ROLL_PLANAR_DIE',
@@ -73,6 +74,47 @@ export enum MessageType {
   VALIDATE_DECK_RESPONSE = 'VALIDATE_DECK_RESPONSE',
   SAVE_DECK = 'SAVE_DECK',
   SAVE_DECK_RESPONSE = 'SAVE_DECK_RESPONSE'
+}
+
+/**
+ * A request to play a card; the server's `PlayCardRequest`. `costPayments` names the objects each cost of the cast
+ * uses, one payment per cost (see `nameCostObjects` in cost-payments.ts).
+ */
+export interface PlayCardMessage {
+  type: MessageType.PLAY_CARD;
+  cardIndex: number;
+  targetId?: string | null;
+  xValue?: number | null;
+  damageAssignments?: Record<string, number>;
+  targetIds?: string[];
+  convokeCreatureIds?: string[];
+  fromGraveyard?: boolean;
+  phyrexianLifeCount?: number;
+  fromExileCardId?: string;
+  flashback?: boolean;
+  kicked?: boolean;
+  fromLibraryTop?: boolean;
+  chosenGraveyardType?: string;
+  repeatedAdditionalCosts?: string[];
+  buyback?: boolean;
+  beholdCreatureType?: string;
+  morph?: boolean;
+  chosenCreatureType?: string;
+  foretell?: boolean;
+  waterbendPaid?: boolean;
+  payLifeForAdditionalCost?: boolean;
+  adventure?: boolean;
+  alternateCost?: boolean;
+  giftPromised?: boolean;
+  chosenAdditionalCostObjectId?: string;
+  commandCardId?: string;
+  handOwnerId?: string;
+  libraryOwnerId?: string;
+  alternativeCostId?: string;
+  castPermissionId?: string;
+  modalXValue?: number;
+  grantedAdventure?: boolean;
+  costPayments?: CostPayment[];
 }
 
 export enum GameStatus {

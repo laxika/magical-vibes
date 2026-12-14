@@ -1,18 +1,20 @@
-import { foldCostPayments, paymentOf } from './cost-payments';
+import { addCostObjects, nameCostObjects, paymentOf, PaysCosts } from './cost-payments';
 
-describe('foldCostPayments', () => {
-  it('moves a one-object cost field into a payment of its cost', () => {
-    const message = foldCostPayments<any>({ type: 'PLAY_CARD', cardIndex: 0, sacrificePermanentId: 'goblin' });
+describe('nameCostObjects', () => {
+  it('adds a payment of the cost naming the objects', () => {
+    const message: PaysCosts = {};
+
+    nameCostObjects(message, 'SACRIFICE', 'permanentIds', ['goblin']);
 
     expect(message.costPayments).toEqual([{ costId: 'SACRIFICE', permanentIds: ['goblin'] }]);
-    expect(message.sacrificePermanentId).toBeUndefined();
-    expect(message.cardIndex).toBe(0);
   });
 
-  it('moves list fields into their slots and keeps every cost apart', () => {
-    const message = foldCostPayments<any>({
-      discardHandCardIndex: 2, exileGraveyardCardIndices: [0, 3], additionalCostSacrificePermanentIds: ['bear'],
-    });
+  it('keeps every cost in a payment of its own', () => {
+    const message: PaysCosts = {};
+
+    nameCostObjects(message, 'GRAVEYARD_EXILE', 'graveyardCardIndices', [0, 3]);
+    nameCostObjects(message, 'DISCARD', 'handCardIndices', [2]);
+    nameCostObjects(message, 'ADDITIONAL_COST_SACRIFICE', 'permanentIds', ['bear']);
 
     expect(message.costPayments).toEqual([
       { costId: 'GRAVEYARD_EXILE', graveyardCardIndices: [0, 3] },
@@ -21,39 +23,86 @@ describe('foldCostPayments', () => {
     ]);
   });
 
-  it('puts the fields of one cost into one payment', () => {
-    const message = foldCostPayments<any>({
-      kickerPermanentIds: ['land'], kickerHandCardIndex: 1, kickerGraveyardCardIndices: [4],
-      beholdPermanentId: 'elf', beholdHandCardIndex: 0,
-    });
+  it('puts the objects of one cost of different kinds into one payment', () => {
+    const message: PaysCosts = {};
 
-    expect(paymentOf(message, 'KICKER')).toEqual(
-      { costId: 'KICKER', permanentIds: ['land'], handCardIndices: [1], graveyardCardIndices: [4] });
-    expect(paymentOf(message, 'BEHOLD')).toEqual({ costId: 'BEHOLD', permanentIds: ['elf'], handCardIndices: [0] });
+    nameCostObjects(message, 'KICKER', 'permanentIds', ['land']);
+    nameCostObjects(message, 'KICKER', 'handCardIndices', [1]);
+    nameCostObjects(message, 'KICKER', 'graveyardCardIndices', [4]);
+
+    expect(message.costPayments).toEqual(
+      [{ costId: 'KICKER', permanentIds: ['land'], handCardIndices: [1], graveyardCardIndices: [4] }]);
   });
 
-  it('keeps a cost whose list is set empty, as a plot or warp cast names its alternative cost', () => {
-    const message = foldCostPayments<any>({ alternateCostSacrificePermanentIds: [] });
+  it('replaces what the slot named before', () => {
+    const message: PaysCosts = {};
+
+    nameCostObjects(message, 'DISCARDS', 'handCardIndices', [1, 2]);
+    nameCostObjects(message, 'DISCARDS', 'handCardIndices', [5]);
+
+    expect(paymentOf(message, 'DISCARDS')).toEqual({ costId: 'DISCARDS', handCardIndices: [5] });
+  });
+
+  it('keeps a cost named with no object, as a plot or warp cast names its alternative cost', () => {
+    const message: PaysCosts = {};
+
+    nameCostObjects(message, 'ALTERNATIVE_COST', 'permanentIds', []);
 
     expect(message.costPayments).toEqual([{ costId: 'ALTERNATIVE_COST', permanentIds: [] }]);
   });
 
-  it('names nothing for a field left null and adds no payments when none is named', () => {
-    const message = foldCostPayments<any>({ type: 'PLAY_CARD', sacrificePermanentId: null, discardHandCardIndex: undefined });
+  it('names nothing for null and adds no payments', () => {
+    const message: PaysCosts = {};
 
-    expect(message.costPayments).toBeUndefined();
-    expect('sacrificePermanentId' in message).toBe(false);
-    expect('discardHandCardIndex' in message).toBe(false);
+    nameCostObjects(message, 'SACRIFICE', 'permanentIds', null);
+    nameCostObjects(message, 'DISCARD', 'handCardIndices', undefined);
+
+    expect('costPayments' in message).toBe(false);
   });
 
-  it('leaves a message already folded as it is', () => {
-    const message = foldCostPayments<any>({ discardHandCardIndices: [1, 2] });
+  it('clears a slot named null and drops a payment and a list left empty', () => {
+    const message: PaysCosts = {};
+    nameCostObjects(message, 'BEHOLD', 'permanentIds', ['elf']);
+    nameCostObjects(message, 'BEHOLD', 'handCardIndices', [0]);
 
-    foldCostPayments(message);
+    nameCostObjects(message, 'BEHOLD', 'permanentIds', null);
+    expect(message.costPayments).toEqual([{ costId: 'BEHOLD', handCardIndices: [0] }]);
 
-    expect(message.costPayments).toEqual([{ costId: 'DISCARDS', handCardIndices: [1, 2] }]);
+    nameCostObjects(message, 'BEHOLD', 'handCardIndices', null);
+    expect('costPayments' in message).toBe(false);
   });
 
+  it('does not share the list it was given', () => {
+    const message: PaysCosts = {};
+    const indices = [1];
+
+    nameCostObjects(message, 'DISCARDS', 'handCardIndices', indices);
+    indices.push(2);
+
+    expect(paymentOf(message, 'DISCARDS')?.handCardIndices).toEqual([1]);
+  });
+});
+
+describe('addCostObjects', () => {
+  it('adds the objects after those the slot names', () => {
+    const message: PaysCosts = {};
+    nameCostObjects(message, 'DISCARDS', 'handCardIndices', [1]);
+
+    addCostObjects(message, 'DISCARDS', 'handCardIndices', [3, 4]);
+
+    expect(message.costPayments).toEqual([{ costId: 'DISCARDS', handCardIndices: [1, 3, 4] }]);
+  });
+
+  it('adds a payment when the cost names none yet', () => {
+    const message: PaysCosts = {};
+
+    addCostObjects(message, 'GRAVEYARD_EXILE', 'graveyardCardIndices', [2]);
+
+    expect(message.costPayments).toEqual([{ costId: 'GRAVEYARD_EXILE', graveyardCardIndices: [2] }]);
+  });
+});
+
+describe('paymentOf', () => {
   it('finds no payment for a cost the message does not name', () => {
     expect(paymentOf({ costPayments: [{ costId: 'TAP', permanentIds: ['x'] }] }, 'SACRIFICE')).toBeUndefined();
     expect(paymentOf({}, 'SACRIFICE')).toBeUndefined();
