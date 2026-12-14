@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HenzieToolboxTorre;
 import com.github.laxika.magicalvibes.cards.n.NantukoHusk;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -91,6 +92,7 @@ class CaldaiaGuardianTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A blitzed Guardian has haste as soon as its spell resolves")
     void blitzHasHasteImmediatelyWhenSpellResolves() {
         harness.setHand(player1, List.of(new CaldaiaGuardian()));
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -104,6 +106,7 @@ class CaldaiaGuardianTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Henzie reduces the Guardian's printed blitz cost")
     void henzieReducesGuardiansPrintedBlitzCost() {
         harness.addToBattlefield(player1, new HenzieToolboxTorre());
         gd.recordCommanderCastFromCommandZone(player1.getId());
@@ -111,13 +114,14 @@ class CaldaiaGuardianTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castCreatureWithAlternateCost(player1, 0, List.of());
+        harness.castForAlternativeCost(player1, 0, HandAlternativeCost.PRINTED_ID, List.of());
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Caldaia Guardian")).hasSize(1);
     }
 
     @Test
+    @DisplayName("Creates Citizens when another Guardian with mana value exactly 4 dies")
     void createsCitizensForAnotherGuardianWithManaValueExactlyFour() {
         harness.addToBattlefield(player1, new CaldaiaGuardian());
         harness.addToBattlefield(player1, new CaldaiaGuardian());
@@ -132,6 +136,7 @@ class CaldaiaGuardianTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger for an opponent's creature with mana value 4 or greater")
     void doesNotTriggerForOpponentsQualifyingCreature() {
         harness.addToBattlefield(player1, new CaldaiaGuardian());
         harness.addToBattlefield(player2, new AirElemental());
@@ -147,6 +152,7 @@ class CaldaiaGuardianTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Casting for its mana cost grants no haste, end-step sacrifice or death draw")
     void normalCastDoesNotGrantHasteSacrificeOrDeathDraw() {
         harness.addToBattlefield(player1, new NantukoHusk());
         harness.setHand(player1, List.of(new CaldaiaGuardian()));
@@ -173,6 +179,7 @@ class CaldaiaGuardianTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Triggers for qualifying creatures that die at the same time as it")
     void observesQualifyingAlliesDyingSimultaneouslyWithIt() {
         harness.addToBattlefield(player1, new CaldaiaGuardian());
         harness.addToBattlefield(player1, new AirElemental());

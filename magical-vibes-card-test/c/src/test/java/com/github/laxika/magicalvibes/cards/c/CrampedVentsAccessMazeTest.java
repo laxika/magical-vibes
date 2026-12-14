@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class CrampedVentsAccessMazeTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Unlocking Cramped Vents deals 6 damage to an opponent's creature and gains life equal to the excess")
     void crampedVentsDealsSixDamageAndGainsExcessDamageAsLife() {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         Permanent room = castRoom(0);
@@ -32,6 +34,7 @@ class CrampedVentsAccessMazeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cramped Vents can't target a creature its controller controls")
     void crampedVentsCannotTargetAControlledCreature() {
         Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
         addCreatureReady(player2, new GrizzlyBears());
@@ -43,18 +46,20 @@ class CrampedVentsAccessMazeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Access Maze lets its controller cast a spell from hand by paying life equal to its mana value")
     void accessMazeAllowsOneHandSpellPerTurnByPayingLife() {
         harness.setLife(player1, 20);
         castRoom(1);
 
         harness.setHand(player1, List.of(new GrizzlyBears()));
-        harness.castCreature(player1, 0);
+        castForMazeLife(() -> harness.castCreature(player1, 0));
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(18);
         assertThat(gd.stack).hasSize(1);
     }
 
     @Test
+    @DisplayName("Access Maze offers no life payment until its door is unlocked, then only once each turn")
     void accessMazeIsLockedUntilItsDoorIsUnlockedAndLimitedToOncePerTurn() {
         harness.setLife(player1, 20);
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
@@ -63,7 +68,7 @@ class CrampedVentsAccessMazeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.setHand(player1, List.of(new GrizzlyBears()));
-        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+        assertThatThrownBy(() -> castForMazeLife(() -> harness.castCreature(player1, 0)))
                 .isInstanceOf(IllegalStateException.class);
 
         Permanent room = findPermanent(player1, "Cramped Vents // Access Maze");
@@ -72,15 +77,16 @@ class CrampedVentsAccessMazeTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.setHand(player1, List.of(new GrizzlyBears()));
-        harness.castCreature(player1, 0);
+        castForMazeLife(() -> harness.castCreature(player1, 0));
         harness.passBothPriorities();
 
         harness.setHand(player1, List.of(new GrizzlyBears()));
-        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+        assertThatThrownBy(() -> castForMazeLife(() -> harness.castCreature(player1, 0)))
                 .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
+    @DisplayName("Cramped Vents counts damage already marked on the creature when finding the excess")
     void crampedVentsCountsDamageAlreadyMarkedWhenDeterminingExcess() {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         target.setMarkedDamage(1);
@@ -93,6 +99,7 @@ class CrampedVentsAccessMazeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Unlocking Cramped Vents after casting Access Maze deals the damage")
     void unlockingCrampedVentsAfterCastingAccessMazeTriggersDamage() {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         Permanent room = castRoom(1);
@@ -109,34 +116,37 @@ class CrampedVentsAccessMazeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Access Maze can't pay more life than its controller has")
     void accessMazeCannotPayMoreLifeThanTheControllerHas() {
         castRoom(1);
         harness.setLife(player1, 1);
         harness.setHand(player1, List.of(new GrizzlyBears()));
 
-        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+        assertThatThrownBy(() -> castForMazeLife(() -> harness.castCreature(player1, 0)))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getLife(player1.getId())).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }
 
     @Test
+    @DisplayName("Access Maze can be used again on its controller's next turn")
     void accessMazeCanBeUsedAgainOnTheNextControllerTurn() {
         harness.setHand(player2, List.of());
         castRoom(1);
         harness.setHand(player1, List.of(new GrizzlyBears()));
-        harness.castCreature(player1, 0);
+        castForMazeLife(() -> harness.castCreature(player1, 0));
         harness.passBothPriorities();
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(new GrizzlyBears()));
-        harness.castCreature(player1, 0);
+        castForMazeLife(() -> harness.castCreature(player1, 0));
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(16);
         assertThat(gd.stack).hasSize(1);
     }
 
     @Test
+    @DisplayName("Cramped Vents gains no life when all its damage is needed to be lethal")
     void crampedVentsGainsNoLifeWhenAllDamageIsNeededToBeLethal() {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 4);
@@ -149,13 +159,14 @@ class CrampedVentsAccessMazeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Access Maze offers no life payment during an opponent's turn")
     void accessMazeDoesNotAllowLifePaymentDuringAnOpponentsTurn() {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         castRoom(1);
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(new GiantGrowth()));
 
-        assertThatThrownBy(() -> harness.castInstant(player1, 0, target.getId()))
+        assertThatThrownBy(() -> castForMazeLife(() -> harness.castInstant(player1, 0, target.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
         assertThat(gd.stack).isEmpty();
@@ -172,5 +183,9 @@ class CrampedVentsAccessMazeTest extends BaseCardTest {
         harness.castModalSorcery(player1, 0, doorIndex, List.of());
         harness.passBothPriorities();
         return findPermanent(player1, "Cramped Vents // Access Maze");
+    }
+
+    private void castForMazeLife(Runnable cast) {
+        harness.castNaming(harness.permanentAlternativeCostId(player1, "Cramped Vents // Access Maze"), cast);
     }
 }
