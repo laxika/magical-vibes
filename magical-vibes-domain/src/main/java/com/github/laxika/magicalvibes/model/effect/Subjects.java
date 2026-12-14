@@ -593,7 +593,17 @@ public final class Subjects {
 
     /** "A face-up exiled card they own": the cards the players {@code owners} names own exiled face up. */
     public static CardSubject faceUpExiledCards(PlayerSubject owners, CardPredicate filter) {
-        return new CardSubject.InExile(owners, filter, true);
+        return new CardSubject.InExile(owners, filter, CardSubject.InExile.FaceDownCards.EXCLUDED);
+    }
+
+    /**
+     * "A [filter] card you own in exile", where the cards exiled face down that you may look at count by their face
+     * (CR 406.3): "cast a creature spell from among cards you own in exile with hatching counters on them" of cards
+     * exiled face down that their exiler may look at. A card exiled face down that you may not look at is judged as a
+     * card with no characteristics (CR 406.3a).
+     */
+    public static CardSubject exiledCardsAsYouSeeThem(PlayerSubject owners, CardPredicate filter) {
+        return new CardSubject.InExile(owners, filter, CardSubject.InExile.FaceDownCards.BY_FACE_IF_YOU_MAY_LOOK);
     }
 
     /** "The cards exiled with this", "the exiled card" of a linked ability. */

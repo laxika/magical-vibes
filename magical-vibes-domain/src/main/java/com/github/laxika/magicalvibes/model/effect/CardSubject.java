@@ -338,23 +338,46 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
 
     /**
      * "A card you own in exile with a study counter on it", "an exiled card named Sengir Nosferatu": the exiled cards
-     * matching {@code filter} owned by the players {@code owners} names. The filter sees a card exiled face down as a
-     * card with no characteristics (CR 406.3a); "a face-up exiled card they own" names none of those ({@code faceUp}).
+     * matching {@code filter} owned by the players {@code owners} names. How the filter sees a card exiled face down is
+     * {@code faceDownCards}: by default as a card with no characteristics (CR 406.3a); "a face-up exiled card they own"
+     * names none of those ({@link FaceDownCards#EXCLUDED}); and a card exiled face down that the controller may look at
+     * (CR 406.3) can be judged by its face ({@link FaceDownCards#BY_FACE_IF_YOU_MAY_LOOK}).
      *
-     * @param owners whose cards; {@code null} for everybody's
-     * @param filter which cards; {@code null} for every card
-     * @param faceUp whether only the cards exiled face up are named
+     * @param owners        whose cards; {@code null} for everybody's
+     * @param filter        which cards; {@code null} for every card
+     * @param faceDownCards how the cards exiled face down are named
      */
-    record InExile(PlayerSubject owners, CardPredicate filter, boolean faceUp) implements CardSubject {
+    record InExile(PlayerSubject owners, CardPredicate filter, FaceDownCards faceDownCards) implements CardSubject {
 
-        /** The exiled cards, face up or face down. */
+        public InExile {
+            Objects.requireNonNull(faceDownCards, "faceDownCards");
+        }
+
+        /** The exiled cards, face up or face down, a face-down one judged as a card with no characteristics. */
         public InExile(PlayerSubject owners, CardPredicate filter) {
-            this(owners, filter, false);
+            this(owners, filter, FaceDownCards.WITHOUT_CHARACTERISTICS);
         }
 
         @Override
         public boolean declaresTarget() {
             return owners != null && owners.declaresTarget();
+        }
+
+        /** How {@link InExile} names a card exiled face down. */
+        public enum FaceDownCards {
+
+            /** Named when the filter admits a card with no characteristics (CR 406.3a). */
+            WITHOUT_CHARACTERISTICS,
+
+            /** Never named: "a face-up exiled card". */
+            EXCLUDED,
+
+            /**
+             * Judged by its face when the controller of the effect may look at it (CR 406.3: "you may look at the
+             * cards exiled with …", The Dragon-Kami Reborn's hatching cards), else as a card with no characteristics
+             * (CR 406.3a).
+             */
+            BY_FACE_IF_YOU_MAY_LOOK
         }
     }
 

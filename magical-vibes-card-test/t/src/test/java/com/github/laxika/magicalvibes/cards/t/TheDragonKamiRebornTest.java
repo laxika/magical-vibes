@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.service.JacksonConfig;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -26,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class TheDragonKamiRebornTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Chapter I gains 2 life, exiles one of the top three face down with a hatching counter and bottoms the rest")
     void chapterIExilesOneCardWithHatchingCounterAndBottomsTheRest() {
         Card first = new GrizzlyBears();
         Card chosen = new Forest();
@@ -53,6 +55,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III exiles the Saga and returns it transformed")
     void chapterIIITransformsIntoDragonKamisEgg() {
         addSagaWithLore(2);
 
@@ -67,6 +70,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Egg dying offers a creature card you own in exile with a hatching counter for free")
     void eggDeathOffersOwnedHatchingCreatureForFree() {
         Permanent egg = addTransformedEgg();
         Card creature = new GrizzlyBears();
@@ -95,6 +99,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Another Dragon you control dying triggers the Egg")
     void anotherDragonYouControlAlsoTriggersTheEgg() {
         addTransformedEgg();
         Permanent dragon = addCreatureReady(player1, new DragonWhelp());
@@ -110,6 +115,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter I triggers as the Saga enters")
     void chapterITriggersWhenTheSagaEnters() {
         Card card = new Forest();
         harness.setLibrary(player1, List.of(card));
@@ -124,6 +130,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter II exiles the only card left and still gains life")
     void chapterIIExilesTheOnlyRemainingCardAndStillGainsLife() {
         Card card = new Forest();
         harness.setLibrary(player1, List.of(card));
@@ -139,6 +146,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty library still gains the chapter life")
     void emptyLibraryDoesNotPreventChapterLifeGain() {
         harness.setLibrary(player1, List.of());
         addSagaWithLore(0);
@@ -151,6 +159,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With two cards left, one is exiled and the other bottomed")
     void twoCardLibraryExilesOneAndBottomsTheOther() {
         Card chosen = new Forest();
         Card remaining = new Forest();
@@ -168,6 +177,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The exiling player can still look at the card after the Saga leaves")
     void exilingPlayerCanStillLookAtTheCardAfterTheSagaLeaves() {
         Card card = new Forest();
         harness.setLibrary(player1, List.of(card));
@@ -188,6 +198,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("One death casts only one creature spell from several face-down hatching cards you may look at")
     void oneDeathAllowsOnlyOneCreatureSpellFromMultipleEligibleCards() {
         Permanent egg = addTransformedEgg();
         Card first = new GrizzlyBears();
@@ -196,6 +207,8 @@ class TheDragonKamiRebornTest extends BaseCardTest {
             gd.addToExile(player1.getId(), first, null, true);
             gd.addToExile(player1.getId(), second, null, true);
         });
+        gd.grantExileLookPermission(first.getId(), player1.getId());
+        gd.grantExileLookPermission(second.getId(), player1.getId());
         gd.addExiledCardCounters(first.getId(), CounterType.HATCHING, 1);
         gd.addExiledCardCounters(second.getId(), CounterType.HATCHING, 1);
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
@@ -217,6 +230,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the first creature still offers another")
     void decliningTheFirstCreatureStillAllowsChoosingAnother() {
         Permanent egg = addTransformedEgg();
         Card first = new GrizzlyBears();
@@ -239,6 +253,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the cast leaves the card and its hatching counter in exile")
     void decliningTheCastLeavesTheCardAndHatchingCounterInExile() {
         Permanent egg = addTransformedEgg();
         Card creature = new GrizzlyBears();
@@ -257,6 +272,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A non-Dragon dying does not trigger the Egg")
     void anotherNonDragonDyingDoesNotTriggerTheEgg() {
         addTransformedEgg();
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
@@ -273,6 +289,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's Dragon dying does not trigger the Egg")
     void opponentsDragonDyingDoesNotTriggerTheEgg() {
         addTransformedEgg();
         Permanent dragon = addCreatureReady(player2, new DragonWhelp());
@@ -289,6 +306,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature card without a hatching counter cannot be cast")
     void creatureWithoutAHatchingCounterCannotBeCast() {
         Permanent egg = addTransformedEgg();
         Card creature = new GrizzlyBears();
@@ -304,6 +322,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Egg and a Dragon dying together each trigger, each casting one creature")
     void simultaneousEggAndDragonDeathsEachTrigger() {
         Permanent egg = addTransformedEgg();
         Permanent dragon = addCreatureReady(player1, new DragonWhelp());
@@ -331,6 +350,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiling the Egg does not trigger its death ability")
     void exilingTheEggDoesNotTriggerItsDeathAbility() {
         Permanent egg = addTransformedEgg();
         Card creature = new GrizzlyBears();
@@ -343,6 +363,62 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.findExiledCard(creature.getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("A creature card the Saga exiled face down is cast from exile when the Egg dies")
+    void sagaExiledFaceDownCreatureIsCastWhenTheEggDies() {
+        Card creature = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(creature));
+        addSagaWithLore(0);
+        triggerChapter();
+        assertThat(gd.findExiledCard(creature.getId()).faceDown()).isTrue();
+        Permanent egg = addTransformedEgg();
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, egg));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+
+        assertThat(gd.findExiledCard(creature.getId())).isNull();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard().getId().equals(creature.getId()));
+    }
+
+    @Test
+    @DisplayName("A face-down hatching creature card you may not look at is not offered")
+    void faceDownHatchingCardYouMayNotLookAtIsNotOffered() {
+        Permanent egg = addTransformedEgg();
+        Card creature = new GrizzlyBears();
+        harness.inMutationScope(() -> gd.addToExile(player1.getId(), creature, null, true));
+        gd.addExiledCardCounters(creature.getId(), CounterType.HATCHING, 1);
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, egg));
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.findExiledCard(creature.getId()).faceDown()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A face-down noncreature hatching card you may look at is not offered")
+    void faceDownNoncreatureHatchingCardIsNotOffered() {
+        Permanent egg = addTransformedEgg();
+        Card spell = new Opt();
+        harness.inMutationScope(() -> gd.addToExile(player1.getId(), spell, null, true));
+        gd.grantExileLookPermission(spell.getId(), player1.getId());
+        gd.addExiledCardCounters(spell.getId(), CounterType.HATCHING, 1);
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, egg));
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.findExiledCard(spell.getId())).isNotNull();
     }
 
     private Permanent addSagaWithLore(int loreCounters) {

@@ -60,7 +60,7 @@ the record and its handler, adds a ledger row (step name `entry <N> <run>`), upd
 `EffectCountRatchetTest`'s baselines. The owner decided (2026-12-05) that one-card records fold too, onto a general option named
 in rules terms, never one named after the card. Multiplayer-only cases go to `required-by-multiplayer.md`.
 
-**Problem.** 9 records each wait for one part only their card needs; each line names it. Build it as a general option on a
+**Problem.** 8 records each wait for one part only their card needs; each line names it. Build it as a general option on a
 shared verb, subject, predicate, amount or condition, then fold:
 
 - `ConjureRandomCreatureWithManaValueEffect` (Variable Solutions, Cosmic Sovereign, Anina, Expansive Reapplication, Fear of
@@ -68,8 +68,6 @@ shared verb, subject, predicate, amount or condition, then fold:
   temporary form also needs haste for the turn and exile at the next end step as steps over `createdThisResolution()`.
 - `DraftCardIntoHandEffect` (found by run 3c): the hand counterpart of `DraftFromSpellbookEffect`'s named-options path; likely
   `ConjureCardsEffect.named(..., intoHand()).drafted()` now that `.drafted()` exists.
-- `MayCastExiledCreatureCardsWithHatchingCountersEffect`: a card subject over face-down exiled cards judged by their face
-  (`exiledCards(...)` judges a face-down card without characteristics, CR 406.3a).
 - `GrizzledHuntmasterEffect`: `IntuitionEffect` over a hand (an `andHand()` zone) and an amount of the exiled cards that came
   from the hand.
 - `ExileOpponentsGraveyardsAndCreateArtifactTokenCopyEffect` (Espers to Magicite): a card target filter that reads the made

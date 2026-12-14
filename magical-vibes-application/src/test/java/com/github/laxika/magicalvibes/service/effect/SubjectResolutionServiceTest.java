@@ -30,6 +30,8 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.filter.CardHasCounterInExilePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasGreatestManaValueAmongCardsPredicate;
@@ -3060,6 +3062,52 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("exiledCards judges a face-down card without characteristics, even one its controller may look at")
+        void exiledCardsJudgesFaceDownCardWithoutCharacteristics() {
+            Card bears = new GrizzlyBears();
+            gd.addToExile(player1.getId(), bears, null, true);
+            gd.grantExileLookPermission(bears.getId(), player1.getId());
+            StackEntry entry = entry(player1, null, null);
+
+            assertThat(subjects.cards(gd, entry, EFFECT,
+                    Subjects.exiledCards(you(), new CardTypePredicate(CardType.CREATURE)))).isEmpty();
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.exiledCards(you(), null))).containsExactly(bears);
+        }
+
+        @Test
+        @DisplayName("exiledCardsAsYouSeeThem judges a face-down card its controller may look at by its face (CR 406.3)")
+        void exiledCardsAsYouSeeThemJudgesLookedAtFaceDownCardByFace() {
+            Card bears = new GrizzlyBears();
+            gd.addToExile(player1.getId(), bears, null, true);
+            gd.grantExileLookPermission(bears.getId(), player1.getId());
+            gd.addExiledCardCounters(bears.getId(), CounterType.HATCHING, 1);
+            StackEntry entry = entry(player1, null, null);
+
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.exiledCardsAsYouSeeThem(you(),
+                    new CardTypePredicate(CardType.CREATURE)))).containsExactly(bears);
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.exiledCardsAsYouSeeThem(you(),
+                    new CardHasCounterInExilePredicate(CounterType.HATCHING)))).containsExactly(bears);
+        }
+
+        @Test
+        @DisplayName("exiledCardsAsYouSeeThem still judges a face-down card its controller may not look at without characteristics (CR 406.3a)")
+        void exiledCardsAsYouSeeThemHidesFaceDownCardsTheControllerMayNotLookAt() {
+            Card hidden = new GrizzlyBears();
+            Card seenByOpponent = new HillGiant();
+            gd.addToExile(player1.getId(), hidden, null, true);
+            gd.addToExile(player1.getId(), seenByOpponent, null, true);
+            gd.grantExileLookPermission(seenByOpponent.getId(), player2.getId());
+            Card faceUp = new HillGiant();
+            gd.addToExile(player1.getId(), faceUp);
+            StackEntry entry = entry(player1, null, null);
+
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.exiledCardsAsYouSeeThem(you(),
+                    new CardTypePredicate(CardType.CREATURE)))).containsExactly(faceUp);
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.exiledCardsAsYouSeeThem(you(), null)))
+                    .containsExactlyInAnyOrder(hidden, seenByOpponent, faceUp);
+        }
+
+        @Test
         @DisplayName("The cards an exile step recorded are named while they are in exile, and not once they left")
         void exiledCardsWhileInExile() {
             Card bears = new GrizzlyBears();
@@ -3658,6 +3706,16 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         private void linkExile(Card card, String abilityLink) {
             gd.exiledCards.replaceAll(exiled -> exiled.card().getId().equals(card.getId())
                     ? exiled.withAbilityLink(abilityLink) : exiled);
+        }
+
+        @Test
+        @DisplayName("exiledCardsAsYouSeeThem has no static form")
+        void exiledCardsAsYouSeeThemHasNoStaticForm() {
+            Permanent source = addCreatureReady(player1, new GrizzlyBears());
+            gd.addToExile(player1.getId(), new HillGiant());
+
+            assertThatThrownBy(() -> named(source, Subjects.exiledCardsAsYouSeeThem(you(), null)))
+                    .isInstanceOf(UnsupportedOperationException.class);
         }
 
         @Test

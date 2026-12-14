@@ -681,7 +681,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `cardsOf(target())` declares the target, for `PerpetuallyGrantCardCharacteristicsEffect` only),
   `triggeringCardsInHand()`, `triggeringCardsAsTheyLastExisted(filter)`, `cardsYouOwn(filter)`, `ownedBy(cards, owners)`,
   `topmostCardInYourLibrary(filter)`, `cardsInLibraries(players, filter)` (only for `ChooseCardEffect.atRandom`), `cardsOutsideTheGame`,
-  `exiledWithSourceMatching(filter)` (a face-down card matches nothing, CR 406.3a), `exiledWithSourceBy(link, filter)` (CR 607.2a,
+  `exiledWithSourceMatching(filter)` (a face-down card matches nothing, CR 406.3a), `exiledCardsAsYouSeeThem(players, filter)`
+  (a face-down card the controller may look at judged by its face, CR 406.3; others still without characteristics; Dragon-Kami's Egg), `exiledWithSourceBy(link, filter)` (CR 607.2a,
   607.5), `exiledWithSourceUnlinked(filter)`, `exiledAsCost()`, `targetGraveyardCards(filter, scope, n)` (non-target; the card's target
   group declares them: a spell's cast path and an activated ability's activation path read the subject, a trigger's
   target group of graveyard cards is its graveyard target, The Moonbase; an activated ability declares them with

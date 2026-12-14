@@ -78,6 +78,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPowerLessThanTargetP
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.service.OutsideGameCards;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentCopierService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
@@ -1463,16 +1464,22 @@ public class SubjectResolutionService {
                 ? entry.getSourcePermanentSnapshot().getId() : entry.getCard().getId();
     }
 
-    /** {@link CardSubject.InExile}. */
+    /**
+     * {@link CardSubject.InExile}: with {@link CardSubject.InExile.FaceDownCards#BY_FACE_IF_YOU_MAY_LOOK}, a card exiled
+     * face down that the entry's controller may look at is judged by its face (CR 406.3).
+     */
     private List<LocatedCard> inExile(GameData gameData, StackEntry entry, CardEffect effect, CardSubject.InExile in) {
         List<UUID> owners = in.owners() == null ? null : players(gameData, entry, effect, in.owners());
+        boolean faceUpOnly = in.faceDownCards() == CardSubject.InExile.FaceDownCards.EXCLUDED;
         List<ExiledCardEntry> inZone;
         synchronized (gameData.exiledCards) {
             inZone = gameData.exiledCards.stream()
                     .filter(exiled -> owners == null || owners.contains(exiled.ownerId()))
-                    .filter(exiled -> !in.faceUp() || !exiled.faceDown()).toList();
+                    .filter(exiled -> !faceUpOnly || !exiled.faceDown()).toList();
         }
-        return exiledMatching(gameData, entry, inZone, in.filter());
+        UUID lookerId = in.faceDownCards() == CardSubject.InExile.FaceDownCards.BY_FACE_IF_YOU_MAY_LOOK
+                ? entry.getControllerId() : null;
+        return exiledMatching(gameData, entry, inZone, in.filter(), lookerId);
     }
 
     /**
@@ -1492,7 +1499,7 @@ public class SubjectResolutionService {
                     .filter(exiled -> exiledWithSourceBy(exiled, sourceId, copyScopeId, with.abilityLink()))
                     .filter(exiled -> owners == null || owners.contains(exiled.ownerId())).toList();
         }
-        return exiledMatching(gameData, entry, inZone, with.filter());
+        return exiledMatching(gameData, entry, inZone, with.filter(), null);
     }
 
     /**
@@ -1510,7 +1517,7 @@ public class SubjectResolutionService {
                 .map(gameData::findExiledCard)
                 .filter(Objects::nonNull)
                 .toList();
-        return exiledMatching(gameData, entry, held, null);
+        return exiledMatching(gameData, entry, held, null, null);
     }
 
     /**
@@ -1530,11 +1537,13 @@ public class SubjectResolutionService {
     }
 
     private List<LocatedCard> exiledMatching(GameData gameData, StackEntry entry, List<ExiledCardEntry> exiled,
-                                             CardPredicate filter) {
+                                             CardPredicate filter, UUID lookerId) {
         List<LocatedCard> named = new ArrayList<>();
         for (ExiledCardEntry held : exiled) {
-            // A card exiled face down has no characteristics (CR 406.3a).
-            Card judged = held.faceDown() ? Card.namedRuntimePlaceholder("") : held.card();
+            // A card exiled face down has no characteristics (CR 406.3a), save to a player who may look at it (CR 406.3).
+            Card judged = held.faceDown()
+                    && !FaceDownVisibility.mayLookAtExiledCard(gameData, held.card().getId(), lookerId)
+                    ? Card.namedRuntimePlaceholder("") : held.card();
             if (!held.card().isToken() && cardMatches(gameData, entry, judged, held.ownerId(), filter)) {
                 named.add(new LocatedCard(held.card(), Zone.EXILE, held.ownerId()));
             }
@@ -2038,7 +2047,10 @@ public class SubjectResolutionService {
         CardPredicate filter;
         switch (cards) {
             case CardSubject.InExile in -> {
-                if (in.faceUp() && exiled.faceDown()) {
+                if (in.faceDownCards() == CardSubject.InExile.FaceDownCards.BY_FACE_IF_YOU_MAY_LOOK) {
+                    throw new UnsupportedOperationException("No one-card static form for " + cards + " yet");
+                }
+                if (in.faceDownCards() == CardSubject.InExile.FaceDownCards.EXCLUDED && exiled.faceDown()) {
                     return false;
                 }
                 owners = in.owners();
