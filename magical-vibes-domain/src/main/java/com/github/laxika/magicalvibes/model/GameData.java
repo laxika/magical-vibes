@@ -1125,8 +1125,19 @@ public class GameData {
      */
     public final Deque<ParkedResolution> parkedOuterResolutions = new ArrayDeque<>();
 
-    /** One element of {@link #parkedOuterResolutions}. */
-    public record ParkedResolution(StackEntry entry, int index, StackEntry nested) {
+    /**
+     * One element of {@link #parkedOuterResolutions}. {@code rerunsCurrentEffect} and {@code resolvingMayEffectFromStack}
+     * are the parked resolution's {@link #rerunCurrentEffectAfterInteraction} and {@link #resolvingMayEffectFromStack},
+     * set aside while {@code nested} resolves and back once it has finished: a "you may" the parked resolution is
+     * still waiting for (Force Spike's payment, answered after a mana ability activated under it) is answered as its.
+     */
+    public record ParkedResolution(StackEntry entry, int index, StackEntry nested, boolean rerunsCurrentEffect,
+                                   boolean resolvingMayEffectFromStack) {
+
+        /** A resolution set aside with neither flag: it resumes at {@code index} as a fresh resumption. */
+        public ParkedResolution(StackEntry entry, int index, StackEntry nested) {
+            this(entry, index, nested, false, false);
+        }
     }
     /** Votes collected while a voting spell or ability is resolving, keyed by its controller. */
     public final Map<UUID, Map<UUID, Set<String>>> votingChoicesByController = new ConcurrentHashMap<>();
@@ -11476,7 +11487,8 @@ public class GameData {
             StackEntry nestedCopy = parkedCopies.computeIfAbsent(parked.nested(), StackEntry::new);
             StackEntry entryCopy = parkedCopies.computeIfAbsent(parked.entry(),
                     entry -> copyOnStack(copy, entry, new StackEntry(entry)));
-            copy.parkedOuterResolutions.addLast(new ParkedResolution(entryCopy, parked.index(), nestedCopy));
+            copy.parkedOuterResolutions.addLast(new ParkedResolution(entryCopy, parked.index(), nestedCopy,
+                    parked.rerunsCurrentEffect(), parked.resolvingMayEffectFromStack()));
         }
         this.pendingManaAbilityTriggers.forEach(se -> copy.pendingManaAbilityTriggers.add(new StackEntry(se)));
         this.pendingSpellCastCostTriggers.forEach(se -> copy.pendingSpellCastCostTriggers.add(new StackEntry(se)));

@@ -309,7 +309,8 @@ public class InputCompletionService {
      * middle of that outer decision, so no state-based actions, queued work or auto-pass run. A mana
      * ability that asked the answered question as it resolved through steps finishes first, whether
      * or not a prompt waits under it: it resolves at once (CR 605.3b), so its mana is there before the
-     * payment it was activated for is asked again; one that asks again stops the epilogue here.
+     * payment it was activated for is asked again; one that asks again stops the epilogue here, and a "you may" it
+     * queued is asked before the interaction it was activated under returns.
      */
     private boolean resumeSuspendedInteraction(GameData gameData) {
         if (gameData.status == GameStatus.FINISHED || gameData.interaction.isAwaitingInput()) {
@@ -319,7 +320,15 @@ public class InputCompletionService {
             publishStateAfterInput(gameData);
             return true;
         }
-        if (!gameData.interaction.hasSuspendedInteraction() || !interactionHandlerRegistry.resumeSuspended(gameData)) {
+        if (!gameData.interaction.hasSuspendedInteraction()) {
+            return false;
+        }
+        if (parkedManaAbilityAwaitsItsOwnMayAbility(gameData)) {
+            playerInputService.processNextMayAbility(gameData);
+            publishStateAfterInput(gameData);
+            return true;
+        }
+        if (!interactionHandlerRegistry.resumeSuspended(gameData)) {
             return false;
         }
         publishStateAfterInput(gameData);
@@ -347,6 +356,18 @@ public class InputCompletionService {
             }
         }
         return true;
+    }
+
+    /**
+     * Whether the parked resolution is a mana ability waiting for a "you may" it queued itself (an "unless any player
+     * pays" among its steps). That question is at the head of {@code pendingMayAbilities}, so it is asked before the
+     * prompt the mana ability was activated under returns: the ability resolves at once (CR 605.3b), and an answer
+     * given to the returned prompt would be taken as the queued question's answer.
+     */
+    private static boolean parkedManaAbilityAwaitsItsOwnMayAbility(GameData gameData) {
+        StackEntry parked = gameData.pendingEffectResolutionEntry;
+        return parked != null && parked.isManaAbility()
+                && gameData.pendingMayAbilities.size() > parked.getMayAbilitiesWaitingBefore();
     }
 
     /** Resumes Word of Command after the selected card's action and any resulting spell resolve. */

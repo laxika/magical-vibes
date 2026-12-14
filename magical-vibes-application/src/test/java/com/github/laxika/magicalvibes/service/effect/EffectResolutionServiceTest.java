@@ -1657,5 +1657,42 @@ class EffectResolutionServiceTest {
             assertThat(gd.pendingEffectResolutionIndex).isZero();
             assertThat(gd.rerunCurrentEffectAfterInteraction).isTrue();
         }
+
+        @Test
+        @DisplayName("A nested resolution that stops for an answer gives the parked one back its own \"you may\" and re-run once it finishes")
+        void nestedThatStoppedRestoresTheParkedFlagsWhenItFinishes() {
+            CardEffect parkedStep = new DrawCardEffect(1);
+            CardEffect ask = new DrawCardEffect(2);
+            CardEffect then = new DrawCardEffect(3);
+            StackEntry parked = createEntry(createCard("Parked"), player1Id, List.of(parkedStep));
+            StackEntry nested = StackEntry.carrier(createCard("Nested"), player1Id, "Nested",
+                    new ArrayList<>(List.of(ask, then)));
+            EffectHandler askHandler = stubHandler(ask);
+            stubHandler(then);
+            doAnswer(invocation -> {
+                gd.interaction.beginInteraction(new PendingInteraction.ColorChoice(
+                        player1Id, null, null, null, List.of("A", "B"), "Choose"));
+                return null;
+            }).when(askHandler).resolve(gd, nested, ask);
+            gd.pendingEffectResolutionEntry = parked;
+            gd.pendingEffectResolutionIndex = 0;
+            gd.rerunCurrentEffectAfterInteraction = true;
+            gd.resolvingMayEffectFromStack = true;
+
+            effectResolutionService.resolveNestedInParkedResolution(gd, nested);
+
+            assertThat(gd.pendingEffectResolutionEntry).isSameAs(nested);
+            assertThat(gd.resolvingMayEffectFromStack).isFalse();
+            assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
+
+            gd.interaction.clearAwaitingInput();
+            effectResolutionService.resolveEffectsFrom(gd, nested, gd.pendingEffectResolutionIndex);
+
+            assertThat(gd.pendingEffectResolutionEntry).isSameAs(parked);
+            assertThat(gd.pendingEffectResolutionIndex).isZero();
+            assertThat(gd.resolvingMayEffectFromStack).isTrue();
+            assertThat(gd.rerunCurrentEffectAfterInteraction).isTrue();
+            assertThat(gd.parkedOuterResolutions).isEmpty();
+        }
     }
 }

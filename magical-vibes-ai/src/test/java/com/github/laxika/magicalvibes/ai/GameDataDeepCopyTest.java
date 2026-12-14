@@ -1501,7 +1501,7 @@ class GameDataDeepCopyTest {
     }
 
     @Test
-    @DisplayName("Deep copy keeps a parked resolution, its nested resolution and a parked spell's stack object linked")
+    @DisplayName("Deep copy keeps a parked resolution, its nested resolution, its set-aside flags and a parked spell's stack object linked")
     void deepCopyKeepsParkedResolutionsLinked() {
         // A sorcery that asked a question is parked, still on the stack, behind the nested resolution of the accepted
         // option, which is itself parked behind one more that waits for an answer.
@@ -1510,7 +1510,7 @@ class GameDataDeepCopyTest {
         StackEntry firstNested = TestStackDoor.triggered(new GrizzlyBears(), player2.getId(), "First option", List.of());
         StackEntry secondNested = TestStackDoor.triggered(new SerraAngel(), player2.getId(), "Second option", List.of());
         gd.stack.add(spell);
-        gd.parkedOuterResolutions.push(new GameData.ParkedResolution(spell, 2, firstNested));
+        gd.parkedOuterResolutions.push(new GameData.ParkedResolution(spell, 2, firstNested, true, true));
         gd.parkedOuterResolutions.push(new GameData.ParkedResolution(firstNested, 1, secondNested));
         gd.pendingEffectResolutionEntry = secondNested;
 
@@ -1523,6 +1523,10 @@ class GameDataDeepCopyTest {
         assertThat(inner.index()).isEqualTo(1);
         assertThat(inner.entry()).isSameAs(outer.nested()).isNotSameAs(firstNested);
         assertThat(outer.index()).isEqualTo(2);
+        assertThat(outer.rerunsCurrentEffect()).isTrue();
+        assertThat(outer.resolvingMayEffectFromStack()).isTrue();
+        assertThat(inner.rerunsCurrentEffect()).isFalse();
+        assertThat(inner.resolvingMayEffectFromStack()).isFalse();
         assertThat(outer.entry()).isSameAs(copy.stack.getLast()).isNotSameAs(spell);
         assertThat(gd.parkedOuterResolutions).hasSize(2);
     }

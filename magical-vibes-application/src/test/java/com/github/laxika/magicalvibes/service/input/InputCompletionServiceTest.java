@@ -504,6 +504,31 @@ class InputCompletionServiceTest {
     }
 
     @Test
+    @DisplayName("A parked mana ability waiting on a you-may it made itself has that asked before the payment prompt it was activated under returns")
+    void parkedManaAbilitysOwnMayAbilityIsAskedBeforeTheOuterPromptReturns() {
+        var outer = new PendingInteraction.MayAbilityChoice(playerId, GameText.plain("Pay {1}?"), null);
+        gameData.interaction.beginInteraction(outer);
+        gameData.interaction.openNestedPromptWindow();
+        gameData.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(
+                playerId, GameText.plain("Nested prompt"), null));
+        gameData.interaction.closeNestedPromptWindow();
+        gameData.interaction.clearAwaitingInput();
+        StackEntry manaAbility = parkResolution();
+        manaAbility.setManaAbility(true);
+        manaAbility.setMayAbilitiesWaitingBefore(1);
+        gameData.pendingMayAbilities.add(pendingMayAbility());
+        gameData.pendingMayAbilities.addFirst(pendingMayAbility());
+
+        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+
+        verify(playerInputService).processNextMayAbility(gameData);
+        verify(effectResolutionService, never()).resolveEffectsFrom(any(), any(), anyInt());
+        assertThat(gameData.interaction.activeInteraction()).isNotSameAs(outer);
+        assertThat(gameData.interaction.hasSuspendedInteraction()).isTrue();
+        verifyNoInteractions(turnProgressionService, stateBasedActionService);
+    }
+
+    @Test
     @DisplayName("A parked mana ability waiting on a you-may it made itself is not resumed before that is asked")
     void parkedManaAbilityWaitsForItsOwnMayAbility() {
         StackEntry manaAbility = parkResolution();

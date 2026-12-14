@@ -70,8 +70,8 @@ Owner: `GameService.activateDuringManaPayment`, `InteractionHandlerRegistry.resu
 Why: the game is still inside that decision.
 
 ### A mana ability with a step resolves it at once, off the stack (CR 605.3b)
-From its first `ChooseColorAtResolutionEffect`, `ChooseCardEffect` or `RevealCardsFromHandEffect`, a mana ability resolves the rest through `resolveNestedInCurrentResolution` on an entry marked `StackEntry.manaAbility` (its `AwardManaEffect` multiplied and tagged as mana-ability mana, triggers held); an answer it waits for finishes it in `InputCompletionService` before a payment prompt it was activated under returns, and it doesn't wait on a "you may" queued before it began.
-Owner: `ActivatedAbilityExecutionService.resolveThroughSteps`, `InputCompletionService.finishParkedManaAbility`.
+From its first `ChooseColorAtResolutionEffect`, `ChooseCardEffect` or `RevealCardsFromHandEffect`, a mana ability resolves the rest through `resolveNestedInCurrentResolution` on an entry marked `StackEntry.manaAbility` (its `AwardManaEffect` multiplied and tagged as mana-ability mana, triggers held); an answer it waits for finishes it in `InputCompletionService` before a payment prompt it was activated under returns, a "you may" it makes is asked before that prompt too, and it doesn't wait on a "you may" queued before it began. The parked resolution's own "you may" and re-run flags are set aside on `GameData.ParkedResolution` until it finishes.
+Owner: `ActivatedAbilityExecutionService.resolveThroughSteps`, `InputCompletionService.finishParkedManaAbility`, `EffectResolutionService.resolveNestedInParkedResolution`.
 Why: its later steps read its step records (`AmountThisWay(REVEAL)`), and its mana must be there before the payment is asked again (CR 605.3a).
 
 ### A payment question is bounded by every mana ability the payer could activate (CR 605.3a)

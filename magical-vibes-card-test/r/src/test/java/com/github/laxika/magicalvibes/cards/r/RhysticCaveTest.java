@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.f.ForceSpike;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -11,10 +13,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({RhysticCave.class})
+@CardUsed({RhysticCave.class, ForceSpike.class, LlanowarElves.class})
 class RhysticCaveTest extends BaseCardTest {
 
     /** The payers have a mana source, so a "may pay" with an empty pool is still asked (CR 605.3a). */
@@ -154,6 +158,34 @@ class RhysticCaveTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.activateAbility(gd, player1, secondIndex, 0, null, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(secondCave.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Can't be activated while paying for a resolving spell, which stays parked until the payment is answered")
+    void cannotBeActivatedWhilePayingForAResolvingSpell() {
+        Permanent cave = addReadyCave();
+        LlanowarElves elves = new LlanowarElves();
+        harness.castFromHand(player1, elves, "{G}");
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.setHand(player2, List.of(new ForceSpike()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, elves.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+                .isEqualTo(player1.getId());
+
+        int caveIndex = gd.playerBattlefields.get(player1.getId()).indexOf(cave);
+        assertThatThrownBy(() -> gs.activateAbility(gd, player1, caveIndex, 0, null, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(cave.isTapped()).isFalse();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(elves.getId()));
+        harness.assertInGraveyard(player2, "Force Spike");
     }
 
     private Permanent addReadyCave() {

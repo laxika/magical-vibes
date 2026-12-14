@@ -123,8 +123,10 @@ public class EffectResolutionService {
      * resolution is set aside ({@link GameData#parkedOuterResolutions}) and is the pending one again once {@code
      * nested} has finished, which may be after {@code nested} itself stopped for an answer; the caller's epilogue
      * resumes it. With nothing parked, {@code nested} resolves on its own. Whether the parked resolution runs its
-     * effect again is already in the index it resumes at, so its {@link GameData#rerunCurrentEffectAfterInteraction}
-     * is no answer of {@code nested}'s: it is set aside while {@code nested} resolves, and back once it has finished.
+     * effect again is already in the index it resumes at, and the "you may" it may still be waiting for (a payment a
+     * mana ability was activated under, CR 605.3a) is its own, so its {@link GameData#rerunCurrentEffectAfterInteraction}
+     * and {@link GameData#resolvingMayEffectFromStack} are no answers of {@code nested}'s: they are set aside while
+     * {@code nested} resolves, and back once it has finished, also when it stopped for an answer in between.
      */
     public void resolveNestedInParkedResolution(GameData gameData, StackEntry nested) {
         StackEntry parked = gameData.pendingEffectResolutionEntry;
@@ -132,16 +134,14 @@ public class EffectResolutionService {
             resolveEffects(gameData, nested);
             return;
         }
-        gameData.parkedOuterResolutions.push(
-                new GameData.ParkedResolution(parked, gameData.pendingEffectResolutionIndex, nested));
+        gameData.parkedOuterResolutions.push(new GameData.ParkedResolution(parked,
+                gameData.pendingEffectResolutionIndex, nested, gameData.rerunCurrentEffectAfterInteraction,
+                gameData.resolvingMayEffectFromStack));
         gameData.pendingEffectResolutionEntry = null;
         gameData.pendingEffectResolutionIndex = 0;
-        boolean parkedReruns = gameData.rerunCurrentEffectAfterInteraction;
         gameData.rerunCurrentEffectAfterInteraction = false;
+        gameData.resolvingMayEffectFromStack = false;
         resolveEffects(gameData, nested);
-        if (gameData.pendingEffectResolutionEntry == parked) {
-            gameData.rerunCurrentEffectAfterInteraction = parkedReruns;
-        }
     }
 
     /**
@@ -671,6 +671,8 @@ public class EffectResolutionService {
             gameData.parkedOuterResolutions.pop();
             gameData.pendingEffectResolutionEntry = outer.entry();
             gameData.pendingEffectResolutionIndex = outer.index();
+            gameData.rerunCurrentEffectAfterInteraction = outer.rerunsCurrentEffect();
+            gameData.resolvingMayEffectFromStack = outer.resolvingMayEffectFromStack();
         } else {
             gameData.pendingEffectResolutionEntry = null;
             gameData.pendingEffectResolutionIndex = 0;
