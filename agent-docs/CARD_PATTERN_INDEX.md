@@ -571,7 +571,7 @@ When implementing a card, use these as the **best** test file to read for each c
 | ETB creature (targeted) | `BriarpackAlphaTest.java` | Covers targeted ETB + fizzle + flash |
 | Counterspell | `CancelTest.java` | Covers counter + graveyard |
 | Target creature exile with suspend counters | `s/SuspendTest.java` | Covers exile, suspend countdown, free cast, and creature-only targeting |
-| Activated ability puts time counters on a nonland card exiled from your graveyard this turn and grants suspend | `s/SoovrilPatientAntiquarianTest.java` + `PutTimeCountersOnTargetExiledCardWithSuspendEffect` | Covers provenance-sensitive exile targeting, adding counters, and enabling suspend |
+| Activated ability puts time counters on a nonland card exiled from your graveyard this turn and grants suspend | `s/SoovrilPatientAntiquarianTest.java` + `PutCounterOnExiledCardsEffect.timeCountersGainingSuspend(targetExiledCard(..., SELF), 2)` + `CardPutIntoExileFromGraveyardThisTurnPredicate` | Covers provenance-sensitive exile targeting, adding counters, and enabling suspend |
 | ETB reveal until nonland mana value 3 or greater, exile it with suspend, and bottom the rest randomly | `s/SibyllineSoothsayer.java` | `RevealCardsFromTopUntilEffect` + steps over revealedThisWay() |
 | Draw, then controller and target opponent may exile nonland hand cards with mana-value time counters | `t/TheWeddingOfRiverSongTest.java` | Covers draw order, target-player may choice, nonland hand filtering, and dynamic suspend counters |
 | Exile top cards, play them, and put time counters on exiled cards with suspend | `e/EcstaticBeautyTest.java` | Covers scoped suspend counters, play permissions, and the suspend-from-hand ability |

@@ -18,7 +18,8 @@ import java.util.Locale;
 
 /**
  * Resolves {@link PutCounterOnExiledCardsEffect}: marks each card its subject names in exile in that counter's store.
- * A fetch counter also records the effect's controller as the card's exiler. It never prompts.
+ * A fetch counter also records the effect's controller as the card's exiler; with {@code gainsSuspend} the card has
+ * suspend from then on (it leaves {@code GameData.exiledCardsWithNonSuspendTimeCounters}). It never prompts.
  */
 @Slf4j
 @Component
@@ -47,9 +48,13 @@ public class PutCounterOnExiledCardsEffectHandler implements NormalEffectHandler
                 gameData.recordExiler(card.getId(), entry.getControllerId());
             }
             gameData.addExiledCardCounters(card.getId(), put.counter(), put.count());
+            if (put.gainsSuspend()) {
+                gameData.exiledCardsWithNonSuspendTimeCounters.remove(card.getId());
+            }
+            String suffix = put.gainsSuspend() ? " and has suspend." : ".";
             gameLogService.append(gameData, GameLog.cardThenUnlessHidden(gameData, card, put.count() == 1
-                    ? " gets a " + counterName + " counter."
-                    : " gets " + put.count() + " " + counterName + " counters."));
+                    ? " gets a " + counterName + " counter" + suffix
+                    : " gets " + put.count() + " " + counterName + " counters" + suffix));
             log.info("Game {} - {} in exile gets a {} counter", gameData.id, card.getName(), counterName);
         }
     }

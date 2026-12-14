@@ -263,6 +263,9 @@ public final class CardPredicateUtils {
         if (predicate instanceof CardPutIntoGraveyardFromLibraryThisTurnPredicate) {
             return "card put into a graveyard from a library this turn";
         }
+        if (predicate instanceof CardPutIntoExileFromGraveyardThisTurnPredicate) {
+            return "card put into exile from a graveyard this turn";
+        }
         if (predicate instanceof CardPutIntoGraveyardFromNonBattlefieldThisTurnPredicate) {
             return "card put into a graveyard from a non-battlefield zone this turn";
         }

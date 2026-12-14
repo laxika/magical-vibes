@@ -135,6 +135,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardFromNonBa
 import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardFromLibraryThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMilledThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPutIntoGraveyardThisTurnPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoExileFromGraveyardThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithCardsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithPermanentsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPowerAtLeastPredicate;
@@ -1509,6 +1510,9 @@ public class PredicateEvaluationService {
                     gameData != null && cardOwnerId != null && card != null
                             && gameData.cardsPutIntoGraveyardFromAnywhereThisTurn
                             .getOrDefault(cardOwnerId, Set.of()).contains(card.getId());
+            case CardPutIntoExileFromGraveyardThisTurnPredicate ignored ->
+                    gameData != null && card != null && gameData.findExiledCard(card.getId()) != null
+                            && gameData.cardsExiledFromGraveyardThisTurn.contains(card.getId());
             case CardPutIntoGraveyardFromNonBattlefieldThisTurnPredicate ignored ->
                     gameData != null && cardOwnerId != null && card != null
                             && gameData.cardsPutIntoGraveyardFromAnywhereThisTurn

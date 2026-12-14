@@ -89,6 +89,7 @@ import com.github.laxika.magicalvibes.model.filter.OwnedPermanentPredicateTarget
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.ControllerActivatedArtifactAbilityThisTurnPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPutIntoExileFromGraveyardThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentActivatedThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentBasePowerAtMostPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentBasePowerEqualsPredicate;
@@ -450,6 +451,33 @@ class PredicateEvaluationServiceTest {
     @Nested
     @DisplayName("matchesCardPredicate")
     class MatchesCardPredicate {
+
+        @Test
+        @DisplayName("A card in exile matches when it was put there from a graveyard this turn")
+        void matchesCardPutIntoExileFromGraveyardThisTurn() {
+            Card fromGraveyard = createCreature("Bear", 2, 2, CardColor.GREEN);
+            Card fromElsewhere = createCreature("Elk", 3, 3, CardColor.GREEN);
+            gd.addToExile(player1Id, fromGraveyard);
+            gd.addToExile(player1Id, fromElsewhere);
+            gd.cardsExiledFromGraveyardThisTurn.add(fromGraveyard.getId());
+            var predicate = new CardPutIntoExileFromGraveyardThisTurnPredicate();
+
+            assertThat(evaluator.matchesCardPredicate(fromGraveyard, predicate, null, gd, player1Id)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(fromElsewhere, predicate, null, gd, player1Id)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(fromGraveyard, predicate, null, null, player1Id)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A card that left exile no longer matches as put into exile from a graveyard this turn")
+        void cardThatLeftExileDoesNotMatchPutIntoExileFromGraveyardThisTurn() {
+            Card card = createCreature("Bear", 2, 2, CardColor.GREEN);
+            gd.addToExile(player1Id, card);
+            gd.cardsExiledFromGraveyardThisTurn.add(card.getId());
+            gd.removeFromExile(card.getId());
+
+            assertThat(evaluator.matchesCardPredicate(card, new CardPutIntoExileFromGraveyardThisTurnPredicate(),
+                    null, gd, player1Id)).isFalse();
+        }
 
         @Test
         void matchesCardsWithAdventureCastingOption() {

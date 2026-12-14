@@ -94,6 +94,7 @@ public sealed interface CardPredicate permits
     CardMilledThisTurnPredicate,
     CardPutIntoGraveyardFromNonBattlefieldThisTurnPredicate,
     CardPutIntoGraveyardThisTurnPredicate,
+    CardPutIntoExileFromGraveyardThisTurnPredicate,
     CardSharesCardTypeWithCardsPredicate,
         CardNotPredicate,
         CardPowerAtLeastPredicate,

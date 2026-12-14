@@ -846,7 +846,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - Moves and removals among several: `MoveCounterFromSourceToTargetCreatureEffect` (`move`, `all`, `anyNumber`; CR 122.5 per kind;
   `PermanentCounterSupport.moveCounters`), `RemoveUpToCountersFromAllPermanentsEffect` (`anyNumber`, `exactly`, `matchingTarget`,
   `orFromPlayers`; one how-many prompt, `ChoiceContext.MoveCountersAmountChoice`), `RemoveAllCountersFromTargetPermanentEffect`
-  (`fromPlayers`, `fromPermanentsAndPlayers`), `RemoveCountersFromExiledCardsEffect`, `DoubleCountersOnTargetPermanentEffect`,
+  (`fromPlayers`, `fromPermanentsAndPlayers`), `RemoveCountersFromExiledCardsEffect`, `PutCounterOnExiledCardsEffect` (any subject, a
+  `targetExiledCard` one too; `timeCountersGainingSuspend(cards, n)`: "if it doesn't have suspend, it gains suspend", Soovril),
+  `DoubleCountersOnTargetPermanentEffect`,
   `AddAnotherCounterOfChosenTypeToTargetEffect`, `AdjustChosenCounterOnTargetEffect`.
 - Stores: `GameData.exiledCardCounters` (every kind but time is forgotten as the card leaves exile; `GameData.isSuspended`, CR 702.62b),
   `PlayerCounterType` + `GameData.playerCounterCount` / `removePlayerCounters`; `CantGetCountersEffect`, `CantHaveCountersEffect`.
