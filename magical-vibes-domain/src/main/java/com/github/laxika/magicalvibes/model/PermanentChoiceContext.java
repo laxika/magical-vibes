@@ -2258,15 +2258,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record TurnOwnCreatureFaceUp(boolean creaturesOnly) implements PermanentChoiceContext {}
 
     /**
-     * Target choices for the reflexive fight created by Earth Rumble's Earthbend action; {@code ability} is the
-     * reflexive ability's entry, which records what the earthbend's resolution was about and goes on the stack with
-     * the targets chosen.
-     */
-    record EarthbendThenFightTarget(Card sourceCard, UUID controllerId, UUID sourcePermanentId,
-                                    UUID firstTargetId, boolean choosingOpponentTarget, StackEntry ability)
-            implements PermanentChoiceContext {}
-
-    /**
      * Several permanents are instructed to connive at the same time (Change of Plans, Lethal Scheme): the player
      * choosing picks which of {@code conniverIds} connives next (CR 701.50c); the rest connive after it, each
      * {@code amount}.

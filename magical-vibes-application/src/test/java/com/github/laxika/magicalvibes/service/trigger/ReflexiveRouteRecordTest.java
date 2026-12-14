@@ -8,7 +8,8 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.a.AnointedProcession;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
-import com.github.laxika.magicalvibes.model.effect.EarthbendTargetLandThenFightEffect;
+import com.github.laxika.magicalvibes.model.effect.EarthbendTargetLandEffect;
+import com.github.laxika.magicalvibes.model.effect.FightTargetsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExertAsItAttacksEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
@@ -361,16 +362,20 @@ class ReflexiveRouteRecordTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Earthbend's \"when you do\" fight records the trigger event of the ability that made it")
-    void earthbendFightRecordsTheTriggerEvent() {
+    @DisplayName("A \"when you do\" whose two target groups, one optional, are the card's records the trigger event")
+    void reflexiveAbilityWithTwoTargetGroupsRecordsTheTriggerEvent() {
         Card fixture = new Card();
         fixture.setName("Reflexive Earthbend Fixture");
         fixture.setType(CardType.CREATURE);
         fixture.setManaCost("{1}");
         fixture.setPower(2);
         fixture.setToughness(2);
-        fixture.target(TargetFilters.landYouControl())
-                .addTrigger(Triggers.dealsCombatDamageToPlayer(), new EarthbendTargetLandThenFightEffect(1));
+        EarthbendTargetLandEffect earthbend = new EarthbendTargetLandEffect(1);
+        FightTargetsEffect fight = new FightTargetsEffect(1, 2);
+        fixture.addTrigger(Triggers.dealsCombatDamageToPlayer(), earthbend, new QueueReflexiveAbilityEffect(fight));
+        fixture.target(TargetFilters.landYouControl()).bindEffect(earthbend);
+        fixture.target(TargetFilters.creatureYouControl(), 0, 1).bindEffect(fight);
+        fixture.target(TargetFilters.creatureAnOpponentControls()).bindEffect(fight);
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         target = addCreatureReady(player2, new GrizzlyBears());
         target.tap();

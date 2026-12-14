@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class EarthRumbleTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Earthbends the land, then the chosen creature you control fights the chosen creature an opponent controls")
     void earthbendsThenFightsChosenCreatures() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new HillGiant());
@@ -51,6 +53,7 @@ class EarthRumbleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May choose no creature you control, and then no creature fights")
     void mayChooseNoCreatureToFight() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new HillGiant());
@@ -71,6 +74,7 @@ class EarthRumbleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The earthbent land may fight and returns tapped after dying")
     void earthbentLandCanFightAndReturnsTappedAfterDying() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -100,6 +104,7 @@ class EarthRumbleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Earthbends with no creature an opponent controls, and the fight ability is removed for lack of a target")
     void earthbendsEvenWithoutAnOpposingCreature() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         harness.setHand(player1, List.of(new EarthRumble()));
@@ -107,6 +112,10 @@ class EarthRumbleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.castAndResolveSorcery(player1, 0, 0, land.getId());
+        // The optional group is offered first; the required one then has no legal target (CR 603.3d).
+        if (gd.interaction.isAwaitingInput()) {
+            harness.handlePermanentChosen(player1, land.getId());
+        }
 
         assertThat(gqs.isCreature(gd, land)).isTrue();
         assertThat(gqs.isLand(gd, land)).isTrue();
@@ -119,6 +128,7 @@ class EarthRumbleTest extends BaseCardTest {
 
     @Test
     @CardUsed({PhantasmalBear.class})
+    @DisplayName("Becoming a target of the fight ability triggers before the fight resolves")
     void becomingTargetOfFightTriggersBeforeFightResolves() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new PhantasmalBear());
@@ -141,6 +151,7 @@ class EarthRumbleTest extends BaseCardTest {
 
     @Test
     @CardUsed({PhantasmalBear.class})
+    @DisplayName("Declining the creature you control still targets the creature an opponent controls")
     void decliningFriendlyTargetStillTargetsOpposingCreature() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new PhantasmalBear());
@@ -155,5 +166,27 @@ class EarthRumbleTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Phantasmal Bear");
         assertThat(land.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("Chooses only the land as it is cast, and does nothing once the land has left")
+    void doesNothingWhenTheLandLeavesBeforeResolution() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.addToBattlefield(player1, new HillGiant());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new EarthRumble()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castSorcery(player1, 0, 0, land.getId());
+        assertThat(gd.stack.getFirst().getTargetIds()).doesNotContain(
+                gd.playerBattlefields.get(player2.getId()).getFirst().getId());
+        gd.playerBattlefields.get(player1.getId()).remove(land);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        harness.assertOnBattlefield(player1, "Hill Giant");
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
     }
 }

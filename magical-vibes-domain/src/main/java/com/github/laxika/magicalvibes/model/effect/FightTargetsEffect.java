@@ -10,21 +10,20 @@ package com.github.laxika.magicalvibes.model.effect;
  * DATA: {@code firstTargetGroup}/{@code secondTargetGroup} are indices into the card's
  * {@code target(...)} declarations (see {@code StackEntry.targetsForGroup}). For activated
  * abilities, which declare targets via a flat multi-target filter list instead, the indices
- * address flat target positions. The default groups are 0 and 1. A reflexive ability an effect handler puts on the
- * stack with targets of its own ({@link #ofReflexiveAbilityTargets()}) reads the entry's targets instead of a
- * group.</p>
+ * address flat target positions. The default groups are 0 and 1. The groups of a reflexive ability ("when you do,
+ * up to one target creature you control fights target creature an opponent controls", Earth Rumble) are the card's
+ * groups bound to this effect, which the reflexive ability chooses as it goes on the stack.</p>
  */
 public record FightTargetsEffect(int firstTargetGroup, int secondTargetGroup,
-                                 boolean useBoundTargetGroupAndNext,
-                                 boolean reflexiveAbilityTargets) implements CardEffect {
+                                 boolean useBoundTargetGroupAndNext) implements CardEffect {
 
     /** "Target creature fights another target creature" — groups 0 and 1. */
     public FightTargetsEffect() {
-        this(0, 1, false, false);
+        this(0, 1, false);
     }
 
     public FightTargetsEffect(int firstTargetGroup, int secondTargetGroup) {
-        this(firstTargetGroup, secondTargetGroup, false, false);
+        this(firstTargetGroup, secondTargetGroup, false);
     }
 
     /**
@@ -37,21 +36,12 @@ public record FightTargetsEffect(int firstTargetGroup, int secondTargetGroup,
     }
 
     /**
-     * "Up to one target creature you control fights target creature an opponent controls" of a reflexive ability
-     * whose targets were chosen as it was put on the stack: the entry's own targets, the last of them the creature an
-     * opponent controls and the one before it, when one was chosen, the creature you control.
-     */
-    public static FightTargetsEffect ofReflexiveAbilityTargets() {
-        return new FightTargetsEffect(0, 1, false, true);
-    }
-
-    /**
      * Creates a fight effect whose first target group is the group bound to this effect and whose
      * second target group is the following group. This is useful for modal spells where preceding
      * selected modes may shift the fight mode's target-group indices.
      */
     public static FightTargetsEffect boundTargetGroupAndNext() {
-        return new FightTargetsEffect(0, 1, true, false);
+        return new FightTargetsEffect(0, 1, true);
     }
 
     @Override

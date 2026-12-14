@@ -14,6 +14,11 @@ import java.util.Objects;
  * preceding action recorded as the event value. An effect that means "that much" or "that many" reads the event value
  * ({@code EventValue}, an event-value predicate); X is the resolving ability's own X.</p>
  *
+ * <p>The reflexive ability's targets are its effect's own, or, for several target groups ("up to one target creature you
+ * control fights target creature an opponent controls", Earth Rumble), the card's {@code target(...)} groups bound to
+ * {@code effect} with {@code bindEffect}, which it chooses group by group as it goes on the stack (CR 603.3d). Bound to
+ * the reflexive effect and not to the effect carrying it, they are no target of the spell that makes it.</p>
+ *
  * @param effect the effect of the reflexive triggered ability
  * @param useEntryTargetAsTriggeringPermanent whether the resolving entry's target is "that creature" of the
  *                                            reflexive ability
