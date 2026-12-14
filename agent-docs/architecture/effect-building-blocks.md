@@ -30,7 +30,10 @@ targets, whether a static ability may use it.
   `targetDeclaredElsewhere()` (Intuition, Early Harvest), still requires that target to be cast
   (`EffectResolution.requiresTargetOnlyThroughTargetGroup`, CR 601.2c): no `DeclareTargetEffect` is needed for it.
 - `CardSubject`: cards outside the battlefield. `cardsThisWay(kind[, filter])`, `targetCard(filter, scope)`,
-  `triggeringCards(filter)`, `sourceCard()`, `exiledWithSource()`, `exiledCards(...)`, `cardsInYourHand(filter)` and the other zone
+  `targetCardDeclaredElsewhere(group, filter, scope)` (the graveyard card of one target group of a multi-target or fused spell,
+  declared by that group's filter, so `ExileCardsEffect.cards(...)` can exile it: Flesh // Blood's Flesh is that step +
+  `PutCountersEffect(target(creatureGroup), +1/+1, AmountThisWay.exiledPower())`; a `PutCountersEffect` over `target(group)`
+  reads only that group), `triggeringCards(filter)`, `sourceCard()`, `exiledWithSource()`, `exiledCards(...)`, `cardsInYourHand(filter)` and the other zone
   sets, `revealedThisWay()`, `cardsThisWay(LOOK)` / `cardsThisWay(PUT_INTO_LIBRARY)` (a card still in the library a step looked at it
   in or put it into). It names a card only in the zone stay it is expected in: a card that moved is a new object (CR 400.7);
   the rest of the effect can find a card it moved to a public zone (CR 400.7j). A static characteristic grant reaches past the

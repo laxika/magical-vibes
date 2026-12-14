@@ -495,20 +495,41 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
     /**
      * "Target [filter] card in a graveyard": the card the effect targets in a graveyard of {@code scope}, while it is
      * still there and still matches {@code filter} (CR 608.2b). The effect reading it declares the target.
+     *
+     * <p>With a {@code group} it is the card chosen for that target group of a spell with several targets, read
+     * without this effect declaring it: the card's {@code target(...)} declaration or the mode's target filter for that
+     * group declares it ("exile target creature card from a graveyard. Put X +1/+1 counters on target creature", the
+     * graveyard card of Flesh // Blood's Flesh, fused or not). A card that has left its graveyard, or that the spell's
+     * target check found illegal, is not named.
+     *
+     * @param filter which cards; {@code null} for every card
+     * @param scope  whose graveyards
+     * @param group  the target group it is read from, declared elsewhere; {@code null} for the target this effect
+     *               declares
      */
-    record TargetCard(CardPredicate filter, GraveyardSearchScope scope) implements CardSubject {
+    record TargetCard(CardPredicate filter, GraveyardSearchScope scope, Integer group) implements CardSubject {
 
         public TargetCard {
             Objects.requireNonNull(scope, "scope");
+            if (group != null && group < 0) {
+                throw new IllegalArgumentException("A target group is not negative: " + group);
+            }
+        }
+
+        public TargetCard(CardPredicate filter, GraveyardSearchScope scope) {
+            this(filter, scope, null);
         }
 
         @Override
         public boolean declaresTarget() {
-            return true;
+            return group == null;
         }
 
         @Override
         public TargetSpec targetSpec() {
+            if (group != null) {
+                return TargetSpec.NONE;
+            }
             return TargetSpec.benign(filter == null ? TargetPredicates.graveyardCard(scope)
                     : TargetPredicates.graveyardCards(filter, scope));
         }

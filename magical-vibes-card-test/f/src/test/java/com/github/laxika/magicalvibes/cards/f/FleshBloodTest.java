@@ -196,6 +196,46 @@ class FleshBloodTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Flesh puts no counters when its graveyard card leaves before resolution")
+    void fleshPutsNoCountersWhenGraveyardTargetIsGone() {
+        Card elemental = new AirElemental();
+        harness.setGraveyard(player2, List.of(elemental));
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new FleshBlood()));
+        addFleshMana();
+        harness.castModalSorcery(player1, 0, FLESH, List.of(elemental.getId(), bears.getId()));
+
+        harness.setGraveyard(player2, List.of());
+        harness.passBothPriorities();
+
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(gd.getPlayerExiledCards(player2.getId())).doesNotContain(elemental);
+    }
+
+    @Test
+    @DisplayName("A fused spell exiles only its targeted graveyard card and sizes the counters by it")
+    void fuseExilesOnlyTheTargetedGraveyardCard() {
+        Card elemental = new AirElemental();
+        Card wurm = new BoneyardWurm();
+        harness.setGraveyard(player2, List.of(wurm, elemental));
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        harness.setHand(player1, List.of(new FleshBlood()));
+        addFleshMana();
+        addBloodMana();
+
+        harness.castModalSorcery(player1, 0, FUSE,
+                List.of(elemental.getId(), player2.getId(), bears.getId(), giant.getId()));
+        harness.passBothPriorities();
+
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
+        assertThat(giant.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(elemental);
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(wurm);
+        harness.assertLife(player2, 17);
+    }
+
+    @Test
     @DisplayName("A fused spell still deals damage if its graveyard target leaves before resolution")
     void fuseStillDealsDamageWhenGraveyardTargetIsGone() {
         Card elemental = new AirElemental();

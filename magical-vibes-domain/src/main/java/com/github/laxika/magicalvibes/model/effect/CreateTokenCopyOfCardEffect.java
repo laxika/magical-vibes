@@ -65,9 +65,7 @@ public record CreateTokenCopyOfCardEffect(
     @Override
     public TargetSpec targetSpec() {
         if (cards instanceof CardSubject.TargetCard target) {
-            return TargetSpec.benign(target.filter() == null
-                    ? TargetPredicates.graveyardCard(target.scope())
-                    : TargetPredicates.graveyardCards(target.filter(), target.scope()));
+            return target.targetSpec();
         }
         return TargetSpec.NONE;
     }

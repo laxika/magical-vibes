@@ -580,6 +580,64 @@ class SubjectResolutionServiceTest extends BaseCardTest {
     }
 
     @Nested
+    @DisplayName("targetCardDeclaredElsewhere(group, filter, scope)")
+    class TargetCardDeclaredElsewhere {
+
+        private final CardSubject creatureCardInGroupOne = Subjects.targetCardDeclaredElsewhere(1,
+                new CardTypePredicate(CardType.CREATURE), GraveyardSearchScope.ALL_GRAVEYARDS);
+
+        private StackEntry entryTargeting(UUID... targetIds) {
+            StackEntry entry = TestStackDoor.triggered(new GrizzlyBears(), player1.getId(), "Test ability",
+                    List.of(EFFECT), null, List.of(targetIds));
+            gd.stack.add(entry);
+            return entry;
+        }
+
+        @Test
+        @DisplayName("Names the graveyard card chosen for its group, not another group's target")
+        void namesOnlyItsGroupsCard() {
+            Card ownGroup = new GrizzlyBears();
+            Card otherGroup = new HillGiant();
+            harness.setGraveyard(player2, List.of(ownGroup, otherGroup));
+
+            StackEntry entry = entryTargeting(otherGroup.getId(), ownGroup.getId());
+
+            assertThat(subjects.cards(gd, entry, EFFECT, creatureCardInGroupOne)).containsExactly(ownGroup);
+        }
+
+        @Test
+        @DisplayName("Names nothing once the card has left its graveyard")
+        void namesNothingOnceTheCardLeft() {
+            Card card = new GrizzlyBears();
+            harness.setGraveyard(player2, List.of(card));
+            StackEntry entry = entryTargeting(player1.getId(), card.getId());
+            harness.setGraveyard(player2, List.of());
+
+            assertThat(subjects.cards(gd, entry, EFFECT, creatureCardInGroupOne)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Names nothing when the group's card no longer matches the filter")
+        void namesNothingForACardOutsideTheFilter() {
+            Card land = new Forest();
+            harness.setGraveyard(player2, List.of(land));
+
+            StackEntry entry = entryTargeting(player1.getId(), land.getId());
+
+            assertThat(subjects.cards(gd, entry, EFFECT, creatureCardInGroupOne)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Declares no target: the group's target filter does")
+        void declaresNoTarget() {
+            assertThat(creatureCardInGroupOne.declaresTarget()).isFalse();
+            assertThat(Subjects.targetCard(null, GraveyardSearchScope.ALL_GRAVEYARDS).declaresTarget()).isTrue();
+            assertThatThrownBy(() -> Subjects.targetCardDeclaredElsewhere(-1, null,
+                    GraveyardSearchScope.ALL_GRAVEYARDS)).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Nested
     @DisplayName("cardsInYourHand(filter) with a filter naming the cards another subject names")
     class AmongCards {
 

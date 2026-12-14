@@ -130,9 +130,7 @@ public record ExileCardsWithSameNameEffect(PermanentSubject permanents, CardSubj
     @Override
     public TargetSpec targetSpec() {
         if (cards instanceof CardSubject.TargetCard target) {
-            return TargetSpec.benign(target.filter() == null
-                    ? TargetPredicates.graveyardCard(target.scope())
-                    : TargetPredicates.graveyardCards(target.filter(), target.scope()));
+            return target.targetSpec();
         }
         if (permanents == null && cards == null && searched.declaresTarget()) {
             return TargetSpec.benign(TargetPredicates.player());

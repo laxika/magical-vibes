@@ -774,6 +774,16 @@ public final class Subjects {
     }
 
     /**
+     * "Target [filter] card in a graveyard" read from target group {@code group} without this effect declaring it: the
+     * card's or the mode's target filter for that group declares it, so a step that declares no target can act on one
+     * card target of a spell with several ("exile target creature card from a graveyard" of Flesh // Blood's Flesh:
+     * {@code ExileCardsEffect.cards(targetCardDeclaredElsewhere(0, creature, ALL_GRAVEYARDS))}).
+     */
+    public static CardSubject targetCardDeclaredElsewhere(int group, CardPredicate filter, GraveyardSearchScope scope) {
+        return new CardSubject.TargetCard(filter, scope, group);
+    }
+
+    /**
      * "Up to N target cards in graveyards / in your graveyard", read by every step of the spell without declaring a
      * target (see {@link CardSubject.TargetGraveyardCards}); {@code .fromASingleGraveyard()} for "from a single
      * graveyard", {@code .exactly()} for "two target cards" (exactly that many).

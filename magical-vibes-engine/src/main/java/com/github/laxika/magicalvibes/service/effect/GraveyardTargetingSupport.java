@@ -100,14 +100,16 @@ public class GraveyardTargetingSupport {
             }
         }
         if (effect instanceof CastCardEffect cast
-                && cast.cards() instanceof CardSubject.TargetCard castTarget) {
+                && cast.cards() instanceof CardSubject.TargetCard castTarget
+                && castTarget.declaresTarget()) {
             return new Target(castTarget.filter(), castTarget.scope(), "to cast", 1, 1);
         }
         if (effect instanceof GrantTargetGraveyardCardCastEffect grantCast) {
             return new Target(grantCast.filter(), grantCast.scope(), "to cast", 1, 1);
         }
         if (effect instanceof GrantAbilityToGraveyardCardsEffect grant
-                && grant.cards() instanceof CardSubject.TargetCard grantTarget) {
+                && grant.cards() instanceof CardSubject.TargetCard grantTarget
+                && grantTarget.declaresTarget()) {
             return new Target(grantTarget.filter(), grantTarget.scope(), "to gain " + grant.abilityName(), 1, 1);
         }
         if (effect instanceof PerpetuallyGrantUnearthToTargetCreatureCardEffect) {

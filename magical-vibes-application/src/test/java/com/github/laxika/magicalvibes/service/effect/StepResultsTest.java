@@ -1492,6 +1492,21 @@ class StepResultsTest extends BaseCardTest {
     class Counters {
 
         @Test
+        @DisplayName("Counters on target(group) go only on that group's target, not on every target of the entry")
+        void targetGroupReadsOnlyItsGroup() {
+            Permanent other = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent boosted = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            StackEntry entry = TestStackDoor.triggered(new GrizzlyBears(), player1.getId(), "Step results",
+                    List.of(new PutCountersEffect(Subjects.target(1), CounterType.PLUS_ONE_PLUS_ONE, 2)),
+                    null, List.of(other.getId(), boosted.getId()));
+            gd.stack.add(entry);
+            harness.passBothPriorities();
+
+            assertThat(boosted.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+            assertThat(other.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        }
+
+        @Test
         @DisplayName("Putting counters on target creature records how many and on which creature")
         void putCountersRecordsThem() {
             Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());

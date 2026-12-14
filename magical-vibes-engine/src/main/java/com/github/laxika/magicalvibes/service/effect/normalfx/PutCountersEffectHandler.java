@@ -117,6 +117,9 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
             return gameData.playerBattlefields.getOrDefault(entry.getControllerId(), List.of()).stream()
                     .map(Permanent::getId).toList();
         }
+        if (e.subject() instanceof PermanentSubject.Target(Integer group) && group != null) {
+            return entry.targetsForGroup(group);
+        }
         List<UUID> targetIds = entry.targetsForEffect(e);
         if (!targetIds.isEmpty()) {
             return targetIds;
@@ -153,7 +156,12 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
         // slice of the flat target list for effects bound via target(...).addEffect(...) (e.g.
         // River Heralds' Boon, Homesickness), the whole flat list for unbound effects, or the
         // lone targetId for single-target entries. An empty group (optional target not chosen)
-        // does nothing.
+        // does nothing. A subject naming its group ("put X +1/+1 counters on target creature" of a
+        // spell whose steps share one effect, Flesh // Blood) reads only that group.
+        if (e.subject() instanceof PermanentSubject.Target(Integer group) && group != null) {
+            List<UUID> groupTargets = entry.targetsForGroup(group);
+            return !groupTargets.isEmpty() && resolveTargets(gameData, entry, groupTargets, e, count, batch);
+        }
         List<UUID> targetIds = entry.targetsForEffect(effect);
         if (targetIds.isEmpty() && entry.targetsForBoundEffectGroup(effect) != null) {
             return false;

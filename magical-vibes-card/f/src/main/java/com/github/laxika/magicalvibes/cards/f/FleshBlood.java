@@ -3,12 +3,16 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetCreatureCardFromGraveyardPutPowerCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -38,11 +42,15 @@ import java.util.List;
  * total mana cost — the fuse mode's is the two halves combined (CR 702.102c). Every mode declares
  * one target filter per target it takes.
  * <p>
- * Each mode lists its "any target" filter first because the modal unwrap binds the mode's effects to
- * its filters positionally, and only a bound effect whose {@code targetSpec()} admits players makes
- * a position player-targetable. Putting Blood's any-target slot at the position Blood's effect binds
- * to is what keeps the creature-only slots from accepting players. The effects read their real
- * groups from their declared group indices, so the declaration order is free.
+ * Flesh is an exile step that reads the graveyard card chosen for its target group (declared by the
+ * mode's filter), then a counter step whose X is the power that card had as it last existed in the
+ * graveyard ({@link AmountThisWay#exiledPower()}): a graveyard target that became illegal exiles
+ * nothing, so X is 0, and an illegal creature target still leaves the card exiled (CR 608.2b).
+ * <p>
+ * Each half is one effect, Flesh a sequence of its two steps, because the modal unwrap binds the mode's
+ * effects to its filters positionally, and only a bound effect whose {@code targetSpec()} admits players
+ * makes a position player-targetable: the fused mode's Blood sits at the any-target position. The steps
+ * read their real groups from their declared group indices, so the declaration order is free.
  */
 @CardRegistration(set = "DGM", collectorNumber = "128")
 public class FleshBlood extends Card {
@@ -68,7 +76,7 @@ public class FleshBlood extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Flesh — Exile target creature card from a graveyard, then put that many +1/+1 counters on target creature",
-                        List.<CardEffect>of(new ExileTargetCreatureCardFromGraveyardPutPowerCountersEffect(0, 1)),
+                        List.<CardEffect>of(flesh(1)),
                         List.of(creatureCardInGraveyard, creature)
                 ).withManaCost("{3}{B}{G}"),
                 new ChooseOneEffect.ChooseOneOption(
@@ -80,10 +88,22 @@ public class FleshBlood extends Card {
                 new ChooseOneEffect.ChooseOneOption(
                         "Fuse — Flesh and then Blood",
                         List.<CardEffect>of(
-                                new ExileTargetCreatureCardFromGraveyardPutPowerCountersEffect(0, 2),
+                                flesh(2),
                                 DealDamageEffect.toAnyTargetInGroup(new SourcePower(), 1).dealtBy(Subjects.target(3))),
                         List.of(creatureCardInGraveyard, anyTarget, creature, controlledCreature)
                 ).withManaCost("{3}{B}{G}{R}{G}")
         )));
+    }
+
+    /**
+     * "Exile target creature card from a graveyard. Put X +1/+1 counters on target creature, where X is the power of
+     * the card you exiled": the graveyard card is target group 0, the creature {@code creatureGroup}.
+     */
+    private static CardEffect flesh(int creatureGroup) {
+        return SequenceEffect.of(
+                ExileCardsEffect.cards(Subjects.targetCardDeclaredElsewhere(
+                        0, new CardTypePredicate(CardType.CREATURE), GraveyardSearchScope.ALL_GRAVEYARDS)),
+                new PutCountersEffect(Subjects.target(creatureGroup), CounterType.PLUS_ONE_PLUS_ONE,
+                        AmountThisWay.exiledPower()));
     }
 }

@@ -1579,9 +1579,21 @@ public class SubjectResolutionService {
      * group of them ("for each opponent, up to one target card from that player's graveyard", Diluvian Primordial).
      * When the entry reads several target-card subjects of different qualities ("up to one target instant card
      * and/or up to one target sorcery card", Finale of Promise), each target is that of one subject only
-     * ({@link #targetCardSlots}), so a card chosen for one is never read through another.
+     * ({@link #targetCardSlots}), so a card chosen for one is never read through another. A subject read from a target
+     * group names only that group's legal targets (the graveyard card of a fused Flesh // Blood, whose other targets
+     * are permanents and players).
      */
     private List<LocatedCard> targetCard(GameData gameData, StackEntry entry, CardSubject.TargetCard target) {
+        if (target.group() != null) {
+            List<LocatedCard> named = new ArrayList<>();
+            for (UUID cardId : new LinkedHashSet<>(entry.targetsForGroup(target.group()))) {
+                LocatedCard found = targetCardFits(gameData, entry, target, cardId);
+                if (found != null) {
+                    named.add(found);
+                }
+            }
+            return named;
+        }
         List<UUID> candidates = new ArrayList<>();
         if (entry.getTargetId() != null) {
             candidates.add(entry.getTargetId());
