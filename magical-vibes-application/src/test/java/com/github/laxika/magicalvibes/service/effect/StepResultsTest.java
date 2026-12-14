@@ -53,6 +53,10 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
+import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
@@ -1868,6 +1872,36 @@ class StepResultsTest extends BaseCardTest {
             assertThatThrownBy(() -> Subjects.playersThisWay(StepKind.DEAL_DAMAGE))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("playersDealtDamageThisResolution");
+        }
+    }
+
+    @Nested
+    @DisplayName("Conjure")
+    class Conjure {
+
+        private CardEffect conjureBearsThenIfManaValueAtMost(int manaValue) {
+            return SequenceEffect.of(
+                    ConjureCardsEffect.named("LEB", "200", ConjureDestination.intoHand()),
+                    new ConditionalEffect(HappenedThisWay.toACard(StepKind.CONJURE,
+                            new CardMaxManaValuePredicate(manaValue)), new GainLifeEffect(3)));
+        }
+
+        @Test
+        @DisplayName("Viconia, Disciple of Rebirth: \"if it has mana value 3 or less\" reads the card conjured into the hand")
+        void conjuredCardIsJudgedByItsManaValue() {
+            resolve(player1, null, null, conjureBearsThenIfManaValueAtMost(2));
+
+            harness.assertInHand(player1, "Grizzly Bears");
+            harness.assertLife(player1, 23);
+        }
+
+        @Test
+        @DisplayName("A conjured card of a greater mana value doesn't meet the conjure step's card filter")
+        void conjuredCardOfAGreaterManaValueDoesNotMatch() {
+            resolve(player1, null, null, conjureBearsThenIfManaValueAtMost(1));
+
+            harness.assertInHand(player1, "Grizzly Bears");
+            harness.assertLife(player1, 20);
         }
     }
 }

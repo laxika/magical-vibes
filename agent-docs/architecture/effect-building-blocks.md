@@ -603,7 +603,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `MayEffect(SequenceEffect.of(ChoosePermanentsEffect.exactly(1, triggeringAll(), ..), SuspectEffect(thisWay(CHOOSE)),
   ConditionalEffect(HappenedThisWay.suspected(), UnsuspectEffect(source()))))`, Frantic Scapegoat, entry 54),
   SEARCH (`HappenedThisWay.searched()`, `toACard(SEARCH, filter)` (its amounts bound as judged: "if that card's mana value is less than or equal to the sacrificed artifact's" is `CardManaValueAtMostAmountPredicate(sacrificedManaValue())`, Transmute Artifact), `AmountThisWay.searchedManaValue()`, `Subjects.foundThisWay()`), SEEK
-  (`SeekLibraryEffect`), CONJURE (`ConjureCardsEffect`, the drafts), VOTE (`VoteEffect`, `VoteResult`, `VotesFor`, `VotesReceived`,
+  (`SeekLibraryEffect`), CONJURE (`ConjureCardsEffect`, the drafts; `toACard(CONJURE, filter)` judges a card conjured into a hand, library, graveyard or exile as it is there, "if it has mana value 3 or less, you may put it onto the battlefield", Viconia, Disciple of Rebirth), VOTE (`VoteEffect`, `VoteResult`, `VotesFor`, `VotesReceived`,
   `Subjects.mostVoted()` / `votedFor()` / `mostVotedCards()` / `playersWithNoVotes()`), BID (`BidLifeEffect`), ATTACH, FLIP
   (`FlipUntilLoseEffect`; a coin for each object or player, `.forEach` / `.headsOrTailsForEach` / `.eachFlips`, is one set flipped
   first and keeps each flip with what it was for, `StepOutcome.flips`, read by `Subjects.flippedFor(heads)` / `playersFlippedFor(heads)`:

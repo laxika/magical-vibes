@@ -48,46 +48,20 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 54. One-card effect records that each need a small general option
+## 55. Sibling records and client prompts to unify before their folds
 
 **Status:** open · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
 
-Entries 54 and 55 are what is left of entry 16 at step C124 (its last version: `git show 63bad900f3f:refactors-to-do.md`; what
-the effect cleanup built is in `agent-docs/architecture/effect-building-blocks.md`). Entry 47, the per-player records, closed on
-2026-12-14 with Benthic Anomaly's fold (ledger steps `entry 47 1` to `entry 47 12`). Each line is a record whose latest verdict in
+Entry 55 is what is left of entry 16 at step C124 (its last version: `git show 63bad900f3f:refactors-to-do.md`; what the effect
+cleanup built is in `agent-docs/architecture/effect-building-blocks.md`). Entry 47, the per-player records, closed on 2026-12-14
+(ledger steps `entry 47 1` to `entry 47 12`), and entry 54, the one-card records, closed the same day (ledger steps `entry 54 1a`
+to `entry 54 6e`; its last version: `git show 02a0cc71b33:refactors-to-do.md`). Each line is a record whose latest verdict in
 `scripts/effect-audit-ledger.csv` is `blocked-*`; read its full note there before starting it. A fold rewrites the cards, deletes
 the record and its handler, adds a ledger row (step name `entry <N> <run>`), updates agent-docs and lowers
 `EffectCountRatchetTest`'s baselines. The owner decided (2026-12-05) that one-card records fold too, onto a general option named
 in rules terms, never one named after the card. Multiplayer-only cases go to `required-by-multiplayer.md`.
 
-**Problem.** 2 records each wait for one part only their card needs; each line names it. Build it as a general option on a
-shared verb, subject, predicate, amount or condition, then fold:
-
-- `ConjureDuplicateOfTargetExiledCardIntoHandEffect`: each face is `ConjureCardsEffect.duplicateOf(targetCardExiledWithSource(
-  filter), intoHand())` + perpetual steps over `cardsThisWay(CONJURE)`, once the specialize trigger's made ability can carry them.
-
-**Why it matters.** The owner decided (2026-12-05) that fewer effect types pays off on its own, even one card at a time.
-
-**Proposed direction.** A few lines per run, each part named in rules terms and documented in agent-docs.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 54 for "<records>": build each one's general option and fold the record onto the existing verbs and
-subjects. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
-agent-docs/architecture/effect-building-blocks.md first; read each record and handler to the end and its ledger note in
-scripts/effect-audit-ledger.csv. Check Oracle text with get_card and rulings with get_rulings, verify CR numbers with get_rule.
-Rewrite the cards, delete the records and handlers, add a ledger row per class, update agent-docs, lower EffectCountRatchetTest.
-Run the test classes of every card that used a deleted class (python3 -I scripts/effect-inventory.py --tests-for). Don't commit.
-```
-
-## 55. Sibling records and client prompts to unify before their folds
-
-**Status:** open · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
-
-How to fold, and where the history is: entry 54's opening paragraph.
-
-**Problem.** 2 records wait for a sibling path, a client prompt or a floating payload to be unified first, and two survivors
+**Problem.** 1 records wait for a sibling path, a client prompt or a floating payload to be unified first, and two survivors
 could take their siblings' options:
 
 - `ReturnDyingCreatureToBattlefieldEffect`: the same card by two paths (attach and steal tracking here, exile origin and a control

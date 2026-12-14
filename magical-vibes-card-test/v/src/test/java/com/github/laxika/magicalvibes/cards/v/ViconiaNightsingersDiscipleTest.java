@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.h.ThayanEvokers;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.SteadfastPaladin;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.y.YouComeToARiver;
@@ -16,6 +17,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -24,10 +26,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ViconiaNightsingersDisciple.class, Forest.class, Plains.class, GrizzlyBears.class,
-        Island.class, Mountain.class, SteadfastPaladin.class, Swamp.class, YouComeToARiver.class, ThayanEvokers.class})
+        Island.class, Mountain.class, SteadfastPaladin.class, SerraAngel.class, Swamp.class, YouComeToARiver.class, ThayanEvokers.class})
 class ViconiaNightsingersDiscipleTest extends BaseCardTest {
 
     @Test
+    @DisplayName("The exile ability exiles the graveyard card with Viconia")
     void exileAbilityTracksTheCardWithViconia() {
         Permanent viconia = harness.addToBattlefieldAndReturn(player1, new ViconiaNightsingersDisciple());
         Card creature = new GrizzlyBears();
@@ -42,6 +45,7 @@ class ViconiaNightsingersDiscipleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Green: the duplicate perpetually gets +2/+2 and can be cast with mana of any color")
     void greenSpecializationConjuresABoostedDuplicateThatCanBeCastWithAnyColorMana() {
         Permanent viconia = harness.addToBattlefieldAndReturn(player1, new ViconiaNightsingersDisciple());
         Card creature = new GrizzlyBears();
@@ -77,6 +81,7 @@ class ViconiaNightsingersDiscipleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("White: a duplicate of mana value 3 or less may be put onto the battlefield")
     void whiteSpecializationCanPutTheConjuredCreatureOntoTheBattlefield() {
         Permanent viconia = harness.addToBattlefieldAndReturn(player1, new ViconiaNightsingersDisciple());
         Card creature = new GrizzlyBears();
@@ -101,6 +106,7 @@ class ViconiaNightsingersDiscipleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Black: the duplicate perpetually drains each opponent for 2 when it enters")
     void blackDuplicateDrainsWhenItEnters() {
         specializeWithCreature(new Swamp(), 3);
         harness.setLife(player1, 20);
@@ -117,6 +123,7 @@ class ViconiaNightsingersDiscipleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Red: the duplicate perpetually gets +1/+0 and haste")
     void redDuplicateHasItsPowerBonusAndHaste() {
         specializeWithCreature(new Mountain(), 4);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -131,6 +138,7 @@ class ViconiaNightsingersDiscipleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Blue: conjures a creature and an instant duplicate, and the instant can be cast with mana of any color")
     void blueSpecializationConjuresBothCardTypesAndLetsTheInstantUseAnyColorMana() {
         Permanent viconia = harness.addToBattlefieldAndReturn(player1, new ViconiaNightsingersDisciple());
         Card creature = new SteadfastPaladin();
@@ -159,6 +167,7 @@ class ViconiaNightsingersDiscipleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("White: declining leaves the duplicate in hand")
     void whiteSpecializationCanLeaveTheDuplicateInHand() {
         harness.addToBattlefield(player1, new ViconiaNightsingersDisciple());
         Card creature = new SteadfastPaladin();
@@ -175,6 +184,7 @@ class ViconiaNightsingersDiscipleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Blue: choosing no targets conjures nothing")
     void blueSpecializationCanDeclineBothAvailableTargets() {
         harness.addToBattlefield(player1, new ViconiaNightsingersDisciple());
         Card creature = new SteadfastPaladin();
@@ -194,6 +204,7 @@ class ViconiaNightsingersDiscipleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Specialize can only be activated at sorcery speed")
     void specializationCannotBeActivatedDuringTheOpponentsTurn() {
         harness.addToBattlefield(player1, new ViconiaNightsingersDisciple());
         harness.setHand(player1, List.of(new Forest()));
@@ -207,6 +218,7 @@ class ViconiaNightsingersDiscipleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The specialize trigger can target only a card exiled with this Viconia")
     void specializationCannotChooseACardNotExiledWithThisViconia() {
         harness.addToBattlefield(player1, new ViconiaNightsingersDisciple());
         Card tracked = new SteadfastPaladin();
@@ -221,6 +233,7 @@ class ViconiaNightsingersDiscipleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A specialized Viconia entering again does not conjure")
     void returningASpecializedViconiaToTheBattlefieldDoesNotTriggerConjuring() {
         Permanent viconia = specializeWithCreature(new Forest(), 5);
         harness.setHand(player1, List.of(new YouComeToARiver()));
@@ -238,6 +251,41 @@ class ViconiaNightsingersDiscipleTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("White: a duplicate of mana value 4 or more stays in hand without asking")
+    void whiteSpecializationDoesNotOfferAGreaterManaValueDuplicate() {
+        harness.addToBattlefield(player1, new ViconiaNightsingersDisciple());
+        Card angel = new SerraAngel();
+        harness.setGraveyard(player2, List.of(angel));
+        exileWithViconia(angel);
+        specialize(new Plains(), 1);
+        harness.handlePermanentChosen(player1, angel.getId());
+        harness.passBothPriorities();
+
+        harness.assertInHand(player1, "Serra Angel");
+        harness.assertNotOnBattlefield(player1, "Serra Angel");
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Blue: the creature duplicate can also be cast with mana of any color")
+    void blueCreatureDuplicateCanBeCastWithAnyColorMana() {
+        harness.addToBattlefield(player1, new ViconiaNightsingersDisciple());
+        Card creature = new SteadfastPaladin();
+        harness.setGraveyard(player2, List.of(creature));
+        exileWithViconia(creature);
+        specialize(new Island(), 2);
+        harness.handlePermanentChosen(player1, creature.getId());
+        harness.passBothPriorities();
+
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Steadfast Paladin");
     }
 
     private Permanent specializeWithCreature(Card discard, int abilityIndex) {
@@ -266,6 +314,7 @@ class ViconiaNightsingersDiscipleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The conjured duplicate triggers \"whenever you conjure\" abilities")
     void greenSpecializationDuplicateTriggersConjureAbilities() {
         harness.addToBattlefield(player1, new ViconiaNightsingersDisciple());
         Permanent evokers = harness.addToBattlefieldAndReturn(player1, new ThayanEvokers());

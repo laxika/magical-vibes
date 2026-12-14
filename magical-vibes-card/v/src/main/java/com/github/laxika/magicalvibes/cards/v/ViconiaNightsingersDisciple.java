@@ -8,17 +8,34 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.ConjureDuplicateOfTargetExiledCardIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PerpetuallyBoostCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantAnyColorManaToCastEffect;
+import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantKeywordsToTriggeringCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.SpecializeEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.ExiledCardPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -27,6 +44,10 @@ import java.util.Set;
 
 @CardRegistration(set = "HBG", collectorNumber = "11")
 public class ViconiaNightsingersDisciple extends Card {
+
+    private static final CardPredicate CREATURE = new CardTypePredicate(CardType.CREATURE);
+    private static final CardPredicate INSTANT_OR_SORCERY = new CardAnyOfPredicate(List.of(
+            new CardTypePredicate(CardType.INSTANT), new CardTypePredicate(CardType.SORCERY)));
 
     public ViconiaNightsingersDisciple() {
         addExileAbility(this);
@@ -62,26 +83,52 @@ public class ViconiaNightsingersDisciple extends Card {
                 ActivationTimingRestriction.SORCERY_SPEED));
     }
 
-    public static List<ConjureDuplicateOfTargetExiledCardIntoHandEffect> specializedTriggers(CardColor color) {
-        CardPredicate creature = new CardTypePredicate(CardType.CREATURE);
+    /**
+     * The steps of each target group of the face's "when this creature specializes" ability, in group order: each
+     * conjures a duplicate of its target card exiled with this creature into your hand, then changes that duplicate
+     * perpetually.
+     */
+    private static List<CardEffect> specializedTriggers(CardColor color) {
         return switch (color) {
-            case WHITE -> List.of(new ConjureDuplicateOfTargetExiledCardIntoHandEffect(
-                    creature, 0, 0, Set.of(), true, false, 3));
+            // "If it has mana value 3 or less, you may put it onto the battlefield" is part of the resolution
+            // (CR 608.2c).
+            case WHITE -> List.of(duplicateIntoHand(CREATURE,
+                    new ConditionalEffect(HappenedThisWay.toACard(StepKind.CONJURE, new CardMaxManaValuePredicate(3)),
+                            new MayEffect(new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CONJURE)),
+                                    "Put the conjured card onto the battlefield?"))));
             case BLUE -> List.of(
-                    new ConjureDuplicateOfTargetExiledCardIntoHandEffect(
-                            creature, 0, 0, Set.of(), true, false, -1),
-                    new ConjureDuplicateOfTargetExiledCardIntoHandEffect(
-                            new CardAnyOfPredicate(List.of(
-                                    new CardTypePredicate(CardType.INSTANT),
-                                    new CardTypePredicate(CardType.SORCERY))),
-                            0, 0, Set.of(), true, false, -1));
-            case BLACK -> List.of(new ConjureDuplicateOfTargetExiledCardIntoHandEffect(
-                    creature, 0, 0, Set.of(), true, true, -1));
-            case RED -> List.of(new ConjureDuplicateOfTargetExiledCardIntoHandEffect(
-                    creature, 1, 0, Set.of(Keyword.HASTE), true, false, -1));
-            case GREEN -> List.of(new ConjureDuplicateOfTargetExiledCardIntoHandEffect(
-                    creature, 2, 2, Set.of(), true, false, -1));
+                    duplicateIntoHand(CREATURE),
+                    duplicateIntoHand(INSTANT_OR_SORCERY));
+            case BLACK -> List.of(duplicateIntoHand(CREATURE, List.of(new TriggeredAbility(
+                    Triggers.enters(ObjectRelation.THIS),
+                    SequenceEffect.of(new LoseLifeEffect(2, Subjects.eachOpponent()), new GainLifeEffect(2))))));
+            case RED -> List.of(duplicateIntoHand(CREATURE,
+                    PerpetuallyBoostCardEffect.toCards(Subjects.cardsThisWay(StepKind.CONJURE), 1, 0),
+                    PerpetuallyGrantKeywordsToTriggeringCardEffect.toCards(Subjects.cardsThisWay(StepKind.CONJURE),
+                            Keyword.HASTE)));
+            case GREEN -> List.of(duplicateIntoHand(CREATURE,
+                    PerpetuallyBoostCardEffect.toCards(Subjects.cardsThisWay(StepKind.CONJURE), 2, 2)));
         };
+    }
+
+    /**
+     * "Conjure a duplicate of target {@code filter} card exiled with this creature into your hand. The duplicate
+     * perpetually gains 'You may spend mana as though it were mana of any color to cast this spell'", then
+     * {@code after}.
+     */
+    private static CardEffect duplicateIntoHand(CardPredicate filter, CardEffect... after) {
+        return duplicateIntoHand(filter, List.of(), after);
+    }
+
+    /** {@link #duplicateIntoHand(CardPredicate, CardEffect...)} whose duplicate also perpetually has {@code abilities}. */
+    private static CardEffect duplicateIntoHand(CardPredicate filter, List<TriggeredAbility> abilities,
+                                                CardEffect... after) {
+        List<CardEffect> steps = new ArrayList<>();
+        steps.add(ConjureCardsEffect.duplicateOf(Subjects.targetCardExiledWithSource(filter),
+                ConjureDestination.intoHand()).withAbilities(abilities));
+        steps.add(new PerpetuallyGrantAnyColorManaToCastEffect(Subjects.cardsThisWay(StepKind.CONJURE)));
+        steps.addAll(List.of(after));
+        return new SequenceEffect(steps);
     }
 
     public static void setSpecializedBaseCharacteristics(Card card) {
@@ -104,20 +151,25 @@ public class ViconiaNightsingersDisciple extends Card {
         face.setPower(3);
         face.setToughness(4);
         setFaceCharacteristics(face, color);
-        List<ConjureDuplicateOfTargetExiledCardIntoHandEffect> triggers = specializedTriggers(color);
-        installSpecializedTargets(face, triggers);
-        return new ArrayList<>(triggers);
+        List<CardEffect> triggers = specializedTriggers(color);
+        installSpecializedTargets(face, color, triggers);
+        return triggers;
     }
 
-    private static void installSpecializedTargets(Card specialized,
-                                           List<ConjureDuplicateOfTargetExiledCardIntoHandEffect> triggers) {
-        int minimumTargets = triggers.size() == 2 ? 0 : 1;
-        for (ConjureDuplicateOfTargetExiledCardIntoHandEffect trigger : triggers) {
+    /**
+     * Binds each of the face's target groups to its steps: blue's "up to one target creature card and up to one target
+     * instant or sorcery card", every other face's one target creature card.
+     */
+    private static void installSpecializedTargets(Card specialized, CardColor color, List<CardEffect> triggers) {
+        List<CardPredicate> filters = color == CardColor.BLUE
+                ? List.of(CREATURE, INSTANT_OR_SORCERY) : List.of(CREATURE);
+        int minimumTargets = color == CardColor.BLUE ? 0 : 1;
+        for (int i = 0; i < triggers.size(); i++) {
             int targetIndex = specialized.target(new ExiledCardPredicateTargetFilter(
-                            trigger.filter(), "Target must be a matching card exiled with Viconia."),
+                            filters.get(i), "Target must be a matching card exiled with Viconia."),
                             minimumTargets, 1)
                     .getIndex();
-            specialized.registerEffectTargetIndex(trigger, targetIndex);
+            specialized.registerEffectTargetIndex(triggers.get(i), targetIndex);
         }
     }
 

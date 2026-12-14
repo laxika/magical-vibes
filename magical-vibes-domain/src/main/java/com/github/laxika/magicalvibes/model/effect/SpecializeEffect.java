@@ -13,7 +13,10 @@ import java.util.Objects;
  *
  * <p>A permanent that has specialized, or that became another card since the ability was activated, doesn't
  * specialize. Each card writes its own faces ({@link Faces}), so every face keeps its own Oracle text and
- * abilities.</p>
+ * abilities. A face that binds a target group to a {@link SequenceEffect} ({@code Card.registerEffectTargetIndex})
+ * gives that group's target to every step of it: "conjure a duplicate of target creature card exiled with this
+ * creature into your hand. The duplicate perpetually gets +2/+2" is one sequence of the conjure and the perpetual step
+ * over {@code Subjects.cardsThisWay(StepKind.CONJURE)}.</p>
  *
  * @param color the color the permanent specializes into
  * @param faces the card's specialized faces

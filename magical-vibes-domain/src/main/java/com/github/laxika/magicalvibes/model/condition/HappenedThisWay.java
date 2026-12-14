@@ -41,7 +41,10 @@ import java.util.Objects;
  * permanent a return step put onto the battlefield is judged as a permanent ({@link #toA}). A card a
  * {@link StepKind#SEARCH} step found is judged as it is now wherever the search put it, the battlefield included ("if
  * it's an instant or sorcery card", Oriq Loremage; "if it has mana value less than the sacrificed permanent's",
- * Anchor to Reality, whose X the filter reads).
+ * Anchor to Reality, whose X the filter reads). A card a {@link StepKind#CONJURE} step conjured into a hand, a library, a
+ * graveyard or exile is judged as it is now in that zone ("if it has mana value 3 or less, you may put it onto the
+ * battlefield", Viconia, Disciple of Rebirth); a permanent conjured onto the battlefield is judged as a permanent
+ * ({@link #toA}).
  *
  * <p>{@code player} is "if a player is dealt damage this way", "if you win the bidding" ({@link #toAPlayer}): one of the
  * players the step recorded has that relation to the controller ({@link PlayerRelation#ANY} for any player), whatever
@@ -105,10 +108,10 @@ public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate fil
         }
         if (cardFilter != null && kind != StepKind.EXILE && kind != StepKind.DISCARD && kind != StepKind.MILL
                 && kind != StepKind.CHOOSE && kind != StepKind.REVEAL && kind != StepKind.RETURN
-                && kind != StepKind.SEARCH) {
+                && kind != StepKind.SEARCH && kind != StepKind.CONJURE) {
             throw new IllegalArgumentException(
-                    "Only an exile, discard, mill, choose, reveal, return or search step's cards are judged by a card"
-                            + " filter: " + kind);
+                    "Only an exile, discard, mill, choose, reveal, return, search or conjure step's cards are judged by"
+                            + " a card filter: " + kind);
         }
         if (shared != null && (minimum != 1 || filter != null || cardFilter != null || player != null || died
                 || kind != StepKind.EXILE && kind != StepKind.DISCARD && kind != StepKind.MILL
