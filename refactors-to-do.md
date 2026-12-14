@@ -61,11 +61,9 @@ the record and its handler, adds a ledger row (step name `entry <N> <run>`), upd
 `EffectCountRatchetTest`'s baselines. The owner decided (2026-12-05) that one-card records fold too, onto a general option named
 in rules terms, never one named after the card. Multiplayer-only cases go to `required-by-multiplayer.md`.
 
-**Problem.** 1 records wait for a sibling path, a client prompt or a floating payload to be unified first, and two survivors
+**Problem.** These records wait for a sibling path, a client prompt or a floating payload to be unified first, and two survivors
 could take their siblings' options:
 
-- `ReturnDyingCreatureToBattlefieldEffect`: the same card by two paths (attach and steal tracking here, exile origin and a control
-  effect there); one path first.
 - `MustBlockTargetCreatureEffect`: two positional targets (blocker and blocked), with `MustBlockSourceEffect` as its floating
   payload; no verb floats a payload on one target that names another.
 - `GoadCreaturesUntilNextTurnEffect` (Kardur): a floating rule over a predicate, also requirement-only; not the locked goad

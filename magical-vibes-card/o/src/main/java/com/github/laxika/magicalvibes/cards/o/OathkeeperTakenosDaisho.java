@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.ReturnDyingCreatureToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -25,7 +25,7 @@ public class OathkeeperTakenosDaisho extends Card {
         // if it's a Samurai card.
         addTrigger(Triggers.creatureDies(ObjectRelation.EQUIPPED), new ConditionalEffect(
                 new TriggeringCardMatches(new CardSubtypePredicate(CardSubtype.SAMURAI)),
-                new ReturnDyingCreatureToBattlefieldEffect(false)));
+                new PutCardsOntoBattlefieldEffect(Subjects.triggeringCards()).underControlOf(Subjects.you())));
 
         // When Oathkeeper is put into a graveyard from the battlefield, exile equipped creature.
         addTrigger(Triggers.dies(ObjectRelation.THIS), new ExileTargetPermanentEffect(Subjects.attached()));

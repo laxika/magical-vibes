@@ -10,7 +10,9 @@ import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnDyingCreatureToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -34,7 +36,10 @@ public class NimDeathmantle extends Card {
         // you may pay {4}. If you do, return that card to the battlefield and attach
         // Nim Deathmantle to it.
         addTrigger(Triggers.nontokenCreatureDies(ObjectRelation.ANY),
-                UnlessPaysEffect.youMayPay("{4}", new ReturnDyingCreatureToBattlefieldEffect(true))
+                UnlessPaysEffect.youMayPay("{4}", SequenceEffect.of(
+                                new PutCardsOntoBattlefieldEffect(Subjects.triggeringCards()).underControlOf(Subjects.you()),
+                                new AttachSourceEquipmentToTargetCreatureEffect(Subjects.source(),
+                                        Subjects.returnedThisResolution())))
                         .withPrompt("Pay {4} to return this creature to the battlefield?"));
 
         // Equip {4}

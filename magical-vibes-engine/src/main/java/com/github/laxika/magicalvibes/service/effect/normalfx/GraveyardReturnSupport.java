@@ -3133,17 +3133,6 @@ public class GraveyardReturnSupport {
      */
 
     /**
-     * Resolves a {@link ReturnDyingCreatureToBattlefieldEffect} by returning a
-     * creature that just died back to the battlefield and attaching the source equipment to it.
-     * Used by equipment with triggered abilities like Nim Deathmantle. Fizzles if the dying
-     * card is no longer in a graveyard.
-     *
-     * @param gameData the current game state
-     * @param entry    the stack entry being resolved (targetId is the source equipment)
-     * @param effect   the return-and-attach effect (dyingCardId identifies the creature to return)
-     */
-
-    /**
      * Resolves an {@link ExileCardsEffect} by forcing the affected
      * player to exile cards from their own graveyard.
      * <ul>
