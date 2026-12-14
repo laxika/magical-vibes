@@ -6,13 +6,12 @@ import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
-import com.github.laxika.magicalvibes.model.effect.GoadCreaturesUntilNextTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -28,8 +27,8 @@ public class TheAkroanWar extends Card {
         setSagaChapterTargetFilter(1,
                 Set.of(TargetFilters.creature()));
 
-        addTrigger(Triggers.chapter(2), GoadCreaturesUntilNextTurnEffect.mustAttackOnly(
-                new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())));
+        addTrigger(Triggers.chapter(2), GrantStaticEffectToPlayerEffect.untilYourNextTurn(
+                new MustAttackEffect(Subjects.creaturesYourOpponentsControl())));
 
         addTrigger(Triggers.chapter(3), DealDamageEffect.eachToItself(
                 Subjects.controlledBy(Subjects.eachPlayer(), new PermanentAllOfPredicate(List.of(

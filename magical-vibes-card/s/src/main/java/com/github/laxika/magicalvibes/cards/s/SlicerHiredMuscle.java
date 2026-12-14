@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CantBeSacrificedEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GoadCreaturesUntilNextTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GoadTargetCreatureUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerGainsControlOfSourceCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -29,7 +28,7 @@ public class SlicerHiredMuscle extends Card {
                 SequenceEffect.of(
                         TargetPlayerGainsControlOfSourceCreatureEffect.triggeringPlayer(Duration.UNTIL_END_OF_TURN),
                         new UntapPermanentsEffect(Subjects.source()),
-                        new GoadCreaturesUntilNextTurnEffect(new PermanentIsSourcePermanentPredicate()),
+                        GoadTargetCreatureUntilNextTurnEffect.of(Subjects.source(), Duration.UNTIL_YOUR_NEXT_TURN),
                         ApplyRuleToPermanentEffect.untilEndOfTurn(new CantBeSacrificedEffect(), Subjects.source())),
                 "Have that player gain control of Slicer until end of turn?",
                 new TransformSelfEffect()));

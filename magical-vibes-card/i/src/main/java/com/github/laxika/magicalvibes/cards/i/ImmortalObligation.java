@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.CreaturesCantAttackControllerUnlessPredicateEffect;
-import com.github.laxika.magicalvibes.model.effect.GoadCreaturesUntilNextTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GoadEquippedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectsToCounterBearersEffect;
 import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesCantBlockMatchingCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
@@ -38,7 +38,7 @@ public class ImmortalObligation extends Card {
                 new CardTypePredicate(CardType.CREATURE), GraveyardSearchScope.OPPONENT_GRAVEYARD));
 
         addSpellEffect(new GrantEffectsToCounterBearersEffect(CounterType.DUTY, List.of(
-                new GoadCreaturesUntilNextTurnEffect(new PermanentHasCountersPredicate(CounterType.DUTY)),
+                GoadEquippedCreatureEffect.matching(new PermanentHasCountersPredicate(CounterType.DUTY)),
                 new CreaturesCantAttackControllerUnlessPredicateEffect(
                         new PermanentNotPredicate(new PermanentTruePredicate()), false, null, true),
                 new MatchingCreaturesCantBlockMatchingCreaturesEffect(

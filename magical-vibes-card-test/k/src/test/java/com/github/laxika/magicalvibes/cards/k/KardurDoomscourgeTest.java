@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -9,11 +11,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({KardurDoomscourge.class, GrizzlyBears.class})
+@CardUsed({KardurDoomscourge.class, GrizzlyBears.class, ChandraNalaar.class})
 class KardurDoomscourgeTest extends BaseCardTest {
 
     @Test
@@ -160,6 +164,20 @@ class KardurDoomscourgeTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
+    @Test
+    @DisplayName("With no other player to attack, an opposing creature may attack a planeswalker you control")
+    void opposingCreatureMayAttackYourPlaneswalker() {
+        castKardur();
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(player1, new ChandraNalaar());
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
+        int index = gd.playerBattlefields.get(player2.getId()).indexOf(creature);
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
+                () -> declareAttackers(player2, List.of(index), Map.of(index, planeswalker.getId())));
+
+        assertThat(creature.isAttacking()).isTrue();
+    }
+
     private void castKardur() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -167,5 +185,13 @@ class KardurDoomscourgeTest extends BaseCardTest {
         harness.castFromHand(player1, new KardurDoomscourge(), "{2}{B}{R}");
         harness.passBothPriorities();
         resolveAllTriggers();
+    }
+
+    private void declareAttackers(Player player, List<Integer> attackerIndices, Map<Integer, UUID> attackTargets) {
+        harness.forceActivePlayer(player);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+        gs.declareAttackers(gd, player, attackerIndices, attackTargets);
     }
 }

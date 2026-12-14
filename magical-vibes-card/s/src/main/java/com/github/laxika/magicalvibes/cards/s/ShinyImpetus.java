@@ -5,9 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AttachedBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.GoadCreaturesUntilNextTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GoadEquippedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsHostOfSourceAuraPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -26,7 +25,7 @@ public class ShinyImpetus extends Card {
 
         target(TargetFilters.creature())
                 .addStaticEffect(new AttachedBoostEffect(new Fixed(2), new Fixed(2), Subjects.attachedCreature()))
-                .addStaticEffect(new GoadCreaturesUntilNextTurnEffect(new PermanentIsHostOfSourceAuraPredicate()))
+                .addStaticEffect(new GoadEquippedCreatureEffect())
                 .addTrigger(Triggers.attacks(), CreateTokenEffect.ofTreasureToken(1));
     }
 }

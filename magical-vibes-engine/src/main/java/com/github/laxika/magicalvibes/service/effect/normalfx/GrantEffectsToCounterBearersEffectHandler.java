@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GoadCreaturesUntilNextTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GoadEquippedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectsToCounterBearersEffect;
 import com.github.laxika.magicalvibes.model.effect.MatchingCreaturesCantBlockMatchingCreaturesEffect;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -65,8 +65,8 @@ public class GrantEffectsToCounterBearersEffectHandler implements NormalEffectHa
 
     /** Restricts the effects that carry their own affected-creature predicate to the bound permanent. */
     private static CardEffect narrowedToBoundPermanent(CardEffect effect, PermanentPredicate bound) {
-        if (effect instanceof GoadCreaturesUntilNextTurnEffect goad) {
-            return new GoadCreaturesUntilNextTurnEffect(
+        if (effect instanceof GoadEquippedCreatureEffect goad) {
+            return GoadEquippedCreatureEffect.matching(
                     new PermanentAllOfPredicate(List.of(bound, goad.affectedPredicate())));
         }
         if (effect instanceof MatchingCreaturesCantBlockMatchingCreaturesEffect restriction) {

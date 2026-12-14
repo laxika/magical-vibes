@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
 import com.github.laxika.magicalvibes.cards.l.LurkingLizards;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -11,11 +13,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({MaximumCarnage.class, LurkingLizards.class})
+@CardUsed({MaximumCarnage.class, LurkingLizards.class, ChandraNalaar.class})
 class MaximumCarnageTest extends BaseCardTest {
 
     @Test
@@ -101,6 +105,32 @@ class MaximumCarnageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter I makes your creature attack the opponent rather than their planeswalker")
+    void chapterIRefusesYourCreatureAttackingAPlaneswalker() {
+        castAndResolveChapterI();
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new ChandraNalaar());
+        Permanent creature = addCreatureReady(player1, new LurkingLizards());
+        int index = gd.playerBattlefields.get(player1.getId()).indexOf(creature);
+
+        assertThatThrownBy(() -> declareAttackers(player1, List.of(index), Map.of(index, planeswalker.getId())))
+                .hasMessageContaining("must attack a player other than you");
+    }
+
+    @Test
+    @DisplayName("Chapter I lets your creature attack the opponent")
+    void chapterIAllowsYourCreatureToAttackTheOpponent() {
+        castAndResolveChapterI();
+        harness.addToBattlefieldAndReturn(player2, new ChandraNalaar());
+        Permanent creature = addCreatureReady(player1, new LurkingLizards());
+        int index = gd.playerBattlefields.get(player1.getId()).indexOf(creature);
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
+                () -> declareAttackers(player1, List.of(index), Map.of(index, player2.getId())));
+
+        assertThat(creature.isAttacking()).isTrue();
+    }
+
+    @Test
     @DisplayName("Chapter II adds three red mana")
     void chapterIIAddsThreeRedMana() {
         addSagaWithLore(1);
@@ -153,5 +183,13 @@ class MaximumCarnageTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
         harness.passBothPriorities();
+    }
+
+    private void declareAttackers(Player player, List<Integer> attackerIndices, Map<Integer, UUID> attackTargets) {
+        harness.forceActivePlayer(player);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+        gs.declareAttackers(gd, player, attackerIndices, attackTargets);
     }
 }

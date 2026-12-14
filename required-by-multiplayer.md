@@ -357,3 +357,19 @@ or more, seating and turn order can differ once turn order changes, and the pred
 
 **Needs.** A seating order kept apart from turn order, read by `PlayerSeatedInDirectionPredicate` and this conjure source. Test:
 in a three-player game, each player's Juggle duplicates come from the library of the player to their right.
+
+---
+
+## 26. "Attack a player other than you if able" has only one opponent to choose
+
+**Found:** 2026-12-14, refactors entry 55 run 2a (Kardur, Doomscourge; Maximum Carnage)
+
+**Problem.** `MustAttackEffect.attackingAPlayerOtherThanYouIfAble()` (Kardur: "creatures your opponents control attack each
+combat if able and attack a player other than you if able"; Maximum Carnage chapter I) and goad share
+`AttackLegalityService.mustAttackOtherPlayerIfAble`. With two players the only "player other than you" is the creature's
+controller's opponent, so Kardur's part does nothing (its ruling: attack you or a planeswalker) and Maximum Carnage only steers
+your own creatures toward the opponent. `CombatAttackService` / `AttackLegalityService.buildAvailableTargets` offer a single
+defending opponent, so "attack another opponent" never comes up.
+
+**Needs.** Several defending players to choose among. Test: in a three-player game, after Kardur resolves, an opponent's
+creature must attack the third player rather than Kardur's controller if able, and may attack Kardur's controller when it can't.

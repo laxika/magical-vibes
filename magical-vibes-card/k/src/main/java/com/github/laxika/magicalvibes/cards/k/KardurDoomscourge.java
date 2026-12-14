@@ -3,13 +3,12 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.GoadCreaturesUntilNextTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -22,8 +21,9 @@ public class KardurDoomscourge extends Card {
 
     public KardurDoomscourge() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                GoadCreaturesUntilNextTurnEffect.requirementOnly(new PermanentNotPredicate(
-                        new PermanentControlledBySourceControllerPredicate())));
+                GrantStaticEffectToPlayerEffect.untilYourNextTurn(
+                        new MustAttackEffect(Subjects.creaturesYourOpponentsControl())
+                                .attackingAPlayerOtherThanYouIfAble()));
         addTrigger(Triggers.creatureDies(new PermanentIsAttackingPredicate(), ObjectRelation.ANY),
                 SequenceEffect.of(new LoseLifeEffect(1, Subjects.eachOpponent()), new GainLifeEffect(1)));
     }

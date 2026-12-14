@@ -989,6 +989,10 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `GrantEffectEffect`. Neither is lost when the affected permanent loses all abilities (CR 613.1f).
   Run G: `GoadTargetCreatureUntilNextTurnEffect.eachCreature(filter)` / `creaturesControlledBy(player)` / `creaturesTargetPlayerControls()` (a
   `controlledBy(targetPlayer(), …)` subject declares the harmful player target; the set found once, CR 608.2h; CR 701.15d).
+  A resolution's "until your next turn, [creatures] attack each combat if able [and attack a player other than you if able]" is
+  not goad and not a locked set: `GrantStaticEffectToPlayerEffect.untilYourNextTurn(new MustAttackEffect(set)[.attackingAPlayerOtherThanYouIfAble()])`,
+  a rule over the set (CR 611.2c; The Akroan War, Kardur, Maximum Carnage). A continuous "is goaded" over a set or the host is
+  `GoadEquippedCreatureEffect` (`()`, `matching(filter)`, CR 701.15b).
 - Types, colours, names: `SetCardTypesEffect`, `LoseAllLandTypesEffect`, `GrantSubtypeEffect.chosenSubtype` (CR 305.7),
   `GrantBasicLandTypeToTargetEffect.of` (CR 611.2c; "choose a land type and a basic land type, each land of the first chosen type
   becomes the second" is `ChooseCreatureTypeAtResolutionEffect.landType()`, any land type, nonbasic too (CR 205.3i), then `.of` over

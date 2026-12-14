@@ -791,26 +791,41 @@ public class AttackLegalityService {
      */
     private List<MustAttackEffect> mustAttackRequirements(GameData gameData, Permanent creature,
                                                           List<CardEffect> grantedEffects) {
-        List<MustAttackEffect> requirements = new ArrayList<>();
+        return boundMustAttackRequirements(gameData, creature, grantedEffects).stream()
+                .map(BoundMustAttack::requirement)
+                .toList();
+    }
+
+    /**
+     * A {@link MustAttackEffect} that binds a creature, with the player its "you" names: the controller of the static
+     * ability or of the floating rule that imposes it, {@code null} for the creature's own or an Aura's requirement.
+     */
+    private record BoundMustAttack(MustAttackEffect requirement, UUID youId) {
+    }
+
+    /** {@link #mustAttackRequirements}, each with the player who imposes it. */
+    private List<BoundMustAttack> boundMustAttackRequirements(GameData gameData, Permanent creature,
+                                                               List<CardEffect> grantedEffects) {
+        List<BoundMustAttack> requirements = new ArrayList<>();
         UUID selfControllerId = gameQueryService.findPermanentController(gameData, creature.getId());
         List<CardEffect> printedEffects = creature.isFaceDown()
                 || gameQueryService.hasLostPrintedAbilities(gameData, creature)
                 ? List.of() : creature.getCard().getStaticEffects();
         for (CardEffect effect : printedEffects) {
             if (effect instanceof MustAttackEffect mustAttack && mustAttack.subject() == null) {
-                requirements.add(mustAttack);
+                requirements.add(new BoundMustAttack(mustAttack, null));
             } else if (effect instanceof ConditionalEffect conditional
                     && conditional.wrapped() instanceof MustAttackEffect mustAttack
                     && mustAttack.subject() == null
                     && selfControllerId != null
                     && conditionEvaluationService.isMet(gameData, conditional.condition(),
                             ConditionContext.forPermanent(creature, selfControllerId))) {
-                requirements.add(mustAttack);
+                requirements.add(new BoundMustAttack(mustAttack, null));
             }
         }
         for (CardEffect effect : grantedEffects) {
             if (effect instanceof MustAttackEffect mustAttack && mustAttack.subject() == null) {
-                requirements.add(mustAttack);
+                requirements.add(new BoundMustAttack(mustAttack, null));
             }
         }
 
@@ -819,14 +834,14 @@ public class AttackLegalityService {
             if (permanent.isAttached() && permanent.getAttachedTo().equals(creature.getId())) {
                 for (CardEffect effect : permanent.getCard().getStaticEffects()) {
                     if (effect instanceof MustAttackEffect mustAttack && mustAttack.subject() == null) {
-                        requirements.add(mustAttack);
+                        requirements.add(new BoundMustAttack(mustAttack, null));
                     }
                 }
             }
             if (creatureControllerId == null || permanent.isFaceDown()) {
                 return;
             }
-            List<MustAttackEffect> imposed = new ArrayList<>();
+            List<BoundMustAttack> imposed = new ArrayList<>();
             FilterContext filterContext = FilterContext.of(gameData)
                     .withSourceCardId(permanent.getOriginalCard().getId())
                     .withSourceControllerId(playerId)
@@ -836,7 +851,7 @@ public class AttackLegalityService {
                         && gameQueryService.staticSubjectNames(gameData, permanent, playerId, creatureControllerId,
                         creature, mustAttack.subject())
                         && filterMatches(creature, mustAttack, filterContext)) {
-                    imposed.add(mustAttack);
+                    imposed.add(new BoundMustAttack(mustAttack, playerId));
                 }
             }
             if (!imposed.isEmpty() && !gameQueryService.hasLostPrintedAbilities(gameData, permanent)) {
@@ -850,7 +865,7 @@ public class AttackLegalityService {
             }
             if (floatingEffect.affectedPermanentId() != null) {
                 if (creature.getId().equals(floatingEffect.affectedPermanentId())) {
-                    requirements.add(mustAttack);
+                    requirements.add(new BoundMustAttack(mustAttack, floatingEffect.controllerId()));
                 }
                 continue;
             }
@@ -862,7 +877,7 @@ public class AttackLegalityService {
                     && filterMatches(creature, mustAttack, FilterContext.of(gameData)
                     .withSourceControllerId(floatingEffect.controllerId())
                     .withSourcePermanentId(floatingEffect.sourcePermanentId()))) {
-                requirements.add(mustAttack);
+                requirements.add(new BoundMustAttack(mustAttack, floatingEffect.controllerId()));
             }
         }
         return requirements;
@@ -1104,6 +1119,21 @@ public class AttackLegalityService {
         });
         if (mustAttackOtherPlayer[0]) {
             return true;
+        }
+        // "... and attack a player other than you if able" without the goaded designation (Kardur, Doomscourge).
+        for (BoundMustAttack bound : boundMustAttackRequirements(gameData, creature,
+                gameQueryService.computeStaticBonus(gameData, creature).grantedEffects())) {
+            UUID youId = bound.youId();
+            if (!bound.requirement().playerOtherThanYouIfAble() || youId == null) {
+                continue;
+            }
+            boolean canAttackOtherPlayer = validTargetIds.stream()
+                    .filter(gameData.playerIds::contains)
+                    .filter(id -> !id.equals(youId))
+                    .anyMatch(id -> canAttackDefender(gameData, creature, id));
+            if (canAttackOtherPlayer && (!gameData.playerIds.contains(targetId) || targetId.equals(youId))) {
+                return true;
+            }
         }
         return false;
     }

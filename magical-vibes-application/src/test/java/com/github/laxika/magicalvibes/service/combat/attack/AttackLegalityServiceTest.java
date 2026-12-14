@@ -49,10 +49,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GoadCreaturesUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetCreatureMustAttackDamagedPlayerUntilNextTurnEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
@@ -612,16 +609,52 @@ class AttackLegalityServiceTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A floating goad requirement covers matching opposing creatures")
-    void floatingGoadRequirementCoversMatchingOpposingCreatures() {
+    @DisplayName("A floating rule over creatures your opponents control binds an opposing creature that arrives later")
+    void floatingSetRequirementCoversLaterOpposingCreatures() {
+        gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Kardur, Doomscourge", null, player1.getId(),
+                new MustAttackEffect(Subjects.creaturesYourOpponentsControl()).attackingAPlayerOtherThanYouIfAble(),
+                player1.getId(), Duration.UNTIL_YOUR_NEXT_TURN));
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
-        var goad = new GoadCreaturesUntilNextTurnEffect(new PermanentNotPredicate(
-                new PermanentControlledBySourceControllerPredicate()));
-        gd.addFloatingEffect(new FloatingContinuousEffect(
-                UUID.randomUUID(), "Kardur, Doomscourge", null, player1.getId(), goad,
-                null, null, goad.affectedPredicate(), Duration.UNTIL_YOUR_NEXT_TURN, 0));
+        Permanent ownBears = addCreatureReady(player1, new GrizzlyBears());
 
         assertThat(als.getMustAttackRequirementCount(gd, bears)).isEqualTo(1);
+        assertThat(als.getMustAttackRequirementCount(gd, ownBears)).isZero();
+    }
+
+    @Test
+    @DisplayName("A creature that must attack a player other than you attacks that player, not their planeswalker")
+    void playerOtherThanYouRequirementRefusesAPlaneswalker() {
+        gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Maximum Carnage", null, player1.getId(),
+                new MustAttackEffect(Subjects.allCreatures()).attackingAPlayerOtherThanYouIfAble(),
+                player1.getId(), Duration.UNTIL_YOUR_NEXT_TURN));
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new ChandraNalaar());
+
+        assertThat(als.mustAttackOtherPlayerIfAble(gd, bears, planeswalker.getId())).isTrue();
+        assertThat(als.mustAttackOtherPlayerIfAble(gd, bears, player2.getId())).isFalse();
+    }
+
+    @Test
+    @DisplayName("With no player other than you to attack, a creature may attack you")
+    void playerOtherThanYouRequirementFallsBackToYou() {
+        gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Maximum Carnage", null, player1.getId(),
+                new MustAttackEffect(Subjects.allCreatures()).attackingAPlayerOtherThanYouIfAble(),
+                player1.getId(), Duration.UNTIL_YOUR_NEXT_TURN));
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+
+        assertThat(als.mustAttackOtherPlayerIfAble(gd, bears, player1.getId())).isFalse();
+    }
+
+    @Test
+    @DisplayName("A plain floating set requirement lets a creature attack a planeswalker")
+    void plainSetRequirementAllowsAPlaneswalker() {
+        gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("The Akroan War", null, player2.getId(),
+                new MustAttackEffect(Subjects.creaturesYourOpponentsControl()), player2.getId(),
+                Duration.UNTIL_YOUR_NEXT_TURN));
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new ChandraNalaar());
+
+        assertThat(als.mustAttackOtherPlayerIfAble(gd, bears, planeswalker.getId())).isFalse();
     }
 
     @Test
