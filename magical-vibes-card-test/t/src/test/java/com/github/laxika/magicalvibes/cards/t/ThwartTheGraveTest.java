@@ -83,12 +83,16 @@ class ThwartTheGraveTest extends BaseCardTest {
         addFullParty();
         Card creature = new ProwlingFelidar();
         harness.setGraveyard(player1, List.of(creature));
-        harness.setHand(player1, List.of(new ThwartTheGrave()));
+        Card thwart = new ThwartTheGrave();
+        harness.setHand(player1, List.of(thwart));
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         harness.castSorcery(player1, 0, 0);
+        // The cost is locked in and paid after the targets are chosen (CR 601.2c, 601.2f-h).
+        choose(creature);
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(thwart.getId()));
     }
 
     @Test
