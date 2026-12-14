@@ -42,9 +42,10 @@ class NicolBolasDragonGodTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(drawnCard);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ExilePermanentsOrHandCardsChoice.class);
+                .isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(harness.promptCardIds(player2)).containsExactly(opponentHandCard.getId());
 
-        harness.handleMultipleCardsChosen(player2, List.of(opponentPermanent.getCard().getId()));
+        harness.handleMultiplePermanentsChosen(player2, List.of(opponentPermanent.getId()));
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(opponentHandCard);
         assertThat(gd.getPlayerExiledCards(player2.getId()))
@@ -143,6 +144,7 @@ class NicolBolasDragonGodTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+1 lets the opponent exile a card from their hand instead of a permanent")
     void plusOneCanExileAHandCardInsteadOfAPermanent() {
         Permanent nicol = addReadyNicol(player1, 4);
         Card drawn = new PrimordialWurm();
@@ -154,7 +156,7 @@ class NicolBolasDragonGodTest extends BaseCardTest {
 
         harness.activateAbility(player1, battlefieldIndex(player1, nicol), 0, null, null);
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player2, List.of(handCard.getId()));
+        harness.handleMultiplePermanentsChosen(player2, List.of(handCard.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
@@ -164,6 +166,7 @@ class NicolBolasDragonGodTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+1 still draws when the opponent has nothing to exile")
     void plusOneStillDrawsWhenOpponentHasNothingToExile() {
         Permanent nicol = addReadyNicol(player1, 4);
         Card drawn = new PrimordialWurm();
@@ -180,6 +183,7 @@ class NicolBolasDragonGodTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot activate an ability the other planeswalker has lost")
     void cannotActivateAnAbilityAnotherPlaneswalkerHasLost() {
         Permanent nicol = addReadyNicol(player1, 4);
         Permanent ugin = addReadyPlaneswalker(player2, new UginTheIneffable(), 4);
@@ -193,6 +197,7 @@ class NicolBolasDragonGodTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Loses the borrowed abilities when the other planeswalker leaves")
     void losesBorrowedAbilitiesWhenTheOtherPlaneswalkerLeaves() {
         Permanent nicol = addReadyNicol(player1, 4);
         Permanent ugin = addReadyPlaneswalker(player2, new UginTheIneffable(), 4);
@@ -204,6 +209,7 @@ class NicolBolasDragonGodTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Borrowed and own loyalty abilities share the once-per-turn limit")
     void borrowedAndOwnAbilitiesShareTheOncePerTurnLimit() {
         Permanent nicol = addReadyNicol(player1, 4);
         addReadyPlaneswalker(player2, new UginTheIneffable(), 4);
@@ -219,6 +225,7 @@ class NicolBolasDragonGodTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-3 still resolves when paying its loyalty cost removes Nicol Bolas")
     void minusThreeResolvesWhenPayingItsCostRemovesNicol() {
         Permanent nicol = addReadyNicol(player1, 3);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new PrimordialWurm());
@@ -231,6 +238,7 @@ class NicolBolasDragonGodTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-8 spares an opponent with a legendary creature")
     void minusEightSparesAnOpponentWithALegendaryCreature() {
         Permanent nicol = addReadyNicol(player1, 8);
         harness.addToBattlefield(player2, new FblthpTheLost());
@@ -244,6 +252,7 @@ class NicolBolasDragonGodTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-8 does not spare an opponent with only a nonlegendary creature")
     void minusEightDoesNotSpareAnOpponentWithOnlyANonlegendaryCreature() {
         Permanent nicol = addReadyNicol(player1, 8);
         harness.addToBattlefield(player2, new PrimordialWurm());

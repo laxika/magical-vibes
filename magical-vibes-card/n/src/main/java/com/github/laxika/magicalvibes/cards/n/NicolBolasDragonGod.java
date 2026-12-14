@@ -5,11 +5,14 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ControllerLosesGameEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerExilesPermanentsOrCardsFromHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -32,9 +35,14 @@ public class NicolBolasDragonGod extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 +1,
+                // Each opponent chooses in turn order from the active player, then all chosen are exiled at once
+                // (its ruling).
                 List.of(new DrawCardEffect(1),
-                        EachPlayerExilesPermanentsOrCardsFromHandEffect.opponents(
-                                new Fixed(1))),
+                        ChoosePermanentsEffect.eachChooses(Subjects.eachOpponent(), 1, Subjects.allPermanents(),
+                                "a card from your hand or a permanent you control").andCardsInTheirHand(),
+                        SequenceEffect.simultaneous(
+                                new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)),
+                                ExileCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)))),
                 "+1: You draw a card. Each opponent exiles a card from their hand or a permanent "
                         + "they control."
         ));

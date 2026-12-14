@@ -2882,6 +2882,21 @@ public class GameTestHarness {
     }
 
     /**
+     * The ids of the cards the active interaction's prompt shows {@code player}'s client: projected for that player, so
+     * it shows another player's hand to no one but them (CR 402.3).
+     */
+    public List<UUID> promptCardIds(Player player) {
+        PendingInteraction active = gameData.interaction.activeInteraction();
+        assertThat(active).as("an active interaction").isNotNull();
+        Object projected = promptProjection.project(gameData, active, player.getId()).orElseThrow();
+        assertThat(projected).isInstanceOf(InteractionPromptMessage.class);
+        List<com.github.laxika.magicalvibes.networking.model.CardView> cards =
+                ((InteractionPromptMessage) projected).cards();
+        return cards == null ? List.of() : cards.stream().map(com.github.laxika.magicalvibes.networking.model.CardView::id)
+                .toList();
+    }
+
+    /**
      * The option labels of the active list choice as {@code player}'s client reads them: projected for that player, so
      * an option names a face-down object only if they may look at it (CR 708.5) and options that read the same are
      * numbered apart.

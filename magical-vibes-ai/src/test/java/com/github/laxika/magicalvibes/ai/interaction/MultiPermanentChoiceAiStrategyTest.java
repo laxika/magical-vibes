@@ -251,6 +251,29 @@ class MultiPermanentChoiceAiStrategyTest {
         assertChosen(List.of(second.getId(), first.getId()));
     }
 
+    @Test
+    @DisplayName("Exiling some of its own permanents and hand cards, the AI gives up its cheapest hand cards first")
+    void givesUpItsCheapestHandCardsBeforeItsPermanents() throws Exception {
+        Permanent weak = creature("Weak", 1);
+        gameData.playerBattlefields.get(aiPlayerId).add(weak);
+        org.mockito.Mockito.lenient().when(gameQueryService.getEffectivePower(gameData, weak)).thenReturn(1);
+        Card cheap = new Card();
+        cheap.setManaCost("{1}");
+        Card costly = new Card();
+        costly.setManaCost("{4}");
+        gameData.playerHands.put(aiPlayerId, new ArrayList<>(List.of(costly, cheap)));
+        ChoosePermanentsEffect choose = ChoosePermanentsEffect.eachChooses(Subjects.eachPlayer(), 2,
+                Subjects.allPermanents(), "permanents you control and/or cards from your hand").andCardsInTheirHand();
+        gameData.pendingEffectResolutionEntry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(), aiPlayerId,
+                "Source", List.of(choose), (UUID) null, (UUID) null);
+
+        strategy.answer(new PendingInteraction.MultiPermanentChoice(aiPlayerId, List.of(weak.getId()), List.of(),
+                List.of(costly.getId(), cheap.getId()), 2, new MultiPermanentChoiceContext.ChoosePermanents(choose, 2),
+                "Choose."), context());
+
+        assertChosen(List.of(cheap.getId(), costly.getId()));
+    }
+
     private void answerChoice(ChoosePermanentsEffect choose, List<Permanent> offered, int maximum, CardEffect next)
             throws Exception {
         List<CardEffect> steps = next == null ? List.of(choose) : List.of(choose, next);

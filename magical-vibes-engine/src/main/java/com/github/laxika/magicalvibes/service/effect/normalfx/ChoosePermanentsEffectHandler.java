@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
@@ -12,6 +13,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext.RecordChosenP
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -123,7 +125,10 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
             candidates = sacrificeable.isEmpty() && !choose.minimum().equals(new Fixed(0)) ? theirs : sacrificeable;
         }
         AmountContext context = AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot());
-        int maximum = choose.maximum() == null ? candidates.size() : Math.min(candidates.size(),
+        // A choice that takes in each chooser's hand may choose its cards too.
+        int pool = candidates.size() + (choose.handToo()
+                ? gameData.playerHands.values().stream().mapToInt(List::size).sum() : 0);
+        int maximum = choose.maximum() == null ? pool : Math.min(pool,
                 amountEvaluationService.evaluate(gameData, choose.maximum(), context));
         if (choose.paidFor() != null && choose.oneForEach() == null) {
             maximum = Math.min(maximum, timesPayable(gameData, entry, choose, chooserId, maximum));
@@ -181,6 +186,14 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                         continue;
                     }
                     theirs.stream().filter(offer -> !offer.permanentIds().isEmpty()).forEach(choices::add);
+                } else if (choose.handToo()) {
+                    // Their permanents and the cards in their hand; the label names both.
+                    List<UUID> withHand = new ArrayList<>(offered);
+                    gameData.playerHands.getOrDefault(playerId, List.of()).forEach(card -> withHand.add(card.getId()));
+                    if (!withHand.isEmpty()) {
+                        choices.add(new Offer(playerId, withHand, GameText.builder().append(sourceName)
+                                .text(verb + choose.label() + ".").build()));
+                    }
                 } else if (!offered.isEmpty()) {
                     choices.add(choose.chosenByEach()
                             ? new Offer(playerId, offered, GameText.builder().append(sourceName)
@@ -351,7 +364,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
             boolean offeredOnce = choose.oneForEachHost()
                     || choose.eachChoice() != null && choose.eachChoice().offeredOnce();
             List<UUID> offered = offer.permanentIds().stream()
-                    .filter(id -> gameQueryService.findPermanentById(gameData, id) != null)
+                    .filter(id -> stillThere(gameData, choose, offer.chooserId(), id))
                     .filter(id -> !offeredOnce || chosen.stream().noneMatch(choice -> choice.objectId().equals(id)))
                     .toList();
             if (choose.eachChoice() != null && choose.eachChoice().inFull()) {
@@ -373,10 +386,18 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                 continue;
             }
             List<Offer> later = List.copyOf(choices.subList(i + 1, choices.size()));
-            if (least != 1 || most != 1 || choose.totalPowerAtMost() != null || choose.paidFor() != null) {
+            if (least != 1 || most != 1 || choose.totalPowerAtMost() != null || choose.paidFor() != null
+                    || choose.handToo()) {
                 var next = new MultiPermanentChoiceContext.ChoosePermanents(choose, least, offer.chooserId(),
                         List.copyOf(chosen), later, askedAbout, offer.forId());
-                if (choose.paidFor() != null && choose.paidFor().eachAskedAbout()) {
+                if (choose.handToo()) {
+                    // The cards of their hand are offered beside their permanents, shown to them alone (CR 402.3).
+                    List<UUID> permanentIds = offered.stream()
+                            .filter(id -> gameQueryService.findPermanentById(gameData, id) != null).toList();
+                    List<UUID> handCardIds = offered.stream().filter(id -> !permanentIds.contains(id)).toList();
+                    playerInputService.beginMultiPermanentChoice(gameData, offer.chooserId(), permanentIds,
+                            handCardIds, most, next, offer.prompt());
+                } else if (choose.paidFor() != null && choose.paidFor().eachAskedAbout()) {
                     playerInputService.beginRuleMultiPermanentChoice(gameData, offer.chooserId(), offered, most, next,
                             offer.prompt());
                 } else {
@@ -392,8 +413,12 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
             return true;
         }
         List<StepOutcome.Choice> made = chosen.stream()
-                .filter(choice -> gameQueryService.findPermanentById(gameData, choice.objectId()) != null)
+                .filter(choice -> stillThere(gameData, choose, choice.chooserId(), choice.objectId()))
                 .toList();
+        if (choose.handToo()) {
+            recordWithHandCards(gameData, entry, choose, made);
+            return false;
+        }
         if (choose.paidFor() != null) {
             payAndRecord(gameData, entry, choose, made, askedAbout);
             return false;
@@ -401,6 +426,70 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         record(gameData, entry, choose, present(gameData, made.stream().map(StepOutcome.Choice::objectId).toList()),
                 made);
         return false;
+    }
+
+    /**
+     * Whether {@code id} is still one {@code chooserId} may choose: a permanent on the battlefield, or, of a choice that
+     * takes in their hand ({@link ChoosePermanentsEffect#handToo}), a card still in their hand.
+     */
+    private boolean stillThere(GameData gameData, ChoosePermanentsEffect choose, UUID chooserId, UUID id) {
+        return gameQueryService.findPermanentById(gameData, id) != null
+                || choose.handToo() && gameData.playerHands.getOrDefault(chooserId, List.of()).stream()
+                .anyMatch(card -> card.getId().equals(id));
+    }
+
+    /**
+     * Records a choice each player made among their permanents and the cards in their hand
+     * ({@link ChoosePermanentsEffect#handToo}) as the CHOOSE step: its objects are the chosen permanents and hand cards
+     * with who chose what, the hand cards also recorded as cards in that hand, so {@code cardsThisWay(CHOOSE)} names
+     * them. The log names the permanents and counts each player's hand cards without naming them (CR 101.4a, 402.3).
+     */
+    private void recordWithHandCards(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose,
+                                     List<StepOutcome.Choice> made) {
+        if (made.isEmpty()) {
+            recordStep(entry, choose, StepOutcome.NONE);
+            gameLogService.append(gameData, GameLog.text("Nothing is chosen."));
+            return;
+        }
+        List<UUID> objects = new ArrayList<>();
+        List<UUID> players = new ArrayList<>();
+        List<MovedCard> handCards = new ArrayList<>();
+        Map<UUID, Integer> fromHand = new LinkedHashMap<>();
+        var log = GameLog.builder().text("Chosen by each player: ");
+        boolean first = true;
+        for (StepOutcome.Choice choice : made) {
+            UUID id = choice.objectId();
+            if (objects.contains(id)) {
+                continue;
+            }
+            objects.add(id);
+            Permanent permanent = gameQueryService.findPermanentById(gameData, id);
+            UUID playerId = permanent != null ? gameQueryService.findPermanentController(gameData, id)
+                    : choice.chooserId();
+            if (playerId != null && !players.contains(playerId)) {
+                players.add(playerId);
+            }
+            if (permanent == null) {
+                handCards.add(gameData.boundToStay(new MovedCard(id, id, Zone.HAND, playerId)));
+                fromHand.merge(playerId, 1, Integer::sum);
+                continue;
+            }
+            log.text(first ? "" : ", ");
+            first = false;
+            if (permanent.isFaceDown()) {
+                log.text("a face-down permanent");
+            } else {
+                log.card(permanent.getCard());
+            }
+        }
+        for (Map.Entry<UUID, Integer> hand : fromHand.entrySet()) {
+            int count = hand.getValue();
+            log.text((first ? "" : ", ") + count + (count == 1 ? " card" : " cards") + " from "
+                    + gameData.playerIdToName.get(hand.getKey()) + "'s hand");
+            first = false;
+        }
+        gameLogService.append(gameData, log.text(".").build());
+        recordStep(entry, choose, StepOutcome.ofObjects(objects, players, handCards).withChoices(made));
     }
 
     /**

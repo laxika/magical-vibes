@@ -166,9 +166,11 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
      *                    offered, and a player who couldn't choose one for each chooses none
      * @param tieBreak    whether each player chooses only to break a tie ({@link #breakingTies}): a player's lone
      *                    candidate is "the one", not chosen, so it is theirs even if it can't be chosen
+     * @param handToo     whether each player is also offered the cards in their own hand
+     *                    ({@link #andCardsInTheirHand}): "permanents they control and/or cards from their hand"
      */
     public record EachChoice(Among among, FirstChooser first, List<Each> each, boolean offeredOnce, boolean inFull,
-                             boolean tieBreak) {
+                             boolean tieBreak, boolean handToo) {
 
         public EachChoice {
             Objects.requireNonNull(among, "among");
@@ -188,6 +190,15 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
             if (tieBreak && !each.isEmpty()) {
                 throw new IllegalArgumentException("Only one choice per player breaks a tie");
             }
+            if (handToo && (among != Among.OWN || !each.isEmpty() || tieBreak)) {
+                throw new IllegalArgumentException("Only a player's one choice among their own permanents takes in"
+                        + " their hand");
+            }
+        }
+
+        public EachChoice(Among among, FirstChooser first, List<Each> each, boolean offeredOnce, boolean inFull,
+                          boolean tieBreak) {
+            this(among, first, each, offeredOnce, inFull, tieBreak, false);
         }
 
         public EachChoice(Among among, FirstChooser first, List<Each> each, boolean offeredOnce) {
@@ -662,7 +673,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs,
                 new EachChoice(eachChoice.among(), eachChoice.first(), eachChoice.each(), true,
-                        eachChoice.inFull(), eachChoice.tieBreak()),
+                        eachChoice.inFull(), eachChoice.tieBreak(), eachChoice.handToo()),
                 totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost);
     }
 
@@ -682,7 +693,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs,
                 new EachChoice(eachChoice.among(), eachChoice.first(), eachChoice.each(), true, true,
-                        eachChoice.tieBreak()),
+                        eachChoice.tieBreak(), eachChoice.handToo()),
                 totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost);
     }
 
@@ -720,7 +731,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs,
                 new EachChoice(eachChoice.among(), first, eachChoice.each(), eachChoice.offeredOnce(),
-                        eachChoice.inFull(), eachChoice.tieBreak()),
+                        eachChoice.inFull(), eachChoice.tieBreak(), eachChoice.handToo()),
                 totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost);
     }
 
@@ -735,8 +746,38 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs,
                 new EachChoice(eachChoice.among(), eachChoice.first(), eachChoice.each(), eachChoice.offeredOnce(),
-                        eachChoice.inFull(), true),
+                        eachChoice.inFull(), true, eachChoice.handToo()),
                 totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost);
+    }
+
+    /**
+     * The same choice by each player among the candidates they control and the cards in their own hand: "each player
+     * exiles X permanents they control and/or cards from their hand", "each opponent exiles a card from their hand or a
+     * permanent they control". The label names both ("a card from your hand or a permanent you control"). A player
+     * with no more of them than they must choose chooses them all unasked. Each is shown only their own hand
+     * (CR 402.3), and the log counts the cards a player chose from their hand without naming them (CR 101.4a). The
+     * CHOOSE step's objects are the chosen permanents and hand cards, with who chose what; the hand cards are also
+     * recorded as cards in that hand, so {@code Subjects.thisWay(StepKind.CHOOSE)} names the chosen permanents and
+     * {@code Subjects.cardsThisWay(StepKind.CHOOSE)} the chosen hand cards, and "then all of them are exiled" is both
+     * exiles in one {@code SequenceEffect.simultaneous}.
+     */
+    public ChoosePermanentsEffect andCardsInTheirHand() {
+        requireEachChoice();
+        if (!chosenByEach() || eachChoice.among() != Among.OWN || !qualities().isEmpty() || eachChoice.tieBreak()
+                || paidFor != null || sacrificing || totalPowerAtMost != null || different != null) {
+            throw new IllegalStateException("Only each player's plain choice among their own permanents takes in"
+                    + " their hand: " + this);
+        }
+        return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
+                forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs,
+                new EachChoice(eachChoice.among(), eachChoice.first(), eachChoice.each(), eachChoice.offeredOnce(),
+                        eachChoice.inFull(), eachChoice.tieBreak(), true),
+                totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost);
+    }
+
+    /** Whether each chooser is also offered the cards in their own hand ({@link #andCardsInTheirHand}). */
+    public boolean handToo() {
+        return eachChoice != null && eachChoice.handToo();
     }
 
     /**

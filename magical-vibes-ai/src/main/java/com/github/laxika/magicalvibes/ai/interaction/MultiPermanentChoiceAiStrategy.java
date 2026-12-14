@@ -55,8 +55,8 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
 
         List<UUID> chosen;
         if (interaction.context() instanceof MultiPermanentChoiceContext.ChoosePermanents choice) {
-            chosen = ChosenPermanentsAiChoice.choose(
-                    ctx, choice.effect(), validPermanentIds, choice.minimum(), interaction.maxCount());
+            chosen = ChosenPermanentsAiChoice.choose(ctx, choice.effect(), validPermanentIds,
+                    validCardIds == null ? List.of() : validCardIds, choice.minimum(), interaction.maxCount());
         } else if (interaction.context() instanceof MultiPermanentChoiceContext.StackedDividedDamageTargets divided
                 && divided.prevention()) {
             chosen = validPlayerIds != null && validPlayerIds.contains(ctx.aiPlayerId())

@@ -892,6 +892,114 @@ class ChoosePermanentsEffectHandlerTest {
     }
 
     @Nested
+    @DisplayName("Each player choosing among their permanents and the cards in their hand")
+    class HandToo {
+
+        private Permanent yours;
+        private Permanent theirs;
+        private Card yourCard;
+        private Card theirCard;
+
+        @BeforeEach
+        void setUpPlayers() {
+            gd.orderedPlayerIds.add(controllerId);
+            gd.orderedPlayerIds.add(opponentId);
+            yours = land("Grizzly Bears");
+            theirs = land("Hill Giant");
+            yourCard = new Card();
+            theirCard = new Card();
+            gd.playerHands.put(controllerId, new java.util.ArrayList<>(List.of(yourCard)));
+            gd.playerHands.put(opponentId, new java.util.ArrayList<>(List.of(theirCard)));
+        }
+
+        private ChoosePermanentsEffect oneEach() {
+            return ChoosePermanentsEffect.eachChooses(Subjects.eachPlayer(), 1, Subjects.allPermanents(),
+                    "a card from your hand or a permanent you control").andCardsInTheirHand();
+        }
+
+        private StackEntry resolve(ChoosePermanentsEffect choose, List<Permanent> permanents) {
+            StackEntry entry = entry(choose);
+            gd.pendingEffectResolutionEntry = entry;
+            when(subjectResolutionService.permanents(gd, entry, choose, choose.candidates())).thenReturn(permanents);
+            when(subjectResolutionService.players(gd, entry, choose, Subjects.eachPlayer()))
+                    .thenReturn(List.of(controllerId, opponentId));
+            org.mockito.Mockito.lenient().when(gameQueryService.findPermanentById(eq(gd), any()))
+                    .thenAnswer(invocation -> {
+                        UUID id = invocation.getArgument(1);
+                        return permanents.stream().filter(p -> p.getId().equals(id)).findFirst().orElse(null);
+                    });
+            org.mockito.Mockito.lenient().when(gameQueryService.findPermanentController(gd, yours.getId()))
+                    .thenReturn(controllerId);
+            org.mockito.Mockito.lenient().when(gameQueryService.findPermanentController(gd, theirs.getId()))
+                    .thenReturn(opponentId);
+            when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(1);
+            handler.resolve(gd, entry, choose);
+            return entry;
+        }
+
+        @Test
+        @DisplayName("Each is offered the cards of their own hand beside their permanents, asked even for one")
+        void offersTheirOwnHandBesideTheirPermanents() {
+            resolve(oneEach(), List.of(yours, theirs));
+
+            verify(playerInputService).beginMultiPermanentChoice(eq(gd), eq(controllerId), eq(List.of(yours.getId())),
+                    eq(List.of(yourCard.getId())), eq(1),
+                    argThat(context -> context instanceof MultiPermanentChoiceContext.ChoosePermanents choice
+                            && choice.minimum() == 1 && choice.laterChoices().size() == 1),
+                    any(GameText.class));
+        }
+
+        @Test
+        @DisplayName("A chosen hand card is one of the CHOOSE step's objects and a card in that hand")
+        void recordsAChosenHandCardAsACardInThatHand() {
+            ChoosePermanentsEffect choose = oneEach();
+            StackEntry entry = resolve(choose, List.of(yours, theirs));
+            var context = new MultiPermanentChoiceContext.ChoosePermanents(choose, 1, controllerId, List.of(),
+                    List.of(new PermanentChoiceContext.RecordChosenPermanents.Offer(opponentId,
+                            List.of(theirs.getId(), theirCard.getId()), GameText.plain("choose"))));
+
+            assertThat(handler.completeMultiChoice(gd, List.of(yourCard.getId()), context)).isTrue();
+            var last = (MultiPermanentChoiceContext.ChoosePermanents)
+                    org.mockito.Mockito.mockingDetails(playerInputService).getInvocations().stream()
+                            .filter(call -> call.getMethod().getName().equals("beginMultiPermanentChoice"))
+                            .reduce((first, second) -> second).orElseThrow().getArgument(5);
+            assertThat(handler.completeMultiChoice(gd, List.of(theirs.getId()), last)).isFalse();
+
+            StepOutcome chosen = entry.getResolutionResults().outcome(StepKind.CHOOSE);
+            assertThat(chosen.objectIds()).containsExactly(yourCard.getId(), theirs.getId());
+            assertThat(chosen.movedCards()).singleElement().satisfies(card -> {
+                assertThat(card.cardId()).isEqualTo(yourCard.getId());
+                assertThat(card.zone()).isEqualTo(com.github.laxika.magicalvibes.model.Zone.HAND);
+                assertThat(card.ownerId()).isEqualTo(controllerId);
+            });
+            assertThat(chosen.choices()).extracting(StepOutcome.Choice::chooserId)
+                    .containsExactly(controllerId, opponentId);
+        }
+
+        @Test
+        @DisplayName("With no permanents, a player's lone hand card is chosen unasked")
+        void choosesALoneHandCardUnasked() {
+            gd.playerHands.put(opponentId, new java.util.ArrayList<>());
+
+            StackEntry entry = resolve(oneEach(), List.of());
+
+            verify(playerInputService, never()).beginMultiPermanentChoice(any(), any(), any(), any(), anyInt(),
+                    any(), any(GameText.class));
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(yourCard.getId());
+        }
+
+        @Test
+        @DisplayName("Only each player's plain choice among their own permanents takes in their hand")
+        void onlyAnOwnChoiceTakesInTheHand() {
+            ChoosePermanentsEffect amongAll = ChoosePermanentsEffect.eachChoosesOneOf(Subjects.eachPlayer(),
+                    Subjects.allPermanents(), "a permanent");
+
+            assertThatThrownBy(amongAll::andCardsInTheirHand).isInstanceOf(IllegalStateException.class);
+        }
+    }
+
+    @Nested
     @DisplayName("A choice paid for")
     class PaidFor {
 

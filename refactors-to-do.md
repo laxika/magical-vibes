@@ -59,7 +59,7 @@ the record and its handler, adds a ledger row (step name `entry <N> <run>`), upd
 `EffectCountRatchetTest`'s baselines. The owner decided (2026-12-05) that one-card records fold too, onto a general option named
 in rules terms, never one named after the card. Multiplayer-only cases go to `required-by-multiplayer.md`.
 
-**Problem.** 3 records run "each player chooses, then all act" (CR 101.4) or a per-player sequence in their own handler. The step
+**Problem.** 2 records run "each player chooses, then all act" (CR 101.4) or a per-player sequence in their own handler. The step
 repeat over players, `RepeatEffect.forEachPlayer`, landed on 2026-12-11 (Grave Sifter, Orzhov Advokist, Agitator Ant and
 Protection Racket folded, ledger step `entry 47 1`), then one reflexive ability per permanent, `QueueReflexiveAbilityEffect.eachAbout`
 with `ChoosePermanentsEffect.upToOneOfThemForEach` (Nihiloor and Explosion of Riches folded, ledger step `entry 47 2`), then a
@@ -75,7 +75,10 @@ placer (Human-Time Lord Meta-Crisis folded, ledger step `entry 47 7`), then a sh
 put into a library, read by `ownersOf(cardsThisWay(SHUFFLE_INTO_LIBRARY))`, and over `ownedBy(players, filter)` shuffles every
 one of those players' libraries (CR 701.24d) (Collision of Realms folded, ledger step `entry 47 8`), then
 `UnlessPaysEffect.forEach` over targets with `.payingTogether()`, a draw ransom drawn once per object paid for and not offered
-past a "can't draw" limit (CR 608.2d, 121.3) (Decoy Gambit folded, ledger step `entry 47 9`); each record below still needs the
+past a "can't draw" limit (CR 608.2d, 121.3) (Decoy Gambit folded, ledger step `entry 47 9`), then each player's choice among their permanents and
+the cards in their hand, `ChoosePermanentsEffect...andCardsInTheirHand()`, exiled as one event by `SequenceEffect.simultaneous`
+over `thisWay(CHOOSE)` and `cardsThisWay(CHOOSE)` (Nicol Bolas, Dragon-God and Descent into Madness folded, ledger step
+`entry 47 10`); each record below still needs the
 piece its line names:
 
 - `EachOpponentChoosesCreatureCreateTokenCopyWithTotalPowerToughnessEffect` (Benthic Anomaly): `oneForEach(eachOpponent(), ...)`
@@ -88,10 +91,8 @@ piece its line names:
   controller (`ApplyRuleToPermanentEffect` refuses a set; no `Duration` ends "for as long as it has a [kind] counter on it").
   Fold with it the three handlers that float `CreaturesCantAttackControllerUnlessPredicateEffect` by hand (Illusionist's Gambit, the
   d20 restriction, the until-next-turn record).
-- `EachPlayerExilesPermanentsOrCardsFromHandEffect` (Nicol Bolas, Dragon-God; Descent into Madness): no choice step spans
-  permanents and hand cards, and no exile step takes both at once.
 
-**Why it matters.** 5 handlers each keep their own APNAP loop.
+**Why it matters.** 4 handlers each keep their own APNAP loop.
 
 **Proposed direction.** Build the piece each record's line names, then fold it onto that with the choice steps,
 `thisWay(CHOOSE)` and `RepeatEffect.forEachPlayer` (that player `triggeringPlayer()` in their run).

@@ -38,7 +38,7 @@ class DescentIntoMadnessTest extends BaseCardTest {
 
         // Player 1 controls Descent + Grizzly Bears, so they must choose; player 2 only has the
         // Lions, which is auto-exiled with no prompt.
-        answerChoice(player1, bears.getCard().getId());
+        answerChoice(player1, bears.getId());
 
         assertThat(battlefield(player1)).doesNotContain(bears);
         assertThat(battlefield(player2)).doesNotContain(lions);
@@ -73,7 +73,7 @@ class DescentIntoMadnessTest extends BaseCardTest {
 
         // Counter goes to 2, so player 1 exiles two of their three permanents.
         assertThat(descent.getCounterCount(CounterType.DESPAIR)).isEqualTo(2);
-        answerChoice(player1, bears.getCard().getId(), lions.getCard().getId());
+        answerChoice(player1, bears.getId(), lions.getId());
 
         assertThat(battlefield(player1)).containsExactly(descent);
         assertThat(exiledCardIds()).contains(bears.getCard().getId(), lions.getCard().getId());
@@ -119,7 +119,7 @@ class DescentIntoMadnessTest extends BaseCardTest {
         Permanent bears = addCreature(player1, new GrizzlyBears());
 
         triggerUpkeep(player1);
-        answerChoice(player1, bears.getCard().getId());
+        answerChoice(player1, bears.getId());
 
         assertThat(battlefield(player2)).isEmpty();
         assertThat(exiledCardIds()).containsExactly(bears.getCard().getId());
@@ -136,7 +136,7 @@ class DescentIntoMadnessTest extends BaseCardTest {
         harness.setHand(player1, List.of(handCard));
 
         triggerUpkeep(player1);
-        answerChoice(player1, bears.getCard().getId(), handCard.getId());
+        answerChoice(player1, bears.getId(), handCard.getId());
 
         assertThat(battlefield(player1)).containsExactly(descent);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -185,12 +185,12 @@ class DescentIntoMadnessTest extends BaseCardTest {
         Permanent otherBears = addCreature(player2, new GrizzlyBears());
 
         triggerUpkeep(player1);
-        answerChoice(player1, descent.getCard().getId());
+        answerChoice(player1, descent.getId());
 
         assertThat(exiledCardIds()).isEmpty();
         assertThat(battlefield(player1)).containsExactly(descent, bears);
         assertThat(battlefield(player2)).containsExactly(lions, otherBears);
-        answerChoice(player2, lions.getCard().getId());
+        answerChoice(player2, lions.getId());
 
         assertThat(battlefield(player1)).containsExactly(bears);
         assertThat(battlefield(player2)).containsExactly(otherBears);
@@ -230,12 +230,41 @@ class DescentIntoMadnessTest extends BaseCardTest {
 
         triggerUpkeep(player1);
 
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
-                List.of(descent.getCard().getId(), bears.getCard().getId())))
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1,
+                List.of(descent.getId(), bears.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(exiledCardIds()).isEmpty();
-        answerChoice(player1, bears.getCard().getId());
+        answerChoice(player1, bears.getId());
         assertThat(battlefield(player1)).containsExactly(descent);
+    }
+
+    @Test
+    @DisplayName("Each chooser is shown only their own hand, and the log counts a chosen hand card without naming it")
+    void handCardsStayHidden() {
+        emptyHands();
+        addDescent(player1);
+        Permanent bears = addCreature(player2, new GrizzlyBears());
+        Permanent lions = addCreature(player2, new SavannahLions());
+        Card ownCard = new SavannahLions();
+        Card opponentCard = new GrizzlyBears();
+        harness.setHand(player1, List.of(ownCard));
+        harness.setHand(player2, List.of(opponentCard));
+
+        triggerUpkeep(player1);
+
+        assertThat(harness.promptCardIds(player1)).containsExactly(ownCard.getId());
+        answerChoice(player1, ownCard.getId());
+
+        assertThat(harness.promptCardIds(player2)).containsExactly(opponentCard.getId());
+        answerChoice(player2, lions.getId());
+
+        assertThat(gd.gameLog).anySatisfy(line -> assertThat(line.renderFor(player2.getId()))
+                .isEqualTo("Chosen by each player: Savannah Lions, 1 card from "
+                        + gd.playerIdToName.get(player1.getId()) + "'s hand."));
+
+        assertThat(exiledCardIds()).containsExactlyInAnyOrder(ownCard.getId(), lions.getCard().getId());
+        assertThat(battlefield(player2)).containsExactly(bears);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(opponentCard);
     }
 
     /** Hand cards are legal picks, so the default starting hands must be cleared to isolate a case. */
@@ -265,11 +294,12 @@ class DescentIntoMadnessTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve the trigger
     }
 
-    private void answerChoice(Player player, UUID... cardIds) {
-        PendingInteraction.ExilePermanentsOrHandCardsChoice pending = gd.interaction
-                .activeInteraction(PendingInteraction.ExilePermanentsOrHandCardsChoice.class);
+    /** Answers the choice with permanents (by permanent id) and hand cards (by card id). */
+    private void answerChoice(Player player, UUID... ids) {
+        PendingInteraction.MultiPermanentChoice pending = gd.interaction
+                .activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(pending).isNotNull();
         assertThat(pending.playerId()).isEqualTo(player.getId());
-        harness.handleMultipleCardsChosen(player, List.of(cardIds));
+        harness.handleMultiplePermanentsChosen(player, List.of(ids));
     }
 }

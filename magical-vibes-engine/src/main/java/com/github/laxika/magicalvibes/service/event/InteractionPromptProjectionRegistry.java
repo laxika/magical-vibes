@@ -161,8 +161,6 @@ public class InteractionPromptProjectionRegistry {
                 this::projectWerewhatOnEnterChoice);
         register(PendingInteraction.WerewhatBackFaceChoice.class,
                 this::projectWerewhatBackFaceChoice);
-        registerForRecipient(PendingInteraction.ExilePermanentsOrHandCardsChoice.class,
-                this::projectExilePermanentsOrHandCardsChoice);
         register(PendingInteraction.ArtifactPermanentOrGraveyardCardChoice.class,
                 this::projectArtifactPermanentOrGraveyardCardChoice);
         register(PendingInteraction.BeholdChoice.class, this::projectBeholdChoice);
@@ -1034,27 +1032,6 @@ public class InteractionPromptProjectionRegistry {
                 "Choose a card from that player's hand or graveyard to exile.");
     }
 
-    private InteractionPromptMessage projectExilePermanentsOrHandCardsChoice(
-            GameData gameData, PendingInteraction.ExilePermanentsOrHandCardsChoice interaction, UUID recipientId) {
-        UUID playerId = interaction.playerId();
-        List<CardView> cardViews = new ArrayList<>();
-        addMatchingCardViews(
-                cardViews,
-                gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                        .map(Permanent::getCard)
-                        .toList(),
-                interaction.validCardIds());
-        addMatchingCardViews(
-                cardViews,
-                gameData.playerHands.getOrDefault(playerId, List.of()),
-                interaction.validCardIds());
-        int required = Math.min(interaction.count(), interaction.validCardIds().size());
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews, required,
-                interaction.sourceName().renderFor(recipientId) + " — exile " + required + " permanent"
-                        + (required == 1 ? "" : "s") + " you control and/or cards from your hand.");
-    }
-
     private InteractionPromptMessage projectArtifactPermanentOrGraveyardCardChoice(
             GameData gameData, PendingInteraction.ArtifactPermanentOrGraveyardCardChoice interaction) {
         UUID playerId = interaction.playerId();
@@ -1130,7 +1107,7 @@ public class InteractionPromptProjectionRegistry {
      */
     private InteractionPromptMessage projectMultiPermanentChoice(
             GameData gameData, PendingInteraction.MultiPermanentChoice interaction, UUID recipientId) {
-        List<Card> cards = cardsByIds(gameData, interaction.validCardIds());
+        List<Card> cards = cardsByIds(gameData, interaction.validCardIds(), recipientId);
         return InteractionPromptMessage.multiPermanentPick(
                 new ArrayList<>(interaction.validIds()), new ArrayList<>(interaction.validPlayerIds()),
                 new ArrayList<>(interaction.validCardIds()), cardViews(cards),
@@ -1730,14 +1707,19 @@ public class InteractionPromptProjectionRegistry {
         return cards.stream().map(cardViewFactory::create).toList();
     }
 
-    private List<Card> cardsByIds(GameData gameData, List<UUID> cardIds) {
+    /**
+     * The cards of {@code cardIds} in a graveyard, or in {@code recipientId}'s own hand: a hand is shown only to its
+     * owner (CR 402.3).
+     */
+    private List<Card> cardsByIds(GameData gameData, List<UUID> cardIds, UUID recipientId) {
         if (cardIds.isEmpty()) {
             return List.of();
         }
+        List<Card> ownHand = gameData.playerHands.getOrDefault(recipientId, List.of());
         List<Card> cards = new ArrayList<>();
         for (UUID cardId : cardIds) {
-            gameData.playerGraveyards.values().stream()
-                    .flatMap(List::stream)
+            java.util.stream.Stream.concat(gameData.playerGraveyards.values().stream().flatMap(List::stream),
+                            ownHand.stream())
                     .filter(card -> card.getId().equals(cardId))
                     .findFirst()
                     .ifPresent(cards::add);

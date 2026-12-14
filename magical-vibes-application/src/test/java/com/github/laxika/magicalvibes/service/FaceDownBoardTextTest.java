@@ -7,16 +7,15 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBeSacrificedEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerExilesPermanentsOrCardsFromHandEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -164,14 +163,15 @@ class FaceDownBoardTextTest extends BaseCardTest {
         void exileChoiceNamesItsSourceToItsControllerOnly() {
             addCreatureReady(player2, new GrizzlyBears());
             addCreatureReady(player2, new GrizzlyBears());
-            grantActivated(angel, new EachPlayerExilesPermanentsOrCardsFromHandEffect(new Fixed(1)));
+            grantActivated(angel, ChoosePermanentsEffect.eachChooses(Subjects.eachPlayer(), 1,
+                    Subjects.allPermanents(), "a permanent you control or a card from your hand").andCardsInTheirHand());
             harness.activateAbilityOfPermanent(player1, angel, 0, null, null);
             harness.passBothPriorities();
 
-            assertThat(harness.promptText(player1)).startsWith(ANGEL + " — exile 1 permanent");
-            harness.handleMultipleCardsChosen(player1, List.of(bears.getCard().getId()));
+            assertThat(harness.promptText(player1)).startsWith(ANGEL + " — choose a permanent you control");
+            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
 
-            assertThat(harness.promptText(player2)).startsWith("a face-down card — exile 1 permanent");
+            assertThat(harness.promptText(player2)).startsWith("a face-down card — choose a permanent you control");
             assertHiddenFrom(player2, angel.getCard());
         }
     }

@@ -84,7 +84,6 @@ public final class AiInteractionStrategies {
         register(new LifeBidChoiceAiStrategy());
         register(new ExileNonlandCardFromTargetHandOrGraveyardChoiceAiStrategy());
         register(new MultiZoneExileChoiceAiStrategy());
-        register(new ExilePermanentsOrHandCardsChoiceAiStrategy());
         register(new BeholdChoiceAiStrategy());
         register(new AttachAurasChoiceAiStrategy());
         register(new ReturnAurasFromGraveyardChoiceAiStrategy());

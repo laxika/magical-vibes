@@ -38,7 +38,8 @@ import java.util.UUID;
  * The AI's answer to a {@link ChoosePermanentsEffect}: its own strongest where the steps after the choice keep or
  * improve what is chosen (spare it from a wipe or a can't-block rule, tap it for a reward, ...), the opponents' strongest otherwise, its own
  * weakest when it must choose among its own (an edict it is the target of), as many as must be chosen, no two sharing
- * a quality that must differ.
+ * a quality that must differ. Of a choice that takes in its hand ({@link ChoosePermanentsEffect#handToo}) it gives up
+ * its cheapest hand cards before its weakest permanents.
  */
 final class ChosenPermanentsAiChoice {
 
@@ -47,6 +48,12 @@ final class ChosenPermanentsAiChoice {
 
     static List<UUID> choose(AiInteractionContext ctx, ChoosePermanentsEffect choice, List<UUID> validIds,
                              int minimum, int maximum) {
+        return choose(ctx, choice, validIds, List.of(), minimum, maximum);
+    }
+
+    /** {@link #choose(AiInteractionContext, ChoosePermanentsEffect, List, int, int)}, also offered its hand's cards. */
+    static List<UUID> choose(AiInteractionContext ctx, ChoosePermanentsEffect choice, List<UUID> validIds,
+                             List<UUID> validHandCardIds, int minimum, int maximum) {
         GameData gameData = ctx.gameData();
         if (choice.paidFor() != null && choice.paidFor().mana()) {
             // The answer must be one its mana pool pays now: no more than the floating mana pays for.
@@ -89,6 +96,14 @@ final class ChosenPermanentsAiChoice {
                 totalPower += power;
             }
         }
+        gameData.playerHands.getOrDefault(ctx.aiPlayerId(), List.of()).stream()
+                .filter(card -> validHandCardIds.contains(card.getId()))
+                .sorted(Comparator.comparingInt(gameData::manaValueOf))
+                .forEach(card -> {
+                    if (chosen.size() < minimum) {
+                        chosen.add(card.getId());
+                    }
+                });
         for (Permanent permanent : rest) {
             if (chosen.size() < minimum) {
                 chosen.add(permanent.getId());

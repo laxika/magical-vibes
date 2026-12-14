@@ -87,7 +87,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.ExileNonlandCardFromTargetHandOrGraveyardChoice,
         PendingInteraction.RemoveTimeCounterCostChoice,
         PendingInteraction.MultiZoneExileChoice,
-        PendingInteraction.ExilePermanentsOrHandCardsChoice,
         PendingInteraction.ArtifactPermanentOrGraveyardCardChoice,
         PendingInteraction.BeholdChoice, PendingInteraction.PerpetualCreatureCardOrPermanentChoice,
         PendingInteraction.AttachAurasChoice, PendingInteraction.ReturnAurasFromGraveyardChoice,
@@ -2019,38 +2018,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.MultiCardPick(validCardIds, 1, 1);
-        }
-    }
-
-    /**
-     * "Exile N permanents you control and/or cards from your hand" (Descent into Madness) — the
-     * only mixed battlefield + hand selection. {@code validCardIds} are <em>card</em> ids in
-     * begin-time order (battlefield first, then hand), so a permanent is identified by
-     * {@code permanent.getCard().getId()}; the answer handler re-scans both zones to map an id
-     * back to the object to exile.
-     *
-     * <p>{@code remainingPlayerIds} is the rest of the APNAP queue and
-     * {@code accumulatedCardIds} the picks made by the players before this one — the exiles are
-     * applied together once the queue drains, so the queue state has to ride along with the
-     * interaction. {@code sourceName} names the source, a face-down one only to the players who may
-     * look at it (CR 708.5).
-     */
-    record ExilePermanentsOrHandCardsChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                            int count, java.util.List<UUID> remainingPlayerIds,
-                                            java.util.List<UUID> accumulatedCardIds,
-                                            GameText sourceName)
-            implements PendingInteraction {
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            // Mandatory: exactly count, or everything when the player has fewer objects.
-            int required = Math.min(count, validCardIds.size());
-            return new InteractionOptions.MultiCardPick(validCardIds, required, required);
         }
     }
 

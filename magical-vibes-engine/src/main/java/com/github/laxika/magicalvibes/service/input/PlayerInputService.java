@@ -2773,15 +2773,6 @@ public class PlayerInputService {
                 allInGraveyard, searchedZones, shufflesLibrary, true));
     }
 
-    /**
-     * Begin a mixed battlefield + hand exile selection (Descent into Madness). The interaction
-     * carries its own APNAP queue state, so the effect handler builds it and passes it whole.
-     */
-    public void beginExilePermanentsOrHandCardsChoice(GameData gameData,
-            PendingInteraction.ExilePermanentsOrHandCardsChoice interaction) {
-        interactionHandlerRegistry.begin(gameData, interaction);
-    }
-
     public void beginArtifactPermanentOrGraveyardChoice(GameData gameData,
             PendingInteraction.ArtifactPermanentOrGraveyardCardChoice interaction) {
         interactionHandlerRegistry.begin(gameData, interaction);

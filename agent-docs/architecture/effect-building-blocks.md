@@ -160,7 +160,10 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `.eachChoosesOneTheyDontControl` among those another player controls, `.offeringEachOnce()` for "that hasn't been chosen this
   way": Fortunate Few, entry 16 C47), or several of
   their own each (`.eachChooses(players, n, ...)`, `n` a `DynamicAmount` such as `LeastAmongPlayers(...)` for Balance's "as many as the
-  player with the fewest", `.eachChoosesUpTo`, `.eachChoosesAnyNumber`, `.eachChoosesBetween(players, least, most, ...)` ("one or two creatures", each chooser's picks kept in the order made: "the first creature they chose" `nthChosenByEach(1)`, "the power of the second creature they chose" `NthChosenPower(2)`), `.withTotalPowerAtMost(n)`; paid for: `.eachChoosesWhichToPayFor(players, objects,
+  player with the fewest", `.eachChoosesUpTo`, `.eachChoosesAnyNumber`, `.eachChoosesBetween(players, least, most, ...)` ("one or two creatures", each chooser's picks kept in the order made: "the first creature they chose" `nthChosenByEach(1)`, "the power of the second creature they chose" `NthChosenPower(2)`), `.withTotalPowerAtMost(n)`, `.andCardsInTheirHand()` ("permanents they control and/or cards from
+  their hand": each also offered their own hand, hidden from the others, CR 402.3, 101.4a; the CHOOSE step holds both, the hand
+  cards also as cards in that hand, so the exile is `SequenceEffect.simultaneous(new ExileTargetPermanentEffect(thisWay(CHOOSE)),
+  ExileCardsEffect.cards(cardsThisWay(CHOOSE)))`, one event: Descent into Madness, Nicol Bolas, Dragon-God, entry 47 10); paid for: `.eachChoosesWhichToPayFor(players, objects,
   ransom, label)` and `.payingForEach(ransom)`, a plain mana cost or life, each chooser offered only what they could pay for, then each
   paying once for all theirs, `AmountThisWay.notPaidFor()` the unpaid ones each was asked about: Killing Wave, Fade Away, Feather, entry 16
   C49), or one of their own for each quality (`.eachChoosesOneOfEach` /
