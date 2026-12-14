@@ -22,7 +22,7 @@ public class MidnightCrusaderShuttle extends Card {
         addTrigger(Triggers.attacks(), TargetPlayerChoosesOneEffect.villainousChoiceFacedBy(Subjects.defendingPlayer(), List.of(
                 new ChooseOneEffect.ChooseOneOption("That player sacrifices a creature",
                         new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(),
-                                Subjects.targetPlayerDeclaredElsewhere())),
+                                Subjects.facingPlayer())),
                 new ChooseOneEffect.ChooseOneOption("You gain control of a creature that player controls",
                         new GainControlOfDefendingPlayerCreatureAndAttackEffect()))));
 

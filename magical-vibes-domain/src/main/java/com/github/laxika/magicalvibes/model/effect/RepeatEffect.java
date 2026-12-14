@@ -142,8 +142,10 @@ public record RepeatEffect(Loop loop, CardEffect effect) implements CardEffect {
     }
 
     /**
-     * One repetition of a {@link ForEachTarget} loop: the entry's target becomes {@code targetId}, then the effect is
-     * performed; with no effect it ends the loop, the entry's target going back to what it was.
+     * One repetition of a {@link ForEachTarget} loop: the entry's target becomes {@code targetId}, and so does the
+     * target every step of the repetition reads that no target group binds (a step spliced in by one of them, such as
+     * a villainous choice's option, too), then the effect is performed; with no effect it ends the loop, the entry's
+     * target going back to what it was.
      */
     public record BoundTo(UUID targetId) implements Loop {
     }

@@ -35,7 +35,7 @@ public class DrEggman extends Card {
                 new DrawCardEffect(1),
                 TargetPlayerChoosesOneEffect.villainousChoiceFacedBy(Subjects.eachOpponent(), List.of(
                         new ChooseOneEffect.ChooseOneOption("Discard a card",
-                                new DiscardEffect(1, Subjects.targetPlayerDeclaredElsewhere())),
+                                new DiscardEffect(1, Subjects.facingPlayer())),
                         // An option that is impossible may still be chosen and then does nothing (CR 701.55b).
                         new ChooseOneEffect.ChooseOneOption(
                                 "Let the controller put a " + PUT_LABEL + " card onto the battlefield",

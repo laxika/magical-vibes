@@ -9,8 +9,11 @@ import java.util.UUID;
  * that repeat it (The Valeyard) apply.
  *
  * <p>With {@code players} ({@link #villainousChoiceFacedBy}) each of those players faces it, one at a time in APNAP
- * order, all of one player's chosen option performed before the next one chooses (CR 701.55d). "That player" in an
- * option is then {@code Subjects.targetPlayerDeclaredElsewhere()}: the entry carries the player facing it.
+ * order, all of one player's chosen option performed before the next one chooses (CR 701.55d). "That player" and
+ * "they" in an option are then {@code Subjects.facingPlayer()}; the entry's target is left alone, so with
+ * {@code Subjects.controllerOf(Subjects.target())} inside {@code RepeatEffect.forEachTarget} ("for each of them, that
+ * creature's controller faces a villainous choice — that creature ...") an option still reads its creature as
+ * {@code target()}.
  *
  * @param options          the options
  * @param targetsPlayer    whether the player who chooses is the effect's target
@@ -36,7 +39,10 @@ public record TargetPlayerChoosesOneEffect(List<ChooseOneEffect.ChooseOneOption>
         return new TargetPlayerChoosesOneEffect(options, true, true, null, null);
     }
 
-    /** "Each opponent faces a villainous choice": each of {@code players} faces it in turn. */
+    /**
+     * "Each opponent faces a villainous choice", "that creature's controller faces a villainous choice": each of
+     * {@code players}, found once, faces it in turn, as {@code Subjects.facingPlayer()}.
+     */
     public static TargetPlayerChoosesOneEffect villainousChoiceFacedBy(
             PlayerSubject players, List<ChooseOneEffect.ChooseOneOption> options) {
         return new TargetPlayerChoosesOneEffect(options, false, true, players, null);

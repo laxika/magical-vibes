@@ -16,7 +16,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Opens a modal choice for the player identified by the stack entry's target. A villainous choice
+ * Opens a modal choice for the player identified by the stack entry's target, or, for a villainous choice faced by
+ * named players, for each of them in turn as the entry's facing player ({@code Subjects.facingPlayer()}). A villainous choice
  * splices the chosen option's effects after itself and, when a replacement effect (The Valeyard)
  * owes additional repetitions, re-queues itself behind them so each choice is fully performed one
  * at a time.
@@ -49,10 +50,14 @@ public class TargetPlayerChoosesOneEffectHandler implements NormalEffectHandlerB
             return;
         }
         UUID facingPlayerId = targetChoice.facingPlayerId();
+        UUID chooserId;
         if (facingPlayerId != null) {
-            entry.setTargetId(facingPlayerId);
+            // The entry's target stays what it was: an option may read it ("that creature").
+            entry.setFacingPlayerId(facingPlayerId);
+            chooserId = facingPlayerId;
+        } else {
+            chooserId = entry.getTargetId() != null ? entry.getTargetId() : entry.getControllerId();
         }
-        UUID chooserId = entry.getTargetId() != null ? entry.getTargetId() : entry.getControllerId();
         if (targetChoice.villainousChoice()) {
             resolveVillainousChoice(gameData, entry, targetChoice, chooserId);
             return;

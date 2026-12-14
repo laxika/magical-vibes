@@ -64,6 +64,8 @@ public class RepeatEffectHandler implements NormalEffectHandlerBean {
             case RepeatEffect.ForEachTarget ignored -> forEachTarget(gameData, entry, repeat);
             case RepeatEffect.BoundTo bound -> {
                 entry.setTargetId(bound.targetId());
+                // Every unbound step of the repetition reads its target, those spliced in later too.
+                entry.setBoundTargetId(repeat.effect() != null ? bound.targetId() : null);
                 if (repeat.effect() != null) {
                     insertNext(entry, List.of(repeat.effect()));
                 }

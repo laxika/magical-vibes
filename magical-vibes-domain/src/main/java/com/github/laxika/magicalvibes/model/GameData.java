@@ -10920,15 +10920,7 @@ public class GameData {
         copy.forbiddenRitual.chosenMode = this.forbiddenRitual.chosenMode;
         copy.forbiddenRitual.repeatAccepted = this.forbiddenRitual.repeatAccepted;
         copy.villainousChoice.active = this.villainousChoice.active;
-        copy.villainousChoice.remaining.addAll(this.villainousChoice.remaining);
-        copy.villainousChoice.currentPlayerId = this.villainousChoice.currentPlayerId;
-        copy.villainousChoice.currentTargetId = this.villainousChoice.currentTargetId;
         copy.villainousChoice.additionalChoicesRemaining = this.villainousChoice.additionalChoicesRemaining;
-        copy.villainousChoice.choicePlayerId = this.villainousChoice.choicePlayerId;
-        copy.villainousChoice.choiceSourceCardName = this.villainousChoice.choiceSourceCardName;
-        copy.villainousChoice.choicePutOption = this.villainousChoice.choicePutOption;
-        copy.villainousChoice.choiceOptions = List.copyOf(this.villainousChoice.choiceOptions);
-        copy.villainousChoice.choiceDescription = this.villainousChoice.choiceDescription;
         copy.villainousChoice.chosenMode = this.villainousChoice.chosenMode;
         copy.villainousChoice.waitingForDiscard = this.villainousChoice.waitingForDiscard;
         copy.villainousChoice.waitingForControllerMay = this.villainousChoice.waitingForControllerMay;

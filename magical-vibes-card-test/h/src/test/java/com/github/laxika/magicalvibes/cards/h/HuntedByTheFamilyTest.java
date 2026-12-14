@@ -10,9 +10,9 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.effect.HuntedByTheFamilyEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -23,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class HuntedByTheFamilyTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Each target's controller faces its own choice, and the option chosen acts only on that creature")
     void eachTargetControllerChoosesIndependently() {
         Permanent artifactCreature = harness.addToBattlefieldAndReturn(player2, new GoldForgedSentinel());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -33,11 +34,11 @@ class HuntedByTheFamilyTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(firstChoice.playerId()).isEqualTo(player2.getId());
         assertThat(firstChoice.options()).containsExactly(
-                HuntedByTheFamilyEffect.HUMAN_OPTION, HuntedByTheFamilyEffect.COPY_OPTION);
+                HuntedByTheFamily.HUMAN_OPTION, HuntedByTheFamily.COPY_OPTION);
 
-        harness.handleListChoice(player2, HuntedByTheFamilyEffect.HUMAN_OPTION);
+        harness.handleListChoice(player2, HuntedByTheFamily.HUMAN_OPTION);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
-        harness.handleListChoice(player2, HuntedByTheFamilyEffect.COPY_OPTION);
+        harness.handleListChoice(player2, HuntedByTheFamily.COPY_OPTION);
 
         assertThat(gqs.getEffectiveCardTypes(gd, artifactCreature)).containsExactly(CardType.CREATURE);
         assertThat(gqs.getEffectiveColors(gd, artifactCreature)).containsExactly(CardColor.WHITE);
@@ -47,13 +48,17 @@ class HuntedByTheFamilyTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, artifactCreature, Keyword.FLYING))
                 .isFalse();
 
-        assertThat(gd.playerBattlefields.get(player1.getId()))
-                .anyMatch(permanent -> permanent.getCard().isToken()
-                        && permanent.getCard().getName().equals("Grizzly Bears"));
+        assertThat(gd.playerBattlefields.get(player1.getId())).singleElement().satisfies(token -> {
+            assertThat(token.getCard().isToken()).isTrue();
+            assertThat(token.getCard().getName()).isEqualTo("Grizzly Bears");
+        });
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears);
+        assertThat(gqs.effectiveCreatureSubtypes(gd, bears)).doesNotContain(CardSubtype.HUMAN);
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
     }
 
     @Test
+    @DisplayName("Cannot target a creature you control")
     void cannotTargetACreatureYouControl() {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new HuntedByTheFamily()));
@@ -65,6 +70,7 @@ class HuntedByTheFamilyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Resolves with no targets and no one faces a choice")
     void canResolveWithoutChoosingAnyTargets() {
         cast(List.of());
 
@@ -75,6 +81,7 @@ class HuntedByTheFamilyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With four targets each chosen copy option creates a token copy of that creature for you")
     void allFourTargetsCanChooseCopies() {
         List<Permanent> targets = java.util.stream.IntStream.range(0, 4)
                 .mapToObj(i -> harness.addToBattlefieldAndReturn(player2, new GoldForgedSentinel()))
@@ -82,7 +89,7 @@ class HuntedByTheFamilyTest extends BaseCardTest {
 
         cast(targets.stream().map(Permanent::getId).toList());
         for (int i = 0; i < 4; i++) {
-            harness.handleListChoice(player2, HuntedByTheFamilyEffect.COPY_OPTION);
+            harness.handleListChoice(player2, HuntedByTheFamily.COPY_OPTION);
         }
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(4)
@@ -98,6 +105,7 @@ class HuntedByTheFamilyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A target that left the battlefield before resolution is skipped")
     void skipsATargetThatLeftTheBattlefieldBeforeResolution() {
         Permanent gone = harness.addToBattlefieldAndReturn(player2, new GoldForgedSentinel());
         Permanent remaining = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -107,7 +115,7 @@ class HuntedByTheFamilyTest extends BaseCardTest {
         gd.playerBattlefields.get(player2.getId()).remove(gone);
         harness.passBothPriorities();
 
-        harness.handleListChoice(player2, HuntedByTheFamilyEffect.COPY_OPTION);
+        harness.handleListChoice(player2, HuntedByTheFamily.COPY_OPTION);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).singleElement().satisfies(token ->
                 assertThat(token.getCard().getName()).isEqualTo("Grizzly Bears"));
@@ -116,6 +124,7 @@ class HuntedByTheFamilyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot choose more than four targets")
     void cannotChooseMoreThanFourTargets() {
         List<java.util.UUID> targets = java.util.stream.IntStream.range(0, 5)
                 .mapToObj(i -> harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).getId())
@@ -129,19 +138,20 @@ class HuntedByTheFamilyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Human option keeps counters, and a later copy uses the creature's copiable values")
     void humanTransformationKeepsCountersAndCopyUsesOriginalCharacteristics() {
         Permanent sentinel = harness.addToBattlefieldAndReturn(player2, new GoldForgedSentinel());
         sentinel.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
         cast(List.of(sentinel.getId()));
-        harness.handleListChoice(player2, HuntedByTheFamilyEffect.HUMAN_OPTION);
+        harness.handleListChoice(player2, HuntedByTheFamily.HUMAN_OPTION);
 
         assertThat(gqs.getEffectivePower(gd, sentinel)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, sentinel)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, sentinel, Keyword.FLYING)).isFalse();
 
         cast(List.of(sentinel.getId()));
-        harness.handleListChoice(player2, HuntedByTheFamilyEffect.COPY_OPTION);
+        harness.handleListChoice(player2, HuntedByTheFamily.COPY_OPTION);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).singleElement().satisfies(token -> {
             assertThat(token.getCard().isToken()).isTrue();

@@ -30,12 +30,12 @@ public class EnsnaredByTheMara extends Card {
         // "that player" are the opponent facing it.
         addSpellEffect(TargetPlayerChoosesOneEffect.villainousChoiceFacedBy(Subjects.eachOpponent(), List.of(
                 new ChooseOneEffect.ChooseOneOption(CAST_OPTION, SequenceEffect.of(
-                        ExileCardsFromTopUntilEffect.untilNonland(Subjects.targetPlayerDeclaredElsewhere()),
+                        ExileCardsFromTopUntilEffect.untilNonland(Subjects.facingPlayer()),
                         CastCardEffect.of(Subjects.cardsThisWay(
                                 StepKind.EXILE, ExileCardsFromTopUntilEffect.NONLAND)).withoutPayingItsManaCost())),
                 new ChooseOneEffect.ChooseOneOption(DAMAGE_OPTION, SequenceEffect.of(
-                        ExileTopCardOfOwnLibraryEffect.of(Subjects.targetPlayerDeclaredElsewhere(), 4),
-                        DealDamageEffect.to(Subjects.targetPlayerDeclaredElsewhere(),
+                        ExileTopCardOfOwnLibraryEffect.of(Subjects.facingPlayer(), 4),
+                        DealDamageEffect.to(Subjects.facingPlayer(),
                                 AmountThisWay.exiledManaValue()))))));
     }
 }

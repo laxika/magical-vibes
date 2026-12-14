@@ -182,6 +182,39 @@ class RepeatEffectHandlerTest {
         }
 
         @Test
+        @DisplayName("Every unbound step of a repetition, one spliced in later too, reads only that repetition's target")
+        void unboundStepsReadTheRepetitionsTarget() {
+            UUID first = UUID.randomUUID();
+            UUID second = UUID.randomUUID();
+            RepeatEffect bound = new RepeatEffect(new RepeatEffect.BoundTo(first), DRAW);
+            StackEntry entry = resolving(bound);
+            entry.chooseTargetIds(List.of(first, second));
+            CardEffect splicedLater = new DrawCardEffect(2);
+
+            handler.resolve(gd, entry, bound);
+
+            assertThat(entry.targetsForEffect(splicedLater)).containsExactly(first);
+            assertThat(entry.targetsForBoundEffectGroup(splicedLater)).containsExactly(first);
+        }
+
+        @Test
+        @DisplayName("The step that ends the loop unbinds the repetitions' target")
+        void theEndUnbindsTheTarget() {
+            UUID first = UUID.randomUUID();
+            UUID second = UUID.randomUUID();
+            RepeatEffect bound = new RepeatEffect(new RepeatEffect.BoundTo(first), DRAW);
+            RepeatEffect end = new RepeatEffect(new RepeatEffect.BoundTo(first), null);
+            StackEntry entry = resolving(bound);
+            entry.chooseTargetIds(List.of(first, second));
+            handler.resolve(gd, entry, bound);
+
+            handler.resolve(gd, entry, end);
+
+            assertThat(entry.targetsForEffect(DRAW)).containsExactly(first, second);
+            assertThat(entry.targetsForBoundEffectGroup(DRAW)).isNull();
+        }
+
+        @Test
         @DisplayName("Does nothing with no legal target")
         void noTargetsDoNothing() {
             RepeatEffect repeat = RepeatEffect.forEachTarget(DRAW);

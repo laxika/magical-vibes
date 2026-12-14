@@ -37,12 +37,12 @@ public class SycoraxCommander extends Card {
                 TargetPlayerChoosesOneEffect.villainousChoiceFacedBy(Subjects.eachOpponent(), List.of(
                         new ChooseOneEffect.ChooseOneOption(DISCARD_OPTION,
                                 SequenceEffect.of(
-                                        new DiscardHandEffect(Subjects.targetPlayerDeclaredElsewhere()),
+                                        new DiscardHandEffect(Subjects.facingPlayer()),
                                         new DrawCardEffect(new Max(new Fixed(0),
                                                 new Sum(new AmountThisWay(StepKind.DISCARD), new Fixed(-1))),
-                                                Subjects.targetPlayerDeclaredElsewhere()))),
+                                                Subjects.facingPlayer()))),
                         new ChooseOneEffect.ChooseOneOption(DAMAGE_OPTION,
-                                DealDamageEffect.to(Subjects.targetPlayerDeclaredElsewhere(),
-                                        new CardsInHand(CountScope.TARGET_PLAYER))))));
+                                DealDamageEffect.to(Subjects.facingPlayer(),
+                                        new CardsInHand(CountScope.FACING_PLAYER))))));
     }
 }

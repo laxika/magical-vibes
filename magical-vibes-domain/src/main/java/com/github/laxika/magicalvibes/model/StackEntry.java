@@ -180,6 +180,12 @@ public class StackEntry {
     private boolean targetIdOverriddenForEffectResolution;
     private UUID primaryTargetBeforeEffectResolution;
     private Integer resolvingEffectTargetGroup;
+    /**
+     * The target of the {@code RepeatEffect.forEachTarget} repetition being performed ("for each of them, ..."), read
+     * as the target of every step of that repetition that no target group binds ({@link #targetsForEffect}), so a
+     * step spliced in later (a villainous choice's option) reads "that creature" too; {@code null} outside one.
+     */
+    @Setter private UUID boundTargetId;
     private final UUID sourcePermanentId;
     /** Controller of the source permanent when an activated ability was put on the stack. */
     @Setter private UUID sourcePermanentControllerId;
@@ -597,6 +603,12 @@ public class StackEntry {
      * {@code Subjects.modeChooser()} as the mode's "that player"; {@code null} for any other entry.
      */
     @Setter private UUID modeChooserId;
+    /**
+     * The player facing the villainous choice being performed ({@code TargetPlayerChoosesOneEffect} faced by a named
+     * player, CR 701.55a), read by {@code Subjects.facingPlayer()} as the options' "that player" and "they"; kept apart
+     * from the target so an option still reads the entry's target ("that creature"); {@code null} until one is faced.
+     */
+    @Setter private UUID facingPlayerId;
     /**
      * The permanent that granted the triggered ability this entry is ({@link TriggeredAbility#grantingPermanentId()}),
      * or the activated ability ({@code ActivatedAbility.getGrantSourcePermanentId()}, as it was activated): "sacrifice
@@ -1744,6 +1756,8 @@ public class StackEntry {
         this.heldUnchosen = source.heldUnchosen;
         this.acceptedPlayerIds = source.acceptedPlayerIds;
         this.modeChooserId = source.modeChooserId;
+        this.facingPlayerId = source.facingPlayerId;
+        this.boundTargetId = source.boundTargetId;
         this.counteredSpellControllerId = source.counteredSpellControllerId;
         this.counteredAbilitySourceId = source.counteredAbilitySourceId;
         this.resolutionExiledCardIds = source.resolutionExiledCardIds;
@@ -3190,7 +3204,7 @@ public class StackEntry {
                 ? resolvingEffectTargetGroup
                 : targeting.getEffectTargetIndex(effect);
         if (group < 0) {
-            return getTargetIds();
+            return boundTargetId != null ? List.of(boundTargetId) : getTargetIds();
         }
         if (!primaryTargetStoredSeparately && targetZone == Zone.STACK && targetId != null
                 && !targetIds.contains(targetId)
@@ -3212,7 +3226,8 @@ public class StackEntry {
 
     /**
      * The targets chosen for the target group the given effect is bound to, or {@code null} when the
-     * effect is not bound to any group.
+     * effect is not bound to any group; in a {@code RepeatEffect.forEachTarget} repetition an unbound step is bound to
+     * the repetition's target ({@link #boundTargetId}).
      *
      * <p>Unlike {@link #targetsForEffect} this never falls back to the flat target list, so a caller
      * can distinguish "bound, but its group's target is gone" (empty list) from "unbound" ({@code null})
@@ -3225,7 +3240,7 @@ public class StackEntry {
                 ? resolvingEffectTargetGroup
                 : targeting.getEffectTargetIndex(effect);
         if (group < 0) {
-            return null;
+            return boundTargetId != null ? List.of(boundTargetId) : null;
         }
         if (!primaryTargetStoredSeparately && targetZone == Zone.STACK && targetId != null
                 && !targetIds.contains(targetId)

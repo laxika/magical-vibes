@@ -47,7 +47,7 @@ public class Missy extends Card {
         addTrigger(Triggers.endStep(ActivePlayer.YOU),
                 TargetPlayerChoosesOneEffect.villainousChoiceFacedBy(Subjects.eachOpponent(), List.of(
                         new ChooseOneEffect.ChooseOneOption(DAMAGE_OPTION,
-                                DealDamageEffect.to(Subjects.targetPlayer(), 1)
+                                DealDamageEffect.to(Subjects.facingPlayer(), 1)
                                         .dealtBy(Subjects.controlledBy(Subjects.you(),
                                                 new PermanentAllOfPredicate(List.of(
                                                 new PermanentIsCreaturePredicate(),

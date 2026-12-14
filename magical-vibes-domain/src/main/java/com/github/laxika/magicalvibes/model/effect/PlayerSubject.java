@@ -24,6 +24,7 @@ public sealed interface PlayerSubject permits PlayerSubject.You, PlayerSubject.T
         PlayerSubject.OpponentsOf, PlayerSubject.ControllerOf, PlayerSubject.OwnerOf, PlayerSubject.OwnersOfCards, PlayerSubject.TriggeringPlayer,
         PlayerSubject.ActivePlayer, PlayerSubject.DefendingPlayer, PlayerSubject.EnchantedPlayer,
         PlayerSubject.ChosenPlayer, PlayerSubject.ChosenPlayers, PlayerSubject.GiftOpponent, PlayerSubject.AcceptedPlayers, PlayerSubject.ModeChooser,
+        PlayerSubject.FacingPlayer,
         PlayerSubject.PlayersDealtDamage, PlayerSubject.SubgameWinners, PlayerSubject.Except, PlayerSubject.AllOf, PlayerSubject.Matching,
         PlayerSubject.PlayersThisWay, PlayerSubject.Voted, PlayerSubject.PlayersWhoChose,
         PlayerSubject.PlayersFlippedFor, PlayerSubject.ItsChooser, PlayerSubject.VotedForAChoice {
@@ -237,6 +238,19 @@ public sealed interface PlayerSubject permits PlayerSubject.You, PlayerSubject.T
      * ({@link ChooseOneEffect.ModeChooser#AN_OPPONENT}, CR 700.2e), as the stack entry recorded them.
      */
     record ModeChooser() implements PlayerSubject {
+
+        @Override
+        public boolean needsStackEntry() {
+            return true;
+        }
+    }
+
+    /**
+     * "That player", "they" in the options of a villainous choice faced by a named player: the player facing it in
+     * this step (CR 701.55a), as the stack entry recorded them; not a target, so an option still reads the entry's
+     * target ("that creature's controller faces a villainous choice — that creature ...").
+     */
+    record FacingPlayer() implements PlayerSubject {
 
         @Override
         public boolean needsStackEntry() {

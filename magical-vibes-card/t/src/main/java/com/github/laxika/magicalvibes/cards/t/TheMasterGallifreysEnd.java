@@ -46,7 +46,7 @@ public class TheMasterGallifreysEnd extends Card {
                                         Subjects.playersThisWay(StepKind.CHOOSE), List.of(
                                                 new ChooseOneEffect.ChooseOneOption(LOSE_LIFE_OPTION,
                                                         new LoseLifeEffect(4,
-                                                                Subjects.targetPlayerDeclaredElsewhere())),
+                                                                Subjects.facingPlayer())),
                                                 new ChooseOneEffect.ChooseOneOption(CREATE_TOKEN_OPTION,
                                                         CreateTokenCopyOfCardEffect.of(
                                                                 Subjects.cardsThisWay(StepKind.EXILE),

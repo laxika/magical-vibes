@@ -5249,6 +5249,8 @@ public class AmountEvaluationService {
             case ACTIVE_PLAYER -> playerId.equals(gameData.activePlayerId);
             case SOURCE_CONTROLLER -> ctx.sourcePermanent() != null
                     && playerId.equals(gameData.findControllerOf(ctx.sourcePermanent()));
+            case FACING_PLAYER -> ctx.stackEntry() != null
+                    && playerId.equals(ctx.stackEntry().getFacingPlayerId());
         };
     }
 

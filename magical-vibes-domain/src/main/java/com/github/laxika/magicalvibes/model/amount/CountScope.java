@@ -47,5 +47,11 @@ public enum CountScope {
      * controls equal to the number of creatures they control", Incite Rebellion), else the effect's source's
      * controller. Evaluates to nothing without that permanent.
      */
-    SOURCE_CONTROLLER
+    SOURCE_CONTROLLER,
+    /**
+     * The player facing the villainous choice being performed ("the number of cards in their hand" in its option,
+     * Sycorax Commander): the stack entry's {@code facingPlayerId}, read by {@code Subjects.facingPlayer()} too.
+     * Evaluates to nothing without one.
+     */
+    FACING_PLAYER
 }

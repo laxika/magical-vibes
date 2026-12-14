@@ -45,7 +45,7 @@ public class TheDalekEmperor extends Card {
                 TargetPlayerChoosesOneEffect.villainousChoiceFacedBy(Subjects.eachOpponent(), List.of(
                         new ChooseOneEffect.ChooseOneOption("That player sacrifices a creature",
                                 new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(),
-                                        Subjects.targetPlayerDeclaredElsewhere())),
+                                        Subjects.facingPlayer())),
                         new ChooseOneEffect.ChooseOneOption("You create a Dalek", new CreateTokenEffect(
                                 "Dalek", 3, 3, CardColor.BLACK,
                                 List.of(CardSubtype.DALEK), Set.of(Keyword.MENACE),

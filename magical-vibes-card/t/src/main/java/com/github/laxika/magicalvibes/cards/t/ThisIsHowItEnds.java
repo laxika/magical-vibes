@@ -28,7 +28,7 @@ public class ThisIsHowItEnds extends Card {
     public ThisIsHowItEnds() {
         // "They" is the owner who shuffled the target in, facing the choice; the target is gone by then, so every
         // creature they own is "another" one.
-        PlayerSubject they = Subjects.targetPlayerDeclaredElsewhere();
+        PlayerSubject they = Subjects.facingPlayer();
         target(TargetFilters.creature())
                 .addSpellEffect(new ShuffleTargetPermanentIntoLibraryEffect(new PermanentIsCreaturePredicate()));
         addSpellEffect(TargetPlayerChoosesOneEffect.villainousChoiceFacedBy(

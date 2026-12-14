@@ -3290,6 +3290,9 @@ public class SubjectResolutionService {
             case PlayerSubject.ModeChooser ignored -> listOf(ctx.entry().getModeChooserId()).stream()
                     .filter(gameData.playerIds::contains)
                     .toList();
+            case PlayerSubject.FacingPlayer ignored -> listOf(ctx.entry().getFacingPlayerId()).stream()
+                    .filter(gameData.playerIds::contains)
+                    .toList();
             case PlayerSubject.AcceptedPlayers ignored -> ctx.entry().getAcceptedPlayerIds().stream()
                     .filter(gameData.playerIds::contains)
                     .toList();

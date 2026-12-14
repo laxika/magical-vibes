@@ -2279,6 +2279,16 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("The facing player is the player the entry recorded as facing its villainous choice, else no one")
+        void facingPlayerVariant() {
+            StackEntry entry = entry(player1, null, null);
+            entry.setFacingPlayerId(player2.getId());
+
+            assertThat(players(entry, Subjects.facingPlayer())).containsExactly(player2.getId());
+            assertThat(players(entry(player1, null, null), Subjects.facingPlayer())).isEmpty();
+        }
+
+        @Test
         @DisplayName("Players dealt damage this resolution are those the entry recorded, in APNAP order")
         void playersDealtDamageVariant() {
             StackEntry entry = entry(player1, null, null);

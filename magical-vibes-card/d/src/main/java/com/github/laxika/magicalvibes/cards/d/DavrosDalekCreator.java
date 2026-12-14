@@ -44,6 +44,6 @@ public class DavrosDalekCreator extends Card {
                                 List.of(
                                         new ChooseOneEffect.ChooseOneOption("You draw a card", new DrawCardEffect(1)),
                                         new ChooseOneEffect.ChooseOneOption("Discard a card", new DiscardEffect(
-                                                1, Subjects.targetPlayerDeclaredElsewhere())))))));
+                                                1, Subjects.facingPlayer())))))));
     }
 }

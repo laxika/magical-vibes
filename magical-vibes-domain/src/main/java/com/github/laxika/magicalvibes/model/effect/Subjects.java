@@ -79,6 +79,7 @@ public final class Subjects {
     private static final PlayerSubject GIFT_OPPONENT = new PlayerSubject.GiftOpponent();
     private static final PlayerSubject ACCEPTED_PLAYERS = new PlayerSubject.AcceptedPlayers();
     private static final PlayerSubject MODE_CHOOSER = new PlayerSubject.ModeChooser();
+    private static final PlayerSubject FACING_PLAYER = new PlayerSubject.FacingPlayer();
     private static final PlayerSubject PLAYERS_DEALT_DAMAGE = new PlayerSubject.PlayersDealtDamage();
     private static final PlayerSubject SUBGAME_WINNERS = new PlayerSubject.SubgameWinners();
 
@@ -1191,6 +1192,14 @@ public final class Subjects {
     /** "That player" of "an opponent chooses one —": the opponent who chose the spell's mode (CR 700.2e). */
     public static PlayerSubject modeChooser() {
         return MODE_CHOOSER;
+    }
+
+    /**
+     * "That player", "they" in a villainous choice's options: the player facing it in this step (CR 701.55a), found
+     * by {@code TargetPlayerChoosesOneEffect.villainousChoiceFacedBy}; the entry's target is left alone.
+     */
+    public static PlayerSubject facingPlayer() {
+        return FACING_PLAYER;
     }
 
     /** The players an earlier step of this resolution dealt damage to ("each player dealt damage this way"). */
