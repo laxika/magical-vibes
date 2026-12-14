@@ -122,7 +122,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.SpellbookCardChoice,
         PendingInteraction.LibrarySearch,
         PendingInteraction.MaySearchLibraryChoice,
-        PendingInteraction.OutsideGameCardChoice,
         PendingInteraction.ExchangeOutsideGameCardChoice,
         PendingInteraction.ExchangeOutsideGameHandChoice,
         PendingInteraction.ExiledCreatureCopyChoice,
@@ -4646,29 +4645,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return InteractionOptions.ACCEPT_DECLINE;
-        }
-    }
-
-    /**
-     * Chooses one matching card the player owns from outside the game, which stays there: {@code followUpEffect} reads
-     * it as the resolving entry's chosen card (Grizzled Huntmaster).
-     */
-    record OutsideGameCardChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                               CardPredicate filter, String cardLabel,
-                                               CardEffect followUpEffect) implements PendingInteraction {
-
-        public OutsideGameCardChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 1, 1);
         }
     }
 

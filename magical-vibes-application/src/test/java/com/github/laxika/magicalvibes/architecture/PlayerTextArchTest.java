@@ -79,7 +79,6 @@ class PlayerTextArchTest {
             entry("LibraryReorder#prompt", FIXED),
             entry("MasterOfPredicamentsCardChoice#prompt", FIXED),
             entry("MaySearchLibraryChoice#searchPrompt", FIXED),
-            entry("OutsideGameCardChoice#cardLabel", FIXED),
             entry("PerpetualCreatureCardChoice#prompt", FIXED),
             entry("PerpetualCreatureCardOrPermanentChoice#prompt", FIXED),
             entry("PerpetualHandOrGraveyardCardChoice#prompt", FIXED),

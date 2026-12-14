@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PendingInteraction.MultiZoneExileChoice.SearchedZones;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -1339,21 +1340,18 @@ class PlayerInputServiceTest {
         }
     }
 
-    // ========================================================================
-    // beginMultiZoneExileChoice
-    // ========================================================================
-
     @Nested
-    @DisplayName("beginMultiZoneExileChoice")
-    class BeginMultiZoneExileChoice {
+    @DisplayName("beginSameNameExileChoice")
+    class BeginSameNameExileChoice {
 
         @Test
-        @DisplayName("Sets interaction state to MULTI_ZONE_EXILE_CHOICE")
+        @DisplayName("Begins a multi-zone exile choice")
         void setsInteractionState() {
             Card card = createCreature("Bear");
             gd.playerHands.get(PLAYER2_ID).add(card);
 
-            svc.beginMultiZoneExileChoice(gd, PLAYER1_ID, List.of(card), PLAYER2_ID, "Bear", null);
+            svc.beginSameNameExileChoice(gd, PLAYER1_ID, List.of(card), Integer.MAX_VALUE, PLAYER2_ID, "Bear", null,
+                    SearchedZones.NONE, true, false);
 
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiZoneExileChoice.class);
         }
@@ -1370,7 +1368,8 @@ class PlayerInputServiceTest {
             when(cardViewFactory.create(card1)).thenReturn(view1);
             when(cardViewFactory.create(card2)).thenReturn(view2);
 
-            svc.beginMultiZoneExileChoice(gd, PLAYER1_ID, List.of(card1, card2), PLAYER2_ID, "Bear", null);
+            svc.beginSameNameExileChoice(gd, PLAYER1_ID, List.of(card1, card2), Integer.MAX_VALUE, PLAYER2_ID, "Bear",
+                    null, SearchedZones.NONE, true, false);
 
             InteractionPromptMessage msg = projectedPrompt();
             assertThat(msg.maxCount()).isEqualTo(2);

@@ -906,6 +906,10 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   onto the battlefield one entry batch from `OUTSIDE_GAME`, one conjure event, CONJURE + `createdThisResolution()` as each enters);
   `duplicateOf(subject, ontoBattlefield())` with "the duplicate perpetually has base power and toughness N/M" as
   `PerpetuallySetSourceBasePowerToughnessEffect(n, m, createdThisResolution())` (P13); `DraftCardFromSpellbookEffect` (`.times(n)`).
+  A duplicate of a card chosen from outside the game (`ChooseCardEffect` over `cardsOutsideTheGame`, unrevealed) is logged
+  as "a card" like one of a hand card (entry 54 5c: Grizzled Huntmaster, `ExileCardFromHandEffect.upToOne` +
+  `ExileCardsWithSameNameEffect.anyNumber(cardsThisWay(EXILE)).searching(you(), HAND, LIBRARY)` + that choice +
+  `duplicateOf(cardsThisWay(CHOOSE), intoHand()).times(Sum(exiledFromHand(), Fixed(1)))`).
 
 **Delayed and global triggers:**
 

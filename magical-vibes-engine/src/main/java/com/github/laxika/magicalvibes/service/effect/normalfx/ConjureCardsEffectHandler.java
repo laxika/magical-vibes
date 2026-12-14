@@ -250,8 +250,9 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
                     Card original = located.card();
                     ExiledCardEntry exiled = located.zone() == Zone.EXILE ? gameData.findExiledCard(original.getId())
                             : null;
+                    // A card chosen from outside the game, which is no zone (CR 400.11), is shown to no one.
                     boolean named = located.zone() != Zone.HAND && located.zone() != Zone.LIBRARY
-                            && (exiled == null || !exiled.faceDown());
+                            && located.zone() != Zone.OUTSIDE_GAME && (exiled == null || !exiled.faceDown());
                     groups.add(new Group(original, duplicates(original, count), named, false));
                 }
             }

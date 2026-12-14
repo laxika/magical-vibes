@@ -83,7 +83,6 @@ class PerpetualCharacteristicReadArchTest {
             "ConjureRandomCardFromSpellbookWithManaValueToBattlefieldEffectHandler#resolve", // a catalog card outside the game
             "ConjureRandomCreatureOfEachManaValueToBattlefieldEffectHandler#findRandomCreaturePrinting", // a catalog card outside the game
             "PlayerInputService#cards", // catalog cards outside the game
-            "OutsideGameCardChoiceAiStrategy#answer", // cards outside the game
             "PlayerInputService#nonbasicCardNamesOfferedTo", // catalog cards outside the game
             "PlayerInputService#nonbasicLandCardNamesOfferedTo", // catalog cards outside the game
             "DeckValidationService#copyLimit", // deck building, outside any game

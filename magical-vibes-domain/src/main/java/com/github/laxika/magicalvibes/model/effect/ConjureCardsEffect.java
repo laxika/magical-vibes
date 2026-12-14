@@ -36,7 +36,8 @@ import java.util.Objects;
  *
  * <p>The log names a card only where the zone it goes to is public, the card was public already, or the text names
  * it (CR 400.2): a card going onto the battlefield, a duplicate of a card in a graveyard, in exile, on the battlefield
- * or on the stack, or a card of a single printing; a random pick or a duplicate of a hidden card going into a hand or library is "a card"
+ * or on the stack, or a card of a single printing; a random pick or a duplicate of a hidden card (in a hand, a library
+ * or chosen from outside the game) going into a hand or library is "a card"
  * ({@code GameLog.conjuresIntoHand} for a hand), and no library position is logged.
  *
  * @param cards                     what is conjured

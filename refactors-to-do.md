@@ -60,13 +60,11 @@ the record and its handler, adds a ledger row (step name `entry <N> <run>`), upd
 `EffectCountRatchetTest`'s baselines. The owner decided (2026-12-05) that one-card records fold too, onto a general option named
 in rules terms, never one named after the card. Multiplayer-only cases go to `required-by-multiplayer.md`.
 
-**Problem.** 7 records each wait for one part only their card needs; each line names it. Build it as a general option on a
+**Problem.** 6 records each wait for one part only their card needs; each line names it. Build it as a general option on a
 shared verb, subject, predicate, amount or condition, then fold:
 
 - `DraftCardIntoHandEffect` (found by run 3c): the hand counterpart of `DraftFromSpellbookEffect`'s named-options path; likely
   `ConjureCardsEffect.named(..., intoHand()).drafted()` now that `.drafted()` exists.
-- `GrizzledHuntmasterEffect`: `IntuitionEffect` over a hand (an `andHand()` zone) and an amount of the exiled cards that came
-  from the hand.
 - `ExileOpponentsGraveyardsAndCreateArtifactTokenCopyEffect` (Espers to Magicite): a card target filter that reads the made
   entry's carried `cardsThisWay(EXILE)` as its target is chosen (`TriggerTargetCollector` has no step results).
 - `ChooseCardFromGraveyardAndConjureDuplicateIntoHandEffect` (Nashi): a secret choice that both the choice and the conjure keep
@@ -98,7 +96,7 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 How to fold, and where the history is: entry 54's opening paragraph.
 
-**Problem.** 7 records wait for a sibling path, a client prompt or a floating payload to be unified first, and two survivors
+**Problem.** 6 records wait for a sibling path, a client prompt or a floating payload to be unified first, and two survivors
 could take their siblings' options:
 
 - `ReturnDyingCreatureToBattlefieldEffect`: the same card by two paths (attach and steal tracking here, exile origin and a control

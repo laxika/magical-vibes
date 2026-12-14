@@ -77,7 +77,6 @@ class CardImmutabilityArchTest {
             "RegisterDelayedEndStepTriggerEffectHandler", // assembles targeting on a fresh runtime copy for the delayed trigger
             "ExileSourceCardFromOpeningHandAndCreateTimeWalkTokenCardsEffectHandler", // assembles and freezes fresh Time Walk token cards
             "PerpetuallyBecomeOnlyCardTypeEffectHandler", // changes a fresh runtime copy
-            "GrizzledHuntmasterEffectHandler", // stamps newly conjured copies
             "ReturnCardAndConjureOpponentGraveyardDuplicateEffectHandler", // decorates a newly conjured copy
             "SeekLibraryAndPerpetuallyReduceSoughtCardEffectHandler", // changes a fresh runtime copy
             "VentureIntoDungeonEffectHandler", // assembles a fresh initiative source card

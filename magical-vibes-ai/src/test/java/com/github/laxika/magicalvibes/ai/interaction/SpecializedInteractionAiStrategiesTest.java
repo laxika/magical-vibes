@@ -518,22 +518,6 @@ class SpecializedInteractionAiStrategiesTest {
     }
 
     @Test
-    void outsideGameSearchChoosesHighestManaValueEligibleCard() throws Exception {
-        Card cheap = card("Cheap", "{1}");
-        Card expensive = card("Expensive", "{5}");
-        Card invalid = card("Invalid", "{9}");
-        gameData.playerSideboards.get(aiPlayerId).addAll(List.of(cheap, expensive, invalid));
-
-        new OutsideGameCardChoiceAiStrategy().answer(
-                new PendingInteraction.OutsideGameCardChoice(
-                        aiPlayerId, List.of(cheap.getId(), expensive.getId()), null, "card", null),
-                context);
-
-        assertThat(capturedAnswer())
-                .isEqualTo(new InteractionAnswer.CardsChosen(List.of(expensive.getId())));
-    }
-
-    @Test
     void libraryOrGraveyardSearchChoosesHighestValueCard() throws Exception {
         Card land = card("Land", "");
         land.setType(CardType.LAND);
@@ -600,7 +584,6 @@ class SpecializedInteractionAiStrategiesTest {
                 PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class,
                 PendingInteraction.ExileNonlandCardFromTargetHandOrGraveyardChoice.class,
                 PendingInteraction.ExiledCardMayPlayChoice.class,
-                PendingInteraction.OutsideGameCardChoice.class,
                 PendingInteraction.LifeBidChoice.class,
                 PendingInteraction.TargetLibraryDestinationChoice.class,
                 PendingInteraction.PutCardFromHandOrGraveyardChoice.class);

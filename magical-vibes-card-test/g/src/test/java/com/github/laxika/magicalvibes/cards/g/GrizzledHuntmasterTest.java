@@ -2,13 +2,15 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HeroOfBretagard;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.InteractionOptions;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -20,44 +22,49 @@ import static org.assertj.core.api.Assertions.assertThat;
 class GrizzledHuntmasterTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Exiles the chosen same-named cards and conjures a duplicate of the chosen outside card per hand card exiled")
     void exilesSameNamedCardsAndConjuresOneDuplicatePerHandCardExiled() {
         GrizzlyBears chosenFromHand = new GrizzlyBears();
         GrizzlyBears additionalHandCopy = new GrizzlyBears();
         GrizzlyBears libraryCopy = new GrizzlyBears();
-        GrizzlyBears outsideCreature = new GrizzlyBears();
+        GrizzledHuntmaster outsideCreature = new GrizzledHuntmaster();
+        GrizzlyBears otherOutsideCreature = new GrizzlyBears();
+        Forest outsideLand = new Forest();
 
         harness.setHand(player1, List.of(new GrizzledHuntmaster(), chosenFromHand, additionalHandCopy));
         harness.setLibrary(player1, List.of(new Forest(), libraryCopy));
-        gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(outsideCreature)));
+        gd.playerSideboards.put(player1.getId(),
+                new ArrayList<>(List.of(outsideCreature, otherOutsideCreature, outsideLand)));
         addMana();
 
         harness.castCreature(player1, 0);
         resolveAllTriggers();
 
-        PendingInteraction.RevealedHandChoice handChoice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealedHandChoice.class);
-        assertThat(handChoice).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.RevealedHandChoice.class)).isNotNull();
         harness.handleCardChosen(player1, gd.playerHands.get(player1.getId()).indexOf(chosenFromHand));
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiZoneExileChoice.class);
         harness.handleMultipleCardsChosen(player1, List.of(additionalHandCopy.getId(), libraryCopy.getId()));
 
-        PendingInteraction.OutsideGameCardChoice outsideChoice =
-                gd.interaction.activeInteraction(PendingInteraction.OutsideGameCardChoice.class);
+        PendingInteraction.MultiGraveyardChoice outsideChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(outsideChoice).isNotNull();
-        assertThat(((InteractionOptions.MultiCardPick) outsideChoice.legalOptions()).minCount()).isEqualTo(1);
-        assertThat(outsideChoice.validCardIds()).containsExactly(outsideCreature.getId());
+        assertThat(outsideChoice.validCardIds())
+                .containsExactlyInAnyOrder(outsideCreature.getId(), otherOutsideCreature.getId());
         harness.handleMultipleCardsChosen(player1, List.of(outsideCreature.getId()));
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .containsExactlyInAnyOrder(chosenFromHand, additionalHandCopy, libraryCopy);
-        assertThat(gd.playerHands.get(player1.getId()).stream()
-                .filter(card -> card.getName().equals("Grizzly Bears"))).hasSize(2);
-        assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(outsideCreature);
+        List<Card> hand = gd.playerHands.get(player1.getId());
+        assertThat(hand).hasSize(2).doesNotContain(outsideCreature)
+                .allMatch(card -> card.getName().equals("Grizzled Huntmaster"));
+        assertThat(gd.playerSideboards.get(player1.getId()))
+                .containsExactly(outsideCreature, otherOutsideCreature, outsideLand);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
     @Test
+    @DisplayName("May decline to exile a creature card, and then nothing else happens")
     void mayDeclineTheInitialCreatureExile() {
         GrizzlyBears creature = new GrizzlyBears();
         GrizzlyBears outsideCreature = new GrizzlyBears();
@@ -70,13 +77,14 @@ class GrizzledHuntmasterTest extends BaseCardTest {
         harness.handleCardChosen(player1, -1);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.playerHands.get(player1.getId())).contains(creature);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(outsideCreature);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
     @Test
-    void mayExileNoAdditionalCopiesAndChooseADifferentOutsideCreature() {
+    @DisplayName("Finding no other same-named card still conjures one duplicate for the first card")
+    void mayExileNoAdditionalCopiesAndConjuresOne() {
         GrizzlyBears chosenFromHand = new GrizzlyBears();
         GrizzlyBears retainedHandCopy = new GrizzlyBears();
         GrizzlyBears retainedLibraryCopy = new GrizzlyBears();
@@ -92,12 +100,6 @@ class GrizzledHuntmasterTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
         harness.handleMultipleCardsChosen(player1, List.of());
 
-        PendingInteraction.OutsideGameCardChoice outsideChoice =
-                gd.interaction.activeInteraction(PendingInteraction.OutsideGameCardChoice.class);
-        assertThat(outsideChoice).isNotNull();
-        assertThat(outsideChoice.validCardIds()).containsExactly(outsideCreature.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(outsideCreature.getId()));
-
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(chosenFromHand);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(retainedLibraryCopy);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2).contains(retainedHandCopy)
@@ -108,6 +110,7 @@ class GrizzledHuntmasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Same-named cards exiled from the library add no duplicates")
     void libraryCopiesDoNotIncreaseTheNumberOfConjuredCards() {
         GrizzlyBears chosenFromHand = new GrizzlyBears();
         GrizzlyBears libraryCopy = new GrizzlyBears();
@@ -121,7 +124,6 @@ class GrizzledHuntmasterTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleCardChosen(player1, 0);
         harness.handleMultipleCardsChosen(player1, List.of(libraryCopy.getId()));
-        harness.handleMultipleCardsChosen(player1, List.of(outsideCreature.getId()));
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(chosenFromHand, libraryCopy);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -132,30 +134,28 @@ class GrizzledHuntmasterTest extends BaseCardTest {
     }
 
     @Test
-    void conjuresOneCardWhenNoOtherSameNamedCardsExist() {
+    @DisplayName("The conjured duplicates of a card from outside the game are not named in the log")
+    void logDoesNotNameTheDuplicateOfAHiddenOutsideCard() {
         GrizzlyBears chosenFromHand = new GrizzlyBears();
         GrizzledHuntmaster outsideCreature = new GrizzledHuntmaster();
-        Forest libraryCard = new Forest();
         harness.setHand(player1, List.of(new GrizzledHuntmaster(), chosenFromHand));
-        harness.setLibrary(player1, List.of(libraryCard));
+        harness.setLibrary(player1, List.of(new Forest()));
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(outsideCreature)));
         addMana();
 
         harness.castCreature(player1, 0);
         resolveAllTriggers();
         harness.handleCardChosen(player1, 0);
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.OutsideGameCardChoice.class);
-        harness.handleMultipleCardsChosen(player1, List.of(outsideCreature.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of());
 
-        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(chosenFromHand);
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
-        assertThat(gd.playerHands.get(player1.getId())).hasSize(1).doesNotContain(outsideCreature);
         harness.assertInHand(player1, "Grizzled Huntmaster");
-        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .anyMatch(log -> log.contains("conjures a card into their hand"))
+                .noneMatch(log -> log.contains("duplicate of Grizzled Huntmaster"));
     }
 
     @Test
+    @DisplayName("Does nothing when the hand holds no creature card")
     void doesNothingWhenTheHandContainsNoCreatureCard() {
         Forest handCard = new Forest();
         GrizzlyBears libraryCard = new GrizzlyBears();
@@ -176,6 +176,7 @@ class GrizzledHuntmasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still exiles the cards when no creature card is outside the game")
     void stillExilesCardsWhenNoOutsideCreatureIsAvailable() {
         GrizzlyBears chosenFromHand = new GrizzlyBears();
         GrizzlyBears libraryCopy = new GrizzlyBears();
@@ -198,6 +199,7 @@ class GrizzledHuntmasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The first exile from hand triggers Hero of Bretagard")
     void initialHandExileTriggersHeroOfBretagard() {
         Permanent hero = harness.addToBattlefieldAndReturn(player1, new HeroOfBretagard());
         GrizzledHuntmaster chosenFromHand = new GrizzledHuntmaster();
@@ -210,7 +212,7 @@ class GrizzledHuntmasterTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
         harness.handleCardChosen(player1, 0);
-        harness.handleMultipleCardsChosen(player1, List.of(outsideCreature.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of());
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(chosenFromHand);
@@ -218,6 +220,7 @@ class GrizzledHuntmasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Further exiles from hand trigger Hero of Bretagard but those from the library do not")
     void additionalHandExilesTriggerHeroOfBretagardButLibraryExilesDoNot() {
         Permanent hero = harness.addToBattlefieldAndReturn(player1, new HeroOfBretagard());
         GrizzledHuntmaster chosenFromHand = new GrizzledHuntmaster();
@@ -233,12 +236,12 @@ class GrizzledHuntmasterTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleCardChosen(player1, 0);
         harness.handleMultipleCardsChosen(player1, List.of(additionalHandCopy.getId(), libraryCopy.getId()));
-        harness.handleMultipleCardsChosen(player1, List.of(outsideCreature.getId()));
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .containsExactlyInAnyOrder(chosenFromHand, additionalHandCopy, libraryCopy);
         assertThat(hero.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
     }
 
     private void addMana() {

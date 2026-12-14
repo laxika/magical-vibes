@@ -237,8 +237,6 @@ public class InteractionPromptProjectionRegistry {
         registerForRecipient(PendingInteraction.SpellbookCardChoice.class, this::projectSpellbookCardChoice);
         register(PendingInteraction.ApplejackToyChoice.class, this::projectApplejackToyChoice);
         registerForRecipient(PendingInteraction.LibrarySearch.class, this::projectLibrarySearch);
-        register(PendingInteraction.OutsideGameCardChoice.class,
-                this::projectOutsideGameCardChoice);
         register(PendingInteraction.ExchangeOutsideGameCardChoice.class,
                 this::projectExchangeOutsideGameCardChoice);
         register(PendingInteraction.ExchangeOutsideGameHandChoice.class,
@@ -1432,17 +1430,6 @@ public class InteractionPromptProjectionRegistry {
                 cardViews(interaction.params().cards()),
                 renderFor(interaction.messagePrompt(), recipientId),
                 interaction.messageCanFailToFind());
-    }
-
-    private InteractionPromptMessage projectOutsideGameCardChoice(
-            GameData gameData, PendingInteraction.OutsideGameCardChoice interaction) {
-        List<CardView> cardViews = new ArrayList<>();
-        addMatchingCardViews(cardViews,
-                com.github.laxika.magicalvibes.service.OutsideGameCards.view(gameData, interaction.playerId()),
-                interaction.validCardIds());
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()), cardViews, 1,
-                "Choose a " + interaction.cardLabel() + " from outside the game.");
     }
 
     private InteractionPromptMessage projectExchangeOutsideGameCardChoice(

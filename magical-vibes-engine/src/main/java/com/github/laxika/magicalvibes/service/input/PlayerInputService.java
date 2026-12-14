@@ -2675,25 +2675,6 @@ public class PlayerInputService {
     }
 
     /**
-     * "Exile any number of cards named X" from that player's hand, graveyard and library, who then shuffles;
-     * {@code followUpEffect} follows the exile.
-     */
-    public void beginMultiZoneExileChoice(GameData gameData, UUID choosingPlayerId, List<Card> matchingCards,
-                                          UUID targetPlayerId, String cardName, CardEffect followUpEffect) {
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiZoneExileChoice(
-                choosingPlayerId, matchingCards.stream().map(Card::getId).toList(), matchingCards.size(),
-                targetPlayerId, choosingPlayerId, cardName, null, followUpEffect, false, SearchedZones.NONE, true,
-                false));
-    }
-
-    /** "Choose a [filter] card you own from outside the game": it stays there, and {@code followUpEffect} reads it. */
-    public void beginOutsideGameCardChoice(GameData gameData, UUID playerId, List<Card> matchingCards,
-                                           CardPredicate filter, String cardLabel, CardEffect followUpEffect) {
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.OutsideGameCardChoice(
-                playerId, matchingCards.stream().map(Card::getId).toList(), filter, cardLabel, followUpEffect));
-    }
-
-    /**
      * "You may exile a card from your hand or graveyard": nothing is shuffled, and the cards exiled are added to the
      * resolving entry's {@code StepKind.EXILE} step, which the caller begins, before {@code followUpEffect} reads them.
      */
