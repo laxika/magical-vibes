@@ -4,13 +4,13 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.cards.CardCatalog;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ConjureCardOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
 import com.github.laxika.magicalvibes.model.effect.DraftCardIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -21,7 +21,6 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -50,9 +49,7 @@ public class DraftFromSpellbookEffectHandler implements NormalEffectHandlerBean 
                                 preview.getName(),
                                 draft.mode() == DraftFromSpellbookEffect.DraftMode.CONJURE_TO_HAND
                                         ? new DraftCardIntoHandEffect(printing)
-                                        : new ConjureCardOntoBattlefieldEffect(printing, Set.of(CardType.LAND),
-                                        draft.conjure(), draft.entryCounterType(),
-                                        draft.entryCounterCount()));
+                                        : ontoBattlefield(draft, printing));
                     })
                     .toList();
             if (draft.mode() == DraftFromSpellbookEffect.DraftMode.CONJURE_TO_HAND) {
@@ -87,5 +84,16 @@ public class DraftFromSpellbookEffectHandler implements NormalEffectHandlerBean 
                 GameText.builder().text("Choose a card from ").ref(FaceDownVisibility.ref(gameData, entry))
                         .text("'s spellbook.").build(),
                 draft.mode(), 1, 1, draft.conjure()));
+    }
+
+    /** The step that puts the chosen named option onto the battlefield, conjured or drafted as the draft says. */
+    private static ConjureCardsEffect ontoBattlefield(DraftFromSpellbookEffect draft,
+                                                      DraftFromSpellbookEffect.SpellbookCard printing) {
+        ConjureCardsEffect step = ConjureCardsEffect.named(printing.setCode(), printing.collectorNumber(),
+                draft.entersTapped() ? ConjureDestination.ontoBattlefieldTapped() : ConjureDestination.ontoBattlefield());
+        if (draft.entryCounterType() != null) {
+            step = step.withCounters(draft.entryCounterType(), draft.entryCounterCount());
+        }
+        return draft.conjure() ? step : step.drafted();
     }
 }

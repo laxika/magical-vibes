@@ -66,8 +66,8 @@ shared verb, subject, predicate, amount or condition, then fold:
 - `ConjureRandomCreatureWithManaValueEffect` (Variable Solutions, Cosmic Sovereign, Anina, Expansive Reapplication, Fear of
   Change; found by run 1a): `ConjureCardsEffect.atRandomWithManaValue(CREATURE, amount, ontoBattlefield())` now exists; its
   temporary form also needs haste for the turn and exile at the next end step as steps over `createdThisResolution()`.
-- `ConjureCardOntoBattlefieldEffect` (engine-built option of `DraftFromSpellbookEffect`): `ConjureCardsEffect` with a
-  drafted-not-conjured form (Brood Astronomer) and entering counters (Volatile Orbit's eight charge counters).
+- `DraftCardIntoHandEffect` (found by run 3c): the hand counterpart of `DraftFromSpellbookEffect`'s named-options path; likely
+  `ConjureCardsEffect.named(..., intoHand()).drafted()` now that `.drafted()` exists.
 - `MayCastExiledCreatureCardsWithHatchingCountersEffect`: a card subject over face-down exiled cards judged by their face
   (`exiledCards(...)` judges a face-down card without characteristics, CR 406.3a).
 - `GrizzledHuntmasterEffect`: `IntuitionEffect` over a hand (an `andHand()` zone) and an amount of the exiled cards that came

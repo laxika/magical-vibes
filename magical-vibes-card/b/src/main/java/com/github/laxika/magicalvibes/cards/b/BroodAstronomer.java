@@ -41,7 +41,7 @@ public class BroodAstronomer extends Card {
                 SequenceEffect.of(
                         new SacrificePermanentsEffect(1, new PermanentIsLandPredicate(), Subjects.you()),
                         new ConditionalEffect(HappenedThisWay.sacrificed(),
-                                DraftFromSpellbookEffect.draftOntoBattlefield(PLANETS))),
+                                DraftFromSpellbookEffect.draftOntoBattlefield(PLANETS).tapped())),
                 "Sacrifice a land?"));
 
         addActivatedAbility(new ActivatedAbility(

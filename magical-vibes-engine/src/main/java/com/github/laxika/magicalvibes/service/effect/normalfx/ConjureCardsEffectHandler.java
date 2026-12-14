@@ -85,6 +85,9 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
         }
         boolean tapped = conjure.destination().tapped()
                 || MakeCreatedPermanentsAttackingEffectHandler.entersTappedAndAttacking(entry);
+        var enteringAs = conjure.entering() == null ? null : conjure.entering().withCounterCount(
+                conjure.entering().counter() == null ? 0 : Math.max(0, amountEvaluationService.evaluate(
+                        gameData, conjure.entering().counters(), AmountContext.forStackEntry(entry, null))));
 
         List<UUID> cardIds = new ArrayList<>();
         List<MovedCard> moved = new ArrayList<>();
@@ -102,6 +105,7 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
                 for (Group group : groups) {
                     for (Card card : group.cards()) {
                         card.setOwnerId(ownerId);
+                        card.setConjured(!conjure.draft());
                         conjure.abilities().forEach(card::addAbility);
                         card.freeze();
                         made.add(card);
@@ -111,11 +115,12 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
                     for (Card card : made) {
                         UUID controllerId = battlefieldEntryService.resolveEnteringController(
                                 gameData, ownerId, new Permanent(card, Zone.OUTSIDE_GAME));
-                        entering.add(new BattlefieldEntryCard(controllerId, ownerId, card, Zone.OUTSIDE_GAME, null)
-                                .withTapped(tapped).recordingConjure());
+                        var member = new BattlefieldEntryCard(controllerId, ownerId, card, Zone.OUTSIDE_GAME, null)
+                                .withTapped(tapped).recordingConjure();
+                        entering.add(enteringAs == null ? member : member.withEntering(enteringAs));
                     }
                     groups.forEach(group -> logs.add(
-                            () -> log(gameData, conjurerId, ownerId, group, conjure.destination())));
+                            () -> log(gameData, conjurerId, ownerId, group, conjure)));
                 } else {
                     put(gameData, entry, ownerId, made, conjure.destination());
                     for (Card card : made) {
@@ -125,9 +130,11 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
                             moved.add(new MovedCard(card.getId(), card.getId(), zone, ownerId));
                         }
                     }
-                    groups.forEach(group -> log(gameData, conjurerId, ownerId, group, conjure.destination()));
+                    groups.forEach(group -> log(gameData, conjurerId, ownerId, group, conjure));
                 }
-                conjuredBy.merge(conjurerId, made.size(), Integer::sum);
+                if (!conjure.draft()) {
+                    conjuredBy.merge(conjurerId, made.size(), Integer::sum);
+                }
                 if (conjure.repeatWhileHandSmallerThan() != null && handSize(gameData, ownerId) > handBefore
                         && handSize(gameData, ownerId) < amountEvaluationService.evaluate(gameData,
                         conjure.repeatWhileHandSmallerThan(), AmountContext.forStackEntry(entry, null))) {
@@ -333,13 +340,15 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * One line per original, per random pick, or per named printing. A card is named where it goes to a public zone,
+     * One line per original, per random pick, or per named printing; a drafted card is put there, not conjured. A card is named where it goes to a public zone,
      * where it was public already, or where the text names it (CR 400.2); a library's position is not logged.
      */
-    private void log(GameData gameData, UUID conjurerId, UUID ownerId, Group group, ConjureDestination destination) {
+    private void log(GameData gameData, UUID conjurerId, UUID ownerId, Group group, ConjureCardsEffect conjure) {
         if (group.cards().isEmpty()) {
             return;
         }
+        ConjureDestination destination = conjure.destination();
+        String verb = conjure.draft() ? " puts " : " conjures ";
         String playerName = gameData.playerIdToName.get(conjurerId);
         String whose = ownerId.equals(conjurerId) ? "their" : gameData.playerIdToName.get(ownerId) + "'s";
         String where = switch (destination.zone()) {
@@ -355,11 +364,12 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
         Card shown = group.original() != null ? group.original() : group.cards().getFirst();
         if (!publicZone && !group.named()) {
             gameLogService.append(gameData, destination.zone() == Zone.HAND && ownerId.equals(conjurerId)
+                    && !conjure.draft()
                     ? GameLog.conjuresIntoHand(playerName, size)
-                    : GameLog.text(playerName + " conjures " + (size == 1 ? "a card" : size + " cards") + where));
+                    : GameLog.text(playerName + verb + (size == 1 ? "a card" : size + " cards") + where));
             return;
         }
-        String lead = playerName + " conjures " + (group.original() != null
+        String lead = playerName + verb + (group.original() != null
                 ? size == 1 ? "a duplicate of " : size + " duplicates of "
                 : size == 1 ? "" : size + " cards named ");
         GameLog.Builder line = GameLog.builder().text(lead);

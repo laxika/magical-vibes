@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -50,10 +51,15 @@ import java.util.Objects;
  * @param repeatWhileHandSmallerThan "then if you have fewer cards in hand than N, repeat this process": the conjure is
  *                                  done again while each owner's hand is smaller than this amount, evaluated after each
  *                                  time; {@code null} for once
+ * @param entering                  for the battlefield: what each permanent is as it enters beyond its card (the
+ *                                  counters it enters with, {@link #withCounters}); {@code null} for nothing
+ * @param draft                     whether the cards are drafted from a spellbook rather than conjured
+ *                                  ({@link #drafted()}): not conjured cards, and no conjure event
  */
 public record ConjureCardsEffect(Cards cards, DynamicAmount count, ConjureDestination destination,
                                  PlayerSubject owners, boolean ownersConjure, List<Ability> abilities,
-                                 DynamicAmount repeatWhileHandSmallerThan)
+                                 DynamicAmount repeatWhileHandSmallerThan,
+                                 PutCardsOntoBattlefieldEffect.EnteringAs entering, boolean draft)
         implements CardEffect {
 
     public ConjureCardsEffect {
@@ -68,10 +74,13 @@ public record ConjureCardsEffect(Cards cards, DynamicAmount count, ConjureDestin
         if (repeatWhileHandSmallerThan != null && destination.zone() != Zone.HAND) {
             throw new IllegalArgumentException("Only a conjure into a hand repeats while the hand is small");
         }
+        if (entering != null && destination.zone() != Zone.BATTLEFIELD) {
+            throw new IllegalArgumentException("Only cards conjured onto the battlefield enter with counters");
+        }
     }
 
     public ConjureCardsEffect(Cards cards, DynamicAmount count, ConjureDestination destination) {
-        this(cards, count, destination, Subjects.you(), false, List.of(), null);
+        this(cards, count, destination, Subjects.you(), false, List.of(), null, null, false);
     }
 
     /** "Conjure a card named [it] into [destination]": the one printing the text names. */
@@ -131,7 +140,7 @@ public record ConjureCardsEffect(Cards cards, DynamicAmount count, ConjureDestin
     /** This step conjuring {@code count} cards, or {@code count} duplicates of each original. */
     public ConjureCardsEffect times(DynamicAmount count) {
         return new ConjureCardsEffect(cards, count, destination, owners, ownersConjure, abilities,
-                repeatWhileHandSmallerThan);
+                repeatWhileHandSmallerThan, entering, draft);
     }
 
     /** {@link #times(DynamicAmount)} with a fixed number. */
@@ -142,25 +151,49 @@ public record ConjureCardsEffect(Cards cards, DynamicAmount count, ConjureDestin
     /** "Into each player's [zone]", "into target player's hand": the controller conjures into those players' zones. */
     public ConjureCardsEffect into(PlayerSubject players) {
         return new ConjureCardsEffect(cards, count, destination, players, false, abilities,
-                repeatWhileHandSmallerThan);
+                repeatWhileHandSmallerThan, entering, draft);
     }
 
     /** "That player conjures ... into their [zone]": each of {@code players} conjures into their own zone. */
     public ConjureCardsEffect conjuredBy(PlayerSubject players) {
         return new ConjureCardsEffect(cards, count, destination, players, true, abilities,
-                repeatWhileHandSmallerThan);
+                repeatWhileHandSmallerThan, entering, draft);
     }
 
     /** "They perpetually gain [abilities]": each new card has them from the start. */
     public ConjureCardsEffect withAbilities(List<? extends Ability> perpetual) {
         return new ConjureCardsEffect(cards, count, destination, owners, ownersConjure, List.copyOf(perpetual),
-                repeatWhileHandSmallerThan);
+                repeatWhileHandSmallerThan, entering, draft);
     }
 
     /** "Then if you have fewer cards in hand than {@code amount}, repeat this process." */
     public ConjureCardsEffect repeatingWhileHandSmallerThan(DynamicAmount amount) {
         return new ConjureCardsEffect(cards, count, destination, owners, ownersConjure, abilities,
-                Objects.requireNonNull(amount, "amount"));
+                Objects.requireNonNull(amount, "amount"), entering, draft);
+    }
+
+    /**
+     * "Onto the battlefield with {@code count} {@code counter} counters on it": each permanent is given them as it
+     * enters, part of that entry only, so a later entry of the same card has none.
+     */
+    public ConjureCardsEffect withCounters(CounterType counter, DynamicAmount counters) {
+        return new ConjureCardsEffect(cards, count, destination, owners, ownersConjure, abilities,
+                repeatWhileHandSmallerThan, new PutCardsOntoBattlefieldEffect.EnteringAs(null,
+                Objects.requireNonNull(counter, "counter"), counters, List.of(), null), draft);
+    }
+
+    /** {@link #withCounters(CounterType, DynamicAmount)} with a fixed number. */
+    public ConjureCardsEffect withCounters(CounterType counter, int counters) {
+        return withCounters(counter, new Fixed(counters));
+    }
+
+    /**
+     * "Draft a card from [this] spellbook and put it [into its zone]": the cards are drafted, not conjured, so they
+     * aren't conjured cards and the step makes no conjure event ("whenever you conjure" doesn't trigger).
+     */
+    public ConjureCardsEffect drafted() {
+        return new ConjureCardsEffect(cards, count, destination, owners, ownersConjure, abilities,
+                repeatWhileHandSmallerThan, entering, true);
     }
 
     @Override

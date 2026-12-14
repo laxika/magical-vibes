@@ -15,8 +15,8 @@ import java.util.Objects;
  *
  * <p>The cards come from one of two lists of printings. {@code spellbook} offers its cards as cards to choose
  * from, handled by {@code mode}. {@code namedOptions} offers them by name as options: the chosen card goes onto the
- * battlefield, unless the mode is {@link DraftMode#CONJURE_TO_HAND} (see {@link #draftIntoHand}), which puts it into
- * hand.
+ * battlefield ({@link #tapped()}, {@link #withCounters}) as a {@link ConjureCardsEffect} step, unless the mode is
+ * {@link DraftMode#CONJURE_TO_HAND} (see {@link #draftIntoHand}), which puts it into hand.
  */
 public record DraftFromSpellbookEffect(
         List<SpellbookCard> spellbook,
@@ -24,6 +24,7 @@ public record DraftFromSpellbookEffect(
         int offeredCardCount,
         DraftMode mode,
         boolean conjure,
+        boolean entersTapped,
         CounterType entryCounterType,
         int entryCounterCount) implements CardEffect {
 
@@ -40,7 +41,7 @@ public record DraftFromSpellbookEffect(
             int offeredCardCount,
             DraftMode mode,
             boolean conjure) {
-        this(spellbook, namedOptions, offeredCardCount, mode, conjure, null, 0);
+        this(spellbook, namedOptions, offeredCardCount, mode, conjure, false, null, 0);
     }
 
     public DraftFromSpellbookEffect {
@@ -54,13 +55,20 @@ public record DraftFromSpellbookEffect(
         if (offeredCardCount < 1 || offeredCardCount > available) {
             throw new IllegalArgumentException("Invalid number of offered spellbook cards");
         }
+        if ((entersTapped || entryCounterType != null) && (namedOptions.isEmpty() || mode == DraftMode.CONJURE_TO_HAND)) {
+            throw new IllegalArgumentException("Only a named-options card put onto the battlefield enters tapped or "
+                    + "with counters");
+        }
     }
 
     public DraftFromSpellbookEffect(List<SpellbookCard> spellbook, DraftMode mode) {
         this(spellbook, List.of(), Math.min(3, spellbook.size()), mode, false);
     }
 
-    /** "Draft a card from this spellbook and put it onto the battlefield": three of {@code namedOptions} offered. */
+    /**
+     * "Draft a card from this spellbook and put it onto the battlefield": three of {@code namedOptions} offered, the
+     * chosen card drafted, not conjured.
+     */
     public static DraftFromSpellbookEffect draftOntoBattlefield(List<SpellbookCard> namedOptions) {
         return new DraftFromSpellbookEffect(List.of(), namedOptions, Math.min(3, namedOptions.size()),
                 DraftMode.PERPETUALLY_BECOMES_ENCHANTMENT, false);
@@ -78,15 +86,20 @@ public record DraftFromSpellbookEffect(
                 DraftMode.PERPETUALLY_BECOMES_ENCHANTMENT, true);
     }
 
+    /** "... onto the battlefield tapped": the chosen card of a named-options spellbook enters tapped. */
+    public DraftFromSpellbookEffect tapped() {
+        return new DraftFromSpellbookEffect(spellbook, namedOptions, offeredCardCount, mode, conjure, true,
+                entryCounterType, entryCounterCount);
+    }
+
     /**
-     * "Conjure a card of your choice from … spellbook onto the battlefield with {@code count}
-     * {@code counterType} counters on it": the counters are placed as the card enters, so they belong
-     * to this entry only and are not part of the card if it is later played again.
+     * "... onto the battlefield with {@code count} {@code counterType} counters on it": the chosen card of a
+     * named-options spellbook is given them as it enters, so they belong to this entry only and are not part of the
+     * card if it is later played again.
      */
-    public static DraftFromSpellbookEffect conjureOntoBattlefieldWithCounters(
-            List<SpellbookCard> namedOptions, CounterType counterType, int count) {
-        return new DraftFromSpellbookEffect(List.of(), namedOptions, namedOptions.size(),
-                DraftMode.PERPETUALLY_BECOMES_ENCHANTMENT, true, counterType, count);
+    public DraftFromSpellbookEffect withCounters(CounterType counterType, int count) {
+        return new DraftFromSpellbookEffect(spellbook, namedOptions, offeredCardCount, mode, conjure, entersTapped,
+                Objects.requireNonNull(counterType, "counterType"), count);
     }
 
     /** "Conjure a card of your choice from … spellbook into your hand", handled by {@code mode}. */

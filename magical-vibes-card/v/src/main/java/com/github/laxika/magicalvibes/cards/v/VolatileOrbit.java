@@ -40,7 +40,8 @@ public class VolatileOrbit extends Card {
                 "{1}{R}{G}",
                 List.of(
                         new SacrificeSelfCost(),
-                        DraftFromSpellbookEffect.conjureOntoBattlefieldWithCounters(PLANETS, CounterType.CHARGE, 8)),
+                        DraftFromSpellbookEffect.conjureOntoBattlefield(PLANETS).tapped()
+                                .withCounters(CounterType.CHARGE, 8)),
                 "{1}{R}{G}, Sacrifice this enchantment: Conjure a card of your choice from the Planets Spellbook onto the battlefield tapped with eight charge counters on it. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED));
     }

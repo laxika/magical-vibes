@@ -153,7 +153,7 @@ class BroodAstronomerTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Drafting a Planet onto the battlefield does not trigger conjure abilities")
+    @DisplayName("A drafted Planet is not a conjured card and does not trigger conjure abilities")
     void draftingAPlanetDoesNotTriggerConjureAbilities() {
         harness.addToBattlefield(player1, new Forest());
         Permanent evokers = harness.addToBattlefieldAndReturn(player1, new ThayanEvokers());
@@ -168,7 +168,8 @@ class BroodAstronomerTest extends BaseCardTest {
         harness.handleListChoice(player1, chosenName);
         resolveAllTriggers();
 
-        assertThat(findPermanent(player1, chosenName)).isNotNull();
+        assertThat(findPermanent(player1, chosenName).getCard().isConjured()).isFalse();
         assertThat(evokers.getPlusOnePlusOneCounters()).isZero();
+        assertThat(gameLogContains("puts " + chosenName + " onto the battlefield.")).isTrue();
     }
 }

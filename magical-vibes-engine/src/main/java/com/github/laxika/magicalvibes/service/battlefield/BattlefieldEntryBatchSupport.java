@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardTypeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffect;
+import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
@@ -573,8 +574,12 @@ public class BattlefieldEntryBatchSupport {
 
     private boolean removeFromOrigin(GameData gameData, BattlefieldEntryCard candidate) {
         if (candidate.card().isToken() && candidate.origin() == Zone.STACK) return true;
-        // A card conjured onto the battlefield comes from outside the game and is in no zone until it enters.
-        if (candidate.origin() == Zone.OUTSIDE_GAME) return candidate.card().isConjured();
+        // A card conjured or drafted onto the battlefield comes from outside the game and is in no zone until it
+        // enters; a card in a player's sideboard isn't put onto the battlefield from there.
+        if (candidate.origin() == Zone.OUTSIDE_GAME) {
+            return candidate.card().isConjured() || OutsideGameCards.view(gameData, candidate.zoneOwnerId()).stream()
+                    .noneMatch(card -> card.getId().equals(candidate.card().getId()));
+        }
         List<Card> zone = switch (candidate.origin()) {
             case GRAVEYARD -> gameData.playerGraveyards.get(candidate.zoneOwnerId());
             case LIBRARY -> gameData.playerDecks.get(candidate.zoneOwnerId());

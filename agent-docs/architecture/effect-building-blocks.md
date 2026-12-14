@@ -884,7 +884,10 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `CopyControllerActivatedAbilityEffectHandler.copy` (the one ability copier), `RegisterDelayedControllerSpellCastTriggerEffect.nextThisTurn`.
 - `ConjureCardsEffect` + `ConjureDestination` (`atRandomFrom`, `atRandomWithManaValue(type, manaValue, dest)` (a random implemented card
   of that type and mana value, entry 54 1a), `duplicateOf`, `named`, `eachOf(printings)`, `of(List<EachOf.Printing>)`,
-  `intoHand()`, `intoLibrary()`, `ontoBattlefield()` / `ontoBattlefieldTapped()`, `.into(players)`, `.conjuredBy(players)` (`controllerOf(triggering())`: Thendar), `.times`; run J:
+  `intoHand()`, `intoLibrary()`, `ontoBattlefield()` / `ontoBattlefieldTapped()`, `.into(players)`, `.conjuredBy(players)` (`controllerOf(triggering())`: Thendar), `.times`,
+  `.withCounters(counter, n)` (onto the battlefield with counters, an `EnteringAs` given as each enters, CR 122.6; Volatile Orbit) and `.drafted()`
+  (drafted, not conjured: no conjured card, no conjure event; Brood Astronomer), both entry 54 3c, the step `DraftFromSpellbookEffect`'s named options
+  build for the chosen card; run J:
   onto the battlefield one entry batch from `OUTSIDE_GAME`, one conjure event, CONJURE + `createdThisResolution()` as each enters);
   `duplicateOf(subject, ontoBattlefield())` with "the duplicate perpetually has base power and toughness N/M" as
   `PerpetuallySetSourceBasePowerToughnessEffect(n, m, createdThisResolution())` (P13); `DraftCardFromSpellbookEffect` (`.times(n)`).
