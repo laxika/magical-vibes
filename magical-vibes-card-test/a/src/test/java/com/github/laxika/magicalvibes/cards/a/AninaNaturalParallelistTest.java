@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class AninaNaturalParallelistTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Casting a spell with {X} conjures a creature with mana value X")
     void castsXSpellAndConjuresCreatureWithMatchingManaValue() {
         Permanent anina = addReadyAnina();
         harness.activateAbility(player1, 0, null, null);
@@ -43,6 +45,7 @@ class AninaNaturalParallelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("{T} adds {G}{U} that can only be spent on spells with {X}")
     void tapAbilityAddsGreenAndBlueManaRestrictedToXSpells() {
         addReadyAnina();
 
@@ -53,6 +56,7 @@ class AninaNaturalParallelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its mana can't pay for a spell without {X}")
     void restrictedManaCannotCastSpellWithoutX() {
         addReadyAnina();
         harness.activateAbility(player1, 0, null, null);
@@ -63,6 +67,7 @@ class AninaNaturalParallelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Casting a spell without {X} doesn't conjure")
     void castingSpellWithoutXDoesNotTriggerConjuring() {
         addReadyAnina();
         harness.setHand(player1, List.of(new GrizzlyBears()));
@@ -76,6 +81,7 @@ class AninaNaturalParallelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's spell with {X} doesn't conjure")
     void opponentsXSpellDoesNotTriggerConjuring() {
         addReadyAnina();
         harness.forceActivePlayer(player2);
@@ -91,6 +97,7 @@ class AninaNaturalParallelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A spell cast with X of 0 still triggers")
     void choosingZeroForXStillTriggersConjuring() {
         addReadyAnina();
         harness.setHand(player1, List.of(new Fireball()));
@@ -102,6 +109,7 @@ class AninaNaturalParallelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Both of its mana can pay for the same spell with {X}")
     void bothRestrictedManaCanPayForTheSameXSpell() {
         Permanent anina = addReadyAnina();
         harness.activateAbility(player1, 0, null, null);
@@ -116,6 +124,7 @@ class AninaNaturalParallelistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't use {T} while summoning sick")
     void summoningSickAninaCannotActivateTapAbility() {
         harness.addToBattlefield(player1, new AninaNaturalParallelist());
 

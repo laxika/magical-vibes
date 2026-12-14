@@ -6,18 +6,15 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SavannahLions;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ConjureRandomCreatureWithManaValueEffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import com.github.laxika.magicalvibes.testutil.ConjureCandidates;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
-import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -25,8 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({ExpansiveReapplication.class, GrizzlyBears.class, Cancel.class, SavannahLions.class})
 class ExpansiveReapplicationTest extends BaseCardTest {
 
-    private Map<Integer, List<CardPrinting>> conjureCandidates;
-    private List<CardPrinting> previousOneDrops;
+    private ConjureCandidates conjureCandidates;
 
     /**
      * The conjured creature is chosen at random from every creature with the right mana value, and a random
@@ -34,22 +30,14 @@ class ExpansiveReapplicationTest extends BaseCardTest {
      * vanilla creature.
      */
     @BeforeEach
-    @SuppressWarnings("unchecked")
     void pinConjuredCreature() {
-        var handler = GameTestEngineContext.get().getBean(ConjureRandomCreatureWithManaValueEffectHandler.class);
-        conjureCandidates = (Map<Integer, List<CardPrinting>>)
-                ReflectionTestUtils.getField(handler, "candidatesByManaValue");
-        previousOneDrops = conjureCandidates.put(1, List.of(new CardPrinting("9ED", "41",
-                SavannahLions.class.getName(), "SavannahLions", false, SavannahLions::new)));
+        conjureCandidates = ConjureCandidates.pinning().pin(CardType.CREATURE, 1, new CardPrinting("9ED", "41",
+                SavannahLions.class.getName(), "SavannahLions", false, SavannahLions::new));
     }
 
     @AfterEach
     void restoreConjuredCreatures() {
-        if (previousOneDrops == null) {
-            conjureCandidates.remove(1);
-        } else {
-            conjureCandidates.put(1, previousOneDrops);
-        }
+        conjureCandidates.restore();
     }
 
     @Test

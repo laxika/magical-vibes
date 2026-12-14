@@ -63,9 +63,6 @@ in rules terms, never one named after the card. Multiplayer-only cases go to `re
 **Problem.** 7 records each wait for one part only their card needs; each line names it. Build it as a general option on a
 shared verb, subject, predicate, amount or condition, then fold:
 
-- `ConjureRandomCreatureWithManaValueEffect` (Variable Solutions, Cosmic Sovereign, Anina, Expansive Reapplication, Fear of
-  Change; found by run 1a): `ConjureCardsEffect.atRandomWithManaValue(CREATURE, amount, ontoBattlefield())` now exists; its
-  temporary form also needs haste for the turn and exile at the next end step as steps over `createdThisResolution()`.
 - `DraftCardIntoHandEffect` (found by run 3c): the hand counterpart of `DraftFromSpellbookEffect`'s named-options path; likely
   `ConjureCardsEffect.named(..., intoHand()).drafted()` now that `.drafted()` exists.
 - `GrizzledHuntmasterEffect`: `IntuitionEffect` over a hand (an `andHand()` zone) and an amount of the exiled cards that came

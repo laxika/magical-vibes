@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -9,7 +10,8 @@ import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ConjureRandomCreatureWithManaValueEffect;
+import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -32,8 +34,9 @@ public class FearOfChange extends Card {
                                 new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate())))),
                         "another creature you control"),
                 new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)),
-                new ConditionalEffect(HappenedThisWay.exiled(), new ConjureRandomCreatureWithManaValueEffect(
-                        new Sum(new Fixed(2), AmountThisWay.exiledManaValue()), false)));
+                new ConditionalEffect(HappenedThisWay.exiled(), ConjureCardsEffect.atRandomWithManaValue(
+                        CardType.CREATURE, new Sum(new Fixed(2), AmountThisWay.exiledManaValue()),
+                        ConjureDestination.ontoBattlefield())));
         addTrigger(Triggers.enters(ObjectRelation.THIS), effect);
         addTrigger(Triggers.dies(ObjectRelation.THIS), effect);
     }

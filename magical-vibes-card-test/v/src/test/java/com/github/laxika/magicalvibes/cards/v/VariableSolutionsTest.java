@@ -13,25 +13,21 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ConjureRandomCreatureWithManaValueEffectHandler;
+import com.github.laxika.magicalvibes.testutil.ConjureCandidates;
 import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({VariableSolutions.class, Forest.class, MindStone.class, ThayanEvokers.class})
 class VariableSolutionsTest extends BaseCardTest {
 
-    private Map<Integer, List<CardPrinting>> conjureCandidates;
-    private final Map<Integer, List<CardPrinting>> previousCandidates = new HashMap<>();
+    private ConjureCandidates conjureCandidates;
 
     /**
      * The conjured creature is chosen at random from every creature with the right mana value, and a random
@@ -39,34 +35,23 @@ class VariableSolutionsTest extends BaseCardTest {
      * mana value is pinned to a vanilla creature.
      */
     @BeforeEach
-    @SuppressWarnings("unchecked")
     void pinConjuredCreatures() {
-        var handler = GameTestEngineContext.get().getBean(ConjureRandomCreatureWithManaValueEffectHandler.class);
-        conjureCandidates = (Map<Integer, List<CardPrinting>>)
-                ReflectionTestUtils.getField(handler, "candidatesByManaValue");
-        pin(3, new CardPrinting("M19", "171", CentaurCourser.class.getName(), "CentaurCourser", false,
-                CentaurCourser::new));
-        pin(4, new CardPrinting("10E", "212", HillGiant.class.getName(), "HillGiant", false, HillGiant::new));
-        pin(5, new CardPrinting("10E", "199", EarthElemental.class.getName(), "EarthElemental", false,
-                EarthElemental::new));
+        conjureCandidates = ConjureCandidates.pinning()
+                .pin(CardType.CREATURE, 3, new CardPrinting("M19", "171", CentaurCourser.class.getName(),
+                        "CentaurCourser", false, CentaurCourser::new))
+                .pin(CardType.CREATURE, 4, new CardPrinting("10E", "212", HillGiant.class.getName(), "HillGiant",
+                        false, HillGiant::new))
+                .pin(CardType.CREATURE, 5, new CardPrinting("10E", "199", EarthElemental.class.getName(),
+                        "EarthElemental", false, EarthElemental::new));
     }
 
     @AfterEach
     void restoreConjuredCreatures() {
-        previousCandidates.forEach((manaValue, previous) -> {
-            if (previous == null) {
-                conjureCandidates.remove(manaValue);
-            } else {
-                conjureCandidates.put(manaValue, previous);
-            }
-        });
-    }
-
-    private void pin(int manaValue, CardPrinting printing) {
-        previousCandidates.put(manaValue, conjureCandidates.put(manaValue, List.of(printing)));
+        conjureCandidates.restore();
     }
 
     @Test
+    @DisplayName("X of 1 seeks a basic land and puts it onto the battlefield tapped")
     void xOneSeeksBasicLandTapped() {
         harness.setHand(player1, List.of(new VariableSolutions()));
         harness.setLibrary(player1, List.of(new Forest()));
@@ -77,6 +62,7 @@ class VariableSolutionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("X of 2 makes each opponent sacrifice an artifact")
     void xTwoMakesEachOpponentSacrificeAnArtifact() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new MindStone());
         Permanent otherArtifact = harness.addToBattlefieldAndReturn(player2, new MindStone());
@@ -90,6 +76,7 @@ class VariableSolutionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("X of 3 conjures a creature with mana value 3 that stays")
     void xThreeConjuresAPermanentCreatureWithManaValueThree() {
         harness.setHand(player1, List.of(new VariableSolutions()));
         cast(3);
@@ -105,6 +92,7 @@ class VariableSolutionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("X of 4 or more gains 2 life and does every other mode")
     void xFourOrMoreDoesAllModesAndGainsLife() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new MindStone());
         Permanent otherArtifact = harness.addToBattlefieldAndReturn(player2, new MindStone());
@@ -128,6 +116,7 @@ class VariableSolutionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("X of 0 does nothing")
     void xZeroDoesNothingEvenWhenOtherBranchesHaveResources() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new MindStone());
         Forest land = new Forest();
@@ -146,6 +135,7 @@ class VariableSolutionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("X of 1 without a basic land in the library seeks nothing")
     void xOneWithoutABasicLandDoesNotSeekANonland() {
         MindStone nonland = new MindStone();
         harness.setLibrary(player1, List.of(nonland));
@@ -160,6 +150,7 @@ class VariableSolutionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("X of 1 only seeks a land")
     void xOneOnlySeeksOneLandAndDoesNotPerformOtherBranches() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new MindStone());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
@@ -178,6 +169,7 @@ class VariableSolutionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("X of 2 makes only opponents sacrifice, and only artifacts")
     void xTwoDoesNotSacrificeControllersArtifactsOrOpponentsLands() {
         Permanent ownArtifact = harness.addToBattlefieldAndReturn(player1, new MindStone());
         Permanent opposingLand = harness.addToBattlefieldAndReturn(player2, new Forest());
@@ -197,6 +189,7 @@ class VariableSolutionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("X of 5 still gains life and conjures when the other modes can't act")
     void xFiveStillGainsTwoLifeAndConjuresWhenEarlierEffectsCannotAct() {
         harness.setLibrary(player1, List.of());
         harness.setHand(player1, List.of(new VariableSolutions()));
@@ -220,6 +213,7 @@ class VariableSolutionsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Conjuring with X of 3 triggers abilities that trigger on conjuring")
     void xThreeConjureTriggersConjureAbilities() {
         Permanent evokers = harness.addToBattlefieldAndReturn(player1, new ThayanEvokers());
         harness.setHand(player1, List.of(new VariableSolutions()));

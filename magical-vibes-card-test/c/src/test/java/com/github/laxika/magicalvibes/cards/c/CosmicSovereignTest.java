@@ -9,16 +9,14 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ConjureRandomCreatureWithManaValueEffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.ConjureCandidates;
 import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
-import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
-import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -26,25 +24,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CosmicSovereignTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Conjures a hasty creature with mana value equal to its power, exiled at the next end step")
     void conjuresACreatureWithTheSourcePowerAndExilesItAtTheNextEndStep() {
         Permanent sovereign = addCreatureReady(player1, new CosmicSovereign());
 
         // A random zero-toughness creature could die before this test can inspect it.
-        var handler = GameTestEngineContext.get().getBean(ConjureRandomCreatureWithManaValueEffectHandler.class);
-        @SuppressWarnings("unchecked")
-        Map<Integer, List<CardPrinting>> candidates = (Map<Integer, List<CardPrinting>>)
-                ReflectionTestUtils.getField(handler, "candidatesByManaValue");
-        List<CardPrinting> previous = candidates.put(3, List.of(new CardPrinting(
-                "M19", "171", CentaurCourser.class.getName(), "CentaurCourser", false, CentaurCourser::new)));
-        try {
-            resolveBeginningOfCombat(player1);
-        } finally {
-            if (previous == null) {
-                candidates.remove(3);
-            } else {
-                candidates.put(3, previous);
-            }
-        }
+        withConjureCandidate(3, new CardPrinting("M19", "171", CentaurCourser.class.getName(), "CentaurCourser",
+                false, CentaurCourser::new), () -> resolveBeginningOfCombat(player1));
 
         List<Permanent> conjured = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> !permanent.getId().equals(sovereign.getId()))
@@ -70,6 +56,28 @@ class CosmicSovereignTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The conjured creature's haste has no duration, so it outlasts the turn if the exile never happens")
+    void conjuredCreatureKeepsHasteAfterTheTurnEnds() {
+        Permanent sovereign = addCreatureReady(player1, new CosmicSovereign());
+        withConjureCandidate(3, new CardPrinting("M19", "171", CentaurCourser.class.getName(), "CentaurCourser",
+                false, CentaurCourser::new), () -> resolveBeginningOfCombat(player1));
+        Permanent creature = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> !permanent.getId().equals(sovereign.getId()))
+                .findFirst()
+                .orElseThrow();
+
+        // As if the delayed exile trigger were countered.
+        harness.inMutationScope(() -> gd.temporaryGlobalTriggeredAbilities.clear());
+        harness.forceStep(TurnStep.END_STEP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.HASTE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("{R} gives it +1/+0 until end of turn")
     void redActivationBoostsPowerUntilEndOfTurn() {
         Permanent sovereign = addCreatureReady(player1, new CosmicSovereign());
         harness.addMana(player1, ManaColor.RED, 1);
@@ -88,6 +96,7 @@ class CosmicSovereignTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't conjure at the beginning of an opponent's combat")
     void doesNotConjureAtTheBeginningOfAnOpponentsCombat() {
         Permanent sovereign = addCreatureReady(player1, new CosmicSovereign());
 
@@ -99,6 +108,7 @@ class CosmicSovereignTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Reads its power as the trigger resolves, after pumping in response")
     void usesPowerAtResolutionAfterActivatingInResponseToTheCombatTrigger() {
         Permanent sovereign = addCreatureReady(player1, new CosmicSovereign());
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -127,6 +137,7 @@ class CosmicSovereignTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Uses its last known power, Aura included, when it left before the trigger resolves")
     void usesLastKnownPowerIncludingAnAuraWhenTheSourceLeavesBeforeResolution() {
         Permanent sovereign = addCreatureReady(player1, new CosmicSovereign());
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new Oakenform());
@@ -154,19 +165,11 @@ class CosmicSovereignTest extends BaseCardTest {
     }
 
     private void withConjureCandidate(int manaValue, CardPrinting printing, Runnable action) {
-        var handler = GameTestEngineContext.get().getBean(ConjureRandomCreatureWithManaValueEffectHandler.class);
-        @SuppressWarnings("unchecked")
-        Map<Integer, List<CardPrinting>> candidates = (Map<Integer, List<CardPrinting>>)
-                ReflectionTestUtils.getField(handler, "candidatesByManaValue");
-        List<CardPrinting> previous = candidates.put(manaValue, List.of(printing));
+        ConjureCandidates candidates = ConjureCandidates.pinning().pin(CardType.CREATURE, manaValue, printing);
         try {
             action.run();
         } finally {
-            if (previous == null) {
-                candidates.remove(manaValue);
-            } else {
-                candidates.put(manaValue, previous);
-            }
+            candidates.restore();
         }
     }
 
