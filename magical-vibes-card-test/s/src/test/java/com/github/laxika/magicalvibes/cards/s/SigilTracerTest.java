@@ -224,8 +224,8 @@ class SigilTracerTest extends BaseCardTest {
         harness.activateAbility(player2, tracerIdx, null, cone.getId());
         tapWizards(2);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player2, true);
         for (Permanent target : newTargets) {
+            harness.handleMayAbilityChosen(player2, true);
             harness.handlePermanentChosen(player2, target.getId());
         }
         harness.passBothPriorities();

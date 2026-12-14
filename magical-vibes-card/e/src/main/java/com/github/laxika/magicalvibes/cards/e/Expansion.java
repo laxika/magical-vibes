@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -57,7 +57,7 @@ public class Expansion extends Card {
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Expansion — Copy target instant or sorcery spell with mana value 4 or less",
-                        new CopySpellEffect(),
+                        CopySpellOrAbilityEffect.target(),
                         instantOrSorceryWithManaValueAtMostFour
                 ).withManaCost("{U/R}{U/R}"),
                 new ChooseOneEffect.ChooseOneOption(

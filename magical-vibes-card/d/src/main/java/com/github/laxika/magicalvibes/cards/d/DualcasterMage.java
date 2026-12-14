@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -23,7 +23,7 @@ public class DualcasterMage extends Card {
     public DualcasterMage() {
         // When Dualcaster Mage enters, copy target instant or sorcery spell.
         // You may choose new targets for the copy.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CopySpellEffect(
+        addTrigger(Triggers.enters(ObjectRelation.THIS), CopySpellOrAbilityEffect.target(
                 new StackEntryTypeInPredicate(Set.of(StackEntryType.INSTANT_SPELL, StackEntryType.SORCERY_SPELL))
         ));
     }

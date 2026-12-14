@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSupertype;
@@ -31,6 +32,7 @@ import java.util.UUID;
  * @param copies how many copies this single copy event creates (Jaya, Fiery Negotiator's emblem copies twice)
  * @param dynamicCopies when set, the number of copies is evaluated as this effect resolves rather than
  *                      fixed when it was put on the stack, and no copy is made if it is zero or less
+ * @param color the copy's only colour ("except that the copy is red", Fork), or {@code null} to keep the spell's
  */
 public record CopyControllerCastSpellEffect(
         StackEntry spellSnapshot,
@@ -48,13 +50,14 @@ public record CopyControllerCastSpellEffect(
         Integer powerOverride,
         Integer toughnessOverride,
         int copies,
-        DynamicAmount dynamicCopies
+        DynamicAmount dynamicCopies,
+        CardColor color
 ) implements CardEffect {
 
     public CopyControllerCastSpellEffect(StackEntry spellSnapshot, UUID castingPlayerId,
             DynamicAmount dynamicCopies) {
         this(spellSnapshot, castingPlayerId, Set.of(), Set.of(), Set.of(), false, true, false, false, false,
-                false, List.of(), null, null, 1, dynamicCopies);
+                false, List.of(), null, null, 1, dynamicCopies, null);
     }
 
     public CopyControllerCastSpellEffect(StackEntry spellSnapshot, UUID castingPlayerId) {
@@ -63,7 +66,7 @@ public record CopyControllerCastSpellEffect(
 
     public CopyControllerCastSpellEffect(StackEntry spellSnapshot, UUID castingPlayerId, int copies) {
         this(spellSnapshot, castingPlayerId, Set.of(), Set.of(), Set.of(), false, true, false, false, false,
-                false, List.of(), null, null, copies, null);
+                false, List.of(), null, null, copies, null, null);
     }
 
     public CopyControllerCastSpellEffect(StackEntry spellSnapshot, UUID castingPlayerId,
@@ -87,7 +90,7 @@ public record CopyControllerCastSpellEffect(
             Set<Keyword> grantedKeywords, Set<CardType> additionalTypes,
             Set<CardSupertype> removedSupertypes, boolean tokenCopy, boolean mayChooseNewTargets) {
         this(spellSnapshot, castingPlayerId, grantedKeywords, additionalTypes, removedSupertypes,
-                tokenCopy, mayChooseNewTargets, false, false, false, false, List.of(), null, null, 1, null);
+                tokenCopy, mayChooseNewTargets, false, false, false, false, List.of(), null, null, 1, null, null);
     }
 
     public CopyControllerCastSpellEffect {

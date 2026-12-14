@@ -271,7 +271,8 @@ class ReverberateTest extends BaseCardTest {
         harness.handlePermanentChosen(player2, firstNewTarget.getId());
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PermanentChoice.class);
+                .isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player2, true);
         harness.handlePermanentChosen(player2, secondNewTarget.getId());
         harness.passBothPriorities();
 

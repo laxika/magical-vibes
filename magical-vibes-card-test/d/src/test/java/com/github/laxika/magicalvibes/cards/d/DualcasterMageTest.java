@@ -167,11 +167,11 @@ class DualcasterMageTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player2, cone.getId());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player2, true);
-        harness.handlePermanentChosen(player2, targets.get(0));
+        harness.handleMayAbilityChosen(player2, false);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        harness.handleMayAbilityChosen(player2, true);
         harness.handlePermanentChosen(player2, targets.get(3));
-        harness.handlePermanentChosen(player2, targets.get(2));
+        harness.handleMayAbilityChosen(player2, false);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

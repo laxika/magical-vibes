@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.FlipCoinWinEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
@@ -38,7 +38,7 @@ public class OddsEnds extends Card {
                 new ChooseOneEffect.ChooseOneOption(
                         "Odds - Flip a coin. If it comes up heads, counter target instant or sorcery spell. "
                                 + "If it comes up tails, copy that spell and you may choose new targets for the copy.",
-                        FlipCoinWinEffect.headsOrTails(new CounterSpellEffect(), new CopySpellEffect()),
+                        FlipCoinWinEffect.headsOrTails(new CounterSpellEffect(), CopySpellOrAbilityEffect.target()),
                         instantOrSorcery
                 ).withManaCost("{U}{R}"),
                 new ChooseOneEffect.ChooseOneOption(

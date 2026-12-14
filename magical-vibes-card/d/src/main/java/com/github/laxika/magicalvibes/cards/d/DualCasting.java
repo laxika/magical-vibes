@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.StackEntryAllOfPredicate;
@@ -22,13 +22,13 @@ public class DualCasting extends Card {
     public DualCasting() {
         // Enchant creature. Enchanted creature has "{R}, {T}: Copy target instant or sorcery spell
         // you control. You may choose new targets for the copy." — the retarget prompt is offered by
-        // CopySpellEffectHandler, so the grant only needs the copy effect plus the spell target filter.
+        // CopySpellOrAbilityEffect, so the grant only needs the copy effect plus the spell target filter.
         target(TargetFilters.creature())
                 .addStaticEffect(new GrantActivatedAbilityEffect(
                         new ActivatedAbility(
                                 true,
                                 "{R}",
-                                List.of(new CopySpellEffect()),
+                                List.of(CopySpellOrAbilityEffect.target()),
                                 "{R}, {T}: Copy target instant or sorcery spell you control. You may choose new targets for the copy.",
                                 new StackEntryPredicateTargetFilter(
                                         new StackEntryAllOfPredicate(List.of(

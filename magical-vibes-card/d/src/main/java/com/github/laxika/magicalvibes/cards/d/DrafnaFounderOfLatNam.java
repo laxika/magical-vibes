@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -35,7 +35,7 @@ public class DrafnaFounderOfLatNam extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{3}",
-                List.of(CopySpellEffect.asToken()),
+                List.of(CopySpellOrAbilityEffect.target().withoutNewTargetChoice().permanentSpellCopiesAreTokens()),
                 "{3}, {T}: Copy target artifact spell you control. (The copy becomes a token.)",
                 new StackEntryPredicateTargetFilter(
                         new StackEntryAllOfPredicate(List.of(

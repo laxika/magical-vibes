@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellRetargetEffect;
 import com.github.laxika.magicalvibes.service.input.MayCopyHandlerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -20,7 +20,7 @@ public class CopySpellRetargetHandler implements MayEffectHandlerBean {
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
-        return CopySpellEffect.class;
+        return CopySpellRetargetEffect.class;
     }
 
     @Override

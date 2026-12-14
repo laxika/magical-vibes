@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.ChooseNewTargetsForTargetSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
@@ -28,7 +28,7 @@ public class InsidiousWill extends Card {
                                 "Choose new targets for the spell?")),
                 new ChooseOneEffect.ChooseOneOption(
                         "Copy target instant or sorcery spell. You may choose new targets for the copy",
-                        new CopySpellEffect(),
+                        CopySpellOrAbilityEffect.target(),
                         new StackEntryPredicateTargetFilter(
                                 new StackEntryTypeInPredicate(Set.of(
                                         StackEntryType.INSTANT_SPELL,

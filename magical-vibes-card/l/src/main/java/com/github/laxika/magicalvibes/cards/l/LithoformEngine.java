@@ -4,8 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
-import com.github.laxika.magicalvibes.model.effect.CopyTargetActivatedOrTriggeredAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.filter.StackEntryAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryControlledByPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
@@ -22,7 +22,7 @@ public class LithoformEngine extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}",
-                List.of(new CopyTargetActivatedOrTriggeredAbilityEffect()),
+                List.of(CopySpellOrAbilityEffect.target()),
                 "{2}, {T}: Copy target activated or triggered ability you control. You may choose new targets for the copy.",
                 new StackEntryPredicateTargetFilter(
                         new StackEntryAllOfPredicate(List.of(
@@ -33,7 +33,7 @@ public class LithoformEngine extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{3}",
-                List.of(new CopySpellEffect()),
+                List.of(CopySpellOrAbilityEffect.target()),
                 "{3}, {T}: Copy target instant or sorcery spell you control. You may choose new targets for the copy.",
                 new StackEntryPredicateTargetFilter(
                         new StackEntryAllOfPredicate(List.of(
@@ -46,7 +46,7 @@ public class LithoformEngine extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{4}",
-                List.of(CopySpellEffect.permanentSpellBecomesToken()),
+                List.of(CopySpellOrAbilityEffect.target().withoutNewTargetChoice().permanentSpellCopiesAreTokens()),
                 "{4}, {T}: Copy target permanent spell you control. (The copy becomes a token.)",
                 new StackEntryPredicateTargetFilter(
                         new StackEntryAllOfPredicate(List.of(

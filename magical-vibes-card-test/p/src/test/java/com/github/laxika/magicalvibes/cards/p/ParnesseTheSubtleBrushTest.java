@@ -197,6 +197,7 @@ class ParnesseTheSubtleBrushTest extends BaseCardTest {
         harness.castSorcery(player1, 0, 2, List.of(player2.getId(), second.getId()));
         harness.castAndResolveInstant(player1, 0, gd.stack.getLast().getCard().getId());
         harness.handleMayAbilityChosen(player1, false);
+        harness.handleMayAbilityChosen(player1, false);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);

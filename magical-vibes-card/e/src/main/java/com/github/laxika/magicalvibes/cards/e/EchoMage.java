@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
@@ -54,7 +54,7 @@ public class EchoMage extends Card {
     }
 
     private static ActivatedAbility copyAbility(int copyCount) {
-        List<CardEffect> copies = List.of(copyCount == 1 ? new CopySpellEffect() : CopySpellEffect.times(copyCount));
+        List<CardEffect> copies = List.of(CopySpellOrAbilityEffect.target().withCopies(copyCount));
         return new ActivatedAbility(
                 true,
                 "{U}{U}",

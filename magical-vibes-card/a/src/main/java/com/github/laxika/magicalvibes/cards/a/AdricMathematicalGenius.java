@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.effect.CopyTargetActivatedOrTriggeredAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.filter.StackEntryAllOfPredicate;
@@ -24,7 +24,7 @@ public class AdricMathematicalGenius extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{2}{U}",
-                List.of(new CopyTargetActivatedOrTriggeredAbilityEffect()),
+                List.of(CopySpellOrAbilityEffect.target()),
                 "{2}{U}, {T}: Copy target activated or triggered ability you control. You may choose new targets for the copy.",
                 new StackEntryPredicateTargetFilter(
                         new StackEntryAllOfPredicate(List.of(

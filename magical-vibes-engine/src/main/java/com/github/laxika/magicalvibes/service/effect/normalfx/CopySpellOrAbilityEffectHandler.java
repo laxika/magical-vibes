@@ -7,11 +7,15 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyControllerCastSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.effect.AmountContext;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,7 +27,8 @@ import java.util.UUID;
 
 /**
  * Resolves {@link CopySpellOrAbilityEffect}: finds the stack object its subject names (the triggering spell or ability,
- * or the target one) and copies it through {@link #copy}, the one path that copies a stack object of any kind.
+ * or the target one), counts its copies as it resolves and finds who copies it, and copies it through {@link #copy},
+ * the one path that copies a stack object of any kind.
  */
 @Slf4j
 @Component
@@ -34,6 +39,8 @@ public class CopySpellOrAbilityEffectHandler implements NormalEffectHandlerBean 
     private final TargetLegalityService targetLegalityService;
     private final CopyControllerCastSpellEffectHandler spellCopier;
     private final CopyControllerActivatedAbilityEffectHandler abilityCopier;
+    private final AmountEvaluationService amountEvaluationService;
+    private final SubjectResolutionService subjectResolutionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -50,23 +57,33 @@ public class CopySpellOrAbilityEffectHandler implements NormalEffectHandlerBean 
             log.info("Game {} - The spell or ability to copy is gone", gameData.id);
             return;
         }
-        copy(gameData, entry, original, entry.getControllerId(), entry.getTriggeringActivatedAbility(),
-                copy.copies(), copy.permanentSpellToken());
+        // Counted as the effect resolves, from its stack entry ("X times": the X paid for it).
+        int copies = copy.copies() instanceof Fixed fixed ? fixed.value()
+                : amountEvaluationService.evaluate(gameData, copy.copies(), AmountContext.forStackEntry(entry, null));
+        if (copies <= 0) {
+            return;
+        }
+        UUID copierId = copy.copier() == null ? entry.getControllerId()
+                : subjectResolutionService.player(gameData, entry, effect, copy.copier());
+        if (copierId == null) {
+            return;
+        }
+        copy(gameData, entry, original, copierId, entry.getTriggeringActivatedAbility(), copies, copy);
     }
 
     /**
      * Puts {@code copies} copies of {@code original} on the stack for {@code copyControllerId}, each with every
-     * decision made for the original (CR 707.10), offering the copy's controller new targets for it (CR 707.10c). A
-     * spell is copied as one copy event, global "copy it one more time" replacements applied to it once, and records a
-     * {@link StepKind#COPY_SPELL} step; an ability is copied once per copy. Nothing is copied when {@code original}
-     * can't be copied.
+     * decision made for the original (CR 707.10), offering the copy's controller new targets for it (CR 707.10c) unless
+     * {@code copy} says otherwise. A spell is copied as one copy event, global "copy it one more time" replacements
+     * applied to it once, with {@code copy}'s "except …" options, and records a {@link StepKind#COPY_SPELL} step; an
+     * ability is copied once per copy. Nothing is copied when {@code original} can't be copied.
      *
      * @param entry   the resolving spell or ability that copies; its card is the source of the retarget prompt
      * @param ability the activated ability {@code original} was activated from, when known, for the retarget prompt's
      *                targets
      */
     public void copy(GameData gameData, StackEntry entry, StackEntry original, UUID copyControllerId,
-                     ActivatedAbility ability, int copies, boolean permanentSpellToken) {
+                     ActivatedAbility ability, int copies, CopySpellOrAbilityEffect copy) {
         if (StackEntryType.ABILITIES.contains(original.getEntryType())) {
             for (int i = 0; i < copies; i++) {
                 abilityCopier.copy(gameData, entry, original, copyControllerId, ability);
@@ -79,8 +96,9 @@ public class CopySpellOrAbilityEffectHandler implements NormalEffectHandlerBean 
         }
         entry.recordStep(StepKind.COPY_SPELL, StepOutcome.ofObjects(List.of(original.getTargetableId()), List.of()));
         spellCopier.resolve(gameData, entry, new CopyControllerCastSpellEffect(original, copyControllerId, Set.of(),
-                Set.of(), Set.of(), false, true, false, false, permanentSpellToken, false, List.of(), null, null,
-                copies, null));
+                Set.of(), copy.removedSupertypes(), false, copy.mayChooseNewTargets(),
+                copy.grantHasteToPermanentSpell(), false, copy.permanentSpellToken(), copy.sacrificeAtEndStep(),
+                List.of(), null, null, copies, null, copy.color()));
     }
 
     /**
@@ -104,7 +122,8 @@ public class CopySpellOrAbilityEffectHandler implements NormalEffectHandlerBean 
         }
         return gameData.stack.stream()
                 .filter(onStack -> onStack != entry && onStack.isIdentifiedBy(targetId))
-                .filter(onStack -> targetLegalityService.matchesStackEntryPredicate(gameData, onStack,
+                .filter(onStack -> copy.targetFilter() == null
+                        || targetLegalityService.matchesStackEntryPredicate(gameData, onStack,
                         copy.targetFilter(), entry.getControllerId()))
                 .findFirst().orElse(null);
     }

@@ -135,6 +135,7 @@ class ReiterateTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, cavalryId);
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player1.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();

@@ -138,7 +138,8 @@ class RoothaMercurialArtistTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, firstTarget.getId());
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, secondTarget.getId());
         harness.passBothPriorities();
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(firstTarget.getCard(), secondTarget.getCard());

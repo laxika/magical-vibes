@@ -121,7 +121,7 @@ public class CopyTriggeringSpellEffectHandler implements NormalEffectHandlerBean
         return new CopyControllerCastSpellEffect(spell, copierId, e.grantedKeywords(), e.additionalTypes(),
                 e.removedSupertypes(), e.tokenCopy(), e.mayChooseNewTargets(), e.grantHasteToPermanentSpell(),
                 e.startingLoyaltyFromX(), e.permanentSpellToken(), e.sacrificeAtEndStep(), e.additionalSubtypes(),
-                e.powerOverride(), e.toughnessOverride(), e.copies(), e.dynamicCopies());
+                e.powerOverride(), e.toughnessOverride(), e.copies(), e.dynamicCopies(), null);
     }
 
     /** "The copy targets [this]": the ability's controller controls the copy, which targets the ability's source. */

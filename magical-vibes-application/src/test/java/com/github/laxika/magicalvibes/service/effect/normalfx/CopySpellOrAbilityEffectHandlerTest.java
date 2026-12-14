@@ -2,16 +2,23 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.CopyControllerCastSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +30,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,6 +53,8 @@ class CopySpellOrAbilityEffectHandlerTest {
     @Mock private TargetLegalityService targetLegalityService;
     @Mock private CopyControllerCastSpellEffectHandler spellCopier;
     @Mock private CopyControllerActivatedAbilityEffectHandler abilityCopier;
+    @Mock private AmountEvaluationService amountEvaluationService;
+    @Mock private SubjectResolutionService subjectResolutionService;
 
     private CopySpellOrAbilityEffectHandler handler;
     private GameData gd;
@@ -54,7 +64,7 @@ class CopySpellOrAbilityEffectHandlerTest {
     @BeforeEach
     void setUp() {
         handler = new CopySpellOrAbilityEffectHandler(gameLogService, targetLegalityService, spellCopier,
-                abilityCopier);
+                abilityCopier, amountEvaluationService, subjectResolutionService);
         you = UUID.randomUUID();
         opponent = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", you, "You");
@@ -174,6 +184,75 @@ class CopySpellOrAbilityEffectHandlerTest {
 
         verify(spellCopier, never()).resolve(any(), any(), any());
         verify(gameLogService).append(same(gd), any());
+    }
+
+    @Test
+    @DisplayName("A target spell is copied by its own target filter when the effect names none")
+    void copiesTheTargetSpellByTheCardsOwnFilter() {
+        StackEntry spell = spell("Shock", opponent);
+        gd.stack.add(spell);
+        StackEntry twincast = spell("Twincast", you);
+        twincast.setTargetId(spell.getCard().getId());
+
+        handler.resolve(gd, twincast, CopySpellOrAbilityEffect.target());
+
+        verify(spellCopier).resolve(same(gd), same(twincast), any(CopyControllerCastSpellEffect.class));
+        verifyNoInteractions(targetLegalityService);
+    }
+
+    @Test
+    @DisplayName("The copy's exceptions reach the spell copier: colour, no new targets, a nonlegendary hasty token sacrificed at end step")
+    void passesTheCopysExceptionsToTheSpellCopier() {
+        StackEntry spell = spell("Shock", you);
+        gd.stack.add(spell);
+        StackEntry sparks = spell("Choreographed Sparks", you);
+        sparks.setTargetId(spell.getCard().getId());
+
+        handler.resolve(gd, sparks, CopySpellOrAbilityEffect.target().withColor(CardColor.RED).withoutNewTargetChoice()
+                .permanentSpellCopiesAreTokens().permanentSpellCopiesGainHaste().sacrificedAtEndStep()
+                .withoutSupertypes(Set.of(CardSupertype.LEGENDARY)));
+
+        ArgumentCaptor<CopyControllerCastSpellEffect> copy = ArgumentCaptor.forClass(CopyControllerCastSpellEffect.class);
+        verify(spellCopier).resolve(same(gd), same(sparks), copy.capture());
+        assertThat(copy.getValue().color()).isEqualTo(CardColor.RED);
+        assertThat(copy.getValue().mayChooseNewTargets()).isFalse();
+        assertThat(copy.getValue().permanentSpellToken()).isTrue();
+        assertThat(copy.getValue().grantHasteToPermanentSpell()).isTrue();
+        assertThat(copy.getValue().sacrificeAtEndStep()).isTrue();
+        assertThat(copy.getValue().removedSupertypes()).containsExactly(CardSupertype.LEGENDARY);
+    }
+
+    @Test
+    @DisplayName("The player the effect names copies the spell and controls the copy")
+    void copiesForTheNamedCopier() {
+        StackEntry spell = spell("Shock", opponent);
+        gd.stack.add(spell);
+        StackEntry charlatan = ability(StackEntryType.ACTIVATED_ABILITY, "Meletis Charlatan", you);
+        charlatan.setTargetId(spell.getCard().getId());
+        PlayerSubject itsController = Subjects.controllerOf(Subjects.targetSpell());
+        CopySpellOrAbilityEffect effect = CopySpellOrAbilityEffect.target().copiedBy(itsController);
+        when(subjectResolutionService.player(gd, charlatan, effect, itsController)).thenReturn(opponent);
+
+        handler.resolve(gd, charlatan, effect);
+
+        ArgumentCaptor<CopyControllerCastSpellEffect> copy = ArgumentCaptor.forClass(CopyControllerCastSpellEffect.class);
+        verify(spellCopier).resolve(same(gd), same(charlatan), copy.capture());
+        assertThat(copy.getValue().castingPlayerId()).isEqualTo(opponent);
+    }
+
+    @Test
+    @DisplayName("A counted number of copies is evaluated as the effect resolves, and none are made when it is zero")
+    void countsTheCopiesAsItResolves() {
+        StackEntry activated = ability(StackEntryType.ACTIVATED_ABILITY, "Pinger", you);
+        gd.stack.add(activated);
+        StackEntry gogo = ability(StackEntryType.ACTIVATED_ABILITY, "Gogo", you);
+        gogo.setTargetId(activated.getTargetableId());
+        when(amountEvaluationService.evaluate(same(gd), any(XValue.class), any())).thenReturn(3, 0);
+
+        handler.resolve(gd, gogo, CopySpellOrAbilityEffect.target().withCopies(new XValue()));
+        handler.resolve(gd, gogo, CopySpellOrAbilityEffect.target().withCopies(new XValue()));
+
+        verify(abilityCopier, times(3)).copy(same(gd), same(gogo), same(activated), eq(you), eq(null));
     }
 
     private static StackEntry spell(String name, UUID controllerId) {

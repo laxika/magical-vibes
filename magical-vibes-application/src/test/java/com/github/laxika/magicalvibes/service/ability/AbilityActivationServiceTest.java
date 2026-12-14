@@ -33,7 +33,7 @@ import com.github.laxika.magicalvibes.model.effect.ActivatedAbilitiesOfChosenNam
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.CraftMaterialCost;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileSourceEquipmentCost;
@@ -1745,7 +1745,7 @@ class AbilityActivationServiceTest {
             source.addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
                     false,
                     "{U}",
-                    List.of(new ExileSelfFromGraveyardCost(), new CopySpellEffect()),
+                    List.of(new ExileSelfFromGraveyardCost(), CopySpellOrAbilityEffect.target()),
                     "{U}, Exile this card: Copy target spell."));
             gameData.playerGraveyards.get(player1Id).add(source);
 

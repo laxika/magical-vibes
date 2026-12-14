@@ -906,7 +906,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   replaced creation's instructions, not its copy exceptions: `SubstituteTokenInstructions` (built from
   `CreateTokenCopyOfTargetPermanentEffect.instructionsOnly()`, plus a named attack target and a follow-up) through
   `replaceFirstTokenCreation(gd, entry, amount, creatorId, instructions)` and `TokenCopySupport.createSubstituteTokenCopies`.
-- `CopyTriggeringSpellEffect` (`copiedBy`, `mayBeCopiedBy`, `targetingEach`), `CopyTargetActivatedOrTriggeredAbilityEffect`,
+- `CopyTriggeringSpellEffect` (`copiedBy`, `mayBeCopiedBy`, `targetingEach`), `CopySpellOrAbilityEffect` (`target()` / `target(filter)` /
+  `triggering()`, `withCopies`, `copiedBy`, `withoutNewTargetChoice`, the copied spell's colour / token / haste / supertype exceptions),
   `CopyControllerActivatedAbilityEffectHandler.copy` (the one ability copier), `RegisterDelayedControllerSpellCastTriggerEffect.nextThisTurn`.
 - `ConjureCardsEffect` + `ConjureDestination` (`atRandomFrom`, `duplicatesOfRandomLibraryCards(PlayerDirection seat, dest)` ("a duplicate of each of [N, `.times(n)`] random cards from the library of the player to their right": different cards, as many as the library has, CR 609.3; the library is read for each conjurer, `null` seat for the conjurer's own; Juggle the Performance), `atRandomWithManaValue(type, manaValue, dest)` (a random implemented card
   of that type and mana value, entry 54 1a; "that creature gains haste. Exile it at the beginning of the next end step"

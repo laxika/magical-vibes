@@ -16,8 +16,8 @@ import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyAbilityRetargetEffect;
-import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
-import com.github.laxika.magicalvibes.model.effect.CopyTargetActivatedOrTriggeredAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellRetargetEffect;
 import com.github.laxika.magicalvibes.model.effect.EpicEffect;
 import com.github.laxika.magicalvibes.model.effect.PsychicBattleRetargetEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -50,12 +50,12 @@ public class CopySupport {
     /**
      * Whether the ability on the stack carries its own "this ability can't be copied" restriction, as
      * opposed to its source card being uncopyable. Gogo, Master of Mimicry's activated ability is the
-     * only such ability: it is identified by the {@link CopyTargetActivatedOrTriggeredAbilityEffect#uncopyable()} it
+     * only such ability: it is identified by the {@link CopySpellOrAbilityEffect#uncopyable()} it
      * resolves.
      */
     public static boolean isAbilityThatCantBeCopied(StackEntry abilityEntry) {
         return abilityEntry.getEffectsToResolve().stream().anyMatch(effect ->
-                effect instanceof CopyTargetActivatedOrTriggeredAbilityEffect copy && copy.uncopyable());
+                effect instanceof CopySpellOrAbilityEffect copy && copy.uncopyable());
     }
 
     /**
@@ -129,7 +129,7 @@ public class CopySupport {
      * Creates a copy whose controller may first choose new targets for it (CR 707.10c: once the targets
      * are decided, the copy is put onto the stack with those targets).
      *
-     * <p>With a {@code retargetPrompt} — a {@link CopySpellEffect} or, for a copy of an activated or triggered
+     * <p>With a {@code retargetPrompt} — a {@link CopySpellRetargetEffect} or, for a copy of an activated or triggered
      * ability, {@link CopyAbilityRetargetEffect} prompt naming the copy's id, or the first
      * {@code PsychicBattleRetargetEffect} prompt of a per-target choice — the copy is staged in
      * {@link GameData#stagedCopies} instead of entering the stack, and the prompt is queued ahead of
@@ -174,7 +174,7 @@ public class CopySupport {
                     ? new PendingMayAbility(
                             extraCopy.getCard(),
                             extraCopy.getControllerId(),
-                            List.of(new CopySpellEffect()),
+                            List.of(new CopySpellRetargetEffect()),
                             GameText.builder()
                                     .text("Choose new targets for the additional copy of ")
                                     .ref(FaceDownVisibility.ref(gameData, extraCopy))
@@ -209,7 +209,7 @@ public class CopySupport {
 
     private static boolean awaitsDecisionFor(PendingMayAbility pending, UUID copyId) {
         for (CardEffect effect : pending.effects()) {
-            if ((effect instanceof CopySpellEffect || effect instanceof CopyAbilityRetargetEffect)
+            if ((effect instanceof CopySpellRetargetEffect || effect instanceof CopyAbilityRetargetEffect)
                     && copyId.equals(pending.targetCardId())) {
                 return true;
             }
@@ -346,7 +346,7 @@ public class CopySupport {
                         pending.original(), copyCard, pending.controllerId(), pending.original().getTargetId());
                 addCopyToStack(gameData, copyEntry, false, copyEntry.getTargetId() == null ? null
                         : new PendingMayAbility(
-                                pending.cardToCast(), pending.controllerId(), List.of(new CopySpellEffect()),
+                                pending.cardToCast(), pending.controllerId(), List.of(new CopySpellRetargetEffect()),
                                 GameText.builder()
                                         .text("Choose new targets for the copy of ")
                                         .ref(FaceDownVisibility.ref(gameData, pending.cardToCast()))

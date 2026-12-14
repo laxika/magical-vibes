@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.n;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
@@ -26,7 +26,7 @@ public class NaruMehaMasterWizard extends Card {
 
         // When Naru Meha, Master Wizard enters, copy target instant or sorcery spell you control.
         // You may choose new targets for the copy.
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CopySpellEffect(
+        addTrigger(Triggers.enters(ObjectRelation.THIS), CopySpellOrAbilityEffect.target(
                 new StackEntryAllOfPredicate(List.of(
                         new StackEntryTypeInPredicate(Set.of(StackEntryType.INSTANT_SPELL, StackEntryType.SORCERY_SPELL)),
                         new StackEntryControlledByPredicate()

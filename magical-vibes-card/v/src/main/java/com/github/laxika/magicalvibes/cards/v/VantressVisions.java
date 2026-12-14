@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.v;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.effect.CopyTargetActivatedOrTriggeredAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.filter.StackEntryAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryControlledByPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
@@ -18,6 +18,6 @@ public class VantressVisions extends Card {
                         new StackEntryTypeInPredicate(StackEntryType.ABILITIES),
                         new StackEntryControlledByPredicate())),
                 "Target must be an activated or triggered ability you control."
-        )).addSpellEffect(new CopyTargetActivatedOrTriggeredAbilityEffect());
+        )).addSpellEffect(CopySpellOrAbilityEffect.target());
     }
 }

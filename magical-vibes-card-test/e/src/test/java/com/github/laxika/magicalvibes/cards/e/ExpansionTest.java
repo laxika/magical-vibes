@@ -196,6 +196,7 @@ class ExpansionTest extends BaseCardTest {
         harness.castInstant(player1, 0, 0, explosion.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
+        harness.handleMayAbilityChosen(player1, false);
         harness.passBothPriorities();
         harness.passBothPriorities();
 

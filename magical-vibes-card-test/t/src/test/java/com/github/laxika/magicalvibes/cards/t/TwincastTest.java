@@ -686,7 +686,8 @@ class TwincastTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player2, true);
         harness.handlePermanentChosen(player2, thirdLand.getId());
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player2, true);
         harness.handlePermanentChosen(player2, firstLand.getId());
         assertThat(gd.stack.getLast().getTargetIds())
                 .containsExactly(thirdLand.getId(), firstLand.getId());

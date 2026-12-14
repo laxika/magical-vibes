@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
@@ -20,12 +20,12 @@ public class UyoSilentProphet extends Card {
     public UyoSilentProphet() {
         // {2}, Return two lands you control to their owner's hand: Copy target instant or sorcery
         // spell. You may choose new targets for the copy (the retarget prompt is offered by
-        // CopySpellEffectHandler).
+        // CopySpellOrAbilityEffect).
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}",
                 List.of(ReturnPermanentToHandCost.youControl(2, new PermanentIsLandPredicate(), "lands you control"),
-                        new CopySpellEffect()),
+                        CopySpellOrAbilityEffect.target()),
                 "{2}, Return two lands you control to their owner's hand: Copy target instant or sorcery spell. You may choose new targets for the copy.",
                 new StackEntryPredicateTargetFilter(
                         new StackEntryTypeInPredicate(Set.of(StackEntryType.INSTANT_SPELL, StackEntryType.SORCERY_SPELL)),

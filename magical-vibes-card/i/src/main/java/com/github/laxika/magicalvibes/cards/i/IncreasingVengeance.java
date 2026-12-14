@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.condition.CastFromZone;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.filter.StackEntryAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryControlledByPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
@@ -32,9 +32,9 @@ public class IncreasingVengeance extends Card {
                 )),
                 "Target must be an instant or sorcery spell you control."
         )).addSpellEffect(new ConditionalEffect(
-                new NotCondition(new CastFromZone(Zone.GRAVEYARD)), new CopySpellEffect()));
+                new NotCondition(new CastFromZone(Zone.GRAVEYARD)), CopySpellOrAbilityEffect.target()));
         addSpellEffect(new ConditionalEffect(
-                new CastFromZone(Zone.GRAVEYARD), CopySpellEffect.times(2)));
+                new CastFromZone(Zone.GRAVEYARD), CopySpellOrAbilityEffect.target().withCopies(2)));
 
         addCastingOption(new FlashbackCast("{3}{R}{R}"));
     }

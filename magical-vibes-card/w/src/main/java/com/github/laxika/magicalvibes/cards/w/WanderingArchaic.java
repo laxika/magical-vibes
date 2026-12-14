@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.cards.e.ExploreTheVastlands;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -32,7 +32,7 @@ public class WanderingArchaic extends Card {
                         .withFilter(new CardAnyOfPredicate(List.of(
                                 new CardTypePredicate(CardType.INSTANT),
                                 new CardTypePredicate(CardType.SORCERY)))),
-                UnlessPaysEffect.unlessPays(Subjects.controllerOf(Subjects.triggeringSpell()), "{2}", new MayEffect(new CopySpellEffect(), "Copy that spell?"))
+                UnlessPaysEffect.unlessPays(Subjects.controllerOf(Subjects.triggeringSpell()), "{2}", new MayEffect(CopySpellOrAbilityEffect.triggering(), "Copy that spell?"))
                         .withPrompt("Pay {2} to avoid copying that spell?"));
     }
 

@@ -210,7 +210,6 @@ class KitsaOtterballEliteTest extends BaseCardTest {
         harness.castWithGift(player1, 0, null, List.of(player2.getId(), kitsa.getId()), 1, true);
         harness.activateAbility(player1, 0, 1, null, brew.getId());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
         resolveAllTriggers();
 
         assertThat(findPermanents(player2, "Fish")).hasSize(2);

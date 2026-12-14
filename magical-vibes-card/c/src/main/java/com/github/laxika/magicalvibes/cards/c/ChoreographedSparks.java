@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.filter.StackEntryAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryControlledByPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
@@ -38,22 +38,22 @@ public class ChoreographedSparks extends Card {
                 "Target must be a creature spell you control."
         );
 
-        // Copy an instant/sorcery spell — the copy allows choosing new targets (handled by CopySpellEffectHandler).
-        // Copy a creature spell — the copy is a token that gains haste and is sacrificed at the next end step.
+        CopySpellOrAbilityEffect creatureCopy = CopySpellOrAbilityEffect.target().withoutNewTargetChoice()
+                .permanentSpellCopiesAreTokens().permanentSpellCopiesGainHaste().sacrificedAtEndStep();
         addSpellEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Copy target instant or sorcery spell you control. You may choose new targets for the copy",
-                        new CopySpellEffect(),
+                        CopySpellOrAbilityEffect.target(),
                         instantOrSorceryYouControl
                 ),
                 new ChooseOneEffect.ChooseOneOption(
                         "Copy target creature spell you control. The copy gains haste and is sacrificed at the beginning of the end step",
-                        new CopySpellEffect(null, true, true),
+                        creatureCopy,
                         creatureYouControl
                 ),
                 new ChooseOneEffect.ChooseOneOption(
                         "Copy target instant or sorcery spell and target creature spell you control",
-                        List.<CardEffect>of(new CopySpellEffect(), new CopySpellEffect(null, true, true)),
+                        List.<CardEffect>of(CopySpellOrAbilityEffect.target(), creatureCopy),
                         List.of(instantOrSorceryYouControl, creatureYouControl)
                 )
         )));

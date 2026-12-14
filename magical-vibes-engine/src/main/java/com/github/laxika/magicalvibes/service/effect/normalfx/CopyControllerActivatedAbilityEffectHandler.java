@@ -21,10 +21,10 @@ import org.springframework.stereotype.Component;
 
 /**
  * Resolves {@link CopyControllerActivatedAbilityEffect}: a copy of the snapshotted activated or triggered ability on
- * the stack (CR 707.10) for its controller. {@link #copy} is the one way an ability is copied, for the card-made copies
- * ({@code CopyTargetActivatedOrTriggeredAbilityEffectHandler}) and a card's "copy that spell or ability"
+ * the stack (CR 707.10) for its controller. {@link #copy} is the one way an ability is copied, for a card's "copy
+ * target activated or triggered ability" and "copy that spell or ability" too
  * ({@link com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect}, through
- * {@link CopySpellOrAbilityEffectHandler#copy}) too.
+ * {@link CopySpellOrAbilityEffectHandler#copy}).
  */
 @Slf4j
 @Component

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellRetargetEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyThisSpellForControllerEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -50,7 +50,7 @@ public class CopyThisSpellForControllerEffectHandler implements NormalEffectHand
                 : new PendingMayAbility(
                         spellCard,
                         entry.getControllerId(),
-                        List.of(new CopySpellEffect()),
+                        List.of(new CopySpellRetargetEffect()),
                         GameText.builder()
                                 .text("Choose new targets for the copy of ")
                                 .ref(FaceDownVisibility.ref(gameData, spellCard))

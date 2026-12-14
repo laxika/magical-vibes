@@ -48,43 +48,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 55. Sibling records and client prompts to unify before their folds
-
-**Status:** open · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
-
-Entry 55 is what is left of entry 16 at step C124 (its last version: `git show 63bad900f3f:refactors-to-do.md`; what the effect
-cleanup built is in `agent-docs/architecture/effect-building-blocks.md`). Entry 47, the per-player records, closed on 2026-12-14
-(ledger steps `entry 47 1` to `entry 47 12`), and entry 54, the one-card records, closed the same day (ledger steps `entry 54 1a`
-to `entry 54 6e`; its last version: `git show 02a0cc71b33:refactors-to-do.md`). Each line is a record whose latest verdict in
-`scripts/effect-audit-ledger.csv` is `blocked-*`; read its full note there before starting it. A fold rewrites the cards, deletes
-the record and its handler, adds a ledger row (step name `entry <N> <run>`), updates agent-docs and lowers
-`EffectCountRatchetTest`'s baselines. The owner decided (2026-12-05) that one-card records fold too, onto a general option named
-in rules terms, never one named after the card. Multiplayer-only cases go to `required-by-multiplayer.md`.
-
-**Problem.** These records wait for a sibling path, a client prompt or a floating payload to be unified first, and two survivors
-could take their siblings' options:
-
-- Not blocked: `CopySpellEffect` (token-with-haste, colour, legendary and target-controller options) and
-  `CopyTargetActivatedOrTriggeredAbilityEffect` (dynamic copy count, "can't be copied" marker) could become
-  `CopySpellOrAbilityEffect.target(filter)` options over the same `copy`.
-
-**Why it matters.** Two paths for one rule drift apart; each client flow kept for one record is frontend code to maintain.
-
-**Proposed direction.** One sibling pair or prompt per run; the prompt folds need a frontend change in the same run.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 55 for "<line>": unify the sibling path or client prompt it names, then fold the record. Read AGENTS.md,
-agent-docs/ARCHITECTURE.md and agent-docs/architecture/effect-building-blocks.md first (and the frontend topic file for a prompt
-fold); read each record, handler and reader to the end and its ledger note in scripts/effect-audit-ledger.csv. Check Oracle text
-with get_card and rulings with get_rulings, verify CR numbers with get_rule. Rewrite the cards, delete the records and handlers,
-add a ledger row per class, update agent-docs, lower EffectCountRatchetTest. Run the test classes of every card that used a
-deleted class (python3 -I scripts/effect-inventory.py --tests-for). Don't commit.
-```
-
----
-
 ## 56. Fewer Roles than hosts are spread in battlefield order instead of where their creator chooses
 
 **Status:** open · **Found:** 2026-11-27, rules-fixes run TK-1; the owner decided 2026-12-13 (entry 17's open question)

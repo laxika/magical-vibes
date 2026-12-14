@@ -126,6 +126,7 @@ class NarsetsReversalTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, original.getId());
         harness.handleMayAbilityChosen(player2, true);
         harness.handlePermanentChosen(player2, newTarget.getId());
+        harness.handleMayAbilityChosen(player2, true);
         harness.handlePermanentChosen(player2, newSource.getId());
         harness.passBothPriorities();
 

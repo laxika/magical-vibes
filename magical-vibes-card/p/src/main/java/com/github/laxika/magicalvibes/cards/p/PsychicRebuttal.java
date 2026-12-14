@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
 import com.github.laxika.magicalvibes.model.condition.TargetSpellCanBeCountered;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -46,7 +46,7 @@ public class PsychicRebuttal extends Card {
                                 ))),
                                 new TargetSpellCanBeCountered()
                         )),
-                        new MayEffect(new CopySpellEffect(), "Copy the spell countered by Psychic Rebuttal?")))
+                        new MayEffect(CopySpellOrAbilityEffect.target(), "Copy the spell countered by Psychic Rebuttal?")))
                 .addSpellEffect(new CounterSpellEffect());
     }
 }

@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.CastFromZone;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
@@ -41,9 +41,8 @@ public class MyojinOfCrypticDreams extends Card {
                 null,
                 List.of(
                         new RemoveCounterFromSourceCost(1, CounterType.INDESTRUCTIBLE),
-                        CopySpellEffect.permanentSpellBecomesToken(),
-                        CopySpellEffect.permanentSpellBecomesToken(),
-                        CopySpellEffect.permanentSpellBecomesToken()
+                        CopySpellOrAbilityEffect.target().withCopies(3).withoutNewTargetChoice()
+                                .permanentSpellCopiesAreTokens()
                 ),
                 "Remove an indestructible counter from Myojin of Cryptic Dreams: Copy target permanent spell you control three times. (The copies become tokens.)",
                 new StackEntryPredicateTargetFilter(

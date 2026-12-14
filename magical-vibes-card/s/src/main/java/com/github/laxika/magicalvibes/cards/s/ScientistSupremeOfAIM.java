@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.effect.CopyTargetActivatedOrTriggeredAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.filter.StackEntryAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryCardTypeInPredicate;
@@ -24,7 +24,7 @@ public class ScientistSupremeOfAIM extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 null,
-                List.of(new PayLifeCost(2), new CopyTargetActivatedOrTriggeredAbilityEffect()),
+                List.of(new PayLifeCost(2), CopySpellOrAbilityEffect.target()),
                 "Pay 2 life: Copy target activated or triggered ability you control from an artifact source. "
                         + "You may choose new targets for the copy. Activate only during your turn and only once each turn.",
                 new StackEntryPredicateTargetFilter(

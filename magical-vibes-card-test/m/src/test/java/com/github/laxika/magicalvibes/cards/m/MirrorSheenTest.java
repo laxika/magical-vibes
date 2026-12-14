@@ -209,11 +209,12 @@ class MirrorSheenTest extends BaseCardTest {
         StackEntry copy = gd.stagedCopies.getFirst();
         assertThat(copy.isCopy()).isTrue();
         assertThat(copy.getTargetIds()).containsExactly(player1.getId(), player2.getId(), sentinel.getId());
-        harness.handleMayAbilityChosen(player2, true);
-        harness.handlePermanentChosen(player2, player1.getId());
+        harness.handleMayAbilityChosen(player2, false);
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        harness.handleMayAbilityChosen(player2, true);
         harness.handlePermanentChosen(player2, sentinel.getId());
+        harness.handleMayAbilityChosen(player2, true);
         harness.handlePermanentChosen(player2, player2.getId());
 
         assertThat(copy.getTargetIds()).containsExactly(player1.getId(), sentinel.getId(), player2.getId());
