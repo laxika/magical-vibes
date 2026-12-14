@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
+import com.github.laxika.magicalvibes.model.effect.PlayerDirection;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -139,6 +140,38 @@ class ConjureCardsEffectHandlerTest extends BaseCardTest {
     void secretDuplicateOnlyIntoAHiddenZone() {
         assertThatThrownBy(() -> ConjureCardsEffect.secretDuplicateOf(Subjects.cardsThisWay(StepKind.CHOOSE),
                 ConjureDestination.ontoBattlefield())).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("Random library cards come from the library of the player seated to the conjurer's side, as different cards")
+    void randomCardsFromTheLibraryOfTheSeatedPlayer() {
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new DoublingSeason()));
+        harness.setLibrary(player2, List.of(new ThayanEvokers(), new EvendoWakingHaven()));
+
+        resolve(ConjureCardsEffect.duplicatesOfRandomLibraryCards(PlayerDirection.RIGHT,
+                ConjureDestination.intoHand()).times(3));
+
+        assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
+                .containsExactlyInAnyOrder("Thayan Evokers", EVENDO);
+        assertThat(gd.playerHands.get(player1.getId())).allMatch(card -> card.isConjured()
+                && card.getOwnerId().equals(player1.getId()));
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(2);
+        assertThat(gameLogContains("Thayan Evokers")).isFalse();
+    }
+
+    @Test
+    @DisplayName("Without a seat the random library cards come from the conjurer's own library")
+    void randomCardsFromTheConjurersOwnLibrary() {
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new DoublingSeason()));
+        harness.setLibrary(player2, List.of(new ThayanEvokers()));
+
+        resolve(ConjureCardsEffect.duplicatesOfRandomLibraryCards(null, ConjureDestination.intoHand()).times(1));
+
+        assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
+                .containsExactly("Doubling Season");
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
     }
 
     private StackEntry resolve(CardEffect... effects) {

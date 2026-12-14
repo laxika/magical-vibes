@@ -112,7 +112,6 @@ class CardImmutabilityArchTest {
             "MayCastCommanderFromCommandZoneWithoutPayingManaCostHandler", // waived mana cost on a fresh payment copy
             "BronzeTabletAnteExchangeEffectHandler", // changes owner on a fresh runtime copy of the exiled card
             "CreateEmblemEffectHandler", // assembles and freezes the fresh emblem source card
-            "EachPlayerDiscardsHandThenConjuresFromAdjacentPlayerLibraryEffectHandler", // stamps owner on fresh conjured copies
             "ChoiceHandlerService", // as-enters P/T form on a fresh runtime copy
             "PreEntryChoiceSupport", // effective-subtype snapshot of a devoured creature on a fresh copy
             "PermanentChoiceBattlefieldHandlerService", // effective-characteristics snapshot of a sacrificed permanent on a fresh copy

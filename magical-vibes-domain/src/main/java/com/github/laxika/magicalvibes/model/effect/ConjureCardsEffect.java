@@ -22,7 +22,8 @@ import java.util.Objects;
  * <p>The cards are one of {@link Cards}: a random one of listed printings each time ("a random card from [this]'s
  * spellbook"; "a card named X" is one printing), a random one of every implemented card of a type and mana value
  * ("a duplicate of a random creature card with mana value X"), each of listed printings ("a card named A and a card
- * named B", "each card from [this]'s spellbook"), or a duplicate of each object a subject names, which copies the
+ * named B", "each card from [this]'s spellbook"), a duplicate of each of different random cards from a library seated
+ * relative to each conjurer ("from the library of the player to their right"), or a duplicate of each object a subject names, which copies the
  * copiable values of that object as it is or last was (CR 707.2, 608.2h; a face-down permanent's are a nameless 2/2,
  * CR 708.2a). A token has no card and no duplicate.
  *
@@ -44,7 +45,8 @@ import java.util.Objects;
  * @param cards                     what is conjured
  * @param count                     how many cards: for printings, the number of picks; for each of several printings,
  *                                  how many times each one's number; for duplicates, the number of duplicates of each
- *                                  original ("conjure X duplicates of it")
+ *                                  original ("conjure X duplicates of it"); for random library cards, how many
+ *                                  different cards
  * @param destination               where they go
  * @param owners                    whose zone gets the cards, each owning those put into theirs
  * @param ownersConjure             whether {@code owners} conjure (each into their own zone) rather than the controller
@@ -152,6 +154,16 @@ public record ConjureCardsEffect(Cards cards, DynamicAmount count, ConjureDestin
         return new ConjureCardsEffect(new DuplicatesOfCards(of, true), new Fixed(1), destination);
     }
 
+    /**
+     * "Conjure a duplicate of each of [N] random cards from the library of the player to your {@code seat}" (with
+     * {@link #times} for N; {@code null} for the conjurer's own library): read for each conjurer, so with
+     * {@link #conjuredBy} each player's cards come from the library of the player to their {@code seat}.
+     */
+    public static ConjureCardsEffect duplicatesOfRandomLibraryCards(PlayerDirection seat,
+                                                                    ConjureDestination destination) {
+        return new ConjureCardsEffect(new AtRandomFromLibrary(seat), new Fixed(1), destination);
+    }
+
     /** This step conjuring {@code count} cards, or {@code count} duplicates of each original. */
     public ConjureCardsEffect times(DynamicAmount count) {
         return new ConjureCardsEffect(cards, count, destination, owners, ownersConjure, abilities,
@@ -226,7 +238,8 @@ public record ConjureCardsEffect(Cards cards, DynamicAmount count, ConjureDestin
     }
 
     /** What a {@link ConjureCardsEffect} conjures. */
-    public sealed interface Cards permits AtRandomFrom, AtRandomWithManaValue, EachOf, DuplicatesOf, DuplicatesOfCards {
+    public sealed interface Cards permits AtRandomFrom, AtRandomWithManaValue, AtRandomFromLibrary, EachOf, DuplicatesOf,
+            DuplicatesOfCards {
     }
 
     /**
@@ -297,6 +310,17 @@ public record ConjureCardsEffect(Cards cards, DynamicAmount count, ConjureDestin
             Objects.requireNonNull(type, "type");
             Objects.requireNonNull(manaValue, "manaValue");
         }
+    }
+
+    /**
+     * A duplicate of each of {@code count} different random cards from a library, as many as it has ("each of seven
+     * random cards", CR 609.3): the library of the player seated to each conjurer's {@code seat}, read from the turn
+     * order as {@code PlayerSeatedInDirectionPredicate} reads it, or the conjurer's own for {@code null}. A hidden pick
+     * is named in no log (CR 400.2).
+     *
+     * @param seat whose library, relative to the conjurer; {@code null} for the conjurer's own
+     */
+    public record AtRandomFromLibrary(PlayerDirection seat) implements Cards {
     }
 
     /**

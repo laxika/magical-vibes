@@ -903,7 +903,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `replaceFirstTokenCreation(gd, entry, amount, creatorId, instructions)` and `TokenCopySupport.createSubstituteTokenCopies`.
 - `CopyTriggeringSpellEffect` (`copiedBy`, `mayBeCopiedBy`, `targetingEach`), `CopyTargetActivatedOrTriggeredAbilityEffect`,
   `CopyControllerActivatedAbilityEffectHandler.copy` (the one ability copier), `RegisterDelayedControllerSpellCastTriggerEffect.nextThisTurn`.
-- `ConjureCardsEffect` + `ConjureDestination` (`atRandomFrom`, `atRandomWithManaValue(type, manaValue, dest)` (a random implemented card
+- `ConjureCardsEffect` + `ConjureDestination` (`atRandomFrom`, `duplicatesOfRandomLibraryCards(PlayerDirection seat, dest)` ("a duplicate of each of [N, `.times(n)`] random cards from the library of the player to their right": different cards, as many as the library has, CR 609.3; the library is read for each conjurer, `null` seat for the conjurer's own; Juggle the Performance), `atRandomWithManaValue(type, manaValue, dest)` (a random implemented card
   of that type and mana value, entry 54 1a; "that creature gains haste. Exile it at the beginning of the next end step"
   is `GrantKeywordEffect(HASTE, createdThisResolution(), PERMANENT)` + `ScheduleCreatedPermanentsEffect(EXILE_AT_END_STEP)`
   after it: Cosmic Sovereign), `duplicateOf`, `secretDuplicateOf` (of a secret choice, into a hand or library, named in no

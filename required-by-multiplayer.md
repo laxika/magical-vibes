@@ -345,3 +345,15 @@ other opponents.
 
 **Needs.** An owner decision once games can have three or more players; the second reading drops `.thatCanHost(source())`. A
 `MaddeningHexTest` case with two other opponents, one of them with protection from the Hex's color, pins it.
+
+## 25. "The player to your right" is read from turn order, not seating
+
+**Found:** 2026-12-14, refactors entry 54 run 6c (Juggle the Performance)
+
+**Problem.** `ConjureCardsEffect.duplicatesOfRandomLibraryCards(PlayerDirection.RIGHT, ...)` (Juggle the Performance: "each
+player conjures a duplicate of each of seven random cards from the library of the player to their right") finds that player as
+`PlayerSeatedInDirectionPredicate` does, one step back in turn order. With two players it is always the other player. With three
+or more, seating and turn order can differ once turn order changes, and the predicate's other users share the reading.
+
+**Needs.** A seating order kept apart from turn order, read by `PlayerSeatedInDirectionPredicate` and this conjure source. Test:
+in a three-player game, each player's Juggle duplicates come from the library of the player to their right.

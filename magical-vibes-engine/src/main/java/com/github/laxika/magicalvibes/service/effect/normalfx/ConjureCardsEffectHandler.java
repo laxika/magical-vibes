@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
+import com.github.laxika.magicalvibes.model.effect.PlayerDirection;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
@@ -100,7 +101,7 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
             for (UUID ownerId : round) {
                 UUID conjurerId = conjure.ownersConjure() ? ownerId : entry.getControllerId();
                 int handBefore = handSize(gameData, ownerId);
-                List<Group> groups = groups(gameData, entry, conjure, count);
+                List<Group> groups = groups(gameData, entry, conjure, count, conjurerId);
                 List<Card> made = new ArrayList<>();
                 for (Group group : groups) {
                     for (Card card : group.cards()) {
@@ -175,7 +176,8 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
     private record TypeAndManaValue(CardType type, int manaValue) {
     }
 
-    private List<Group> groups(GameData gameData, StackEntry entry, ConjureCardsEffect conjure, int count) {
+    private List<Group> groups(GameData gameData, StackEntry entry, ConjureCardsEffect conjure, int count,
+                               UUID conjurerId) {
         List<Group> groups = new ArrayList<>();
         switch (conjure.cards()) {
             case ConjureCardsEffect.AtRandomFrom random -> {
@@ -218,6 +220,18 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
                     groups.add(new Group(null, List.of(card), false, false));
                 }
             }
+            case ConjureCardsEffect.AtRandomFromLibrary random -> {
+                // "Each of seven random cards": different cards, as many as the library has (CR 609.3).
+                List<Card> picked = new ArrayList<>(gameData.playerDecks.getOrDefault(
+                        libraryOwner(gameData, conjurerId, random.seat()), List.of()));
+                Collections.shuffle(picked, ThreadLocalRandom.current());
+                List<Card> made = picked.subList(0, Math.min(count, picked.size())).stream()
+                        .map(Card::createConjuredCopy)
+                        .toList();
+                if (!made.isEmpty()) {
+                    groups.add(new Group(null, new ArrayList<>(made), false, false));
+                }
+            }
             case ConjureCardsEffect.EachOf each -> {
                 // The text names each printing, so each one's cards may be named, together on one line.
                 for (ConjureCardsEffect.EachOf.Printing part : each.printings()) {
@@ -258,6 +272,16 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
             }
         }
         return groups;
+    }
+
+    /** The player seated to {@code conjurerId}'s {@code seat} in turn order, or the conjurer for {@code null}. */
+    private static UUID libraryOwner(GameData gameData, UUID conjurerId, PlayerDirection seat) {
+        int index = gameData.orderedPlayerIds.indexOf(conjurerId);
+        if (seat == null || index < 0) {
+            return conjurerId;
+        }
+        return gameData.orderedPlayerIds.get(Math.floorMod(index + seat.turnOrderOffset(),
+                gameData.orderedPlayerIds.size()));
     }
 
     private static List<Card> duplicates(Card original, int count) {
