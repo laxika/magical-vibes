@@ -161,9 +161,10 @@ class FluxchargerTest extends BaseCardTest {
 
         harness.castSorcery(player1, 0);
         harness.passBothPriorities();
-        assertThat(gd.stack).hasSize(1);
         harness.handleMayAbilityChosen(player1, true);
 
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard()).isInstanceOf(UncoveredClues.class));
         assertThat(gqs.getEffectivePower(gd, fluxcharger)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, fluxcharger)).isEqualTo(1);
     }

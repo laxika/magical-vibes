@@ -64,8 +64,9 @@ public class SurveilEffectHandler implements NormalEffectHandlerBean {
             List<Integer> additionalCounts = additionalSurveilCounts(gameData, entry.getControllerId());
             List<Card> deck = gameData.playerDecks.get(entry.getControllerId());
             if (count > 0 && !additionalCounts.isEmpty() && deck != null && deck.size() > count) {
-                int effectIndex = entry.getEffectsToResolve().indexOf(effect);
-                entry.insertEffectsToResolve(effectIndex + 1, List.of(
+                // The resolving step, not this effect's position: a wrapper (an intervening "if", a may) holds the
+                // step's place in the list while its inner surveil resolves.
+                entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(
                         buildAdditionalSurveilChoices(additionalCounts, 0, count)));
                 return;
             }
