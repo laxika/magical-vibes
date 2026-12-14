@@ -31,6 +31,9 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate
 import com.github.laxika.magicalvibes.model.filter.PermanentSharesColorWithProducedManaPredicate;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.filter.CardThisWayPredicate;
+import com.github.laxika.magicalvibes.model.MovedCard;
+import com.github.laxika.magicalvibes.model.ResolutionResults;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -4237,6 +4240,79 @@ class PredicateEvaluationServiceTest {
             assertThat(evaluator.matchesCardPredicate(bears,
                     PredicateEvaluationService.bindTriggeringPlayerOwner(filter, player2Id, player2Id), null, gd))
                     .isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("CardThisWayPredicate")
+    class ThisWay {
+
+        private final Card bears = createCreature("Grizzly Bears", 2, 2, CardColor.GREEN);
+
+        private ResolutionResults exiled(StepOutcome outcome) {
+            return ResolutionResults.EMPTY.withOutcome(StepKind.EXILE, outcome);
+        }
+
+        @Test
+        @DisplayName("Matches a card the step acted on once bound")
+        void matchesACardTheStepActedOn() {
+            CardPredicate bound = PredicateEvaluationService.bindCardsThisWay(new CardThisWayPredicate(StepKind.EXILE),
+                    gd, exiled(StepOutcome.ofObjects(List.of(bears.getId()), List.of(player2Id))), bears.getId());
+
+            assertThat(evaluator.matchesCardPredicate(bears, bound, null, gd)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Doesn't match a card the step didn't act on, or one only another step acted on")
+        void doesNotMatchAnotherCard() {
+            ResolutionResults results = exiled(StepOutcome.ofObjects(List.of(UUID.randomUUID()), List.of()))
+                    .withOutcome(StepKind.DISCARD, StepOutcome.ofObjects(List.of(bears.getId()), List.of()));
+
+            assertThat(evaluator.matchesCardPredicate(bears, PredicateEvaluationService.bindCardsThisWay(
+                    new CardThisWayPredicate(StepKind.EXILE), gd, results, bears.getId()), null, gd)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Matches the card a moved object became while it stays where the step put it")
+        void matchesTheMovedCardInItsStay() {
+            UUID objectId = UUID.randomUUID();
+            ResolutionResults inStay = exiled(StepOutcome.ofObjects(List.of(objectId), List.of(),
+                    List.of(new MovedCard(objectId, bears.getId(), Zone.EXILE, player2Id, 0))));
+            ResolutionResults leftSince = exiled(StepOutcome.ofObjects(List.of(objectId), List.of(),
+                    List.of(new MovedCard(objectId, bears.getId(), Zone.EXILE, player2Id, 5))));
+            CardPredicate predicate = new CardThisWayPredicate(StepKind.EXILE);
+
+            assertThat(evaluator.matchesCardPredicate(bears,
+                    PredicateEvaluationService.bindCardsThisWay(predicate, gd, inStay, bears.getId()), null, gd))
+                    .isTrue();
+            assertThat(evaluator.matchesCardPredicate(bears,
+                    PredicateEvaluationService.bindCardsThisWay(predicate, gd, leftSince, bears.getId()), null, gd))
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("Matches nothing without step results, bound or not")
+        void matchesNothingWithoutStepResults() {
+            CardPredicate predicate = new CardThisWayPredicate(StepKind.EXILE);
+
+            assertThat(evaluator.matchesCardPredicate(bears,
+                    PredicateEvaluationService.bindCardsThisWay(predicate, gd, null, bears.getId()), null, gd))
+                    .isFalse();
+            assertThat(evaluator.matchesCardPredicate(bears, predicate, null, gd)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Binds the predicate inside a combined filter")
+        void bindsInsideACombinedFilter() {
+            CardPredicate filter = new CardAllOfPredicate(List.of(
+                    new CardTypePredicate(CardType.CREATURE), new CardThisWayPredicate(StepKind.EXILE)));
+            ResolutionResults results = exiled(StepOutcome.ofObjects(List.of(bears.getId()), List.of()));
+
+            assertThat(evaluator.matchesCardPredicate(bears,
+                    PredicateEvaluationService.bindCardsThisWay(filter, gd, results, bears.getId()), null, gd))
+                    .isTrue();
+            assertThat(evaluator.matchesCardPredicate(bears, PredicateEvaluationService.bindCardsThisWay(filter, gd,
+                    ResolutionResults.EMPTY, bears.getId()), null, gd)).isFalse();
         }
     }
 }

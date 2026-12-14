@@ -1555,8 +1555,9 @@ public class SubjectResolutionService {
         if (filter == null) {
             return true;
         }
-        CardPredicate owned = PredicateEvaluationService.bindTriggeringPlayerOwner(filter,
-                entry.getTriggeringPlayerId(), ownerId);
+        CardPredicate owned = PredicateEvaluationService.bindCardsThisWay(
+                PredicateEvaluationService.bindTriggeringPlayerOwner(filter, entry.getTriggeringPlayerId(), ownerId),
+                gameData, entry.getResolutionResults(), card.getId());
         CardPredicate bound = amountEvaluationService == null ? owned
                 : amountEvaluationService.bindAmounts(gameData, owned, AmountContext.forStackEntry(entry, null));
         return predicateEvaluationService.matchesCardPredicate(card,

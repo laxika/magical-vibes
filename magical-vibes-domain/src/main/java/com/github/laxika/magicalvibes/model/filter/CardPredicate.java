@@ -129,6 +129,7 @@ public sealed interface CardPredicate permits
         CardSharesNameWithTriggeringPermanentPredicate,
         CardIsTriggeringCardPredicate,
         CardOwnedByTriggeringPlayerPredicate,
+        CardThisWayPredicate,
         CardSharesNameWithLegendaryControlledPermanentPredicate,
         CardSubtypePredicate,
         CardSupertypePredicate,

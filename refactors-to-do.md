@@ -60,13 +60,11 @@ the record and its handler, adds a ledger row (step name `entry <N> <run>`), upd
 `EffectCountRatchetTest`'s baselines. The owner decided (2026-12-05) that one-card records fold too, onto a general option named
 in rules terms, never one named after the card. Multiplayer-only cases go to `required-by-multiplayer.md`.
 
-**Problem.** 5 records each wait for one part only their card needs; each line names it. Build it as a general option on a
+**Problem.** 4 records each wait for one part only their card needs; each line names it. Build it as a general option on a
 shared verb, subject, predicate, amount or condition, then fold:
 
 - `DraftCardIntoHandEffect` (found by run 3c): the hand counterpart of `DraftFromSpellbookEffect`'s named-options path; likely
   `ConjureCardsEffect.named(..., intoHand()).drafted()` now that `.drafted()` exists.
-- `ExileOpponentsGraveyardsAndCreateArtifactTokenCopyEffect` (Espers to Magicite): a card target filter that reads the made
-  entry's carried `cardsThisWay(EXILE)` as its target is chosen (`TriggerTargetCollector` has no step results).
 - `EachPlayerDiscardsHandThenConjuresFromAdjacentPlayerLibraryEffect` (Juggle the Performance): `DiscardHandEffect(eachPlayer())`
   fits; left: a `ConjureCardsEffect` of N random cards from the library of the player to each conjurer's right with the perpetual
   any-mana-type grant (`perpetualAnyColorManaForCastCardIds`). If not worth building, re-file the class as `unique`.
@@ -94,7 +92,7 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 How to fold, and where the history is: entry 54's opening paragraph.
 
-**Problem.** 5 records wait for a sibling path, a client prompt or a floating payload to be unified first, and two survivors
+**Problem.** 4 records wait for a sibling path, a client prompt or a floating payload to be unified first, and two survivors
 could take their siblings' options:
 
 - `ReturnDyingCreatureToBattlefieldEffect`: the same card by two paths (attach and steal tracking here, exile origin and a control

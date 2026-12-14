@@ -105,8 +105,6 @@ public class InteractionPromptProjectionRegistry {
                 this::projectEyeOfTheStormCastChoice);
         registerForRecipient(PendingInteraction.ExiledCreatureCopyChoice.class,
                 this::projectExiledCreatureCopyChoice);
-        register(PendingInteraction.EspersToMagiciteCreatureChoice.class,
-                this::projectEspersToMagiciteCreatureChoice);
         register(PendingInteraction.ExiledCardMayPlayChoice.class, this::projectExiledCardMayPlayChoice);
         register(PendingInteraction.HeistCardChoice.class, this::projectHeistCardChoice);
         register(PendingInteraction.LudevicCopyChoice.class, this::projectLudevicCopyChoice);
@@ -519,15 +517,6 @@ public class InteractionPromptProjectionRegistry {
                 1,
                 "Choose a creature card exiled with " + interaction.sourceName().renderFor(recipientId)
                         + " to copy.");
-    }
-
-    private InteractionPromptMessage projectEspersToMagiciteCreatureChoice(
-            GameData gameData, PendingInteraction.EspersToMagiciteCreatureChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                exiledCardViews(gameData, interaction.decidingPlayerId(), interaction.validCardIds()),
-                1,
-                "Choose up to one creature card exiled this way to copy.");
     }
 
     private InteractionPromptMessage projectExiledCardMayPlayChoice(

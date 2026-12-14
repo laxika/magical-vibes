@@ -1249,6 +1249,16 @@ public class TokenCopySupport {
                 }
             }
         }
+        if (effect.replaceCardTypes() && effect.additionalTypes() != null && !effect.additionalTypes().isEmpty()) {
+            // "Except it's an artifact and it loses all other card types": the subtypes of a card type the copy lost
+            // go with it, unless they are subtypes of a type it keeps (CR 205.1a).
+            Set<CardType> kept = effect.additionalTypes();
+            boolean keepsCreatureTypes = kept.contains(CardType.CREATURE) || kept.contains(CardType.KINDRED);
+            subtypes.removeIf(subtype -> !keepsCreatureTypes && (isCreatureSubtype != null
+                    ? isCreatureSubtype.test(subtype) : subtype.isCreatureType())
+                    || !kept.contains(CardType.LAND) && CardSubtype.landTypes().contains(subtype)
+                    || !kept.contains(CardType.PLANESWALKER) && CardSubtype.planeswalkerTypes().contains(subtype));
+        }
         tokenCard.setSubtypes(subtypes);
 
         if (effect.replaceCardTypes() && effect.additionalTypes() != null && !effect.additionalTypes().isEmpty()) {

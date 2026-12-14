@@ -18,7 +18,9 @@ import java.util.List;
  * controller: "its controller creates a Mana Confluence token" after a destroy step is
  * {@code forController(Subjects.controllerOf(Subjects.target()))} (Dwarven Confluencer).
  * {@code Subjects.targetCard(filter, scope)} copies the targeted graveyard card where it is ("a copy of target creature
- * card in your graveyard", Feldon of the Third Path); only then does this effect declare a target.
+ * card in your graveyard", Feldon of the Third Path), and {@code Subjects.targetExiledCard(filter)} the targeted card in
+ * exile ("choose up to one target creature card exiled this way. Create a token that's a copy of that card", Espers to
+ * Magicite); only then does this effect declare a target.
  *
  * @param sourceCard           the card to copy when {@code cards} is {@code null}; {@code null} for the triggering card
  * @param tokenCopyEffect      the copy's exceptions and riders, and the number of copies of each card
@@ -64,9 +66,7 @@ public record CreateTokenCopyOfCardEffect(
 
     @Override
     public TargetSpec targetSpec() {
-        if (cards instanceof CardSubject.TargetCard target) {
-            return target.targetSpec();
-        }
-        return TargetSpec.NONE;
+        return cards instanceof CardSubject.TargetCard || cards instanceof CardSubject.TargetExiledCard
+                ? cards.targetSpec() : TargetSpec.NONE;
     }
 }

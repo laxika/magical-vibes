@@ -125,7 +125,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.ExchangeOutsideGameCardChoice,
         PendingInteraction.ExchangeOutsideGameHandChoice,
         PendingInteraction.ExiledCreatureCopyChoice,
-        PendingInteraction.EspersToMagiciteCreatureChoice,
         PendingInteraction.SuspendedCardTimeCounterChoice,
         PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice,
         PendingInteraction.TwoOpponentOwnedExiledCardsToGraveyardChoice,
@@ -5129,28 +5128,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.MultiCardPick(validCardIds, 1, 1);
-        }
-    }
-
-    /**
-     * Target choice of the reflexive "when you exile one or more cards this way" trigger, made when
-     * that trigger is put onto the stack after the spell has finished resolving.
-     */
-    record EspersToMagiciteCreatureChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                          Card sourceCard)
-            implements PendingInteraction {
-        public EspersToMagiciteCreatureChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 0, 1);
         }
     }
 

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.ResolutionResults;
 import com.github.laxika.magicalvibes.model.Zone;
 
 import java.util.UUID;
@@ -11,7 +12,9 @@ import java.util.UUID;
  * What a target is validated against. {@code eventValue} is the value of the event a triggered ability triggered on
  * (the stack entry's as the ability resolves), which a target restricted by it is judged against
  * ({@code CardManaValueEqualsEventValuePredicate}); {@code null} for a spell, an activated ability and wherever no
- * event is known.
+ * event is known. {@code stepResults} are what the steps of the resolution the stack entry reads did, a reflexive
+ * ability's those of the resolution that made it (CR 603.12), which a target "exiled this way" is judged against
+ * ({@code CardThisWayPredicate}); {@code null} wherever no entry is known.
  */
 public record TargetValidationContext(
         GameData gameData,
@@ -27,8 +30,26 @@ public record TargetValidationContext(
         UUID defendingPlayerId,
         UUID triggeringPermanentId,
         UUID triggeringPlayerId,
-        Integer eventValue
+        Integer eventValue,
+        ResolutionResults stepResults
 ) {
+    public TargetValidationContext(GameData gameData, UUID targetId, Zone targetZone, Card sourceCard,
+                                   int xValue, UUID sourceControllerId, Permanent sourcePermanentSnapshot,
+                                   boolean deferCostDerivedXValueChecks, UUID sourcePermanentId,
+                                   Integer sourcePowerAtTrigger, UUID defendingPlayerId,
+                                   UUID triggeringPermanentId, UUID triggeringPlayerId, Integer eventValue) {
+        this(gameData, targetId, targetZone, sourceCard, xValue, sourceControllerId, sourcePermanentSnapshot,
+                deferCostDerivedXValueChecks, sourcePermanentId, sourcePowerAtTrigger, defendingPlayerId,
+                triggeringPermanentId, triggeringPlayerId, eventValue, null);
+    }
+
+    /** This context with the step results of the resolution the stack entry reads ("exiled this way"). */
+    public TargetValidationContext withStepResults(ResolutionResults stepResults) {
+        return new TargetValidationContext(gameData, targetId, targetZone, sourceCard, xValue, sourceControllerId,
+                sourcePermanentSnapshot, deferCostDerivedXValueChecks, sourcePermanentId, sourcePowerAtTrigger,
+                defendingPlayerId, triggeringPermanentId, triggeringPlayerId, eventValue, stepResults);
+    }
+
     public TargetValidationContext(GameData gameData, UUID targetId, Zone targetZone, Card sourceCard,
                                    int xValue, UUID sourceControllerId, Permanent sourcePermanentSnapshot,
                                    boolean deferCostDerivedXValueChecks, UUID sourcePermanentId,
@@ -43,7 +64,7 @@ public record TargetValidationContext(
     public TargetValidationContext withEventValue(Integer eventValue) {
         return new TargetValidationContext(gameData, targetId, targetZone, sourceCard, xValue, sourceControllerId,
                 sourcePermanentSnapshot, deferCostDerivedXValueChecks, sourcePermanentId, sourcePowerAtTrigger,
-                defendingPlayerId, triggeringPermanentId, triggeringPlayerId, eventValue);
+                defendingPlayerId, triggeringPermanentId, triggeringPlayerId, eventValue, stepResults);
     }
 
     public TargetValidationContext(GameData gameData, UUID targetId, Zone targetZone, Card sourceCard,
@@ -60,7 +81,7 @@ public record TargetValidationContext(
     public TargetValidationContext withTriggeringPlayerId(UUID triggeringPlayerId) {
         return new TargetValidationContext(gameData, targetId, targetZone, sourceCard, xValue, sourceControllerId,
                 sourcePermanentSnapshot, deferCostDerivedXValueChecks, sourcePermanentId, sourcePowerAtTrigger,
-                defendingPlayerId, triggeringPermanentId, triggeringPlayerId, eventValue);
+                defendingPlayerId, triggeringPermanentId, triggeringPlayerId, eventValue, stepResults);
     }
 
     public TargetValidationContext(GameData gameData, UUID targetId, Zone targetZone, Card sourceCard) {

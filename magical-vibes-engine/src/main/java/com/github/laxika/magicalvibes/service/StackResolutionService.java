@@ -109,10 +109,6 @@ public class StackResolutionService {
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.battlefield.MutationSupport mutationSupport;
 
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
-
     private final GameLogService gameLogService;
 
     private final EffectResolutionService effectResolutionService;
@@ -321,13 +317,6 @@ public class StackResolutionService {
             if (gameData.interaction.isAwaitingInput()) {
                 return;
             }
-        }
-
-        PendingInteraction.EspersToMagiciteCreatureChoice reflexiveCopyChoice = gameData
-                .pollPendingInteraction(PendingInteraction.EspersToMagiciteCreatureChoice.class);
-        if (reflexiveCopyChoice != null) {
-            interactionHandlerRegistry.begin(gameData, reflexiveCopyChoice);
-            return;
         }
 
         if (!gameData.pendingMayAbilities.isEmpty()) {

@@ -308,7 +308,9 @@ public class TriggeredAbilityQueueService {
                     targetingSource,
                     defendingPlayerId(gameData, pending.attackedTargetId()),
                     pending.xValue(), pending.triggeringPermanentId(), pending.triggeringPlayerId(), null,
-                    pending.eventValue());
+                    pending.eventValue(),
+                    // "Target card exiled this way" of a "when you do" ability: the steps of the resolution that made it.
+                    pending.triggerRecord() == null ? null : pending.triggerRecord().getResolutionResults());
             boolean optionalTarget = isOptionalSingleTarget(pending.sourceCard(), pending.effects());
             TargetGroup targetGroup = targetGroupForTriggeredEffects(pending.sourceCard(), pending.effects());
             List<UUID> candidateTargets = new ArrayList<>(

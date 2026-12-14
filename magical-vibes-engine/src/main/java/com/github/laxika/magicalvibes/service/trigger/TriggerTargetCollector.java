@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.ResolutionResults;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
@@ -299,6 +300,21 @@ public class TriggerTargetCollector {
                           Permanent sourcePermanentSnapshot, UUID defendingPlayerId, Integer xValue,
                           UUID triggeringPermanentId, UUID triggeringPlayerId, UUID triggeringPermanentControllerId,
                           Integer eventValue) {
+        return collect(gameData, effects, targetFilter, controllerId, sourceCard, options, sourcePermanentSnapshot,
+                defendingPlayerId, xValue, triggeringPermanentId, triggeringPlayerId, triggeringPermanentControllerId,
+                eventValue, null);
+    }
+
+    /**
+     * Collects targets with {@code stepResults}, what the steps of the resolution that made the ability did (its
+     * record's carried results, CR 603.12), for an exiled-card target "exiled this way" ({@code CardThisWayPredicate}:
+     * "choose up to one target creature card exiled this way", Espers to Magicite).
+     */
+    public Result collect(GameData gameData, List<CardEffect> effects, TargetFilter targetFilter,
+                          UUID controllerId, Card sourceCard, Options options,
+                          Permanent sourcePermanentSnapshot, UUID defendingPlayerId, Integer xValue,
+                          UUID triggeringPermanentId, UUID triggeringPlayerId, UUID triggeringPermanentControllerId,
+                          Integer eventValue, ResolutionResults stepResults) {
 
         List<CardEffect> unwrappedEffects = effects.stream()
                 .map(e -> unwrap(e, options))
@@ -541,7 +557,8 @@ public class TriggerTargetCollector {
                                 new TargetValidationContext(gameData, cardId, Zone.EXILE, sourceCard,
                                         0, controllerId, sourcePermanentSnapshot,
                                         sourcePermanentSnapshot == null ? null : sourcePermanentSnapshot.getId(),
-                                        null, defendingPlayerId).withTriggeringPlayerId(triggeringPlayerId))
+                                        null, defendingPlayerId).withTriggeringPlayerId(triggeringPlayerId)
+                                        .withStepResults(stepResults))
                                 .isEmpty());
                 if (valid) {
                     validTargets.add(cardId);

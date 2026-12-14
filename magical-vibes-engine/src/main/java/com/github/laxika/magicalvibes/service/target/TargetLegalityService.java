@@ -4177,7 +4177,8 @@ public class TargetLegalityService {
                                     entry.getCard(), entry.getXValue(), entry.getControllerId(),
                                     entry.getSourcePermanentSnapshot(), entry.getSourcePermanentId(),
                                     entry.getTriggeringPermanentPowerAtTrigger())
-                                    .withTriggeringPlayerId(entry.getTriggeringPlayerId()),
+                                    .withTriggeringPlayerId(entry.getTriggeringPlayerId())
+                                    .withStepResults(entry.getResolutionResults()),
                             entry.isTeamworkCostPaid()).isPresent();
                 }
             } else if (entry.getTargetZone() == Zone.GRAVEYARD) {
@@ -4346,7 +4347,8 @@ public class TargetLegalityService {
                         entry.getCard(), entry.getXValue(), entry.getControllerId(),
                         entry.getSourcePermanentSnapshot(), entry.getSourcePermanentId(),
                         entry.getTriggeringPermanentPowerAtTrigger())
-                        .withTriggeringPlayerId(entry.getTriggeringPlayerId()))
+                        .withTriggeringPlayerId(entry.getTriggeringPlayerId())
+                        .withStepResults(entry.getResolutionResults()))
                 .isEmpty();
     }
 
@@ -4545,7 +4547,8 @@ public class TargetLegalityService {
                             entry.getCard(), entry.getXValue(), entry.getControllerId(),
                             entry.getSourcePermanentSnapshot(), entry.getSourcePermanentId(),
                             entry.getTriggeringPermanentPowerAtTrigger())
-                            .withTriggeringPlayerId(entry.getTriggeringPlayerId()),
+                            .withTriggeringPlayerId(entry.getTriggeringPlayerId())
+                            .withStepResults(entry.getResolutionResults()),
                     entry.isTeamworkCostPaid()).isEmpty();
         }
         if (entry.getTargetZone() == Zone.GRAVEYARD) {

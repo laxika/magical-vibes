@@ -274,12 +274,6 @@ public class InputCompletionService {
                     interactionHandlerRegistry.begin(gameData, reflexiveTarget);
                     return;
                 }
-                var reflexiveCopyChoice = gameData
-                        .pollPendingInteraction(PendingInteraction.EspersToMagiciteCreatureChoice.class);
-                if (reflexiveCopyChoice != null) {
-                    interactionHandlerRegistry.begin(gameData, reflexiveCopyChoice);
-                    return;
-                }
             }
             if (gameData.pendingEffectResolutionEntry == null && triggeredAbilityQueueService != null) {
                 // An ability a resolution finished by this answer made ("when you do", CR 603.12) has its mode and

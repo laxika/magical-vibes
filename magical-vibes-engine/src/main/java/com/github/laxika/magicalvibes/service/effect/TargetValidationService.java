@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
@@ -205,9 +206,11 @@ public class TargetValidationService {
                 throw new IllegalStateException("Target card doesn't have the required owner");
             }
             UUID sourceCardId = ctx.sourceCard() == null ? null : ctx.sourceCard().getId();
-            if (!predicateEvaluationService.matchesCardPredicate(exiled.card(),
+            CardPredicate bound = PredicateEvaluationService.bindCardsThisWay(
                     PredicateEvaluationService.bindTriggeringPlayerOwner(restriction.inner(), ctx.triggeringPlayerId(),
-                            exiled.ownerId()), sourceCardId, ctx.gameData(), exiled.ownerId(),
+                            exiled.ownerId()), ctx.gameData(), ctx.stepResults(), exiled.card().getId());
+            if (!predicateEvaluationService.matchesCardPredicate(exiled.card(), bound, sourceCardId, ctx.gameData(),
+                    exiled.ownerId(),
                     ctx.sourcePermanentId(), ctx.sourcePowerAtTrigger(), ctx.xValue(), ctx.sourcePermanentSnapshot())) {
                 throw new IllegalStateException("Target card does not match the required predicate ("
                         + CardPredicateUtils.describeFilter(restriction.inner()) + ")");

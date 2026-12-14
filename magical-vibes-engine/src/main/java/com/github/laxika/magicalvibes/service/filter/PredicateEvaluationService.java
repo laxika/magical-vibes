@@ -32,6 +32,9 @@ import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.MovedCard;
+import com.github.laxika.magicalvibes.model.ResolutionResults;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.AssignCombatDamageAsThoughUnblockedEffect;
@@ -96,6 +99,7 @@ import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsTriggeringCardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardOwnedByTriggeringPlayerPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardThisWayPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardKeywordPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostControlledLandsPredicate;
@@ -710,6 +714,49 @@ public class PredicateEvaluationService {
                     bindTriggeringPlayerOwner(not.predicate(), triggeringPlayerId, ownerId));
             default -> filter;
         };
+    }
+
+    /**
+     * {@code filter} with "a card [exiled] this way" ({@link CardThisWayPredicate}) judged for the card {@code cardId}:
+     * it matches when {@code stepResults}, the step results of the stack entry judging it (a reflexive ability's carry
+     * those of the resolution that made it, CR 603.12), hold the card among the cards the predicate's step acted on,
+     * as the card it became there and still in that stay (CR 400.7), and nothing without step results. A filter
+     * without the predicate is returned as it is.
+     */
+    public static CardPredicate bindCardsThisWay(CardPredicate filter, GameData gameData,
+                                                 ResolutionResults stepResults, UUID cardId) {
+        return switch (filter) {
+            case null -> null;
+            case CardThisWayPredicate thisWay ->
+                    stepResults != null && cardIdsThisWay(gameData, stepResults.outcome(thisWay.kind())).contains(cardId)
+                            ? new CardTruePredicate() : new CardNotPredicate(new CardTruePredicate());
+            case CardAllOfPredicate all -> new CardAllOfPredicate(all.predicates().stream()
+                    .map(part -> bindCardsThisWay(part, gameData, stepResults, cardId)).toList());
+            case CardAnyOfPredicate any -> new CardAnyOfPredicate(any.predicates().stream()
+                    .map(part -> bindCardsThisWay(part, gameData, stepResults, cardId)).toList());
+            case CardNotPredicate not -> new CardNotPredicate(
+                    bindCardsThisWay(not.predicate(), gameData, stepResults, cardId));
+            default -> filter;
+        };
+    }
+
+    /**
+     * The cards a step acted on: for each object it recorded the cards it became in the zone the step put it in, those
+     * still in the stay they were bound to ({@link StepOutcome#movedCards()}), else the object itself, a card that kept
+     * its id (a card exiled from a graveyard).
+     */
+    private static Set<UUID> cardIdsThisWay(GameData gameData, StepOutcome outcome) {
+        Set<UUID> ids = new HashSet<>();
+        for (UUID objectId : outcome.objectIds()) {
+            List<MovedCard> moved = outcome.movedCards().stream()
+                    .filter(card -> card.objectId().equals(objectId)).toList();
+            if (moved.isEmpty()) {
+                ids.add(objectId);
+            }
+            moved.stream().filter(card -> gameData == null || gameData.isInStay(card))
+                    .forEach(card -> ids.add(card.cardId()));
+        }
+        return ids;
     }
 
     /**
@@ -1539,6 +1586,8 @@ public class PredicateEvaluationService {
             case CardIsTriggeringCardPredicate ignored -> false;
             // Bound to the event's player and the card's owner by bindTriggeringPlayerOwner.
             case CardOwnedByTriggeringPlayerPredicate ignored -> false;
+            // Bound to the judging entry's step results and the card by bindCardsThisWay.
+            case CardThisWayPredicate ignored -> false;
             // Bound to the resolving entry's triggering spell by AmountEvaluationService.bindTriggeringSpellManaValue.
             case CardManaValueEqualsTriggeringSpellPredicate ignored -> false;
             // Bound to the event's value by the matchesCardPredicate overload that is given one (bindEventValue).
