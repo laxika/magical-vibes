@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -81,7 +82,8 @@ class RunForYourLifeTest extends BaseCardTest {
         harness.setGraveyard(player1, graveyard);
         addEscapeMana();
 
-        gs.playFlashbackSpell(gd, player1, 0, null, null, List.of(target.getId()), List.of(1, 2, 3, 4));
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetIds(List.of(target.getId()))
+                .exileGraveyardCardIndices(List.of(1, 2, 3, 4)).build());
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(
                 graveyard.get(1), graveyard.get(2), graveyard.get(3), graveyard.get(4));
@@ -103,7 +105,8 @@ class RunForYourLifeTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         RunForYourLife spell = prepareEscape();
 
-        gs.playFlashbackSpell(gd, player1, 0, null, null, List.of(target.getId()), List.of(1, 2, 3, 4));
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetIds(List.of(target.getId()))
+                .exileGraveyardCardIndices(List.of(1, 2, 3, 4)).build());
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell);
@@ -117,7 +120,8 @@ class RunForYourLifeTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         RunForYourLife spell = prepareEscape();
 
-        gs.playFlashbackSpell(gd, player1, 0, null, null, List.of(target.getId()), List.of(1, 2, 3, 4));
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetIds(List.of(target.getId()))
+                .exileGraveyardCardIndices(List.of(1, 2, 3, 4)).build());
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .sacrificePermanentToGraveyard(gd, target));
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
@@ -132,8 +136,8 @@ class RunForYourLifeTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         RunForYourLife spell = prepareEscape();
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, null, null,
-                List.of(target.getId()), List.of(0, 1, 2, 3)))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
+                .targetIds(List.of(target.getId())).exileGraveyardCardIndices(List.of(0, 1, 2, 3)).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(5).contains(spell);
@@ -147,8 +151,8 @@ class RunForYourLifeTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         RunForYourLife spell = prepareEscape();
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, null, null,
-                List.of(target.getId()), List.of(1, 2, 3)))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
+                .targetIds(List.of(target.getId())).exileGraveyardCardIndices(List.of(1, 2, 3)).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(5).contains(spell);

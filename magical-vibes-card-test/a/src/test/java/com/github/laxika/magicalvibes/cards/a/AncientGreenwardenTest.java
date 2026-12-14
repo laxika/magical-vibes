@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.k.KazanduMammoth;
 import com.github.laxika.magicalvibes.cards.s.ScuteSwarm;
 import com.github.laxika.magicalvibes.cards.t.TatyovaBenthicDruid;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -135,7 +136,7 @@ class AncientGreenwardenTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        gs.playCard(gd, player1, 0, 1, null, null, List.of(), List.of(), true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).fromGraveyard(true).build());
 
         harness.assertOnBattlefield(player1, "Kazandu Valley");
         assertThat(findPermanent(player1, "Kazandu Valley").isTapped()).isTrue();

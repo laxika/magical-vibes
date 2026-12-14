@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.i.InescapableBlaze;
 import com.github.laxika.magicalvibes.cards.s.SkylineScout;
 import com.github.laxika.magicalvibes.cards.w.WildCeratok;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -39,8 +40,8 @@ class LoxodonRestorerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new LoxodonRestorer()));
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(firstCreature.getId(), secondCreature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(firstCreature.getId(), secondCreature.getId())).build());
 
         assertThat(firstCreature.isTapped()).isTrue();
         assertThat(secondCreature.isTapped()).isTrue();
@@ -64,8 +65,8 @@ class LoxodonRestorerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new LoxodonRestorer()));
         harness.addMana(player1, ManaColor.GREEN, 4);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(firstCreature.getId(), secondCreature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(firstCreature.getId(), secondCreature.getId())).build());
         resolveAllTriggers();
 
         assertThat(firstCreature.isTapped()).isTrue();
@@ -83,8 +84,8 @@ class LoxodonRestorerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new LoxodonRestorer()));
         harness.addMana(player1, ManaColor.GREEN, 4);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(firstCreature.getId(), secondCreature.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(firstCreature.getId(), secondCreature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertNotOnBattlefield(player1, "Loxodon Restorer");

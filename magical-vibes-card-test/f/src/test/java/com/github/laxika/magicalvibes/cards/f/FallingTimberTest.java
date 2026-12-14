@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.m.MeteorCrater;
 import com.github.laxika.magicalvibes.cards.s.SilverDrake;
 import com.github.laxika.magicalvibes.cards.s.SlingshotGoblin;
 import com.github.laxika.magicalvibes.cards.u.UnderworldBreach;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -50,9 +51,9 @@ class FallingTimberTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FallingTimber()));
         addBaseMana();
 
-        gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(firstTarget.getId(), secondTarget.getId()), List.of(), false, land.getId(), null,
-                null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .targetIds(List.of(firstTarget.getId(), secondTarget.getId())).sacrificePermanentId(land.getId())
+                .kicked(true).build());
         harness.passBothPriorities();
         declareAttackers(player2, List.of(0, 1));
         resolveCombat(player2);
@@ -68,9 +69,9 @@ class FallingTimberTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FallingTimber()));
         addBaseMana();
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(target.getId(), target.getId()), List.of(), false, land.getId(), null,
-                null, null, true))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .targetIds(List.of(target.getId(), target.getId())).sacrificePermanentId(land.getId()).kicked(true)
+                .build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -127,9 +128,9 @@ class FallingTimberTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FallingTimber()));
         addBaseMana();
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(firstTarget.getId(), secondTarget.getId()), List.of(), false, nonland.getId(), null,
-                null, null, true))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .targetIds(List.of(firstTarget.getId(), secondTarget.getId())).sacrificePermanentId(nonland.getId())
+                .kicked(true).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(nonland);
         assertThat(gd.stack).isEmpty();
@@ -144,9 +145,9 @@ class FallingTimberTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FallingTimber()));
         addBaseMana();
 
-        gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(firstTarget.getId(), secondTarget.getId()), List.of(), false, land.getId(), null,
-                null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .targetIds(List.of(firstTarget.getId(), secondTarget.getId())).sacrificePermanentId(land.getId())
+                .kicked(true).build());
         gd.playerBattlefields.get(player2.getId()).remove(firstTarget);
         gd.playerGraveyards.get(player2.getId()).add(firstTarget.getCard());
         harness.passBothPriorities();

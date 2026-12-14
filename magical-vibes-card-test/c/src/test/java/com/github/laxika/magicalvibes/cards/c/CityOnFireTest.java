@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -88,8 +89,8 @@ class CityOnFireTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CityOnFire()));
         harness.addMana(player1, ManaColor.RED, 3);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                creatures.stream().map(Permanent::getId).toList());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(creatures.stream().map(Permanent::getId).toList()).build());
 
         assertThat(creatures).allMatch(Permanent::isTapped);
         harness.passBothPriorities();

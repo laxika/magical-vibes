@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.v.VernadiShieldmate;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -28,8 +29,8 @@ class MarchOfTheMultitudesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        gs.playCard(gd, player1, 0, 2, null, null,
-                List.of(), List.of(firstConvokeCreature.getId(), secondConvokeCreature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
+                .convokeCreatureIds(List.of(firstConvokeCreature.getId(), secondConvokeCreature.getId())).build());
         harness.passBothPriorities();
 
         List<Permanent> tokens = gd.playerBattlefields.get(player1.getId()).stream()
@@ -113,8 +114,8 @@ class MarchOfTheMultitudesTest extends BaseCardTest {
                 .toList();
         harness.setHand(player1, List.of(new MarchOfTheMultitudes()));
 
-        gs.playCard(gd, player1, 0, 2, null, null, List.of(),
-                creatures.stream().map(Permanent::getId).toList());
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
+                .convokeCreatureIds(creatures.stream().map(Permanent::getId).toList()).build());
         harness.passBothPriorities();
 
         assertThat(creatures).allSatisfy(creature -> assertThat(creature.isTapped()).isTrue());
@@ -130,8 +131,8 @@ class MarchOfTheMultitudesTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MarchOfTheMultitudes()));
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(creature.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "March of the Multitudes");
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()

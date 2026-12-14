@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.g.GarrukWildspeaker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -49,8 +50,8 @@ class FuryTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Fury(), redCard));
 
         harness.castDeclaringEtbTargets(player1, 0, null, List.of(target.getId()), (targetId, targetIds) ->
-                gs.playCard(gd, player1, 0, 0, targetId, null, targetIds, List.of(), false, null, null, List.of(),
-                        List.of(), false, 1));
+                gs.playCard(gd, player1, CastRequest.forCard(0).targetId(targetId).targetIds(targetIds)
+                        .discardHandCardIndex(1).build()));
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -109,8 +110,8 @@ class FuryTest extends BaseCardTest {
     void evokeRejectsNonredCard() {
         harness.setHand(player1, List.of(new Fury(), new GrizzlyBears()));
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, List.of(), List.of(), false, 1))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).discardHandCardIndex(1)
+                .build()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertNotOnBattlefield(player1, "Fury");
         assertThat(gd.exiledCards).isEmpty();
@@ -121,8 +122,8 @@ class FuryTest extends BaseCardTest {
     void evokeRejectsExilingSpellItself() {
         harness.setHand(player1, List.of(new Fury()));
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, List.of(), List.of(), false, 0))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).discardHandCardIndex(0)
+                .build()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertNotOnBattlefield(player1, "Fury");
         assertThat(gd.exiledCards).isEmpty();

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.EffectResolution;
@@ -803,10 +804,10 @@ public class SplitCardCastSupport {
         }
         try {
             spellCastingService.playCard(gameData, new Player(controllerId, gameData.playerIdToName.get(controllerId)),
-                    cardIndex, targeting.modeEncoding(), singleTarget ? targets.getFirst() : null,
-                    damageAssignments == null ? Map.of() : damageAssignments,
-                    singleTarget ? List.of() : targets, List.of(), false, null, null, List.of(), null,
-                    false, null, targeting.xValue());
+                    CastRequest.forCard(cardIndex).xValue(targeting.modeEncoding())
+                            .targetId(singleTarget ? targets.getFirst() : null)
+                            .damageAssignments(damageAssignments == null ? Map.of() : damageAssignments)
+                            .targetIds(singleTarget ? List.of() : targets).modalXValue(targeting.xValue()).build());
         } catch (IllegalArgumentException | IllegalStateException failure) {
             log.info("Game {} - could not cast {} from hand: {}", gameData.id, targeting.cardToCast().getName(),
                     failure.getMessage());

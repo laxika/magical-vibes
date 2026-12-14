@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.s.SnoopingNewsie;
 import com.github.laxika.magicalvibes.cards.s.SocialClimber;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -40,8 +41,8 @@ class CutOfTheProfitsTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.addMana(player1, ManaColor.BLACK, 4);
 
-        gs.playCard(gd, player1, 0, 2, null, null, List.of(), List.of(), false,
-                casualtyCreature.getId());
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).sacrificePermanentId(casualtyCreature.getId())
+                .build());
         resolveAllTriggers();
 
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
@@ -74,7 +75,7 @@ class CutOfTheProfitsTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.addMana(player1, ManaColor.BLACK, 4);
 
-        gs.playCard(gd, player1, 0, 2, null, null, List.of(), List.of(), false, creature.getId());
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).sacrificePermanentId(creature.getId()).build());
 
         harness.assertInGraveyard(player1, "Social Climber");
         harness.assertLife(player1, 20);
@@ -101,8 +102,8 @@ class CutOfTheProfitsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CutOfTheProfits()));
         harness.addMana(player1, ManaColor.BLACK, 4);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 2, null, null,
-                List.of(), List.of(), false, creature.getId()))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
+                .sacrificePermanentId(creature.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
@@ -116,8 +117,8 @@ class CutOfTheProfitsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CutOfTheProfits()));
         harness.addMana(player1, ManaColor.BLACK, 4);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 2, null, null,
-                List.of(), List.of(), false, creature.getId()))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
+                .sacrificePermanentId(creature.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);

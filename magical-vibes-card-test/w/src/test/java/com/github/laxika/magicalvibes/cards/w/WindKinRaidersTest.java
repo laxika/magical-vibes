@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.d.DruidOfTheCowl;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -27,7 +28,8 @@ class WindKinRaidersTest extends BaseCardTest {
         assertThat(harness.getGameActionAvailabilityService()
                 .getPlayableCardIndices(gd, player1.getId())).contains(0);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(artifact.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(artifact.getId()))
+                .build());
 
         assertThat(artifact.isTapped()).isTrue();
         harness.passBothPriorities();
@@ -41,8 +43,8 @@ class WindKinRaidersTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WindKinRaiders()));
         harness.addMana(player1, ManaColor.BLUE, 5);
 
-        assertThatThrownBy(() -> gs.playCard(
-                gd, player1, 0, 0, null, null, List.of(), List.of(creature.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("is not an artifact");
         assertThat(creature.isTapped()).isFalse();
@@ -57,8 +59,8 @@ class WindKinRaidersTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WindKinRaiders()));
         harness.addMana(player1, ManaColor.BLUE, 2);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                artifacts.stream().map(Permanent::getId).toList());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(artifacts.stream().map(Permanent::getId).toList()).build());
         assertThat(artifacts).allMatch(Permanent::isTapped);
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Wind-Kin Raiders");
@@ -72,8 +74,8 @@ class WindKinRaidersTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WindKinRaiders()));
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                artifacts.stream().map(Permanent::getId).toList()))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(artifacts.stream().map(Permanent::getId).toList()).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(artifacts).noneMatch(Permanent::isTapped);
         assertThat(gd.stack).isEmpty();
@@ -86,8 +88,8 @@ class WindKinRaidersTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WindKinRaiders()));
         harness.addMana(player1, ManaColor.BLUE, 5);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(artifact.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
     }
@@ -98,8 +100,8 @@ class WindKinRaidersTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WindKinRaiders()));
         harness.addMana(player1, ManaColor.BLUE, 5);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(artifact.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(artifact.isTapped()).isFalse();
     }
@@ -110,8 +112,8 @@ class WindKinRaidersTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WindKinRaiders()));
         harness.addMana(player1, ManaColor.BLUE, 4);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(artifact.getId(), artifact.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(artifact.getId(), artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(artifact.isTapped()).isFalse();
     }

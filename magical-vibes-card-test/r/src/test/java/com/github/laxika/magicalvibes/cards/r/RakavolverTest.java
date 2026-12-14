@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.h.HallarTheFirefletcher;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -161,9 +162,8 @@ class RakavolverTest extends BaseCardTest {
         addMana(ManaColor.WHITE, 1);
         addMana(ManaColor.BLUE, 1);
         harness.setHand(player1, List.of(new Rakavolver()));
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, true, null, null, null, null,
-                List.of("{U}"), false);
+        gs.playCard(gd, player1, CastRequest.forCard(0).kicked(true).repeatedAdditionalCosts(List.of("{U}"))
+                .build());
         harness.passBothPriorities();
         return findRakavolver();
     }

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.b.BruteSuit;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.j.JukaiTrainee;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -164,8 +165,8 @@ class GraftedGrowthTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GraftedGrowth()));
         harness.addMana(player1, ManaColor.GREEN, 3);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, forest.getId(), null,
-                List.of(forest.getId(), creature.getId()), List.of(), false, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).targetId(forest.getId())
+                .targetIds(List.of(forest.getId(), creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

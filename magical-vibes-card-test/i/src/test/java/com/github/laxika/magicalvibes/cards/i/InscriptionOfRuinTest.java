@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.n.NimanaSkydancer;
 import com.github.laxika.magicalvibes.cards.s.ScionOfTheSwarm;
 import com.github.laxika.magicalvibes.cards.s.SpareSupplies;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -78,9 +79,9 @@ class InscriptionOfRuinTest extends BaseCardTest {
         harness.setHand(player1, List.of(new InscriptionOfRuin()));
         addMana(7);
 
-        gs.playCard(gd, player1, 0, ChooseOneEffect.encodeModeSelection(1, 3, new int[]{0, 1, 2}),
-                null, null, List.of(player2.getId(), reanimated.getId(), destroyed.getId()),
-                List.of(), false, null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 3, new int[]{0, 1, 2}))
+                .targetIds(List.of(player2.getId(), reanimated.getId(), destroyed.getId())).kicked(true).build());
         harness.passBothPriorities();
         harness.handleCardChosen(player2, 0);
         harness.handleCardChosen(player2, 0);
@@ -107,8 +108,8 @@ class InscriptionOfRuinTest extends BaseCardTest {
         harness.setHand(player1, List.of(new InscriptionOfRuin()));
         addMana(7);
 
-        gs.playCard(gd, player1, 0, ChooseOneEffect.encodeModeSelection(0, 3, new int[]{}),
-                null, null, List.of(), List.of(), false, null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(ChooseOneEffect.encodeModeSelection(0, 3, new int[]{}))
+                .kicked(true).build());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Inscription of Ruin");
@@ -226,9 +227,9 @@ class InscriptionOfRuinTest extends BaseCardTest {
         harness.setHand(player1, List.of(new InscriptionOfRuin()));
         addMana(7);
 
-        gs.playCard(gd, player1, 0, ChooseOneEffect.encodeModeSelection(1, 3, new int[]{1, 2}),
-                null, null, List.of(returned.getId(), destroyed.getId()),
-                List.of(), false, null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 3, new int[]{1, 2}))
+                .targetIds(List.of(returned.getId(), destroyed.getId())).kicked(true).build());
         harness.setGraveyard(player1, List.of());
         harness.passBothPriorities();
 
@@ -284,8 +285,8 @@ class InscriptionOfRuinTest extends BaseCardTest {
         harness.setHand(player1, List.of(new InscriptionOfRuin()));
         addMana(7);
 
-        gs.playCard(gd, player1, 0, ChooseOneEffect.encodeModeSelection(1, 3, new int[]{2}),
-                null, null, List.of(creature.getId()), List.of(), false, null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(ChooseOneEffect.encodeModeSelection(1, 3, new int[]{2}))
+                .targetIds(List.of(creature.getId())).kicked(true).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(creature);
@@ -297,10 +298,9 @@ class InscriptionOfRuinTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new CliffhavenSellSword());
         prepareCard();
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0,
-                ChooseOneEffect.encodeModeSelection(1, 3, new int[]{0, 2}),
-                null, null, List.of(player2.getId(), creature.getId()),
-                List.of(), false, null, null, null, null, true))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 3, new int[]{0, 2}))
+                .targetIds(List.of(player2.getId(), creature.getId())).kicked(true).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

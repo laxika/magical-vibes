@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HuntedWitness;
 import com.github.laxika.magicalvibes.cards.j.JusticeStrike;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -28,8 +29,10 @@ class VeneratedLoxodonTest extends BaseCardTest {
         harness.setHand(player1, List.of(new VeneratedLoxodon()));
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(firstConvokeCreature.getId(), secondConvokeCreature.getId(), thirdConvokeCreature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(firstConvokeCreature.getId(), secondConvokeCreature.getId(),
+                        thirdConvokeCreature.getId()))
+                .build());
         resolveAllTriggers();
 
         assertThat(firstConvokeCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -62,8 +65,8 @@ class VeneratedLoxodonTest extends BaseCardTest {
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new HuntedWitness());
         harness.setHand(player1, List.of(new VeneratedLoxodon()));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                convokers.stream().map(Permanent::getId).toList());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(convokers.stream().map(Permanent::getId).toList()).build());
 
         assertThat(convokers).allSatisfy(permanent -> {
             assertThat(permanent.isTapped()).isTrue();
@@ -96,8 +99,8 @@ class VeneratedLoxodonTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.WHITE, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(survivingConvoker.getId(), dyingConvoker.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(survivingConvoker.getId(), dyingConvoker.getId())).build());
         harness.passBothPriorities();
         harness.castInstant(player2, 0, dyingConvoker.getId());
         harness.passBothPriorities();

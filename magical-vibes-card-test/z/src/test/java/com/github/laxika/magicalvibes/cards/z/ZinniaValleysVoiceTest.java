@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.l.LurrusOfTheDreamDen;
 import com.github.laxika.magicalvibes.cards.p.PawpatchRecruit;
 import com.github.laxika.magicalvibes.cards.v.VizierOfTheMenagerie;
 import com.github.laxika.magicalvibes.model.CastCostChoices;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -124,8 +125,8 @@ class ZinniaValleysVoiceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCardFromLibraryTop(gd, player1, null, null, List.of(), List.of(), false, false, null,
-                CastCostChoices.paying(false, List.of("{2}")));
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder()
+                .costChoices(CastCostChoices.paying(false, List.of("{2}"))).build());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");

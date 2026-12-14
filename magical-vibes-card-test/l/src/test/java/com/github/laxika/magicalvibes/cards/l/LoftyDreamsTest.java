@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.d.Demystify;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -92,8 +93,8 @@ class LoftyDreamsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawnCard));
         harness.addMana(player1, ManaColor.BLUE, 2);
 
-        gs.playCard(gd, player1, 0, 0, target.getId(), null, List.of(),
-                convokers.stream().map(Permanent::getId).toList());
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(target.getId())
+                .convokeCreatureIds(convokers.stream().map(Permanent::getId).toList()).build());
 
         assertThat(convokers).allMatch(Permanent::isTapped);
         resolveAllTriggers();

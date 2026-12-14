@@ -2832,8 +2832,9 @@ public class GameData {
      * A spell cast from hand stopped once its costs were validated and before any of them was paid, so that a
      * permanent it sacrifices as a cost could have its death replacement chosen first (CR 616.1, CR 601.2h), or
      * before its targets were chosen, so that opponents could choose the ones they choose (CR 601.2c): the cast
-     * request to make again, with every choice it announced, once every answer is in. Plain data (permanents and cards by id), so a simulation
-     * copy casts it on its own state. {@code opponentChosenTargetPlayerId} is the opponent who chose the spell's
+     * request to make again, with every choice it announced ({@code request}), once every answer is in. Plain data
+     * (permanents and cards by id), so a simulation copy casts it on its own state. {@code castCardId} is the card
+     * cast. {@code opponentChosenTargetPlayerId} is the opponent who chose the spell's
      * target player for an opponent-chosen target spell, stamped on its stack entry after the cast; otherwise
      * {@code null}. {@code commandCastCardId} is the commander being cast from the command zone (the cast is made
      * again from there), or {@code null} for a cast from hand. {@code foreignHandOwnerId} is the player whose hand
@@ -2843,26 +2844,7 @@ public class GameData {
      * ({@link #announcedGrantedAdventure}). {@code graveyardTargets} are the graveyard targets it chose before paying
      * anything ({@link #announcedHandCastGraveyardTargets}), or {@code null}.
      */
-    public record SpellCastReplay(Player player, int cardIndex, Integer xValue, UUID targetId,
-                                  Map<UUID, Integer> damageAssignments, java.util.List<UUID> targetIds,
-                                  java.util.List<UUID> convokeCreatureIds, boolean fromGraveyard,
-                                  UUID sacrificePermanentId, Integer phyrexianLifeCount,
-                                  java.util.List<UUID> alternateCostSacrificePermanentIds,
-                                  java.util.List<Integer> exileGraveyardCardIndices,
-                                  boolean kicked, Integer discardHandCardIndex,
-                                  java.util.List<Integer> discardHandCardIndices, boolean forceAlternateCost,
-                                  java.util.List<UUID> conspireCreatureIds, Integer modalXValue,
-                                  java.util.List<Integer> spliceHandCardIndices,
-                                  java.util.List<UUID> imposedSacrificePermanentIds,
-                                  java.util.List<UUID> additionalCostSacrificePermanentIds,
-                                  java.util.List<String> repeatedAdditionalCosts, boolean buyback, boolean overloaded,
-                                  java.util.List<UUID> spliceCostPermanentIds, Integer alternativeCostDiscardHandCardIndex,
-                                  UUID beholdPermanentId, Integer beholdHandCardIndex,
-                                  java.util.List<UUID> beholdPermanentIds, java.util.List<Integer> beholdHandCardIndices,
-                                  CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType,
-                                  boolean waterbendPaid, Boolean payLifeForAdditionalCost, boolean adventure,
-                                  boolean giftPromised, UUID chosenAdditionalCostObjectId,
-                                  java.util.List<UUID> casualtyCreatureIds, UUID castCardId,
+    public record SpellCastReplay(Player player, CastRequest request, UUID castCardId,
                                   UUID opponentChosenTargetPlayerId, UUID commandCastCardId,
                                   UUID foreignHandOwnerId, String alternativeCostId, boolean grantedAdventure,
                                   ChosenGraveyardTargets graveyardTargets)
@@ -2870,46 +2852,20 @@ public class GameData {
 
         /** This replay, casting the spell with the targets {@code targetId} and {@code targetIds}. */
         public SpellCastReplay withTargets(UUID targetId, java.util.List<UUID> targetIds) {
-            return new SpellCastReplay(player, cardIndex, xValue, targetId, damageAssignments, targetIds,
-                    convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
-                    alternateCostSacrificePermanentIds, exileGraveyardCardIndices, kicked,
-                    discardHandCardIndex, discardHandCardIndices, forceAlternateCost, conspireCreatureIds,
-                    modalXValue, spliceHandCardIndices, imposedSacrificePermanentIds,
-                    additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, overloaded,
-                    spliceCostPermanentIds, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex,
-                    beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType,
-                    waterbendPaid, payLifeForAdditionalCost, adventure, giftPromised, chosenAdditionalCostObjectId,
-                    casualtyCreatureIds, castCardId, opponentChosenTargetPlayerId, commandCastCardId,
-                    foreignHandOwnerId, alternativeCostId, grantedAdventure, graveyardTargets);
+            return new SpellCastReplay(player, request.toBuilder().targetId(targetId).targetIds(targetIds).build(),
+                    castCardId, opponentChosenTargetPlayerId, commandCastCardId, foreignHandOwnerId,
+                    alternativeCostId, grantedAdventure, graveyardTargets);
         }
 
         /** This replay, stamping {@code playerId} as the opponent who chose the spell's target player. */
         public SpellCastReplay withOpponentChosenTargetPlayerId(UUID playerId) {
-            return new SpellCastReplay(player, cardIndex, xValue, targetId, damageAssignments, targetIds,
-                    convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
-                    alternateCostSacrificePermanentIds, exileGraveyardCardIndices, kicked,
-                    discardHandCardIndex, discardHandCardIndices, forceAlternateCost, conspireCreatureIds,
-                    modalXValue, spliceHandCardIndices, imposedSacrificePermanentIds,
-                    additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, overloaded,
-                    spliceCostPermanentIds, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex,
-                    beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType,
-                    waterbendPaid, payLifeForAdditionalCost, adventure, giftPromised, chosenAdditionalCostObjectId,
-                    casualtyCreatureIds, castCardId, playerId, commandCastCardId, foreignHandOwnerId,
+            return new SpellCastReplay(player, request, castCardId, playerId, commandCastCardId, foreignHandOwnerId,
                     alternativeCostId, grantedAdventure, graveyardTargets);
         }
 
         /** This replay, casting the spell with the graveyard targets {@code chosen}, chosen before it paid anything. */
         public SpellCastReplay withGraveyardTargets(ChosenGraveyardTargets chosen) {
-            return new SpellCastReplay(player, cardIndex, xValue, targetId, damageAssignments, targetIds,
-                    convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
-                    alternateCostSacrificePermanentIds, exileGraveyardCardIndices, kicked,
-                    discardHandCardIndex, discardHandCardIndices, forceAlternateCost, conspireCreatureIds,
-                    modalXValue, spliceHandCardIndices, imposedSacrificePermanentIds,
-                    additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, overloaded,
-                    spliceCostPermanentIds, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex,
-                    beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType,
-                    waterbendPaid, payLifeForAdditionalCost, adventure, giftPromised, chosenAdditionalCostObjectId,
-                    casualtyCreatureIds, castCardId, opponentChosenTargetPlayerId, commandCastCardId,
+            return new SpellCastReplay(player, request, castCardId, opponentChosenTargetPlayerId, commandCastCardId,
                     foreignHandOwnerId, alternativeCostId, grantedAdventure, chosen);
         }
     }

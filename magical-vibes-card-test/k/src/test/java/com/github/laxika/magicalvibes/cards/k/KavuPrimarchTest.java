@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.n.NessianCourser;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -99,8 +100,7 @@ class KavuPrimarchTest extends BaseCardTest {
         harness.setHand(player1, List.of(new KavuPrimarch()));
 
         harness.ensurePriority(player1);
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), creatureIds,
-                false, null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(creatureIds).kicked(true).build());
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Kavu Primarch")

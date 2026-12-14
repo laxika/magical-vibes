@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -69,8 +70,8 @@ class RiteOfUndoingTest extends BaseCardTest {
         UUID opposingId = harness.getPermanentId(player2, "Llanowar Elves");
         harness.ensurePriority(player1);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(ownId, opposingId), List.of(),
-                false, null, null, null, List.of(0, 1, 2, 3));
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(ownId, opposingId))
+                .exileGraveyardCardIndices(List.of(0, 1, 2, 3)).build());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId()))

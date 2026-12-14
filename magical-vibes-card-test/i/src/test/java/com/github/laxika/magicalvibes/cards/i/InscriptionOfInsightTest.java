@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.i;
 
 import com.github.laxika.magicalvibes.cards.c.CliffhavenSellSword;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -77,9 +78,9 @@ class InscriptionOfInsightTest extends BaseCardTest {
         harness.setHand(player1, List.of(new InscriptionOfInsight()));
         addMana(3, 5);
 
-        gs.playCard(gd, player1, 0, ChooseOneEffect.encodeModeSelection(1, 3, new int[]{0, 1, 2}),
-                null, null, List.of(first.getId(), second.getId(), player2.getId()),
-                List.of(), false, null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 3, new int[]{0, 1, 2}))
+                .targetIds(List.of(first.getId(), second.getId(), player2.getId())).kicked(true).build());
         harness.passBothPriorities();
         gs.handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.ScryOrder(List.of(0, 1), List.of()));
@@ -107,8 +108,8 @@ class InscriptionOfInsightTest extends BaseCardTest {
         harness.setHand(player1, List.of(new InscriptionOfInsight()));
         addMana(3, 5);
 
-        gs.playCard(gd, player1, 0, ChooseOneEffect.encodeModeSelection(0, 3, new int[]{}),
-                null, null, List.of(), List.of(), false, null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(ChooseOneEffect.encodeModeSelection(0, 3, new int[]{}))
+                .kicked(true).build());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Inscription of Insight");
@@ -151,8 +152,9 @@ class InscriptionOfInsightTest extends BaseCardTest {
         harness.setHand(player1, List.of(new InscriptionOfInsight()));
         addMana(3, 5);
 
-        gs.playCard(gd, player1, 0, ChooseOneEffect.encodeModeSelection(1, 3, new int[]{1, 2}),
-                null, null, List.of(player1.getId()), List.of(), false, null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 3, new int[]{1, 2})).targetIds(List.of(player1.getId()))
+                .kicked(true).build());
         harness.passBothPriorities();
         gs.handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.ScryOrder(List.of(0, 1), List.of()));
@@ -202,8 +204,9 @@ class InscriptionOfInsightTest extends BaseCardTest {
         harness.setHand(player1, List.of(new InscriptionOfInsight()));
         addMana(3, 5);
 
-        gs.playCard(gd, player1, 0, ChooseOneEffect.encodeModeSelection(1, 3, new int[]{0, 1}),
-                null, null, List.of(creature.getId()), List.of(), false, null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 3, new int[]{0, 1})).targetIds(List.of(creature.getId()))
+                .kicked(true).build());
         gd.playerBattlefields.get(player2.getId()).remove(creature);
         gd.playerGraveyards.get(player2.getId()).add(creature.getCard());
         harness.passBothPriorities();

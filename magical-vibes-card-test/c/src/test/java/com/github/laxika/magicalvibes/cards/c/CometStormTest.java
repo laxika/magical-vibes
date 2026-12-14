@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GnarlidPack;
 import com.github.laxika.magicalvibes.cards.r.RumblingAftershocks;
 import com.github.laxika.magicalvibes.cards.j.JaceTheMindSculptor;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -118,10 +119,9 @@ class CometStormTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCard(gd, player1, 0, 2, null, null,
-                List.of(creature.getId(), player1.getId(), player2.getId()), List.of(), false,
-                null, null, null, null, false, null, null, null, null,
-                List.of("{1}", "{1}"), false);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
+                .targetIds(List.of(creature.getId(), player1.getId(), player2.getId()))
+                .repeatedAdditionalCosts(List.of("{1}", "{1}")).build());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 18);
@@ -137,10 +137,9 @@ class CometStormTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 2, null, null,
-                List.of(creature.getId(), player1.getId(), player2.getId()), List.of(), false,
-                null, null, null, null, false, null, null, null, null,
-                List.of("{1}"), false))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
+                .targetIds(List.of(creature.getId(), player1.getId(), player2.getId()))
+                .repeatedAdditionalCosts(List.of("{1}")).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("additional target");
         harness.assertInHand(player1, "Comet Storm");

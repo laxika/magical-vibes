@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.f.FireIce;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -167,8 +168,8 @@ class DeclarationOfNaughtTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 2);
 
         harness.forceActivePlayer(player2);
-        gs.playCard(gd, player2, 0, 0, null,
-                Map.of(player1.getId(), 2), List.of(player1.getId()), List.of());
+        gs.playCard(gd, player2, CastRequest.forCard(0).targetIds(List.of(player1.getId()))
+                .damageAssignments(Map.of(player1.getId(), 2)).build());
         harness.passPriority(player2);
 
         harness.activateAbility(player1, 0, null, fireIce.getId());

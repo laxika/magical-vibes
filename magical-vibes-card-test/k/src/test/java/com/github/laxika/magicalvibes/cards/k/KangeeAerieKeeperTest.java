@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.d.DreamThrush;
 import com.github.laxika.magicalvibes.cards.n.NomadicElf;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -37,8 +38,7 @@ class KangeeAerieKeeperTest extends BaseCardTest {
         addKangeeMana(3);
         harness.ensurePriority(player1);
 
-        gs.playCard(gd, player1, 0, 3, null, null, List.of(), List.of(), false,
-                null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).kicked(true).build());
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -74,8 +74,7 @@ class KangeeAerieKeeperTest extends BaseCardTest {
         addKangeeMana(3);
         harness.ensurePriority(player1);
 
-        gs.playCard(gd, player1, 0, 3, null, null, List.of(), List.of(), false,
-                null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).kicked(true).build());
         harness.withAutoStop(gd.currentStep, () -> {
             harness.passBothPriorities();
 

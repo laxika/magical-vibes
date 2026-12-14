@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.e.ElvesOfDeepShadow;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -27,8 +28,8 @@ class SiegeWurmTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SiegeWurm()));
         harness.addMana(player1, ManaColor.GREEN, 5);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(firstCreature.getId(), secondCreature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(firstCreature.getId(), secondCreature.getId())).build());
 
         assertThat(firstCreature.isTapped()).isTrue();
         assertThat(secondCreature.isTapped()).isTrue();
@@ -48,8 +49,8 @@ class SiegeWurmTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setHand(player1, List.of(new SiegeWurm()));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                creatures.stream().map(Permanent::getId).toList());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(creatures.stream().map(Permanent::getId).toList()).build());
 
         assertThat(creatures).allMatch(Permanent::isTapped);
         harness.assertLife(player1, 20);
@@ -65,8 +66,8 @@ class SiegeWurmTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SiegeWurm()));
         harness.addMana(player1, ManaColor.GREEN, 7);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(creature.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Siege Wurm");

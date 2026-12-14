@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
 import com.github.laxika.magicalvibes.cards.s.StrionicResonator;
 import com.github.laxika.magicalvibes.cards.w.WaterbendingLesson;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -204,7 +205,7 @@ class AvatarAangTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setHand(player1, List.of(new PorcelainLegionnaire()));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false, null, 0);
+        gs.playCard(gd, player1, CastRequest.forCard(0).phyrexianLifeCount(0).build());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Porcelain Legionnaire");
@@ -219,7 +220,7 @@ class AvatarAangTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setHand(player1, List.of(new PorcelainLegionnaire()));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false, null, 1);
+        gs.playCard(gd, player1, CastRequest.forCard(0).phyrexianLifeCount(1).build());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Porcelain Legionnaire");

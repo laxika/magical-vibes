@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.d.DarksteelCitadel;
 import com.github.laxika.magicalvibes.cards.d.DarksteelIngot;
 import com.github.laxika.magicalvibes.cards.d.DarksteelPendant;
 import com.github.laxika.magicalvibes.cards.m.MyrMoonvessel;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -35,7 +36,8 @@ class ReshapeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Reshape()));
         harness.addMana(player1, ManaColor.BLUE, 4);
 
-        gs.playCard(gd, player1, 0, 2, null, null, List.of(), List.of(), false, sacrificedArtifact.getId());
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).sacrificePermanentId(sacrificedArtifact.getId())
+                .build());
 
         harness.assertNotOnBattlefield(player1, "Darksteel Ingot");
         harness.assertInGraveyard(player1, "Darksteel Ingot");

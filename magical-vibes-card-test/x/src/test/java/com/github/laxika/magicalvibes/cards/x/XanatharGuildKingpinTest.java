@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.k.KozilekTheGreatDistortion;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.v.VoidmageProdigy;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -110,7 +111,7 @@ class XanatharGuildKingpinTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.ensurePriority(player1);
 
-        gs.playCardFromLibraryTop(gd, player1, null, null, List.of(), List.of(), true);
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().castFaceDown(true).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -338,8 +339,8 @@ class XanatharGuildKingpinTest extends BaseCardTest {
         harness.castFromLibraryTopOf(player1, player1);
         harness.passBothPriorities();
         harness.ensurePriority(player1);
-        gs.playCardFromLibraryTop(gd, player1, null, player2.getId(), List.of(), List.of(), false, false,
-                player2.getId());
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().targetId(player2.getId())
+                .libraryOwnerId(player2.getId()).build());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");

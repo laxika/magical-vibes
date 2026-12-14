@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.n.NuisanceEngine;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -158,7 +159,7 @@ class BennieBracksZoologistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(pest.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(pest.getId())).build());
 
         assertThat(pest.isTapped()).isTrue();
         harness.passBothPriorities();

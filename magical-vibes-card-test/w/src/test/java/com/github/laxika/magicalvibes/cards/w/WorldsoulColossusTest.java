@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.v.VernadiShieldmate;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -39,7 +40,8 @@ class WorldsoulColossusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        gs.playCard(gd, player1, 0, 2, null, null, List.of(), List.of(convokeCreature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).convokeCreatureIds(List.of(convokeCreature.getId()))
+                .build());
 
         assertThat(convokeCreature.isTapped()).isTrue();
 
@@ -75,8 +77,8 @@ class WorldsoulColossusTest extends BaseCardTest {
         third.setSummoningSick(true);
         harness.setHand(player1, List.of(new WorldsoulColossus()));
 
-        gs.playCard(gd, player1, 0, 1, null, null, List.of(),
-                List.of(first.getId(), second.getId(), third.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1)
+                .convokeCreatureIds(List.of(first.getId(), second.getId(), third.getId())).build());
 
         assertThat(first.isTapped()).isTrue();
         assertThat(second.isTapped()).isTrue();

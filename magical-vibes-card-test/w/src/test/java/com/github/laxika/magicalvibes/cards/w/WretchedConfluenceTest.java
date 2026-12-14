@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -81,8 +82,8 @@ class WretchedConfluenceTest extends BaseCardTest {
         addMana();
 
         int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 0, 0, 1);
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, modes,
-                null, null, List.of(player1.getId(), player2.getId(), artifact.getId()), List.of()))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(modes)
+                .targetIds(List.of(player1.getId(), player2.getId(), artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

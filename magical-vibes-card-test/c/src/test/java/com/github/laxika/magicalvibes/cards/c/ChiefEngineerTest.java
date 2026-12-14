@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.BronzeSable;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.e.Esperzoa;
 import com.github.laxika.magicalvibes.cards.r.ResearchAssistant;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -30,7 +31,8 @@ class ChiefEngineerTest extends BaseCardTest {
         assertThat(harness.getGameActionAvailabilityService()
                 .getPlayableCardIndices(gd, player1.getId())).contains(0);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(creature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(creature.getId()))
+                .build());
 
         assertThat(creature.isTapped()).isTrue();
         harness.passBothPriorities();
@@ -48,8 +50,8 @@ class ChiefEngineerTest extends BaseCardTest {
 
         assertThat(harness.getGameActionAvailabilityService()
                 .getPlayableCardIndices(gd, player1.getId())).doesNotContain(0);
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(creature.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(creature.isTapped()).isFalse();
     }
@@ -62,8 +64,8 @@ class ChiefEngineerTest extends BaseCardTest {
         creature.setSummoningSick(true);
         harness.setHand(player1, List.of(new BronzeSable()));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(engineer.getId(), creature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(engineer.getId(), creature.getId())).build());
 
         assertThat(engineer.isTapped()).isTrue();
         assertThat(creature.isTapped()).isTrue();
@@ -80,8 +82,8 @@ class ChiefEngineerTest extends BaseCardTest {
 
         assertThat(harness.getGameActionAvailabilityService()
                 .getPlayableCardIndices(gd, player1.getId())).doesNotContain(0);
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(creature.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(creature.isTapped()).isFalse();
     }
@@ -94,8 +96,8 @@ class ChiefEngineerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BronzeSable()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(creature.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.stack).isEmpty();
@@ -111,8 +113,8 @@ class ChiefEngineerTest extends BaseCardTest {
 
         assertThat(harness.getGameActionAvailabilityService()
                 .getPlayableCardIndices(gd, player1.getId())).doesNotContain(0);
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(creature.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(creature.isTapped()).isFalse();
     }
@@ -126,8 +128,8 @@ class ChiefEngineerTest extends BaseCardTest {
         Permanent third = harness.addToBattlefieldAndReturn(player1, new BronzeSable());
         harness.setHand(player1, List.of(new Esperzoa()));
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(first.getId(), second.getId(), third.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(first.getId(), second.getId(), third.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(harness.getGameActionAvailabilityService()
                 .getPlayableCardIndices(gd, player1.getId())).doesNotContain(0);

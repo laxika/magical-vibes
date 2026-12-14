@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -44,9 +45,8 @@ class UrborgRepossessionTest extends BaseCardTest {
         harness.setLife(player1, 10);
         addKickedMana();
 
-        gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(creature.getId(), artifact.getId()), List.of(), false,
-                null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(creature.getId(), artifact.getId()))
+                .kicked(true).build());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 12);
@@ -63,9 +63,8 @@ class UrborgRepossessionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new UrborgRepossession()));
         addKickedMana();
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(creature.getId(), nonPermanent.getId()), List.of(), false,
-                null, null, null, null, true))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .targetIds(List.of(creature.getId(), nonPermanent.getId())).kicked(true).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -76,9 +75,8 @@ class UrborgRepossessionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new UrborgRepossession()));
         addKickedMana();
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(creature.getId(), creature.getId()), List.of(), false,
-                null, null, null, null, true))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .targetIds(List.of(creature.getId(), creature.getId())).kicked(true).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -90,9 +88,8 @@ class UrborgRepossessionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new UrborgRepossession()));
         addKickedMana();
 
-        gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(first.getId(), second.getId()), List.of(), false,
-                null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(first.getId(), second.getId()))
+                .kicked(true).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId)
@@ -129,9 +126,8 @@ class UrborgRepossessionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new UrborgRepossession()));
         addKickedMana();
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(creature.getId()), List.of(), false,
-                null, null, null, null, true))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .targetIds(List.of(creature.getId())).kicked(true).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -162,9 +158,8 @@ class UrborgRepossessionTest extends BaseCardTest {
         harness.setLife(player1, 10);
         addKickedMana();
 
-        gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(creature.getId(), artifact.getId()), List.of(), false,
-                null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(creature.getId(), artifact.getId()))
+                .kicked(true).build());
         harness.setGraveyard(player1, List.of(artifact));
         harness.setExile(player1, List.of(creature));
         harness.passBothPriorities();
@@ -183,9 +178,8 @@ class UrborgRepossessionTest extends BaseCardTest {
         harness.setLife(player1, 10);
         addKickedMana();
 
-        gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(creature.getId(), artifact.getId()), List.of(), false,
-                null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(creature.getId(), artifact.getId()))
+                .kicked(true).build());
         harness.setGraveyard(player1, List.of(creature));
         harness.setExile(player1, List.of(artifact));
         harness.passBothPriorities();
@@ -204,9 +198,8 @@ class UrborgRepossessionTest extends BaseCardTest {
         harness.setLife(player1, 10);
         addKickedMana();
 
-        gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(creature.getId(), artifact.getId()), List.of(), false,
-                null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(creature.getId(), artifact.getId()))
+                .kicked(true).build());
         harness.setGraveyard(player1, List.of());
         harness.setExile(player1, List.of(creature, artifact));
         harness.passBothPriorities();

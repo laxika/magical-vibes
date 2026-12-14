@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.j.JayaVeneratedFiremage;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -43,8 +44,8 @@ class ChocoboKickTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ChocoboKick()));
         addMana();
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(source.getId(), target.getId()), List.of(),
-                false, land.getId(), null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(source.getId(), target.getId()))
+                .sacrificePermanentId(land.getId()).kicked(true).build());
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Forest");
@@ -74,8 +75,8 @@ class ChocoboKickTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ChocoboKick()));
         addMana();
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(source.getId(), target.getId()), List.of(),
-                false, land.getId(), null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(source.getId(), target.getId()))
+                .sacrificePermanentId(land.getId()).kicked(true).build());
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isEqualTo(4);
@@ -149,8 +150,8 @@ class ChocoboKickTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ChocoboKick()));
         addMana();
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(source.getId(), target.getId()), List.of(),
-                false, land.getId(), null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(source.getId(), target.getId()))
+                .sacrificePermanentId(land.getId()).kicked(true).build());
         harness.assertInHand(player1, "Forest");
         harness.assertNotOnBattlefield(player1, "Forest");
         harness.getPermanentRemovalService().removePermanentToHand(gd, source);
@@ -169,9 +170,9 @@ class ChocoboKickTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ChocoboKick()));
         addMana();
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(source.getId(), target.getId()), List.of(), false, land.getId(),
-                null, null, null, true))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .targetIds(List.of(source.getId(), target.getId())).sacrificePermanentId(land.getId()).kicked(true)
+                .build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("you control");
         harness.assertOnBattlefield(player2, "Forest");
@@ -184,9 +185,9 @@ class ChocoboKickTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ChocoboKick()));
         addMana();
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(source.getId(), target.getId()), List.of(), false, source.getId(),
-                null, null, null, true))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .targetIds(List.of(source.getId(), target.getId())).sacrificePermanentId(source.getId()).kicked(true)
+                .build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("return cost");
         harness.assertOnBattlefield(player1, "Grizzly Bears");

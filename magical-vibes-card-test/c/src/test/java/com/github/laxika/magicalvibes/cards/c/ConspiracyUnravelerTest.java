@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.j.JungleDelver;
 import com.github.laxika.magicalvibes.cards.k.KopalaWardenOfWaves;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -110,8 +111,8 @@ class ConspiracyUnravelerTest extends BaseCardTest {
         harness.setGraveyard(player1, evidence);
         harness.setHand(player1, List.of(new CrimestopperSprite()));
 
-        castCollectingEvidence(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, null, List.of(0, 1)));
+        castCollectingEvidence(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .exileGraveyardCardIndices(List.of(0, 1)).build()));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -128,8 +129,8 @@ class ConspiracyUnravelerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new ConspiracyUnraveler(), new FurtiveCourier()));
         harness.setHand(player1, List.of(new Doppelgang()));
 
-        assertThatThrownBy(() -> castCollectingEvidence(() -> gs.playCard(gd, player1, 0, 1, source.getId(), null,
-                List.of(), List.of(), false, null, null, null, List.of(0, 1))))
+        assertThatThrownBy(() -> castCollectingEvidence(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1)
+                .targetId(source.getId()).exileGraveyardCardIndices(List.of(0, 1)).build())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
     }

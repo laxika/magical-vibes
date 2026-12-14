@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.s.SpiritWaterRevival;
 import com.github.laxika.magicalvibes.cards.t.TurtleDuck;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -181,9 +182,7 @@ class FireLordAzulaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 7);
         harness.ensurePriority(player1);
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, false, null, null, null,
-                List.of(), List.of(), false, null, null, List.of(), List.of(), null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).waterbendPaid(true).build());
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(14);

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.CrawWurm;
 import com.github.laxika.magicalvibes.cards.l.LlanowarWastes;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -176,10 +177,9 @@ class WidowsBiteTest extends BaseCardTest {
         if (teamworkIds.isEmpty()) {
             harness.castModalInstantWithModes(player1, 0, 1, 2, modes, targetIds);
         } else {
-            harness.getGameService().playCard(gd, player1, 0,
-                    ChooseOneEffect.encodeModeSelection(1, 2, modes),
-                    null, null, targetIds, List.of(), false, null, null, null, null,
-                    false, null, null, null, teamworkIds);
+            harness.getGameService().playCard(gd, player1, CastRequest.forCard(0)
+                    .xValue(ChooseOneEffect.encodeModeSelection(1, 2, modes)).targetIds(targetIds)
+                    .additionalCostSacrificePermanentIds(teamworkIds).build());
         }
         harness.passBothPriorities();
     }

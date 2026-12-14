@@ -30,7 +30,7 @@ class HitRunTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        gs.playCard(gd, player1, 0, HIT, player2.getId(), null, List.of(), List.of());
+        gs.playCard(gd, player1, 0, HIT, player2.getId(), null);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Azorius Signet");
@@ -47,7 +47,7 @@ class HitRunTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        gs.playCard(gd, player1, 0, HIT, player2.getId(), null, List.of(), List.of());
+        gs.playCard(gd, player1, 0, HIT, player2.getId(), null);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
 
@@ -73,7 +73,7 @@ class HitRunTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        gs.playCard(gd, player1, 0, HIT, player2.getId(), null, List.of(), List.of());
+        gs.playCard(gd, player1, 0, HIT, player2.getId(), null);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(faceDown);
@@ -90,7 +90,7 @@ class HitRunTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        gs.playCard(gd, player1, 0, HIT, player1.getId(), null, List.of(), List.of());
+        gs.playCard(gd, player1, 0, HIT, player1.getId(), null);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Azorius Signet");

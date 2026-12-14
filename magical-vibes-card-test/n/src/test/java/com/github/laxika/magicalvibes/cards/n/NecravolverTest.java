@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -182,9 +183,8 @@ class NecravolverTest extends BaseCardTest {
         addMana(ManaColor.GREEN, 1);
         addMana(ManaColor.WHITE, 1);
         harness.setHand(player1, List.of(new Necravolver()));
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, true, null, null, null, null,
-                List.of("{W}"), false);
+        gs.playCard(gd, player1, CastRequest.forCard(0).kicked(true).repeatedAdditionalCosts(List.of("{W}"))
+                .build());
         harness.passBothPriorities();
         return findNecravolver();
     }

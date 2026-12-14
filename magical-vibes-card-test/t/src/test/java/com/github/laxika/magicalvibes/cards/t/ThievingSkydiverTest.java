@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GildedLotus;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -83,8 +84,7 @@ class ThievingSkydiverTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.ensurePriority(player1);
-        gs.playCard(gd, player1, 0, 2, null, null, List.of(), List.of(),
-                false, null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).kicked(true).build());
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, artifact.getId()))
@@ -124,8 +124,7 @@ class ThievingSkydiverTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.ensurePriority(player1);
 
-        gs.playCard(gd, player1, 0, 1, null, null, List.of(), List.of(), false,
-                null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).kicked(true).build());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Thieving Skydiver");

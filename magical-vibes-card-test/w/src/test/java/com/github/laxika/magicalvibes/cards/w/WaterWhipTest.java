@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -51,11 +52,10 @@ class WaterWhipTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WaterWhip()));
         harness.addMana(player1, ManaColor.BLUE, 2);
 
-        gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, null, null, false,
-                null, null, null, List.of(firstSource.getId(), secondSource.getId(), thirdSource.getId(),
-                        fourthSource.getId(), fifthSource.getId()), List.of(), false,
-                null, null, List.of(), List.of(), null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .additionalCostSacrificePermanentIds(List.of(firstSource.getId(), secondSource.getId(),
+                        thirdSource.getId(), fourthSource.getId(), fifthSource.getId()))
+                .waterbendPaid(true).build());
 
         assertThat(firstSource.isTapped()).isTrue();
         assertThat(secondSource.isTapped()).isTrue();
@@ -131,10 +131,9 @@ class WaterWhipTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, null, null, false,
-                null, null, null, List.of(artifact.getId(), creature.getId()), List.of(), false,
-                null, null, List.of(), List.of(), null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .additionalCostSacrificePermanentIds(List.of(artifact.getId(), creature.getId())).waterbendPaid(true)
+                .build());
 
         assertThat(artifact.isTapped()).isTrue();
         assertThat(creature.isTapped()).isTrue();

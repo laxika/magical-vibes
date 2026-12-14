@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.PastInFlames;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -270,9 +271,11 @@ class CollectiveEffortTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         addMana();
 
-        gs.playFlashbackSpell(gd, player1, 0, ChooseOneEffect.encodeModeSelection(1, 3, new int[]{1, 2}),
-                null, List.of(enchantment.getId(), player1.getId()), null, null, List.of(), null, null,
-                List.of(tapper.getId()), (java.util.Map<java.util.UUID, Integer>) null);
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 3, new int[]{1, 2}))
+                .targetIds(List.of(enchantment.getId(), player1.getId()))
+                .damageAssignments((java.util.Map<java.util.UUID, Integer>) null)
+                .additionalCostSacrificePermanentIds(List.of(tapper.getId())).build());
         harness.passBothPriorities();
 
         assertThat(tapper.isTapped()).isTrue();
@@ -291,9 +294,9 @@ class CollectiveEffortTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         addMana();
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0,
-                ChooseOneEffect.encodeModeSelection(1, 3, new int[]{1, 2}),
-                null, List.of(enchantment.getId(), player1.getId())))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 3, new int[]{1, 2}))
+                .targetIds(List.of(enchantment.getId(), player1.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
     }

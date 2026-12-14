@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.c.ChangelingOutcast;
 import com.github.laxika.magicalvibes.cards.m.MotherBear;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -59,8 +60,8 @@ class FeasterOfFoolsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(convokeCreature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(convokeCreature.getId()))
+                .build());
 
         assertThat(convokeCreature.isTapped()).isTrue();
         harness.passBothPriorities();
@@ -78,7 +79,7 @@ class FeasterOfFoolsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(fodder.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(fodder.getId())).build());
 
         assertThat(fodder.isTapped()).isTrue();
         harness.passBothPriorities();

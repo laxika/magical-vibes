@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.h.HonorGuard;
 import com.github.laxika.magicalvibes.cards.v.VenerableMonk;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -28,9 +29,8 @@ class ScapegoatTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Scapegoat()));
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(targetA.getId(), targetB.getId()), List.of(), false, sacrifice.getId(), null,
-                null, null, false, null, null, null, List.of());
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(targetA.getId(), targetB.getId()))
+                .sacrificePermanentId(sacrifice.getId()).build());
 
         harness.assertInGraveyard(player1, "Honor Guard");
         harness.assertOnBattlefield(player1, "Venerable Monk");
@@ -122,9 +122,9 @@ class ScapegoatTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Scapegoat()));
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(sacrifice.getId(), remaining.getId()), List.of(), false, sacrifice.getId(), null,
-                null, null, false, null, null, null, List.of());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .targetIds(List.of(sacrifice.getId(), remaining.getId())).sacrificePermanentId(sacrifice.getId())
+                .build());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Honor Guard");
@@ -181,9 +181,8 @@ class ScapegoatTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Scapegoat()));
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null,
-                targets, List.of(), false, sacrifice.getId(), null,
-                null, null, false, null, null, null, List.of());
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(targets)
+                .sacrificePermanentId(sacrifice.getId()).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(100);

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.w.WurmsTooth;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -47,7 +48,8 @@ class BattleAtTheBridgeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BattleAtTheBridge()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        gs.playCard(gd, player1, 0, 1, target.getId(), null, List.of(), List.of(artifact.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).targetId(target.getId())
+                .convokeCreatureIds(List.of(artifact.getId())).build());
 
         assertThat(artifact.isTapped()).isTrue();
         harness.passBothPriorities();
@@ -140,8 +142,8 @@ class BattleAtTheBridgeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BattleAtTheBridge()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 2, target.getId(), null,
-                List.of(), List.of(artifact.getId(), artifact.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).targetId(target.getId())
+                .convokeCreatureIds(List.of(artifact.getId(), artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -152,8 +154,8 @@ class BattleAtTheBridgeTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         harness.setHand(player1, List.of(new BattleAtTheBridge()));
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1, target.getId(), null,
-                List.of(), List.of(artifact.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).targetId(target.getId())
+                .convokeCreatureIds(List.of(artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -166,8 +168,8 @@ class BattleAtTheBridgeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BattleAtTheBridge()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1, target.getId(), null,
-                List.of(), List.of(artifact.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).targetId(target.getId())
+                .convokeCreatureIds(List.of(artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

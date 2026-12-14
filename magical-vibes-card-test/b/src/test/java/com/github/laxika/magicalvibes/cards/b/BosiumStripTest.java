@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.s.SpellCrumple;
 import com.github.laxika.magicalvibes.cards.s.StripedBears;
 import com.github.laxika.magicalvibes.cards.t.TolarianDrake;
 import com.github.laxika.magicalvibes.cards.v.Vitalize;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -394,8 +395,8 @@ class BosiumStripTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.ensurePriority(player1);
 
-        gs.playFlashbackSpell(gd, player1, 0, 1, null, List.of(player2.getId()),
-                null, null, List.of(), null, null, List.of(), Map.of(), List.of(), List.of(), List.of(0));
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(1).targetIds(List.of(player2.getId()))
+                .damageAssignments(Map.of()).discardHandCardIndices(List.of(0)).build());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 19);

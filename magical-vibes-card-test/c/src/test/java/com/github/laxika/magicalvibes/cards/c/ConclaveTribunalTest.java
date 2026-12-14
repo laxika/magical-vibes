@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.d.DisplacerKitten;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HealersHawk;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -183,8 +184,10 @@ class ConclaveTribunalTest extends BaseCardTest {
         UUID targetId = harness.getPermanentId(player2, "Healer's Hawk");
 
         harness.castDeclaringEtbTargets(player1, 0, targetId, null, (castTargetId, castTargetIds) ->
-                gs.playCard(gd, player1, 0, 0, castTargetId, null, castTargetIds,
-                        List.of(first.getId(), second.getId(), third.getId(), fourth.getId())));
+                gs.playCard(gd, player1, CastRequest.forCard(0).targetId(castTargetId)
+                        .targetIds(castTargetIds)
+                        .convokeCreatureIds(List.of(first.getId(), second.getId(), third.getId(), fourth.getId()))
+                        .build()));
 
         assertThat(List.of(first, second, third, fourth)).allMatch(creature -> creature.isTapped());
         harness.passBothPriorities();

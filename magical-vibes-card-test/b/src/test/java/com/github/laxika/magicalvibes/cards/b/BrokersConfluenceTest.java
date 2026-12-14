@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.r.RodOfRuin;
 import com.github.laxika.magicalvibes.cards.s.SoulWarden;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -186,9 +187,8 @@ class BrokersConfluenceTest extends BaseCardTest {
     private void cast(int[] modeIndices, List<java.util.UUID> targetIds) {
         harness.setHand(player1, List.of(new BrokersConfluence()));
         addMana(player1);
-        gs.playCard(gd, player1, 0,
-                ChooseOneEffect.encodeRepeatedModeSelection(3, modeIndices),
-                null, null, targetIds, List.of());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeRepeatedModeSelection(3, modeIndices)).targetIds(targetIds).build());
     }
 
     private void addMana(com.github.laxika.magicalvibes.model.Player player) {

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.e.EvolvingWilds;
 import com.github.laxika.magicalvibes.cards.h.Harrow;
 import com.github.laxika.magicalvibes.cards.o.Opt;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -169,8 +170,8 @@ class IntoThePitTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.ensurePriority(player1);
 
-        gs.playCardFromLibraryTop(gd, player1, null, null, List.of(),
-                List.of(pit.getId(), land.getId()));
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder()
+                .additionalCostSacrificePermanentIds(List.of(pit.getId(), land.getId())).build());
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();

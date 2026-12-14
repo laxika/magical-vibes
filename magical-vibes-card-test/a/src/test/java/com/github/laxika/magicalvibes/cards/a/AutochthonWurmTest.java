@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.e.ElvesOfDeepShadow;
 import com.github.laxika.magicalvibes.cards.g.GrayscaledGharial;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -32,8 +33,8 @@ class AutochthonWurmTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(firstCreature.getId(), secondCreature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(firstCreature.getId(), secondCreature.getId())).build());
 
         assertThat(firstCreature.isTapped()).isTrue();
         assertThat(secondCreature.isTapped()).isTrue();
@@ -78,7 +79,8 @@ class AutochthonWurmTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(creature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(creature.getId()))
+                .build());
         harness.passBothPriorities();
 
         assertThat(creature.isTapped()).isTrue();
@@ -95,7 +97,8 @@ class AutochthonWurmTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, missingColor == ManaColor.GREEN ? 2 : 3);
         harness.addMana(player1, ManaColor.WHITE, missingColor == ManaColor.WHITE ? 1 : 2);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(creature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(creature.getId()))
+                .build());
         harness.passBothPriorities();
 
         assertThat(creature.isTapped()).isTrue();

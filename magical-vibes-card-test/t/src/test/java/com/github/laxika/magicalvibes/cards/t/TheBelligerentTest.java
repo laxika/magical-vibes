@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.e.ExaltedAngel;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -141,7 +142,7 @@ class TheBelligerentTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCardFromLibraryTop(gd, player1, null, null, List.of(), List.of(), true);
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().castFaceDown(true).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

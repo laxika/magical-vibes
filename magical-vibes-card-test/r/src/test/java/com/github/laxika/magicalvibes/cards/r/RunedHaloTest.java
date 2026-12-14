@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.b.BurnTrail;
 import com.github.laxika.magicalvibes.cards.d.DrownerInitiate;
 import com.github.laxika.magicalvibes.cards.w.WheelOfSunAndMoon;
 import com.github.laxika.magicalvibes.cards.f.FireIce;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -284,8 +285,8 @@ class RunedHaloTest extends BaseCardTest {
         harness.setHand(player2, List.of(new FireIce()));
         harness.addMana(player2, ManaColor.RED, 2);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player2, 0, 0, null,
-                Map.of(player1.getId(), 2), List.of(player1.getId()), List.of()))
+        assertThatThrownBy(() -> gs.playCard(gd, player2, CastRequest.forCard(0)
+                .targetIds(List.of(player1.getId())).damageAssignments(Map.of(player1.getId(), 2)).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
     }

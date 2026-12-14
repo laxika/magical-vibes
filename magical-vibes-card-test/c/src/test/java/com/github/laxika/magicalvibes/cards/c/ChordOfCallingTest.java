@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.e.ElvishMystic;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -128,8 +129,8 @@ class ChordOfCallingTest extends BaseCardTest {
         // {X}{G}{G}{G} with X=1: three green mana plus the convoked Elf paying the {1}.
         harness.addMana(player1, ManaColor.GREEN, 3);
 
-        harness.getGameService().playCard(harness.getGameData(), player1, 0, 1, null, null,
-                List.of(), List.of(elves.getId()));
+        harness.getGameService().playCard(harness.getGameData(), player1, CastRequest.forCard(0).xValue(1)
+                .convokeCreatureIds(List.of(elves.getId())).build());
 
         GameData gd = harness.getGameData();
         assertThat(gd.stack).hasSize(1);

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.z;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -49,8 +50,8 @@ class ZenithFestivalTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(spell));
         harness.addMana(player1, ManaColor.RED, 2);
 
-        gs.playFlashbackSpell(gd, player1, 0, 2, null, List.of(), List.of(), null,
-                List.of(creature.getId()));
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(2).exileGraveyardCardIndices(List.of())
+                .tapPermanentIds(List.of(creature.getId())).build());
         assertThat(creature.isTapped()).isTrue();
         harness.passBothPriorities();
 
@@ -178,8 +179,8 @@ class ZenithFestivalTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, 1, null,
-                List.of(), List.of(), null, List.of(creature.getId())))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(1)
+                .exileGraveyardCardIndices(List.of()).tapPermanentIds(List.of(creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(creature.isTapped()).isFalse();

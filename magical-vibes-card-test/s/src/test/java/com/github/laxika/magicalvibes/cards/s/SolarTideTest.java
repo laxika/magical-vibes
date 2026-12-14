@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.g.GoldMyr;
 import com.github.laxika.magicalvibes.cards.p.PastInFlames;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.v.VulshokBerserker;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -84,9 +85,9 @@ class SolarTideTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         harness.getGameService().playFlashbackSpell(gd, player1,
-                gd.playerGraveyards.get(player1.getId()).indexOf(tide),
-                ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}), null, List.of(), null, null,
-                List.of(), null, null, List.of(firstLand.getId(), secondLand.getId()), Map.of());
+                CastRequest.forCard(gd.playerGraveyards.get(player1.getId()).indexOf(tide))
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1})).damageAssignments(Map.of())
+                .additionalCostSacrificePermanentIds(List.of(firstLand.getId(), secondLand.getId())).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

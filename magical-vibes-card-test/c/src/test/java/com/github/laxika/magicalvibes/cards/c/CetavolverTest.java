@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.v.VineGecko;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -70,9 +71,8 @@ class CetavolverTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.setHand(player1, List.of(new Cetavolver()));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, true, null, null, null, null,
-                List.of("{G}"), false);
+        gs.playCard(gd, player1, CastRequest.forCard(0).kicked(true).repeatedAdditionalCosts(List.of("{G}"))
+                .build());
         harness.passBothPriorities();
 
         Permanent cetavolver = findCetavolver();

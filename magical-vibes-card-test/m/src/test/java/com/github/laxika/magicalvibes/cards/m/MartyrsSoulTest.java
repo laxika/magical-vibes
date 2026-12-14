@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -45,7 +46,8 @@ class MartyrsSoulTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MartyrsSoul()));
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(creature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(creature.getId()))
+                .build());
 
         assertThat(creature.isTapped()).isTrue();
     }
@@ -101,8 +103,8 @@ class MartyrsSoulTest extends BaseCardTest {
         Permanent third = harness.addToBattlefieldAndReturn(player1, new MartyrsSoul());
         harness.setHand(player1, List.of(new MartyrsSoul()));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(first.getId(), second.getId(), third.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(first.getId(), second.getId(), third.getId())).build());
         harness.passBothPriorities();
         Permanent soul = gd.playerBattlefields.get(player1.getId()).getLast();
         resolveEtb();

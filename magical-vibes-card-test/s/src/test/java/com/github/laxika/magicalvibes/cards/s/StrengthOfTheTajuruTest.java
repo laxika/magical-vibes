@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.a.ArborElf;
 import com.github.laxika.magicalvibes.cards.e.EverflowingChalice;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -166,8 +167,7 @@ class StrengthOfTheTajuruTest extends BaseCardTest {
             harness.castInstantForX(player1, 0, xValue, targets);
             return;
         }
-        gs.playCard(gd, player1, 0, xValue, null, null, targets, List.of(), false,
-                null, null, null, null, false, null, null, null, null,
-                repeatedCosts, false);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(xValue).targetIds(targets)
+                .repeatedAdditionalCosts(repeatedCosts).build());
     }
 }

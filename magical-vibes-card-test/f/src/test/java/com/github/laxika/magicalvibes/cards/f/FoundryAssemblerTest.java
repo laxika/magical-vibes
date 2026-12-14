@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.WurmsTooth;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -25,7 +26,8 @@ class FoundryAssemblerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FoundryAssembler()));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(artifact.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(artifact.getId()))
+                .build());
 
         assertThat(artifact.isTapped()).isTrue();
         harness.passBothPriorities();
@@ -39,8 +41,8 @@ class FoundryAssemblerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FoundryAssembler()));
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> gs.playCard(
-                gd, player1, 0, 0, null, null, List.of(), List.of(creature.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("is not an artifact");
         assertThat(creature.isTapped()).isFalse();
@@ -56,8 +58,8 @@ class FoundryAssemblerTest extends BaseCardTest {
         FoundryAssembler spell = new FoundryAssembler();
         harness.setHand(player1, List.of(spell));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                artifacts.stream().map(Permanent::getId).toList());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(artifacts.stream().map(Permanent::getId).toList()).build());
 
         assertThat(artifacts).allMatch(Permanent::isTapped);
         harness.passBothPriorities();
@@ -73,8 +75,8 @@ class FoundryAssemblerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FoundryAssembler()));
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> gs.playCard(
-                gd, player1, 0, 0, null, null, List.of(), List.of(artifact.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("already tapped");
         harness.assertInHand(player1, "Foundry Assembler");
@@ -88,8 +90,8 @@ class FoundryAssemblerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FoundryAssembler()));
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> gs.playCard(
-                gd, player1, 0, 0, null, null, List.of(), List.of(artifact.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not found on your battlefield");
         assertThat(artifact.isTapped()).isFalse();
@@ -104,8 +106,8 @@ class FoundryAssemblerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FoundryAssembler()));
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> gs.playCard(
-                gd, player1, 0, 0, null, null, List.of(), List.of(artifact.getId(), artifact.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(artifact.getId(), artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("cannot be tapped twice");
         assertThat(artifact.isTapped()).isFalse();

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.k.KnightOfDawnsLight;
 import com.github.laxika.magicalvibes.cards.y.YavimayaSteelcrusher;
 import com.github.laxika.magicalvibes.cards.z.RoostOfDrakes;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -216,8 +217,7 @@ class StrongholdArenaTest extends BaseCardTest {
     }
 
     private void castArena(boolean kicked, List<String> repeatedAdditionalCosts) {
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, kicked, null, null, null, null,
-                repeatedAdditionalCosts, false);
+        gs.playCard(gd, player1, CastRequest.forCard(0).kicked(kicked)
+                .repeatedAdditionalCosts(repeatedAdditionalCosts).build());
     }
 }

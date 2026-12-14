@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.v.VizierOfTheMenagerie;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CastCostChoices;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -97,8 +98,8 @@ class CottontailCaretakerTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        gs.playCardFromLibraryTop(gd, player1, null, null, List.of(), List.of(), false, false, null,
-                new CastCostChoices(null, List.of(), List.of(), null, false, true));
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder()
+                .costChoices(new CastCostChoices(null, List.of(), List.of(), null, false, true)).build());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Glory Seeker");
@@ -171,8 +172,8 @@ class CottontailCaretakerTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        gs.playCardFromLibraryTop(gd, player1, null, null, List.of(), List.of(), false, false, null,
-                CastCostChoices.paying(true, List.of("{1}")));
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder()
+                .costChoices(CastCostChoices.paying(true, List.of("{1}"))).build());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Glory Seeker");

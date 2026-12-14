@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.c.Cryptex;
 import com.github.laxika.magicalvibes.cards.s.SanitationAutomaton;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
@@ -145,8 +146,8 @@ class DemandAnswersTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                artifact.getId(), null, List.of(), List.of(), false, 1))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .sacrificePermanentId(artifact.getId()).discardHandCardIndex(1).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Must discard a card or sacrifice an artifact");
 

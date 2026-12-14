@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -46,7 +47,8 @@ class AlienSymbiosisTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        gs.playFlashbackSpell(gd, player1, 0, null, bears.getId(), List.of(), null, null, List.of(), 0);
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId()).retraceDiscardHandCardIndex(0)
+                .build());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Mountain");
@@ -112,8 +114,8 @@ class AlienSymbiosisTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Mountain()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, null,
-                bears.getId(), List.of(), null, null, List.of(), 0))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId())
+                .retraceDiscardHandCardIndex(0).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInGraveyard(player1, "Alien Symbiosis");
@@ -132,7 +134,8 @@ class AlienSymbiosisTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        gs.playFlashbackSpell(gd, player1, 0, null, bears.getId(), List.of(), null, null, List.of(), 1);
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId()).retraceDiscardHandCardIndex(1)
+                .build());
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertInHand(player1, "Mountain");
@@ -152,8 +155,8 @@ class AlienSymbiosisTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, null,
-                bears.getId(), List.of(), null, null, List.of(), 0))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId())
+                .retraceDiscardHandCardIndex(0).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Cannot cast sorcery-speed spell from graveyard now");
 
@@ -174,7 +177,8 @@ class AlienSymbiosisTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        gs.playFlashbackSpell(gd, player1, 0, null, first.getId(), List.of(), null, null, List.of(), 0);
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(first.getId()).retraceDiscardHandCardIndex(0)
+                .build());
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         gd.playerBattlefields.get(player2.getId()).remove(first);
         harness.passBothPriorities();
@@ -184,7 +188,8 @@ class AlienSymbiosisTest extends BaseCardTest {
         int auraIndex = java.util.stream.IntStream.range(0, gd.playerGraveyards.get(player1.getId()).size())
                 .filter(i -> gd.playerGraveyards.get(player1.getId()).get(i) instanceof AlienSymbiosis)
                 .findFirst().orElseThrow();
-        gs.playFlashbackSpell(gd, player1, auraIndex, null, second.getId(), List.of(), null, null, List.of(), 0);
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(auraIndex).targetId(second.getId())
+                .retraceDiscardHandCardIndex(0).build());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Alien Symbiosis");

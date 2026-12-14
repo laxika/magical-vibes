@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.p.Ponder;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -73,8 +74,8 @@ class MaestrosConfluenceTest extends BaseCardTest {
         addMana();
 
         int modes = ChooseOneEffect.encodeRepeatedModeSelection(3, 0, 0, 0);
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, modes,
-                null, null, List.of(creature.getId(), creature.getId(), creature.getId()), List.of()))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(modes)
+                .targetIds(List.of(creature.getId(), creature.getId(), creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

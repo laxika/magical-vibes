@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.c.ContagionClasp;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Memnite;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -75,9 +76,8 @@ class NinjaTeenTest extends BaseCardTest {
 
         int opponentLife = gd.getLife(player2.getId());
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
-            gs.playFlashbackSpell(
-                gd, player1, 0, null, null, List.of(), null, null, List.of(), null,
-                attacker.getId(), List.of(), java.util.Map.of());
+            gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).damageAssignments(java.util.Map.of())
+                    .sacrificePermanentId(attacker.getId()).build());
             resolveAllTriggers();
         });
 
@@ -167,9 +167,8 @@ class NinjaTeenTest extends BaseCardTest {
 
         assertThat(harness.getGameActionAvailabilityService()
                 .getPlayableFlashbackIndices(gd, player1.getId())).isEmpty();
-        assertThatThrownBy(() -> gs.playFlashbackSpell(
-                gd, player1, 0, null, null, List.of(), null, null, List.of(), null,
-                attacker.getId(), List.of(), java.util.Map.of()))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
+                .damageAssignments(java.util.Map.of()).sacrificePermanentId(attacker.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

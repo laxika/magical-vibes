@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.s.SpidersilkNet;
 import com.github.laxika.magicalvibes.cards.s.StoneworkPuma;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -165,8 +166,8 @@ class GigantiformTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, kicked ? 7 : 3);
         if (kicked) {
-            harness.getGameService().playCard(gd, player1, 0, 0, targetId, null,
-                    List.of(), List.of(), false, null, null, null, null, true);
+            harness.getGameService().playCard(gd, player1, CastRequest.forCard(0).targetId(targetId)
+                    .kicked(true).build());
         } else {
             harness.castEnchantment(player1, 0, targetId);
         }

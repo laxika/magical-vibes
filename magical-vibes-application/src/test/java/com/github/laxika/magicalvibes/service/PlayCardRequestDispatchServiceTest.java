@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastCostChoices;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -58,14 +59,11 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
-    @DisplayName("Plain cast routes to the fullest playCard overload with defaults filled")
+    @DisplayName("A plain cast routes to playCard with a request naming only the card")
     void plainCastRoutesToFullOverload() {
         dispatchService.dispatch(gameData, player, plainCast(3));
 
-        verify(gameService).playCard(eq(gameData), eq(player), eq(3), isNull(), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(List.of()),
-                eq(false), isNull(), isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(),
-                eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), eq(false), eq(List.of()), eq(false));
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(3).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -95,14 +93,17 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCard(eq(gameData), eq(player), eq(1), eq(4), eq(targetId), eq(damage),
-                eq(List.of(extraTarget)), eq(List.of(convoke)), eq(true), eq(sacrifice), eq(2),
-                eq(List.of(altSacrifice)), eq(List.of(6, 7)), eq(true), eq(8),
-                eq(List.of(9, 10)), eq(List.of(imposedSacrifice)), eq(List.of(multiSacrifice)),
-                eq(List.of("{1}{G}")), eq(true), eq(beholdPermanent), eq(11),
-                eq(List.of(multiBeholdPermanent)), eq(List.of(12, 13)), eq(CardSubtype.ELF),
-                eq(CardSubtype.GOBLIN), eq(true), eq(true), isNull(), isNull(), isNull(), eq(false), eq(false),
-                eq(List.of()), eq(false));
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(1).xValue(4).targetId(targetId)
+                .targetIds(List.of(extraTarget)).damageAssignments(damage).fromGraveyard(true)
+                .convokeCreatureIds(List.of(convoke)).phyrexianLifeCount(2).sacrificePermanentId(sacrifice)
+                .alternateCostSacrificePermanentIds(List.of(altSacrifice)).exileGraveyardCardIndices(List.of(6, 7))
+                .kicked(true).discardHandCardIndex(8).discardHandCardIndices(List.of(9, 10))
+                .imposedSacrificePermanentIds(List.of(imposedSacrifice))
+                .additionalCostSacrificePermanentIds(List.of(multiSacrifice)).repeatedAdditionalCosts(List.of("{1}{G}"))
+                .buyback(true).beholdPermanentId(beholdPermanent).beholdHandCardIndex(11)
+                .beholdPermanentIds(List.of(multiBeholdPermanent)).beholdHandCardIndices(List.of(12, 13))
+                .beholdChosenSubtype(CardSubtype.ELF).chosenCreatureType(CardSubtype.GOBLIN).waterbendPaid(true)
+                .payLifeForAdditionalCost(true).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -119,11 +120,10 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(),
-                isNull(), isNull(), isNull(), eq(List.of()), eq(false), eq(beholdPermanent), isNull(),
-                eq(List.of()), eq(List.of()), eq(CardSubtype.ELF), eq(CardSubtype.GOBLIN), eq(true), eq(true),
-                eq(chosenObject), isNull(), eq(1), eq(false), eq(false), eq(List.of()), eq(false));
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(0).alternativeCostDiscardHandCardIndex(1)
+                .beholdPermanentId(beholdPermanent).beholdChosenSubtype(CardSubtype.ELF)
+                .chosenCreatureType(CardSubtype.GOBLIN).waterbendPaid(true).payLifeForAdditionalCost(true)
+                .chosenAdditionalCostObjectId(chosenObject).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -140,11 +140,10 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(true), eq(2),
-                isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), isNull(), eq(CardSubtype.GOBLIN), eq(true), eq(true),
-                eq(chosenObject), eq(4), isNull(), eq(false), eq(false), eq(List.of(casualty)), eq(false));
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(0).modalXValue(4).kicked(true)
+                .discardHandCardIndex(2).chosenCreatureType(CardSubtype.GOBLIN).waterbendPaid(true)
+                .payLifeForAdditionalCost(true).chosenAdditionalCostObjectId(chosenObject)
+                .casualtyCreatureIds(List.of(casualty)).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -161,11 +160,9 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
-                eq(List.of(target)), eq(List.of()), eq(false), eq(sacrificed), isNull(), isNull(), isNull(), eq(true),
-                eq(1), isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), isNull(), isNull(), eq(true), eq(true),
-                isNull(), isNull(), isNull(), eq(false), eq(true), eq(List.of()), eq(false));
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(0).targetIds(List.of(target))
+                .sacrificePermanentId(sacrificed).kicked(true).discardHandCardIndex(1).waterbendPaid(true)
+                .payLifeForAdditionalCost(true).giftPromised(true).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -184,11 +181,8 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(true),
-                isNull(), isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), isNull(), isNull(), eq(true), eq(true),
-                eq(chosenObject), isNull(), isNull(), eq(true), eq(false), eq(List.of()), eq(false));
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(0).forceAlternateCost(true).kicked(true)
+                .waterbendPaid(true).payLifeForAdditionalCost(true).chosenAdditionalCostObjectId(chosenObject).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -216,10 +210,7 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(List.of()),
-                eq(false), isNull(), isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(),
-                eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), eq(false), eq(List.of()), eq(false));
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(0).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -228,10 +219,7 @@ class PlayCardRequestDispatchServiceTest {
     void modalXValuePassedThrough() {
         dispatchService.dispatch(gameData, player, plainCast(2).withModalXValue(3));
 
-        verify(gameService).playCard(eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(List.of()),
-                eq(false), isNull(), isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(),
-                eq(false), isNull(), isNull(), eq(3), isNull(), eq(false), eq(false), eq(List.of()), eq(false));
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(2).modalXValue(3).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -249,10 +237,7 @@ class PlayCardRequestDispatchServiceTest {
         ArgumentCaptor<Runnable> cast = ArgumentCaptor.forClass(Runnable.class);
         verify(gameService).castCommander(eq(gameData), eq(player), eq(commandCardId), cast.capture());
         cast.getValue().run();
-        verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(List.of()),
-                eq(false), isNull(), isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(),
-                eq(false), isNull(), isNull(), eq(2), isNull(), eq(false), eq(false), eq(List.of()), eq(false));
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(0).modalXValue(2).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -265,10 +250,8 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playFlashbackSpell(eq(gameData), eq(player), eq(0), eq(1), isNull(),
-                eq(List.of()), isNull(), isNull(), eq(List.of()), isNull(), isNull(),
-                eq(List.of()), isNull(), eq(List.of()), eq(List.of()), isNull(), eq(List.of()),
-                eq(CastCostChoices.NONE.withModalXValue(3)));
+        verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(0).xValue(1)
+                .costChoices(CastCostChoices.NONE.withModalXValue(3)).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -281,9 +264,8 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCardFromLibraryTop(eq(gameData), eq(player), eq(1), isNull(), eq(List.of()),
-                eq(List.of()), eq(List.of()), eq(false), eq(false), isNull(),
-                eq(CastCostChoices.NONE.withModalXValue(2)));
+        verify(gameService).playCardFromLibraryTop(gameData, player, CastRequest.builder().xValue(1)
+                .costChoices(CastCostChoices.NONE.withModalXValue(2)).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -297,9 +279,8 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCardFromExile(eq(gameData), eq(player), eq(exileCardId), eq(1), isNull(),
-                eq(List.of()), eq(List.of()), eq(List.of()), eq(false),
-                eq(CastCostChoices.NONE.withModalXValue(4)));
+        verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId).xValue(1)
+                .costChoices(CastCostChoices.NONE.withModalXValue(4)).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -313,11 +294,8 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCard(eq(gameData), eq(player), eq(1), eq(2), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(),
-                isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(), eq(List.of()),
-                eq(List.of()), isNull(), isNull(), eq(false), isNull(), isNull(), eq(3), isNull(), eq(false),
-                eq(false), eq(List.of()), eq(true));
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(1).xValue(2).modalXValue(3).adventure(true)
+                .build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -349,7 +327,7 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
-    @DisplayName("An explicit alternate cost forces the alternative cost on the fullest playCard overload")
+    @DisplayName("An explicit alternate cost forces the alternative cost on the request it casts from hand")
     void alternateCostRoutes() {
         PlayCardRequest request = new PlayCardRequest(
                 2, null, null, null, null, null, null, null, null, null,
@@ -359,11 +337,7 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCard(eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(),
-                isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(), eq(List.of()),
-                eq(List.of()), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(true),
-                eq(false), eq(List.of()), eq(false));
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(2).forceAlternateCost(true).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -381,11 +355,9 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
-                eq(List.of()), eq(List.of(convoker)), eq(false), isNull(), eq(2), isNull(), isNull(), eq(true),
-                isNull(), isNull(), isNull(), isNull(), eq(List.of()), eq(false), eq(beheld), isNull(),
-                eq(List.of()), eq(List.of()), isNull(), isNull(), eq(true), isNull(),
-                eq(chosenObject), isNull(), isNull(), eq(true), eq(false), eq(List.of()), eq(false));
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(0).forceAlternateCost(true)
+                .convokeCreatureIds(List.of(convoker)).phyrexianLifeCount(2).kicked(true).beholdPermanentId(beheld)
+                .waterbendPaid(true).chosenAdditionalCostObjectId(chosenObject).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -401,11 +373,8 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false),
-                isNull(), isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), isNull(), isNull(), eq(false), isNull(),
-                isNull(), isNull(), isNull(), eq(true), eq(true), eq(List.of(casualty)), eq(false));
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(0).forceAlternateCost(true)
+                .giftPromised(true).casualtyCreatureIds(List.of(casualty)).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -422,11 +391,9 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCard(eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(false), eq(sacrificed), isNull(), isNull(), eq(List.of(0, 1)),
-                eq(false), eq(3), isNull(), isNull(), eq(List.of(tapped)), eq(List.of()), eq(false), isNull(),
-                isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(), eq(true), eq(true), isNull(), isNull(),
-                isNull(), eq(true), eq(false), eq(List.of()), eq(false));
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(2).forceAlternateCost(true)
+                .sacrificePermanentId(sacrificed).exileGraveyardCardIndices(List.of(0, 1)).discardHandCardIndex(3)
+                .additionalCostSacrificePermanentIds(List.of(tapped)).payLifeForAdditionalCost(true).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -438,11 +405,7 @@ class PlayCardRequestDispatchServiceTest {
         ArgumentCaptor<Runnable> cast = ArgumentCaptor.forClass(Runnable.class);
         verify(gameService).castForAlternativeCost(eq(gameData), eq("perpetual-1"), cast.capture());
         cast.getValue().run();
-        verify(gameService).playCard(eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(),
-                isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(), eq(List.of()),
-                eq(List.of()), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(true),
-                eq(false), eq(List.of()), eq(false));
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(2).forceAlternateCost(true).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -463,11 +426,7 @@ class PlayCardRequestDispatchServiceTest {
         ArgumentCaptor<Runnable> cast = ArgumentCaptor.forClass(Runnable.class);
         verify(gameService).castAsGrantedAdventure(eq(gameData), cast.capture());
         cast.getValue().run();
-        verify(gameService).playCard(eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(),
-                isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(), eq(List.of()),
-                eq(List.of()), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false),
-                eq(false), eq(List.of()), eq(true));
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(2).adventure(true).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -514,8 +473,7 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).castForAlternativeCost(eq(gameData), eq(HandAlternativeCost.MANA_COST_ID),
                 cast.capture());
         cast.getValue().run();
-        verify(gameService).playCardFromExile(eq(gameData), eq(player), eq(exiled), isNull(), isNull(),
-                eq(List.of()), eq(List.of()));
+        verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exiled).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -542,10 +500,7 @@ class PlayCardRequestDispatchServiceTest {
         ArgumentCaptor<Runnable> cast = ArgumentCaptor.forClass(Runnable.class);
         verify(gameService).castThroughGraveyardPermission(eq(gameData), eq("emblem"), cast.capture());
         cast.getValue().run();
-        verify(gameService).playFlashbackSpell(eq(gameData), eq(player), eq(1), isNull(), isNull(),
-                eq(List.of()), isNull(), isNull(), eq(List.of()), isNull(), isNull(),
-                eq(List.of()), isNull(), eq(List.of()), eq(List.of()), isNull(), eq(List.of()),
-                eq(CastCostChoices.NONE));
+        verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(1).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -576,10 +531,10 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playFlashbackSpell(eq(gameData), eq(player), eq(2), eq(1), eq(targetId),
-                eq(List.of()), eq(List.of(4)), eq(CardType.CREATURE), eq(List.of(tapPayment)), eq(3), isNull(),
-                eq(List.of()), isNull(), eq(List.of()), eq(List.of()), isNull(), eq(List.of()),
-                eq(new CastCostChoices(null, List.of(tapPayment), List.of(4), 3, false)));
+        verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(2).xValue(1).targetId(targetId)
+                .exileGraveyardCardIndices(List.of(4)).chosenGraveyardType(CardType.CREATURE)
+                .tapPermanentIds(List.of(tapPayment)).retraceDiscardHandCardIndex(3)
+                .costChoices(new CastCostChoices(null, List.of(tapPayment), List.of(4), 3, false)).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -592,11 +547,10 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playFlashbackSpell(eq(gameData), eq(player), eq(0), isNull(), isNull(),
-                eq(List.of()), isNull(), isNull(), eq(List.of()), isNull(), eq(sacrificed),
-                eq(List.of()), isNull(), eq(List.of()), eq(List.of()), isNull(), eq(List.of()),
-                eq(new CastCostChoices(sacrificed, List.of(), List.of(), null, false, true,
-                        List.of("{1}{G}", "{1}{G}"))));
+        verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(0).sacrificePermanentId(sacrificed)
+                .costChoices(new CastCostChoices(sacrificed, List.of(), List.of(), null, false, true,
+                        List.of("{1}{G}", "{1}{G}")))
+                .build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -609,9 +563,8 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCardFromExile(eq(gameData), eq(player), eq(exileCardId), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(List.of()), eq(false),
-                eq(CastCostChoices.paying(false, List.of("{1}"))));
+        verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId)
+                .costChoices(CastCostChoices.paying(false, List.of("{1}"))).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -625,12 +578,12 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playFlashbackSpell(eq(gameData), eq(player), eq(0), isNull(), isNull(),
-                eq(List.of()), eq(List.of(0, 1, 2)), isNull(), eq(List.of()), isNull(), isNull(),
-                eq(List.of()), isNull(), eq(List.of()), eq(List.of()), isNull(), eq(List.of()),
-                eq(new CastCostChoices(null, List.of(), List.of(0, 1, 2), null, false, true, List.of("{0}"),
+        verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(0)
+                .exileGraveyardCardIndices(List.of(0, 1, 2))
+                .costChoices(new CastCostChoices(null, List.of(), List.of(0, 1, 2), null, false, true, List.of("{0}"),
                         new CastCostChoices.CostObjects(List.of(kickerLand), List.of(2), List.of(5)),
-                        new CastCostChoices.CostObjects(List.of(), List.of(1), List.of(3, 4)))));
+                        new CastCostChoices.CostObjects(List.of(), List.of(1), List.of(3, 4))))
+                .build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -644,10 +597,10 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCardFromExile(eq(gameData), eq(player), eq(exileCardId), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(List.of()), eq(false),
-                eq(CastCostChoices.paying(false, List.of("{1}")).withRepeatedPayments(List.of("{1}"),
-                        new CastCostChoices.CostObjects(List.of(), List.of(0), List.of()))));
+        verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId)
+                .costChoices(CastCostChoices.paying(false, List.of("{1}")).withRepeatedPayments(List.of("{1}"),
+                        new CastCostChoices.CostObjects(List.of(), List.of(0), List.of())))
+                .build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -677,11 +630,9 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCard(eq(gameData), eq(player), eq(1), isNull(), eq(target), isNull(),
-                eq(List.of()), eq(List.of(convoker)), eq(false), eq(sacrificed), eq(2), isNull(), eq(List.of(0)),
-                eq(true), eq(3), isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(),
-                eq(false), eq(false), eq(List.of()), eq(true));
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(1).targetId(target).adventure(true)
+                .convokeCreatureIds(List.of(convoker)).phyrexianLifeCount(2).sacrificePermanentId(sacrificed)
+                .exileGraveyardCardIndices(List.of(0)).kicked(true).discardHandCardIndex(3).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -694,11 +645,8 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCard(eq(gameData), eq(player), eq(1), isNull(), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(),
-                isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(), eq(List.of()),
-                eq(List.of()), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(true),
-                eq(false), eq(List.of()), eq(true));
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(1).forceAlternateCost(true).adventure(true)
+                .build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -716,11 +664,8 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).castForAlternativeCost(eq(gameData), eq(HandAlternativeCost.Source.GRANTED_DISCARD.id()),
                 cast.capture());
         cast.getValue().run();
-        verify(gameService).playCard(eq(gameData), eq(player), eq(1), isNull(), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(),
-                isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(), eq(List.of()),
-                eq(List.of()), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(true),
-                eq(false), eq(List.of()), eq(true));
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(1).forceAlternateCost(true).adventure(true)
+                .build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -762,7 +707,7 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCardFromLibraryTop(eq(gameData), eq(player), eq(2), isNull());
+        verify(gameService).playCardFromLibraryTop(gameData, player, CastRequest.builder().xValue(2).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -774,8 +719,8 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCardFromLibraryTop(eq(gameData), eq(player), isNull(), isNull(), eq(List.of()),
-                eq(List.of()), eq(List.of()), eq(false), eq(false), isNull(), eq(CastCostChoices.discarding(1)));
+        verify(gameService).playCardFromLibraryTop(gameData, player, CastRequest.builder()
+                .costChoices(CastCostChoices.discarding(1)).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -789,9 +734,8 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCardFromLibraryTop(eq(gameData), eq(player), isNull(), isNull(), eq(List.of()),
-                eq(List.of()), eq(List.of()), eq(false), eq(false), isNull(),
-                eq(new CastCostChoices(blighted, List.of(tapped), List.of(0, 2), null, false)));
+        verify(gameService).playCardFromLibraryTop(gameData, player, CastRequest.builder()
+                .costChoices(new CastCostChoices(blighted, List.of(tapped), List.of(0, 2), null, false)).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -806,8 +750,8 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCardFromLibraryTop(eq(gameData), eq(player), isNull(), eq(targetId),
-                eq(List.of()), eq(List.of()), eq(false), eq(true));
+        verify(gameService).playCardFromLibraryTop(gameData, player, CastRequest.builder().targetId(targetId)
+                .adventure(true).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -823,9 +767,9 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCardFromExile(eq(gameData), eq(player), eq(exileCardId), isNull(), eq(targetId),
-                eq(List.of()), eq(List.of()), eq(List.of()), eq(List.of()), eq(false),
-                eq(new CastCostChoices(null, List.of(), List.of(), null, false, false)), eq(true));
+        verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId).targetId(targetId)
+                .adventure(true).costChoices(new CastCostChoices(null, List.of(), List.of(), null, false, false))
+                .build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -853,8 +797,8 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCardFromLibraryTop(eq(gameData), eq(player), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(false), eq(false), eq(libraryOwnerId));
+        verify(gameService).playCardFromLibraryTop(gameData, player, CastRequest.builder()
+                .libraryOwnerId(libraryOwnerId).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -867,8 +811,8 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCardFromExile(eq(gameData), eq(player), eq(exileCardId), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(List.of()), eq(false), eq(CastCostChoices.discarding(2)));
+        verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId)
+                .costChoices(CastCostChoices.discarding(2)).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -881,9 +825,8 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCardFromExile(eq(gameData), eq(player), eq(exileCardId), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(List.of()), eq(false),
-                eq(new CastCostChoices(null, List.of(), List.of(1, 3), null, false)));
+        verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId)
+                .costChoices(new CastCostChoices(null, List.of(), List.of(1, 3), null, false)).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -896,9 +839,8 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCardFromLibraryTop(eq(gameData), eq(player), isNull(), eq(targetId), eq(List.of()),
-                eq(List.of()), eq(List.of()), eq(false), eq(false), isNull(),
-                eq(new CastCostChoices(null, List.of(), List.of(), null, false, true)));
+        verify(gameService).playCardFromLibraryTop(gameData, player, CastRequest.builder().targetId(targetId)
+                .costChoices(new CastCostChoices(null, List.of(), List.of(), null, false, true)).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -913,9 +855,9 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCardFromLibraryTop(eq(gameData), eq(player), isNull(), isNull(),
-                eq(List.of(first, second)), eq(List.of()), eq(List.of()), eq(false), eq(false), isNull(),
-                eq(new CastCostChoices(sacrificed, List.of(), List.of(), null, false, true)));
+        verify(gameService).playCardFromLibraryTop(gameData, player, CastRequest.builder()
+                .targetIds(List.of(first, second))
+                .costChoices(new CastCostChoices(sacrificed, List.of(), List.of(), null, false, true)).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -930,9 +872,8 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCardFromExile(eq(gameData), eq(player), eq(exileCardId), isNull(), isNull(),
-                eq(targetIds), eq(List.of()), eq(List.of()), eq(List.of()), eq(false),
-                eq(new CastCostChoices(landId, List.of(), List.of(), null, false, true)));
+        verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId).targetIds(targetIds)
+                .costChoices(new CastCostChoices(landId, List.of(), List.of(), null, false, true)).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -951,9 +892,62 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCardFromExile(
-                eq(gameData), eq(player), eq(exileCardId), isNull(), isNull(), eq(List.of()),
-                eq(List.of(convokeCreatureId)));
+        verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId)
+                .convokeCreatureIds(List.of(convokeCreatureId)).build());
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A flashforward cast from exile naming no other cost routes as a flashforward cast with its target")
+    void flashforwardCastFromExileRoutesAsFlashforward() {
+        UUID exileCardId = UUID.randomUUID();
+        UUID targetId = UUID.randomUUID();
+        PlayCardRequest request = new PlayCardRequest(0, 2, targetId, null, null, null, null, null, null,
+                exileCardId, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, true);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId).xValue(2)
+                .targetId(targetId).flashforwardCast(true).build());
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A cast from exile paying waterbend routes with the permanents it taps and its waterbend answer")
+    void exileCastPayingWaterbendRoutesWithItsPermanents() {
+        UUID exileCardId = UUID.randomUUID();
+        UUID tapped = UUID.randomUUID();
+        UUID counterSource = UUID.randomUUID();
+        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null, null, null,
+                exileCardId, null, null, null, null, null, null, null, null, null,
+                List.of(tapped), null, null, null, null, null, null, null, List.of(counterSource), null,
+                null, null, null, true, null, null, null);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId)
+                .counterCostPermanentIds(List.of(counterSource)).additionalCostSacrificePermanentIds(List.of(tapped))
+                .waterbendPaid(true).build());
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A cast from exile with several targets and no cost choices routes with its targets")
+    void exileCastWithTargetsRoutesWithThem() {
+        UUID exileCardId = UUID.randomUUID();
+        UUID counterSource = UUID.randomUUID();
+        List<UUID> targetIds = List.of(UUID.randomUUID(), UUID.randomUUID());
+        PlayCardRequest request = new PlayCardRequest(0, null, null, null, targetIds, null, null, null, null,
+                exileCardId, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, List.of(counterSource), null,
+                null, null, null, null, null, null, null);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId).targetIds(targetIds)
+                .counterCostPermanentIds(List.of(counterSource)).build());
         verifyNoMoreInteractions(gameService);
     }
 }

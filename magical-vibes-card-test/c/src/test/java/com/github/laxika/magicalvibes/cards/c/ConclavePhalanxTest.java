@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.d.Disembowel;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -37,7 +38,8 @@ class ConclavePhalanxTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(convokingCreature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(convokingCreature.getId()))
+                .build());
 
         assertThat(convokingCreature.isTapped()).isTrue();
         resolveAllTriggers();
@@ -53,7 +55,8 @@ class ConclavePhalanxTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ConclavePhalanx()));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(convokingCreature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(convokingCreature.getId()))
+                .build());
         resolveAllTriggers();
 
         assertThat(convokingCreature.isTapped()).isTrue();

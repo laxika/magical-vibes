@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.i;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -53,8 +54,8 @@ class InThrallToThePitTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        harness.getGameService().playCard(harness.getGameData(), player1, 0, 0, target.getId(), null,
-                List.of(), List.of(), false, null, null, null, null, true);
+        harness.getGameService().playCard(harness.getGameData(), player1, CastRequest.forCard(0)
+                .targetId(target.getId()).kicked(true).build());
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isFalse();
@@ -82,8 +83,7 @@ class InThrallToThePitTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        gs.playCard(gd, player1, 0, 0, target.getId(), null,
-                List.of(), List.of(), false, null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(target.getId()).kicked(true).build());
         harness.passBothPriorities();
         harness.passUntil(TurnStep.END_STEP);
         harness.addMana(player2, ManaColor.BLUE, 1);
@@ -124,8 +124,7 @@ class InThrallToThePitTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
 
-        gs.playCard(gd, player1, 0, 0, target.getId(), null,
-                List.of(), List.of(), false, null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(target.getId()).kicked(true).build());
         harness.passBothPriorities();
         harness.castAndResolveInstant(player2, 0, target.getId());
         harness.passUntil(TurnStep.END_STEP);

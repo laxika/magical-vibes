@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.WarTrainedSlasher;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -55,8 +56,8 @@ class RamosianGreatswordTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RamosianGreatsword()));
         harness.addMana(player1, ManaColor.RED, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                convokeCreatures.stream().map(Permanent::getId).toList());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(convokeCreatures.stream().map(Permanent::getId).toList()).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -117,8 +118,8 @@ class RamosianGreatswordTest extends BaseCardTest {
                 harness.addToBattlefieldAndReturn(player1, new WarTrainedSlasher()));
         harness.setHand(player1, List.of(new RamosianGreatsword()));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                creatures.stream().map(Permanent::getId).toList());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(creatures.stream().map(Permanent::getId).toList()).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

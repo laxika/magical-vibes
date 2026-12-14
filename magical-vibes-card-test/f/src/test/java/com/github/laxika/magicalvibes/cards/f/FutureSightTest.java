@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.cards.r.RaiseDead;
 import com.github.laxika.magicalvibes.cards.m.MorbidPlunder;
 import com.github.laxika.magicalvibes.cards.m.Memnite;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -304,7 +305,8 @@ class FutureSightTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(splinters));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        gs.playCardFromLibraryTop(gd, player1, null, target.getId(), List.of(), List.of(zombie.getId()));
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().targetId(target.getId())
+                .additionalCostSacrificePermanentIds(List.of(zombie.getId())).build());
 
         var choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice.playerId()).isEqualTo(player1.getId());

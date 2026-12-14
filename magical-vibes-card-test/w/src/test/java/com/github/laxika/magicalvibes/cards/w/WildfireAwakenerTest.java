@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -109,7 +110,7 @@ class WildfireAwakenerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.ensurePriority(player1);
-        gs.playCard(gd, player1, 0, 1, null, null, List.of(), List.of(helper.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).convokeCreatureIds(List.of(helper.getId())).build());
         harness.passBothPriorities();
         harness.passBothPriorities();
 

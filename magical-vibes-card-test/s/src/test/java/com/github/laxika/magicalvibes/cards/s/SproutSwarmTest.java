@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.d.Delay;
 import com.github.laxika.magicalvibes.cards.l.LlanowarAugur;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -122,9 +123,8 @@ class SproutSwarmTest extends BaseCardTest {
         harness.setHand(player1, List.of(spell));
         harness.ensurePriority(player1);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                creatures.stream().map(Permanent::getId).toList(), false, null, null, null, null,
-                false, null, null, null, null, List.of(), true);
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(creatures.stream().map(Permanent::getId).toList()).buyback(true).build());
         harness.passBothPriorities();
 
         assertThat(creatures).allSatisfy(creature -> assertThat(creature.isTapped()).isTrue());

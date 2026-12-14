@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service;
 
 import com.github.laxika.magicalvibes.model.CastCostChoices;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -715,15 +716,26 @@ public class GameService {
         }
     }
 
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments) {
+    /** Casts the hand card at {@code cardIndex} with X {@code xValue}, target {@code targetId} and nothing else. */
+    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
+                         Map<UUID, Integer> damageAssignments) {
+        playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
+                .damageAssignments(damageAssignments).build());
+    }
+
+    /**
+     * Casts {@code request}'s card from hand, the command zone or a graveyard it is cast from through the hand's
+     * route, with every cost and choice it announces (CR 601.2b); see
+     * {@link SpellCastingService#playCard(GameData, Player, CastRequest)}.
+     */
+    public void playCard(GameData gameData, Player player, CastRequest request) {
         Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCard(gameData, actionPlayer, cardIndex, xValue, targetId, damageAssignments))) return;
+        if (runAsActionIfNeeded(gameData, () -> playCard(gameData, actionPlayer, request))) return;
         synchronized (gameData) {
             requireNotControlledByAnotherPlayer(gameData, player);
             player = resolveActingPlayer(gameData, player);
             requirePriority(gameData, player);
-            spellCastingService.playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, List.of(), List.of(), false, null);
+            spellCastingService.playCard(gameData, player, request);
         }
     }
 
@@ -760,548 +772,30 @@ public class GameService {
             requireNotControlledByAnotherPlayer(gameData, player);
             player = resolveActingPlayer(gameData, player);
             requirePriority(gameData, player);
-            spellCastingService.playCard(gameData, player, cardIndex, modeIndex, targetId, damageAssignments,
-                    targetIds, List.of(),
-                    false, null, null, List.of(), null, false, null, modalXValue);
+            spellCastingService.playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(modeIndex)
+                    .targetId(targetId).damageAssignments(damageAssignments).targetIds(targetIds)
+                    .modalXValue(modalXValue).build());
         }
     }
 
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCard(gameData, actionPlayer, cardIndex, xValue, targetId, damageAssignments,
-                        targetIds, convokeCreatureIds))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, false, null);
-        }
-    }
-
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCard(gameData, actionPlayer, cardIndex, xValue, targetId, damageAssignments,
-                        targetIds, convokeCreatureIds, fromGraveyard))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, null);
-        }
-    }
-
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCard(gameData, actionPlayer, cardIndex, xValue, targetId, damageAssignments,
-                        targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId);
-        }
-    }
-
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCard(gameData, actionPlayer, cardIndex, xValue, targetId, damageAssignments,
-                        targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId,
-                        phyrexianLifeCount))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount);
-        }
-    }
-
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCard(gameData, actionPlayer, cardIndex, xValue, targetId, damageAssignments,
-                        targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId,
-                        phyrexianLifeCount, alternateCostSacrificePermanentIds))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, alternateCostSacrificePermanentIds);
-        }
-    }
-
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices) {
-        playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, alternateCostSacrificePermanentIds, exileGraveyardCardIndices, false);
-    }
-
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices, boolean kicked) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCard(gameData, actionPlayer, cardIndex, xValue, targetId, damageAssignments,
-                        targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId,
-                        phyrexianLifeCount, alternateCostSacrificePermanentIds,
-                        exileGraveyardCardIndices, kicked))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount, alternateCostSacrificePermanentIds, exileGraveyardCardIndices, kicked);
-        }
-    }
-
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices, boolean kicked, Integer discardHandCardIndex) {
-        playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds,
-                fromGraveyard, sacrificePermanentId, phyrexianLifeCount, alternateCostSacrificePermanentIds,
-                exileGraveyardCardIndices, kicked, discardHandCardIndex, null);
-    }
-
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices, boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices) {
-        playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds,
-                fromGraveyard, sacrificePermanentId, phyrexianLifeCount, alternateCostSacrificePermanentIds,
-                exileGraveyardCardIndices, kicked, discardHandCardIndex,
-                discardHandCardIndices, null);
-    }
-
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices, boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices, List<UUID> imposedSacrificePermanentIds) {
-        playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds,
-                fromGraveyard, sacrificePermanentId, phyrexianLifeCount, alternateCostSacrificePermanentIds,
-                exileGraveyardCardIndices, kicked, discardHandCardIndex,
-                discardHandCardIndices, imposedSacrificePermanentIds, null);
-    }
-
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices, boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices, List<UUID> imposedSacrificePermanentIds, List<UUID> additionalCostSacrificePermanentIds) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCard(gameData, actionPlayer, cardIndex, xValue, targetId, damageAssignments,
-                        targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId,
-                        phyrexianLifeCount, alternateCostSacrificePermanentIds,
-                        exileGraveyardCardIndices, kicked,
-                        discardHandCardIndex, discardHandCardIndices,
-                        imposedSacrificePermanentIds, additionalCostSacrificePermanentIds))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments,
-                    targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
-                    alternateCostSacrificePermanentIds, exileGraveyardCardIndices,
-                    kicked, discardHandCardIndex, discardHandCardIndices, null,
-                    imposedSacrificePermanentIds, additionalCostSacrificePermanentIds);
-        }
+    /** Casts the card at {@code graveyardCardIndex} of the player's graveyard with X, one target and nothing else. */
+    public void playFlashbackSpell(GameData gameData, Player player, int graveyardCardIndex, Integer xValue,
+                                   UUID targetId) {
+        playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).xValue(xValue)
+                .targetId(targetId).build());
     }
 
     /**
-     * Cast entry point that also carries {@code repeatedAdditionalCosts} — the caster's chosen
-     * payments for a repeatable additional mana cost ("you may pay {1}{R} and/or {1}{G} any number
-     * of times", Primitive Justice), one entry per repetition — and {@code buyback}, whether the
-     * caster pays the spell's optional buyback cost (CR 702.27).
+     * Casts {@code request}'s card from a graveyard, with every cost and choice it announces (CR 601.2b); see
+     * {@link SpellCastingService#playFlashbackSpell(GameData, Player, CastRequest)}.
      */
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices, boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices, List<UUID> imposedSacrificePermanentIds, List<UUID> additionalCostSacrificePermanentIds, List<String> repeatedAdditionalCosts, boolean buyback) {
-        playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds,
-                fromGraveyard, sacrificePermanentId, phyrexianLifeCount, alternateCostSacrificePermanentIds,
-                exileGraveyardCardIndices, kicked, discardHandCardIndex,
-                discardHandCardIndices, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds,
-                repeatedAdditionalCosts, buyback, null, null, List.of(), List.of(), null, null, false);
-    }
-
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-                         Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
-                         List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId,
-                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices,
-                         boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                         List<UUID> imposedSacrificePermanentIds,
-                         List<UUID> additionalCostSacrificePermanentIds,
-                         List<String> repeatedAdditionalCosts, boolean buyback,
-                         UUID beholdPermanentId, Integer beholdHandCardIndex) {
-        playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
-                convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
-                alternateCostSacrificePermanentIds, exileGraveyardCardIndices,
-                kicked, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds,
-                additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
-                beholdPermanentId, beholdHandCardIndex, List.of(), List.of(), null);
-    }
-
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-                         Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
-                         List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId,
-                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices,
-                         boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                         List<UUID> imposedSacrificePermanentIds,
-                         List<UUID> additionalCostSacrificePermanentIds,
-                         List<String> repeatedAdditionalCosts, boolean buyback,
-                         UUID beholdPermanentId, Integer beholdHandCardIndex,
-                         List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices,
-                         CardSubtype beholdChosenSubtype) {
-        playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
-                convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
-                alternateCostSacrificePermanentIds, exileGraveyardCardIndices,
-                kicked, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds,
-                additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
-                beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices,
-                beholdChosenSubtype, null);
-    }
-
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-                         Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
-                         List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId,
-                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices,
-                         boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                         List<UUID> imposedSacrificePermanentIds,
-                         List<UUID> additionalCostSacrificePermanentIds,
-                         List<String> repeatedAdditionalCosts, boolean buyback,
-                         UUID beholdPermanentId, Integer beholdHandCardIndex,
-                         List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices,
-                         CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType) {
-        playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
-                convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
-                alternateCostSacrificePermanentIds, exileGraveyardCardIndices,
-                kicked, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds,
-                additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
-                beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices,
-                beholdChosenSubtype, chosenCreatureType,
-                additionalCostSacrificePermanentIds != null && !additionalCostSacrificePermanentIds.isEmpty(),
-                null, null);
-    }
-
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-                         Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
-                         List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId,
-                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices,
-                         boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                         List<UUID> imposedSacrificePermanentIds,
-                         List<UUID> additionalCostSacrificePermanentIds,
-                         List<String> repeatedAdditionalCosts, boolean buyback,
-                         UUID beholdPermanentId, Integer beholdHandCardIndex,
-                         List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices,
-                         CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType,
-                         UUID chosenAdditionalCostObjectId) {
-        playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
-                convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
-                alternateCostSacrificePermanentIds, exileGraveyardCardIndices,
-                kicked, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds,
-                additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
-                beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices,
-                beholdChosenSubtype, chosenCreatureType,
-                additionalCostSacrificePermanentIds != null && !additionalCostSacrificePermanentIds.isEmpty(),
-                null, chosenAdditionalCostObjectId);
-    }
-
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-                         Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
-                         List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId,
-                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices,
-                         boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                         List<UUID> imposedSacrificePermanentIds,
-                         List<UUID> additionalCostSacrificePermanentIds,
-                         List<String> repeatedAdditionalCosts, boolean buyback,
-                         UUID beholdPermanentId, Integer beholdHandCardIndex,
-                         List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices,
-                         CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType,
-                         boolean waterbendPaid) {
-        playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
-                convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
-                alternateCostSacrificePermanentIds, exileGraveyardCardIndices,
-                kicked, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds,
-                additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
-                beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices,
-                beholdChosenSubtype, chosenCreatureType, waterbendPaid, null, null);
-    }
-
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-                         Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
-                         List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId,
-                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices,
-                         boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                         List<UUID> imposedSacrificePermanentIds,
-                         List<UUID> additionalCostSacrificePermanentIds,
-                         List<String> repeatedAdditionalCosts, boolean buyback,
-                         UUID beholdPermanentId, Integer beholdHandCardIndex,
-                         List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices,
-                         CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType,
-                         boolean waterbendPaid, Boolean payLifeForAdditionalCost,
-                         UUID chosenAdditionalCostObjectId) {
-        playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
-                convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
-                alternateCostSacrificePermanentIds, exileGraveyardCardIndices,
-                kicked, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds,
-                additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
-                beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices,
-                beholdChosenSubtype, chosenCreatureType, waterbendPaid, payLifeForAdditionalCost,
-                chosenAdditionalCostObjectId, null, null, false, false, List.of());
-    }
-
-    /**
-     * The fullest cast entry point. {@code modalXValue} is the X announced for a modal spell with {@code {X}} in its
-     * cost, whose mode selection {@code xValue} carries instead (CR 601.2b); {@code null} announces none.
-     * {@code alternativeCostDiscardHandCardIndex} names the hand card discarded for a discard alternative cost (Dream
-     * Halls' granted one, or a printed one such as Foil's); {@code null} pays none. The spell's additional costs are
-     * still announced and paid as chosen alongside it (CR 601.2b, CR 118.9d). {@code forceAlternateCost} casts the
-     * card for an alternative cost no other parameter names, such as its warp cost; {@code giftPromised} promises its
-     * gift and {@code casualtyCreatureIds} names the creature sacrificed for its casualty: each is announced with the
-     * spell's other costs (CR 601.2b, 702.185a, 702.174a, 702.153a).
-     */
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-                         Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
-                         List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId,
-                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices,
-                         boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                         List<UUID> imposedSacrificePermanentIds,
-                         List<UUID> additionalCostSacrificePermanentIds,
-                         List<String> repeatedAdditionalCosts, boolean buyback,
-                         UUID beholdPermanentId, Integer beholdHandCardIndex,
-                         List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices,
-                         CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType,
-                         boolean waterbendPaid, Boolean payLifeForAdditionalCost,
-                         UUID chosenAdditionalCostObjectId, Integer modalXValue,
-                         Integer alternativeCostDiscardHandCardIndex, boolean forceAlternateCost,
-                         boolean giftPromised, List<UUID> casualtyCreatureIds) {
-        playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds,
-                fromGraveyard, sacrificePermanentId, phyrexianLifeCount, alternateCostSacrificePermanentIds,
-                exileGraveyardCardIndices, kicked, discardHandCardIndex, discardHandCardIndices,
-                imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
-                beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices,
-                beholdChosenSubtype, chosenCreatureType, waterbendPaid, payLifeForAdditionalCost,
-                chosenAdditionalCostObjectId, modalXValue, alternativeCostDiscardHandCardIndex, forceAlternateCost,
-                giftPromised, casualtyCreatureIds, false);
-    }
-
-    /**
-     * As the overload above, casting an adventurer card as its Adventure when {@code adventure} is set (CR 716.3),
-     * with every other cost and choice the cast announces (CR 601.2b).
-     */
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-                         Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
-                         List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId,
-                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices,
-                         boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                         List<UUID> imposedSacrificePermanentIds,
-                         List<UUID> additionalCostSacrificePermanentIds,
-                         List<String> repeatedAdditionalCosts, boolean buyback,
-                         UUID beholdPermanentId, Integer beholdHandCardIndex,
-                         List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices,
-                         CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType,
-                         boolean waterbendPaid, Boolean payLifeForAdditionalCost,
-                         UUID chosenAdditionalCostObjectId, Integer modalXValue,
-                         Integer alternativeCostDiscardHandCardIndex, boolean forceAlternateCost,
-                         boolean giftPromised, List<UUID> casualtyCreatureIds,
-                         boolean adventure) {
+    public void playFlashbackSpell(GameData gameData, Player player, CastRequest request) {
         Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCard(gameData, actionPlayer, cardIndex, xValue, targetId, damageAssignments,
-                        targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId,
-                        phyrexianLifeCount, alternateCostSacrificePermanentIds,
-                        exileGraveyardCardIndices, kicked,
-                        discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds,
-                        additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
-                        beholdPermanentId, beholdHandCardIndex, beholdPermanentIds,
-                        beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType, waterbendPaid,
-                        payLifeForAdditionalCost, chosenAdditionalCostObjectId, modalXValue,
-                        alternativeCostDiscardHandCardIndex, forceAlternateCost, giftPromised,
-                        casualtyCreatureIds, adventure))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments,
-                    targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId,
-                    phyrexianLifeCount, alternateCostSacrificePermanentIds,
-                    exileGraveyardCardIndices, kicked, discardHandCardIndex, discardHandCardIndices,
-                    modalXValue, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds,
-                    repeatedAdditionalCosts, buyback, beholdPermanentId, beholdHandCardIndex,
-                    beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType,
-                    waterbendPaid, payLifeForAdditionalCost, chosenAdditionalCostObjectId,
-                    alternativeCostDiscardHandCardIndex, forceAlternateCost, giftPromised, casualtyCreatureIds,
-                    adventure);
-        }
-    }
-
-    public void playFlashbackSpell(GameData gameData, Player player, int graveyardCardIndex, Integer xValue, UUID targetId) {
-        playFlashbackSpell(gameData, player, graveyardCardIndex, xValue, targetId, List.of(), null, null);
-    }
-
-    public void playFlashbackSpell(GameData gameData, Player player, int graveyardCardIndex, Integer xValue, UUID targetId, List<UUID> targetIds) {
-        playFlashbackSpell(gameData, player, graveyardCardIndex, xValue, targetId, targetIds, null, null);
-    }
-
-    public void playFlashbackSpell(GameData gameData, Player player, int graveyardCardIndex, Integer xValue,
-                                    UUID targetId, List<UUID> targetIds,
-                                    List<Integer> exileGraveyardCardIndices) {
-        playFlashbackSpell(gameData, player, graveyardCardIndex, xValue, targetId, targetIds, exileGraveyardCardIndices, null);
-    }
-
-    public void playFlashbackSpell(GameData gameData, Player player, int graveyardCardIndex, Integer xValue,
-                                    UUID targetId, List<UUID> targetIds,
-                                    List<Integer> exileGraveyardCardIndices, CardType chosenGraveyardType) {
-        playFlashbackSpell(gameData, player, graveyardCardIndex, xValue, targetId, targetIds,
-                exileGraveyardCardIndices, chosenGraveyardType, List.of());
-    }
-
-    public void playFlashbackSpell(GameData gameData, Player player, int graveyardCardIndex, Integer xValue,
-                                    UUID targetId, List<UUID> targetIds,
-                                    List<Integer> exileGraveyardCardIndices, CardType chosenGraveyardType,
-                                    List<UUID> tapPermanentIds) {
-        playFlashbackSpell(gameData, player, graveyardCardIndex, xValue, targetId, targetIds,
-                exileGraveyardCardIndices, chosenGraveyardType, tapPermanentIds, null);
-    }
-
-    public void playFlashbackSpell(GameData gameData, Player player, int graveyardCardIndex, Integer xValue,
-                                    UUID targetId, List<UUID> targetIds,
-                                    List<Integer> exileGraveyardCardIndices, CardType chosenGraveyardType,
-                                    List<UUID> tapPermanentIds, Integer retraceDiscardHandCardIndex) {
-        playFlashbackSpell(gameData, player, graveyardCardIndex, xValue, targetId, targetIds,
-                exileGraveyardCardIndices, chosenGraveyardType, tapPermanentIds, retraceDiscardHandCardIndex, null);
-    }
-
-    public void playFlashbackSpell(GameData gameData, Player player, int graveyardCardIndex, Integer xValue,
-                                    UUID targetId, List<UUID> targetIds,
-                                    List<Integer> exileGraveyardCardIndices, CardType chosenGraveyardType,
-                                    List<UUID> tapPermanentIds, Integer retraceDiscardHandCardIndex,
-                                    UUID sacrificePermanentId) {
-        playFlashbackSpell(gameData, player, graveyardCardIndex, xValue, targetId, targetIds,
-                exileGraveyardCardIndices, chosenGraveyardType, tapPermanentIds,
-                retraceDiscardHandCardIndex, sacrificePermanentId, null);
-    }
-
-    public void playFlashbackSpell(GameData gameData, Player player, int graveyardCardIndex, Integer xValue,
-                                    UUID targetId, List<UUID> targetIds,
-                                    List<Integer> exileGraveyardCardIndices, CardType chosenGraveyardType,
-                                    List<UUID> tapPermanentIds, Integer retraceDiscardHandCardIndex,
-                                    UUID sacrificePermanentId, Map<UUID, Integer> damageAssignments) {
-        playFlashbackSpell(gameData, player, graveyardCardIndex, xValue, targetId, targetIds,
-                exileGraveyardCardIndices, chosenGraveyardType, tapPermanentIds,
-                retraceDiscardHandCardIndex, sacrificePermanentId, List.of(), damageAssignments);
-    }
-
-    public void playFlashbackSpell(GameData gameData, Player player, int graveyardCardIndex, Integer xValue,
-                                    UUID targetId, List<UUID> targetIds,
-                                    List<Integer> exileGraveyardCardIndices, CardType chosenGraveyardType,
-                                    List<UUID> tapPermanentIds, Integer retraceDiscardHandCardIndex,
-                                    UUID sacrificePermanentId, List<UUID> additionalCostSacrificePermanentIds,
-                                    Map<UUID, Integer> damageAssignments) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playFlashbackSpell(gameData, actionPlayer, graveyardCardIndex, xValue, targetId,
-                        targetIds, exileGraveyardCardIndices, chosenGraveyardType, tapPermanentIds,
-                        retraceDiscardHandCardIndex, sacrificePermanentId, additionalCostSacrificePermanentIds,
-                        damageAssignments))) return;
+        if (runAsActionIfNeeded(gameData, () -> playFlashbackSpell(gameData, actionPlayer, request))) return;
         synchronized (gameData) {
             player = resolveActingPlayer(gameData, player);
             requirePriority(gameData, player);
-            spellCastingService.playFlashbackSpell(gameData, player, graveyardCardIndex, xValue, targetId, targetIds,
-                    exileGraveyardCardIndices, chosenGraveyardType, tapPermanentIds, retraceDiscardHandCardIndex,
-                    sacrificePermanentId, additionalCostSacrificePermanentIds, damageAssignments);
-        }
-    }
-
-    public void playFlashbackSpell(GameData gameData, Player player, int graveyardCardIndex, Integer xValue,
-                                    UUID targetId, List<UUID> targetIds,
-                                    List<Integer> exileGraveyardCardIndices, CardType chosenGraveyardType,
-                                    List<UUID> tapPermanentIds, Integer retraceDiscardHandCardIndex,
-                                    UUID sacrificePermanentId, List<UUID> beholdPermanentIds,
-                                    List<Integer> beholdHandCardIndices) {
-        playFlashbackSpell(gameData, player, graveyardCardIndex, xValue, targetId, targetIds,
-                exileGraveyardCardIndices, chosenGraveyardType, tapPermanentIds,
-                retraceDiscardHandCardIndex, sacrificePermanentId, List.of(), beholdPermanentIds,
-                beholdHandCardIndices);
-    }
-
-    public void playFlashbackSpell(GameData gameData, Player player, int graveyardCardIndex, Integer xValue,
-                                    UUID targetId, List<UUID> targetIds,
-                                    List<Integer> exileGraveyardCardIndices, CardType chosenGraveyardType,
-                                    List<UUID> tapPermanentIds, Integer retraceDiscardHandCardIndex,
-                                    UUID sacrificePermanentId, List<UUID> additionalCostSacrificePermanentIds,
-                                    List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playFlashbackSpell(gameData, actionPlayer, graveyardCardIndex, xValue, targetId,
-                        targetIds, exileGraveyardCardIndices, chosenGraveyardType, tapPermanentIds,
-                        retraceDiscardHandCardIndex, sacrificePermanentId, additionalCostSacrificePermanentIds,
-                        beholdPermanentIds,
-                        beholdHandCardIndices))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playFlashbackSpell(gameData, player, graveyardCardIndex, xValue, targetId,
-                    targetIds, exileGraveyardCardIndices, chosenGraveyardType, tapPermanentIds,
-                    retraceDiscardHandCardIndex, sacrificePermanentId, additionalCostSacrificePermanentIds,
-                    beholdPermanentIds,
-                    beholdHandCardIndices);
-        }
-    }
-
-    public void playFlashbackSpell(GameData gameData, Player player, int graveyardCardIndex, Integer xValue,
-                                    UUID targetId, List<UUID> targetIds,
-                                    List<Integer> exileGraveyardCardIndices, CardType chosenGraveyardType,
-                                    List<UUID> tapPermanentIds, Integer retraceDiscardHandCardIndex,
-                                    UUID sacrificePermanentId, List<UUID> additionalCostSacrificePermanentIds,
-                                    Map<UUID, Integer> damageAssignments,
-                                    List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices,
-                                    List<Integer> discardHandCardIndices) {
-        playFlashbackSpell(gameData, player, graveyardCardIndex, xValue, targetId, targetIds,
-                exileGraveyardCardIndices, chosenGraveyardType, tapPermanentIds,
-                retraceDiscardHandCardIndex, sacrificePermanentId, additionalCostSacrificePermanentIds,
-                damageAssignments, beholdPermanentIds, beholdHandCardIndices, discardHandCardIndices, List.of());
-    }
-
-    public void playFlashbackSpell(GameData gameData, Player player, int graveyardCardIndex, Integer xValue,
-                                    UUID targetId, List<UUID> targetIds,
-                                    List<Integer> exileGraveyardCardIndices, CardType chosenGraveyardType,
-                                    List<UUID> tapPermanentIds, Integer retraceDiscardHandCardIndex,
-                                    UUID sacrificePermanentId, List<UUID> additionalCostSacrificePermanentIds,
-                                    Map<UUID, Integer> damageAssignments,
-                                    List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices,
-                                    List<Integer> discardHandCardIndices, List<UUID> convokeCreatureIds) {
-        playFlashbackSpell(gameData, player, graveyardCardIndex, xValue, targetId, targetIds,
-                exileGraveyardCardIndices, chosenGraveyardType, tapPermanentIds, retraceDiscardHandCardIndex,
-                sacrificePermanentId, additionalCostSacrificePermanentIds, damageAssignments, beholdPermanentIds,
-                beholdHandCardIndices, discardHandCardIndices, convokeCreatureIds, CastCostChoices.NONE);
-    }
-
-    /**
-     * As the overload without {@code costChoices}, the cast also announcing its kicker and the payments of its
-     * repeatable additional costs in {@code costChoices} (CR 601.2b), as a hand cast does.
-     */
-    public void playFlashbackSpell(GameData gameData, Player player, int graveyardCardIndex, Integer xValue,
-                                    UUID targetId, List<UUID> targetIds,
-                                    List<Integer> exileGraveyardCardIndices, CardType chosenGraveyardType,
-                                    List<UUID> tapPermanentIds, Integer retraceDiscardHandCardIndex,
-                                    UUID sacrificePermanentId, List<UUID> additionalCostSacrificePermanentIds,
-                                    Map<UUID, Integer> damageAssignments,
-                                    List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices,
-                                    List<Integer> discardHandCardIndices, List<UUID> convokeCreatureIds,
-                                    CastCostChoices costChoices) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playFlashbackSpell(gameData, actionPlayer, graveyardCardIndex, xValue, targetId,
-                        targetIds, exileGraveyardCardIndices, chosenGraveyardType, tapPermanentIds,
-                        retraceDiscardHandCardIndex, sacrificePermanentId, additionalCostSacrificePermanentIds,
-                        damageAssignments, beholdPermanentIds, beholdHandCardIndices,
-                        discardHandCardIndices, convokeCreatureIds, costChoices))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playFlashbackSpell(gameData, player, graveyardCardIndex, xValue, targetId,
-                    targetIds, exileGraveyardCardIndices, chosenGraveyardType, tapPermanentIds,
-                    retraceDiscardHandCardIndex, sacrificePermanentId, additionalCostSacrificePermanentIds,
-                    damageAssignments, beholdPermanentIds, beholdHandCardIndices, discardHandCardIndices,
-                    convokeCreatureIds, costChoices);
-        }
-    }
-
-    public void playFlashbackSpell(GameData gameData, Player player, UUID graveyardCardId, Integer xValue,
-                                    UUID targetId, List<UUID> targetIds,
-                                    List<Integer> exileGraveyardCardIndices, CardType chosenGraveyardType) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playFlashbackSpell(gameData, actionPlayer, graveyardCardId, xValue, targetId,
-                        targetIds, exileGraveyardCardIndices, chosenGraveyardType))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playFlashbackSpell(gameData, player, graveyardCardId, xValue, targetId, targetIds, exileGraveyardCardIndices, chosenGraveyardType);
+            spellCastingService.playFlashbackSpell(gameData, player, request);
         }
     }
 
@@ -1387,10 +881,9 @@ public class GameService {
                                   Map<UUID, Integer> damageAssignments, UUID sacrificePermanentId) {
         if (runAsActionIfNeeded(gameData, () -> playAdventureCard(gameData, player, cardIndex, xValue, targetId,
                 targetIds, damageAssignments, sacrificePermanentId))) return;
-        playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments,
-                targetIds != null ? targetIds : List.of(), List.of(), false, sacrificePermanentId, null, null, null,
-                false, null, null, null, null, List.of(), false, null, null, List.of(), List.of(), null, null, false,
-                null, null, null, null, false, false, List.of(), true);
+        playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
+                .damageAssignments(damageAssignments).targetIds(targetIds).sacrificePermanentId(sacrificePermanentId)
+                .adventure(true).build());
     }
 
     public void playAdventureCardFromGraveyard(GameData gameData, Player player, int cardIndex,
@@ -2048,232 +1541,43 @@ public class GameService {
         }
     }
 
+    /** Casts the exiled card {@code exileCardId} with X {@code xValue}, target {@code targetId} and nothing else. */
     public void playCardFromExile(GameData gameData, Player player, UUID exileCardId, Integer xValue, UUID targetId) {
-        playCardFromExile(gameData, player, exileCardId, xValue, targetId, List.of());
+        playCardFromExile(gameData, player, CastRequest.forCard(exileCardId).xValue(xValue).targetId(targetId).build());
     }
 
-    public void playCardFromExile(GameData gameData, Player player, UUID exileCardId, Integer xValue,
-                                  UUID targetId, boolean flashforwardCast) {
+    /**
+     * Casts {@code request}'s exiled card, with every cost and choice it announces (CR 601.2b); see
+     * {@link SpellCastingService#playCardFromExile(GameData, Player, CastRequest)}.
+     */
+    public void playCardFromExile(GameData gameData, Player player, CastRequest request) {
         Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCardFromExile(gameData, actionPlayer, exileCardId, xValue, targetId,
-                        flashforwardCast))) return;
+        if (runAsActionIfNeeded(gameData, () -> playCardFromExile(gameData, actionPlayer, request))) return;
         synchronized (gameData) {
             requireNotControlledByAnotherPlayer(gameData, player);
             player = resolveActingPlayer(gameData, player);
             requirePriority(gameData, player);
-            spellCastingService.playCardFromExile(gameData, player, exileCardId, xValue, targetId,
-                    flashforwardCast);
+            spellCastingService.playCardFromExile(gameData, player, request);
         }
     }
 
-    public void playCardFromExile(GameData gameData, Player player, UUID exileCardId, Integer xValue,
-                                  UUID targetId, List<UUID> exileCounterCostPermanentIds) {
-        playCardFromExile(gameData, player, exileCardId, xValue, targetId,
-                exileCounterCostPermanentIds, List.of());
-    }
-
-    public void playCardFromExile(GameData gameData, Player player, UUID exileCardId, Integer xValue,
-                                  UUID targetId, List<UUID> exileCounterCostPermanentIds,
-                                  List<UUID> convokeCreatureIds) {
-        playCardFromExile(gameData, player, exileCardId, xValue, targetId,
-                exileCounterCostPermanentIds, convokeCreatureIds, List.of(), false);
-    }
-
-    public void playCardFromExile(GameData gameData, Player player, UUID exileCardId, Integer xValue,
-                                  UUID targetId, List<UUID> exileCounterCostPermanentIds,
-                                  List<UUID> convokeCreatureIds, List<UUID> waterbendPermanentIds,
-                                  boolean waterbendPaid) {
-        playCardFromExile(gameData, player, exileCardId, xValue, targetId, exileCounterCostPermanentIds,
-                convokeCreatureIds, waterbendPermanentIds, waterbendPaid, CastCostChoices.NONE);
-    }
-
-    /**
-     * Casts a card from exile; {@code discardHandCardIndex} is the hand card discarded for a "discard a card or [B]"
-     * additional cost, null for the other alternative.
-     */
-    public void playCardFromExile(GameData gameData, Player player, UUID exileCardId, Integer xValue,
-                                  UUID targetId, List<UUID> exileCounterCostPermanentIds,
-                                  List<UUID> convokeCreatureIds, List<UUID> waterbendPermanentIds,
-                                  boolean waterbendPaid, Integer discardHandCardIndex) {
-        playCardFromExile(gameData, player, exileCardId, xValue, targetId, exileCounterCostPermanentIds,
-                convokeCreatureIds, waterbendPermanentIds, waterbendPaid, CastCostChoices.discarding(discardHandCardIndex));
-    }
-
-    /**
-     * Casts a card from exile, with {@code costChoices} the objects that pay its additional costs and so announce the
-     * alternative of an "[A] or [B]" additional cost it pays (CR 601.2b).
-     */
-    public void playCardFromExile(GameData gameData, Player player, UUID exileCardId, Integer xValue,
-                                  UUID targetId, List<UUID> exileCounterCostPermanentIds,
-                                  List<UUID> convokeCreatureIds, List<UUID> waterbendPermanentIds,
-                                  boolean waterbendPaid, CastCostChoices costChoices) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCardFromExile(gameData, actionPlayer, exileCardId, xValue, targetId,
-                        exileCounterCostPermanentIds, convokeCreatureIds, waterbendPermanentIds,
-                        waterbendPaid, costChoices))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCardFromExile(gameData, player, exileCardId, xValue, targetId,
-                    exileCounterCostPermanentIds != null ? exileCounterCostPermanentIds : List.of(),
-                    convokeCreatureIds != null ? convokeCreatureIds : List.of(),
-                    waterbendPermanentIds != null ? waterbendPermanentIds : List.of(), waterbendPaid,
-                    costChoices != null ? costChoices : CastCostChoices.NONE);
-        }
-    }
-
-    /**
-     * As {@link #playCardFromExile(GameData, Player, UUID, Integer, UUID, List, List, List, boolean, CastCostChoices)},
-     * with every chosen target of a multi-target spell (CR 601.2c).
-     */
-    public void playCardFromExile(GameData gameData, Player player, UUID exileCardId, Integer xValue,
-                                  UUID targetId, List<UUID> targetIds, List<UUID> exileCounterCostPermanentIds,
-                                  List<UUID> convokeCreatureIds, List<UUID> waterbendPermanentIds,
-                                  boolean waterbendPaid, CastCostChoices costChoices) {
-        playCardFromExile(gameData, player, exileCardId, xValue, targetId, targetIds, exileCounterCostPermanentIds,
-                convokeCreatureIds, waterbendPermanentIds, waterbendPaid, costChoices, false);
-    }
-
-    /**
-     * As {@link #playCardFromExile(GameData, Player, UUID, Integer, UUID, List, List, List, List, boolean,
-     * CastCostChoices)}, casting an adventurer card as its Adventure when {@code castAsAdventure} is set (CR 716.3).
-     */
-    public void playCardFromExile(GameData gameData, Player player, UUID exileCardId, Integer xValue,
-                                  UUID targetId, List<UUID> targetIds, List<UUID> exileCounterCostPermanentIds,
-                                  List<UUID> convokeCreatureIds, List<UUID> waterbendPermanentIds,
-                                  boolean waterbendPaid, CastCostChoices costChoices, boolean castAsAdventure) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCardFromExile(gameData, actionPlayer, exileCardId, xValue, targetId, targetIds,
-                        exileCounterCostPermanentIds, convokeCreatureIds, waterbendPermanentIds,
-                        waterbendPaid, costChoices, castAsAdventure))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCardFromExile(gameData, player, exileCardId, xValue, targetId,
-                    targetIds != null ? targetIds : List.of(),
-                    exileCounterCostPermanentIds != null ? exileCounterCostPermanentIds : List.of(),
-                    convokeCreatureIds != null ? convokeCreatureIds : List.of(),
-                    waterbendPermanentIds != null ? waterbendPermanentIds : List.of(), waterbendPaid,
-                    costChoices != null ? costChoices : CastCostChoices.NONE, castAsAdventure);
-        }
-    }
-
-    public void playCardFromExileWithTargets(GameData gameData, Player player, UUID exileCardId, Integer xValue,
-                                             UUID targetId, List<UUID> targetIds,
-                                             List<UUID> exileCounterCostPermanentIds,
-                                             List<UUID> convokeCreatureIds) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCardFromExileWithTargets(gameData, actionPlayer, exileCardId, xValue, targetId,
-                        targetIds, exileCounterCostPermanentIds, convokeCreatureIds))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCardFromExileWithTargets(gameData, player, exileCardId, xValue, targetId,
-                    targetIds != null ? targetIds : List.of(),
-                    exileCounterCostPermanentIds != null ? exileCounterCostPermanentIds : List.of(),
-                    convokeCreatureIds != null ? convokeCreatureIds : List.of());
-        }
-    }
-
+    /** Casts the top card of the first library open to the player with X and one target and nothing else. */
     public void playCardFromLibraryTop(GameData gameData, Player player, Integer xValue, UUID targetId) {
-        playCardFromLibraryTop(gameData, player, xValue, targetId, List.of());
-    }
-
-    public void playCardFromLibraryTop(GameData gameData, Player player, Integer xValue, UUID targetId,
-                                       List<UUID> counterCostPermanentIds) {
-        playCardFromLibraryTop(gameData, player, xValue, targetId, counterCostPermanentIds, List.of());
-    }
-
-    public void playCardFromLibraryTop(GameData gameData, Player player, Integer xValue, UUID targetId,
-                                       List<UUID> counterCostPermanentIds,
-                                       List<UUID> additionalCostSacrificePermanentIds) {
-        playCardFromLibraryTop(gameData, player, xValue, targetId, counterCostPermanentIds,
-                additionalCostSacrificePermanentIds, false);
-    }
-
-    public void playCardFromLibraryTop(GameData gameData, Player player, Integer xValue, UUID targetId,
-                                       List<UUID> counterCostPermanentIds,
-                                       List<UUID> additionalCostSacrificePermanentIds, boolean castFaceDown) {
-        playCardFromLibraryTop(gameData, player, xValue, targetId, counterCostPermanentIds,
-                additionalCostSacrificePermanentIds, castFaceDown, false);
-    }
-
-    /** Casts the top library card, as its Adventure when {@code castAsAdventure} is set. */
-    public void playCardFromLibraryTop(GameData gameData, Player player, Integer xValue, UUID targetId,
-                                       List<UUID> counterCostPermanentIds,
-                                       List<UUID> additionalCostSacrificePermanentIds, boolean castFaceDown,
-                                       boolean castAsAdventure) {
-        playCardFromLibraryTop(gameData, player, xValue, targetId, counterCostPermanentIds,
-                additionalCostSacrificePermanentIds, castFaceDown, castAsAdventure, null);
+        playCardFromLibraryTop(gameData, player, CastRequest.builder().xValue(xValue).targetId(targetId).build());
     }
 
     /**
-     * Plays the top card of {@code libraryOwnerId}'s library, or of the first library open to the player when it is
-     * {@code null}; as its Adventure when {@code castAsAdventure} is set.
+     * Casts the top card of a library as {@code request} names it, with every cost and choice it announces
+     * (CR 601.2b); see {@link SpellCastingService#playCardFromLibraryTop(GameData, Player, CastRequest)}.
      */
-    public void playCardFromLibraryTop(GameData gameData, Player player, Integer xValue, UUID targetId,
-                                       List<UUID> counterCostPermanentIds,
-                                       List<UUID> additionalCostSacrificePermanentIds, boolean castFaceDown,
-                                       boolean castAsAdventure, UUID libraryOwnerId) {
-        playCardFromLibraryTop(gameData, player, xValue, targetId, counterCostPermanentIds,
-                additionalCostSacrificePermanentIds, castFaceDown, castAsAdventure, libraryOwnerId, CastCostChoices.NONE);
-    }
-
-    /**
-     * As {@link #playCardFromLibraryTop(GameData, Player, Integer, UUID, List, List, boolean, boolean, UUID)}, with
-     * {@code discardHandCardIndex} the hand card discarded for a "discard a card or [B]" additional cost.
-     */
-    public void playCardFromLibraryTop(GameData gameData, Player player, Integer xValue, UUID targetId,
-                                       List<UUID> counterCostPermanentIds,
-                                       List<UUID> additionalCostSacrificePermanentIds, boolean castFaceDown,
-                                       boolean castAsAdventure, UUID libraryOwnerId, Integer discardHandCardIndex) {
-        playCardFromLibraryTop(gameData, player, xValue, targetId, counterCostPermanentIds,
-                additionalCostSacrificePermanentIds, castFaceDown, castAsAdventure, libraryOwnerId,
-                CastCostChoices.discarding(discardHandCardIndex));
-    }
-
-    /**
-     * Casts the top card of a library, with {@code costChoices} the objects that pay its additional costs and so
-     * announce the alternative of an "[A] or [B]" additional cost it pays (CR 601.2b).
-     */
-    public void playCardFromLibraryTop(GameData gameData, Player player, Integer xValue, UUID targetId,
-                                       List<UUID> counterCostPermanentIds,
-                                       List<UUID> additionalCostSacrificePermanentIds, boolean castFaceDown,
-                                       boolean castAsAdventure, UUID libraryOwnerId, CastCostChoices costChoices) {
-        playCardFromLibraryTop(gameData, player, xValue, targetId, List.of(), counterCostPermanentIds,
-                additionalCostSacrificePermanentIds, castFaceDown, castAsAdventure, libraryOwnerId, costChoices);
-    }
-
-    /**
-     * As {@link #playCardFromLibraryTop(GameData, Player, Integer, UUID, List, List, boolean, boolean, UUID,
-     * CastCostChoices)}, with {@code targetIds} every chosen target of a spell with several targets (CR 601.2c).
-     */
-    public void playCardFromLibraryTop(GameData gameData, Player player, Integer xValue, UUID targetId,
-                                       List<UUID> targetIds, List<UUID> counterCostPermanentIds,
-                                       List<UUID> additionalCostSacrificePermanentIds, boolean castFaceDown,
-                                       boolean castAsAdventure, UUID libraryOwnerId, CastCostChoices costChoices) {
+    public void playCardFromLibraryTop(GameData gameData, Player player, CastRequest request) {
         Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCardFromLibraryTop(gameData, actionPlayer, xValue, targetId, targetIds,
-                        counterCostPermanentIds, additionalCostSacrificePermanentIds, castFaceDown,
-                        castAsAdventure, libraryOwnerId, costChoices))) return;
+        if (runAsActionIfNeeded(gameData, () -> playCardFromLibraryTop(gameData, actionPlayer, request))) return;
         synchronized (gameData) {
             requireNotControlledByAnotherPlayer(gameData, player);
             player = resolveActingPlayer(gameData, player);
             requirePriority(gameData, player);
-            spellCastingService.playCardFromLibraryTop(gameData, player, xValue, targetId,
-                    targetIds != null ? targetIds : List.of(),
-                    counterCostPermanentIds != null ? counterCostPermanentIds : List.of(),
-                    additionalCostSacrificePermanentIds != null ? additionalCostSacrificePermanentIds : List.of(),
-                    castFaceDown, castAsAdventure, libraryOwnerId,
-                    costChoices != null ? costChoices : CastCostChoices.NONE);
+            spellCastingService.playCardFromLibraryTop(gameData, player, request);
         }
     }
 

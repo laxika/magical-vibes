@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -42,8 +43,7 @@ class HypnoticCloudTest extends BaseCardTest {
         harness.setHand(player1, List.of(new HypnoticCloud()));
         harness.addMana(player1, ManaColor.BLACK, 6);
 
-        gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(), List.of(),
-                false, null, null, List.of(), List.of(), true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(player2.getId()).kicked(true).build());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class).remainingCount())
@@ -92,8 +92,7 @@ class HypnoticCloudTest extends BaseCardTest {
         harness.setHand(player1, List.of(new HypnoticCloud()));
         harness.addMana(player1, ManaColor.BLACK, 6);
 
-        gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(), List.of(),
-                false, null, null, List.of(), List.of(), true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(player2.getId()).kicked(true).build());
         harness.passBothPriorities();
         harness.handleCardChosen(player2, 0);
         harness.handleCardChosen(player2, 0);
@@ -112,8 +111,7 @@ class HypnoticCloudTest extends BaseCardTest {
         harness.setHand(player1, List.of(new HypnoticCloud()));
         harness.addMana(player1, ManaColor.BLACK, 6);
 
-        gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(), List.of(),
-                false, null, null, List.of(), List.of(), true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(player2.getId()).kicked(true).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
@@ -145,8 +143,8 @@ class HypnoticCloudTest extends BaseCardTest {
         harness.setHand(player1, List.of(new HypnoticCloud()));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, player2.getId(), null,
-                List.of(), List.of(), false, null, null, List.of(), List.of(), true))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
+                .kicked(true).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Hypnotic Cloud");

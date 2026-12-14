@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -95,8 +96,7 @@ class WurmcallingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
         harness.ensurePriority(player1);
-        gs.playCard(gd, player1, 0, 3, null, null, List.of(), List.of(), false,
-                null, null, null, null, false, null, null, null, null, List.of(), true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).buyback(true).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).singleElement().satisfies(token -> {
@@ -131,8 +131,7 @@ class WurmcallingTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 1);
 
         harness.ensurePriority(player1);
-        gs.playCard(gd, player1, 0, 3, null, null, List.of(), List.of(), false,
-                null, null, null, null, false, null, null, null, null, List.of(), true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).buyback(true).build());
         harness.passPriority(player1);
         harness.castInstant(player2, 0, spell.getId());
         harness.passBothPriorities();

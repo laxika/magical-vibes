@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.o.OodSphere;
 import com.github.laxika.magicalvibes.cards.w.WalkingCorpse;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -162,8 +163,8 @@ class BoneSplintersTest extends BaseCardTest {
         Card splinters = new BoneSplinters();
         harness.setHand(player1, List.of(splinters));
 
-        gs.playCard(gd, player1, 0, 0, target.getId(), null, List.of(), List.of(corpse.getId()), false,
-                gravebane.getId());
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(target.getId())
+                .convokeCreatureIds(List.of(corpse.getId())).sacrificePermanentId(gravebane.getId()).build());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
         assertThat(corpse.isTapped()).isFalse();
@@ -190,8 +191,9 @@ class BoneSplintersTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new AirElemental());
         harness.setHand(player1, List.of(new BoneSplinters()));
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, opponentCreature.getId(), null, List.of(),
-                List.of(corpse.getId()), false, opponentCreature.getId()))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .targetId(opponentCreature.getId()).convokeCreatureIds(List.of(corpse.getId()))
+                .sacrificePermanentId(opponentCreature.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(corpse.isTapped()).isFalse();

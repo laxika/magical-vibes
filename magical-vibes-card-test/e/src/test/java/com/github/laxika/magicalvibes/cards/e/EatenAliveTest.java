@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.g.GarrukWildspeaker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -165,8 +166,8 @@ class EatenAliveTest extends BaseCardTest {
         gd.grantExilePlayPermission(eaten.getId(), player1.getId(), Duration.PERMANENT);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        gs.playCardFromExile(gd, player1, eaten.getId(), null, target.getId(), List.of(), List.of(),
-                List.of(sacrifice.getId()), false);
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(eaten.getId()).targetId(target.getId())
+                .additionalCostSacrificePermanentIds(List.of(sacrifice.getId())).waterbendPaid(false).build());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(sacrifice);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();

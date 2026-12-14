@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -37,7 +38,8 @@ class EnragedGiantTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(artifact.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(artifact.getId()))
+                .build());
 
         assertThat(artifact.isTapped()).isTrue();
         harness.passBothPriorities();
@@ -51,8 +53,8 @@ class EnragedGiantTest extends BaseCardTest {
         harness.setHand(player1, List.of(new EnragedGiant()));
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> gs.playCard(
-                gd, player1, 0, 0, null, null, List.of(), List.of(artifact.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(artifact.isTapped()).isFalse();
@@ -67,8 +69,8 @@ class EnragedGiantTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        assertThatThrownBy(() -> gs.playCard(
-                gd, player1, 0, 0, null, null, List.of(), List.of(artifact.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("already tapped");
         harness.assertInHand(player1, "Enraged Giant");
@@ -81,8 +83,8 @@ class EnragedGiantTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        assertThatThrownBy(() -> gs.playCard(
-                gd, player1, 0, 0, null, null, List.of(), List.of(creature.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("is not an artifact");
         assertThat(creature.isTapped()).isFalse();

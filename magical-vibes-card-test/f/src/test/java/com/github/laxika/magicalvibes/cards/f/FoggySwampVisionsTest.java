@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
 import com.github.laxika.magicalvibes.cards.t.TurtleDuck;
 import com.github.laxika.magicalvibes.cards.v.VedalkenOrrery;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -38,10 +39,9 @@ class FoggySwampVisionsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FoggySwampVisions()));
         harness.addMana(player1, ManaColor.BLACK, 3);
 
-        gs.playCard(gd, player1, 0, 2, null, null,
-                List.of(), List.of(), false,
-                null, null, null, null, false, null, null, null,
-                List.of(waterbendSourceOne.getId(), waterbendSourceTwo.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
+                .additionalCostSacrificePermanentIds(List.of(waterbendSourceOne.getId(), waterbendSourceTwo.getId()))
+                .waterbendPaid(false).build());
 
         assertThat(waterbendSourceOne.isTapped()).isFalse();
         assertThat(waterbendSourceTwo.isTapped()).isFalse();
@@ -208,10 +208,8 @@ class FoggySwampVisionsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FoggySwampVisions()));
         harness.addMana(player1, ManaColor.BLACK, 4);
 
-        gs.playCard(gd, player1, 0, 2, null, null,
-                List.of(), List.of(), false,
-                null, null, null, null, false, null, null, null,
-                List.of(artifact.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
+                .additionalCostSacrificePermanentIds(List.of(artifact.getId())).waterbendPaid(false).build());
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 

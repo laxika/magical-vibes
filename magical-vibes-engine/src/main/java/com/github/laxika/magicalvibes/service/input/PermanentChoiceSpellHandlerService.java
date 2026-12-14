@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.input;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -1275,7 +1276,8 @@ public class PermanentChoiceSpellHandlerService {
         try {
             spellCastingService.playCard(gameData,
                     new Player(context.controllerId(), gameData.playerIdToName.get(context.controllerId())),
-                    cardIndex, context.xValue(), targetId, Map.of(), List.of(), List.of(), false, null);
+                    CastRequest.forCard(cardIndex).xValue(context.xValue()).targetId(targetId)
+                            .damageAssignments(Map.of()).build());
         } catch (IllegalArgumentException | IllegalStateException failure) {
             log.info("Game {} - Word of Command could not play {}: {}", gameData.id,
                     context.cardToCast().getName(), failure.getMessage());
@@ -1340,7 +1342,7 @@ public class PermanentChoiceSpellHandlerService {
         if (context.chosenOpponentId() == null) {
             List<UUID> validTargets = targetLegalityService.computeValidOpponentChosenTargetPermanents(
                     gameData, context.cardToCast(), context.caster().getId(), chosenId,
-                    context.cast().xValue() != null ? context.cast().xValue() : 0, false);
+                    context.cast().request().xValue(), false);
             if (validTargets.isEmpty()) {
                 throw new IllegalStateException("No legal creature target remains");
             }
@@ -1355,7 +1357,7 @@ public class PermanentChoiceSpellHandlerService {
                 || !targetLegalityService.checkSpellTargeting(
                 gameData, context.cardToCast(), chosenId, null, context.caster().getId(),
                 EffectResolution.needsTarget(context.cardToCast()),
-                context.cast().xValue() != null ? context.cast().xValue() : 0,
+                context.cast().request().xValue(),
                 false, false).isEmpty()) {
             throw new IllegalStateException("Invalid creature target");
         }
@@ -1372,7 +1374,7 @@ public class PermanentChoiceSpellHandlerService {
         Card card = context.cardToCast();
         int targetPosition = card.getOpponentChosenSpellTargetIndices().get(context.nextTargetIndex());
         int groupIndex = targetGroupIndexForPosition(card, targetPosition);
-        int xValue = context.cast().xValue() != null ? context.cast().xValue() : 0;
+        int xValue = context.cast().request().xValue();
 
         if (context.chosenOpponentId() == null) {
             List<UUID> validTargets = targetLegalityService.computeValidOpponentChosenTargetGroupPermanents(

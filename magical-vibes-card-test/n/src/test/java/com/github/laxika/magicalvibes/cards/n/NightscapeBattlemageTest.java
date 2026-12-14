@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.ArcticMerfolk;
 import com.github.laxika.magicalvibes.cards.f.ForsakenCity;
 import com.github.laxika.magicalvibes.cards.m.MaggotCarrier;
 import com.github.laxika.magicalvibes.cards.s.SaprolingInfestation;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -208,8 +209,7 @@ class NightscapeBattlemageTest extends BaseCardTest {
     private void castWithAdditionalCosts(List<String> payments, java.util.UUID targetId,
                                          List<java.util.UUID> targetIds, boolean kicked) {
         harness.castDeclaringEtbTargets(player1, 0, targetId, targetIds, kicked, (castTargetId, castTargetIds) ->
-                gs.playCard(gd, player1, 0, 0, castTargetId, null, castTargetIds, List.of(), false,
-                        null, null, null, null, kicked, null, null, null, null,
-                        payments, false));
+                gs.playCard(gd, player1, CastRequest.forCard(0).targetId(castTargetId)
+                        .targetIds(castTargetIds).kicked(kicked).repeatedAdditionalCosts(payments).build()));
     }
 }

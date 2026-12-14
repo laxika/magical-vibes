@@ -118,6 +118,22 @@ class GlarbCalamitysAugurTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot cast an X spell from the top naming no X, since its X is then 0 and its mana value below 4")
+    void cannotCastXSpellFromTopWithoutNamingX() {
+        harness.addToBattlefield(player1, new GlarbCalamitysAugur());
+        Card stargaze = new Stargaze();
+        harness.setLibrary(player1, List.of(stargaze));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.ensurePriority(player1);
+
+        assertThatThrownBy(() -> gs.playCardFromLibraryTop(gd, player1, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(stargaze);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
     void topCardIsVisibleOnlyToControllerEvenWithoutPriority() {
         harness.addToBattlefield(player1, new GlarbCalamitysAugur());
         harness.setLibrary(player1, List.of(new Stargaze()));

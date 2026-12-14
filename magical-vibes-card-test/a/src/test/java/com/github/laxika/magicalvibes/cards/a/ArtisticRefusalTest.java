@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.o.OmenHawker;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -150,8 +151,8 @@ class ArtisticRefusalTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.ensurePriority(player1);
-        gs.playCard(gd, player1, 0, ChooseOneEffect.encodeModeSelection(1, 2, new int[]{1}),
-                null, null, List.of(), List.of(blueCreature.getId(), greenCreature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{1}))
+                .convokeCreatureIds(List.of(blueCreature.getId(), greenCreature.getId())).build());
 
         assertThat(blueCreature.isTapped()).isTrue();
         assertThat(greenCreature.isTapped()).isTrue();

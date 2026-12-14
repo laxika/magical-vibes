@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.d.DogWalker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -200,7 +201,7 @@ class AssembleThePlayersTest extends BaseCardTest {
                 .anyMatch(message -> message.contains("\"playableLibraryTopCards\":[{")
                         && message.contains("Dog Walker"));
 
-        gs.playCardFromLibraryTop(gd, player1, null, null, List.of(), List.of(), true);
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().castFaceDown(true).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

@@ -120,6 +120,7 @@ import com.github.laxika.magicalvibes.cards.u.UrgentNecropsy;
 import com.github.laxika.magicalvibes.cards.v.VanishIntoEternity;
 import com.github.laxika.magicalvibes.cards.v.Victimize;
 import com.github.laxika.magicalvibes.cards.v.Vivisection;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
@@ -3354,8 +3355,8 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
 
         assertThat(plan.targetId()).isNull();
         assertThat(plan.targetIds()).containsExactly(player2.getId(), player2.getId());
-        harness.getGameService().playCard(gd, player1, 0, plan.modeIndex(), plan.targetId(), null,
-                plan.targetIds(), List.of());
+        harness.getGameService().playCard(gd, player1, CastRequest.forCard(0).xValue(plan.modeIndex())
+                .targetId(plan.targetId()).targetIds(plan.targetIds()).build());
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
         harness.handleCardChosen(player2, 0);

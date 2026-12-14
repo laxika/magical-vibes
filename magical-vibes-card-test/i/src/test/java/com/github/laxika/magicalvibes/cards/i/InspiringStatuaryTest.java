@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HowlingMine;
 import com.github.laxika.magicalvibes.cards.p.PrizefighterConstruct;
 import com.github.laxika.magicalvibes.cards.w.WurmsTooth;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -45,8 +46,8 @@ class InspiringStatuaryTest extends BaseCardTest {
         Permanent statuary = harness.addToBattlefieldAndReturn(player1, new InspiringStatuary());
         harness.setHand(player1, List.of(new WurmsTooth()));
 
-        assertThatThrownBy(() -> gs.playCard(
-                gd, player1, 0, 0, null, null, List.of(), List.of(statuary.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(statuary.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(statuary.isTapped()).isFalse();
     }

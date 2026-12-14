@@ -28,6 +28,7 @@ import com.github.laxika.magicalvibes.cards.s.Stifle;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.cards.v.VexingShusher;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -204,7 +205,7 @@ class FaceDownStackIdentityTest extends BaseCardTest {
         harness.ensurePriority(player1);
         harness.clearMessages();
 
-        gs.playCardFromLibraryTop(gd, player1, null, null, List.of(), List.of(), true);
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().castFaceDown(true).build());
 
         assertHiddenFrom(player2, walker);
     }

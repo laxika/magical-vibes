@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.t.TempleThief;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -34,7 +35,8 @@ class FruitOfTizerusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playFlashbackSpell(gd, player1, 0, null, player2.getId(), List.of(), List.of(1, 2, 3), null);
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
+                .exileGraveyardCardIndices(List.of(1, 2, 3)).build());
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrderElementsOf(otherCards);
 
@@ -51,7 +53,8 @@ class FruitOfTizerusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, null, player2.getId(), List.of(), List.of(1, 2), null))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
+                .exileGraveyardCardIndices(List.of(1, 2)).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -84,8 +87,8 @@ class FruitOfTizerusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, null,
-                player2.getId(), List.of(), List.of(0, 1, 2), null))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
+                .exileGraveyardCardIndices(List.of(0, 1, 2)).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -95,8 +98,8 @@ class FruitOfTizerusTest extends BaseCardTest {
                 new TempleThief(), new TempleThief(), new TempleThief()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, null,
-                player2.getId(), List.of(), List.of(1, 2, 3), null))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
+                .exileGraveyardCardIndices(List.of(1, 2, 3)).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

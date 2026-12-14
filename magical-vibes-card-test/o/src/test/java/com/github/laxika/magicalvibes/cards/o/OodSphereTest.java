@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.o;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.WurmsTooth;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -46,7 +47,8 @@ class OodSphereTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        gs.playCard(gd, player2, 0, 0, null, null, List.of(), List.of(creature.getId()));
+        gs.playCard(gd, player2, CastRequest.forCard(0).convokeCreatureIds(List.of(creature.getId()))
+                .build());
 
         assertThat(creature.isTapped()).isTrue();
     }

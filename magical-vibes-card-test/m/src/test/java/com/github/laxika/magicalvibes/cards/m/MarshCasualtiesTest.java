@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.k.KrakenHatchling;
 import com.github.laxika.magicalvibes.cards.s.StoneworkPuma;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -44,8 +45,7 @@ class MarshCasualtiesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(), List.of(), false,
-                null, null, List.of(), List.of(), true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(player2.getId()).kicked(true).build());
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, own)).isZero();
@@ -99,8 +99,7 @@ class MarshCasualtiesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(), List.of(), false,
-                null, null, List.of(), List.of(), true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(player2.getId()).kicked(true).build());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Stonework Puma");

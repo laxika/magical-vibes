@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -133,9 +134,8 @@ class UniteTheCoalitionTest extends BaseCardTest {
     private void cast(int[] modeIndices, List<java.util.UUID> targetIds) {
         harness.setHand(player1, List.of(new UniteTheCoalition()));
         addMana();
-        gs.playCard(gd, player1, 0,
-                ChooseOneEffect.encodeRepeatedModeSelection(5, modeIndices),
-                null, null, targetIds, List.of());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeRepeatedModeSelection(5, modeIndices)).targetIds(targetIds).build());
     }
 
     private void addMana() {

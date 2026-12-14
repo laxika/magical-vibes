@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.n.NyxbornColossus;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -42,7 +43,8 @@ class EscapeVelocityTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        gs.playFlashbackSpell(gd, player1, 0, null, bears.getId(), List.of(), List.of(1, 2));
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId())
+                .exileGraveyardCardIndices(List.of(1, 2)).build());
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .containsExactlyInAnyOrder(first, second);
 
@@ -63,8 +65,8 @@ class EscapeVelocityTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(
-                gd, player1, 0, null, bears.getId(), List.of(), List.of(1)))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId())
+                .exileGraveyardCardIndices(List.of(1)).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -97,8 +99,8 @@ class EscapeVelocityTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(
-                gd, player1, 0, null, creature.getId(), List.of(), List.of(0, 1)))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(creature.getId())
+                .exileGraveyardCardIndices(List.of(0, 1)).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(aura, first, second);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();

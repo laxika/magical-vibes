@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -83,8 +84,8 @@ class CollectiveInfernoTest extends BaseCardTest {
         goblins.forEach(goblin -> goblin.setSummoningSick(true));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                goblins.stream().map(Permanent::getId).toList());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(goblins.stream().map(Permanent::getId).toList()).build());
         harness.passBothPriorities();
         harness.handleListChoice(player1, "GOBLIN");
 

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -50,10 +51,9 @@ class SecretOfBloodbendingTest extends BaseCardTest {
                 addCreatureReady(player1, new GrizzlyBears()), addCreatureReady(player1, new GrizzlyBears()),
                 addCreatureReady(player1, new GrizzlyBears()), addCreatureReady(player1, new GrizzlyBears()));
 
-        gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(), List.of(), false,
-                null, null, null, null, false, null, null, null,
-                sources.stream().map(Permanent::getId).toList(), List.of(), false,
-                null, null, List.of(), List.of(), null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
+                .additionalCostSacrificePermanentIds(sources.stream().map(Permanent::getId).toList())
+                .waterbendPaid(true).build());
         harness.passBothPriorities();
 
         assertThat(sources).allMatch(Permanent::isTapped);
@@ -131,10 +131,8 @@ class SecretOfBloodbendingTest extends BaseCardTest {
     }
 
     private void castWithWaterbendUsingMana() {
-        gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(), List.of(), false,
-                null, null, null, null, false, null, null, null,
-                List.of(), List.of(), false,
-                null, null, List.of(), List.of(), null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(player2.getId()).waterbendPaid(true)
+                .build());
         harness.passBothPriorities();
     }
 

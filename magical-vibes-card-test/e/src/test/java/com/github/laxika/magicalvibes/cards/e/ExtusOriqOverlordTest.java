@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.cards.s.SteelGolem;
 import com.github.laxika.magicalvibes.cards.t.TeachByExample;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
@@ -473,8 +474,8 @@ class ExtusOriqOverlordTest extends BaseCardTest {
             harness.ensurePriority(player1);
 
             harness.castNaming(HandAlternativeCost.Source.GRANTED_COLLECT_EVIDENCE.id(),
-                    () -> gs.playCard(gd, player1, 0, 1, null, null, List.of(), List.of(), false, null, null, null,
-                            List.of(0, 1)));
+                    () -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1)
+                            .exileGraveyardCardIndices(List.of(0, 1)).build()));
 
             assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Awaken the Blood Avatar");
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
@@ -504,8 +505,8 @@ class ExtusOriqOverlordTest extends BaseCardTest {
 
         private void castBackFaceFor(String alternativeCostId, List<UUID> alternativeCostPermanentIds) {
             harness.ensurePriority(player1);
-            gs.castForAlternativeCost(gd, alternativeCostId, () -> gs.playCard(gd, player1, 0, 1, null, null,
-                    List.of(), List.of(), false, null, null, alternativeCostPermanentIds));
+            gs.castForAlternativeCost(gd, alternativeCostId, () -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                    .xValue(1).alternateCostSacrificePermanentIds(alternativeCostPermanentIds).build()));
         }
 
         private CardView handView(int index) {

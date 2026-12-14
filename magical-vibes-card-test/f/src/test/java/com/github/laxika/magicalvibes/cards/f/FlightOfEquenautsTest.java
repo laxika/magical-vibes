@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.v.VernadiShieldmate;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -33,8 +34,8 @@ class FlightOfEquenautsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FlightOfEquenauts()));
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                convokeCreatures.stream().map(Permanent::getId).toList());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(convokeCreatures.stream().map(Permanent::getId).toList()).build());
 
         assertThat(convokeCreatures).allMatch(Permanent::isTapped);
 
@@ -58,8 +59,8 @@ class FlightOfEquenautsTest extends BaseCardTest {
         creatures.forEach(creature -> creature.setSummoningSick(true));
         harness.setHand(player1, List.of(new FlightOfEquenauts()));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                creatures.stream().map(Permanent::getId).toList());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(creatures.stream().map(Permanent::getId).toList()).build());
 
         assertThat(creatures).allMatch(Permanent::isTapped);
         harness.passBothPriorities();
@@ -73,8 +74,8 @@ class FlightOfEquenautsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FlightOfEquenauts()));
         harness.addMana(player1, ManaColor.WHITE, 8);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(creature.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "Flight of Equenauts");
     }
@@ -86,8 +87,8 @@ class FlightOfEquenautsTest extends BaseCardTest {
                 .toList();
         harness.setHand(player1, List.of(new FlightOfEquenauts()));
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                creatures.stream().map(Permanent::getId).toList()))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(creatures.stream().map(Permanent::getId).toList()).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(creatures).noneMatch(Permanent::isTapped);
         harness.assertInHand(player1, "Flight of Equenauts");

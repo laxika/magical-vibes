@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.Solemnity;
 import com.github.laxika.magicalvibes.cards.s.ScatheZombies;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -54,9 +55,10 @@ class PyrrhicStrikeTest extends BaseCardTest {
         addStrikeMana();
 
         harness.ensurePriority(player1);
-        gs.playCard(gd, player1, 0,
-                ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}),
-                null, null, List.of(artifact.getId(), creature.getId()), List.of(), false, costCreature.getId());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}))
+                .targetIds(List.of(artifact.getId(), creature.getId())).sacrificePermanentId(costCreature.getId())
+                .build());
 
         assertThat(costCreature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
         harness.passBothPriorities();
@@ -89,9 +91,9 @@ class PyrrhicStrikeTest extends BaseCardTest {
         addStrikeMana();
 
         harness.ensurePriority(player1);
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0,
-                ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0}), null, null,
-                List.of(artifact.getId()), List.of(), false, costCreature.getId()))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0})).targetIds(List.of(artifact.getId()))
+                .sacrificePermanentId(costCreature.getId()).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("all modes");
 
@@ -185,9 +187,9 @@ class PyrrhicStrikeTest extends BaseCardTest {
         addStrikeMana();
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0,
-                ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}), null, null,
-                List.of(artifact.getId(), creature.getId()), List.of(), false, creature.getId()))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}))
+                .targetIds(List.of(artifact.getId(), creature.getId())).sacrificePermanentId(creature.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(creature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
@@ -203,8 +205,10 @@ class PyrrhicStrikeTest extends BaseCardTest {
         addStrikeMana();
         harness.ensurePriority(player1);
 
-        gs.playCard(gd, player1, 0, ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}),
-                null, null, List.of(artifact.getId(), creature.getId()), List.of(), false, costCreature.getId());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}))
+                .targetIds(List.of(artifact.getId(), creature.getId())).sacrificePermanentId(costCreature.getId())
+                .build());
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.passBothPriorities();
@@ -222,9 +226,10 @@ class PyrrhicStrikeTest extends BaseCardTest {
         addStrikeMana();
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0,
-                ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}), null, null,
-                List.of(artifact.getId(), creature.getId()), List.of(), false, costCreature.getId()))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}))
+                .targetIds(List.of(artifact.getId(), creature.getId())).sacrificePermanentId(costCreature.getId())
+                .build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(costCreature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.c.CopperHostCrusher;
 import com.github.laxika.magicalvibes.cards.s.SkyclaveAerialist;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -25,7 +26,8 @@ class ThunderheadSquadronTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(convokingCreature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(convokingCreature.getId()))
+                .build());
 
         assertThat(convokingCreature.isTapped()).isTrue();
         harness.passBothPriorities();
@@ -53,7 +55,8 @@ class ThunderheadSquadronTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ThunderheadSquadron()));
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(convoker.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(convoker.getId()))
+                .build());
 
         assertThat(convoker.isTapped()).isTrue();
         harness.passBothPriorities();
@@ -66,8 +69,8 @@ class ThunderheadSquadronTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ThunderheadSquadron()));
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(convoker.getId()))).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(convoker.getId())).build())).isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "Thunderhead Squadron");
         assertThat(convoker.isTapped()).isFalse();
     }
@@ -79,8 +82,8 @@ class ThunderheadSquadronTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ThunderheadSquadron()));
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(convoker.getId()))).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(convoker.getId())).build())).isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "Thunderhead Squadron");
     }
 
@@ -90,8 +93,8 @@ class ThunderheadSquadronTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ThunderheadSquadron()));
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(convoker.getId()))).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(convoker.getId())).build())).isInstanceOf(IllegalStateException.class);
         assertThat(convoker.isTapped()).isFalse();
         harness.assertInHand(player1, "Thunderhead Squadron");
     }
@@ -102,8 +105,8 @@ class ThunderheadSquadronTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ThunderheadSquadron()));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(convoker.getId(), convoker.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(convoker.getId(), convoker.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(convoker.isTapped()).isFalse();
         harness.assertInHand(player1, "Thunderhead Squadron");

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.BalefulMastery;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.f.FireIce;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -200,8 +201,8 @@ class CurseOfSilenceTest extends BaseCardTest {
     }
 
     private void castFireAtPlayer1() {
-        gs.playCard(gd, player2, 0, 0, null,
-                Map.of(player1.getId(), 2), List.of(player1.getId()), List.of());
+        gs.playCard(gd, player2, CastRequest.forCard(0).targetIds(List.of(player1.getId()))
+                .damageAssignments(Map.of(player1.getId(), 2)).build());
     }
 
     private void castCurseOfSilence() {

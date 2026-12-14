@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.d.DarksteelRelic;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -178,8 +179,8 @@ class TalionsThroneguardTest extends BaseCardTest {
 
     private void castBargained(UUID sacrificeId) {
         harness.ensurePriority(player1);
-        gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, sacrificeId, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).sacrificePermanentId(sacrificeId).kicked(true)
+                .build());
     }
 
     private void addTalionMana(int amount) {

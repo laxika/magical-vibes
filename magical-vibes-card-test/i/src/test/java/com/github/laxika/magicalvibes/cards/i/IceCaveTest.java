@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.b.BorosRecruit;
 import com.github.laxika.magicalvibes.cards.g.GaeasSkyfolk;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MutagenicGrowth;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -224,9 +225,7 @@ class IceCaveTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.ensurePriority(player2);
-        gs.playCard(gd, player2, 0, 2, target.getId(), null, List.of(), List.of(), false,
-                null, null, null, null, true, null, null, null, null,
-                List.of(), false);
+        gs.playCard(gd, player2, CastRequest.forCard(0).xValue(2).targetId(target.getId()).kicked(true).build());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.b.BorosSwiftblade;
 import com.github.laxika.magicalvibes.cards.s.ScreechingGriffin;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -27,7 +28,8 @@ class ConclaveEquenautTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(convokeCreature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(convokeCreature.getId()))
+                .build());
 
         assertThat(convokeCreature.isTapped()).isTrue();
 
@@ -44,7 +46,8 @@ class ConclaveEquenautTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(convokeCreature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(convokeCreature.getId()))
+                .build());
 
         assertThat(convokeCreature.isTapped()).isTrue();
 
@@ -62,8 +65,8 @@ class ConclaveEquenautTest extends BaseCardTest {
         convokers.forEach(permanent -> permanent.setSummoningSick(true));
         harness.setHand(player1, List.of(new ConclaveEquenaut()));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                convokers.stream().map(Permanent::getId).toList());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(convokers.stream().map(Permanent::getId).toList()).build());
 
         assertThat(convokers).allMatch(Permanent::isTapped);
         harness.passBothPriorities();
@@ -79,8 +82,8 @@ class ConclaveEquenautTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(convoker.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(convoker.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Conclave Equenaut");
@@ -95,8 +98,8 @@ class ConclaveEquenautTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(convoker.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(convoker.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(convoker.isTapped()).isFalse();
@@ -112,8 +115,8 @@ class ConclaveEquenautTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(convoker.getId(), convoker.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(convoker.getId(), convoker.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(convoker.isTapped()).isFalse();

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.n.NyxbornBrute;
 import com.github.laxika.magicalvibes.cards.p.PhoenixOfAsh;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -27,7 +28,8 @@ class UnderworldBreachTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         prepareMainPhase();
 
-        gs.playFlashbackSpell(gd, player1, 0, null, player2.getId(), List.of(), List.of(0, 1, 2));
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
+                .exileGraveyardCardIndices(List.of(0, 1, 2)).build());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);
@@ -72,12 +74,14 @@ class UnderworldBreachTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         prepareMainPhase();
 
-        gs.playFlashbackSpell(gd, player1, 0, null, player2.getId(), List.of(), List.of(0, 1, 2));
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
+                .exileGraveyardCardIndices(List.of(0, 1, 2)).build());
         harness.passBothPriorities();
         harness.assertInGraveyard(player1, "Shock");
 
         int shockIndex = gd.playerGraveyards.get(player1.getId()).size() - 1;
-        gs.playFlashbackSpell(gd, player1, shockIndex, null, player2.getId(), List.of(), List.of(0, 1, 2));
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(shockIndex).targetId(player2.getId())
+                .exileGraveyardCardIndices(List.of(0, 1, 2)).build());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 16);

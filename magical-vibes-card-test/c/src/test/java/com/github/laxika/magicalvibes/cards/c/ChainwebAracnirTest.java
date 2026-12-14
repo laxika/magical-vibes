@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LurrusOfTheDreamDen;
 import com.github.laxika.magicalvibes.cards.v.VexingGull;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -60,7 +61,8 @@ class ChainwebAracnirTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playFlashbackSpell(gd, player1, 0, null, null, List.of(), List.of(1, 2, 3, 4), null);
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).exileGraveyardCardIndices(List.of(1, 2, 3, 4))
+                .build());
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrderElementsOf(otherCards);
 
         harness.passBothPriorities();
@@ -115,7 +117,8 @@ class ChainwebAracnirTest extends BaseCardTest {
                 new ChainwebAracnir(), new ChainwebAracnir(), new ChainwebAracnir()));
         harness.addMana(player1, ManaColor.GREEN, 5);
 
-        gs.playFlashbackSpell(gd, player1, 0, null, null, List.of(), List.of(1, 2, 3, 4), null);
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).exileGraveyardCardIndices(List.of(1, 2, 3, 4))
+                .build());
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Chainweb Aracnir")

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -82,8 +83,8 @@ class TraverseValleyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.ensurePriority(player1);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, List.of(0, 1, 2), true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).exileGraveyardCardIndices(List.of(0, 1, 2))
+                .kicked(true).build());
         harness.passBothPriorities();
 
         Permanent foundLand = findPermanent(player1, "Evolving Wilds");

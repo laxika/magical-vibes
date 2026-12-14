@@ -259,46 +259,37 @@ Run only the touched test classes by FQCN. Don't commit.
 
 ---
 
-## 64. A cast request object in place of the `playCard` overload chains
+## 64. Fold the per-cost-kind fields of `CastRequest` into a list of cost payments
 
-**Status:** open · **Found:** 2026-12-14, a code-size survey; first step of entry 65
+**Status:** open · **Found:** 2026-12-14, deferred from the `CastRequest` refactor
 
-**Problem.** `SpellCastingService` (20.1k lines, 573 methods) takes a cast's announced choices as positional parameters
-through overload chains: 17 `playCard` overloads (the longest has about 35 parameters), 16 `playFlashbackSpell`, 10
-`playCardFromLibraryTop`, 9 `playCardFromExile`, each one filling in `null`/`false`/`List.of()` and calling the next.
-`GameData.SpellCastReplay` (49 components) carries the same choices again, and every `with*` method on it re-lists all 49.
-The wire message `PlayCardRequest` (about 50 fields, with telescoping constructors of its own) is already one object, and
-`PlayCardRequestDispatchService` spreads it back out into positional arguments.
+**Problem.** `CastRequest` (and the wire `PlayCardRequest`) name the objects that pay each kind of cost in a field
+of their own: behold ×5, kicker objects, repeated-cost objects, casualty, conspire, splice, tap, counter-removal,
+discards, sacrifices, graveyard exiles. `CastCostChoices` repeats several of them for the zone casts.
 
-**Why it matters.** Every new cast-time choice (gift, casualty, behold, waterbend) adds an overload, a replay component and
-edits to every caller and every `with*` method. Positional runs of `null, null, List.of(), false` are easy to misorder, and
-the compiler can't catch two swapped `UUID`s or `List<Integer>`s.
+**Why it matters.** A new cost kind adds a component to `CastRequest`, a field to `PlayCardRequest`, a mapping in
+`PlayCardRequestDispatchService` and a reader in the cast path; two kinds paid by the same sort of object can't share
+code.
 
-**Proposed direction.** One immutable `CastRequest` record (card reference, X, targets, and the announced choices of
-CR 601.2b: mode, alternative cost id, additional costs, Phyrexian payments) with a builder and named defaults. `playCard`
-and the zone entry points take it; `SpellCastReplay` becomes, or wraps, the request; `PlayCardRequestDispatchService` builds
-it from `PlayCardRequest` once. `GameTestHarness` and the AI build requests through the builder. Behavior doesn't change.
-Optionally, in the same pass, fold the about 25 per-cost-kind fields (behold ×5, kicker ×3, repeated cost ×3, casualty, …)
-into a list of `CostPayment(costId, permanentIds, handIndices, graveyardIndices)`.
+**Proposed direction.** One list of `CostPayment(costId, permanentIds, handIndices, graveyardIndices)` in `CastRequest`,
+each cost's payer reading the entry with its id. Migrate one cost kind at a time. Behavior doesn't change.
 
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 64: replace SpellCastingService's playCard / playFlashbackSpell / playCardFromLibraryTop /
-playCardFromExile overload chains with one immutable CastRequest record plus a builder, and make GameData.SpellCastReplay
-carry it instead of its 49 components. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
-agent-docs/architecture/casting-stack.md. Pure refactor: no behavior change. Inventory every caller (engine, AI,
-GameTestHarness, card tests calling playCard directly), propose the record's fields, its defaults and where the builder
-lives, and show me before moving call sites. Then convert callers in batches, delete the overloads and the with* copy
-methods, and update agent-docs. Run only the touched test classes by FQCN plus the casting-heavy card tests I name. Don't
-commit.
+Do refactors-to-do.md entry 64: fold CastRequest's per-cost-kind fields (behold, kicker objects, repeated-cost objects,
+casualty, conspire, splice, tap, counter-removal, discards, sacrifices, graveyard exiles) into a list of
+CostPayment(costId, permanentIds, handIndices, graveyardIndices). Read AGENTS.md, agent-docs/ARCHITECTURE.md and
+agent-docs/architecture/casting-stack.md first. Pure refactor: no behavior change. Propose the cost ids and the order of
+migration before changing code, then move one cost kind per step. Run only the touched test classes by FQCN plus the
+card tests I name. Don't commit.
 ```
 
 ---
 
 ## 65. One casting pipeline for every zone instead of one per zone
 
-**Status:** open · **Found:** 2026-12-14, a code-size survey; do entry 64 first
+**Status:** open · **Found:** 2026-12-14, a code-size survey
 
 **Problem.** A spell cast from hand (`playCard`), a graveyard (`playFlashbackSpell`), the top of a library
 (`playCardFromLibraryTop`) or exile (`playCardFromExile`) goes through its own pipeline in `SpellCastingService`, each with
@@ -315,7 +306,7 @@ one such drift (exile, library-top and graveyard casts still fall back to a perm
 affordability), and `casting-stack.md` lists several more zone-by-zone differences. A fix or a new cost has to be made
 four times.
 
-**Proposed direction.** One pipeline over the `CastRequest` from entry 64, with the source (hand, another player's hand,
+**Proposed direction.** One pipeline over the `CastRequest`, with the source (hand, another player's hand,
 command zone, graveyard, exile, library top, outside the game) and the card. A small per-zone strategy supplies only what
 differs: the permission that allows the cast, the alternative costs offered, how the card leaves its zone, and what an
 abandoned cast puts back. One replay, one set of `complete*` resumes, one counter-type choice. Migrate one zone at a time
@@ -324,7 +315,7 @@ onto the hand pipeline, deleting that zone's methods as it lands.
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 65 (entry 64 must have landed): merge SpellCastingService's per-zone cast pipelines (graveyard,
+Do refactors-to-do.md entry 65: merge SpellCastingService's per-zone cast pipelines (graveyard,
 exile, library top) into the hand pipeline, so one CR 601.2 process serves every zone. Read AGENTS.md,
 agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md first; verify every CR number with get_rule. First
 map, for each zone, every way its pipeline differs from the hand's, and mark each difference as either a real rules

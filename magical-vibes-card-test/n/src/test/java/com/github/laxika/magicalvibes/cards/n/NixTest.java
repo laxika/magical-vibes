@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.Aluren;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HogaakArisenNecropolis;
 import com.github.laxika.magicalvibes.cards.s.SummonersPact;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -92,9 +93,9 @@ class NixTest extends BaseCardTest {
                 .mapToObj(i -> harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()))
                 .toList();
 
-        gs.playFlashbackSpell(gd, player1, 0, null, null, List.of(), List.of(),
-                null, List.of(), null, null, List.of(), Map.of(), List.of(), List.of(), List.of(),
-                creatures.stream().map(Permanent::getId).toList());
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of())
+                .convokeCreatureIds(creatures.stream().map(Permanent::getId).toList())
+                .exileGraveyardCardIndices(List.of()).build());
         harness.passPriority(player1);
 
         harness.setHand(player2, List.of(new Nix()));

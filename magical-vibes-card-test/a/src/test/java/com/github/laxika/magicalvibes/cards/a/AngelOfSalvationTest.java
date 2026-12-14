@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.b.BladeOfTheSixthPride;
 import com.github.laxika.magicalvibes.cards.s.SproutSwarm;
 import com.github.laxika.magicalvibes.cards.v.VeilstoneAmulet;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -197,7 +198,8 @@ class AngelOfSalvationTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AngelOfSalvation()));
         harness.addMana(player1, ManaColor.COLORLESS, 6);
         harness.addMana(player1, ManaColor.WHITE, 1);
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(convoker.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(convoker.getId()))
+                .build());
 
         assertThat(convoker.isTapped()).isTrue();
 
@@ -214,7 +216,8 @@ class AngelOfSalvationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 6);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(convoker.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(convoker.getId()))
+                .build());
         harness.passBothPriorities();
 
         assertThat(convoker.isTapped()).isTrue();

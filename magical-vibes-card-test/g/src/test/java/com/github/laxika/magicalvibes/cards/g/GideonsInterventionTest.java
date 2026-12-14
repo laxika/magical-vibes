@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -278,8 +279,8 @@ class GideonsInterventionTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.setHand(player2, List.of(new FireIce()));
         harness.addMana(player2, ManaColor.RED, 2);
-        assertThatThrownBy(() -> gs.playCard(gd, player2, 0, 0, null,
-                Map.of(bears.getId(), 2), List.of(bears.getId()), List.of()))
+        assertThatThrownBy(() -> gs.playCard(gd, player2, CastRequest.forCard(0)
+                .targetIds(List.of(bears.getId())).damageAssignments(Map.of(bears.getId(), 2)).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
 
@@ -287,8 +288,8 @@ class GideonsInterventionTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.setHand(player1, List.of(new FireIce()));
         harness.addMana(player1, ManaColor.RED, 2);
-        gs.playCard(gd, player1, 0, 0, null,
-                Map.of(bears.getId(), 2), List.of(bears.getId()), List.of());
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(bears.getId()))
+                .damageAssignments(Map.of(bears.getId(), 2)).build());
         harness.passBothPriorities();
 
         assertThat(bears.getMarkedDamage()).isZero();

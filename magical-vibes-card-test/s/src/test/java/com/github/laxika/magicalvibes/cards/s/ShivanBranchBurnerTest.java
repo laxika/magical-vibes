@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.p.PortentTracker;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -29,8 +30,8 @@ class ShivanBranchBurnerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ShivanBranchBurner()));
         harness.addMana(player1, ManaColor.RED, 2);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                convokeCreatures.stream().map(Permanent::getId).toList());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(convokeCreatures.stream().map(Permanent::getId).toList()).build());
 
         assertThat(convokeCreatures).allMatch(Permanent::isTapped);
 
@@ -47,7 +48,8 @@ class ShivanBranchBurnerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ShivanBranchBurner()));
         harness.addMana(player1, ManaColor.GREEN, 5);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(first.getId(), second.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(first.getId(), second.getId())).build());
         harness.passBothPriorities();
 
         assertThat(first.isTapped()).isTrue();
@@ -65,7 +67,7 @@ class ShivanBranchBurnerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ShivanBranchBurner()));
         harness.addMana(player1, ManaColor.RED, 6);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(tracker.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(tracker.getId())).build());
         harness.passBothPriorities();
 
         assertThat(tracker.isTapped()).isTrue();

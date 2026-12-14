@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -46,9 +47,8 @@ class StartFireTest extends BaseCardTest {
         harness.setHand(player1, List.of(new StartFire()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        gs.playCard(gd, player1, 0, 1, null,
-                Map.of(player2.getId(), 1, bears.getId(), 1),
-                List.of(player2.getId(), bears.getId()), List.of());
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).targetIds(List.of(player2.getId(), bears.getId()))
+                .damageAssignments(Map.of(player2.getId(), 1, bears.getId(), 1)).build());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore - 1);
@@ -63,8 +63,8 @@ class StartFireTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         int lifeBefore = gd.getLife(player2.getId());
-        gs.playCard(gd, player1, 0, 1, null,
-                Map.of(player2.getId(), 2), List.of(player2.getId()), List.of());
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).targetIds(List.of(player2.getId()))
+                .damageAssignments(Map.of(player2.getId(), 2)).build());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore - 2);
@@ -77,8 +77,8 @@ class StartFireTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        gs.playCard(gd, player1, 0, 1, null,
-                Map.of(bears.getId(), 2), List.of(bears.getId()), List.of());
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).targetIds(List.of(bears.getId()))
+                .damageAssignments(Map.of(bears.getId(), 2)).build());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -94,9 +94,8 @@ class StartFireTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        gs.playCard(gd, player1, 0, 1, null,
-                Map.of(player2.getId(), 1, bears.getId(), 1),
-                List.of(player2.getId(), bears.getId()), List.of());
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).targetIds(List.of(player2.getId(), bears.getId()))
+                .damageAssignments(Map.of(player2.getId(), 1, bears.getId(), 1)).build());
         gd.playerBattlefields.get(player2.getId()).remove(bears);
         gd.playerHands.get(player2.getId()).add(bears.getCard());
         harness.passBothPriorities();
@@ -112,9 +111,9 @@ class StartFireTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1, null,
-                Map.of(player2.getId(), 2, bears.getId(), 0),
-                List.of(player2.getId(), bears.getId()), List.of()))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1)
+                .targetIds(List.of(player2.getId(), bears.getId()))
+                .damageAssignments(Map.of(player2.getId(), 2, bears.getId(), 0)).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
     }

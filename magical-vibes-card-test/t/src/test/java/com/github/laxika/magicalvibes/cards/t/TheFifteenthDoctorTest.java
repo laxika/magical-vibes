@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.c.CommandersSphere;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.cards.s.SolemnSimulacrum;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -50,11 +51,12 @@ class TheFifteenthDoctorTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(firstArtifact.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(firstArtifact.getId()))
+                .build());
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> gs.playCard(
-                gd, player1, 0, 0, null, null, List.of(), List.of(secondArtifact.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(secondArtifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -132,7 +134,8 @@ class TheFifteenthDoctorTest extends BaseCardTest {
         Permanent artifact = findPermanent(player1, "Howling Mine");
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(artifact.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(artifact.getId()))
+                .build());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -150,8 +153,8 @@ class TheFifteenthDoctorTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new HowlingMine());
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        assertThatThrownBy(() -> gs.playCard(
-                gd, player1, 0, 0, null, null, List.of(), List.of(artifact.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(artifact.isTapped()).isFalse();
     }
@@ -178,8 +181,8 @@ class TheFifteenthDoctorTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        assertThatThrownBy(() -> gs.playCard(
-                gd, player1, 0, 0, null, null, List.of(), List.of(artifact.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(artifact.isTapped()).isFalse();
     }

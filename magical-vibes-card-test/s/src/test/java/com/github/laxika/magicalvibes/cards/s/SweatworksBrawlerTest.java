@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.a.AetherChaser;
 import com.github.laxika.magicalvibes.cards.h.HopeOfGhirapur;
 import com.github.laxika.magicalvibes.cards.i.ImplementOfCombustion;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -30,7 +31,8 @@ class SweatworksBrawlerTest extends BaseCardTest {
         assertThat(harness.getGameActionAvailabilityService()
                 .getPlayableCardIndices(gd, player1.getId())).contains(0);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(artifact.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(artifact.getId()))
+                .build());
 
         assertThat(artifact.isTapped()).isTrue();
         harness.passBothPriorities();
@@ -44,8 +46,8 @@ class SweatworksBrawlerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SweatworksBrawler()));
         harness.addMana(player1, ManaColor.RED, 4);
 
-        assertThatThrownBy(() -> gs.playCard(
-                gd, player1, 0, 0, null, null, List.of(), List.of(creature.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("is not an artifact");
         assertThat(creature.isTapped()).isFalse();
@@ -79,7 +81,8 @@ class SweatworksBrawlerTest extends BaseCardTest {
 
         assertThat(harness.getGameActionAvailabilityService()
                 .getPlayableCardIndices(gd, player1.getId())).contains(0);
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(artifact.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(artifact.getId()))
+                .build());
         harness.passBothPriorities();
 
         assertThat(artifact.isTapped()).isTrue();
@@ -94,8 +97,8 @@ class SweatworksBrawlerTest extends BaseCardTest {
 
         assertThat(harness.getGameActionAvailabilityService()
                 .getPlayableCardIndices(gd, player1.getId())).doesNotContain(0);
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(artifact.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(artifact.isTapped()).isFalse();
         harness.assertInHand(player1, "Sweatworks Brawler");
@@ -109,8 +112,8 @@ class SweatworksBrawlerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SweatworksBrawler()));
         harness.addMana(player1, ManaColor.RED, 4);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(artifact.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("already tapped");
         harness.assertInHand(player1, "Sweatworks Brawler");
@@ -123,8 +126,8 @@ class SweatworksBrawlerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SweatworksBrawler()));
         harness.addMana(player1, ManaColor.RED, 4);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(artifact.getId(), artifact.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(artifact.getId(), artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(artifact.isTapped()).isFalse();
         harness.assertInHand(player1, "Sweatworks Brawler");
@@ -137,8 +140,8 @@ class SweatworksBrawlerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SweatworksBrawler()));
         harness.addMana(player1, ManaColor.RED, 4);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(artifact.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(artifact.isTapped()).isFalse();
         harness.assertInHand(player1, "Sweatworks Brawler");

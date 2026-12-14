@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.c.ChandraHopesBeacon;
 import com.github.laxika.magicalvibes.cards.f.FurnaceGremlin;
 import com.github.laxika.magicalvibes.cards.i.InvasionOfInnistrad;
 import com.github.laxika.magicalvibes.cards.u.UrnOfGodfire;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -120,7 +121,8 @@ class ShatterTheSourceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCard(gd, player1, 0, 0, target.getId(), null, List.of(), List.of(convoker.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(target.getId())
+                .convokeCreatureIds(List.of(convoker.getId())).build());
         assertThat(convoker.isTapped()).isTrue();
         harness.passBothPriorities();
 
@@ -136,7 +138,8 @@ class ShatterTheSourceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ShatterTheSource()));
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        gs.playCard(gd, player1, 0, 1, artifact.getId(), null, List.of(), List.of(convoker.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).targetId(artifact.getId())
+                .convokeCreatureIds(List.of(convoker.getId())).build());
         assertThat(convoker.isTapped()).isTrue();
         harness.passBothPriorities();
 
@@ -152,8 +155,8 @@ class ShatterTheSourceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ShatterTheSource()));
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1, artifact.getId(), null,
-                List.of(), List.of(convoker.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).targetId(artifact.getId())
+                .convokeCreatureIds(List.of(convoker.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player2, "Urn of Godfire");
     }

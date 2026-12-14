@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -102,9 +103,8 @@ class StallForTimeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.ensurePriority(player1);
-        gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(first.getId(), second.getId()), List.of(),
-                false, null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(first.getId(), second.getId()))
+                .kicked(true).build());
         harness.passBothPriorities();
 
         assertThat(first.isTapped()).isTrue();

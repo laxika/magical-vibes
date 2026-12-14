@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.ai.simulation;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.ai.interaction.ReplacementOrderChoice;
 import com.github.laxika.magicalvibes.ai.AiManaManager;
 import com.github.laxika.magicalvibes.ai.AiUtils;
@@ -834,12 +835,14 @@ public class GameSimulator {
                 || !imposedSacrificeIds.isEmpty()
                 || beholdSelection.permanentId() != null || beholdSelection.handCardIndex() != null
                 || chosenAdditionalCostObjectId != null) {
-            gameService.playCard(gd, player, pc.handIndex(), pc.xValue(), pc.targetId(),
-                    null, List.of(), List.of(), false, sacrificeId, null, null, exileIndices,
-                    false, discardIndex, discardIndices, imposedSacrificeIds, multiSacrificeIds,
-                    List.of(), false,
-                    beholdSelection.permanentId(), beholdSelection.handCardIndex(), List.of(), List.of(),
-                    null, null, chosenAdditionalCostObjectId);
+            gameService.playCard(gd, player, CastRequest.forCard(pc.handIndex()).xValue(pc.xValue())
+                    .targetId(pc.targetId()).sacrificePermanentId(sacrificeId).exileGraveyardCardIndices(exileIndices)
+                    .discardHandCardIndex(discardIndex).discardHandCardIndices(discardIndices)
+                    .imposedSacrificePermanentIds(imposedSacrificeIds)
+                    .additionalCostSacrificePermanentIds(multiSacrificeIds)
+                    .beholdPermanentId(beholdSelection.permanentId())
+                    .beholdHandCardIndex(beholdSelection.handCardIndex())
+                    .chosenAdditionalCostObjectId(chosenAdditionalCostObjectId).build());
         } else {
             gameService.playCard(gd, player, pc.handIndex(), pc.xValue(), pc.targetId(), null);
         }

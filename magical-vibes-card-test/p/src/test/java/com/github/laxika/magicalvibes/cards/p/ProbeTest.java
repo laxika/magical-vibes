@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -46,8 +47,7 @@ class ProbeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(), List.of(),
-                false, null, null, List.of(), List.of(), true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(player2.getId()).kicked(true).build());
         harness.passBothPriorities();
 
         harness.handleCardChosen(player1, 0);
@@ -69,8 +69,8 @@ class ProbeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, permanentId, null, List.of(), List.of(),
-                false, null, null, List.of(), List.of(), true))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).targetId(permanentId)
+                .kicked(true).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("only target players");
     }
@@ -107,8 +107,7 @@ class ProbeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        gs.playCard(gd, player1, 0, 0, player1.getId(), null, List.of(), List.of(),
-                false, null, null, List.of(), List.of(), true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(player1.getId()).kicked(true).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(5);
@@ -135,8 +134,7 @@ class ProbeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(), List.of(),
-                false, null, null, List.of(), List.of(), true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(player2.getId()).kicked(true).build());
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, 0);
@@ -158,8 +156,7 @@ class ProbeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(), List.of(),
-                false, null, null, List.of(), List.of(), true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(player2.getId()).kicked(true).build());
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
         harness.handleCardChosen(player1, 0);

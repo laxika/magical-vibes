@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.b.BorosSignet;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -85,8 +86,9 @@ class ConclavesBlessingTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ConclavesBlessing()));
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        gs.playCard(gd, player1, 0, 0, target.getId(), null, List.of(),
-                List.of(firstCreature.getId(), secondCreature.getId(), thirdCreature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(target.getId())
+                .convokeCreatureIds(List.of(firstCreature.getId(), secondCreature.getId(), thirdCreature.getId()))
+                .build());
 
         assertThat(firstCreature.isTapped()).isTrue();
         assertThat(secondCreature.isTapped()).isTrue();
@@ -143,8 +145,8 @@ class ConclavesBlessingTest extends BaseCardTest {
         Permanent fourth = harness.addToBattlefieldAndReturn(player1, new CourierHawk());
         harness.setHand(player1, List.of(new ConclavesBlessing()));
 
-        gs.playCard(gd, player1, 0, 0, host.getId(), null, List.of(),
-                List.of(host.getId(), second.getId(), third.getId(), fourth.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(host.getId())
+                .convokeCreatureIds(List.of(host.getId(), second.getId(), third.getId(), fourth.getId())).build());
         harness.passBothPriorities();
 
         assertThat(List.of(host, second, third, fourth)).allMatch(Permanent::isTapped);

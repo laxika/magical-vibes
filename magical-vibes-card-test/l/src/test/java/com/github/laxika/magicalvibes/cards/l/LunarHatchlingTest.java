@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -53,8 +54,8 @@ class LunarHatchlingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        gs.playFlashbackSpell(gd, player1, 0, null, null, List.of(), List.of(1, 2, 3, 4, 5), null,
-                List.of(), null, forest.getId());
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).sacrificePermanentId(forest.getId())
+                .exileGraveyardCardIndices(List.of(1, 2, 3, 4, 5)).build());
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .containsExactlyInAnyOrder(forest.getCard(), otherCards.get(0), otherCards.get(1), otherCards.get(2),
@@ -75,8 +76,8 @@ class LunarHatchlingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, null, null, List.of(),
-                List.of(1, 2, 3, 4, 5), null, List.of(), null, null))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
+                .exileGraveyardCardIndices(List.of(1, 2, 3, 4, 5)).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -122,11 +123,11 @@ class LunarHatchlingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, null, null, List.of(),
-                List.of(0, 1, 2, 3, 4), null, List.of(), null, forest.getId()))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
+                .sacrificePermanentId(forest.getId()).exileGraveyardCardIndices(List.of(0, 1, 2, 3, 4)).build()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, null, null, List.of(),
-                List.of(1, 1, 2, 3, 4), null, List.of(), null, forest.getId()))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
+                .sacrificePermanentId(forest.getId()).exileGraveyardCardIndices(List.of(1, 1, 2, 3, 4)).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertOnBattlefield(player1, "Forest");
@@ -158,8 +159,8 @@ class LunarHatchlingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, null, null, List.of(),
-                List.of(1, 2, 3, 4, 5), null, List.of(), null, forest.getId()))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
+                .sacrificePermanentId(forest.getId()).exileGraveyardCardIndices(List.of(1, 2, 3, 4, 5)).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertOnBattlefield(player2, "Forest");

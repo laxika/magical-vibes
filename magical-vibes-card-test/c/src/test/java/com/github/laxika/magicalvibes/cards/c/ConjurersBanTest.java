@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.q.Quicken;
 import com.github.laxika.magicalvibes.cards.s.SkarrgTheRagePits;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -237,7 +238,8 @@ class ConjurersBanTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        gs.playCard(gd, player1, 0, 0, null, Map.of(player2.getId(), 2), List.of(player2.getId()), List.of());
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(player2.getId()))
+                .damageAssignments(Map.of(player2.getId(), 2)).build());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);

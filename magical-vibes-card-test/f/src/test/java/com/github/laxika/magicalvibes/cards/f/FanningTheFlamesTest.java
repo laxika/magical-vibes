@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.c.CravenGiant;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -93,8 +94,7 @@ class FanningTheFlamesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 6);
         harness.ensurePriority(player1);
 
-        gs.playCard(gd, player1, 0, 3, player2.getId(), null, List.of(), List.of(), false,
-                null, null, null, null, false, null, null, null, null, List.of(), true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3).targetId(player2.getId()).buyback(true).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);

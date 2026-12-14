@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -42,9 +43,9 @@ class HogaakArisenNecropolisTest extends BaseCardTest {
         Permanent secondCreature = addCreatureReady(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new HogaakArisenNecropolis()));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(firstCreature.getId(), secondCreature.getId()),
-                false, null, null, null, List.of(0, 1, 2, 3, 4));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(firstCreature.getId(), secondCreature.getId()))
+                .exileGraveyardCardIndices(List.of(0, 1, 2, 3, 4)).build());
 
         assertThat(firstCreature.isTapped()).isTrue();
         assertThat(secondCreature.isTapped()).isTrue();
@@ -65,9 +66,9 @@ class HogaakArisenNecropolisTest extends BaseCardTest {
         Permanent firstCreature = addCreatureReady(player1, new GrizzlyBears());
         Permanent secondCreature = addCreatureReady(player1, new GrizzlyBears());
 
-        gs.playFlashbackSpell(gd, player1, 0, null, null, List.of(), List.of(1, 2, 3, 4, 5),
-                null, List.of(), null, null, List.of(), Map.of(), List.of(), List.of(), List.of(),
-                List.of(firstCreature.getId(), secondCreature.getId()));
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of())
+                .convokeCreatureIds(List.of(firstCreature.getId(), secondCreature.getId()))
+                .exileGraveyardCardIndices(List.of(1, 2, 3, 4, 5)).build());
 
         assertThat(firstCreature.isTapped()).isTrue();
         assertThat(secondCreature.isTapped()).isTrue();
@@ -88,8 +89,8 @@ class HogaakArisenNecropolisTest extends BaseCardTest {
         Permanent second = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(first.getId(), second.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(first.getId(), second.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -100,8 +101,9 @@ class HogaakArisenNecropolisTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(creature.getId()), false, null, null, null, List.of(0, 1, 2, 3, 4)))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId())).exileGraveyardCardIndices(List.of(0, 1, 2, 3, 4))
+                .build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -112,8 +114,8 @@ class HogaakArisenNecropolisTest extends BaseCardTest {
                 .mapToObj(i -> addCreatureReady(player1, new GrizzlyBears())).toList();
         creatures.forEach(creature -> creature.setSummoningSick(true));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                creatures.stream().map(Permanent::getId).toList());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(creatures.stream().map(Permanent::getId).toList()).build());
         assertThat(creatures).allMatch(Permanent::isTapped);
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Hogaak, Arisen Necropolis");
@@ -126,9 +128,9 @@ class HogaakArisenNecropolisTest extends BaseCardTest {
                 .mapToObj(i -> addCreatureReady(player1, new GrizzlyBears())).toList();
         harness.addMana(player1, ManaColor.GREEN, 7);
 
-        gs.playFlashbackSpell(gd, player1, 0, null, null, List.of(), List.of(),
-                null, List.of(), null, null, List.of(), Map.of(), List.of(), List.of(), List.of(),
-                creatures.stream().map(Permanent::getId).toList());
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of())
+                .convokeCreatureIds(creatures.stream().map(Permanent::getId).toList())
+                .exileGraveyardCardIndices(List.of()).build());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(7);
         assertThat(creatures).allMatch(Permanent::isTapped);
@@ -143,9 +145,9 @@ class HogaakArisenNecropolisTest extends BaseCardTest {
         Permanent first = addCreatureReady(player1, new GrizzlyBears());
         Permanent second = addCreatureReady(player1, new GrizzlyBears());
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, null, null, List.of(),
-                List.of(0, 1, 2, 3, 4), null, List.of(), null, null, List.of(), Map.of(),
-                List.of(), List.of(), List.of(), List.of(first.getId(), second.getId())))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of())
+                .convokeCreatureIds(List.of(first.getId(), second.getId()))
+                .exileGraveyardCardIndices(List.of(0, 1, 2, 3, 4)).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -156,9 +158,9 @@ class HogaakArisenNecropolisTest extends BaseCardTest {
                 .mapToObj(i -> addCreatureReady(player1, new GrizzlyBears())).toList();
         harness.forceStep(TurnStep.UPKEEP);
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, null, null, List.of(), List.of(),
-                null, List.of(), null, null, List.of(), Map.of(), List.of(), List.of(), List.of(),
-                creatures.stream().map(Permanent::getId).toList()))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of())
+                .convokeCreatureIds(creatures.stream().map(Permanent::getId).toList())
+                .exileGraveyardCardIndices(List.of()).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

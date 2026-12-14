@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -25,8 +26,8 @@ class WillForgedGolemTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WillForgedGolem()));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(firstCreature.getId(), secondCreature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(firstCreature.getId(), secondCreature.getId())).build());
 
         assertThat(firstCreature.isTapped()).isTrue();
         assertThat(secondCreature.isTapped()).isTrue();
@@ -44,8 +45,8 @@ class WillForgedGolemTest extends BaseCardTest {
         creatures.forEach(creature -> creature.setSummoningSick(true));
         harness.setHand(player1, List.of(new WillForgedGolem()));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                creatures.stream().map(Permanent::getId).toList());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(creatures.stream().map(Permanent::getId).toList()).build());
 
         assertThat(creatures).allMatch(Permanent::isTapped);
         harness.assertNotInHand(player1, "Will-Forged Golem");
@@ -78,8 +79,8 @@ class WillForgedGolemTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WillForgedGolem()));
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(creature.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Will-Forged Golem");
@@ -93,8 +94,8 @@ class WillForgedGolemTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WillForgedGolem()));
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(creature.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(creature.isTapped()).isFalse();
@@ -109,8 +110,8 @@ class WillForgedGolemTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WillForgedGolem()));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(creature.getId(), creature.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId(), creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(creature.isTapped()).isFalse();
@@ -125,8 +126,8 @@ class WillForgedGolemTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WillForgedGolem()));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(creature.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Will-Forged Golem");
@@ -139,7 +140,8 @@ class WillForgedGolemTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WillForgedGolem()));
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(creature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(creature.getId()))
+                .build());
 
         assertThat(creature.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);

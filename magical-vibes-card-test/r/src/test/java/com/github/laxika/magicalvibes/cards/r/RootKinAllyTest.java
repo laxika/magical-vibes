@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.b.BorosRecruit;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -120,8 +121,8 @@ class RootKinAllyTest extends BaseCardTest {
                 secondRecruit, thirdRecruit, fourthRecruit);
         harness.setHand(player1, List.of(new RootKinAlly()));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                contributors.stream().map(Permanent::getId).toList());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(contributors.stream().map(Permanent::getId).toList()).build());
 
         assertThat(contributors).allMatch(Permanent::isTapped);
         harness.passBothPriorities();

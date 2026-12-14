@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.FinalFlourish;
 import com.github.laxika.magicalvibes.cards.p.PortentTracker;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -30,8 +31,10 @@ class AncientImperiosaurTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(firstConvokeCreature.getId(), secondConvokeCreature.getId(), thirdConvokeCreature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(firstConvokeCreature.getId(), secondConvokeCreature.getId(),
+                        thirdConvokeCreature.getId()))
+                .build());
         harness.passBothPriorities();
 
         Permanent imperiosaur = findPermanent(player1, "Ancient Imperiosaur");
@@ -59,8 +62,8 @@ class AncientImperiosaurTest extends BaseCardTest {
         creatures.forEach(creature -> creature.setSummoningSick(true));
         harness.setHand(player1, List.of(new AncientImperiosaur()));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                creatures.stream().map(Permanent::getId).toList());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(creatures.stream().map(Permanent::getId).toList()).build());
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Ancient Imperiosaur")
@@ -74,7 +77,8 @@ class AncientImperiosaurTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AncientImperiosaur()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(creature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(creature.getId()))
+                .build());
 
         harness.setHand(player2, List.of(new FinalFlourish()));
         harness.addMana(player2, ManaColor.BLACK, 1);
@@ -108,8 +112,8 @@ class AncientImperiosaurTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AncientImperiosaur()));
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(creature.getId(), creature.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId(), creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -120,7 +124,8 @@ class AncientImperiosaurTest extends BaseCardTest {
                 .toList();
         harness.setHand(player1, List.of(new AncientImperiosaur()));
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(), creatures))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(creatures)
+                .build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

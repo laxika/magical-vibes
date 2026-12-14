@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.c.ChampionOfLambholt;
 import com.github.laxika.magicalvibes.cards.d.DarksteelColossus;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -158,8 +159,7 @@ class EldraziConfluenceTest extends BaseCardTest {
     private void cast(int[] modeIndices, List<java.util.UUID> targetIds) {
         harness.setHand(player1, List.of(new EldraziConfluence()));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        gs.playCard(gd, player1, 0,
-                ChooseOneEffect.encodeRepeatedModeSelection(3, modeIndices),
-                null, null, targetIds, List.of());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeRepeatedModeSelection(3, modeIndices)).targetIds(targetIds).build());
     }
 }

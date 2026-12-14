@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.rules.RulesEvent;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
@@ -505,7 +506,8 @@ class SpellCastingServiceTest {
         when(gameQueryService.getPermanentManaValue(gd, artifact)).thenReturn(3);
         when(permanentRemovalService.departToGraveyard(eq(gd), eq(artifact), any(), any())).thenReturn(true);
 
-        svc.playCard(gd, player1, 0, null, target.getId(), null, null, null, false, artifact.getId());
+        svc.playCard(gd, player1, CastRequest.forCard(0).targetId(target.getId()).sacrificePermanentId(artifact.getId())
+                .build());
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getXValue()).isEqualTo(3);
@@ -534,8 +536,7 @@ class SpellCastingServiceTest {
                 .thenReturn(true);
         when(permanentRemovalService.departToGraveyard(eq(gd), eq(artifact), any(), any())).thenReturn(true);
 
-        svc.playFlashbackSpell(gd, player1, 0, null, null, List.of(), null, null,
-                List.of(), null, artifact.getId());
+        svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).sacrificePermanentId(artifact.getId()).build());
 
         verify(permanentRemovalService).departToGraveyard(eq(gd), eq(artifact),
                 eq(com.github.laxika.magicalvibes.model.DepartureIntent.sacrifice(artifact.getId())), any());
@@ -549,8 +550,8 @@ class SpellCastingServiceTest {
         Card discarded = createCreature("Discarded Creature", "{1}{G}");
         setHand(player1Id, List.of(discarded));
 
-        svc.playFlashbackSpell(gd, player1, 0, null, null, List.of(), null, null,
-                List.of(), null, null, List.of(), Map.of(), List.of(), List.of(), List.of(0));
+        svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of())
+                .discardHandCardIndices(List.of(0)).build());
 
         assertThat(gd.playerHands.get(player1Id)).isEmpty();
         verify(permanentRemovalService).removeCardFromGraveyardById(gd, spell.getId());
@@ -576,7 +577,7 @@ class SpellCastingServiceTest {
                 .thenReturn(true);
         when(castingPermissionService.isSpellCastingAllowed(gd, player1Id, spell)).thenReturn(true);
 
-        svc.playFlashbackSpell(gd, player1, 0, null, player2Id);
+        svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2Id).build());
 
         assertThat(gd.stack).singleElement().satisfies(entry ->
                 assertThat(entry.getXValue()).isEqualTo(2));
@@ -586,14 +587,40 @@ class SpellCastingServiceTest {
     }
 
     @Test
+    @DisplayName("A flashback cast naming its card by id casts that card wherever it sits in the graveyard")
+    void flashbackCastByCardIdFindsTheCard() {
+        Card spell = createSorcery("Flashback By Id", "{1}{R}");
+        spell.addSpellEffect(new DrawCardEffect());
+        spell.addCastingOption(new FlashbackCast("{R}"));
+        gd.playerGraveyards.get(player1Id).add(createCreature("Graveyard Filler", "{G}"));
+        gd.playerGraveyards.get(player1Id).add(spell);
+        addMana(player1Id, ManaColor.RED, 1);
+        when(castingPermissionService.canUseFlashback(eq(gd), eq(player1Id), any(FlashbackCast.class)))
+                .thenReturn(true);
+        when(castingPermissionService.isSpellCastingAllowed(gd, player1Id, spell)).thenReturn(true);
+
+        svc.playFlashbackSpell(gd, player1, CastRequest.forCard(spell.getId()).build());
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(spell));
+    }
+
+    @Test
+    @DisplayName("A flashback cast naming a card id that is in no graveyard it may cast from is refused")
+    void flashbackCastByUnknownCardIdIsRefused() {
+        assertThatThrownBy(() -> svc.playFlashbackSpell(gd, player1, CastRequest.forCard(UUID.randomUUID()).build()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Card is not in your graveyard");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
     void invalidGraveyardDiscardSelectionDoesNotSpendManaOrMoveSpell() {
         Card spell = prepareFlashbackDiscardSpell();
         setHand(player1Id, List.of());
         int manaBefore = gd.playerManaPools.get(player1Id).getTotal();
 
-        assertThatThrownBy(() -> svc.playFlashbackSpell(gd, player1, 0, null, null,
-                List.of(), null, null, List.of(), null, null, List.of(), Map.of(),
-                List.of(), List.of(), List.of(0)))
+        assertThatThrownBy(() -> svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of())
+                .discardHandCardIndices(List.of(0)).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(manaBefore);
@@ -618,8 +645,8 @@ class SpellCastingServiceTest {
         Card discarded = createCreature("Discarded Creature", "{1}{G}");
         setHand(player1Id, List.of(discarded));
 
-        svc.playFlashbackSpell(gd, player1, 0, null, null, List.of(), null, null,
-                List.of(), null, null, List.of(), Map.of(), List.of(), List.of(), List.of(0));
+        svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of())
+                .discardHandCardIndices(List.of(0)).build());
 
         assertThat(gd.playerHands.get(player1Id)).isEmpty();
         verify(graveyardService).discardCard(gd, player1Id, discarded, false);
@@ -643,7 +670,7 @@ class SpellCastingServiceTest {
         when(castingPermissionService.isSpellCastingAllowed(gd, player1Id, spell)).thenReturn(true);
         setHand(player1Id, List.of(createCreature("Kept Creature", "{1}{G}")));
 
-        assertThatThrownBy(() -> svc.playFlashbackSpell(gd, player1, 0, null, null))
+        assertThatThrownBy(() -> svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Must discard exactly 1");
         assertThat(gd.playerGraveyards.get(player1Id)).containsExactly(spell);
@@ -672,7 +699,7 @@ class SpellCastingServiceTest {
         gd.spellAdditionalEnterCounters.put(creature.getId(), 2);
         when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-        svc.playCard(gd, player1, 0, null, null, null, null, null, false, null);
+        svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.spellAdditionalEnterCounters).doesNotContainKey(creature.getId());
@@ -694,8 +721,8 @@ class SpellCastingServiceTest {
         addMana(player1Id, ManaColor.COLORLESS, 2);
         when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-        svc.playCard(gd, player1, 0, null, null, null,
-                List.of(firstTarget.getId(), secondTarget.getId()), List.of(), false, null);
+        svc.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(firstTarget.getId(), secondTarget.getId()))
+                .build());
 
         assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
         assertThat(gd.stack).hasSize(1);
@@ -739,7 +766,7 @@ class SpellCastingServiceTest {
         when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
         when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(4);
 
-        svc.playCard(gd, player1, 0, null, null, Map.of(), List.of(), List.of(), false, null);
+        svc.playCard(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of()).build());
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getDamageAssignments()).isEmpty();
@@ -760,9 +787,7 @@ class SpellCastingServiceTest {
         when(actionAvailabilityService.isCardPlayableWithDeclaredTargets(
                 eq(gd), eq(player1Id), eq(adventure), any(ManaPool.class), eq(0))).thenReturn(true);
 
-        svc.playCard(gd, player1, 0, null, null, null, List.of(), List.of(), false, null, null, null, null, false,
-                null, null, null, null, null, List.of(), false, null, null, List.of(), List.of(), null, null, false,
-                null, null, null, false, false, List.of(), true);
+        svc.playCard(gd, player1, CastRequest.forCard(0).adventure(true).build());
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getTargetIds()).isEmpty();
@@ -773,9 +798,7 @@ class SpellCastingServiceTest {
     void fullestCastCastsTheAdventure() {
         Card front = setUpAdventurerInHand();
 
-        svc.playCard(gd, player1, 0, null, null, null, List.of(), List.of(), false, null, null, null, null, false,
-                null, null, null, null, null, List.of(), false, null, null, List.of(), List.of(), null, null, false,
-                null, null, null, false, false, List.of(), true);
+        svc.playCard(gd, player1, CastRequest.forCard(0).adventure(true).build());
 
         assertThat(gd.stack).singleElement().satisfies(entry -> {
             assertThat(entry.isCastWithAdventure()).isTrue();
@@ -790,9 +813,7 @@ class SpellCastingServiceTest {
     void forcedUnnamedAlternativeCostCastsTheAdventure() {
         setUpAdventurerInHand();
 
-        svc.playCard(gd, player1, 0, null, null, null, List.of(), List.of(), false, null, null, null, null, false,
-                null, null, null, null, null, List.of(), false, null, null, List.of(), List.of(), null, null, false,
-                null, null, null, true, false, List.of());
+        svc.playCard(gd, player1, CastRequest.forCard(0).forceAlternateCost(true).build());
 
         assertThat(gd.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.isCastWithAdventure()).isTrue());
@@ -888,24 +909,25 @@ class SpellCastingServiceTest {
                     .thenReturn(List.of(player2Id));
             gd.announcedAlternativeCostId = "granted-discard";
 
-            svc.playCard(gd, player1, 0, null, player2Id, null, List.of(), List.of(convoker), false, null, 2,
-                    null, null, true, null, null, null, null, null, List.of(), true, null, null, List.of(),
-                    List.of(), null, null, true, null, chosenObject, 1, true, true, List.of());
+            svc.playCard(gd, player1, CastRequest.forCard(0).targetId(player2Id).forceAlternateCost(true)
+                    .convokeCreatureIds(List.of(convoker)).phyrexianLifeCount(2).kicked(true).buyback(true)
+                    .alternativeCostDiscardHandCardIndex(1).waterbendPaid(true)
+                    .chosenAdditionalCostObjectId(chosenObject).giftPromised(true).build());
 
             assertThat(gd.interaction.permanentChoiceContext())
                     .isInstanceOfSatisfying(PermanentChoiceContext.OpponentChosenSpellTarget.class, context -> {
                         GameData.SpellCastReplay cast = context.cast();
                         assertThat(context.caster()).isSameAs(player1);
                         assertThat(cast.castCardId()).isEqualTo(spell.getId());
-                        assertThat(cast.convokeCreatureIds()).containsExactly(convoker);
-                        assertThat(cast.phyrexianLifeCount()).isEqualTo(2);
-                        assertThat(cast.kicked()).isTrue();
-                        assertThat(cast.buyback()).isTrue();
-                        assertThat(cast.waterbendPaid()).isTrue();
-                        assertThat(cast.chosenAdditionalCostObjectId()).isEqualTo(chosenObject);
-                        assertThat(cast.alternativeCostDiscardHandCardIndex()).isEqualTo(1);
-                        assertThat(cast.forceAlternateCost()).isTrue();
-                        assertThat(cast.giftPromised()).isTrue();
+                        assertThat(cast.request().convokeCreatureIds()).containsExactly(convoker);
+                        assertThat(cast.request().phyrexianLifeCount()).isEqualTo(2);
+                        assertThat(cast.request().kicked()).isTrue();
+                        assertThat(cast.request().buyback()).isTrue();
+                        assertThat(cast.request().waterbendPaid()).isTrue();
+                        assertThat(cast.request().chosenAdditionalCostObjectId()).isEqualTo(chosenObject);
+                        assertThat(cast.request().alternativeCostDiscardHandCardIndex()).isEqualTo(1);
+                        assertThat(cast.request().forceAlternateCost()).isTrue();
+                        assertThat(cast.request().giftPromised()).isTrue();
                         assertThat(cast.alternativeCostId()).isEqualTo("granted-discard");
                     });
             assertThat(gd.playerHands.get(player1Id)).containsExactly(spell);
@@ -924,14 +946,12 @@ class SpellCastingServiceTest {
             when(targetLegalityService.computeValidOpponentChosenTargetPlayers(gd, adventure, player1Id, 0, false))
                     .thenReturn(List.of(player2Id));
 
-            svc.playCard(gd, player1, 0, null, player2Id, null, List.of(), List.of(), false, null, null, null, null,
-                    false, null, null, null, null, null, List.of(), false, null, null, List.of(), List.of(), null,
-                    null, false, null, null, null, false, false, List.of(), true);
+            svc.playCard(gd, player1, CastRequest.forCard(0).targetId(player2Id).adventure(true).build());
 
             assertThat(gd.interaction.permanentChoiceContext())
                     .isInstanceOfSatisfying(PermanentChoiceContext.OpponentChosenSpellTarget.class, context -> {
                         assertThat(context.cardToCast()).isSameAs(adventure);
-                        assertThat(context.cast().adventure()).isTrue();
+                        assertThat(context.cast().request().adventure()).isTrue();
                     });
             assertThat(gd.playerHands.get(player1Id)).containsExactly(front);
             assertThat(gd.stack).isEmpty();
@@ -947,7 +967,7 @@ class SpellCastingServiceTest {
         void throwsWhenGameNotRunning() {
             gd.status = GameStatus.FINISHED;
 
-            assertThatThrownBy(() -> svc.playCard(gd, player1, 0, null, null, null, null, null, false, null))
+            assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0).build()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Game is not running");
 
@@ -961,7 +981,7 @@ class SpellCastingServiceTest {
             setHand(player1Id, List.of(creature));
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of());
 
-            assertThatThrownBy(() -> svc.playCard(gd, player1, 0, null, null, null, null, null, false, null))
+            assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0).build()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Card is not playable");
 
@@ -977,7 +997,7 @@ class SpellCastingServiceTest {
             setHand(player1Id, List.of(spell));
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            assertThatThrownBy(() -> svc.playCard(gd, player1, 0, null, null, null, null, null, false, null))
+            assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0).build()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Not enough mana to pay spell");
 
@@ -1001,8 +1021,8 @@ class SpellCastingServiceTest {
             setHand(player1Id, List.of(spell, firstWhiteCard, secondWhiteCard));
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            svc.playCard(gd, player1, 0, null, null, null, List.of(), List.of(), false,
-                    null, null, List.of(), null, false, 1, List.of(1, 2));
+            svc.playCard(gd, player1, CastRequest.forCard(0).discardHandCardIndex(1)
+                    .discardHandCardIndices(List.of(1, 2)).build());
 
             verify(exileService, times(2)).exileCard(eq(gd), eq(player1Id), any(Card.class));
             assertThat(gd.playerHands.get(player1Id)).isEmpty();
@@ -1015,7 +1035,7 @@ class SpellCastingServiceTest {
             gd.playerGraveyards.get(player1Id).add(land);
             when(actionAvailabilityService.getPlayableGraveyardLandIndices(gd, player1Id)).thenReturn(List.of());
 
-            assertThatThrownBy(() -> svc.playCard(gd, player1, 0, null, null, null, null, null, true, null))
+            assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0).fromGraveyard(true).build()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Card is not playable from graveyard");
         }
@@ -1031,7 +1051,7 @@ class SpellCastingServiceTest {
                             UUID.randomUUID(), permission)));
             when(castingPermissionService.isSpellCastingAllowed(gd, player1Id, instant)).thenReturn(false);
 
-            assertThatThrownBy(() -> svc.playFlashbackSpell(gd, player1, 0, null, null))
+            assertThatThrownBy(() -> svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).build()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Card is not playable");
         }
@@ -1048,7 +1068,7 @@ class SpellCastingServiceTest {
             setHand(player1Id, List.of(land));
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            svc.playCard(gd, player1, 0, null, null, null, null, null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
             assertThat(gd.stack).isEmpty();
             assertThat(gd.playerHands.get(player1Id)).isEmpty();
@@ -1067,7 +1087,7 @@ class SpellCastingServiceTest {
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
             int beforeCount = gd.landsPlayedThisTurn.getOrDefault(player1Id, 0);
 
-            svc.playCard(gd, player1, 0, null, null, null, null, null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
             assertThat(gd.landsPlayedThisTurn.get(player1Id)).isEqualTo(beforeCount + 1);
             // Land-play special action fires "when you play a land" triggers, not spell-cast ones
@@ -1086,7 +1106,7 @@ class SpellCastingServiceTest {
             when(actionAvailabilityService.canPlayGraveyardLand(eq(gd), eq(player1Id), any(Card.class), eq(player1Id)))
                     .thenReturn(true);
 
-            svc.playCard(gd, player1, 0, null, null, null, null, null, true, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).fromGraveyard(true).build());
 
             ArgumentCaptor<Permanent> permanentCaptor = ArgumentCaptor.forClass(Permanent.class);
             verify(battlefieldEntryService).putLandOntoBattlefield(
@@ -1107,7 +1127,7 @@ class SpellCastingServiceTest {
             addMana(player1Id, ManaColor.GREEN, 2);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            svc.playCard(gd, player1, 0, null, null, null, null, null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getLast().getEntryType()).isEqualTo(StackEntryType.CREATURE_SPELL);
@@ -1127,7 +1147,7 @@ class SpellCastingServiceTest {
             addMana(player1Id, ManaColor.GREEN, 2);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            svc.playCard(gd, player1, 0, null, null, null, null, null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
             assertThat(gd.playerHands.get(player1Id)).isEmpty();
         }
@@ -1140,7 +1160,7 @@ class SpellCastingServiceTest {
             addMana(player1Id, ManaColor.GREEN, 2);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            svc.playCard(gd, player1, 0, null, null, null, null, null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
             ManaPool pool = gd.playerManaPools.get(player1Id);
             assertThat(pool.getTotal()).isEqualTo(0);
@@ -1155,7 +1175,7 @@ class SpellCastingServiceTest {
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
             int beforeCount = gd.getSpellsCastThisTurnCount(player1Id);
 
-            svc.playCard(gd, player1, 0, null, null, null, null, null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
             assertThat(gd.getSpellsCastThisTurnCount(player1Id)).isEqualTo(beforeCount + 1);
         }
@@ -1174,7 +1194,7 @@ class SpellCastingServiceTest {
             addMana(player1Id, ManaColor.RED, 2);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            svc.playCard(gd, player1, 0, null, null, null, null, null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getLast().getEntryType()).isEqualTo(StackEntryType.CREATURE_SPELL);
@@ -1191,7 +1211,7 @@ class SpellCastingServiceTest {
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             // The ETB ability chooses its target as it is put on the stack (CR 603.3d).
-            assertThatThrownBy(() -> svc.playCard(gd, player1, 0, null, player2Id, null, null, null, false, null))
+            assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0).targetId(player2Id).build()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("choose their targets when they trigger");
             assertThat(gd.stack).isEmpty();
@@ -1206,7 +1226,7 @@ class SpellCastingServiceTest {
             addMana(player1Id, ManaColor.RED, 1);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            svc.playCard(gd, player1, 0, null, player2Id, null, null, null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).targetId(player2Id).build());
 
             // validateSpellTargeting is called with needsTarget=true (spell-level targeting)
             verify(targetLegalityService).validateSpellTargeting(
@@ -1233,8 +1253,8 @@ class SpellCastingServiceTest {
             when(castingCostService.computeTargetBasedCostReduction(
                     gd, player1Id, sorcery, List.of(dinosaur.getId(), opponentCreature.getId()))).thenReturn(2);
 
-            svc.playCard(gd, player1, 0, null, null, null,
-                    List.of(dinosaur.getId(), opponentCreature.getId()), null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0)
+                    .targetIds(List.of(dinosaur.getId(), opponentCreature.getId())).build());
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
@@ -1254,8 +1274,7 @@ class SpellCastingServiceTest {
                     eq(gd), eq(player1Id), eq(instant), any(ManaCost.class), eq(targets)))
                     .thenReturn(new ManaCost("{1}"));
 
-            svc.playCard(gd, player1, 0, null, creature.getId(), null,
-                    targets, null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).targetId(creature.getId()).targetIds(targets).build());
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
@@ -1280,8 +1299,7 @@ class SpellCastingServiceTest {
             when(castingCostService.computeTargetBasedCostReduction(
                     gd, player1Id, instant, List.of(tappedCreature.getId()))).thenReturn(3);
 
-            svc.playCard(gd, player1, 0, null, null, null,
-                    List.of(tappedCreature.getId()), null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(tappedCreature.getId())).build());
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
@@ -1308,8 +1326,7 @@ class SpellCastingServiceTest {
             when(castingCostService.computeTargetBasedCostReduction(
                     gd, player1Id, instant, List.of(targetInstant.getId()))).thenReturn(2);
 
-            svc.playCard(gd, player1, 0, null, null, null,
-                    List.of(targetInstant.getId()), null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(targetInstant.getId())).build());
 
             assertThat(gd.stack).hasSize(2);
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
@@ -1324,7 +1341,7 @@ class SpellCastingServiceTest {
             addMana(player1Id, ManaColor.RED, 1);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            svc.playCard(gd, player1, 0, null, player2Id, null, null, null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).targetId(player2Id).build());
 
             // validateSpellTargeting is called with needsTarget=true (spell-level targeting)
             verify(targetLegalityService).validateSpellTargeting(
@@ -1345,7 +1362,7 @@ class SpellCastingServiceTest {
             addMana(player1Id, ManaColor.RED, 1);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            svc.playCard(gd, player1, 0, null, player2Id, null, null, null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).targetId(player2Id).build());
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getLast().getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);
@@ -1364,7 +1381,7 @@ class SpellCastingServiceTest {
             addMana(player1Id, ManaColor.RED, 1);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            svc.playCard(gd, player1, 0, null, player2Id, null, null, null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).targetId(player2Id).build());
 
             assertThat(gd.stack.getLast().getEffectsToResolve()).hasSize(1);
             assertThat(gd.stack.getLast().getEffectsToResolve().get(0)).isInstanceOf(DealDamageEffect.class);
@@ -1385,7 +1402,7 @@ class SpellCastingServiceTest {
             gd.playerLifeTotals.put(player1Id, -8);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            svc.playCard(gd, player1, 0, null, player2Id, null, null, null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).targetId(player2Id).build());
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.getLife(player1Id)).isEqualTo(-8);
@@ -1408,8 +1425,8 @@ class SpellCastingServiceTest {
             gd.playerBattlefields.get(player2Id).add(first);
             gd.playerBattlefields.get(player2Id).add(second);
 
-            assertThatThrownBy(() -> svc.playCard(gd, player1, 0, null, null, null,
-                    List.of(first.getId(), second.getId()), null, false, null))
+            assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0)
+                    .targetIds(List.of(first.getId(), second.getId())).build()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Not enough life");
 
@@ -1440,8 +1457,7 @@ class SpellCastingServiceTest {
             gd.playerBattlefields.get(player2Id).add(first);
             gd.playerBattlefields.get(player2Id).add(second);
 
-            svc.playCard(gd, player1, 0, null, null, null,
-                    List.of(first.getId(), second.getId()), null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(first.getId(), second.getId())).build());
 
             assertThat(gd.stack).hasSize(1);
             verify(lifeSupport).applyLifePayment(gd, player1Id, 6, "Test Purge");
@@ -1482,7 +1498,7 @@ class SpellCastingServiceTest {
             addMana(player1Id, ManaColor.BLUE, 1);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            svc.playCard(gd, player1, 0, null, null, null, null, null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getLast().getEntryType()).isEqualTo(StackEntryType.SORCERY_SPELL);
@@ -1503,7 +1519,7 @@ class SpellCastingServiceTest {
             addMana(player1Id, ManaColor.WHITE, 2);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            svc.playCard(gd, player1, 0, null, null, null, null, null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getLast().getEntryType()).isEqualTo(StackEntryType.ENCHANTMENT_SPELL);
@@ -1524,7 +1540,7 @@ class SpellCastingServiceTest {
             addMana(player1Id, ManaColor.COLORLESS, 2);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            svc.playCard(gd, player1, 0, null, null, null, null, null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getLast().getEntryType()).isEqualTo(StackEntryType.ARTIFACT_SPELL);
@@ -1546,7 +1562,8 @@ class SpellCastingServiceTest {
             addMana(player1Id, ManaColor.RED, 5);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            assertThatThrownBy(() -> svc.playCard(gd, player1, 0, -1, player2Id, null, null, null, false, null))
+            assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0).xValue(-1).targetId(player2Id)
+                    .build()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("X value cannot be negative");
         }
@@ -1561,7 +1578,8 @@ class SpellCastingServiceTest {
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             // Have 3 red mana: 1R for base cost, leaves 2 for X. Asking for X=3 should fail
-            assertThatThrownBy(() -> svc.playCard(gd, player1, 0, 3, player2Id, null, null, null, false, null))
+            assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0).xValue(3).targetId(player2Id)
+                    .build()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Not enough mana");
         }
@@ -1579,8 +1597,7 @@ class SpellCastingServiceTest {
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
             when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any(), any())).thenReturn(true);
 
-            svc.playCard(gd, player1, 0, 2, null, null, null, List.of(), false, null,
-                    null, List.of(), List.of(), false, null, List.of(1));
+            svc.playCard(gd, player1, CastRequest.forCard(0).xValue(2).discardHandCardIndices(List.of(1)).build());
 
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
             assertThat(gd.playerHands.get(player1Id)).isEmpty();
@@ -1607,7 +1624,7 @@ class SpellCastingServiceTest {
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             // Mode index 5 is out of bounds (0 and 1 are valid)
-            assertThatThrownBy(() -> svc.playCard(gd, player1, 0, 5, null, null, null, null, false, null))
+            assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0).xValue(5).build()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Invalid mode index: 5");
         }
@@ -1625,7 +1642,7 @@ class SpellCastingServiceTest {
             setHand(player1Id, List.of(front));
             gd.announcedAlternativeCostId = "granted-blitz";
 
-            assertThatThrownBy(() -> svc.playCard(gd, player1, 0, 1, null, null, null, null, false, null))
+            assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Card does not have that alternative cost");
 
@@ -1655,7 +1672,7 @@ class SpellCastingServiceTest {
             lenient().when(castingCostService.consumeFreeCastFromBattlefield(
                     eq(gd), eq(player1Id), argThat(backFaceAsTheCard), any(Zone.class))).thenReturn(true);
 
-            svc.playCard(gd, player1, 0, 1, null, null, null, null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Back Face");
@@ -1676,7 +1693,7 @@ class SpellCastingServiceTest {
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             // Choose mode 1 (second option)
-            svc.playCard(gd, player1, 0, 1, null, null, null, null, false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getLast().getEffectsToResolve()).hasSize(1);
@@ -1706,7 +1723,7 @@ class SpellCastingServiceTest {
             when(gameQueryService.getEffectivePower(gd, creature)).thenReturn(2);
             when(permanentRemovalService.departToGraveyard(eq(gd), eq(creature), any(), any())).thenReturn(true);
 
-            svc.playCard(gd, player1, 0, 0, null, null, null, null, false, creature.getId());
+            svc.playCard(gd, player1, CastRequest.forCard(0).sacrificePermanentId(creature.getId()).build());
 
             verify(permanentRemovalService).departToGraveyard(eq(gd), eq(creature),
                 eq(com.github.laxika.magicalvibes.model.DepartureIntent.sacrifice(creature.getId())), any());
@@ -1732,8 +1749,8 @@ class SpellCastingServiceTest {
             addMana(player1Id, ManaColor.COLORLESS, 1);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            svc.playCard(gd, player1, 0, 0, null, Map.of(player2Id, 2),
-                    List.of(player2Id), List.of(), false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(player2Id))
+                    .damageAssignments(Map.of(player2Id, 2)).build());
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getLast().getDamageAssignments())
@@ -1757,7 +1774,8 @@ class SpellCastingServiceTest {
 
             UUID fakeCreatureId = UUID.randomUUID();
 
-            assertThatThrownBy(() -> svc.playCard(gd, player1, 0, null, null, null, null, List.of(fakeCreatureId), false, null))
+            assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0)
+                    .convokeCreatureIds(List.of(fakeCreatureId)).build()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Convoke creature not found on your battlefield");
         }
@@ -1777,7 +1795,8 @@ class SpellCastingServiceTest {
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
             when(gameQueryService.isCreature(eq(gd), any(Permanent.class))).thenReturn(true);
 
-            assertThatThrownBy(() -> svc.playCard(gd, player1, 0, null, null, null, null, List.of(tapperPerm.getId()), false, null))
+            assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0)
+                    .convokeCreatureIds(List.of(tapperPerm.getId())).build()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("is already tapped");
         }
@@ -1805,7 +1824,7 @@ class SpellCastingServiceTest {
                     gd, player1Id, convokeCard, 0, null, false, false)).thenReturn(0);
             when(gameQueryService.isCreature(eq(gd), any(Permanent.class))).thenReturn(true);
 
-            svc.playCard(gd, player1, 0, null, null, null, null, List.of(helperId), false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(helperId)).build());
 
             // Verify creature was tapped
             Permanent helperResult = gd.playerBattlefields.get(player1Id).stream()
@@ -1846,7 +1865,7 @@ class SpellCastingServiceTest {
             when(gameQueryService.isArtifact(eq(gd), any(Permanent.class))).thenReturn(true);
             when(gameQueryService.isCreature(eq(gd), any(Permanent.class))).thenReturn(false);
 
-            svc.playCard(gd, player1, 0, null, null, null, null, List.of(helperPerm.getId()), false, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(helperPerm.getId())).build());
 
             assertThat(helperPerm.isTapped()).isTrue();
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
@@ -1914,8 +1933,7 @@ class SpellCastingServiceTest {
             addMana(player1Id, ManaColor.GREEN, 9);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            svc.playCard(gd, player1, 0, 3, null, null, List.of(), List.of(), false,
-                    null, null, null, null, true);
+            svc.playCard(gd, player1, CastRequest.forCard(0).xValue(3).kicked(true).build());
 
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
             assertThat(gd.stack).hasSize(1);
@@ -2004,7 +2022,7 @@ class SpellCastingServiceTest {
         void throwsWhenGameNotRunning() {
             gd.status = GameStatus.FINISHED;
 
-            assertThatThrownBy(() -> svc.playCardFromExile(gd, player1, UUID.randomUUID(), 0, null))
+            assertThatThrownBy(() -> svc.playCardFromExile(gd, player1, CastRequest.forCard(UUID.randomUUID()).build()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Game is not running");
         }
@@ -2014,7 +2032,7 @@ class SpellCastingServiceTest {
         void throwsWhenNoExiledCards() {
             gd.exiledCards.clear();
 
-            assertThatThrownBy(() -> svc.playCardFromExile(gd, player1, UUID.randomUUID(), 0, null))
+            assertThatThrownBy(() -> svc.playCardFromExile(gd, player1, CastRequest.forCard(UUID.randomUUID()).build()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Card not found in exile");
         }
@@ -2025,7 +2043,8 @@ class SpellCastingServiceTest {
             Card exiledCard = createCreature("Exiled Creature", "{1}{G}");
             gd.addToExile(player1Id, exiledCard);
 
-            assertThatThrownBy(() -> svc.playCardFromExile(gd, player1, exiledCard.getId(), 0, null))
+            assertThatThrownBy(() -> svc.playCardFromExile(gd, player1, CastRequest.forCard(exiledCard.getId())
+                    .build()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("No permission to play this exiled card");
         }
@@ -2038,7 +2057,7 @@ class SpellCastingServiceTest {
             // Add a dummy card to exile so the "no exiled cards" check passes
             gd.addToExile(player1Id, createCreature("Dummy Card", "{G}"));
 
-            assertThatThrownBy(() -> svc.playCardFromExile(gd, player1, fakeId, 0, null))
+            assertThatThrownBy(() -> svc.playCardFromExile(gd, player1, CastRequest.forCard(fakeId).build()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Card not found in exile");
         }
@@ -2051,7 +2070,7 @@ class SpellCastingServiceTest {
             gd.grantExilePlayPermission(land.getId(), player1Id, Duration.PERMANENT);
             when(castingPermissionService.exilePlayPermissionAdmits(gd, player1Id, land.getId(), land, false)).thenReturn(true);
 
-            svc.playCardFromExile(gd, player1, land.getId(), 0, null);
+            svc.playCardFromExile(gd, player1, CastRequest.forCard(land.getId()).build());
 
             assertThat(gd.stack).isEmpty();
             assertThat(gd.getPlayerExiledCards(player1Id)).isEmpty();
@@ -2074,7 +2093,7 @@ class SpellCastingServiceTest {
             UUID missingCardId = UUID.randomUUID();
             gd.permitPlayFromOutsideGame("Wish", null, player1.getId(), List.of(missingCardId), false, false);
 
-            assertThatThrownBy(() -> svc.playCardFromExile(gd, player1, missingCardId, 0, null))
+            assertThatThrownBy(() -> svc.playCardFromExile(gd, player1, CastRequest.forCard(missingCardId).build()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Card not found outside the game");
         }
@@ -2085,7 +2104,7 @@ class SpellCastingServiceTest {
             Card card = createCreature("Sideboard Bear", "{1}{G}");
             gd.playerSideboards.put(player1Id, List.of(card));
 
-            assertThatThrownBy(() -> svc.playCardFromExile(gd, player1, card.getId(), 0, null))
+            assertThatThrownBy(() -> svc.playCardFromExile(gd, player1, CastRequest.forCard(card.getId()).build()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("No permission to play this card from outside the game");
         }
@@ -2099,7 +2118,7 @@ class SpellCastingServiceTest {
             when(castingPermissionService.exilePlayPermissionAdmits(gd, player1Id, creature.getId(), creature, false)).thenReturn(true);
             addMana(player1Id, ManaColor.GREEN, 2);
 
-            svc.playCardFromExile(gd, player1, creature.getId(), 0, null);
+            svc.playCardFromExile(gd, player1, CastRequest.forCard(creature.getId()).build());
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getLast().getEntryType()).isEqualTo(StackEntryType.CREATURE_SPELL);
@@ -2127,8 +2146,7 @@ class SpellCastingServiceTest {
                     argThat(face -> "Little Stomp".equals(face.getName())), eq(true))).thenReturn(true);
             addMana(player1Id, ManaColor.RED, 1);
 
-            svc.playCardFromExile(gd, player1, creature.getId(), 0, null, List.of(), List.of(), List.of(),
-                    List.of(), false, CastCostChoices.NONE, true);
+            svc.playCardFromExile(gd, player1, CastRequest.forCard(creature.getId()).adventure(true).build());
 
             StackEntry entry = gd.stack.getLast();
             assertThat(entry.getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);
@@ -2151,7 +2169,7 @@ class SpellCastingServiceTest {
                     argThat(face -> "Exiled Sword".equals(face.getName())), eq(false))).thenReturn(true);
             addMana(player1Id, ManaColor.WHITE, 2);
 
-            svc.playCardFromExile(gd, player1, creature.getId(), 1, null);
+            svc.playCardFromExile(gd, player1, CastRequest.forCard(creature.getId()).xValue(1).build());
 
             StackEntry entry = gd.stack.getLast();
             assertThat(entry.getEntryType()).isEqualTo(StackEntryType.ARTIFACT_SPELL);
@@ -2214,7 +2232,8 @@ class SpellCastingServiceTest {
                     .validateSpellTargeting(gd, instant, player2Id, null, player1Id, true);
             addMana(player1Id, ManaColor.RED, 1);
 
-            assertThatThrownBy(() -> svc.playCardFromExile(gd, player1, instant.getId(), 0, player2Id))
+            assertThatThrownBy(() -> svc.playCardFromExile(gd, player1, CastRequest.forCard(instant.getId())
+                    .targetId(player2Id).build()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Invalid target");
 
@@ -2233,7 +2252,7 @@ class SpellCastingServiceTest {
             gd.setExilePlayWithoutPayingManaCost(creature.getId(), true);
             // Player has no mana at all — the play must still succeed.
 
-            svc.playCardFromExile(gd, player1, creature.getId(), 0, null);
+            svc.playCardFromExile(gd, player1, CastRequest.forCard(creature.getId()).build());
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Free Bear");
@@ -2253,7 +2272,7 @@ class SpellCastingServiceTest {
             addMana(player1Id, ManaColor.GREEN, 1);
             int before = gd.getSpellsCastThisTurnCount(player1Id);
 
-            svc.playCardFromExile(gd, player1, creature.getId(), 0, null);
+            svc.playCardFromExile(gd, player1, CastRequest.forCard(creature.getId()).build());
 
             assertThat(gd.getSpellsCastThisTurnCount(player1Id)).isEqualTo(before + 1);
         }
@@ -2312,8 +2331,8 @@ class SpellCastingServiceTest {
             onlyTimeCountersRemovable(0);
             Card card = exileCardWithCounterCost();
 
-            assertThatThrownBy(() -> svc.playCardFromExile(gd, player1, card.getId(), 0, null,
-                    List.of(creature.getId())))
+            assertThatThrownBy(() -> svc.playCardFromExile(gd, player1, CastRequest.forCard(card.getId())
+                    .counterCostPermanentIds(List.of(creature.getId())).build()))
                     .isInstanceOf(IllegalStateException.class);
 
             assertThat(creature.getCounterCount(CounterType.STUN)).isEqualTo(1);
@@ -2327,7 +2346,8 @@ class SpellCastingServiceTest {
             onlyTimeCountersRemovable(1);
             Card card = exileCardWithCounterCost();
 
-            svc.playCardFromExile(gd, player1, card.getId(), 0, null, List.of(creature.getId()));
+            svc.playCardFromExile(gd, player1, CastRequest.forCard(card.getId())
+                    .counterCostPermanentIds(List.of(creature.getId())).build());
 
             assertThat(gd.interaction.activeInteraction()).isNull();
             assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(card));
@@ -2341,8 +2361,9 @@ class SpellCastingServiceTest {
             onlyTimeCountersRemovable(0);
             Card card = graveyardCardWithAnyKindCounterCost();
 
-            assertThatThrownBy(() -> svc.playFlashbackSpell(gd, player1, 0, null, null, List.of(), null, null,
-                    List.of(), null, null, List.of(creature.getId()), Map.of()))
+            assertThatThrownBy(() -> svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
+                    .damageAssignments(Map.of()).additionalCostSacrificePermanentIds(List.of(creature.getId()))
+                    .build()))
                     .isInstanceOf(IllegalStateException.class);
 
             assertThat(creature.getCounterCount(CounterType.STUN)).isEqualTo(1);
@@ -2356,8 +2377,8 @@ class SpellCastingServiceTest {
             onlyTimeCountersRemovable(1);
             Card card = graveyardCardWithAnyKindCounterCost();
 
-            svc.playFlashbackSpell(gd, player1, 0, null, null, List.of(), null, null,
-                    List.of(), null, null, List.of(creature.getId()), Map.of());
+            svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of())
+                    .additionalCostSacrificePermanentIds(List.of(creature.getId())).build());
 
             assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(card));
             assertThat(creature.getCounterCount(CounterType.TIME)).isZero();
@@ -2455,8 +2476,8 @@ class SpellCastingServiceTest {
                     eq(gd), eq(player1Id), eq(spell), anyInt(), eq(Zone.HAND), anyBoolean(), anyBoolean()))
                     .thenReturn(Map.of(player2Id, 1));
 
-            svc.playCard(gd, player1, 0, null, null, null, List.of(), List.of(), false,
-                    null, null, List.of(), null, false, 1, List.of(1));
+            svc.playCard(gd, player1, CastRequest.forCard(0).discardHandCardIndex(1).discardHandCardIndices(List.of(1))
+                    .build());
 
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
             assertThat(rulesEvents(gd)).contains(new ActionEvent.TaxPaid(player1Id, player2Id, 1));

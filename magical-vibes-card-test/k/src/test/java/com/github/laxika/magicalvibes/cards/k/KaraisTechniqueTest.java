@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -91,10 +92,9 @@ class KaraisTechniqueTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
 
-        gs.playCard(gd, player1, 0,
-                ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0}),
-                null, null, List.of(target.getId()), List.of(), false, null, null,
-                List.of(attacker.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0}))
+                .targetIds(List.of(target.getId())).alternateCostSacrificePermanentIds(List.of(attacker.getId()))
+                .build());
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Grizzly Bears");
@@ -179,10 +179,9 @@ class KaraisTechniqueTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0,
-                ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0}),
-                null, null, List.of(target.getId()), List.of(), false, null, null,
-                List.of(attacker.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0})).targetIds(List.of(target.getId()))
+                .alternateCostSacrificePermanentIds(List.of(attacker.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Karai's Technique");

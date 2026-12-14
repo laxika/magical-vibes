@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.i.Incinerate;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.z.RoostOfDrakes;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -98,8 +99,8 @@ class VodalianMindsingerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, true, null, null, null, null, List.of("{1}{G}"), false);
+        gs.playCard(gd, player1, CastRequest.forCard(0).kicked(true)
+                .repeatedAdditionalCosts(List.of("{1}{G}")).build());
         harness.passBothPriorities();
         assertThat(findPermanent(player1, "Vodalian Mindsinger")
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);

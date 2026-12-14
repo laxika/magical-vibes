@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.input;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.AdventureCast;
@@ -184,7 +185,7 @@ public class MayCastHandlerService {
         try {
             if (card.hasType(CardType.LAND)) {
                 spellCastingService.playCard(gameData, new Player(playerId, gameData.playerIdToName.get(playerId)),
-                        cardIndex, 0, null, Map.of(), List.of(), List.of(), false, null);
+                        CastRequest.forCard(cardIndex).damageAssignments(Map.of()).build());
                 gameData.wordOfCommandCastingCard = false;
                 if (!gameData.interaction.isAwaitingInput()) {
                     inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -230,7 +231,7 @@ public class MayCastHandlerService {
             }
 
             spellCastingService.playCard(gameData, new Player(playerId, gameData.playerIdToName.get(playerId)),
-                    cardIndex, 0, null, Map.of(), List.of(), List.of(), false, null);
+                    CastRequest.forCard(cardIndex).damageAssignments(Map.of()).build());
         } catch (IllegalArgumentException | IllegalStateException failure) {
             log.info("Game {} - Word of Command could not play {}: {}", gameData.id,
                     card.getName(), failure.getMessage());

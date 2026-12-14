@@ -199,6 +199,6 @@ class QuarantineFieldTest extends BaseCardTest {
         harness.setHand(player1, List.of(new QuarantineField()));
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, xValue * 2);
-        gs.playCard(gd, player1, 0, xValue, null, null, List.of(), List.of());
+        gs.playCard(gd, player1, 0, xValue, null, null);
     }
 }

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.u;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.WurmsTooth;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -41,7 +42,8 @@ class UniversalSurveillanceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        gs.playCard(gd, player1, 0, 2, null, null, List.of(), List.of(artifact.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).convokeCreatureIds(List.of(artifact.getId()))
+                .build());
 
         assertThat(artifact.isTapped()).isTrue();
         harness.passBothPriorities();
@@ -74,8 +76,8 @@ class UniversalSurveillanceTest extends BaseCardTest {
                 new UniversalSurveillance(), new UniversalSurveillance(), new UniversalSurveillance()));
         harness.addMana(player1, ManaColor.BLUE, 3);
 
-        gs.playCard(gd, player1, 0, 2, null, null, List.of(),
-                List.of(firstArtifact.getId(), secondArtifact.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
+                .convokeCreatureIds(List.of(firstArtifact.getId(), secondArtifact.getId())).build());
         harness.passBothPriorities();
 
         assertThat(firstArtifact.isTapped()).isTrue();
@@ -93,8 +95,8 @@ class UniversalSurveillanceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1, null, null, List.of(),
-                List.of(artifact.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1)
+                .convokeCreatureIds(List.of(artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.stack).isEmpty();
@@ -109,8 +111,8 @@ class UniversalSurveillanceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new UniversalSurveillance()));
         harness.addMana(player1, ManaColor.BLUE, 3);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 1, null, null, List.of(),
-                List.of(artifact.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1)
+                .convokeCreatureIds(List.of(artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.stack).isEmpty();

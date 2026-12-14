@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.AshcoatBear;
 import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.f.FathomSeer;
 import com.github.laxika.magicalvibes.cards.g.Greenseeker;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -95,8 +96,7 @@ class SpellBurstTest extends BaseCardTest {
     }
 
     private void castWithBuybackForX(com.github.laxika.magicalvibes.model.Player player, java.util.UUID targetId) {
-        gs.playCard(gd, player, 0, 2, targetId, null, List.of(), List.of(), false, null, null, List.of(),
-                List.of(), false, null, List.of(), null, null, List.of(), true);
+        gs.playCard(gd, player, CastRequest.forCard(0).xValue(2).targetId(targetId).buyback(true).build());
     }
 
     @Test

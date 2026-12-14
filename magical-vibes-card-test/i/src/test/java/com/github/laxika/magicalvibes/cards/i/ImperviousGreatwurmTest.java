@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.i;
 
 import com.github.laxika.magicalvibes.cards.t.Terminate;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -36,8 +37,8 @@ class ImperviousGreatwurmTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ImperviousGreatwurm()));
         harness.addMana(player1, ManaColor.GREEN, 7);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(firstHelper.getId(), secondHelper.getId(), thirdHelper.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(firstHelper.getId(), secondHelper.getId(), thirdHelper.getId())).build());
 
         assertThat(firstHelper.isTapped()).isTrue();
         assertThat(secondHelper.isTapped()).isTrue();
@@ -62,8 +63,8 @@ class ImperviousGreatwurmTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ImperviousGreatwurm()));
         harness.addMana(player1, ManaColor.COLORLESS, 7);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(first.getId(), second.getId(), third.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(first.getId(), second.getId(), third.getId())).build());
         harness.passBothPriorities();
 
         assertThat(first.isTapped()).isTrue();
@@ -89,8 +90,9 @@ class ImperviousGreatwurmTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ImperviousGreatwurm()));
         harness.addMana(player1, ManaColor.GREEN, 9);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(helper.getId()))).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(helper.getId())).build()))
+                .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Impervious Greatwurm");
         assertThat(gd.stack).isEmpty();
@@ -103,8 +105,9 @@ class ImperviousGreatwurmTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ImperviousGreatwurm()));
         harness.addMana(player1, ManaColor.GREEN, 9);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(helper.getId()))).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(helper.getId())).build()))
+                .isInstanceOf(IllegalStateException.class);
 
         assertThat(helper.isTapped()).isFalse();
         harness.assertInHand(player1, "Impervious Greatwurm");
@@ -118,8 +121,9 @@ class ImperviousGreatwurmTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ImperviousGreatwurm()));
         harness.addMana(player1, ManaColor.GREEN, 8);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(helper.getId(), helper.getId()))).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(helper.getId(), helper.getId())).build()))
+                .isInstanceOf(IllegalStateException.class);
 
         assertThat(helper.isTapped()).isFalse();
         harness.assertInHand(player1, "Impervious Greatwurm");

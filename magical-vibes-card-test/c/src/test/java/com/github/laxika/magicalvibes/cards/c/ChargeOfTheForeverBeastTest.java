@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.v.VivienMonstersAdvocate;
 import com.github.laxika.magicalvibes.cards.w.WallOfBlossoms;
 import com.github.laxika.magicalvibes.cards.w.WallOfStone;
 import com.github.laxika.magicalvibes.cards.y.YargleAndMultani;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -173,8 +174,8 @@ class ChargeOfTheForeverBeastTest extends BaseCardTest {
     }
 
     private void castCharge(UUID targetId, Integer revealedHandCardIndex) {
-        gs.playCard(gd, player1, 0, 0, targetId, null, List.of(), List.of(), false,
-                null, null, List.of(), List.of(), false, revealedHandCardIndex);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(targetId)
+                .discardHandCardIndex(revealedHandCardIndex).build());
     }
 
     private void addMana() {

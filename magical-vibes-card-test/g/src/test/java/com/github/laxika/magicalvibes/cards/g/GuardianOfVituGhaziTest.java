@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.c.CourierHawk;
 import com.github.laxika.magicalvibes.cards.e.ElvesOfDeepShadow;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -26,8 +27,8 @@ class GuardianOfVituGhaziTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(firstCreature.getId(), secondCreature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(firstCreature.getId(), secondCreature.getId())).build());
 
         assertThat(firstCreature.isTapped()).isTrue();
         assertThat(secondCreature.isTapped()).isTrue();
@@ -45,8 +46,8 @@ class GuardianOfVituGhaziTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GuardianOfVituGhazi()));
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(firstCreature.getId(), secondCreature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(firstCreature.getId(), secondCreature.getId())).build());
 
         assertThat(firstCreature.isTapped()).isTrue();
         assertThat(secondCreature.isTapped()).isTrue();
@@ -90,7 +91,8 @@ class GuardianOfVituGhaziTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GuardianOfVituGhazi()));
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(elf.getId(), hawk.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(elf.getId(), hawk.getId()))
+                .build());
         harness.passBothPriorities();
 
         assertThat(elf.isTapped()).isTrue();
@@ -108,8 +110,8 @@ class GuardianOfVituGhaziTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 6);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(elf.getId()))).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(elf.getId())).build())).isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Guardian of Vitu-Ghazi");
         harness.assertNotOnBattlefield(player1, "Guardian of Vitu-Ghazi");
@@ -123,8 +125,8 @@ class GuardianOfVituGhaziTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 6);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(elf.getId()))).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(elf.getId())).build())).isInstanceOf(IllegalStateException.class);
 
         assertThat(elf.isTapped()).isFalse();
         harness.assertInHand(player1, "Guardian of Vitu-Ghazi");
@@ -138,8 +140,8 @@ class GuardianOfVituGhaziTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 6);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(elf.getId()))).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(elf.getId())).build())).isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Guardian of Vitu-Ghazi");
         harness.assertNotOnBattlefield(player1, "Guardian of Vitu-Ghazi");

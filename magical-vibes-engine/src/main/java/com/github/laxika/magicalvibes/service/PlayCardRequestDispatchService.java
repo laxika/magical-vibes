@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service;
 
 import com.github.laxika.magicalvibes.model.CastCostChoices;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Card;
@@ -103,11 +104,12 @@ public class PlayCardRequestDispatchService {
                     || Boolean.TRUE.equals(request.morph())) {
                 throw new IllegalArgumentException("Conflicting Adventure casting source");
             }
-            gameService.playCardFromExile(gameData, player, request.fromExileCardId(), request.xValue(),
-                    request.targetId(), listOrEmpty(request.targetIds()),
-                    listOrEmpty(request.exileCounterCostPermanentIds()), listOrEmpty(request.convokeCreatureIds()),
-                    listOrEmpty(request.additionalCostSacrificePermanentIds()), waterbendPaid(request),
-                    costChoices(request), true);
+            gameService.playCardFromExile(gameData, player, CastRequest.forCard(request.fromExileCardId())
+                    .xValue(request.xValue()).targetId(request.targetId()).targetIds(request.targetIds())
+                    .counterCostPermanentIds(request.exileCounterCostPermanentIds())
+                    .convokeCreatureIds(request.convokeCreatureIds())
+                    .additionalCostSacrificePermanentIds(request.additionalCostSacrificePermanentIds())
+                    .waterbendPaid(request.waterbendPaid()).costChoices(costChoices(request)).adventure(true).build());
             return;
         }
         if (Boolean.TRUE.equals(request.adventure()) && Boolean.TRUE.equals(request.fromGraveyard())) {
@@ -125,106 +127,34 @@ public class PlayCardRequestDispatchService {
             return;
         }
         if (Boolean.TRUE.equals(request.fromLibraryTop())) {
-            CastCostChoices costChoices = costChoices(request);
-            if (!costChoices.isEmpty() || !listOrEmpty(request.targetIds()).isEmpty()) {
-                gameService.playCardFromLibraryTop(gameData, player, request.xValue(), request.targetId(),
-                        listOrEmpty(request.targetIds()), listOrEmpty(request.exileCounterCostPermanentIds()),
-                        listOrEmpty(request.additionalCostSacrificePermanentIds()),
-                        Boolean.TRUE.equals(request.morph()), Boolean.TRUE.equals(request.adventure()),
-                        request.libraryOwnerId(), costChoices);
-                return;
-            }
-            if (request.libraryOwnerId() != null) {
-                gameService.playCardFromLibraryTop(gameData, player, request.xValue(), request.targetId(),
-                        listOrEmpty(request.exileCounterCostPermanentIds()),
-                        listOrEmpty(request.additionalCostSacrificePermanentIds()),
-                        Boolean.TRUE.equals(request.morph()), Boolean.TRUE.equals(request.adventure()),
-                        request.libraryOwnerId());
-                return;
-            }
-            if (Boolean.TRUE.equals(request.adventure())) {
-                gameService.playCardFromLibraryTop(gameData, player, request.xValue(), request.targetId(),
-                        listOrEmpty(request.exileCounterCostPermanentIds()),
-                        listOrEmpty(request.additionalCostSacrificePermanentIds()),
-                        Boolean.TRUE.equals(request.morph()), true);
-                return;
-            }
-            if (Boolean.TRUE.equals(request.morph())) {
-                gameService.playCardFromLibraryTop(gameData, player, request.xValue(), request.targetId(),
-                        listOrEmpty(request.exileCounterCostPermanentIds()),
-                        listOrEmpty(request.additionalCostSacrificePermanentIds()), true);
-                return;
-            }
-            List<UUID> counterCostPermanentIds = listOrEmpty(request.exileCounterCostPermanentIds());
-            List<UUID> additionalCostSacrificePermanentIds = listOrEmpty(request.additionalCostSacrificePermanentIds());
-            if (counterCostPermanentIds.isEmpty() && additionalCostSacrificePermanentIds.isEmpty()) {
-                gameService.playCardFromLibraryTop(gameData, player, request.xValue(), request.targetId());
-            } else if (additionalCostSacrificePermanentIds.isEmpty()) {
-                gameService.playCardFromLibraryTop(gameData, player, request.xValue(), request.targetId(),
-                        counterCostPermanentIds);
-            } else {
-                gameService.playCardFromLibraryTop(gameData, player, request.xValue(), request.targetId(),
-                        counterCostPermanentIds, additionalCostSacrificePermanentIds);
-            }
+            gameService.playCardFromLibraryTop(gameData, player, CastRequest.builder().xValue(request.xValue())
+                    .targetId(request.targetId()).targetIds(request.targetIds())
+                    .counterCostPermanentIds(request.exileCounterCostPermanentIds())
+                    .additionalCostSacrificePermanentIds(request.additionalCostSacrificePermanentIds())
+                    .castFaceDown(Boolean.TRUE.equals(request.morph()))
+                    .adventure(Boolean.TRUE.equals(request.adventure())).libraryOwnerId(request.libraryOwnerId())
+                    .costChoices(costChoices(request)).build());
             return;
         }
         if (Boolean.TRUE.equals(request.flashback())) {
-            CardType chosenGraveyardType = request.chosenGraveyardType() != null
-                    ? CardType.valueOf(request.chosenGraveyardType()) : null;
-            gameService.playFlashbackSpell(gameData, player, request.cardIndex(), request.xValue(), request.targetId(),
-                    listOrEmpty(request.targetIds()), request.exileGraveyardCardIndices(), chosenGraveyardType,
-                    listOrEmpty(request.alternateCostSacrificePermanentIds()), request.discardHandCardIndex(),
-                    request.sacrificePermanentId(), listOrEmpty(request.additionalCostSacrificePermanentIds()),
-                    request.damageAssignments(), listOrEmpty(request.beholdPermanentIds()),
-                    listOrEmpty(request.beholdHandCardIndices()),
-                    nullIfEmpty(request.discardHandCardIndices()),
-                    listOrEmpty(request.convokeCreatureIds()), costChoices(request));
+            gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(request.cardIndex())
+                    .xValue(request.xValue()).targetId(request.targetId()).targetIds(request.targetIds())
+                    .exileGraveyardCardIndices(request.exileGraveyardCardIndices())
+                    .chosenGraveyardType(request.chosenGraveyardType() != null
+                            ? CardType.valueOf(request.chosenGraveyardType()) : null)
+                    .tapPermanentIds(request.alternateCostSacrificePermanentIds())
+                    .retraceDiscardHandCardIndex(request.discardHandCardIndex())
+                    .sacrificePermanentId(request.sacrificePermanentId())
+                    .additionalCostSacrificePermanentIds(request.additionalCostSacrificePermanentIds())
+                    .damageAssignments(request.damageAssignments())
+                    .beholdPermanentIds(request.beholdPermanentIds())
+                    .beholdHandCardIndices(request.beholdHandCardIndices())
+                    .discardHandCardIndices(request.discardHandCardIndices())
+                    .convokeCreatureIds(request.convokeCreatureIds()).costChoices(costChoices(request)).build());
             return;
         }
         if (request.fromExileCardId() != null) {
-            boolean flashforwardCast = Boolean.TRUE.equals(request.alternateCost());
-            if (flashforwardCast
-                    && request.waterbendPaid() == null
-                    && (request.additionalCostSacrificePermanentIds() == null
-                    || request.additionalCostSacrificePermanentIds().isEmpty())
-                    && (request.exileCounterCostPermanentIds() == null
-                    || request.exileCounterCostPermanentIds().isEmpty())
-                    && (request.convokeCreatureIds() == null || request.convokeCreatureIds().isEmpty())) {
-                gameService.playCardFromExile(gameData, player, request.fromExileCardId(), request.xValue(),
-                        request.targetId(), true);
-                return;
-            }
-            CastCostChoices costChoices = costChoices(request);
-            if (!costChoices.isEmpty() && !listOrEmpty(request.targetIds()).isEmpty()) {
-                gameService.playCardFromExile(gameData, player, request.fromExileCardId(), request.xValue(),
-                        request.targetId(), listOrEmpty(request.targetIds()),
-                        listOrEmpty(request.exileCounterCostPermanentIds()),
-                        listOrEmpty(request.convokeCreatureIds()),
-                        listOrEmpty(request.additionalCostSacrificePermanentIds()), waterbendPaid(request),
-                        costChoices);
-            } else if (!costChoices.isEmpty()) {
-                gameService.playCardFromExile(gameData, player, request.fromExileCardId(), request.xValue(),
-                        request.targetId(), listOrEmpty(request.exileCounterCostPermanentIds()),
-                        listOrEmpty(request.convokeCreatureIds()),
-                        listOrEmpty(request.additionalCostSacrificePermanentIds()), waterbendPaid(request),
-                        costChoices);
-            } else if (request.waterbendPaid() != null
-                    || request.additionalCostSacrificePermanentIds() != null
-                    && !request.additionalCostSacrificePermanentIds().isEmpty()) {
-                gameService.playCardFromExile(gameData, player, request.fromExileCardId(), request.xValue(),
-                        request.targetId(), listOrEmpty(request.exileCounterCostPermanentIds()),
-                        listOrEmpty(request.convokeCreatureIds()),
-                        listOrEmpty(request.additionalCostSacrificePermanentIds()), waterbendPaid(request));
-            } else if (!listOrEmpty(request.targetIds()).isEmpty()) {
-                gameService.playCardFromExileWithTargets(gameData, player, request.fromExileCardId(),
-                        request.xValue(), request.targetId(), listOrEmpty(request.targetIds()),
-                        listOrEmpty(request.exileCounterCostPermanentIds()),
-                        listOrEmpty(request.convokeCreatureIds()));
-            } else {
-                gameService.playCardFromExile(gameData, player, request.fromExileCardId(), request.xValue(),
-                        request.targetId(), listOrEmpty(request.exileCounterCostPermanentIds()),
-                        listOrEmpty(request.convokeCreatureIds()));
-            }
+            gameService.playCardFromExile(gameData, player, exileCast(request));
             return;
         }
         requireNoOptionalCostObjectsApart(request);
@@ -256,23 +186,29 @@ public class PlayCardRequestDispatchService {
                 ? CardSubtype.valueOf(request.beholdCreatureType()) : null;
         CardSubtype chosenCreatureType = request.chosenCreatureType() != null
                 ? CardSubtype.valueOf(request.chosenCreatureType()) : null;
-        // The empty-to-null normalization on the two list costs mirrors the presence checks the
-        // former per-field branches keyed on, so an empty list still means "cost not used".
-        gameService.playCard(gameData, player, request.cardIndex(), request.xValue(), request.targetId(),
-                request.damageAssignments(), listOrEmpty(request.targetIds()), listOrEmpty(request.convokeCreatureIds()),
-                Boolean.TRUE.equals(request.fromGraveyard()), request.sacrificePermanentId(),
-                request.phyrexianLifeCount(), nullIfEmpty(request.alternateCostSacrificePermanentIds()),
-                nullIfEmpty(request.exileGraveyardCardIndices()),
-                Boolean.TRUE.equals(request.kicked()), request.discardHandCardIndex(),
-                nullIfEmpty(request.discardHandCardIndices()), nullIfEmpty(request.imposedSacrificePermanentIds()),
-                nullIfEmpty(request.additionalCostSacrificePermanentIds()),
-                request.repeatedAdditionalCosts() != null ? request.repeatedAdditionalCosts() : List.of(),
-                Boolean.TRUE.equals(request.buyback()), request.beholdPermanentId(), request.beholdHandCardIndex(),
-                listOrEmpty(request.beholdPermanentIds()), listOrEmpty(request.beholdHandCardIndices()),
-                chosenBeholdType, chosenCreatureType, waterbendPaid(request),
-                request.payLifeForAdditionalCost(), request.chosenAdditionalCostObjectId(), request.modalXValue(),
-                request.alternativeCostDiscardHandCardIndex(), forceAlternateCost,
-                Boolean.TRUE.equals(request.giftPromised()), listOrEmpty(request.casualtyCreatureIds()), adventure);
+        gameService.playCard(gameData, player, CastRequest.forCard(request.cardIndex()).xValue(request.xValue())
+                .targetId(request.targetId()).damageAssignments(request.damageAssignments())
+                .targetIds(request.targetIds()).convokeCreatureIds(request.convokeCreatureIds())
+                .fromGraveyard(Boolean.TRUE.equals(request.fromGraveyard()))
+                .sacrificePermanentId(request.sacrificePermanentId())
+                .phyrexianLifeCount(request.phyrexianLifeCount())
+                .alternateCostSacrificePermanentIds(request.alternateCostSacrificePermanentIds())
+                .exileGraveyardCardIndices(nullIfEmpty(request.exileGraveyardCardIndices()))
+                .kicked(Boolean.TRUE.equals(request.kicked())).discardHandCardIndex(request.discardHandCardIndex())
+                .discardHandCardIndices(request.discardHandCardIndices())
+                .imposedSacrificePermanentIds(request.imposedSacrificePermanentIds())
+                .additionalCostSacrificePermanentIds(request.additionalCostSacrificePermanentIds())
+                .repeatedAdditionalCosts(request.repeatedAdditionalCosts())
+                .buyback(Boolean.TRUE.equals(request.buyback())).beholdPermanentId(request.beholdPermanentId())
+                .beholdHandCardIndex(request.beholdHandCardIndex()).beholdPermanentIds(request.beholdPermanentIds())
+                .beholdHandCardIndices(request.beholdHandCardIndices()).beholdChosenSubtype(chosenBeholdType)
+                .chosenCreatureType(chosenCreatureType).waterbendPaid(request.waterbendPaid())
+                .payLifeForAdditionalCost(request.payLifeForAdditionalCost())
+                .chosenAdditionalCostObjectId(request.chosenAdditionalCostObjectId())
+                .modalXValue(request.modalXValue())
+                .alternativeCostDiscardHandCardIndex(request.alternativeCostDiscardHandCardIndex())
+                .forceAlternateCost(forceAlternateCost).giftPromised(Boolean.TRUE.equals(request.giftPromised()))
+                .casualtyCreatureIds(request.casualtyCreatureIds()).adventure(adventure).build());
     }
 
     /**
@@ -297,6 +233,36 @@ public class PlayCardRequestDispatchService {
         }
         return !isPlotAlternateCast(gameData, player, request) && !isWarpAlternateCast(gameData, player, request)
                 && request.alternativeCostDiscardHandCardIndex() == null;
+    }
+
+    /**
+     * The cast from exile {@code request} makes. A flashforward cast naming no other cost announces only its X and
+     * target. Any other announces its counter-removal cost and convoke; with cost choices also its targets and those
+     * choices; with cost choices, a waterbend answer or permanents for its additional cost also those permanents and
+     * the answer, and otherwise its targets.
+     */
+    private static CastRequest exileCast(PlayCardRequest request) {
+        CastRequest.Builder cast = CastRequest.forCard(request.fromExileCardId()).xValue(request.xValue())
+                .targetId(request.targetId());
+        boolean flashforwardCast = Boolean.TRUE.equals(request.alternateCost());
+        if (flashforwardCast && request.waterbendPaid() == null
+                && listOrEmpty(request.additionalCostSacrificePermanentIds()).isEmpty()
+                && listOrEmpty(request.exileCounterCostPermanentIds()).isEmpty()
+                && listOrEmpty(request.convokeCreatureIds()).isEmpty()) {
+            return cast.flashforwardCast(true).build();
+        }
+        cast.counterCostPermanentIds(request.exileCounterCostPermanentIds())
+                .convokeCreatureIds(request.convokeCreatureIds());
+        CastCostChoices costChoices = costChoices(request);
+        if (!costChoices.isEmpty()) {
+            cast.targetIds(request.targetIds()).costChoices(costChoices);
+        }
+        if (!costChoices.isEmpty() || request.waterbendPaid() != null
+                || !listOrEmpty(request.additionalCostSacrificePermanentIds()).isEmpty()) {
+            return cast.additionalCostSacrificePermanentIds(request.additionalCostSacrificePermanentIds())
+                    .waterbendPaid(request.waterbendPaid()).build();
+        }
+        return cast.targetIds(request.targetIds()).build();
     }
 
     /**
@@ -336,13 +302,6 @@ public class PlayCardRequestDispatchService {
 
     private static <T> List<T> nullIfEmpty(List<T> list) {
         return list == null || list.isEmpty() ? null : list;
-    }
-
-    private static boolean waterbendPaid(PlayCardRequest request) {
-        return Boolean.TRUE.equals(request.waterbendPaid())
-                || (request.waterbendPaid() == null
-                && request.additionalCostSacrificePermanentIds() != null
-                && !request.additionalCostSacrificePermanentIds().isEmpty());
     }
 
     private static boolean isPlotAlternateCast(GameData gameData, Player player, PlayCardRequest request) {

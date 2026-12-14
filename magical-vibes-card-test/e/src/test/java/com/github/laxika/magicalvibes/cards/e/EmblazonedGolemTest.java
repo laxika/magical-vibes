@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -128,7 +129,6 @@ class EmblazonedGolemTest extends BaseCardTest {
 
     private void castWithKickerX(int xValue) {
         harness.ensurePriority(player1);
-        gs.playCard(gd, player1, 0, xValue, null, null, List.of(), List.of(), false,
-                null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(xValue).kicked(true).build());
     }
 }

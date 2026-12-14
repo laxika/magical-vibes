@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.d.Dodecapod;
 import com.github.laxika.magicalvibes.cards.f.FerventCharge;
 import com.github.laxika.magicalvibes.cards.p.PenumbraWurm;
 import com.github.laxika.magicalvibes.cards.z.RoostOfDrakes;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -187,8 +188,7 @@ class IlluminateTest extends BaseCardTest {
             harness.castSorcery(player1, 0, xValue, targetId);
             return;
         }
-        gs.playCard(gd, player1, 0, xValue, targetId, null, List.of(), List.of(), false,
-                null, null, null, null, kicked, null, null, null, null,
-                additionalCosts, false);
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(xValue).targetId(targetId).kicked(kicked)
+                .repeatedAdditionalCosts(additionalCosts).build());
     }
 }

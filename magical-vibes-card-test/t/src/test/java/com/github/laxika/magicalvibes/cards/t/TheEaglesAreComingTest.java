@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.i.IronHillsStalwart;
 import com.github.laxika.magicalvibes.cards.h.HellsparkElemental;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -219,8 +220,7 @@ class TheEaglesAreComingTest extends BaseCardTest {
 
     private void castKickedTargets(List<UUID> targets) {
         harness.ensurePriority(player1);
-        gs.playCard(gd, player1, 0, 0, null, null, targets, List.of(), false,
-                null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(targets).kicked(true).build());
     }
 
     private void cast(Permanent target) {

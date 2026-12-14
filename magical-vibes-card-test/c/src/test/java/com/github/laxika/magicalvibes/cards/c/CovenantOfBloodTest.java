@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.a.AjaniSteadfast;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -40,8 +41,8 @@ class CovenantOfBloodTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CovenantOfBlood()));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
-        gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(),
-                List.of(firstCreature.getId(), secondCreature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
+                .convokeCreatureIds(List.of(firstCreature.getId(), secondCreature.getId())).build());
 
         assertThat(firstCreature.isTapped()).isTrue();
         assertThat(secondCreature.isTapped()).isTrue();
@@ -102,7 +103,8 @@ class CovenantOfBloodTest extends BaseCardTest {
             creatures.add(creature.getId());
         }
         harness.setHand(player1, List.of(new CovenantOfBlood()));
-        gs.playCard(gd, player1, 0, 0, player2.getId(), null, List.of(), creatures);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
+                .convokeCreatureIds(creatures).build());
         assertThat(gd.playerBattlefields.get(player1.getId())).allMatch(Permanent::isTapped);
         harness.passBothPriorities();
         harness.assertLife(player1, 24);

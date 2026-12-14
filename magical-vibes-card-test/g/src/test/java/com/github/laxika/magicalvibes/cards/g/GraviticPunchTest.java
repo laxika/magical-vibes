@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.SureStrike;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -60,8 +61,8 @@ class GraviticPunchTest extends BaseCardTest {
         addMana();
 
         UUID giantId = harness.getPermanentId(player1, "Hill Giant");
-        gs.playFlashbackSpell(gd, player1, 0, null, null,
-                List.of(giantId, player2.getId()), null, null, List.of(), 0);
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetIds(List.of(giantId, player2.getId()))
+                .retraceDiscardHandCardIndex(0).build());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 17);
@@ -156,8 +157,8 @@ class GraviticPunchTest extends BaseCardTest {
         addMana();
 
         UUID giantId = harness.getPermanentId(player1, "Hill Giant");
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, 0, null, null,
-                List.of(giantId, player2.getId()), null, null, List.of(), null))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
+                .targetIds(List.of(giantId, player2.getId())).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("discard");
         harness.assertInGraveyard(player1, "Gravitic Punch");
@@ -177,8 +178,8 @@ class GraviticPunchTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLUE, 1);
 
         UUID giantId = harness.getPermanentId(player1, "Hill Giant");
-        gs.playFlashbackSpell(gd, player1, 0, null, null,
-                List.of(giantId, player2.getId()), null, null, List.of(), 0);
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetIds(List.of(giantId, player2.getId()))
+                .retraceDiscardHandCardIndex(0).build());
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .extracting(card -> card.getId()).contains(discarded.getId()).doesNotContain(spell.getId());

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.a.AuroraGriffin;
 import com.github.laxika.magicalvibes.cards.r.RushingRiver;
 import com.github.laxika.magicalvibes.cards.z.RoostOfDrakes;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -158,8 +159,7 @@ class SunscapeBattlemageTest extends BaseCardTest {
             harness.castKickedCreatureWithRepeatedCosts(player1, 0, targetId, payments);
             return;
         }
-        gs.playCard(gd, player1, 0, 0, targetId, null, List.of(), List.of(), false,
-                null, null, null, null, false, null, null, null, null,
-                payments, false);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(targetId).repeatedAdditionalCosts(payments)
+                .build());
     }
 }

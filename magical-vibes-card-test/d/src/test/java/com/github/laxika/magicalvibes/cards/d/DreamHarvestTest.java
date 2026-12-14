@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.i.IronShieldElf;
 import com.github.laxika.magicalvibes.cards.e.EndBlazeEpiphany;
 import com.github.laxika.magicalvibes.cards.r.RequitingHex;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -203,8 +204,8 @@ class DreamHarvestTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         assertThatThrownBy(() -> harness.inMutationScope(() ->
-                harness.getSpellCastingService().playCardFromExile(
-                        gd, player1, spell.getId(), 3, targetId)))
+                harness.getSpellCastingService().playCardFromExile(gd, player1, CastRequest.forCard(spell.getId())
+                        .xValue(3).targetId(targetId).build())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(spell);
     }

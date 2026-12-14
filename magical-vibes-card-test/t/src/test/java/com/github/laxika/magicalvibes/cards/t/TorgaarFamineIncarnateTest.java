@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GravebaneZombie;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.m.MuldrothaTheGravetide;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -329,8 +330,8 @@ class TorgaarFamineIncarnateTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        gs.castCommander(gd, player1, torgaar.getId(), () -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, List.of(zombie.getId(), scholar.getId())));
+        gs.castCommander(gd, player1, torgaar.getId(), () -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .alternateCostSacrificePermanentIds(List.of(zombie.getId(), scholar.getId())).build()));
 
         var choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice.options()).containsExactly("Put it into its owner's library", "Kalitas, Traitor of Ghet");

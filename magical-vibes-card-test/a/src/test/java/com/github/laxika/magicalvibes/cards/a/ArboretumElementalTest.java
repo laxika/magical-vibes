@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.CollarTheCulprit;
 import com.github.laxika.magicalvibes.cards.i.IronshellBeetle;
 import com.github.laxika.magicalvibes.cards.s.SureStrike;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -41,7 +42,8 @@ class ArboretumElementalTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ArboretumElemental()));
         harness.addMana(player1, ManaColor.COLORLESS, 7);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(first.getId(), second.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(first.getId(), second.getId())).build());
 
         assertThat(first.isTapped()).isTrue();
         assertThat(second.isTapped()).isTrue();
@@ -58,7 +60,7 @@ class ArboretumElementalTest extends BaseCardTest {
         }
         harness.setHand(player1, List.of(new ArboretumElemental()));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), convokers);
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(convokers).build());
 
         assertThat(findPermanents(player1, "Ironshell Beetle")).allMatch(Permanent::isTapped);
         harness.passBothPriorities();
@@ -73,8 +75,8 @@ class ArboretumElementalTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 7);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(beetle.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(beetle.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.stack).isEmpty();
@@ -88,8 +90,8 @@ class ArboretumElementalTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 7);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(beetle.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(beetle.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(beetle.isTapped()).isFalse();
@@ -102,8 +104,8 @@ class ArboretumElementalTest extends BaseCardTest {
         Permanent beetle = harness.addToBattlefieldAndReturn(player1, new IronshellBeetle());
         harness.setHand(player1, List.of(new ArboretumElemental()));
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), Collections.nCopies(9, beetle.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(Collections.nCopies(9, beetle.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(beetle.isTapped()).isFalse();

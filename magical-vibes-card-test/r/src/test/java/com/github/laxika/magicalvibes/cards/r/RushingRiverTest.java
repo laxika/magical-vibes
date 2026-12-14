@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.m.ManaCylix;
 import com.github.laxika.magicalvibes.cards.m.MeteorCrater;
 import com.github.laxika.magicalvibes.cards.m.MoggJailer;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -39,11 +40,9 @@ class RushingRiverTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RushingRiver()));
         addBaseMana();
 
-        harness.getGameService().playCard(
-                harness.getGameData(), player1, 0, 0, null, null,
-                List.of(firstTarget.getId(), secondTarget.getId()), List.of(), false, land.getId(), null,
-                null, null, true
-        );
+        harness.getGameService().playCard(harness.getGameData(), player1, CastRequest.forCard(0)
+                .targetIds(List.of(firstTarget.getId(), secondTarget.getId())).sacrificePermanentId(land.getId())
+                .kicked(true).build());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Meteor Crater");
@@ -85,10 +84,10 @@ class RushingRiverTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RushingRiver()));
         addBaseMana();
 
-        assertThatThrownBy(() -> harness.getGameService().playCard(
-                harness.getGameData(), player1, 0, 0, null, null,
-                List.of(target.getId(), target.getId()), List.of(), false, land.getId(), null,
-                null, null, true))
+        assertThatThrownBy(() -> harness.getGameService().playCard(harness.getGameData(), player1,
+                CastRequest.forCard(0).targetIds(List.of(target.getId(), target.getId()))
+                .sacrificePermanentId(land.getId())
+                .kicked(true).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -100,10 +99,9 @@ class RushingRiverTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RushingRiver()));
         addBaseMana();
 
-        assertThatThrownBy(() -> harness.getGameService().playCard(
-                harness.getGameData(), player1, 0, 0, null, null,
-                List.of(firstTarget.getId(), secondTarget.getId()), List.of(), false,
-                invalidSacrifice.getId(), null, null, null, true))
+        assertThatThrownBy(() -> harness.getGameService().playCard(harness.getGameData(), player1,
+                CastRequest.forCard(0).targetIds(List.of(firstTarget.getId(), secondTarget.getId()))
+                .sacrificePermanentId(invalidSacrifice.getId()).kicked(true).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("a land");
     }
@@ -119,9 +117,9 @@ class RushingRiverTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
-        gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(firstTarget.getId(), secondTarget.getId()), List.of(), false,
-                land.getId(), null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .targetIds(List.of(firstTarget.getId(), secondTarget.getId())).sacrificePermanentId(land.getId())
+                .kicked(true).build());
         harness.castInstant(player2, 0, firstTarget.getId());
         harness.passBothPriorities();
         harness.assertInHand(player2, "Mogg Jailer");

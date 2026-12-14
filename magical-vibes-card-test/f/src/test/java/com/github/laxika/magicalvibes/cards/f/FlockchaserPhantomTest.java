@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.s.SolRing;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -33,15 +34,15 @@ class FlockchaserPhantomTest extends BaseCardTest {
 
         UUID creatureId = creature.getId();
         harness.setHand(player1, List.of(new SolRing()));
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(creatureId));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(creatureId)).build());
 
         assertThat(creature.isTapped()).isTrue();
         harness.passBothPriorities();
 
         creature.untap();
         harness.setHand(player1, List.of(new SolRing()));
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(creatureId)))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creatureId)).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -55,7 +56,7 @@ class FlockchaserPhantomTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.setHand(player1, List.of(new SolRing()));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(phantom.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(phantom.getId())).build());
         resolveAllTriggers();
 
         assertThat(phantom.isTapped()).isTrue();
@@ -76,8 +77,8 @@ class FlockchaserPhantomTest extends BaseCardTest {
         harness.castArtifact(player1, 0);
         resolveAllTriggers();
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(phantom.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(phantom.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(phantom.isTapped()).isFalse();
     }
@@ -93,12 +94,12 @@ class FlockchaserPhantomTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.setHand(player1, List.of(new SolRing(), new SolRing()));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(first.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(first.getId())).build());
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Sol Ring");
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(second.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(second.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -115,7 +116,7 @@ class FlockchaserPhantomTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.setHand(player1, List.of(new SolRing()));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(helper.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(helper.getId())).build());
         resolveAllTriggers();
 
         assertThat(helper.isTapped()).isTrue();
@@ -133,8 +134,8 @@ class FlockchaserPhantomTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                helpers.stream().map(Permanent::getId).toList());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(helpers.stream().map(Permanent::getId).toList()).build());
         resolveAllTriggers();
 
         assertThat(helpers).allMatch(Permanent::isTapped);
@@ -158,8 +159,8 @@ class FlockchaserPhantomTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SolRing()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(phantom.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(phantom.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

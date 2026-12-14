@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyStrength;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -148,7 +149,7 @@ class MisterGutsyTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.inMutationScope(() -> harness.getSpellCastingService()
-                .playCardFromExile(gd, player1, top.getId(), 0, null));
+                .playCardFromExile(gd, player1, CastRequest.forCard(top.getId()).build()));
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Mister Gutsy");
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();

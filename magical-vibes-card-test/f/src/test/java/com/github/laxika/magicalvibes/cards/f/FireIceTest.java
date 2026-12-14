@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GaddockTeeg;
 import com.github.laxika.magicalvibes.cards.k.KavuMauler;
 import com.github.laxika.magicalvibes.cards.m.MeddlingMage;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -90,9 +91,8 @@ class FireIceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FireIce()));
         addMana(ManaColor.RED);
 
-        gs.playCard(gd, player1, 0, 0, null,
-                Map.of(player2.getId(), 1, kavu.getId(), 1),
-                List.of(player2.getId(), kavu.getId()), List.of());
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(player2.getId(), kavu.getId()))
+                .damageAssignments(Map.of(player2.getId(), 1, kavu.getId(), 1)).build());
         gd.playerBattlefields.get(player2.getId()).remove(kavu);
         harness.passBothPriorities();
 
@@ -105,9 +105,9 @@ class FireIceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FireIce()));
         addMana(ManaColor.RED);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null,
-                Map.of(player2.getId(), 2, kavu.getId(), 0),
-                List.of(player2.getId(), kavu.getId()), List.of()))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .targetIds(List.of(player2.getId(), kavu.getId()))
+                .damageAssignments(Map.of(player2.getId(), 2, kavu.getId(), 0)).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -238,7 +238,8 @@ class FireIceTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.setHand(player1, List.of(new FireIce()));
         addMana(ManaColor.RED);
-        gs.playCard(gd, player1, 0, 0, null, damageAssignments, targets, List.of());
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(targets)
+                .damageAssignments(damageAssignments).build());
         harness.passBothPriorities();
     }
 

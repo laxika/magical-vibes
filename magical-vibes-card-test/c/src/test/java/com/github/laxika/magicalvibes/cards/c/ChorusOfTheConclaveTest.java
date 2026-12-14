@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.d.DoubleMajor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.SiegeWurm;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -133,9 +134,8 @@ class ChorusOfTheConclaveTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(chorus.getId()), false, null, null, List.of(), null,
-                false, null, null, List.of(), List.of(), List.of("{1}"), false);
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(chorus.getId()))
+                .repeatedAdditionalCosts(List.of("{1}")).build());
         harness.passBothPriorities();
 
         assertThat(chorus.isTapped()).isTrue();

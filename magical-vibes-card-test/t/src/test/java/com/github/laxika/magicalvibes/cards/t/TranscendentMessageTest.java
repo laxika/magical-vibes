@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.e.ExpeditionLookout;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -61,8 +62,8 @@ class TranscendentMessageTest extends BaseCardTest {
         creatures.forEach(creature -> creature.setSummoningSick(true));
 
         harness.ensurePriority(player1);
-        gs.playCard(gd, player1, 0, 2, null, null, List.of(),
-                creatures.stream().map(Permanent::getId).toList());
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
+                .convokeCreatureIds(creatures.stream().map(Permanent::getId).toList()).build());
 
         assertThat(creatures).allSatisfy(creature -> assertThat(creature.isTapped()).isTrue());
         harness.passBothPriorities();

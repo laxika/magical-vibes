@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -70,8 +71,8 @@ class TemporalTrespassTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.ensurePriority(player1);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, List.of(0, 1, 2, 3, 4, 5, 6, 7));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .exileGraveyardCardIndices(List.of(0, 1, 2, 3, 4, 5, 6, 7)).build());
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -98,8 +99,7 @@ class TemporalTrespassTest extends BaseCardTest {
     }
 
     private void castWithDelve(List<Integer> indices) {
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, indices);
+        gs.playCard(gd, player1, CastRequest.forCard(0).exileGraveyardCardIndices(indices).build());
     }
 
     @Test

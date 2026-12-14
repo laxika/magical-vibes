@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.WaterbendingLesson;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -58,10 +59,9 @@ class KataraSeekingRevengeTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         addMana();
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, false, null, null, null,
-                List.of(firstSource.getId(), secondSource.getId()), List.of(), false,
-                null, null, null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .additionalCostSacrificePermanentIds(List.of(firstSource.getId(), secondSource.getId()))
+                .waterbendPaid(true).build());
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
             harness.passBothPriorities();
             harness.passBothPriorities();
@@ -83,9 +83,7 @@ class KataraSeekingRevengeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, false, null, null, null,
-                List.of(), List.of(), false, null, null, null, null, null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).waterbendPaid(true).build());
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
             harness.passBothPriorities();
             harness.passBothPriorities();

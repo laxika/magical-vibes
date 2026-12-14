@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -32,9 +33,8 @@ class MagmaOpusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        gs.playCard(gd, player1, 0, 0, null,
-                Map.of(damageTarget1.getId(), 2, damageTarget2.getId(), 2),
-                List.of(tapTarget1.getId(), tapTarget2.getId()), List.of());
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(tapTarget1.getId(), tapTarget2.getId()))
+                .damageAssignments(Map.of(damageTarget1.getId(), 2, damageTarget2.getId(), 2)).build());
         harness.passBothPriorities();
 
         assertThat(damageTarget1.getMarkedDamage()).isEqualTo(2);
@@ -57,9 +57,8 @@ class MagmaOpusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        gs.playCard(gd, player1, 0, 0, null,
-                Map.of(sharedTarget.getId(), 4),
-                List.of(sharedTarget.getId(), otherTapTarget.getId()), List.of());
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(sharedTarget.getId(), otherTapTarget.getId()))
+                .damageAssignments(Map.of(sharedTarget.getId(), 4)).build());
 
         StackEntry entry = gd.stack.getFirst();
         assertThat(entry.targetsForGroup(0)).containsExactly(sharedTarget.getId());
@@ -74,8 +73,7 @@ class MagmaOpusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null,
-                Map.of(damageTarget.getId(), 4), List.of(), List.of()))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, Map.of(damageTarget.getId(), 4)))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -102,9 +100,9 @@ class MagmaOpusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        gs.playCard(gd, player1, 0, 0, null,
-                Map.of(removedTarget.getId(), 2, remainingTarget.getId(), 2),
-                List.of(removedTarget.getId(), remainingTarget.getId()), List.of());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .targetIds(List.of(removedTarget.getId(), remainingTarget.getId()))
+                .damageAssignments(Map.of(removedTarget.getId(), 2, remainingTarget.getId(), 2)).build());
         gd.playerBattlefields.get(player2.getId()).remove(removedTarget);
         harness.passBothPriorities();
 
@@ -126,8 +124,8 @@ class MagmaOpusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        gs.playCard(gd, player1, 0, 0, null,
-                Map.of(first.getId(), 4), List.of(first.getId(), second.getId()), List.of());
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(first.getId(), second.getId()))
+                .damageAssignments(Map.of(first.getId(), 4)).build());
         gd.playerBattlefields.get(player2.getId()).clear();
         harness.passBothPriorities();
 
@@ -149,8 +147,8 @@ class MagmaOpusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 6);
         harness.setLife(player2, 20);
 
-        gs.playCard(gd, player1, 0, 0, null,
-                Map.of(player2.getId(), 4), List.of(first.getId(), second.getId()), List.of());
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(first.getId(), second.getId()))
+                .damageAssignments(Map.of(player2.getId(), 4)).build());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 16);
@@ -168,8 +166,9 @@ class MagmaOpusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null,
-                Map.of(player2.getId(), 4), List.of(target.getId(), target.getId()), List.of()))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .targetIds(List.of(target.getId(), target.getId())).damageAssignments(Map.of(player2.getId(), 4))
+                .build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

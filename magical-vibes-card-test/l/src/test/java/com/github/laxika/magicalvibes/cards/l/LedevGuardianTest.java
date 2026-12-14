@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HealersHawk;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -26,8 +27,8 @@ class LedevGuardianTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                List.of(firstCreature.getId(), secondCreature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(firstCreature.getId(), secondCreature.getId())).build());
 
         assertThat(firstCreature.isTapped()).isTrue();
         assertThat(secondCreature.isTapped()).isTrue();
@@ -43,7 +44,7 @@ class LedevGuardianTest extends BaseCardTest {
         harness.setHand(player1, List.of(new LedevGuardian()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(hawk.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(hawk.getId())).build());
 
         assertThat(hawk.isTapped()).isTrue();
         harness.passBothPriorities();
@@ -58,8 +59,8 @@ class LedevGuardianTest extends BaseCardTest {
         creatures.forEach(creature -> creature.setSummoningSick(true));
         harness.setHand(player1, List.of(new LedevGuardian()));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(),
-                creatures.stream().map(Permanent::getId).toList());
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(creatures.stream().map(Permanent::getId).toList()).build());
 
         assertThat(creatures).allMatch(Permanent::isTapped);
         harness.passBothPriorities();
@@ -86,8 +87,8 @@ class LedevGuardianTest extends BaseCardTest {
         harness.setHand(player1, List.of(new LedevGuardian()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(bear.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(bear.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -101,8 +102,8 @@ class LedevGuardianTest extends BaseCardTest {
         harness.setHand(player1, List.of(new LedevGuardian()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(hawk.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(hawk.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -114,8 +115,8 @@ class LedevGuardianTest extends BaseCardTest {
         harness.setHand(player1, List.of(new LedevGuardian()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(hawk.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(hawk.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(hawk.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -128,8 +129,8 @@ class LedevGuardianTest extends BaseCardTest {
         harness.setHand(player1, List.of(new LedevGuardian()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(hawk.getId(), hawk.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(hawk.getId(), hawk.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(hawk.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();

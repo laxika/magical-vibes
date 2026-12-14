@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.f.FlamebornViron;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.ShrineOfBurningRage;
 import com.github.laxika.magicalvibes.cards.s.SlashPanther;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -199,7 +200,7 @@ class GeosurgeTest extends BaseCardTest {
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
         harness.ensurePriority(player1);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false, null, 0);
+        gs.playCard(gd, player1, CastRequest.forCard(0).phyrexianLifeCount(0).build());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Slash Panther");
@@ -214,8 +215,8 @@ class GeosurgeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GutShot()));
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, player2.getId(), null,
-                List.of(), List.of(), false, null, 0))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
+                .phyrexianLifeCount(0).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedRed()).isEqualTo(7);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();

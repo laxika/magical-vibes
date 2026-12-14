@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -48,8 +49,8 @@ class NaturesRhythmTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new LlanowarElves(), new HillGiant(), new Plains()));
         harness.addMana(player1, ManaColor.GREEN, 5);
 
-        harness.getGameService().playFlashbackSpell(gd, player1, 0, 2, null, List.of(), List.of(), null,
-                List.of(creature.getId()));
+        harness.getGameService().playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(2)
+                .exileGraveyardCardIndices(List.of()).tapPermanentIds(List.of(creature.getId())).build());
 
         assertThat(creature.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
@@ -102,7 +103,8 @@ class NaturesRhythmTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(creature));
         harness.addMana(player1, ManaColor.GREEN, 6);
 
-        gs.playFlashbackSpell(gd, player1, 0, 2, null, List.of(), List.of(), null, List.of());
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(2).exileGraveyardCardIndices(List.of())
+                .build());
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
@@ -124,8 +126,8 @@ class NaturesRhythmTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new HillGiant()));
         harness.addMana(player1, ManaColor.GREEN, 4);
 
-        gs.playFlashbackSpell(gd, player1, 0, 2, null, List.of(), List.of(), null,
-                List.of(creature.getId()));
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(2).exileGraveyardCardIndices(List.of())
+                .tapPermanentIds(List.of(creature.getId())).build());
         assertThat(creature.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         harness.passBothPriorities();

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.a.AlphaMyr;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -90,11 +91,11 @@ class BetrayalOfFleshTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BetrayalOfFlesh()));
         addMana();
 
-        gs.playCard(gd, player1, 0,
-                ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}),
-                deadCreature.getId(), null, List.of(target.getId()), List.of(), false, null, null,
-                List.of(), null, false, null, List.of(), null,
-                List.of(firstLand.getId(), secondLand.getId(), thirdLand.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1})).targetId(deadCreature.getId())
+                .targetIds(List.of(target.getId()))
+                .additionalCostSacrificePermanentIds(List.of(firstLand.getId(), secondLand.getId(), thirdLand.getId()))
+                .build());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Alpha Myr");
@@ -113,11 +114,10 @@ class BetrayalOfFleshTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BetrayalOfFlesh()));
         addMana();
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0,
-                ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}),
-                deadCreature.getId(), null, List.of(target.getId()), List.of(), false, null, null,
-                List.of(), null, false, null, List.of(), null,
-                List.of(firstLand.getId(), secondLand.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1})).targetId(deadCreature.getId())
+                .targetIds(List.of(target.getId()))
+                .additionalCostSacrificePermanentIds(List.of(firstLand.getId(), secondLand.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -132,11 +132,11 @@ class BetrayalOfFleshTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BetrayalOfFlesh()));
         addMana();
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0,
-                ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}),
-                deadCreature.getId(), null, List.of(target.getId()), List.of(), false, null, null,
-                List.of(), null, false, null, List.of(), null,
-                List.of(firstLand.getId(), secondLand.getId(), nonland.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1})).targetId(deadCreature.getId())
+                .targetIds(List.of(target.getId()))
+                .additionalCostSacrificePermanentIds(List.of(firstLand.getId(), secondLand.getId(), nonland.getId()))
+                .build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -151,11 +151,11 @@ class BetrayalOfFleshTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BetrayalOfFlesh()));
         addMana();
 
-        gs.playCard(gd, player1, 0,
-                ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}),
-                deadCreature.getId(), null, List.of(target.getId()), List.of(), false, null, null,
-                List.of(), null, false, null, List.of(), null,
-                List.of(firstLand.getId(), secondLand.getId(), thirdLand.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1})).targetId(deadCreature.getId())
+                .targetIds(List.of(target.getId()))
+                .additionalCostSacrificePermanentIds(List.of(firstLand.getId(), secondLand.getId(), thirdLand.getId()))
+                .build());
         harness.setGraveyard(player1, List.of());
         harness.setExile(player1, List.of(deadCreature));
         harness.passBothPriorities();
@@ -176,11 +176,11 @@ class BetrayalOfFleshTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BetrayalOfFlesh()));
         addMana();
 
-        gs.playCard(gd, player1, 0,
-                ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}),
-                deadCreature.getId(), null, List.of(target.getId()), List.of(), false, null, null,
-                List.of(), null, false, null, List.of(), null,
-                List.of(firstLand.getId(), secondLand.getId(), thirdLand.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1})).targetId(deadCreature.getId())
+                .targetIds(List.of(target.getId()))
+                .additionalCostSacrificePermanentIds(List.of(firstLand.getId(), secondLand.getId(), thirdLand.getId()))
+                .build());
         gd.playerBattlefields.get(player2.getId()).remove(target);
         harness.setExile(player2, List.of(target.getCard()));
         harness.passBothPriorities();
@@ -200,11 +200,11 @@ class BetrayalOfFleshTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BetrayalOfFlesh()));
         addMana();
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0,
-                ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}),
-                deadCreature.getId(), null, List.of(target.getId()), List.of(), false, null, null,
-                List.of(), null, false, null, List.of(), null,
-                List.of(firstLand.getId(), secondLand.getId(), firstLand.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1})).targetId(deadCreature.getId())
+                .targetIds(List.of(target.getId()))
+                .additionalCostSacrificePermanentIds(List.of(firstLand.getId(), secondLand.getId(), firstLand.getId()))
+                .build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(firstLand, secondLand);
     }
@@ -220,11 +220,12 @@ class BetrayalOfFleshTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BetrayalOfFlesh()));
         addMana();
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0,
-                ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}),
-                deadCreature.getId(), null, List.of(target.getId()), List.of(), false, null, null,
-                List.of(), null, false, null, List.of(), null,
-                List.of(firstLand.getId(), secondLand.getId(), opponentLand.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1})).targetId(deadCreature.getId())
+                .targetIds(List.of(target.getId()))
+                .additionalCostSacrificePermanentIds(
+                        List.of(firstLand.getId(), secondLand.getId(), opponentLand.getId()))
+                .build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(firstLand, secondLand);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opponentLand);

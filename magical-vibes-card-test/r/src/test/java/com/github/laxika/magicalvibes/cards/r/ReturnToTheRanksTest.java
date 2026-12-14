@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.k.KjeldoranWarrior;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -166,8 +167,8 @@ class ReturnToTheRanksTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bears));
         harness.setHand(player1, List.of(new ReturnToTheRanks()));
 
-        gs.playCard(gd, player1, 0, 1, null, null, List.of(),
-                List.of(firstWarrior.getId(), secondWarrior.getId(), elves.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1)
+                .convokeCreatureIds(List.of(firstWarrior.getId(), secondWarrior.getId(), elves.getId())).build());
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
@@ -188,8 +189,8 @@ class ReturnToTheRanksTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bears));
         harness.setHand(player1, List.of(new ReturnToTheRanks()));
 
-        gs.playCard(gd, player1, 0, 1, null, null, List.of(),
-                List.of(firstWarrior.getId(), secondWarrior.getId(), elves.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1)
+                .convokeCreatureIds(List.of(firstWarrior.getId(), secondWarrior.getId(), elves.getId())).build());
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
         assertThat(gd.stack.getLast().getConvokeCreatureIds())
@@ -206,8 +207,8 @@ class ReturnToTheRanksTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ReturnToTheRanks()));
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 2, null, null, List.of(),
-                List.of(firstWarrior.getId(), secondWarrior.getId(), elves.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
+                .convokeCreatureIds(List.of(firstWarrior.getId(), secondWarrior.getId(), elves.getId())).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough matching creature cards in graveyard");
 

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -47,8 +48,7 @@ class DeadlyCoverUpTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         addManaForDeadlyCoverUp();
 
-        gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, null, List.of(0, 1, 2));
+        gs.playCard(gd, player1, CastRequest.forCard(0).exileGraveyardCardIndices(List.of(0, 1, 2)).build());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
@@ -81,8 +81,7 @@ class DeadlyCoverUpTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(libraryCopy));
         addManaForDeadlyCoverUp();
 
-        gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, null, List.of(0, 1, 2));
+        gs.playCard(gd, player1, CastRequest.forCard(0).exileGraveyardCardIndices(List.of(0, 1, 2)).build());
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrderElementsOf(evidence);
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -106,8 +105,7 @@ class DeadlyCoverUpTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Island());
         addManaForDeadlyCoverUp();
 
-        gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, null, List.of(0, 1, 2));
+        gs.playCard(gd, player1, CastRequest.forCard(0).exileGraveyardCardIndices(List.of(0, 1, 2)).build());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Island");
@@ -123,8 +121,8 @@ class DeadlyCoverUpTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         addManaForDeadlyCoverUp();
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, null, List.of(0, 1, 2)))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .exileGraveyardCardIndices(List.of(0, 1, 2)).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(evidence);
@@ -147,8 +145,7 @@ class DeadlyCoverUpTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(libraryCopy, remainingLibraryCard));
         addManaForDeadlyCoverUp();
 
-        gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(), false, null, null, null, List.of(0, 1, 2));
+        gs.playCard(gd, player1, CastRequest.forCard(0).exileGraveyardCardIndices(List.of(0, 1, 2)).build());
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(chosenCard.getId()));
         harness.handleMultipleCardsChosen(player1, List.of(graveyardCopy.getId(), libraryCopy.getId()));

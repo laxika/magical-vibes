@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -52,14 +53,14 @@ class WandOfTheWorldsoulTest extends BaseCardTest {
         assertThat(harness.getGameActionAvailabilityService()
                 .getPlayableCardIndices(gd, player1.getId())).contains(0);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(creatureId));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(creatureId)).build());
         assertThat(creature.isTapped()).isTrue();
         harness.passBothPriorities();
 
         creature.untap();
         harness.setHand(player1, List.of(new SolRing()));
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(creatureId)))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creatureId)).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -76,7 +77,8 @@ class WandOfTheWorldsoulTest extends BaseCardTest {
                 .getPlayableCardIndices(gd, player1.getId())).doesNotContain(0);
 
         harness.passBothPriorities();
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(creature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(creature.getId()))
+                .build());
         assertThat(creature.isTapped()).isTrue();
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Sol Ring");
@@ -96,8 +98,8 @@ class WandOfTheWorldsoulTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(creature.isTapped()).isFalse();
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(creature.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -113,13 +115,14 @@ class WandOfTheWorldsoulTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.setHand(player1, List.of(new SolRing(), new SolRing()));
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(creature.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(creature.getId()))
+                .build());
         assertThat(creature.isTapped()).isTrue();
         harness.passBothPriorities();
 
         creature.untap();
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(creature.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -138,8 +141,8 @@ class WandOfTheWorldsoulTest extends BaseCardTest {
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(new SolRing()));
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(), List.of(creature.getId())))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(creature.isTapped()).isFalse();
     }
@@ -156,7 +159,8 @@ class WandOfTheWorldsoulTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.setHand(player1, List.of(new GrizzlyBears()));
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(first.getId(), second.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .convokeCreatureIds(List.of(first.getId(), second.getId())).build());
         assertThat(first.isTapped()).isTrue();
         assertThat(second.isTapped()).isTrue();
         harness.passBothPriorities();

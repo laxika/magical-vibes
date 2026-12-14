@@ -33,7 +33,7 @@ class ExtraordinaryJourneyTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ExtraordinaryJourney()));
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        gs.playCard(gd, player1, 0, 2, null, null, List.of(), List.of());
+        gs.playCard(gd, player1, 0, 2, null, null);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, first.getId());
         harness.handlePermanentChosen(player1, second.getId());
@@ -55,7 +55,7 @@ class ExtraordinaryJourneyTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ExtraordinaryJourney()));
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        gs.playCard(gd, player1, 0, 1, null, null, List.of(), List.of());
+        gs.playCard(gd, player1, 0, 1, null, null);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, bear.getId());
         harness.passBothPriorities();
@@ -81,7 +81,7 @@ class ExtraordinaryJourneyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new RedtoothVanguard());
-        gs.playCard(gd, player1, 0, 1, null, null, List.of(), List.of());
+        gs.playCard(gd, player1, 0, 1, null, null);
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, forest.getId()))
@@ -152,7 +152,7 @@ class ExtraordinaryJourneyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCard(gd, player1, 0, 2, null, null, List.of(), List.of());
+        gs.playCard(gd, player1, 0, 2, null, null);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, own.getId());
         harness.handlePermanentChosen(player1, player1.getId());
@@ -170,7 +170,7 @@ class ExtraordinaryJourneyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        gs.playCard(gd, player1, 0, 1, null, null, List.of(), List.of());
+        gs.playCard(gd, player1, 0, 1, null, null);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, arbor.getId());
         harness.passBothPriorities();

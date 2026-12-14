@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.r.RonaTolarianObliterator;
 import com.github.laxika.magicalvibes.cards.w.WurmsTooth;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -193,8 +194,8 @@ class InvasionOfSegoviaTest extends BaseCardTest {
         harness.setHand(player1, List.of(new InvasionOfSegovia()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        gs.playCard(gd, player1, 0, 0, player2.getId(), null,
-                List.of(), List.of(caetus.getId(), rona.getId()));
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
+                .convokeCreatureIds(List.of(caetus.getId(), rona.getId())).build());
         harness.passBothPriorities();
         harness.passBothPriorities();
 

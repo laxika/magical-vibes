@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BloodstoneGoblin;
 import com.github.laxika.magicalvibes.cards.m.MaggotCarrier;
 import com.github.laxika.magicalvibes.cards.p.PhyrexianTyranny;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -192,8 +193,7 @@ class ThunderscapeBattlemageTest extends BaseCardTest {
     }
 
     private void castWithAdditionalCosts(List<String> payments, java.util.UUID targetId, boolean kicked) {
-        gs.playCard(gd, player1, 0, 0, targetId, null, List.of(), List.of(), false,
-                null, null, null, null, kicked, null, null, null, null,
-                payments, false);
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(targetId).kicked(kicked)
+                .repeatedAdditionalCosts(payments).build());
     }
 }

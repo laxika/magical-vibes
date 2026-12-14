@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -77,15 +78,14 @@ class LockeTreasureHunterTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.ensurePriority(player1);
-        gs.playFlashbackSpell(gd, player1, shock.getId(), null, player2.getId(), List.of(), null, null);
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(shock.getId()).targetId(player2.getId()).build());
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == shock);
         assertThat(gd.graveyardCastFilterPermissions()).isEmpty();
 
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        assertThatThrownBy(() -> gs.playFlashbackSpell(
-                gd, player1, bears.getId(), null, null, List.of(), null, null))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(bears.getId()).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("cannot be cast from graveyard");
     }
@@ -190,8 +190,8 @@ class LockeTreasureHunterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(
-                gd, player1, unrelated.getId(), null, player2.getId(), List.of(), null, null))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(unrelated.getId())
+                .targetId(player2.getId()).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("cannot be cast from graveyard");
     }
@@ -221,7 +221,7 @@ class LockeTreasureHunterTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.RED, 2);
 
-        gs.playFlashbackSpell(gd, player1, own.getId(), null, player2.getId(), List.of(), null, null);
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(own.getId()).targetId(player2.getId()).build());
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.castFromExile(player1, exiled.getId(), player2.getId()))
@@ -244,8 +244,8 @@ class LockeTreasureHunterTest extends BaseCardTest {
         harness.castFromExile(player1, exiled.getId(), player2.getId());
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(
-                gd, player1, own.getId(), null, player2.getId(), List.of(), null, null))
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(own.getId())
+                .targetId(player2.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

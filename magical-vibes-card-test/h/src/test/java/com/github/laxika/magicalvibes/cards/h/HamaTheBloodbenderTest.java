@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.cards.j.JetsBrainwashing;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastCostChoices;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -122,8 +123,9 @@ class HamaTheBloodbenderTest extends BaseCardTest {
 
     private void castKickedByWaterbending(Card exiledCard, Permanent contributor) {
         harness.ensurePriority(player1);
-        gs.playCardFromExile(gd, player1, exiledCard.getId(), null, player2.getId(), List.of(), List.of(),
-                List.of(contributor.getId()), true, new CastCostChoices(null, List.of(), List.of(), null, false, true));
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(exiledCard.getId()).targetId(player2.getId())
+                .additionalCostSacrificePermanentIds(List.of(contributor.getId())).waterbendPaid(true)
+                .costChoices(new CastCostChoices(null, List.of(), List.of(), null, false, true)).build());
     }
 
     @Test
@@ -277,8 +279,8 @@ class HamaTheBloodbenderTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, exiled.getId(), 5, null,
-                List.of(), List.of(), List.of(), true))
+        assertThatThrownBy(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(exiled.getId()).xValue(5)
+                .waterbendPaid(true).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.findExiledCard(exiled.getId())).isNotNull();
     }

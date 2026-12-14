@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.i.ImplementOfFerocity;
 import com.github.laxika.magicalvibes.cards.i.ImplementOfMalice;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -72,8 +73,8 @@ class WhirOfInventionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WhirOfInvention()));
         harness.addMana(player1, ManaColor.BLUE, 3);
 
-        harness.getGameService().playCard(harness.getGameData(), player1, 0, 1, null, null,
-                List.of(), List.of(artifact.getId()), false, null);
+        harness.getGameService().playCard(harness.getGameData(), player1, CastRequest.forCard(0).xValue(1)
+                .convokeCreatureIds(List.of(artifact.getId())).build());
 
         assertThat(harness.getGameData().stack).hasSize(1);
         assertThat(artifact.isTapped()).isTrue();
@@ -128,8 +129,8 @@ class WhirOfInventionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WhirOfInvention()));
         harness.addMana(player1, ManaColor.BLUE, 3);
 
-        harness.getGameService().playCard(harness.getGameData(), player1, 0, 1, null, null,
-                List.of(), List.of(artifact.getId()), false, null);
+        harness.getGameService().playCard(harness.getGameData(), player1, CastRequest.forCard(0).xValue(1)
+                .convokeCreatureIds(List.of(artifact.getId())).build());
         harness.passBothPriorities();
 
         assertThat(artifact.isTapped()).isTrue();
@@ -148,7 +149,7 @@ class WhirOfInventionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.getGameService().playCard(harness.getGameData(), player1,
-                0, 1, null, null, List.of(), List.of(artifact.getId()), false, null))
+                CastRequest.forCard(0).xValue(1).convokeCreatureIds(List.of(artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(harness.getGameData().stack).isEmpty();
     }
@@ -161,7 +162,7 @@ class WhirOfInventionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
 
         assertThatThrownBy(() -> harness.getGameService().playCard(harness.getGameData(), player1,
-                0, 1, null, null, List.of(), List.of(artifact.getId()), false, null))
+                CastRequest.forCard(0).xValue(1).convokeCreatureIds(List.of(artifact.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(harness.getGameData().stack).isEmpty();
     }

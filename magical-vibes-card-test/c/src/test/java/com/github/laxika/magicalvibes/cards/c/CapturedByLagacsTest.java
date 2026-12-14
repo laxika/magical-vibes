@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.k.KitchenImp;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -119,8 +120,8 @@ class CapturedByLagacsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         // Cast through the engine directly: the harness's castEnchantment would move the extra id to the ETB trigger.
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 0, null, null,
-                List.of(enchanted.getId(), supportTarget.getId()), List.of(), false, null))
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
+                .targetIds(List.of(enchanted.getId(), supportTarget.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

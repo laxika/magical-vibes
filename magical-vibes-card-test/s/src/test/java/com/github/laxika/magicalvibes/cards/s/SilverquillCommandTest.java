@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -231,8 +232,8 @@ class SilverquillCommandTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isFalse();
     }
     private void castWithModes(int[] modes, UUID targetId, List<UUID> targetIds) {
-        gs.playCard(gd, player1, 0, ChooseOneEffect.encodeModeSelection(2, modes),
-                targetId, null, targetIds, List.of());
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(ChooseOneEffect.encodeModeSelection(2, modes))
+                .targetId(targetId).targetIds(targetIds).build());
     }
 
     private void prepareSpell() {

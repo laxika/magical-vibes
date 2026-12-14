@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -38,9 +39,8 @@ class DivineResilienceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.getGameService().playCard(gd, player1, 0, 0, null, null,
-                List.of(first.getId(), second.getId()), List.of(), false,
-                null, null, null, null, true);
+        harness.getGameService().playCard(gd, player1, CastRequest.forCard(0)
+                .targetIds(List.of(first.getId(), second.getId())).kicked(true).build());
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, first, Keyword.INDESTRUCTIBLE)).isTrue();
@@ -114,9 +114,8 @@ class DivineResilienceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.getGameService().playCard(gd, player1, 0, 0, null, null,
-                targets.stream().map(Permanent::getId).toList(), List.of(), false,
-                null, null, null, null, true);
+        harness.getGameService().playCard(gd, player1, CastRequest.forCard(0)
+                .targetIds(targets.stream().map(Permanent::getId).toList()).kicked(true).build());
         harness.passBothPriorities();
 
         assertThat(targets).allSatisfy(target ->
@@ -131,9 +130,8 @@ class DivineResilienceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.getGameService().playCard(gd, player1, 0, 0, null, null,
-                List.of(first.getId(), second.getId()), List.of(), false,
-                null, null, null, null, true);
+        harness.getGameService().playCard(gd, player1, CastRequest.forCard(0)
+                .targetIds(List.of(first.getId(), second.getId())).kicked(true).build());
         gd.playerBattlefields.get(player1.getId()).remove(first);
         gd.playerGraveyards.get(player1.getId()).add(first.getCard());
         harness.passBothPriorities();

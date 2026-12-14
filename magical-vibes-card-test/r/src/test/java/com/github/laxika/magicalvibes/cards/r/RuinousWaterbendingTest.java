@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.t.Terror;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -50,10 +51,9 @@ class RuinousWaterbendingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, false, null, null, null,
-                paymentCreatures.stream().map(Permanent::getId).toList(), List.of(), false,
-                null, null, List.of(), List.of(), null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .additionalCostSacrificePermanentIds(paymentCreatures.stream().map(Permanent::getId).toList())
+                .waterbendPaid(true).build());
         harness.passBothPriorities();
         resolveAllTriggers();
 
@@ -152,8 +152,6 @@ class RuinousWaterbendingTest extends BaseCardTest {
     }
 
     private void castWithWaterbendPaid() {
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false,
-                null, null, null, null, false, null, null, null,
-                List.of(), List.of(), false, null, null, List.of(), List.of(), null, null, true);
+        gs.playCard(gd, player1, CastRequest.forCard(0).waterbendPaid(true).build());
     }
 }

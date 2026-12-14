@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.d.DemonicPact;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -89,7 +90,7 @@ class GravenArchfiendTest extends BaseCardTest {
 
     private void castGravenArchfiendWithSacrifice(UUID sacrificeId) {
         harness.ensurePriority(player1);
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), false, sacrificeId);
+        gs.playCard(gd, player1, CastRequest.forCard(0).sacrificePermanentId(sacrificeId).build());
     }
 
     private void addGravenArchfiendMana() {

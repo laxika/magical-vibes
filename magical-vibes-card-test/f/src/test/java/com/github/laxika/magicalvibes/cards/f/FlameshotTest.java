@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -186,7 +187,7 @@ class FlameshotTest extends BaseCardTest {
     }
 
     private void castWithDiscard(Map<UUID, Integer> damageAssignments, int discardHandCardIndex) {
-        gs.playCard(gd, player1, 0, 0, null, damageAssignments, List.of(), List.of(), false,
-                null, null, List.of(), List.of(), false, discardHandCardIndex);
+        gs.playCard(gd, player1, CastRequest.forCard(0).damageAssignments(damageAssignments)
+                .discardHandCardIndex(discardHandCardIndex).build());
     }
 }
