@@ -178,8 +178,8 @@ import org.springframework.stereotype.Component;
  *   alternative at a time.</li>
  *   <li>{@link AllOfCost}: payable while every part is; its caller checks {@link #canPayNow} and pays one part at a
  *   time (CR 601.2h).</li>
- *   <li>{@link SourceControllerDrawsCost}: the source's controller draws (the draw action, its replacements); always
- *   payable.</li>
+ *   <li>{@link SourceControllerDrawsCost}: the source's controller draws (the draw action, its replacements); payable
+ *   unless a "can't draw" restriction stops them (CR 608.2d, 121.3; an empty library doesn't).</li>
  *   <li>{@link ReturnPermanentToHandCost}: a matching permanent the payer controls (any player's when the cost says
  *   so), judged by its current characteristics from the entry's source ("another"), chosen and returned to its
  *   owner's hand.</li>
@@ -357,6 +357,17 @@ public class ResolutionCostPaymentService {
     }
 
     /**
+     * Whether "[a player] has you draw [N] cards" can be chosen for {@code entry}: its controller could draw all of them
+     * after the {@code committedDraws} draws already chosen for them but not yet made. Drawing is impossible only under a
+     * "can't draw" restriction, never for an empty library (CR 608.2d, 121.3).
+     */
+    public boolean canSourceControllerDraw(GameData gameData, StackEntry entry, SourceControllerDrawsCost draw,
+                                           int committedDraws) {
+        return entry.getControllerId() == null
+                || !drawService.isDrawPrevented(gameData, entry.getControllerId(), committedDraws + draw.count() - 1);
+    }
+
+    /**
      * Whether {@code payerId} could pay {@code cost}, asked for by {@code sourceCard}'s effect, in full now (CR 118.3).
      *
      * @throws IllegalArgumentException for a cost type with no resolution-time payment yet
@@ -398,7 +409,7 @@ public class ResolutionCostPaymentService {
             case TapMultiplePermanentsCost tap -> choosableTapIds(gameData, tapHandler(gameData, tap, entry), payerId)
                     .size() >= tapCount(gameData, tap, entry);
             case ExileCardsCost exile -> !cardsToExile(gameData, entry, exile).isEmpty();
-            case SourceControllerDrawsCost ignored -> true;
+            case SourceControllerDrawsCost draw -> entry == null || canSourceControllerDraw(gameData, entry, draw, 0);
             case ReturnPermanentToHandCost toHand ->
                     returnCandidates(gameData, payerId, toHand, entry).size() >= toHand.count();
             case PutCardFromHandOnTopOfLibraryCost ignored -> handSize(gameData, payerId) >= 1;
@@ -1084,7 +1095,8 @@ public class ResolutionCostPaymentService {
      * 608.2e): the chosen permanents sacrificed as one departure (death replacements asked first, CR 616.1; they die
      * together, CR 603.10a) or tapped as one tap step; the source dealing the damage to every payer at once, dealt by
      * the object as it is or last was (CR 608.2h) and paid even if prevented (CR 118.12); the source's controller
-     * drawing once for the round, however many chose it (Development's rulings); every payer who chose a discard picking
+     * drawing once for the round, however many chose it (Development's rulings), or once for each object of a "for each
+     * [object] … unless" paid for (Decoy Gambit's ruling: the draws, then the branch); every payer who chose a discard picking
      * the cards in APNAP order and all of them discarded at once (the discard action, CR 101.4; Professor Onyx's
      * ruling). A chosen permanent that is gone or no
      * longer its chooser's, or a payer who left the game, is skipped: nothing else is done instead (CR 609.3), and the
@@ -1119,7 +1131,8 @@ public class ResolutionCostPaymentService {
                 entry.setAcceptedPlayerIds(payers);
                 yield List.of(DealDamageEffect.to(Subjects.acceptedPlayers(), damage.amount()));
             }
-            case SourceControllerDrawsCost draw -> List.of(new DrawCardEffect(draw.count(), Subjects.you()));
+            case SourceControllerDrawsCost draw -> List.of(new DrawCardEffect(
+                    draw.count() * UnlessAnswer.paymentCount(live), Subjects.you()));
             case DiscardCardTypeCost discard -> {
                 entry.setAcceptedPlayerIds(payers);
                 gameData.discardPaidAsCost = true;

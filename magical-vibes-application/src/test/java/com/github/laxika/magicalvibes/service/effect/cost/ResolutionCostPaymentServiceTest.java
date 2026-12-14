@@ -425,6 +425,31 @@ class ResolutionCostPaymentServiceTest {
         }
 
         @Test
+        @DisplayName("\"Has you draw a card\" paid for two objects of a for-each draws a card for each")
+        void drawIsMadeForEachObjectPaidFor() {
+            UUID first = UUID.randomUUID();
+            UUID second = UUID.randomUUID();
+            List<com.github.laxika.magicalvibes.model.effect.CardEffect> steps = service.payTogether(gd, entry,
+                    new SourceControllerDrawsCost(1), List.of(new UnlessAnswer.Choice(payerId, List.of(), first),
+                            new UnlessAnswer.Choice(otherId, List.of(), second)));
+
+            assertThat(steps).containsExactly(new DrawCardEffect(2, Subjects.you()));
+        }
+
+        @Test
+        @DisplayName("\"Has you draw a card\" can't be chosen past a draw limit, the draws already chosen counted")
+        void drawCantBeChosenPastTheDrawLimit() {
+            DrawService draws = org.mockito.Mockito.mock(DrawService.class);
+            ReflectionTestUtils.setField(service, "drawService", draws);
+            when(draws.isDrawPrevented(gd, otherId, 0)).thenReturn(false);
+            when(draws.isDrawPrevented(gd, otherId, 1)).thenReturn(true);
+            SourceControllerDrawsCost draw = new SourceControllerDrawsCost(1);
+
+            assertThat(service.canPay(gd, payerId, draw, entry.getCard(), entry)).isTrue();
+            assertThat(service.canSourceControllerDraw(gd, entry, draw, 1)).isFalse();
+        }
+
+        @Test
         @DisplayName("The chosen permanents are sacrificed as one departure; one gone by then is skipped")
         void sacrificesAreOneDepartureSkippingWhatLeft() {
             Permanent first = new Permanent(new GrizzlyBears());

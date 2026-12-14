@@ -723,6 +723,81 @@ class UnlessPaysEffectHandlerTest {
     }
 
     @Test
+    @DisplayName("For each object paid together: the choices wait past the last object and are paid before the branch")
+    void forEachPaidTogetherKeepsEveryObjectsChoiceForThePayment() {
+        gd.playerIdToName.put(player1Id, "Player1");
+        gd.playerIdToName.put(player2Id, "Player2");
+        Permanent bears = permanentNamed("Grizzly Bears");
+        Permanent elves = permanentNamed("Llanowar Elves");
+        StackEntry[] holder = new StackEntry[1];
+        UnlessPaysEffect effect = forEachCreaturePaidTogether(holder, bears, elves);
+        StackEntry entry = holder[0];
+
+        assertThat(handler.nextStep(gd, entry, effect, 0)).isEqualTo(UnlessPaysEffectHandler.Step.ASK);
+        handler.resolve(gd, entry, effect);
+        handler.answer(gd, new Player(player1Id, "Player1"), true, gd.pendingMayAbilities.removeFirst(), effect);
+        assertThat(handler.nextStep(gd, entry, effect, 0)).isEqualTo(UnlessPaysEffectHandler.Step.ASK);
+        handler.resolve(gd, entry, effect);
+        handler.answer(gd, new Player(player2Id, "Player2"), false, gd.pendingMayAbilities.removeFirst(), effect);
+
+        assertThat(handler.nextStep(gd, entry, effect, 0)).isEqualTo(UnlessPaysEffectHandler.Step.NOT_PAID);
+        assertThat(entry.getResolutionResults().outcome(com.github.laxika.magicalvibes.model.StepKind.CHOOSE)
+                .objectIds()).containsExactly(elves.getId());
+        assertThat(entry.unlessAnswer(0).choices()).containsExactly(
+                new com.github.laxika.magicalvibes.model.UnlessAnswer.Choice(player1Id, List.of(), bears.getId()));
+        assertThat(handler.paymentMadeTogether(gd, entry, effect, 0)).singleElement()
+                .isInstanceOf(com.github.laxika.magicalvibes.model.effect.DealDamageEffect.class);
+        assertThat(entry.getAcceptedPlayerIds()).containsExactly(player1Id);
+        assertThat(entry.unlessAnswer(0)).isNull();
+    }
+
+    @Test
+    @DisplayName("For each object paid together: with every object paid for, the payment is still waiting")
+    void forEachPaidTogetherWithEveryObjectPaidForKeepsThePayment() {
+        gd.playerIdToName.put(player1Id, "Player1");
+        gd.playerIdToName.put(player2Id, "Player2");
+        Permanent bears = permanentNamed("Grizzly Bears");
+        Permanent elves = permanentNamed("Llanowar Elves");
+        StackEntry[] holder = new StackEntry[1];
+        UnlessPaysEffect effect = forEachCreaturePaidTogether(holder, bears, elves);
+        StackEntry entry = holder[0];
+
+        handler.nextStep(gd, entry, effect, 0);
+        handler.resolve(gd, entry, effect);
+        handler.answer(gd, new Player(player1Id, "Player1"), true, gd.pendingMayAbilities.removeFirst(), effect);
+        handler.nextStep(gd, entry, effect, 0);
+        handler.resolve(gd, entry, effect);
+        handler.answer(gd, new Player(player2Id, "Player2"), true, gd.pendingMayAbilities.removeFirst(), effect);
+
+        assertThat(handler.nextStep(gd, entry, effect, 0)).isEqualTo(UnlessPaysEffectHandler.Step.NOTHING);
+        assertThat(entry.unlessAnswer(0).choices()).extracting(
+                com.github.laxika.magicalvibes.model.UnlessAnswer.Choice::forObjectId)
+                .containsExactly(bears.getId(), elves.getId());
+    }
+
+    /** "For each creature, destroy it unless its controller has this deal 2 damage to them", paid together. */
+    private UnlessPaysEffect forEachCreaturePaidTogether(StackEntry[] entryHolder, Permanent first, Permanent second) {
+        UnlessPaysEffect effect = UnlessPaysEffect.forEach(Subjects.allCreatures(),
+                Subjects.controllerOf(Subjects.allCreatures()),
+                com.github.laxika.magicalvibes.model.effect.DamageFromSourceCost.of(2),
+                com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect::new).payingTogether();
+        StackEntry entry = counterEntry(effect);
+        entry.setResolvingEffectIndex(0);
+        entryHolder[0] = entry;
+        when(subjectResolutionService.players(gd, entry, effect, Subjects.eachPlayer()))
+                .thenReturn(List.of(player1Id, player2Id));
+        when(subjectResolutionService.permanentIds(gd, entry, effect, Subjects.allCreatures()))
+                .thenReturn(List.of(second.getId(), first.getId()));
+        lenient().when(subjectResolutionService.controllerOf(gd, entry, effect, first.getId())).thenReturn(player1Id);
+        lenient().when(subjectResolutionService.controllerOf(gd, entry, effect, second.getId())).thenReturn(player2Id);
+        lenient().when(gameQueryService.findPermanentById(gd, first.getId())).thenReturn(first);
+        lenient().when(gameQueryService.findPermanentById(gd, second.getId())).thenReturn(second);
+        gd.pendingEffectResolutionEntry = entry;
+        gd.pendingEffectResolutionIndex = 0;
+        return effect;
+    }
+
+    @Test
     @DisplayName("For each object: \"that creature's mana cost\" is read from each object as it is asked about, an {X} being 0")
     void forEachReadsTheManaCostOfEachObjectAskedAbout() {
         gd.playerIdToName.put(player1Id, "Player1");

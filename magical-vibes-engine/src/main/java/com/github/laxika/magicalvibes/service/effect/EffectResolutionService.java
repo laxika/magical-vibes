@@ -510,6 +510,12 @@ public class EffectResolutionService {
                 // Every payer the subject names is asked in turn (CR 101.4); the branch comes after the last answer.
                 UnlessPaysEffectHandler.Step step = unlessPaysEffectHandler.nextStep(gameData, entry, unless, i);
                 if (step == UnlessPaysEffectHandler.Step.NOTHING) {
+                    // "For each [object] … unless" with every object paid for: only the payments made together.
+                    List<CardEffect> payment = unlessPaysEffectHandler.paymentMadeTogether(gameData, entry, unless, i);
+                    if (!payment.isEmpty()) {
+                        entry.spliceSequenceSteps(i, payment, false);
+                        effects = entry.getEffectsToResolve();
+                    }
                     skipEffect = true;
                 } else if (step == UnlessPaysEffectHandler.Step.PAYING) {
                     // A part of the payment asks a choice; this effect resumes once it is answered.
@@ -523,9 +529,9 @@ public class EffectResolutionService {
                     } else if (branch != null) {
                         entry.spliceSequenceSteps(i, List.of(branch), false);
                     }
-                    // A ransom paid together: every chosen payment, one event, before the branch (CR 101.4, 608.2e).
-                    List<CardEffect> payment = paid
-                            ? unlessPaysEffectHandler.paymentMadeTogether(gameData, entry, unless, i) : List.of();
+                    // A ransom paid together: every chosen payment, one event, before the branch (CR 101.4, 608.2e);
+                    // after "for each [object] … unless", those made for the objects that were paid for.
+                    List<CardEffect> payment = unlessPaysEffectHandler.paymentMadeTogether(gameData, entry, unless, i);
                     if (!payment.isEmpty()) {
                         entry.spliceSequenceSteps(i, payment, false);
                     }

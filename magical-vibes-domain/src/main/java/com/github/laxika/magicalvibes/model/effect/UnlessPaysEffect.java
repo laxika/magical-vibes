@@ -120,9 +120,9 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
             throw new IllegalArgumentException("Only \"for each [object] … unless\" has an object asked about to read "
                     + "the mana cost of");
         }
-        if (forEach != null && (ifNotPaid == null || ifPaid != null || paidTogether || forEach.declaresTarget())) {
-            throw new IllegalArgumentException("\"For each [object] … unless\" acts on the unpaid objects only, "
-                    + "paid as each player answers, and its objects aren't targets: " + forEach);
+        if (forEach != null && (ifNotPaid == null || ifPaid != null)) {
+            throw new IllegalArgumentException("\"For each [object] … unless\" acts on the unpaid objects only: "
+                    + forEach);
         }
         if (forEachCard != null && (forEach != null || ifNotPaid == null || ifPaid != null || paidTogether
                 || forEachCard.declaresTarget())) {
@@ -464,6 +464,11 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
      * chosen. After the last answer, {@code effect} happens once to every object nobody paid for, together
      * ({@code effect.apply(Subjects.thisWay(StepKind.CHOOSE))}: the unpaid objects are recorded as a {@code CHOOSE}
      * step): one destroy or return event (CR 608.2c, 101.4). An object that left before it is asked about is skipped.
+     * The objects may be the effect's targets ("for each opponent, choose up to one target creature that player
+     * controls, then return that creature to its owner's hand unless its controller has you draw a card":
+     * {@code forEach(target(), controllerOf(target()), …)}), each target no longer legal skipped (CR 608.2b).
+     * {@link #payingTogether()} makes every chosen payment after the last answer, before {@code effect} (Decoy
+     * Gambit's ruling: every controller chooses, then you draw, then the creatures return together).
      *
      * @param effect the branch over the objects nobody paid for
      */
@@ -593,11 +598,15 @@ public record UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffec
 
     /**
      * The target of either branch: chosen as the ability is put on the stack (CR 603.3d), whichever branch the payment
-     * then picks (CR 603.5); {@code ifNotPaid}'s first. When neither branch targets, the payer's own player target
+     * then picks (CR 603.5); {@code ifNotPaid}'s first. The objects of {@link #forEach} when they are targets. When neither branch targets, the payer's own player target
      * ("unless target opponent pays 3 life"): asking a player to pay is against them, so it is harmful.
      */
     @Override
     public TargetSpec targetSpec() {
+        if (forEach != null && forEach.declaresTarget()) {
+            // "For each target [object], [X] unless its controller pays": X happens to them unless someone pays.
+            return TargetSpec.harmful(TargetPredicates.permanent());
+        }
         TargetSpec spec = ifNotPaid == null ? TargetSpec.NONE : ifNotPaid.targetSpec();
         spec = spec.equals(TargetSpec.NONE) && ifPaid != null ? ifPaid.targetSpec() : spec;
         if (spec.equals(TargetSpec.NONE) && payer.declaresTarget()) {

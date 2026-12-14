@@ -118,7 +118,8 @@ import org.springframework.stereotype.Component;
  * earlier step of the resolution removed ("for each land destroyed this way") is asked about as it last existed, its
  * payer its last controller or owner (CR 608.2h). After the last answer the objects nobody paid for are recorded as the
  * entry's {@code CHOOSE} step, how many of them each player was asked about as its amount by player
- * ({@code AmountThisWay.notPaidFor()}), and {@code ifNotPaid}, which acts on them, resolves once (CR 608.2c, 101.4). Cards ({@link UnlessPaysEffect#forEachCard}) the same way,
+ * ({@code AmountThisWay.notPaidFor()}), and {@code ifNotPaid}, which acts on them, resolves once (CR 608.2c, 101.4),
+ * after the payments chosen for the others when they are paid together. Cards ({@link UnlessPaysEffect#forEachCard}) the same way,
  * in the subject's order, a card that left the zone it was found in skipped (CR 400.7), the unpaid ones recorded
  * where they are.
  *
@@ -349,7 +350,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                 int payable = actionTaken || !gameData.playerIds.contains(head) ? -1
                         : firstPayable(gameData, entry, head,
                         alternatives(gameData, entry, unless, head, state.currentObject()),
-                        state.alternative());
+                        state.alternative(), unless.paidTogether() ? state.choices() : List.of());
                 if (payable >= 0) {
                     state = state.askingAlternative(payable);
                     break;
@@ -377,7 +378,12 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                             .map(id -> subjectResolutionService.controllerOf(gameData, entry, unless, id))
                             .filter(java.util.Objects::nonNull).distinct().toList()))
                     .withAmountByPlayer(notPaidForByPlayer(gameData, entry, unless, unpaid)));
-            entry.clearUnlessAnswer(index);
+            if (unless.paidTogether() && !state.choices().isEmpty()) {
+                // The choices wait on the entry for paymentMadeTogether, made before the branch.
+                entry.setUnlessAnswer(state);
+            } else {
+                entry.clearUnlessAnswer(index);
+            }
             return unpaid.isEmpty() ? Step.NOTHING : Step.NOT_PAID;
         }
         if (state.currentPayer() == null) {
@@ -589,8 +595,9 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
 
     /**
      * The steps paying {@code unless}'s ransom for every player who chose to pay it, once {@link #nextStep} found every
-     * payer answered with one paying ({@link Step#PAID}), to be resolved before the branch: none unless it is paid
-     * together ({@link UnlessPaysEffect#paidTogether()}), which each answer only chose
+     * payer answered with one paying ({@link Step#PAID}), or after the last object of "for each [object] … unless" with
+     * one paid for, to be resolved before the branch: none unless it is paid together
+     * ({@link UnlessPaysEffect#paidTogether()}), which each answer only chose
      * ({@link ResolutionCostPaymentService#payTogether}). The choices are taken off the entry.
      */
     public List<CardEffect> paymentMadeTogether(GameData gameData, StackEntry entry, UnlessPaysEffect unless,
@@ -693,12 +700,28 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
 
     private int firstPayable(GameData gameData, StackEntry entry, UUID payerId, List<Ransom> alternatives,
                              int from) {
+        return firstPayable(gameData, entry, payerId, alternatives, from, List.of());
+    }
+
+    /**
+     * The first alternative from {@code from} that {@code payerId} could pay, or -1. A draw ransom is judged after the
+     * draws the {@code chosen} payments together already commit its controller to (CR 608.2d, 121.3: "you can't draw
+     * more than one card each turn" lets only one opponent have you draw).
+     */
+    private int firstPayable(GameData gameData, StackEntry entry, UUID payerId, List<Ransom> alternatives,
+                             int from, List<UnlessAnswer.Choice> chosen) {
         for (int i = Math.max(0, from); i < alternatives.size(); i++) {
             Ransom ransom = alternatives.get(i);
-            if (!ransom.unpayable() && costPayment.couldPossiblyPay(gameData, payerId, ransom.cost(),
+            if (ransom.unpayable() || !costPayment.couldPossiblyPay(gameData, payerId, ransom.cost(),
                     entry.getCard(), entry)) {
-                return i;
+                continue;
             }
+            if (ransom.cost() instanceof SourceControllerDrawsCost draw && !chosen.isEmpty()
+                    && !costPayment.canSourceControllerDraw(gameData, entry, draw,
+                    draw.count() * UnlessAnswer.paymentCount(chosen))) {
+                continue;
+            }
+            return i;
         }
         return -1;
     }

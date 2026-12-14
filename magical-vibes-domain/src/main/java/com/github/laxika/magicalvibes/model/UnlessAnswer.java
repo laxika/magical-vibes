@@ -19,7 +19,8 @@ import java.util.UUID;
  * @param payingPlayerId  the player paying the parts of an all-of ransom still to pay, or {@code null}
  * @param partsToPay      the parts of an all-of ransom still to pay once the part being paid (which asked) is done
  * @param choices         for a ransom paid together once everyone answered ({@code UnlessPaysEffect.payingTogether()}),
- *                        what each player who chose to pay chose to pay with, in the order they were asked
+ *                        what each player who chose to pay chose to pay with, in the order they were asked, for every
+ *                        object a "for each [object] … unless" asked about
  * @param remainingObjects for "for each [object] … unless" ({@code UnlessPaysEffect.forEach}), the objects still to be
  *                        asked about, the one being asked about first; {@code remainingPayers} and {@code paidPlayerIds}
  *                        are then that object's
@@ -33,13 +34,30 @@ public record UnlessAnswer(int effectIndex, List<UUID> remainingPayers, List<UUI
      * One player's choice to pay a ransom paid together: the permanents they chose (to sacrifice or tap), none for a
      * payment with nothing to choose (damage, a draw).
      *
-     * @param payerId   the player who chose to pay
-     * @param objectIds the permanents they chose
+     * @param payerId     the player who chose to pay
+     * @param objectIds   the permanents they chose
+     * @param forObjectId the object "for each [object] … unless" asked about when they chose, or {@code null}
      */
-    public record Choice(UUID payerId, List<UUID> objectIds) {
+    public record Choice(UUID payerId, List<UUID> objectIds, UUID forObjectId) {
         public Choice {
             objectIds = List.copyOf(objectIds);
         }
+
+        /** A choice made for no object in particular. */
+        public Choice(UUID payerId, List<UUID> objectIds) {
+            this(payerId, objectIds, null);
+        }
+    }
+
+    /**
+     * How many payments {@code choices} make: one for each object of "for each [object] … unless" some player chose to
+     * pay for ("unless its controller has you draw a card": a card for each), else one if any player chose to pay ("unless
+     * any opponent has you draw a card": one card however many of them chose it).
+     */
+    public static int paymentCount(List<Choice> choices) {
+        long forObjects = choices.stream().map(Choice::forObjectId).filter(java.util.Objects::nonNull).distinct()
+                .count();
+        return forObjects > 0 ? (int) forObjects : choices.isEmpty() ? 0 : 1;
     }
 
     public UnlessAnswer {
@@ -77,7 +95,8 @@ public record UnlessAnswer(int effectIndex, List<UUID> remainingPayers, List<UUI
 
     /**
      * Every payer answered for the object being asked about: it counts as unpaid unless one of them chose to pay
-     * ({@code skipped}: it was gone, nothing is done to it), and the next object's {@code payers} are asked.
+     * ({@code skipped}: it was gone, nothing is done to it), and the next object's {@code payers} are asked. The choices
+     * to pay together are kept for after the last object.
      */
     public UnlessAnswer nextObject(boolean skipped, List<UUID> payers) {
         List<UUID> unpaid = unpaidObjectIds;
@@ -86,7 +105,7 @@ public record UnlessAnswer(int effectIndex, List<UUID> remainingPayers, List<UUI
             unpaid.add(currentObject());
         }
         List<UUID> rest = remainingObjects.isEmpty() ? List.of() : remainingObjects.subList(1, remainingObjects.size());
-        return new UnlessAnswer(effectIndex, payers, List.of(), 0, null, List.of(), List.of(), rest, unpaid);
+        return new UnlessAnswer(effectIndex, payers, List.of(), 0, null, List.of(), choices, rest, unpaid);
     }
 
     /** Whether a player chose to pay ("if a player does", CR 118.12). */
@@ -129,12 +148,12 @@ public record UnlessAnswer(int effectIndex, List<UUID> remainingPayers, List<UUI
     }
 
     /**
-     * {@code payerId} chose to pay with {@code objectIds} (the permanents a pick chose, or none): kept until everyone
-     * answered, then paid together with the others' choices.
+     * {@code payerId} chose to pay with {@code objectIds} (the permanents a pick chose, or none), for the object being
+     * asked about if any: kept until everyone answered, then paid together with the others' choices.
      */
     public UnlessAnswer withChoice(UUID payerId, List<UUID> objectIds) {
         List<Choice> next = new java.util.ArrayList<>(choices);
-        next.add(new Choice(payerId, objectIds));
+        next.add(new Choice(payerId, objectIds, currentObject()));
         return new UnlessAnswer(effectIndex, remainingPayers, withPaid(payerId), alternative, payingPlayerId, partsToPay,
                 next, remainingObjects, unpaidObjectIds);
     }
