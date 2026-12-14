@@ -64,9 +64,8 @@ class FaceDownMayQuestionTest extends BaseCardTest {
             harness.castAndResolveInstant(player2, 0, List.of(angel.getId()));
 
             assertThat(mayChoice().playerId()).isEqualTo(player1.getId());
-            assertThat(harness.getConn1().getMessagesContaining(
-                    "instead of returning Exalted Angel to its owner's hand")).isNotEmpty();
-            assertThat(mayChoice().description().renderPublic()).contains("instead of returning " + MASKED);
+            assertThat(harness.getConn1().getMessagesContaining("draw a card for Exalted Angel?")).isNotEmpty();
+            assertThat(mayChoice().description().renderPublic()).contains("draw a card for " + MASKED + "?");
             assertHiddenFrom(player2, angel.getCard(), survivalist.getCard());
         }
 
