@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.cast;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.costmod.ConditionalCostModificationHandler;
 import com.github.laxika.magicalvibes.service.cast.costmod.ConditionalBattlefieldCostModificationHandler;
+import com.github.laxika.magicalvibes.service.cast.costmod.ModifyCastCostForCardsDrawnThisTurnEffectHandler;
 import com.github.laxika.magicalvibes.service.cast.costmod.ForetellCostReductionEffectHandler;
 import com.github.laxika.magicalvibes.service.cast.costmod.IncreaseOwnCastCostUnlessRevealSubtypeEffectHandler;
 import com.github.laxika.magicalvibes.service.cast.costmod.IncreaseSpellCostEffectHandler;
@@ -42,6 +43,7 @@ public final class CostModificationTestRegistry {
         registry.register(new ModifyKeywordCostEffectHandler());
         registry.register(new ForetellCostReductionEffectHandler());
         registry.register(new MinimumSpellCostEffectHandler());
+        registry.register(new ModifyCastCostForCardsDrawnThisTurnEffectHandler());
         registry.register(new IncreaseSpellCostEffectHandler(predicateEvaluationService, amountEvaluationService));
         registry.register(new ReduceTurnFaceUpCostForPermanentEffectHandler());
         registry.register(new IncreaseOwnCastCostUnlessRevealSubtypeEffectHandler(gameQueryService));

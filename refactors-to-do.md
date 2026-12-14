@@ -48,36 +48,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 44. Non-mana alternative costs other than exiling from hand skip cost increases
-
-**Status:** open · **Found:** 2026-12-01, fixing a fuzz failure (Pyrokinesis under Defense Grid on an opponent's turn)
-
-**Problem.** `SpellCastingService` charges a spell's cost increases on an alternative cost without a mana part only when
-that cost exiles cards from hand (`ExileCardsFromHandCastingCost`) or has no parts at all. Any other non-mana alternative
-cost (return a permanent like Daze, Gush; sacrifice, tap, pay life, discard or reveal without exiling) returns early from
-`computeAlternateCastingManaPayment` (`!altCast.costs().isEmpty()`), and the validation pass and
-`CastingCostService.canPayAlternateHandCast` likewise check the increase only for the exile and empty-cost cases.
-
-**Why it matters.** CR 118.9d and 601.2f: cost increases apply to whatever alternative cost is paid. Daze cast by
-returning an Island under Thalia, Guardian of Thraben or on an opponent's turn under Defense Grid should cost {1} or {3}
-more; today it costs nothing.
-
-**Proposed direction.** Charge (and check) `getCastCostModifier` from the pool once for every alternative cost without a
-`ManaCastingCost`, replacing the exile-only branches, so the validation pass, the payment and the playability query share
-one rule.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 44: make every alternative cost without a mana part pay the spell's cost increases
-(CR 118.9d, 601.2f — verify with get_rule) in SpellCastingService's alternate-cast validation and payment and in
-CastingCostService.canPayAlternateHandCast. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then casting-stack.md.
-Start with failing card tests: Daze cast by returning an Island on an opponent's turn under Defense Grid needs {3}.
-Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 45. Out-of-battlefield characteristic grants miss text changes, noncreature subtypes and static-time colours
 
 **Status:** open · **Found:** 2026-12-02, refactors entry 16 C3 (characteristic grants' reach past the battlefield)
@@ -507,6 +477,44 @@ SpellCastingService.computeSpellManaPaymentInternal. Read AGENTS.md and agent-do
 casting-stack.md ("A hand cast names the alternative cost it pays"). Verify CR 601.2b and 118.9a with get_rule. Start
 with a failing card test: a card cast from exile with an affordable mana cost, cast for Jodah's {W}{U}{B}{R}{G}. Run
 only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 62. Alternative costs with mana, free casts and target taxes misread Trinisphere and opt-in cost modifiers
+
+**Status:** open · **Found:** 2026-12-14, doing entry 44 (every alternative cost without mana pays the spell's cost changes)
+
+**Problem.** An alternative cost with a mana part (evoke, dash, blitz, prowl, a permanent's grant) reads only the
+modifiers that opt into `CostModificationHandlerBean.modifyAlternateCost` (`CastingCostService.getAlternateHandCastCostModifier`,
+used by `canPayAlternateHandCast` and `SpellCastingService.computeAlternateCastingManaPayment`): Trinisphere
+(`MinimumSpellCostEffectHandler`), Captain Eberhart (`ModifyCastCostForCardsDrawnThisTurnEffectHandler`), the
+first-spell, second-spell and chosen-colour reductions and every effect on the spell itself are skipped. A free cast
+(`SpellCastingService.freeCastCostIncrease`) and a permanent's or "next spell" permission's cost without mana (Demon of
+Fate's Design's life, collect evidence, `CastingCostService.canPayHandAlternativeCost`'s `GRANTED_*` and
+`NEXT_SPELL_LIFE` cases) read Trinisphere's floor against the spell's printed mana cost. And the chosen targets' taxes
+(`targetingTax`) are added after Trinisphere's floor, not before it.
+
+**Why it matters.** CR 601.2f and 118.9d: every increase and reduction applies to the alternative cost, and
+Trinisphere's ruling applies its floor last, to the mana of the cost actually paid. Shriekmaw evoked under Trinisphere
+costs {1}{B} instead of {3}; a one-mana card an effect casts without paying its mana cost costs {2} under Trinisphere,
+a three-mana one {0}, instead of {3}; Lightning Bolt under Trinisphere targeting a creature with a {2} tax costs {5}
+instead of {3}. (Read from the code; no test pins these yet.)
+
+**Proposed direction.** Price every cast as one total: the cost it pays (mana cost, alternative cost, or {0}) carried in
+`CostModificationContext` (as `paysCostWithoutMana` does for hand costs without mana), every `modifyCost` modifier plus
+the targets' changes, then the floor; keep `modifyAlternateCost` only for changes that name one alternative cost (dash,
+blitz).
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 62: make alternative costs with mana, free casts and granted costs without mana read every
+cast cost modifier, and make Trinisphere's floor judge the cost actually paid after the chosen targets' taxes
+(CR 601.2f, 118.9d — verify with get_rule; check Trinisphere's rulings with get_rulings). Read AGENTS.md and
+agent-docs/ARCHITECTURE.md first, then casting-stack.md and agent-docs/COST_MODIFICATION_HANDLERS.md. Start with
+failing card tests: Shriekmaw evoked under Trinisphere costs {3}; a one-mana card an effect casts without paying its
+mana cost under Trinisphere costs {3}. Run only the touched test classes by FQCN. Don't commit.
 ```
 
 ---

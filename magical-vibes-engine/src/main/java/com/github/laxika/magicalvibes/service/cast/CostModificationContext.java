@@ -10,13 +10,26 @@ import java.util.UUID;
 /**
  * The spell whose effective cast cost is being computed: the game state, the player
  * casting it, the card itself, and the cast mode, source, and choices relevant to cost modifiers.
+ * {@code paysCostWithoutMana} says the cast pays an alternative cost without mana rather than its
+ * mana cost, so a modifier reading the cost the total starts from (a minimum total cost) reads {0}.
  */
 public record CostModificationContext(GameData gameData, UUID castingPlayerId, Card spell,
                                       boolean flashbackCost, int xValue, boolean plottingFromHand,
                                       Zone sourceZone, boolean castFaceDown,
                                       boolean collectEvidenceCostPaid, boolean kicked,
                                       UUID turnFaceUpPermanentId, boolean blitzCost,
-                                      List<UUID> targetIds, int minimumManaOffset) {
+                                      List<UUID> targetIds, int minimumManaOffset, boolean paysCostWithoutMana) {
+
+    public CostModificationContext(GameData gameData, UUID castingPlayerId, Card spell,
+                                   boolean flashbackCost, int xValue, boolean plottingFromHand,
+                                   Zone sourceZone, boolean castFaceDown,
+                                   boolean collectEvidenceCostPaid, boolean kicked,
+                                   UUID turnFaceUpPermanentId, boolean blitzCost,
+                                   List<UUID> targetIds, int minimumManaOffset) {
+        this(gameData, castingPlayerId, spell, flashbackCost, xValue, plottingFromHand, sourceZone,
+                castFaceDown, collectEvidenceCostPaid, kicked, turnFaceUpPermanentId, blitzCost,
+                targetIds, minimumManaOffset, false);
+    }
 
     public CostModificationContext(GameData gameData, UUID castingPlayerId, Card spell,
                                    boolean flashbackCost, int xValue, boolean plottingFromHand,

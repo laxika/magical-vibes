@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.d.DefenseGrid;
 import com.github.laxika.magicalvibes.cards.g.GuerrillaTactics;
 import com.github.laxika.magicalvibes.cards.s.StormCrow;
+import com.github.laxika.magicalvibes.cards.t.Trinisphere;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -18,7 +19,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Pyrokinesis.class, StormCrow.class, GuerrillaTactics.class, DefenseGrid.class})
+@CardUsed({Pyrokinesis.class, StormCrow.class, GuerrillaTactics.class, DefenseGrid.class, Trinisphere.class})
 class PyrokinesisTest extends BaseCardTest {
 
     private void addFullMana() {
@@ -90,6 +91,28 @@ class PyrokinesisTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Storm Crow");
+        assertThat(gd.exiledCards).extracting(e -> e.card().getName()).containsExactly("Guerrilla Tactics");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("Exiling a red card under an untapped Trinisphere costs {3}, judged by the alternative cost's mana")
+    void alternateCostPaysTrinisphereFloor() {
+        harness.addToBattlefield(player2, new Trinisphere());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new StormCrow());
+        harness.setHand(player1, List.of(new Pyrokinesis(), new GuerrillaTactics()));
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId()))
+                .doesNotContain(0);
+        assertThatThrownBy(() ->
+                harness.castInstantWithAlternateExileFromHand(player1, 0, Map.of(target.getId(), 4), 1)
+        ).isInstanceOf(IllegalStateException.class);
+        assertThat(gd.exiledCards).isEmpty();
+
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castInstantWithAlternateExileFromHand(player1, 0, Map.of(target.getId(), 4), 1);
+
         assertThat(gd.exiledCards).extracting(e -> e.card().getName()).containsExactly("Guerrilla Tactics");
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }

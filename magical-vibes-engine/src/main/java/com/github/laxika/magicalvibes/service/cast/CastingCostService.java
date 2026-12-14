@@ -506,6 +506,18 @@ public class CastingCostService {
                                     CostModifierSnapshot snapshot, boolean flashbackCost, int xValue,
                                     boolean plottingFromHand, Zone sourceZone, boolean castFaceDown,
                                     boolean collectEvidenceCostPaid, boolean kicked) {
+        return getCastCostModifier(gameData, playerId, card, snapshot, flashbackCost, xValue, plottingFromHand,
+                sourceZone, castFaceDown, collectEvidenceCostPaid, kicked, false);
+    }
+
+    /**
+     * {@code paysCostWithoutMana} says the cast pays a cost without mana rather than its mana cost, so a minimum total
+     * cost (Trinisphere) judges that cost as {0} rather than the spell's mana cost.
+     */
+    private int getCastCostModifier(GameData gameData, UUID playerId, Card card,
+                                    CostModifierSnapshot snapshot, boolean flashbackCost, int xValue,
+                                    boolean plottingFromHand, Zone sourceZone, boolean castFaceDown,
+                                    boolean collectEvidenceCostPaid, boolean kicked, boolean paysCostWithoutMana) {
         synchronized (gameData) {
             List<Card> hand = gameData.playerHands.get(playerId);
             int handIndex = plottingFromHand || (sourceZone != null && sourceZone != Zone.HAND)
@@ -524,11 +536,12 @@ public class CastingCostService {
                     return gameQueryService.withFreshQueryScope(gameData,
                             () -> getCastCostModifierFromCurrentState(
                                     gameData, playerId, card, snapshot, flashbackCost, xValue,
-                                    plottingFromHand, sourceZone, castFaceDown, collectEvidenceCostPaid, kicked));
+                                    plottingFromHand, sourceZone, castFaceDown, collectEvidenceCostPaid, kicked,
+                                    paysCostWithoutMana));
                 }
                 return getCastCostModifierFromCurrentState(gameData, playerId, card, snapshot,
                         flashbackCost, xValue, plottingFromHand, sourceZone, castFaceDown,
-                        collectEvidenceCostPaid, kicked);
+                        collectEvidenceCostPaid, kicked, paysCostWithoutMana);
             } finally {
                 if (previewHand != null) {
                     gameData.playerHands.put(playerId, hand);
@@ -556,14 +569,15 @@ public class CastingCostService {
     private int getCastCostModifierFromCurrentState(
             GameData gameData, UUID playerId, Card card, CostModifierSnapshot snapshot,
             boolean flashbackCost, int xValue, boolean plottingFromHand, Zone sourceZone,
-            boolean castFaceDown, boolean collectEvidenceCostPaid, boolean kicked) {
+            boolean castFaceDown, boolean collectEvidenceCostPaid, boolean kicked, boolean paysCostWithoutMana) {
         // CR 708.4: a cost change applies to a face-down spell by its face-down characteristics, so a tax on white
         // spells (Gloom) doesn't apply to a white morph card cast face down.
         Card spell = castFaceDown ? CastingPermissionService.faceDownSpellCharacteristics(card) : card;
         CostModificationContext context = new CostModificationContext(gameData, playerId, spell,
                 flashbackCost, xValue, plottingFromHand,
                 playerId.equals(gameData.commandCastPlayerId) ? Zone.COMMAND : sourceZone, castFaceDown,
-                collectEvidenceCostPaid, kicked, null, false, List.of(), gameData.castCostMinimumManaOffset);
+                collectEvidenceCostPaid, kicked, null, false, List.of(), gameData.castCostMinimumManaOffset,
+                paysCostWithoutMana);
         UUID commanderId = playerId.equals(gameData.commandCastPlayerId) ? gameData.commandCastCardId : card.getId();
         int delta = (sourceZone == Zone.COMMAND || playerId.equals(gameData.commandCastPlayerId))
                 && card.getStaticEffects().stream().noneMatch(PayLifeInsteadOfCommanderTaxEffect.class::isInstance)
@@ -604,7 +618,7 @@ public class CastingCostService {
             }
         }
         if (!afterOtherModifiers.isEmpty()) {
-            String baseManaCost = gameData.baseManaCostOf(card);
+            String baseManaCost = paysCostWithoutMana ? null : gameData.baseManaCostOf(card);
             ManaCost printedCost = baseManaCost == null ? null : new ManaCost(baseManaCost);
             ManaCost coloredCost = printedCost == null ? null : applyColoredManaCostReductions(
                     gameData, playerId, card, printedCost, snapshot, flashbackCost);
@@ -2389,18 +2403,17 @@ public class CastingCostService {
     }
 
     /**
-     * The generic mana a hand alternative cost without a mana component pays (CR 118.9d): the spell's cost
-     * increases, and {@code additionalGenericCost} more (a chosen target's tax or reduction). Zero or less pays nothing.
-     * A cost that exiles cards from hand reads the spell's cast cost modifiers; any other reads the modifiers of an
-     * alternative cost.
+     * The generic mana a hand alternative cost without a mana component pays (CR 118.9d, 601.2f): every cost increase
+     * and reduction of the spell, a minimum total cost (Trinisphere) judging the alternative cost as {0}, and
+     * {@code additionalGenericCost} more (a chosen target's tax or reduction). Zero or less pays nothing. Whatever
+     * the cost is made of (exiled or discarded cards, returned or sacrificed permanents, life), the same total.
+     * {@code altCast} is the cost being paid, one without a {@link ManaCastingCost}.
      */
     public int handAlternativeCostWithoutManaIncrease(GameData gameData, UUID playerId, Card card,
                                                       AlternateHandCast altCast, int xValue,
                                                       int additionalGenericCost) {
-        int modifier = altCast.getCost(ExileCardsFromHandCastingCost.class).isPresent()
-                ? getCastCostModifier(gameData, playerId, card, xValue)
-                : getAlternateHandCastCostModifier(gameData, playerId, card, altCast.blitz());
-        return modifier + additionalGenericCost;
+        return getCastCostModifier(gameData, playerId, card, buildCostModifierSnapshot(gameData, playerId), false,
+                xValue, false, null, false, false, false, true) + additionalGenericCost;
     }
 
     /**

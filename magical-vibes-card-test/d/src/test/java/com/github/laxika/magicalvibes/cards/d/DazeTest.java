@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
+import com.github.laxika.magicalvibes.cards.c.CaptainEberhart;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.t.Trinisphere;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -18,7 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Daze.class, AirElemental.class, Island.class, Mountain.class})
+@CardUsed({Daze.class, AirElemental.class, Island.class, Mountain.class, DefenseGrid.class,
+        CaptainEberhart.class, Trinisphere.class})
 class DazeTest extends BaseCardTest {
 
     @Test
@@ -199,5 +202,92 @@ class DazeTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Air Elemental");
         harness.assertInGraveyard(player1, "Daze");
+    }
+    @Test
+    @DisplayName("Returning an Island on an opponent's turn under Defense Grid still pays the {3} increase")
+    void alternativeCostPaysDefenseGridIncrease() {
+        AirElemental elemental = new AirElemental();
+        harness.addToBattlefield(player1, new DefenseGrid());
+        harness.setHand(player1, List.of(elemental));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+        Permanent island = harness.addToBattlefieldAndReturn(player2, new Island());
+        harness.setHand(player2, List.of(new Daze()));
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+
+        harness.castCreature(player1, 0);
+        harness.passPriority(player1);
+
+        assertThatThrownBy(() -> harness.castInstantWithAlternateCost(
+                player2, 0, elemental.getId(), List.of(island.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertOnBattlefield(player2, "Island");
+
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.castInstantWithAlternateCost(player2, 0, elemental.getId(), List.of(island.getId()));
+
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Air Elemental");
+        harness.assertInHand(player2, "Island");
+    }
+
+    @Test
+    @DisplayName("Returning an Island for a Daze drawn this turn still pays Captain Eberhart's {1} increase")
+    void alternativeCostPaysDrawnCardIncrease() {
+        AirElemental elemental = new AirElemental();
+        harness.addToBattlefield(player1, new CaptainEberhart());
+        harness.setHand(player1, List.of(elemental));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+        Permanent island = harness.addToBattlefieldAndReturn(player2, new Island());
+        Daze daze = new Daze();
+        harness.setLibrary(player2, List.of(daze));
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player2.getId()));
+        harness.setHand(player2, List.of(daze));
+
+        harness.castCreature(player1, 0);
+        harness.passPriority(player1);
+
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player2.getId()))
+                .doesNotContain(0);
+        assertThatThrownBy(() -> harness.castInstantWithAlternateCost(
+                player2, 0, elemental.getId(), List.of(island.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertOnBattlefield(player2, "Island");
+
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player2.getId()))
+                .contains(0);
+        harness.castInstantWithAlternateCost(player2, 0, elemental.getId(), List.of(island.getId()));
+
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player1, "Air Elemental");
+        harness.assertInHand(player2, "Island");
+    }
+
+    @Test
+    @DisplayName("Returning an Island under an untapped Trinisphere costs {3}, its floor on a cost with no mana")
+    void alternativeCostPaysTrinisphereFloor() {
+        AirElemental elemental = new AirElemental();
+        harness.addToBattlefield(player1, new Trinisphere());
+        harness.setHand(player1, List.of(elemental));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+        Permanent island = harness.addToBattlefieldAndReturn(player2, new Island());
+        harness.setHand(player2, List.of(new Daze()));
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+
+        harness.castCreature(player1, 0);
+        harness.passPriority(player1);
+
+        assertThatThrownBy(() -> harness.castInstantWithAlternateCost(
+                player2, 0, elemental.getId(), List.of(island.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertOnBattlefield(player2, "Island");
+
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.castInstantWithAlternateCost(player2, 0, elemental.getId(), List.of(island.getId()));
+
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
+        harness.assertInHand(player2, "Island");
     }
 }

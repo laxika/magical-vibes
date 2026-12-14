@@ -48,8 +48,12 @@ playability previews and actual payment; ordinary hand casts are unaffected.
      returns a signed generic-mana delta for an optional buyback cost. It defaults to zero so
      ordinary spell-cost modifiers do not affect buyback.
    - `int modifyAlternateCost(CostModificationContext, CardEffect, CostModificationSource)` —
-     returns a signed generic-mana delta for an alternate cost explicitly affected by the effect.
-     It defaults to zero so ordinary spell-cost modifiers do not affect alternate costs.
+     returns a signed generic-mana delta for an alternate cost with a mana part explicitly affected
+     by the effect. It defaults to zero so ordinary spell-cost modifiers do not affect those costs.
+     An alternative cost without mana (Daze's returned Island, Force of Will's exiled card) reads
+     `modifyCost` instead, every cast-cost modifier, through
+     `CastingCostService.handAlternativeCostWithoutManaIncrease`; `CostModificationContext.paysCostWithoutMana`
+     is set there, so a modifier reading the cost the total starts from reads {0}.
    - Constructor-inject `CostModificationSupport`, `GameQueryService`, and/or
      `PredicateEvaluationService` as needed.
 4. **Scoping is the handler's responsibility.** Cast the `CardEffect` to its concrete type, then
@@ -226,7 +230,8 @@ another player's dash costs.
   `GrantStaticEffectToPlayerEffect.untilYourNextTurn` (Elspeth Conquers Death, Tax Collector).
 - `cast/costmod/MinimumSpellCostEffectHandler.java` — battlefield handler for
   `MinimumSpellCostEffect(int)`, evaluated after ordinary cost modifiers and active only while the
-  source permanent is untapped (Trinisphere uses a minimum of three mana).
+  source permanent is untapped (Trinisphere uses a minimum of three mana). An alternative cost
+  without mana (`paysCostWithoutMana`) starts from {0}, not the spell's mana cost.
 - `cast/costmod/ConditionalCostModificationHandler.java` — spell-self handler for
   `ConditionalEffect`; evaluates the `Condition` via `ConditionEvaluationService` and delegates to
   the wrapped effect's registered spell-self handler (it injects the registry, like

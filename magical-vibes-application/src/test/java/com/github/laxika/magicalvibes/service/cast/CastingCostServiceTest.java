@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.LifeCastingCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -48,6 +49,7 @@ import com.github.laxika.magicalvibes.model.effect.ActivatedAbilityKind;
 import com.github.laxika.magicalvibes.model.filter.PlayerEnchantedBySourcePredicate;
 import com.github.laxika.magicalvibes.model.effect.ModifyKeywordCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MinimumSpellCostEffect;
+import com.github.laxika.magicalvibes.model.effect.ModifyCastCostForCardsDrawnThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceNonHandSpellCastCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceActivatedAbilityCostEffect;
@@ -2196,6 +2198,8 @@ class CastingCostServiceTest {
             evaluateCardTypePredicates();
             lenient().when(gameQueryService.findGrantedDiscardAlternateCast(gd, player1Id, spell))
                     .thenReturn(Optional.of(discardInstant));
+            lenient().when(gameQueryService.withFreshQueryScope(eq(gd), any()))
+                    .thenAnswer(inv -> inv.<java.util.function.Supplier<?>>getArgument(1).get());
             gd.playerHands.get(player1Id).addAll(List.of(spell, land, instant));
         }
 
@@ -2208,6 +2212,15 @@ class CastingCostServiceTest {
         @Test
         @DisplayName("Is payable only with another card in hand it accepts, and with the spell's cost increases")
         void payableWithAcceptedCardAndIncreases() {
+            assertThat(svc.canPayHandDiscardAlternativeCost(gd, player1Id, spell,
+                    gd.playerManaPools.get(player1Id))).isTrue();
+
+            Card tax = new Card();
+            tax.addStaticEffect(new IncreaseSpellCostEffect(new CardTruePredicate(), 1, CostModificationScope.ALL));
+            gd.playerBattlefields.get(player2Id).add(new Permanent(tax));
+            assertThat(svc.canPayHandDiscardAlternativeCost(gd, player1Id, spell,
+                    gd.playerManaPools.get(player1Id))).isFalse();
+            gd.playerManaPools.get(player1Id).add(ManaColor.COLORLESS);
             assertThat(svc.canPayHandDiscardAlternativeCost(gd, player1Id, spell,
                     gd.playerManaPools.get(player1Id))).isTrue();
 
@@ -2366,6 +2379,37 @@ class CastingCostServiceTest {
             assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, printedFive, -1)).isTrue();
             assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, perpetualRed, 3)).isTrue();
             assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, perpetualRed, 4)).isFalse();
+        }
+
+        @Test
+        @DisplayName("An alternative cost without mana pays an increase that only reads the spell's cast cost")
+        void alternativeCostWithoutManaPaysEveryCastCostIncrease() {
+            Card captain = new Card();
+            captain.addStaticEffect(new ModifyCastCostForCardsDrawnThisTurnEffect(1, true));
+            gd.playerBattlefields.get(player2Id).add(new Permanent(captain));
+            gd.cardsDrawnThisTurnIds.computeIfAbsent(player1Id, id -> new ArrayList<>()).add(card.getId());
+            lenient().when(gameQueryService.canPlayerLoseLife(gd, player1Id)).thenReturn(true);
+            AlternateHandCast payLife = new AlternateHandCast(List.of(new LifeCastingCost(2)));
+            HandAlternativeCost printedLife = HandAlternativeCost.printed(payLife);
+
+            assertThat(svc.handAlternativeCostWithoutManaIncrease(gd, player1Id, card, payLife, 0, 0)).isEqualTo(1);
+            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, printedLife)).isFalse();
+            gd.playerManaPools.get(player1Id).add(ManaColor.COLORLESS);
+            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, printedLife)).isTrue();
+        }
+
+        @Test
+        @DisplayName("A minimum total cost judges an alternative cost without mana as costing nothing")
+        void minimumCostJudgesAlternativeCostWithoutManaAsZero() {
+            Card trinisphere = new Card();
+            trinisphere.addStaticEffect(new MinimumSpellCostEffect(3));
+            gd.playerBattlefields.get(player2Id).add(new Permanent(trinisphere));
+            Card spell = new Card();
+            spell.setManaCost("{4}{R}{R}");
+            AlternateHandCast payLife = new AlternateHandCast(List.of(new LifeCastingCost(2)));
+
+            assertThat(svc.getCastCostModifier(gd, player1Id, spell)).isZero();
+            assertThat(svc.handAlternativeCostWithoutManaIncrease(gd, player1Id, spell, payLife, 0, 0)).isEqualTo(3);
         }
 
         @Test
