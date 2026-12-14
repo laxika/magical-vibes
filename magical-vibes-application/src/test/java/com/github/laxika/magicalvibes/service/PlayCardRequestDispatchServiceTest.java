@@ -94,7 +94,7 @@ class PlayCardRequestDispatchServiceTest {
                 .pay(CostPayment.handCards(CostId.DISCARDS, List.of(9, 10)))
                 .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, List.of(imposedSacrifice)))
                 .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(multiSacrifice)))
-                .pay(CostPayment.of(CostId.BEHOLD, List.of(beholdPermanent), List.of(11), null))
+                .pay(CostPayment.permanent(CostId.BEHOLD, beholdPermanent))
                 .pay(CostPayment.of(CostId.BEHOLD_SELECTION, List.of(multiBeholdPermanent), List.of(12, 13), null))
                 .build();
 
@@ -112,7 +112,6 @@ class PlayCardRequestDispatchServiceTest {
                 .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
                         List.of(multiSacrifice))).repeatedAdditionalCosts(List.of("{1}{G}"))
                 .buyback(true).pay(CostPayment.permanent(CostId.BEHOLD, beholdPermanent))
-                .pay(CostPayment.handCard(CostId.BEHOLD, 11))
                 .pay(CostPayment.permanents(CostId.BEHOLD_SELECTION, List.of(multiBeholdPermanent)))
                 .pay(CostPayment.handCards(CostId.BEHOLD_SELECTION, List.of(12, 13)))
                 .beholdChosenSubtype(CardSubtype.ELF).chosenCreatureType(CardSubtype.GOBLIN).waterbendPaid(true)

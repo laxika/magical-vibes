@@ -153,8 +153,8 @@ public class PlayCardRequestDispatchService {
                     .pay(named(request, CostId.GRAVEYARD_EXILE))
                     .chosenGraveyardType(request.chosenGraveyardType() != null
                             ? CardType.valueOf(request.chosenGraveyardType()) : null)
-                    .pay(CostPayment.permanents(CostId.TAP, request.payment(CostId.ALTERNATIVE_COST).permanentIds()))
-                    .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, request.payment(CostId.DISCARD).handCardIndex()))
+                    .pay(request.payment(CostId.ALTERNATIVE_COST).as(CostId.TAP))
+                    .pay(request.payment(CostId.DISCARD).as(CostId.RETRACE_DISCARD))
                     .pay(named(request, CostId.SACRIFICE))
                     .pay(named(request, CostId.ADDITIONAL_COST_SACRIFICE))
                     .damageAssignments(request.damageAssignments())
@@ -277,19 +277,12 @@ public class PlayCardRequestDispatchService {
      * alike (CR 601.2b): the permanent of {@link CostId#SACRIFICE}, those of {@link CostId#ALTERNATIVE_COST} as the
      * ones a tap alternative taps ({@link CostId#TAP}), the graveyard cards of {@link CostId#GRAVEYARD_EXILE} and the
      * hand card of {@link CostId#DISCARD}. The objects its kicker and its repeated payments name come from payments of
-     * their own, a repeated payment's hand and graveyard cards alone.
+     * their own.
      */
     private static CastCostChoices costChoices(PlayCardRequest request) {
-        CostPayment repeated = request.payment(CostId.REPEATED_COST);
-        return new CastCostChoices(List.of(
-                CostPayment.permanents(CostId.SACRIFICE, nullableList(request.payment(CostId.SACRIFICE).permanentId())),
-                CostPayment.permanents(CostId.TAP, request.payment(CostId.ALTERNATIVE_COST).permanentIds()),
-                CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE,
-                        request.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices()),
-                CostPayment.handCards(CostId.DISCARD, nullableList(request.payment(CostId.DISCARD).handCardIndex())),
-                request.payment(CostId.KICKER),
-                CostPayment.of(CostId.REPEATED_COST, List.of(), repeated.handCardIndices(),
-                        repeated.graveyardCardIndices())),
+        return new CastCostChoices(List.of(request.payment(CostId.SACRIFICE),
+                request.payment(CostId.ALTERNATIVE_COST).as(CostId.TAP), request.payment(CostId.GRAVEYARD_EXILE),
+                request.payment(CostId.DISCARD), request.payment(CostId.KICKER), request.payment(CostId.REPEATED_COST)),
                 Boolean.TRUE.equals(request.payLifeForAdditionalCost()), Boolean.TRUE.equals(request.kicked()),
                 listOrEmpty(request.repeatedAdditionalCosts()), request.modalXValue(), null);
     }
@@ -318,10 +311,6 @@ public class PlayCardRequestDispatchService {
 
     private static <T> List<T> nullIfEmpty(List<T> list) {
         return list.isEmpty() ? null : list;
-    }
-
-    private static <T> List<T> nullableList(T value) {
-        return value == null ? List.of() : List.of(value);
     }
 
     /** Whether the request names its alternative cost's objects, and names none (plot, warp). */

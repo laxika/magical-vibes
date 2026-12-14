@@ -39,13 +39,22 @@ class PlayCardRequestTest {
         @DisplayName("Paying a cost twice joins its objects into one payment")
         void payMerges() {
             PlayCardRequest request = PlayCardRequest.forCard(0)
-                    .pay(CostPayment.permanent(CostId.BEHOLD, FIRST))
-                    .pay(CostPayment.handCard(CostId.BEHOLD, 2))
+                    .pay(CostPayment.permanent(CostId.BEHOLD_SELECTION, FIRST))
+                    .pay(CostPayment.handCard(CostId.BEHOLD_SELECTION, 2))
                     .pay(null)
                     .build();
 
             assertThat(request.costPayments())
-                    .containsExactly(CostPayment.of(CostId.BEHOLD, List.of(FIRST), List.of(2), List.of()));
+                    .containsExactly(CostPayment.of(CostId.BEHOLD_SELECTION, List.of(FIRST), List.of(2), List.of()));
+        }
+
+        @Test
+        @DisplayName("Paying a second object for a cost that takes one is refused")
+        void paySecondObjectOfOneObjectCostRefused() {
+            PlayCardRequest.Builder builder = PlayCardRequest.forCard(0).pay(CostPayment.permanent(CostId.BEHOLD, FIRST));
+
+            assertThatThrownBy(() -> builder.pay(CostPayment.handCard(CostId.BEHOLD, 2)))
+                    .isInstanceOf(IllegalArgumentException.class);
         }
 
         @Test
@@ -154,6 +163,28 @@ class PlayCardRequestTest {
 
             assertThat(request.names(CostId.ALTERNATIVE_COST)).isTrue();
             assertThat(request.payment(CostId.ALTERNATIVE_COST).isEmpty()).isTrue();
+        }
+
+        @Test
+        @DisplayName("A payment sent with more objects than its cost takes is refused")
+        void refusesPaymentThatDoesNotFit() {
+            String json = """
+                    {"cardIndex":0,"costPayments":[{"costId":"DISCARD","handCardIndices":[3,4]}]}""";
+
+            assertThatThrownBy(() -> objectMapper.readValue(json, PlayCardRequest.class))
+                    .hasRootCauseInstanceOf(IllegalArgumentException.class)
+                    .hasRootCauseMessage("The cost DISCARD takes one hand card, not 2");
+        }
+
+        @Test
+        @DisplayName("A repeated cost sent with a permanent is refused instead of dropping it")
+        void refusesRepeatedCostPermanent() {
+            String json = """
+                    {"cardIndex":0,"costPayments":[{"costId":"REPEATED_COST",\
+                    "permanentIds":["11111111-2222-3333-4444-555555555555"],"handCardIndices":[1]}]}""";
+
+            assertThatThrownBy(() -> objectMapper.readValue(json, PlayCardRequest.class))
+                    .hasRootCauseMessage("The cost REPEATED_COST takes no permanent");
         }
 
         @Test

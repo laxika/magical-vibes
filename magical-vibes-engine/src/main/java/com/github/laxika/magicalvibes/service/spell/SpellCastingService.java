@@ -16924,7 +16924,8 @@ public class SpellCastingService {
     /**
      * Checks, before anything is paid (CR 601.2h), the objects {@code objects} names to pay {@code payments} of
      * {@code repeatableCost} on a cast outside the hand: the graveyard cards each payment exiles and the hand cards
-     * each discards (squad, CR 702.157a), none named without a payment needing it.
+     * each discards (squad, CR 702.157a), none named without a payment needing it. {@link CostId#REPEATED_COST}
+     * names no permanent.
      *
      * @param excludedGraveyardIndex the graveyard index of the card being cast, or -1 when it isn't in the graveyard
      * @return the cards named, to pay with
@@ -16933,9 +16934,6 @@ public class SpellCastingService {
                                                           RepeatableAdditionalManaCost repeatableCost,
                                                           List<String> payments, CostPayment objects,
                                                           int excludedGraveyardIndex) {
-        if (!objects.permanentIds().isEmpty()) {
-            throw new IllegalStateException(card.getName() + "'s repeated cost names no permanents");
-        }
         int graveyardCount = repeatableCost == null ? 0
                 : Math.multiplyExact(repeatableCost.repeatedGraveyardCardCount(), payments.size());
         if (graveyardCount > 0) {

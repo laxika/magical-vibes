@@ -379,36 +379,6 @@ they empty. Run only the touched test classes by FQCN plus the card tests of eac
 
 ---
 
-## 68. Check a `CostPayment`'s objects against what its `CostId` takes
-
-**Status:** open · **Found:** 2026-12-14, the cost-payment refactor
-
-**Problem.** `CostPayment` holds three lists (permanents, hand cards, graveyard cards) whatever its `CostId`. The old
-`CastRequest` fields had a shape per cost: `discardHandCardIndex` was one `Integer`, `sacrificePermanentId` one `UUID`.
-Now a `DISCARD` payment can name three hand cards or a permanent, and `CostPayment.handCardIndex()` /
-`permanentId()` quietly read null when it names several, so the cast pays nothing for that cost instead of being
-refused.
-
-**Why it matters.** A client or AI bug that fills the wrong slot, or names two objects for a one-object cost, is ignored
-rather than reported, and the cast goes ahead without the cost's objects. The types used to make that impossible.
-
-**Proposed direction.** Each `CostId` declares the slots it takes and whether it takes one object or any number. The
-`CostPayment` constructor refuses a payment that names objects in another slot, or several where one is allowed. Derive
-each id's shape from how the dispatch and `SpellCastingService` read it today, not from its name.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 68: give each CostId the slots it takes (permanents, hand cards, graveyard cards) and
-whether it takes one object or several, and make CostPayment refuse a payment that doesn't fit. Read AGENTS.md,
-agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md first. First list, for every CostId, the slots
-and counts PlayCardRequestDispatchService, SpellCastingService, AdditionalSpellCostService and the AI actually read
-and write, and show me that table before changing code. Add CostPaymentTest cases for each rule. Run only the touched
-test classes by FQCN plus the card tests I name. Don't commit.
-```
-
----
-
 ## 69. The client builds cost payments instead of the old per-cost fields
 
 **Status:** open · **Found:** 2026-12-14, the cost-payment refactor

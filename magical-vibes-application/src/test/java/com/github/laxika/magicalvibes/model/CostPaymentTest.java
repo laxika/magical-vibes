@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.model;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -93,7 +95,7 @@ class CostPaymentTest {
         @Test
         @DisplayName("The one permanent and hand card are read when exactly one is named")
         void readsTheOnlyObject() {
-            CostPayment payment = CostPayment.of(CostId.BEHOLD, List.of(FIRST), List.of(5), List.of());
+            CostPayment payment = CostPayment.of(CostId.KICKER, List.of(FIRST), List.of(5), List.of());
 
             assertThat(payment.permanentId()).isEqualTo(FIRST);
             assertThat(payment.handCardIndex()).isEqualTo(5);
@@ -121,10 +123,12 @@ class CostPaymentTest {
         @Test
         @DisplayName("A payment moved to another cost names the same objects")
         void asKeepsObjects() {
-            CostPayment payment = CostPayment.of(CostId.SACRIFICE, List.of(FIRST), List.of(1), List.of(2));
+            CostPayment payment = CostPayment.of(CostId.SPLICE, List.of(FIRST), List.of(1), List.of());
 
-            assertThat(payment.as(CostId.KICKER))
-                    .isEqualTo(CostPayment.of(CostId.KICKER, List.of(FIRST), List.of(1), List.of(2)));
+            assertThat(payment.as(CostId.BEHOLD_SELECTION))
+                    .isEqualTo(CostPayment.of(CostId.BEHOLD_SELECTION, List.of(FIRST), List.of(1), List.of()));
+            assertThat(CostPayment.handCard(CostId.DISCARD, 1).as(CostId.RETRACE_DISCARD))
+                    .isEqualTo(CostPayment.handCard(CostId.RETRACE_DISCARD, 1));
         }
     }
 
@@ -200,13 +204,118 @@ class CostPaymentTest {
         @Test
         @DisplayName("Adding joins the objects of the same cost into one entry")
         void addingMerges() {
-            List<CostPayment> payments = CostPayment.adding(List.of(), CostPayment.permanent(CostId.BEHOLD, FIRST));
-            payments = CostPayment.adding(payments, CostPayment.handCard(CostId.BEHOLD, 2));
-            payments = CostPayment.adding(payments, CostPayment.permanent(CostId.BEHOLD, SECOND));
+            List<CostPayment> payments = CostPayment.adding(List.of(),
+                    CostPayment.permanent(CostId.BEHOLD_SELECTION, FIRST));
+            payments = CostPayment.adding(payments, CostPayment.handCard(CostId.BEHOLD_SELECTION, 2));
+            payments = CostPayment.adding(payments, CostPayment.permanent(CostId.BEHOLD_SELECTION, SECOND));
 
             assertThat(payments).containsExactly(
-                    CostPayment.of(CostId.BEHOLD, List.of(FIRST, SECOND), List.of(2), List.of()));
+                    CostPayment.of(CostId.BEHOLD_SELECTION, List.of(FIRST, SECOND), List.of(2), List.of()));
             assertThat(CostPayment.adding(payments, null)).isSameAs(payments);
+        }
+    }
+
+    @Nested
+    @DisplayName("What a cost takes")
+    class WhatACostTakes {
+
+        @ParameterizedTest(name = "{0}")
+        @EnumSource(CostId.class)
+        @DisplayName("Every cost takes some object, and a payment of it may name none")
+        void everyCostTakesSomething(CostId costId) {
+            assertThat(List.of(costId.permanents(), costId.handCards(), costId.graveyardCards()))
+                    .anyMatch(takes -> takes != CostId.Takes.NONE);
+            assertThat(CostPayment.none(costId).isEmpty()).isTrue();
+        }
+
+        @Test
+        @DisplayName("A payment naming objects in a slot its cost takes none of is refused")
+        void otherSlotRefused() {
+            assertThatThrownBy(() -> CostPayment.handCard(CostId.SACRIFICE, 0))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("SACRIFICE").hasMessageContaining("no hand card");
+            assertThatThrownBy(() -> CostPayment.permanent(CostId.DISCARD, FIRST))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("no permanent");
+            assertThatThrownBy(() -> CostPayment.graveyardCards(CostId.ALTERNATIVE_COST, List.of(0)))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("no graveyard card");
+        }
+
+        @Test
+        @DisplayName("A repeated cost's payment can't name a permanent")
+        void repeatedCostRefusesPermanents() {
+            assertThatThrownBy(() -> CostPayment.of(CostId.REPEATED_COST, List.of(FIRST), List.of(1), List.of()))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("REPEATED_COST");
+            assertThat(CostPayment.of(CostId.REPEATED_COST, List.of(), List.of(1, 2), List.of(3, 4)).handCardIndices())
+                    .containsExactly(1, 2);
+        }
+
+        @Test
+        @DisplayName("Several objects where the cost takes one are refused")
+        void severalWhereOneRefused() {
+            assertThatThrownBy(() -> CostPayment.permanents(CostId.SACRIFICE, List.of(FIRST, SECOND)))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("SACRIFICE takes one permanent, not 2");
+            assertThatThrownBy(() -> CostPayment.handCards(CostId.DISCARD, List.of(1, 2)))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> CostPayment.handCards(CostId.ALTERNATIVE_COST_DISCARD, List.of(1, 2)))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> CostPayment.handCards(CostId.RETRACE_DISCARD, List.of(1, 2)))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        @DisplayName("A one-object cost takes its one object, given alone or in a one-entry list")
+        void oneObjectAccepted() {
+            assertThat(CostPayment.permanents(CostId.SACRIFICE, List.of(FIRST)).permanentId()).isEqualTo(FIRST);
+            assertThat(CostPayment.handCards(CostId.DISCARD, List.of(4)).handCardIndex()).isEqualTo(4);
+        }
+
+        @Test
+        @DisplayName("The kicker takes any number of permanents and graveyard cards but one hand card")
+        void kickerTakesOneHandCard() {
+            assertThat(CostPayment.of(CostId.KICKER, List.of(FIRST, SECOND), List.of(1), List.of(2, 3)).permanentIds())
+                    .containsExactly(FIRST, SECOND);
+            assertThatThrownBy(() -> CostPayment.of(CostId.KICKER, List.of(), List.of(1, 2), List.of()))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("KICKER takes one hand card");
+        }
+
+        @Test
+        @DisplayName("A behold names a permanent or a hand card, never one of each")
+        void beholdTakesOneObjectInAll() {
+            assertThat(CostPayment.permanent(CostId.BEHOLD, FIRST).permanentId()).isEqualTo(FIRST);
+            assertThat(CostPayment.handCard(CostId.BEHOLD, 2).handCardIndex()).isEqualTo(2);
+            assertThatThrownBy(() -> CostPayment.of(CostId.BEHOLD, List.of(FIRST), List.of(2), List.of()))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("one object in all");
+            assertThat(CostPayment.of(CostId.BEHOLD_SELECTION, List.of(FIRST, SECOND), List.of(1, 2), List.of())
+                    .permanentIds()).containsExactly(FIRST, SECOND);
+        }
+
+        @Test
+        @DisplayName("Moving a payment to a cost that doesn't take its objects is refused")
+        void asRefusesMisfit() {
+            CostPayment tapped = CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of(FIRST, SECOND));
+
+            assertThat(tapped.as(CostId.TAP).permanentIds()).containsExactly(FIRST, SECOND);
+            assertThatThrownBy(() -> tapped.as(CostId.SACRIFICE)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> CostPayment.handCard(CostId.DISCARD, 0).as(CostId.TAP))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        @DisplayName("Adding a second object to a one-object cost is refused")
+        void addingRefusesSecondObject() {
+            List<CostPayment> payments = CostPayment.adding(List.of(), CostPayment.permanent(CostId.BEHOLD, FIRST));
+
+            assertThatThrownBy(() -> CostPayment.adding(payments, CostPayment.handCard(CostId.BEHOLD, 2)))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> CostPayment.adding(List.of(CostPayment.permanent(CostId.SACRIFICE, FIRST)),
+                    CostPayment.permanent(CostId.SACRIFICE, SECOND)))
+                    .isInstanceOf(IllegalArgumentException.class);
         }
     }
 }

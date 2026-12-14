@@ -10,9 +10,9 @@ Owner: `CastRequest`, `SpellCastingService.playCard`.
 Why: positional overload chains misorder same-typed arguments and need an edit at every caller per new choice.
 
 ### One payment per cost (CR 601.2b)
-The objects a cast names for its costs are one list of `CostPayment` (permanents, hand cards, graveyard cards) keyed by `CostId`, at most one per id, in `CastRequest`, `CastCostChoices` and the wire `PlayCardRequest`; read with `payment(id)`. A new cost kind is a new `CostId`, never a field. An empty payment is dropped, save `CastRequest`'s `GRAVEYARD_EXILE` (exiles none vs names none) and a wire `ALTERNATIVE_COST` (plot, warp).
+The objects a cast names for its costs are one list of `CostPayment` (permanents, hand cards, graveyard cards) keyed by `CostId`, at most one per id, in `CastRequest`, `CastCostChoices` and the wire `PlayCardRequest`; read with `payment(id)`. A new cost kind is a new `CostId` declaring the slots it takes and whether one object or any number (`CostId.Takes`), never a field; `CostPayment` refuses a payment that doesn't fit. An empty payment is dropped, save `CastRequest`'s `GRAVEYARD_EXILE` (exiles none vs names none) and a wire `ALTERNATIVE_COST` (plot, warp).
 Owner: `CostPayment`, `CostId`; `PlayCardRequestDispatchService` maps the wire ids onto each route's costs.
-Why: a field per cost kind cost a component, a wire field, a mapping and a reader each, and kept costs paid with the same objects apart.
+Why: a field per cost kind cost a component, a wire field, a mapping and a reader each; an unchecked payment let a one-object cost read none of several objects and pay nothing.
 
 ### One wire-to-engine cast dispatch
 `PlayCardRequest` becomes `GameService` cast calls in one class only, shared by backend and AI, building one `CastRequest` per cast. A hand cast that promises a gift, pays casualty or pays a warp cost rides the main `playCard` call with every other announced cost choice (CR 601.2b); plotting is a special action with no costs to announce (CR 116.2k), and a face-down morph spell has no text, so none of its card's additional costs apply (CR 708.2).

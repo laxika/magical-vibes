@@ -260,7 +260,6 @@ class CastRequestTest {
                     .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(UUID.randomUUID())))
                     .repeatedAdditionalCosts(List.of("{1}")).buyback(true)
                     .pay(CostPayment.handCard(CostId.ALTERNATIVE_COST_DISCARD, 5))
-                    .pay(CostPayment.permanent(CostId.BEHOLD, UUID.randomUUID()))
                     .pay(CostPayment.handCard(CostId.BEHOLD, 6))
                     .pay(CostPayment.permanents(CostId.BEHOLD_SELECTION, List.of(UUID.randomUUID())))
                     .pay(CostPayment.handCards(CostId.BEHOLD_SELECTION, List.of(7)))

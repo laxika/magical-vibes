@@ -15,6 +15,12 @@ import java.util.UUID;
  * cards it exiles. {@link #costId()} says which cost. A request holds its payments in one list, at most one per id
  * ({@link #normalize}), and a cost's payer reads the entry with its id ({@link #find}, {@link #findOrEmpty}).
  *
+ * <p>A payment names only the objects its cost takes ({@link CostId#permanents()}, {@link CostId#handCards()},
+ * {@link CostId#graveyardCards()}): one naming objects in a slot its cost has none of, several where it takes one, or
+ * one of each where it takes one object in all ({@link CostId#oneObjectInAll()}) is refused, so a client or AI bug is
+ * reported instead of leaving the cost's objects unread. That holds for every way a payment is made: the factories,
+ * {@link #as}, {@link #adding} and the wire.
+ *
  * <p>A graveyard index on a cast from a graveyard counts that graveyard without the card being cast, which has left
  * it by the time the cost is paid (CR 601.2a). The lists are unmodifiable copies, and a {@code null} list is empty.
  *
@@ -31,6 +37,13 @@ public record CostPayment(CostId costId, List<UUID> permanentIds, List<Integer> 
         permanentIds = copyOrEmpty(permanentIds);
         handCardIndices = copyOrEmpty(handCardIndices);
         graveyardCardIndices = copyOrEmpty(graveyardCardIndices);
+        requireTakes(costId, costId.permanents(), permanentIds.size(), "permanent");
+        requireTakes(costId, costId.handCards(), handCardIndices.size(), "hand card");
+        requireTakes(costId, costId.graveyardCards(), graveyardCardIndices.size(), "graveyard card");
+        if (costId.oneObjectInAll()
+                && permanentIds.size() + handCardIndices.size() + graveyardCardIndices.size() > 1) {
+            throw new IllegalArgumentException("The cost " + costId + " takes one object in all");
+        }
     }
 
     /** A payment of {@code costId} naming these objects. */
@@ -70,12 +83,18 @@ public record CostPayment(CostId costId, List<UUID> permanentIds, List<Integer> 
                 : new CostPayment(costId, List.of(), List.of(), graveyardCardIndices);
     }
 
-    /** The one permanent named, or {@code null} when none or several are. */
+    /**
+     * The one permanent named, or {@code null} when none or several are; several only for a cost that takes any
+     * number.
+     */
     public UUID permanentId() {
         return permanentIds.size() == 1 ? permanentIds.getFirst() : null;
     }
 
-    /** The one hand card named, or {@code null} when none or several are. */
+    /**
+     * The one hand card named, or {@code null} when none or several are; several only for a cost that takes any
+     * number.
+     */
     public Integer handCardIndex() {
         return handCardIndices.size() == 1 ? handCardIndices.getFirst() : null;
     }
@@ -85,7 +104,11 @@ public record CostPayment(CostId costId, List<UUID> permanentIds, List<Integer> 
         return permanentIds.isEmpty() && handCardIndices.isEmpty() && graveyardCardIndices.isEmpty();
     }
 
-    /** This payment for {@code otherCostId}, naming the same objects. */
+    /**
+     * This payment for {@code otherCostId}, naming the same objects.
+     *
+     * @throws IllegalArgumentException when {@code otherCostId} doesn't take them
+     */
     public CostPayment as(CostId otherCostId) {
         return new CostPayment(otherCostId, permanentIds, handCardIndices, graveyardCardIndices);
     }
@@ -163,6 +186,9 @@ public record CostPayment(CostId costId, List<UUID> permanentIds, List<Integer> 
      * {@code payments} with {@code payment}'s objects added to the entry paying the same cost, or with it added after
      * the others when none does; unchanged when {@code payment} is {@code null}. A request builder names a cost's
      * permanents and its cards this way, one call each.
+     *
+     * @throws IllegalArgumentException when the joined objects don't fit the cost, as a second object of a cost that
+     *                                  takes one doesn't
      */
     public static List<CostPayment> adding(List<CostPayment> payments, CostPayment payment) {
         if (payment == null) {
@@ -175,6 +201,14 @@ public record CostPayment(CostId costId, List<UUID> permanentIds, List<Integer> 
         return with(payments, new CostPayment(payment.costId(), concat(existing.permanentIds, payment.permanentIds),
                 concat(existing.handCardIndices, payment.handCardIndices),
                 concat(existing.graveyardCardIndices, payment.graveyardCardIndices)));
+    }
+
+    private static void requireTakes(CostId costId, CostId.Takes takes, int count, String kind) {
+        if (!takes.allows(count)) {
+            throw new IllegalArgumentException(takes == CostId.Takes.NONE
+                    ? "The cost " + costId + " takes no " + kind
+                    : "The cost " + costId + " takes one " + kind + ", not " + count);
+        }
     }
 
     private static <T> List<T> concat(List<T> first, List<T> second) {
