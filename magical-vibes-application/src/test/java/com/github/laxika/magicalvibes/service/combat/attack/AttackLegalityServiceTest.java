@@ -576,6 +576,42 @@ class AttackLegalityServiceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A ban on one creature bound to its vow counter keeps it from attacking that player while it has one")
+    void creatureBanBoundToACounterLastsWhileItHasOne() {
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        Permanent other = addCreatureReady(player2, new GrizzlyBears());
+        bears.setCounterCount(com.github.laxika.magicalvibes.model.CounterType.VOW, 1);
+        gd.addFloatingEffect(com.github.laxika.magicalvibes.service.effect.normalfx
+                .CreaturesCantAttackControllerUntilNextTurnEffectHandler.banOn("test", null, player1.getId(),
+                        bears.getId(), player1.getId(), true, Duration.PERMANENT,
+                        new com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate(List.of(
+                                new com.github.laxika.magicalvibes.model.filter.PermanentIsSpecificPermanentPredicate(
+                                        bears.getId()),
+                                new com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate(
+                                        com.github.laxika.magicalvibes.model.CounterType.VOW, 0L)))));
+
+        assertThat(als.canAttackDefender(gd, bears, player1.getId())).isFalse();
+        assertThat(als.canAttackDefender(gd, other, player1.getId())).isTrue();
+
+        bears.setCounterCount(com.github.laxika.magicalvibes.model.CounterType.VOW, 0);
+
+        assertThat(als.canAttackDefender(gd, bears, player1.getId())).isTrue();
+    }
+
+    @Test
+    @DisplayName("A ban protecting another player than its controller doesn't protect its controller")
+    void creatureBanProtectsOnlyItsPlayer() {
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        gd.addFloatingEffect(com.github.laxika.magicalvibes.service.effect.normalfx
+                .CreaturesCantAttackControllerUntilNextTurnEffectHandler.banOn("test", null, player1.getId(),
+                        bears.getId(), player2.getId(), false, Duration.PERMANENT,
+                        new com.github.laxika.magicalvibes.model.filter.PermanentIsSpecificPermanentPredicate(
+                                bears.getId())));
+
+        assertThat(als.canAttackDefender(gd, bears, player1.getId())).isTrue();
+    }
+
+    @Test
     @DisplayName("A floating goad requirement covers matching opposing creatures")
     void floatingGoadRequirementCoversMatchingOpposingCreatures() {
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());

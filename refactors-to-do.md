@@ -59,7 +59,7 @@ the record and its handler, adds a ledger row (step name `entry <N> <run>`), upd
 `EffectCountRatchetTest`'s baselines. The owner decided (2026-12-05) that one-card records fold too, onto a general option named
 in rules terms, never one named after the card. Multiplayer-only cases go to `required-by-multiplayer.md`.
 
-**Problem.** 2 records run "each player chooses, then all act" (CR 101.4) or a per-player sequence in their own handler. The step
+**Problem.** 1 record runs "each player chooses, then all act" (CR 101.4) or a per-player sequence in their own handler. The step
 repeat over players, `RepeatEffect.forEachPlayer`, landed on 2026-12-11 (Grave Sifter, Orzhov Advokist, Agitator Ant and
 Protection Racket folded, ledger step `entry 47 1`), then one reflexive ability per permanent, `QueueReflexiveAbilityEffect.eachAbout`
 with `ChoosePermanentsEffect.upToOneOfThemForEach` (Nihiloor and Explosion of Riches folded, ledger step `entry 47 2`), then a
@@ -78,7 +78,10 @@ one of those players' libraries (CR 701.24d) (Collision of Realms folded, ledger
 past a "can't draw" limit (CR 608.2d, 121.3) (Decoy Gambit folded, ledger step `entry 47 9`), then each player's choice among their permanents and
 the cards in their hand, `ChoosePermanentsEffect...andCardsInTheirHand()`, exiled as one event by `SequenceEffect.simultaneous`
 over `thisWay(CHOOSE)` and `cardsThisWay(CHOOSE)` (Nicol Bolas, Dragon-God and Descent into Madness folded, ledger step
-`entry 47 10`); each record below still needs the
+`entry 47 10`), then a ban on each named creature, `CreaturesCantAttackControllerUntilNextTurnEffect.creatures` and
+`.creaturesWhileTheyHave(creatures, players, planeswalkers, kind)` ending for good once the counter is gone, its handler's `banOn`
+now the one floating shape Illusionist's Gambit and the d20 restriction use too (Promise of Loyalty folded, ledger step
+`entry 47 11`); the record below still needs the
 piece its line names:
 
 - `EachOpponentChoosesCreatureCreateTokenCopyWithTotalPowerToughnessEffect` (Benthic Anomaly): `oneForEach(eachOpponent(), ...)`
@@ -86,13 +89,8 @@ piece its line names:
   removals), a copy over `thisWay(CHOOSE_APART)` that is a colorless Eldrazi creature (`CreateTokenCopyOfTargetPermanentEffect`
   has no colorless override, keeps noncreature subtypes, and keeps devoid and colour-defining statics), and a second choice of
   "one of those creatures".
-- `EachPlayerChoosesCreaturePutsVowCounterThenSacrificesRestEffect` (Promise of Loyalty): the choice, counters and sacrifice fit
-  (C12); left: a lasting grant over `thisWay(CHOOSE)` that ends when the vow counters are gone and whose "you" is the spell's
-  controller (`ApplyRuleToPermanentEffect` refuses a set; no `Duration` ends "for as long as it has a [kind] counter on it").
-  Fold with it the three handlers that float `CreaturesCantAttackControllerUnlessPredicateEffect` by hand (Illusionist's Gambit, the
-  d20 restriction, the until-next-turn record).
 
-**Why it matters.** 4 handlers each keep their own APNAP loop.
+**Why it matters.** 3 handlers each keep their own APNAP loop.
 
 **Proposed direction.** Build the piece each record's line names, then fold it onto that with the choice steps,
 `thisWay(CHOOSE)` and `RepeatEffect.forEachPlayer` (that player `triggeringPlayer()` in their run).

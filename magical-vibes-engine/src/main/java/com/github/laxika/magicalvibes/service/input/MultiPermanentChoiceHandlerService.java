@@ -145,9 +145,6 @@ public class MultiPermanentChoiceHandlerService {
     private final com.github.laxika.magicalvibes.service.effect.normalfx.TapUntapSupport tapUntapSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.MakeCreatureUnblockableEffectHandler
             makeCreatureUnblockableEffectHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .EachPlayerChoosesCreaturePutsVowCounterThenSacrificesRestEffectHandler
-            vowCounterCreatureChoiceHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.EquipoiseSupport equipoiseSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
             .ChooseCreatureForEachPlayerThenSacrificeNonsharingCreaturesEffectHandler winnowingHandler;
@@ -285,7 +282,6 @@ public class MultiPermanentChoiceHandlerService {
         }
         if ((context instanceof MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice
                 || context instanceof MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice
-                || context instanceof MultiPermanentChoiceContext.EachPlayerChoosesCreaturePutsVowCounterChoice
                 || context instanceof MultiPermanentChoiceContext.ObjectVoteChoice vote && !vote.upToOne()
                 || context instanceof MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice)
                 && permanentIds.size() != 1) {
@@ -688,8 +684,6 @@ public class MultiPermanentChoiceHandlerService {
             exileFreeCastQueueSupport.completeTapCost(gameData, permanentIds, tapCost);
         } else if (context instanceof MultiPermanentChoiceContext.MadnessConvoke madnessConvoke) {
             mayCastHandlerService.completeMadnessConvokeChoice(gameData, player, madnessConvoke, permanentIds);
-        } else if (context instanceof MultiPermanentChoiceContext.EachPlayerChoosesCreaturePutsVowCounterChoice ctx) {
-            handleVowCounterCreatureChoice(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.RemoveAllCountersAsEntersForCounters ctx) {
             preEntryChoiceSupport.completeCounterRemoval(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.AsEntersPayment ctx) {
@@ -1542,18 +1536,6 @@ public class MultiPermanentChoiceHandlerService {
         return (int) destructionSupport.sacrificeTogether(gameData, permanents, playerId).results().stream()
                 .filter(DepartureResult::sacrificed)
                 .count();
-    }
-
-    private void handleVowCounterCreatureChoice(GameData gameData, List<UUID> permanentIds,
-            MultiPermanentChoiceContext.EachPlayerChoosesCreaturePutsVowCounterChoice context) {
-        vowCounterCreatureChoiceHandler.completeChoice(gameData, permanentIds, context);
-
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-
-        permanentRemovalService.removeOrphanedAuras(gameData);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
     private void handleDestroyRestChoice(GameData gameData, List<UUID> permanentIds,

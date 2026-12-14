@@ -917,7 +917,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 
 - Combat: `MustBlockEachCombatEffect`, `MustBeBlockedIfAbleEffect`, `MatchingCreaturesMustAttackThisTurnEffect` (`attacking`, `lasting`,
   `controlledBy`), `CantAttackThisTurnEffect`, `CantBlockThisTurnEffect(subject, Duration)`, `CantAttackOrBlockAloneEffect`,
-  `CantAttackCardOwnerEffect`, `CreaturesCantAttackControllerUntilNextTurnEffect`, `OnlyMatchingCreaturesCanAttackThisCombatEffect`,
+  `CantAttackCardOwnerEffect`, `CreaturesCantAttackControllerUntilNextTurnEffect` (`.creatures(...)` /
+  `.creaturesWhileTheyHave(creatures, players, planeswalkers, kind)`: a ban on each named creature, "for as long as it has a vow
+  counter on it" ending for good once it has none, CR 611.2b; Promise of Loyalty, entry 47 11), `OnlyMatchingCreaturesCanAttackThisCombatEffect`,
   `MakeTargetAttackingCreatureBlockedEffect` (CR 509.1h), `CanBlockCreaturesWithShadowEffect`, `CantBeBlockedIfDefenderControlsMatchingPermanentEffect.whileDefendingPlayer`
   (CR 508.5, 509.1b), `AttachedPermanentRestrictionEffect`, `ExploreEffect` (CR 701.44d). Run S: `CantAttackOrBlockUnlessEffect.attack` / `block` /
   `attackOrBlock(condition, text)` (CR 508.1c, 509.1b), `CreaturesCantAttackUnlessPredicateEffect.youControl(exemption)`, `EnchantedPermanentCantActivateAbilitiesEffect.includingManaAbilities()` (CR 602.5).

@@ -412,10 +412,14 @@ public class AttackLegalityService {
                 boolean scopedToAttacker = fe.scope() != null
                         && predicateEvaluationService.matchesPermanentPredicate(
                         gameData, attacker, fe.scope());
+                // A ban on one player names them; one bound to a scope ("for as long as it has a vow counter on
+                // it") applies only while the attacker matches it.
                 if ((protectedPlayerId.equals(fe.affectedPlayerId())
                         && (fe.affectedPermanentId() == null
-                        || fe.affectedPermanentId().equals(attacker.getId())))
-                        || (scopedToAttacker && protectedPlayerId.equals(fe.controllerId()))) {
+                        || fe.affectedPermanentId().equals(attacker.getId()))
+                        && (fe.scope() == null || scopedToAttacker))
+                        || (fe.affectedPlayerId() == null && scopedToAttacker
+                        && protectedPlayerId.equals(fe.controllerId()))) {
                     CardEffect effect = fe.effect();
                     if (effect instanceof CreaturesCantAttackControllerUnlessPredicateEffect restriction
                             && (targetIsPlayer || restriction.protectsPlaneswalkers()

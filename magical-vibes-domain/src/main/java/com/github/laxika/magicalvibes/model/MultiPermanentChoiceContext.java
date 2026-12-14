@@ -757,18 +757,6 @@ public sealed interface MultiPermanentChoiceContext {
         }
     }
 
-    /** Promise of Loyalty: each player chose the creature that receives a vow counter and survives. */
-    record EachPlayerChoosesCreaturePutsVowCounterChoice(
-            StackEntry resolvingEntry, java.util.List<UUID> playerIds, int playerIndex,
-            java.util.List<UUID> keptIds,
-            String sourceName) implements MultiPermanentChoiceContext {
-
-        public EachPlayerChoosesCreaturePutsVowCounterChoice {
-            playerIds = List.copyOf(playerIds);
-            keptIds = List.copyOf(keptIds);
-        }
-    }
-
     /**
      * Winnowing: the spell's controller chose a creature for the player at {@code playerIndex}.
      * The choices are retained by player so every player's other non-sharing creatures can be

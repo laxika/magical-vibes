@@ -4,12 +4,8 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CreaturesCantAttackControllerUnlessPredicateEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.RollD20ForEachPlayerAndRestrictSourceAttacksEffect;
-import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.ChoosesCoinFlipResultsFirst;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
@@ -79,11 +75,9 @@ public class RollD20ForEachPlayerAndRestrictSourceAttacksEffectHandler implement
                 continue;
             }
 
-            gameData.addFloatingEffect(new FloatingContinuousEffect(
-                    UUID.randomUUID(), entry.getCard().getName(), entry.getSourcePermanentId(), controllerId,
-                    new CreaturesCantAttackControllerUnlessPredicateEffect(
-                            new PermanentNotPredicate(new PermanentTruePredicate()), true),
-                    entry.getSourcePermanentId(), opponentId, null, Duration.UNTIL_END_OF_COMBAT, 0L));
+            gameData.addFloatingEffect(CreaturesCantAttackControllerUntilNextTurnEffectHandler.banOn(
+                    entry.getCard().getName(), entry.getSourcePermanentId(), controllerId,
+                    entry.getSourcePermanentId(), opponentId, true, Duration.UNTIL_END_OF_COMBAT, null));
         }
     }
 }

@@ -4,11 +4,16 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
 import com.github.laxika.magicalvibes.cards.g.GravebaneZombie;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
+import com.github.laxika.magicalvibes.cards.t.Tatterkite;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
+import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
@@ -33,8 +38,8 @@ class PromiseOfLoyaltyTest extends BaseCardTest {
         Permanent opposingSacrificed = addCreatureReady(player2, new GrizzlyBears());
 
         cast();
-        harness.handleMultiplePermanentsChosen(player1, List.of(ownKept.getId()));
-        harness.handleMultiplePermanentsChosen(player2, List.of(opposingKept.getId()));
+        harness.handlePermanentChosen(player1, ownKept.getId());
+        harness.handlePermanentChosen(player2, opposingKept.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(ownKept);
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(opposingKept);
@@ -115,6 +120,36 @@ class PromiseOfLoyaltyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A kept creature still can't attack the caster after another player gains control of it")
+    void promiseFollowsTheCreatureAcrossAControlChange() {
+        Permanent ownKept = addCreatureReady(player1, new GrizzlyBears());
+        cast();
+
+        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(CreatureControlService.class)
+                .applyControlEffect(gd, player2.getId(), ownKept, new GainControlOfTargetEffect(Duration.PERMANENT),
+                        Duration.PERMANENT, null, "Test setup"));
+        ownKept.setSummoningSick(false);
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(ownKept);
+        assertThatThrownBy(() -> declareAttackers(player2, List.of(0)))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed(Tatterkite.class)
+    @DisplayName("A player must put the vow counter on a creature that can have one, so one that can't is sacrificed")
+    void creatureThatCantHaveTheCounterIsNotKept() {
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        Permanent tatterkite = addCreatureReady(player2, new Tatterkite());
+
+        cast();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(bears);
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(tatterkite.getCard());
+        assertThat(bears.getCounterCount(CounterType.VOW)).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("A second caster gains their own protection from chosen creatures")
     void secondCasterAlsoReceivesProtection() {
         addCreatureReady(player1, new GrizzlyBears());
@@ -139,7 +174,7 @@ class PromiseOfLoyaltyTest extends BaseCardTest {
         Permanent chosen = addCreatureReady(player2, new GrizzlyBears());
 
         cast();
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player2, chosen.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(chosen);
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(oldBearer.getCard());
@@ -166,7 +201,7 @@ class PromiseOfLoyaltyTest extends BaseCardTest {
         Permanent zombie = addCreatureReady(player2, new GravebaneZombie());
 
         cast();
-        harness.handleMultiplePermanentsChosen(player2, List.of(kept.getId()));
+        harness.handlePermanentChosen(player2, kept.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly("Put it into its owner's library", "Kalitas, Traitor of Ghet");

@@ -56,7 +56,17 @@ public record SacrificeSelfEffect(PermanentSubject subject,
                                   PlayerSubject sacrificer,
                                   CreateTokenEffect tokenForSacrificingPlayer,
                                   PermanentPredicate targetFilter)
-        implements CardEffect {
+        implements BoardWipeEffect {
+
+    /**
+     * A sweep where other players than you sacrifice a set they control, all of it or all but some: "each player
+     * sacrifices all lands they control", "each player ... sacrifices the rest".
+     */
+    @Override
+    public boolean sweepsBoard() {
+        PermanentSubject set = subject instanceof PermanentSubject.Except except ? except.permanents() : subject;
+        return set instanceof PermanentSubject.ControlledBy controlled && !controlled.players().equals(Subjects.you());
+    }
 
     public SacrificeSelfEffect {
         Objects.requireNonNull(subject, "subject");

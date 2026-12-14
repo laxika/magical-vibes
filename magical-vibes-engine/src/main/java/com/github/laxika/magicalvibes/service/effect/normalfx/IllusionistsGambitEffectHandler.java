@@ -4,12 +4,9 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CreaturesCantAttackControllerUnlessPredicateEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.IllusionistsGambitEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -54,11 +51,9 @@ public class IllusionistsGambitEffectHandler implements NormalEffectHandlerBean 
                     entry.getSourcePermanentId(), entry.getControllerId(),
                     new MustAttackEffect(), attacker.getId(),
                     Duration.duringCombatPhase(combatPhase)));
-            gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(), entry.getCard().getName(),
-                    entry.getSourcePermanentId(), protectedPlayerId,
-                    new CreaturesCantAttackControllerUnlessPredicateEffect(
-                            new PermanentNotPredicate(new PermanentTruePredicate()), true),
-                    attacker.getId(), protectedPlayerId, null, Duration.duringCombatPhase(combatPhase), 0L));
+            gameData.addFloatingEffect(CreaturesCantAttackControllerUntilNextTurnEffectHandler.banOn(
+                    entry.getCard().getName(), entry.getSourcePermanentId(), protectedPlayerId, attacker.getId(),
+                    protectedPlayerId, true, Duration.duringCombatPhase(combatPhase), null));
         }
     }
 }
