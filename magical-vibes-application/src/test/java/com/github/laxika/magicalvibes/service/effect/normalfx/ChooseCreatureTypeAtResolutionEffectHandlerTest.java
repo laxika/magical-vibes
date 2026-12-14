@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -63,6 +64,30 @@ class ChooseCreatureTypeAtResolutionEffectHandlerTest {
             handler.resolve(gd, entry, choose);
 
             assertThat(entry.getChosenCreatureType()).isEqualTo(CardSubtype.ELF);
+            assertThat(gd.chosenSpellSubtype).isNull();
+            assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("The controller's choice of a land type")
+    class LandTypeChoice {
+
+        private final ChooseCreatureTypeAtResolutionEffect choose = ChooseCreatureTypeAtResolutionEffect.landType();
+
+        @Test
+        @DisplayName("Asks the controller for a land type, then keeps the answer on the entry")
+        void asksForALandTypeThenKeepsTheAnswer() {
+            handler.resolve(gd, entry, choose);
+
+            verify(playerInputService).beginSpellLandTypeChoice(gd, otherId);
+            verify(playerInputService, never()).beginSpellCreatureTypeChoice(gd, otherId);
+            assertThat(gd.rerunCurrentEffectAfterInteraction).isTrue();
+
+            gd.chosenSpellSubtype = CardSubtype.DESERT;
+            handler.resolve(gd, entry, choose);
+
+            assertThat(entry.getChosenCreatureType()).isEqualTo(CardSubtype.DESERT);
             assertThat(gd.chosenSpellSubtype).isNull();
             assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
         }

@@ -938,7 +938,10 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   Run G: `GoadTargetCreatureUntilNextTurnEffect.eachCreature(filter)` / `creaturesControlledBy(player)` / `creaturesTargetPlayerControls()` (a
   `controlledBy(targetPlayer(), …)` subject declares the harmful player target; the set found once, CR 608.2h; CR 701.15d).
 - Types, colours, names: `SetCardTypesEffect`, `LoseAllLandTypesEffect`, `GrantSubtypeEffect.chosenSubtype` (CR 305.7),
-  `GrantBasicLandTypeToTargetEffect.of` (CR 611.2c), `LosesAllAbilitiesEffect.exceptManaAbilities`, `AnimateNoncreatureArtifactsEffect`
+  `GrantBasicLandTypeToTargetEffect.of` (CR 611.2c; "choose a land type and a basic land type, each land of the first chosen type
+  becomes the second" is `ChooseCreatureTypeAtResolutionEffect.landType()`, any land type, nonbasic too (CR 205.3i), then `.of` over
+  `narrowed(allLands(), new PermanentHasTypeChosenThisResolutionPredicate())` with the type chosen and replacing, CR 305.7: Vision Charm,
+  entry 54), `LosesAllAbilitiesEffect.exceptManaAbilities`, `AnimateNoncreatureArtifactsEffect`
   (CR 613.6; a count threshold is a `ConditionalEffect(ControlsPermanentCount(...), ...)` around it, judged in layer 4), `SetBasePowerToughnessEffect` / `SetBasePowerToughnessToAmountEffect` (keep negative toughness: `SourceToughness(true)`,
   CR 107.1b), `BecomeColorsEffect` (every resolving "becomes [colors]": fixed, chosen, colorless, in addition, spells),
   `GrantColorEffect.chosenColor`, `SetNameEffect`, `GrantSubtypeUntilEndOfTurnEffect` (every resolving subtype grant: additive, or

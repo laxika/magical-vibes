@@ -14,7 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Asks for a creature type and resolves again with the answer, which it keeps on the entry. With several choosers it
+ * Asks for a creature type (or, for {@link ChooseCreatureTypeAtResolutionEffect#landType()}, a land type) and resolves again with the answer, which it keeps on the entry. With several choosers it
  * asks each in APNAP order (CR 101.4), one answer at a time, and keeps each answer by its chooser.
  */
 @Component
@@ -38,7 +38,7 @@ public class ChooseCreatureTypeAtResolutionEffectHandler implements NormalEffect
         }
         if (gameData.chosenSpellSubtype == null) {
             gameData.rerunCurrentEffectAfterInteraction = true;
-            playerInputService.beginSpellCreatureTypeChoice(gameData, entry.getControllerId());
+            beginChoice(gameData, entry.getControllerId(), choose);
             return;
         }
         gameData.rerunCurrentEffectAfterInteraction = false;
@@ -59,7 +59,15 @@ public class ChooseCreatureTypeAtResolutionEffectHandler implements NormalEffect
         gameData.chosenSpellSubtype = null;
         var next = nextChooser(choosers, answered);
         gameData.rerunCurrentEffectAfterInteraction = next.isPresent();
-        next.ifPresent(chooser -> playerInputService.beginSpellCreatureTypeChoice(gameData, chooser));
+        next.ifPresent(chooser -> beginChoice(gameData, chooser, choose));
+    }
+
+    /** Asks {@code chooser} for a subtype of the kind the step offers. */
+    private void beginChoice(GameData gameData, UUID chooser, ChooseCreatureTypeAtResolutionEffect choose) {
+        switch (choose.offered()) {
+            case CREATURE_TYPES -> playerInputService.beginSpellCreatureTypeChoice(gameData, chooser);
+            case LAND_TYPES -> playerInputService.beginSpellLandTypeChoice(gameData, chooser);
+        }
     }
 
     /** The first of {@code choosers}, in APNAP order, who has not answered yet. */

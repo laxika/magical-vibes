@@ -291,12 +291,10 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             return;
         }
 
-        if (context instanceof ChoiceContext.LandsOfTypeBecomeBasicTypeChoice landTypeCtx) {
-            // First pick: a land type currently on the board (prefer opponent's); second: Island.
-            String chosenType = landTypeCtx.fromType() == null
-                    ? findCommonLandTypeOnBoard(gameData, interaction.keys())
-                    : "ISLAND";
-            log.info("AI: Choosing {} for lands-of-type become in game {}", chosenType, gameId);
+        if (context instanceof ChoiceContext.SpellLandTypeChoice) {
+            // "Choose a land type" (Vision Charm): the land type most common on the battlefield.
+            String chosenType = findCommonLandTypeOnBoard(gameData, interaction.keys());
+            log.info("AI: Choosing land type {} for a resolving spell in game {}", chosenType, gameId);
             answerWith(ctx, interaction, chosenType);
             return;
         }

@@ -984,6 +984,22 @@ class PlayerInputServiceTest {
     }
 
     @Nested
+    @DisplayName("beginSpellLandTypeChoice")
+    class BeginSpellLandTypeChoice {
+
+        @Test
+        @DisplayName("Offers every land type, basic and nonbasic, and stores SpellLandTypeChoice context")
+        void offersEveryLandType() {
+            svc.beginSpellLandTypeChoice(gd, PLAYER1_ID);
+
+            PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+            assertThat(choice.options()).contains("FOREST", "ISLAND", "DESERT", "GATE", "URZAS")
+                    .doesNotContain("ELF", "JACE");
+            assertThat(choice.context()).isEqualTo(new ChoiceContext.SpellLandTypeChoice(PLAYER1_ID));
+        }
+    }
+
+    @Nested
     @DisplayName("beginSpellCardTypeChoice")
     class BeginSpellCardTypeChoice {
 

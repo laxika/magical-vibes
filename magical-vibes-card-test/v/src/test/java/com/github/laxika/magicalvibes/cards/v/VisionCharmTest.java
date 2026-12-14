@@ -34,6 +34,7 @@ class VisionCharmTest extends BaseCardTest {
     class MillMode {
 
         @Test
+        @DisplayName("Can target its controller and mills what is left of a short library")
         void canTargetControllerAndMillFewerThanFourRemainingCards() {
             Card first = new VisionCharm();
             Card second = new VisionCharm();
@@ -86,15 +87,42 @@ class VisionCharmTest extends BaseCardTest {
             harness.passBothPriorities();
 
             var first = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-            assertThat(first.context()).isInstanceOf(ChoiceContext.LandsOfTypeBecomeBasicTypeChoice.class);
-            assertThat(((ChoiceContext.LandsOfTypeBecomeBasicTypeChoice) first.context()).fromType()).isNull();
+            assertThat(first.context()).isInstanceOf(ChoiceContext.SpellLandTypeChoice.class);
 
             harness.handleListChoice(player1, "FOREST");
 
             var second = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-            assertThat(second.context()).isInstanceOf(ChoiceContext.LandsOfTypeBecomeBasicTypeChoice.class);
-            assertThat(((ChoiceContext.LandsOfTypeBecomeBasicTypeChoice) second.context()).fromType())
-                    .isEqualTo(CardSubtype.FOREST);
+            assertThat(second.context()).isInstanceOf(ChoiceContext.AddBasicLandTypeChoice.class);
+            assertThat(second.options()).containsExactly("PLAINS", "ISLAND", "SWAMP", "MOUNTAIN", "FOREST");
+        }
+
+        @Test
+        @DisplayName("Changes a land that has the chosen type only through another effect")
+        void matchesTheLandsCurrentTypes() {
+            Permanent desert = harness.addToBattlefieldAndReturn(player2, new Desert());
+            Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+            harness.setHand(player1, List.of(new VisionCharm(), new VisionCharm()));
+            harness.addMana(player1, ManaColor.BLUE, 2);
+
+            castLandModeAndChoose("DESERT", "SWAMP");
+            castLandModeAndChoose("SWAMP", "MOUNTAIN");
+
+            assertThat(gqs.effectiveBasicLandTypes(gd, desert)).containsExactly(CardSubtype.MOUNTAIN);
+            assertThat(gqs.effectiveBasicLandTypes(gd, forest)).containsExactly(CardSubtype.FOREST);
+        }
+
+        @Test
+        @DisplayName("Resolves with no land of the chosen type, changing nothing")
+        void resolvesWithNoLandOfTheChosenType() {
+            Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+            harness.setHand(player1, List.of(new VisionCharm()));
+            harness.addMana(player1, ManaColor.BLUE, 1);
+
+            castLandModeAndChoose("DESERT", "ISLAND");
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+            assertThat(gqs.effectiveBasicLandTypes(gd, forest)).containsExactly(CardSubtype.FOREST);
+            assertThat(gd.playerGraveyards.get(player1.getId())).anyMatch(card -> card.getName().equals("Vision Charm"));
         }
 
         @Test
@@ -159,6 +187,7 @@ class VisionCharmTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Deserts of both players become Islands and tap for blue instead of colorless")
         void convertsDesertsToIslandsAndReplacesTheirManaAbility() {
             harness.addToBattlefield(player1, new Desert());
             harness.addToBattlefield(player2, new Desert());
@@ -174,6 +203,7 @@ class VisionCharmTest extends BaseCardTest {
             assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
             assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.COLORLESS)).isZero();
         }
+
         private void castLandModeAndChoose(String fromType, String toType) {
             harness.castModalInstant(player1, 0, 1, List.of());
             harness.passBothPriorities();
@@ -188,6 +218,7 @@ class VisionCharmTest extends BaseCardTest {
     class PhaseOutMode {
 
         @Test
+        @DisplayName("The artifact phases in untapped before its controller's next untap, as the same permanent")
         void phasesInBeforeControllersNextUntapAndKeepsItsIdentity() {
             Permanent artifact = harness.addToBattlefieldAndReturn(player2, new Millstone());
             artifact.tap();

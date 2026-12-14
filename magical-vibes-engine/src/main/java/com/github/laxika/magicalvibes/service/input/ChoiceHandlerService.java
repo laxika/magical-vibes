@@ -1050,6 +1050,7 @@ public class ChoiceHandlerService {
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.SpellNonbasicLandTypeChoice
+                || colorChoice.context() instanceof ChoiceContext.SpellLandTypeChoice
                 || colorChoice.context() instanceof ChoiceContext.SpellPlaneswalkerTypeChoice) {
             handleSpellSubtypeFromOptionsChoice(gameData, player, colorName, colorChoice.keys());
             return;
@@ -1119,10 +1120,6 @@ public class ChoiceHandlerService {
         }
         if (colorChoice.context() instanceof ChoiceContext.SnowLandwalkGrantChoice ctx) {
             handleSnowLandwalkGrantChoice(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.LandsOfTypeBecomeBasicTypeChoice ctx) {
-            handleLandsOfTypeBecomeBasicTypeChoice(gameData, player, colorName, ctx);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.PermanentTypeChoice ctx) {
@@ -5293,44 +5290,6 @@ public class ChoiceHandlerService {
             log.info("Game {} - {} gains snow {}walk until end of turn",
                     gameData.id, target.getCard().getName(), subtype);
         }
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleLandsOfTypeBecomeBasicTypeChoice(GameData gameData, Player player, String subtypeName,
-                                                        ChoiceContext.LandsOfTypeBecomeBasicTypeChoice ctx) {
-        CardSubtype subtype = CardSubtype.valueOf(subtypeName);
-
-        gameData.interaction.clearAwaitingInput();
-
-        if (ctx.fromType() == null) {
-            playerInputService.beginLandsOfTypeBecomeBasicTypeChoice(gameData, player.getId(), subtype);
-            inputCompletionService.publishStateAfterInput(gameData);
-            return;
-        }
-
-        CardSubtype fromType = ctx.fromType();
-        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
-            if (battlefield == null) {
-                continue;
-            }
-            for (Permanent permanent : battlefield) {
-                if (!permanent.getCard().hasType(CardType.LAND)) {
-                    continue;
-                }
-                if (!gameQueryService.effectiveLandTypes(gameData, permanent).contains(fromType)) {
-                    continue;
-                }
-                GrantBasicLandTypeToTargetEffectHandler.applyBasicLandType(gameData, permanent, subtype,
-                        Duration.UNTIL_END_OF_TURN, true, "Land type change", null, player.getId());
-            }
-        }
-
-        String logEntry = "Each land of type " + fromType.getDisplayName() + " becomes a "
-                + subtype.getDisplayName() + " until end of turn.";
-        gameLogService.append(gameData, GameLog.text(logEntry));
-        log.info("Game {} - Each land of type {} becomes a {} until end of turn",
-                gameData.id, fromType, subtype);
 
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }

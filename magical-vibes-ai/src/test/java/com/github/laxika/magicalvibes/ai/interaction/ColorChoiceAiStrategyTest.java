@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.ai.interaction;
 import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -163,6 +164,33 @@ class ColorChoiceAiStrategyTest {
         ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(captor.capture());
         assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListOptionChosen("Exile it"));
+    }
+
+    @Test
+    @DisplayName("Spell land type choice answers with the land type most common on the battlefield")
+    void answersSpellLandTypeChoiceWithMostCommonLandType() {
+        UUID opponentId = UUID.randomUUID();
+        gameData.playerBattlefields.put(aiPlayerId, List.of(new Permanent(land(CardSubtype.FOREST))));
+        gameData.playerBattlefields.put(opponentId, List.of(
+                new Permanent(land(CardSubtype.DESERT)), new Permanent(land(CardSubtype.DESERT))));
+        PendingInteraction.ColorChoice interaction = new PendingInteraction.ColorChoice(
+                aiPlayerId, null, null, new ChoiceContext.SpellLandTypeChoice(aiPlayerId),
+                List.of("FOREST", "ISLAND", "DESERT"), "Choose a land type.");
+
+        strategy.answer(interaction, new AiInteractionContext(
+                gameData, gameData.id, aiPlayerId, gameQueryService, gameActions));
+
+        ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
+        verify(gameActions).answerInteraction(captor.capture());
+        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListOptionChosen("DESERT"));
+    }
+
+    private static Card land(CardSubtype landType) {
+        Card card = new Card();
+        card.setName(landType.getDisplayName());
+        card.setType(CardType.LAND);
+        card.setSubtypes(List.of(landType));
+        return card;
     }
 
     @Test

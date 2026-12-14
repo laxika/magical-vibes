@@ -1728,6 +1728,13 @@ public sealed interface ChoiceContext {
     record SpellNonbasicLandTypeChoice(UUID controllerId) implements ChoiceContext {}
 
     /**
+     * Choosing any land type, basic or nonbasic, as a spell or ability resolves
+     * ({@code ChooseCreatureTypeAtResolutionEffect.landType()}). The answer is stored on
+     * {@code GameData.chosenSpellSubtype} and effect resolution resumes.
+     */
+    record SpellLandTypeChoice(UUID controllerId) implements ChoiceContext {}
+
+    /**
      * The controller chooses a planeswalker type as a spell or ability resolves (Leori, Sparktouched Hunter). The
      * answer is stored on {@code GameData.chosenSpellSubtype} and effect resolution resumes.
      */
@@ -1989,21 +1996,6 @@ public sealed interface ChoiceContext {
      * @param targetId the target creature that gains snow landwalk of the chosen type
      */
     record SnowLandwalkGrantChoice(UUID targetId) implements ChoiceContext {
-    }
-
-    /**
-     * Vision Charm land mode: choose a land type, then a basic land type; each land of the first
-     * type becomes the second until end of turn (rule 305.7). When {@code fromType} is null this
-     * is the first pick; after answering, a second pick is begun with {@code fromType} set.
-     *
-     * @param controllerId the resolving controller making both picks
-     * @param fromType     null while choosing the land type; the chosen land type while choosing
-     *                     the destination basic land type
-     */
-    record LandsOfTypeBecomeBasicTypeChoice(UUID controllerId, CardSubtype fromType) implements ChoiceContext {
-        public LandsOfTypeBecomeBasicTypeChoice(UUID controllerId) {
-            this(controllerId, null);
-        }
     }
 
     /**

@@ -2217,26 +2217,15 @@ public class PlayerInputService {
      * Vision Charm: prompt for a land type first ({@code fromType == null}); after that pick,
      * call again with the chosen {@code fromType} to prompt for the destination basic land type.
      */
-    public void beginLandsOfTypeBecomeBasicTypeChoice(GameData gameData, UUID playerId) {
-        beginLandsOfTypeBecomeBasicTypeChoice(gameData, playerId, null);
-    }
-
-    public void beginLandsOfTypeBecomeBasicTypeChoice(GameData gameData, UUID playerId, CardSubtype fromType) {
-        ChoiceContext.LandsOfTypeBecomeBasicTypeChoice choiceContext =
-                new ChoiceContext.LandsOfTypeBecomeBasicTypeChoice(playerId, fromType);
-
-        boolean choosingFrom = fromType == null;
-        List<String> basicLandTypes = (choosingFrom ? CardSubtype.landTypes() : CardSubtype.basicLandTypes())
-                .stream().map(Enum::name).toList();
-        String prompt = choosingFrom
-                ? "Choose a land type."
-                : "Choose a basic land type.";
+    /**
+     * Asks {@code playerId} to choose a land type, basic or nonbasic (CR 205.3i), for the resolving spell or ability;
+     * the answer is kept on {@code GameData.chosenSpellSubtype} and the resolution resumes.
+     */
+    public void beginSpellLandTypeChoice(GameData gameData, UUID playerId) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                playerId, null, null, choiceContext, basicLandTypes, prompt));
-
-        String playerName = gameData.playerIdToName.get(playerId);
-        log.info("Game {} - Awaiting {} to choose {} for lands-of-type become (from={})",
-                gameData.id, playerName, choosingFrom ? "a land type" : "a basic land type", fromType);
+                playerId, null, null, new ChoiceContext.SpellLandTypeChoice(playerId),
+                CardSubtype.landTypes().stream().map(CardSubtype::name).toList(), "Choose a land type."));
+        log.info("Game {} - Awaiting {} to choose a land type", gameData.id, gameData.playerIdToName.get(playerId));
     }
 
     public void beginStorageMatrixUntapChoice(GameData gameData, UUID playerId) {
