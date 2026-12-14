@@ -45,13 +45,18 @@ public class ScryEffectHandler implements NormalEffectHandlerBean {
 
         UUID controllerId = entry.getControllerId();
         boolean targetLibrary = e.player().declaresTarget();
+        boolean controllerArranges = e.decisionMaker() == LibraryDecisionMaker.CONTROLLER;
         UUID libraryOwnerId = subjectResolutionService.player(gameData, entry, effect, e.player());
         if (libraryOwnerId == null) {
+            if (controllerArranges && !targetLibrary) {
+                // "Fateseal" with no opponent to name: there is no library to look at.
+                return;
+            }
             libraryOwnerId = controllerId;
         }
-        UUID scryingPlayerId = targetLibrary && e.decisionMaker() == LibraryDecisionMaker.CONTROLLER
-                ? controllerId
-                : libraryOwnerId;
+        UUID scryingPlayerId = controllerArranges ? controllerId : libraryOwnerId;
+        // CR 701.29a: the controller arranging an opponent's (untargeted) library fateseals.
+        boolean fateseal = !targetLibrary && !scryingPlayerId.equals(libraryOwnerId);
         List<Card> deck = gameData.playerDecks.get(libraryOwnerId);
 
         Permanent source = entry.getSourcePermanentId() != null
@@ -76,6 +81,9 @@ public class ScryEffectHandler implements NormalEffectHandlerBean {
                     ? gameData.playerIdToName.get(controllerId) + " looks at the top " + scryAmount
                             + " cards of " + libraryName(gameData, controllerId, libraryOwnerId)
                             + ", but it is empty."
+                    : fateseal
+                    ? gameData.playerIdToName.get(scryingPlayerId) + " fateseals " + scryAmount + ", but "
+                            + gameData.playerIdToName.get(libraryOwnerId) + "'s library is empty."
                     : gameData.playerIdToName.get(scryingPlayerId) + " scries " + scryAmount
                             + " but their library is empty.";
             gameLogService.append(gameData, GameLog.text(logMsg));
@@ -95,6 +103,9 @@ public class ScryEffectHandler implements NormalEffectHandlerBean {
         String logMsg = targetLibrary
                 ? gameData.playerIdToName.get(controllerId) + " looks at the top " + count
                         + " cards of " + libraryName(gameData, controllerId, libraryOwnerId) + "."
+                : fateseal
+                ? gameData.playerIdToName.get(scryingPlayerId) + " fateseals " + count + " card(s) of "
+                        + gameData.playerIdToName.get(libraryOwnerId) + "'s library."
                 : gameData.playerIdToName.get(scryingPlayerId)
                         + (e.causesScryTriggers() ? " scries " + count + "."
                         : " chooses whether to put the revealed card on the top or bottom of their library.");
@@ -103,6 +114,9 @@ public class ScryEffectHandler implements NormalEffectHandlerBean {
             log.info("Game {} - {} looks at {} cards of {}", gameData.id,
                     gameData.playerIdToName.get(controllerId), count,
                     libraryName(gameData, controllerId, libraryOwnerId));
+        } else if (fateseal) {
+            log.info("Game {} - {} fateseals {} card(s) of {}'s library", gameData.id,
+                    gameData.playerIdToName.get(scryingPlayerId), count, gameData.playerIdToName.get(libraryOwnerId));
         } else {
             log.info("Game {} - {} scries {}", gameData.id, gameData.playerIdToName.get(scryingPlayerId), count);
         }

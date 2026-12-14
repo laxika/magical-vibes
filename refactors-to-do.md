@@ -60,7 +60,7 @@ the record and its handler, adds a ledger row (step name `entry <N> <run>`), upd
 `EffectCountRatchetTest`'s baselines. The owner decided (2026-12-05) that one-card records fold too, onto a general option named
 in rules terms, never one named after the card. Multiplayer-only cases go to `required-by-multiplayer.md`.
 
-**Problem.** 12 records each wait for one part only their card needs; each line names it. Build it as a general option on a
+**Problem.** 11 records each wait for one part only their card needs; each line names it. Build it as a general option on a
 shared verb, subject, predicate, amount or condition, then fold:
 
 - `ConjureRandomCreatureWithManaValueEffect` (Variable Solutions, Cosmic Sovereign, Anina, Expansive Reapplication, Fear of
@@ -85,8 +85,6 @@ shared verb, subject, predicate, amount or condition, then fold:
   any-mana-type grant (`perpetualAnyColorManaForCastCardIds`). If not worth building, re-file the class as `unique`.
 - `ConjureDuplicateOfTargetExiledCardIntoHandEffect`: each face is `ConjureCardsEffect.duplicateOf(targetCardExiledWithSource(
   filter), intoHand())` + perpetual steps over `cardsThisWay(CONJURE)`, once the specialize trigger's made ability can carry them.
-- `FatesealEffect`: `ChoosePlayerEffect` (an opponent) + `ScryEffect` over `playersThisWay(CHOOSE)`, once the scry handler has a
-  controller-arranges option for another player's untargeted library.
 - `ReturnedPermanentReturnsTargetPermanentCardFromGraveyardEffect` (Jailbreak): Torpor Orb judged on the card, and the mana-value
   bound (fold run 6c's reasons).
 

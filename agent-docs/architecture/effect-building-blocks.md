@@ -719,7 +719,10 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `LibrarySearchFollowUp.ToHandPick`, `PlayerCanSearchTheirLibraryPredicate` / `LibrarySearchRestrictions.find`; `SeekLibraryEffect`
   (`.fromAmongTop(n)`, `.by(seeker)`), `SeekCardsToHandEffect.alsoSought`; `LookAtTopCardsAndMayCastEffect` (`lookAt`, `reveal`, records
   REVEAL; split cards by half, CR 709.3a; CR 603.2h), `SurveilEffect` (records the cards kept on top as PUT_INTO_LIBRARY as its choice
-  is answered: "for each card you put on top of your library" is `AmountThisWay(PUT_INTO_LIBRARY)`), `LookAtTopCardMayRevealMatchingToHandEffect`,
+  is answered: "for each card you put on top of your library" is `AmountThisWay(PUT_INTO_LIBRARY)`), `ScryEffect` (the library's owner
+  arranges it by default, `LibraryDecisionMaker.CONTROLLER` gives it to the controller; `ScryEffect.fateseal(n, opponent)` is "fateseal N",
+  CR 701.29a: after `ChoosePlayerEffect.opponent()` over `playersThisWay(CHOOSE)`, the controller arranges that opponent's library, no
+  scry triggers; Spin into Myth, Mesmeric Sliver), `LookAtTopCardMayRevealMatchingToHandEffect`,
   `LookAtTopCardMayPutMatchingOntoBattlefieldEffect`, `LookAtTopCardsOfTargetLibraryEffect.lookingAt`, `LibrarySelectionFollowUp.inResolution`.
 - Casting now: `CastCardsWithoutPayingManaCostEffect` (`anyNumber`, `upTo`, `withTotalManaValueAtMost`; one ordered choice, CR 608.2g;
   with graveyard or hand cards among those named, one spell at a time over graveyard, hand and exile in one choice group, a total

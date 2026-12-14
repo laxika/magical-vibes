@@ -9,7 +9,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.networking.SessionManager;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
@@ -191,4 +193,78 @@ class ScryEffectHandlerTest {
                 verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
                         logEntry.plainText().contains("scries 3")));
             }
+
+    @Test
+    @DisplayName("An untargeted opponent's scry is arranged by that opponent and is their scry")
+    void opponentScryIsArrangedByTheOpponent() {
+        gd.playerDecks.get(player2Id).add(createCard("Grizzly Bears"));
+
+        ScryEffect effect = new ScryEffect(1, Subjects.eachOpponent());
+        StackEntry entry = TestStackDoor.triggered(createCard("Some Card"),
+                player1Id, "Some Card", List.of(effect));
+
+        scryEffectHandler.resolve(gd, entry, effect);
+
+        PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
+        assertThat(scry.playerId()).isEqualTo(player2Id);
+        assertThat(scry.libraryOwnerId()).isEqualTo(player2Id);
+        assertThat(scry.causesScryTriggers()).isTrue();
+        verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
+                logEntry.plainText().equals("Player2 scries 1.")));
+    }
+
+    @Test
+    @DisplayName("Fateseal lets the controller arrange the opponent's library, logged as fatesealing and no scry")
+    void fatesealIsArrangedByTheController() {
+        Card top = createCard("Grizzly Bears");
+        gd.playerDecks.get(player2Id).add(top);
+        gd.playerDecks.get(player2Id).add(createCard("Llanowar Elves"));
+        gd.playerDecks.get(player2Id).add(createCard("Lightning Bolt"));
+
+        ScryEffect effect = ScryEffect.fateseal(2, Subjects.eachOpponent());
+        StackEntry entry = TestStackDoor.triggered(createCard("Some Card"),
+                player1Id, "Some Card", List.of(effect));
+
+        scryEffectHandler.resolve(gd, entry, effect);
+
+        PendingInteraction.Scry fateseal = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
+        assertThat(fateseal.playerId()).isEqualTo(player1Id);
+        assertThat(fateseal.libraryOwnerId()).isEqualTo(player2Id);
+        assertThat(fateseal.causesScryTriggers()).isFalse();
+        assertThat(fateseal.cards()).hasSize(2).first().isSameAs(top);
+        assertThat(gd.playerDecks.get(player2Id)).hasSize(1);
+        verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
+                logEntry.plainText().equals("Player1 fateseals 2 card(s) of Player2's library.")));
+    }
+
+    @Test
+    @DisplayName("Fatesealing an empty library logs it and creates no scry event")
+    void fatesealEmptyLibraryCreatesNoScryEvent() {
+        ScryEffect effect = ScryEffect.fateseal(2, Subjects.eachOpponent());
+        StackEntry entry = TestStackDoor.triggered(createCard("Some Card"),
+                player1Id, "Some Card", List.of(effect));
+
+        scryEffectHandler.resolve(gd, entry, effect);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
+                logEntry.plainText().equals("Player1 fateseals 2, but Player2's library is empty.")));
+        assertThat(gd.rulesEvents.pending().stream().flatMap(batch -> batch.events().stream())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Fateseal with no opponent chosen looks at no library, not even the controller's own")
+    void fatesealWithNoOpponentDoesNothing() {
+        gd.playerDecks.get(player1Id).add(createCard("Grizzly Bears"));
+
+        ScryEffect effect = ScryEffect.fateseal(1, Subjects.playersThisWay(StepKind.CHOOSE));
+        StackEntry entry = TestStackDoor.triggered(createCard("Some Card"),
+                player1Id, "Some Card", List.of(effect));
+
+        scryEffectHandler.resolve(gd, entry, effect);
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerDecks.get(player1Id)).hasSize(1);
+        verify(gameLogService, never()).append(any(), any(GameLogEntry.class));
+    }
 }

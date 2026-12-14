@@ -280,4 +280,24 @@ class ReorderTopCardsOfLibraryEffectHandlerTest {
                 assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class).cards())
                         .hasSize(3);
             }
+
+    @Test
+    @DisplayName("A library-owner decision maker gives an untargeted library's order to the player whose library it is")
+    void libraryOwnerDecidesUntargetedLibraryOrder() {
+        stubCardViewFactory();
+        gd.playerDecks.get(player2Id).add(createCard("Grizzly Bears"));
+        gd.playerDecks.get(player2Id).add(createCard("Llanowar Elves"));
+
+        ReorderTopCardsOfLibraryEffect effect = new ReorderTopCardsOfLibraryEffect(
+                2, Subjects.eachOpponent(), LibraryDecisionMaker.LIBRARY_OWNER);
+        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Some Card"),
+                player1Id, "Some Card", List.of(effect), 0);
+
+        reorderTopCardsOfLibraryEffectHandler.resolve(gd, entry, effect);
+
+        PendingInteraction.LibraryReorder reorder =
+                gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class);
+        assertThat(reorder.playerId()).isEqualTo(player2Id);
+        assertThat(reorder.deckOwnerId()).isEqualTo(player2Id);
+    }
 }

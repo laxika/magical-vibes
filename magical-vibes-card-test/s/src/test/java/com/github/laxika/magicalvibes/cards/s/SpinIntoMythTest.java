@@ -1,11 +1,12 @@
 package com.github.laxika.magicalvibes.cards.s;
 
-import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.cards.f.FlamespeakerAdept;
 import com.github.laxika.magicalvibes.cards.n.NessianCourser;
 import com.github.laxika.magicalvibes.cards.n.NewBenalia;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -17,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SpinIntoMyth.class, NessianCourser.class, NewBenalia.class})
+@CardUsed({SpinIntoMyth.class, NessianCourser.class, NewBenalia.class, FlamespeakerAdept.class})
 class SpinIntoMythTest extends BaseCardTest {
 
     @Test
@@ -171,5 +172,30 @@ class SpinIntoMythTest extends BaseCardTest {
 
         PendingInteraction.Scry fateseal = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
         assertThat(fateseal.cards()).containsExactly(target.getCard(), firstCard);
+    }
+
+    @Test
+    @DisplayName("Fatesealing is no scry: neither player's \"whenever you scry\" triggers, and the log says fateseals")
+    void fatesealIsNotAScry() {
+        Permanent casterAdept = harness.addToBattlefieldAndReturn(player1, new FlamespeakerAdept());
+        Permanent opponentAdept = harness.addToBattlefieldAndReturn(player2, new FlamespeakerAdept());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new NessianCourser());
+        NewBenalia firstCard = new NewBenalia();
+        harness.setLibrary(player2, List.of(firstCard));
+        harness.setHand(player1, List.of(new SpinIntoMyth()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.castAndResolveInstant(player1, 0, target.getId());
+        PendingInteraction.Scry fateseal = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
+        assertThat(fateseal.playerId()).isEqualTo(player1.getId());
+        assertThat(fateseal.libraryOwnerId()).isEqualTo(player2.getId());
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.ScryOrder(List.of(), List.of(0, 1)));
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gqs.getEffectivePower(gd, casterAdept)).isEqualTo(2);
+        assertThat(gqs.getEffectivePower(gd, opponentAdept)).isEqualTo(2);
+        assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("fateseals 2"));
+        assertThat(gd.gameLog).noneMatch(entry -> entry.plainText().contains("scries"));
     }
 }

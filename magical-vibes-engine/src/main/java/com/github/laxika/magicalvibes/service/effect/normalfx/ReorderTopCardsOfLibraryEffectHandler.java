@@ -51,7 +51,6 @@ public class ReorderTopCardsOfLibraryEffectHandler implements NormalEffectHandle
         ReorderTopCardsOfLibraryEffect reorder = (ReorderTopCardsOfLibraryEffect) effect;
 
         UUID controllerId = entry.getControllerId();
-        UUID decisionMakerId = resolveDecisionMaker(entry, reorder.decisionMaker(), controllerId);
         var source = entry.getSourcePermanentId() == null
                 ? entry.getSourcePermanentSnapshot()
                 : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
@@ -64,6 +63,7 @@ public class ReorderTopCardsOfLibraryEffectHandler implements NormalEffectHandle
         if (deckOwnerId == null) {
             deckOwnerId = controllerId;
         }
+        UUID decisionMakerId = resolveDecisionMaker(entry, reorder.decisionMaker(), controllerId, deckOwnerId);
         List<Card> deck = gameData.playerDecks.get(deckOwnerId);
         String decisionMakerName = gameData.playerIdToName.get(decisionMakerId);
         boolean ownLibrary = deckOwnerId.equals(decisionMakerId);
@@ -101,8 +101,11 @@ public class ReorderTopCardsOfLibraryEffectHandler implements NormalEffectHandle
 
     /** Falls back to the controller when a target-player decision resolves without a target. */
     private static UUID resolveDecisionMaker(StackEntry entry, LibraryDecisionMaker decisionMaker,
-                                             UUID controllerId) {
-        if (decisionMaker != LibraryDecisionMaker.TARGET_PLAYER) return controllerId;
-        return entry.getTargetId() != null ? entry.getTargetId() : controllerId;
+                                             UUID controllerId, UUID deckOwnerId) {
+        return switch (decisionMaker) {
+            case CONTROLLER -> controllerId;
+            case LIBRARY_OWNER -> deckOwnerId;
+            case TARGET_PLAYER -> entry.getTargetId() != null ? entry.getTargetId() : controllerId;
+        };
     }
 }

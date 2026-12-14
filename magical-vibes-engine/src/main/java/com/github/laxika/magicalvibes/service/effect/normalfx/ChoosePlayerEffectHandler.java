@@ -56,7 +56,7 @@ public class ChoosePlayerEffectHandler implements NormalEffectHandlerBean {
 
     /**
      * Whether the opponent an instruction about "an opponent" acts on is still to be chosen by the controller
-     * ("clash with an opponent", "fateseal N", "an opponent chooses"; CR 701.30b): with two or more opponents the
+     * ("clash with an opponent", "an opponent chooses"; CR 701.30b): with two or more opponents the
      * choice ({@link ChoosePlayerEffect#opponent()}) and {@code rerun} are put next in {@code entry}'s resolution,
      * {@code rerun} reading the chosen player as {@code playersThisWay(CHOOSE)}, and the caller returns before it
      * changes anything, so the instruction resolves once, after the choice. With one opponent nothing is asked
