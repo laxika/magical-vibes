@@ -80,8 +80,11 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      * it": each card the draw instruction drew with no replacement effect changing its draw, while it is in the hand it
      * was drawn into (a replaced draw has no "that card", even when replaced by draws, CR 121.6c; a card that left the
      * hand is a new object, CR 400.7); for {@link StepKind#PUT_INTO_LIBRARY} the cards put into a library, while each
-     * is still in it ("then they put it onto the battlefield"); for {@link StepKind#LOOK} the cards looked at in a
-     * library, while each is still in it ("you may put that card on the bottom of that player's library").
+     * is still in it ("then they put it onto the battlefield"); for {@link StepKind#SHUFFLE_INTO_LIBRARY} the card each
+     * permanent a shuffle of permanents shuffled became in a library, while it is still in it (a token becomes none, so
+     * "each player who shuffled a nontoken creature into their library this way" is their owners); for
+     * {@link StepKind#LOOK} the cards looked at in a library, while each is still in it ("you may put that card on the
+     * bottom of that player's library").
      * The rest of the effect can find a card it moved to a public zone (CR 400.7j); a card that has
      * left that zone since is a new object and is not named.
      *
@@ -101,7 +104,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
             Objects.requireNonNull(kind, "kind");
             switch (kind) {
                 case EXILE, DESTROY, SACRIFICE, DISCARD, COUNTER_SPELL, SEEK, MILL, CHOOSE, REVEAL, RETURN, CONJURE, SEARCH,
-                     DRAW, PUT_INTO_LIBRARY, PUT_INTO_GRAVEYARD, LOOK -> {
+                     DRAW, PUT_INTO_LIBRARY, SHUFFLE_INTO_LIBRARY, PUT_INTO_GRAVEYARD, LOOK -> {
                 }
                 default -> throw new IllegalArgumentException("A " + kind + " step leaves no card for a card "
                         + "subject to name");
@@ -116,7 +119,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         @Override
         public boolean inHiddenZone() {
             return kind == StepKind.SEEK || kind == StepKind.DRAW || kind == StepKind.PUT_INTO_LIBRARY
-                    || kind == StepKind.LOOK;
+                    || kind == StepKind.SHUFFLE_INTO_LIBRARY || kind == StepKind.LOOK;
         }
     }
 

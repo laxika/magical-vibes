@@ -2,13 +2,18 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ShuffleTargetPermanentIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
+import com.github.laxika.magicalvibes.model.rules.RulesEventBatch;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
@@ -112,5 +117,47 @@ class ShuffleTargetPermanentIntoLibraryEffectHandlerTest {
         assertThat(outcome.happened()).isFalse();
         assertThat(outcome.objectIds()).isEmpty();
         assertThat(entry.lastKnownPermanentController(stays.getId())).isNull();
+    }
+
+    @Test
+    @DisplayName("Records the library each shuffled card went into, and none for a token")
+    void recordsTheCardsThatReachedALibrary() {
+        Permanent creature = onBattlefield(opponentId);
+        Permanent token = onBattlefield(opponentId);
+        ShuffleTargetPermanentIntoLibraryEffect shuffle = ShuffleTargetPermanentIntoLibraryEffect.of(
+                Subjects.target());
+        StackEntry entry = resolving(shuffle, List.of(creature, token));
+        when(permanentRemovalService.removePermanentToLibraryUnshuffled(gd, creature)).thenAnswer(invocation -> {
+            gd.playerDecks.get(opponentId).add(creature.getCard());
+            return true;
+        });
+        when(permanentRemovalService.removePermanentToLibraryUnshuffled(gd, token)).thenReturn(true);
+
+        handler.resolve(gd, entry, shuffle);
+
+        StepOutcome outcome = entry.getResolutionResults().outcome(StepKind.SHUFFLE_INTO_LIBRARY);
+        assertThat(outcome.objectIds()).containsExactly(creature.getId(), token.getId());
+        assertThat(outcome.movedCards()).containsExactly(
+                new MovedCard(creature.getId(), creature.getCard().getId(), Zone.LIBRARY, opponentId));
+    }
+
+    @Test
+    @DisplayName("Every player an owned-by set names shuffles their library, even with nothing to shuffle in")
+    void shufflesEveryOwnersLibrary() {
+        ShuffleTargetPermanentIntoLibraryEffect shuffle = ShuffleTargetPermanentIntoLibraryEffect.of(
+                Subjects.ownedBy(Subjects.eachPlayer(), new PermanentIsCreaturePredicate()));
+        StackEntry entry = resolving(shuffle, List.of());
+        when(subjectResolutionService.players(gd, entry, shuffle, Subjects.eachPlayer()))
+                .thenReturn(List.of(casterId, opponentId));
+
+        handler.resolve(gd, entry, shuffle);
+
+        assertThat(gd.rulesEvents.pending().stream()
+                .map(RulesEventBatch::events)
+                .flatMap(List::stream)
+                .filter(LibraryEvent.Shuffled.class::isInstance)
+                .map(event -> ((LibraryEvent.Shuffled) event).playerId()))
+                .containsExactly(casterId, opponentId);
+        assertThat(entry.getResolutionResults().outcome(StepKind.SHUFFLE_INTO_LIBRARY).happened()).isFalse();
     }
 }

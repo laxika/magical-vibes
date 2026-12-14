@@ -1,11 +1,14 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerShufflesZonesIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
@@ -38,10 +41,13 @@ import java.util.UUID;
  * Shuffles the permanents the effect's subject names into their owners' libraries as one leave event, then shuffles
  * each of those libraries once, and records {@link StepKind#SHUFFLE_INTO_LIBRARY}: the permanents shuffled in, each
  * with the controller it had as it left kept on the entry (so "each player who controlled one of those permanents" is
- * {@code controllerOf(departedThisWay(SHUFFLE_INTO_LIBRARY))}, CR 608.2h), and how many each owner shuffled in.
- * A specific object the subject names that has left the battlefield still has its owner's library shuffled
- * (CR 701.24c). When the next effect of the resolution shuffles libraries too, the libraries are left for it, so each
- * is shuffled once; that effect drains {@link StackEntry#getDeferredLibraryShuffleOwnerIds()}.
+ * {@code controllerOf(departedThisWay(SHUFFLE_INTO_LIBRARY))}, CR 608.2h), how many each owner shuffled in, and the
+ * library each of their cards went to, so "each player who shuffled a nontoken creature into their library this way"
+ * is {@code ownersOf(cardsThisWay(SHUFFLE_INTO_LIBRARY))}: a token or a card a replacement sent elsewhere went into
+ * none (CR 111.7). A specific object the subject names that has left the battlefield still has its owner's library
+ * shuffled (CR 701.24c), as does the library of every player an {@code ownedBy(players, filter)} set names, even if
+ * they own none of it (CR 701.24d). When the next effect of the resolution shuffles libraries too, the libraries are
+ * left for it, so each is shuffled once; that effect drains {@link StackEntry#getDeferredLibraryShuffleOwnerIds()}.
  */
 @Slf4j
 @Component
@@ -68,7 +74,8 @@ public class ShuffleTargetPermanentIntoLibraryEffectHandler implements NormalEff
 
         Map<UUID, Integer> shuffledIn = new LinkedHashMap<>();
         List<UUID> shuffledIds = new ArrayList<>();
-        Set<UUID> libraries = new LinkedHashSet<>();
+        List<MovedCard> intoLibraries = new ArrayList<>();
+        Set<UUID> libraries = new LinkedHashSet<>(setOwners(gameData, entry, effect, subject));
         UUID thenControllerId = null;
         UUID thenOwnerId = null;
         permanentRemovalService.beginPermanentLeaveBatch(gameData);
@@ -77,9 +84,11 @@ public class ShuffleTargetPermanentIntoLibraryEffectHandler implements NormalEff
                 UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
                 UUID ownerId = gameData.defaultControllerOf(permanent.getId());
                 GameText name = GameText.of(FaceDownVisibility.ref(gameData, permanent));
+                List<Card> cards = List.copyOf(permanent.cardsLeavingBattlefield());
                 if (!permanentRemovalService.removePermanentToLibraryUnshuffled(gameData, permanent)) {
                     continue;
                 }
+                intoLibraries.addAll(cardsInLibraries(gameData, permanent.getId(), cards));
                 shuffledIn.merge(ownerId, 1, Integer::sum);
                 shuffledIds.add(permanent.getId());
                 entry.rememberRemovedPermanentController(permanent.getId(), controllerId);
@@ -126,13 +135,43 @@ public class ShuffleTargetPermanentIntoLibraryEffectHandler implements NormalEff
         }
         if (!shuffledIn.isEmpty()) {
             entry.recordStep(StepKind.SHUFFLE_INTO_LIBRARY, StepOutcome
-                    .ofObjects(shuffledIds, List.copyOf(shuffledIn.keySet()))
+                    .ofObjects(shuffledIds, List.copyOf(shuffledIn.keySet()), intoLibraries)
                     .withAmountByPlayer(shuffledIn));
         }
 
         if (shuffle.thenEffect() != null && thenOwnerId != null) {
             resolveThenEffect(gameData, entry, shuffle, thenControllerId, thenOwnerId);
         }
+    }
+
+    /**
+     * The players whose libraries a set of the permanents they own goes into ({@code ownedBy(players, filter)}): each
+     * of them shuffles, even with none of it to shuffle in (CR 701.24d). Nobody for any other subject, whose libraries
+     * are known only from the permanents it names.
+     */
+    private List<UUID> setOwners(GameData gameData, StackEntry entry, CardEffect effect, PermanentSubject subject) {
+        if (!(subject instanceof PermanentSubject.OwnedBy ownedBy)) {
+            return List.of();
+        }
+        return subjectResolutionService.players(gameData, entry, effect, ownedBy.players()).stream()
+                .filter(gameData.playerDecks::containsKey)
+                .toList();
+    }
+
+    /**
+     * Each of {@code cards}, the cards of the permanent {@code permanentId} as it left, that is now in a library, with
+     * the library's player: a token never arrives (CR 111.7), nor a card a replacement put elsewhere.
+     */
+    private static List<MovedCard> cardsInLibraries(GameData gameData, UUID permanentId, List<Card> cards) {
+        List<MovedCard> moved = new ArrayList<>();
+        for (Card card : cards) {
+            gameData.playerDecks.forEach((playerId, library) -> {
+                if (library.stream().anyMatch(inLibrary -> inLibrary.getId().equals(card.getId()))) {
+                    moved.add(new MovedCard(permanentId, card.getId(), Zone.LIBRARY, playerId));
+                }
+            });
+        }
+        return moved;
     }
 
     /**

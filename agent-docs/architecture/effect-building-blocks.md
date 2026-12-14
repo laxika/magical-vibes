@@ -678,7 +678,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 
 - Movers over card subjects: `PutCardsOntoBattlefieldEffect` (`underControlOf`, `manifested()`, `attachedTo(host)`, face down, entering
   effects, `exiledIfItLeaves()` for "it gains 'if it would leave the battlefield, exile it instead'", entry 16 C25), `PutCardsIntoHandEffect`, `PutCardsIntoLibraryEffect` (`shuffledIn`, `alwaysShuffling`, `onBottomInRandomOrder`; each library
-  shuffled once, CR 701.24c, 701.24d), `ShuffleTargetPermanentIntoLibraryEffect.of(subject)`, `ReturnChosenPermanentsToHandEffect`,
+  shuffled once, CR 701.24c, 701.24d), `ShuffleTargetPermanentIntoLibraryEffect.of(subject)` (over `ownedBy(players, filter)` every one of
+  those players shuffles, CR 701.24d; "each player who shuffled a nontoken creature into their library this way" is
+  `ownersOf(cardsThisWay(SHUFFLE_INTO_LIBRARY))`, a token's card reaching none, entry 47 8: Collision of Realms), `ReturnChosenPermanentsToHandEffect`,
   `ExileCardFromHandEffect`, `ExileCardsWithSameNameEffect`, `ExileCardAtRandomEffect` / 
   `ExileCardsFromTopUntilEffect` (`.withSource()`, CR 607.2a), `ExileTargetPermanentEffect` (`.withSource([link])`,
   `.imprintedOnSource()`, `.faceDown()`), `ExileCardsEffect.cards(...)` (`.imprintingOnSource()`),
