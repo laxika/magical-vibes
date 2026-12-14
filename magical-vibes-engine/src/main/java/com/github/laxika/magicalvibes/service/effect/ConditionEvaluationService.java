@@ -627,6 +627,21 @@ public class ConditionEvaluationService {
     }
 
     /**
+     * An {@link AmountAtLeast}: its amount, and its counted minimum when it has one, read for the resolving entry as the
+     * condition is judged; not met with no resolving entry.
+     */
+    private boolean amountAtLeast(GameData gameData, AmountAtLeast atLeast, ConditionContext ctx) {
+        StackEntry entry = ctx.resolvingEntry();
+        if (entry == null || amountEvaluationService == null) {
+            return false;
+        }
+        AmountContext amountContext = AmountContext.forStackEntry(entry, ctx.sourcePermanent());
+        int minimum = atLeast.minimumAmount() == null ? atLeast.minimum()
+                : amountEvaluationService.evaluate(gameData, atLeast.minimumAmount(), amountContext);
+        return amountEvaluationService.evaluate(gameData, atLeast.amount(), amountContext) >= minimum;
+    }
+
+    /**
      * The least amount a {@link HappenedThisWay} needs: its counted minimum read for the resolving entry as the condition
      * is judged ("sacrifice that many", the entry's event value), else its written one.
      */
@@ -945,9 +960,7 @@ public class ConditionEvaluationService {
             case ExtraTurn ignored -> gameData.currentTurnIsExtraTurn;
             case EventValueAtLeast c ->
                     (eventValue != null ? eventValue : ctx.eventValue()) >= c.minimum();
-            case AmountAtLeast c -> ctx.resolvingEntry() != null && amountEvaluationService != null
-                    && amountEvaluationService.evaluate(gameData, c.amount(),
-                    AmountContext.forStackEntry(ctx.resolvingEntry(), ctx.sourcePermanent())) >= c.minimum();
+            case AmountAtLeast c -> amountAtLeast(gameData, c, ctx);
             case FaceDownCreatureEnteredThisTurn ignored ->
                     ctx.controllerId() != null
                             && !gameData.faceDownCreaturesEnteredBattlefieldThisTurn

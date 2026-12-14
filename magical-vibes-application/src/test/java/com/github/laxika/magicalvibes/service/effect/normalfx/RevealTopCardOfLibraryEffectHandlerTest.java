@@ -55,6 +55,7 @@ class RevealTopCardOfLibraryEffectHandlerTest {
     private UUID player1Id;
     private UUID player2Id;
     private RevealTopCardOfLibraryEffectHandler revealTopCardOfLibraryEffectHandler;
+    private com.github.laxika.magicalvibes.service.effect.AmountEvaluationService amountEvaluationService;
 
     @BeforeEach
     void setUp() {
@@ -80,7 +81,7 @@ class RevealTopCardOfLibraryEffectHandlerTest {
 
         libraryRevealSupport = new LibraryRevealSupport(gameLogService,
                 InteractionRegistryTestSupport.registryFor(sessionManager, cardViewFactory, gameLogService));
-        var amountEvaluationService = mock(com.github.laxika.magicalvibes.service.effect.AmountEvaluationService.class);
+        amountEvaluationService = mock(com.github.laxika.magicalvibes.service.effect.AmountEvaluationService.class);
         lenient().when(amountEvaluationService.evaluate(any(),
                 eq(new com.github.laxika.magicalvibes.model.amount.Fixed(1)), any())).thenReturn(1);
         revealTopCardOfLibraryEffectHandler = new RevealTopCardOfLibraryEffectHandler(gameLogService, lifeSupport,
@@ -216,4 +217,30 @@ class RevealTopCardOfLibraryEffectHandlerTest {
                 verify(gameLogService, never()).append(eq(gd), argThat((GameLogEntry logEntry) ->
                         logEntry.plainText().contains("Grizzly Bears")));
             }
+
+    @Test
+    @DisplayName("A whole-library reveal shows every card of the revealing player's library, counted as theirs")
+    void wholeLibraryRevealsEveryCard() {
+        List<Card> library = List.of(createCard("Grizzly Bears"), createCard("Llanowar Elves"), createCard("Forest"));
+        gd.playerDecks.get(player2Id).addAll(library);
+        gd.playerDecks.get(player1Id).add(createCard("Shock"));
+        RevealTopCardOfLibraryEffect effect = RevealTopCardOfLibraryEffect.wholeLibrary(Subjects.targetPlayer());
+        when(amountEvaluationService.evaluate(any(),
+                eq(new com.github.laxika.magicalvibes.model.amount.CardsInLibrary(
+                        com.github.laxika.magicalvibes.model.amount.CountScope.CONTROLLER)),
+                argThat((com.github.laxika.magicalvibes.service.effect.AmountContext ctx) ->
+                        player2Id.equals(ctx.controllerId())))).thenReturn(3);
+        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Mindblaze", CardType.SORCERY),
+                player1Id, "Mindblaze", List.of(effect), 0,
+                player2Id, null);
+
+        revealTopCardOfLibraryEffectHandler.resolve(gd, entry, effect);
+
+        verify(cardRevealService).revealToAllPlayers(gd, player2Id,
+                com.github.laxika.magicalvibes.model.event.GameEventFact.RevealZone.LIBRARY, library);
+        org.assertj.core.api.Assertions.assertThat(gd.playerDecks.get(player2Id)).containsExactlyElementsOf(library);
+        org.assertj.core.api.Assertions.assertThat(entry.getResolutionResults()
+                        .outcome(com.github.laxika.magicalvibes.model.StepKind.REVEAL).objectIds())
+                .containsExactlyElementsOf(library.stream().map(Card::getId).toList());
+    }
 }

@@ -2482,45 +2482,6 @@ public class PlayerInputService {
         log.info("Game {} - Awaiting {} to choose a card name for {}", gameData.id, playerName, ctx.card().getName());
     }
 
-    /**
-     * Mindblaze, first prompt: the controller chooses a card name. {@link #beginRevealLibraryNumberGuessChoice}
-     * follows once the name is in.
-     */
-    public void beginRevealLibraryNameGuessChoice(GameData gameData, UUID choosingPlayerId, UUID targetPlayerId,
-                                                  List<CardType> excludedTypes, int damage, Card sourceCard) {
-        ChoiceContext.RevealLibraryNameGuessChoice choiceContext =
-                new ChoiceContext.RevealLibraryNameGuessChoice(targetPlayerId, choosingPlayerId, excludedTypes, damage, sourceCard);
-
-        List<String> cardNames = cardNamesOfferedTo(gameData, choosingPlayerId, excludedTypes, null);
-        String excludedLabel = excludedTypes.stream().map(t -> t.name().toLowerCase()).reduce((a, b) -> a + "/" + b).orElse("");
-        String prompt = "Choose a non" + excludedLabel + " card name.";
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                choosingPlayerId, null, null, choiceContext, cardNames, prompt));
-
-        String playerName = gameData.playerIdToName.get(choosingPlayerId);
-        log.info("Game {} - Awaiting {} to choose a card name (reveal library, guess count)", gameData.id, playerName);
-    }
-
-    /**
-     * Mindblaze, second prompt: the controller chooses a number greater than 0. The offered range
-     * stops one above the target's library size — a larger guess can never match the number of cards in
-     * that library, so it is outcome-identical to that always-losing guess.
-     */
-    public void beginRevealLibraryNumberGuessChoice(GameData gameData, ChoiceContext.RevealLibraryNumberGuessChoice ctx) {
-        List<Card> library = gameData.playerDecks.get(ctx.targetPlayerId());
-        int max = (library == null ? 0 : library.size()) + 1;
-
-        List<String> options = java.util.stream.IntStream.rangeClosed(1, max)
-                .mapToObj(Integer::toString)
-                .toList();
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                ctx.controllerId(), null, null, ctx, options,
-                "Choose a number greater than 0 for \"" + ctx.chosenName() + "\"."));
-
-        String playerName = gameData.playerIdToName.get(ctx.controllerId());
-        log.info("Game {} - Awaiting {} to choose a number for \"{}\"", gameData.id, playerName, ctx.chosenName());
-    }
-
     public void beginSphinxAmbassadorCardNameChoice(GameData gameData, UUID namingPlayerId, UUID controllerId) {
         ChoiceContext.SphinxAmbassadorNameChoice choiceContext = new ChoiceContext.SphinxAmbassadorNameChoice(namingPlayerId, controllerId);
 

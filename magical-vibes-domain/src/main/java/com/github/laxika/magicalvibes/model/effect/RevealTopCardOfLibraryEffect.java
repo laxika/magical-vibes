@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.amount.CardsInLibrary;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 
 /**
  * Reveals the top {@code count} cards (one by default) of the library of each player {@code player} names (the
- * controller's own when it names nobody), the count evaluated for each of them. The cards stay on top (CR 701.20b) —
+ * controller's own when it names nobody), the count evaluated for each of them; {@link #wholeLibrary} reveals all of it. The cards stay on top (CR 701.20b) —
  * no draw, no reorder. The step records them ({@code StepKind.REVEAL}): "those cards" in the steps that follow is
  * {@code Subjects.cardsThisWay(StepKind.REVEAL)}. Pair with a {@code ConditionalEffect} reading the revealed card for
  * an "if it's a land card …" rider (the Deceivers and Paroxysm).
@@ -30,6 +32,14 @@ public record RevealTopCardOfLibraryEffect(PlayerSubject player, DynamicAmount c
     /** "Each player reveals the top five cards", "a number of cards from the top of their library equal to …". */
     public static RevealTopCardOfLibraryEffect topCards(PlayerSubject player, DynamicAmount count) {
         return new RevealTopCardOfLibraryEffect(player, count, 0);
+    }
+
+    /**
+     * "Target player reveals their library": every card of it, the count being each revealing player's own library
+     * size. The cards stay where they are, in their order (CR 701.20b).
+     */
+    public static RevealTopCardOfLibraryEffect wholeLibrary(PlayerSubject player) {
+        return topCards(player, new CardsInLibrary(CountScope.CONTROLLER));
     }
 
     /** Convenience constructor for a reveal with no life-gain rider. */

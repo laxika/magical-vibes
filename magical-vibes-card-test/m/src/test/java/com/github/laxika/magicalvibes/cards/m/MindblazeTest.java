@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.d.DevotedRetainer;
 import com.github.laxika.magicalvibes.cards.l.LanternKami;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -54,7 +55,8 @@ class MindblazeTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, "Devoted Retainer");
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.XValueChoice.class);
+        assertThat(((PendingInteraction.XValueChoice) gd.interaction.activeInteraction()).minValue()).isEqualTo(1);
     }
 
     @Test
@@ -64,7 +66,7 @@ class MindblazeTest extends BaseCardTest {
                 new DevotedRetainer(), new DevotedRetainer(), new LanternKami())));
 
         harness.handleListChoice(player1, "Devoted Retainer");
-        harness.handleListChoice(player1, "2");
+        harness.handleXValueChosen(player1, 2);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(12);
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(3);
@@ -77,7 +79,7 @@ class MindblazeTest extends BaseCardTest {
                 new DevotedRetainer(), new DevotedRetainer(), new LanternKami())));
 
         harness.handleListChoice(player1, "Devoted Retainer");
-        harness.handleListChoice(player1, "1");
+        harness.handleXValueChosen(player1, 1);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(3);
@@ -90,7 +92,7 @@ class MindblazeTest extends BaseCardTest {
         castAt(new ArrayList<>(List.of(new LanternKami(), new LanternKami())));
 
         harness.handleListChoice(player1, "Devoted Retainer");
-        harness.handleListChoice(player1, "1");
+        harness.handleXValueChosen(player1, 1);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
     }
@@ -102,7 +104,7 @@ class MindblazeTest extends BaseCardTest {
         castAt(new ArrayList<>());
 
         harness.handleListChoice(player1, "Devoted Retainer");
-        harness.handleListChoice(player1, "1");
+        harness.handleXValueChosen(player1, 1);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
@@ -116,7 +118,7 @@ class MindblazeTest extends BaseCardTest {
 
         harness.handleListChoice(player1, "Devoted Retainer");
 
-        assertThatThrownBy(() -> harness.handleListChoice(player1, "0"))
+        assertThatThrownBy(() -> harness.handleXValueChosen(player1, 0))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -140,18 +142,43 @@ class MindblazeTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Offers a losing positive guess even when the named card is the only library card")
-    void canChooseLosingNumberForOneCardLibrary() {
+    @DisplayName("A guess above the number of copies in a one-card library deals no damage")
+    void guessAboveLibraryCountMisses() {
         castAt(new ArrayList<>(List.of(new DevotedRetainer())));
         harness.handleListChoice(player1, "Devoted Retainer");
 
-        PendingInteraction.ColorChoice numberChoice =
-                (PendingInteraction.ColorChoice) gd.interaction.activeInteraction();
-        assertThat(numberChoice.options()).contains("2");
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.XValueChoice.class);
+        harness.handleXValueChosen(player1, 2);
 
-        harness.handleListChoice(player1, "2");
         harness.assertLife(player2, 20);
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("The target player reveals every card of their library, which stays in the library")
+    void revealsWholeLibrary() {
+        castAt(new ArrayList<>(List.of(new LanternKami(), new LanternKami(), new DevotedRetainer())));
+
+        harness.handleListChoice(player1, "Devoted Retainer");
+        harness.handleXValueChosen(player1, 1);
+
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .anyMatch(line -> line.contains("reveals Lantern Kami, Lantern Kami, Devoted Retainer"));
+        harness.assertLife(player2, 12);
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("Counts only the target player's library, not the caster's")
+    void countsOnlyTargetLibrary() {
+        harness.setLibrary(player1, new ArrayList<>(List.of(new DevotedRetainer(), new DevotedRetainer())));
+        castAt(new ArrayList<>(List.of(new DevotedRetainer())));
+
+        harness.handleListChoice(player1, "Devoted Retainer");
+        harness.handleXValueChosen(player1, 1);
+
+        harness.assertLife(player2, 12);
+        harness.assertLife(player1, 20);
     }
 
     @Test
@@ -163,7 +190,7 @@ class MindblazeTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, player1.getId());
         harness.handleListChoice(player1, "Devoted Retainer");
-        harness.handleListChoice(player1, "1");
+        harness.handleXValueChosen(player1, 1);
 
         harness.assertLife(player1, 12);
         harness.assertLife(player2, 20);
@@ -179,7 +206,7 @@ class MindblazeTest extends BaseCardTest {
         castAt(new ArrayList<>(List.of(new DevotedRetainer(), new LanternKami())));
 
         harness.handleListChoice(player1, "Devoted Retainer");
-        harness.handleListChoice(player1, "2");
+        harness.handleXValueChosen(player1, 2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

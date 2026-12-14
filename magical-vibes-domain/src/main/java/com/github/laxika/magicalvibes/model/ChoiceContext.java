@@ -1652,22 +1652,6 @@ public sealed interface ChoiceContext {
     record CreateTokenWithChosenNameChoice(Card sourceCard, UUID controllerId, CreateTokenEffect tokenTemplate,
                                            int amount, int power, int toughness) implements ChoiceContext {}
 
-    /**
-     * First half of Mindblaze: the controller picks a card name. The answer chains into
-     * {@link RevealLibraryNumberGuessChoice}, which asks for the number.
-     */
-    record RevealLibraryNameGuessChoice(UUID targetPlayerId, UUID controllerId,
-                                        List<CardType> excludedTypes, int damage,
-                                        Card sourceCard) implements ChoiceContext {}
-
-    /**
-     * Second half of Mindblaze: the controller picks a number greater than 0 for the already
-     * chosen {@code chosenName}. On the answer {@code targetPlayerId} reveals their library, takes
-     * {@code damage} damage if it holds exactly that many cards with that name, and shuffles.
-     */
-    record RevealLibraryNumberGuessChoice(UUID targetPlayerId, UUID controllerId, String chosenName,
-                                          int damage, Card sourceCard) implements ChoiceContext {}
-
     /** The controller names a card, then the targeted opponent guesses whether that name is in the controller's hand. */
     record LiarsPendulumChoice(UUID controllerId, UUID targetPlayerId, UUID sourcePermanentId,
                                Card sourceCard, String chosenName) implements ChoiceContext {}

@@ -282,7 +282,6 @@ public class ChoiceHandlerService {
                 || context instanceof ChoiceContext.DualCardNameChoice
                 || context instanceof ChoiceContext.ChooseCardNameAtResolutionChoice
                 || context instanceof ChoiceContext.CreateTokenWithChosenNameChoice
-                || context instanceof ChoiceContext.RevealLibraryNameGuessChoice
                 || context instanceof ChoiceContext.SphinxAmbassadorNameChoice
                 || context instanceof ChoiceContext.TargetPlayerNameCardRevealTopChoice;
     }
@@ -976,14 +975,6 @@ public class ChoiceHandlerService {
             return;
         }
 
-        if (colorChoice.context() instanceof ChoiceContext.RevealLibraryNameGuessChoice ctx) {
-            handleRevealLibraryNameGuessChoice(gameData, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.RevealLibraryNumberGuessChoice ctx) {
-            handleRevealLibraryNumberGuessChoice(gameData, colorName, ctx);
-            return;
-        }
         if (colorChoice.context() instanceof ChoiceContext.LiarsPendulumChoice ctx) {
             handleLiarsPendulumChoice(gameData, player, colorName, ctx);
             return;
@@ -1401,7 +1392,6 @@ public class ChoiceHandlerService {
                 offeredOnly = named.choice().requiredType() != null || named.choice().notBasicLandName();
             }
             case ChoiceContext.DualCardNameChoice ignored -> offeredOnly = true;
-            case ChoiceContext.RevealLibraryNameGuessChoice named -> excluded = named.excludedTypes();
             default -> {
             }
         }
@@ -5488,70 +5478,6 @@ public class ChoiceHandlerService {
                 ctx.sourcePermanentId());
 
         damageSupport.dealDamageToPlayer(gameData, damageEntry, targetPlayerId, ctx.damageOnMiss());
-    }
-
-    /**
-     * Mindblaze's name half: record the name and chain straight into the number prompt. Nothing is
-     * revealed yet — both choices are made before the library is looked at.
-     */
-    private void handleRevealLibraryNameGuessChoice(GameData gameData, String cardName,
-            ChoiceContext.RevealLibraryNameGuessChoice ctx) {
-        gameData.interaction.clearAwaitingInput();
-
-        String controllerName = gameData.playerIdToName.get(ctx.controllerId());
-        gameLogService.append(gameData, GameLog.text(controllerName + " chooses \"" + cardName + "\"."));
-        log.info("Game {} - {} chooses card name \"{}\" (reveal library, guess count)", gameData.id, controllerName, cardName);
-
-        playerInputService.beginRevealLibraryNumberGuessChoice(gameData,
-                new ChoiceContext.RevealLibraryNumberGuessChoice(
-                        ctx.targetPlayerId(), ctx.controllerId(), cardName, ctx.damage(), ctx.sourceCard()));
-    }
-
-    /**
-     * Mindblaze's number half: the target reveals their library, takes the damage on an exact
-     * match, and shuffles either way.
-     */
-    private void handleRevealLibraryNumberGuessChoice(GameData gameData, String numberText,
-            ChoiceContext.RevealLibraryNumberGuessChoice ctx) {
-        int chosenNumber = Integer.parseInt(numberText);
-        if (chosenNumber <= 0) {
-            throw new IllegalArgumentException("Choose a number greater than 0");
-        }
-        gameData.interaction.clearAwaitingInput();
-        UUID targetPlayerId = ctx.targetPlayerId();
-        String controllerName = gameData.playerIdToName.get(ctx.controllerId());
-        String targetName = gameData.playerIdToName.get(targetPlayerId);
-
-        gameLogService.append(gameData, GameLog.text(controllerName + " chooses the number " + chosenNumber + "."));
-
-        List<Card> library = gameData.playerDecks.get(targetPlayerId);
-        long matches = library == null ? 0 : library.stream().filter(c -> c.hasName(ctx.chosenName())).count();
-
-        if (library == null || library.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(targetName + " reveals an empty library."));
-        } else {
-            gameLogService.append(gameData,
-                    appendCards(GameLog.builder().text(targetName + " reveals their library: "), library).text(".").build());
-        }
-        gameLogService.append(gameData, GameLog.text(targetName + "'s library contains " + matches
-                + " card" + (matches != 1 ? "s" : "") + " named \"" + ctx.chosenName() + "\"."));
-
-        if (matches == chosenNumber) {
-            StackEntry damageEntry = new StackEntry(
-                    StackEntryType.SORCERY_SPELL, ctx.sourceCard(), ctx.controllerId(),
-                    ctx.sourceCard().getName(), List.of(), targetPlayerId, (UUID) null);
-            damageSupport.dealDamageToPlayer(gameData, damageEntry, targetPlayerId, ctx.damage());
-        }
-
-        if (library != null) {
-            LibraryShuffleHelper.shuffleLibrary(gameData, targetPlayerId);
-        }
-        gameLogService.append(gameData, GameLog.text(targetName + " shuffles their library."));
-        log.info("Game {} - {} guessed {} copies of \"{}\" in {}'s library; actual {}",
-                gameData.id, controllerName, chosenNumber, ctx.chosenName(), targetName, matches);
-
-        stateBasedActionService.performStateBasedActions(gameData);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
     private void handleLiarsPendulumChoice(GameData gameData, Player player, String choice,

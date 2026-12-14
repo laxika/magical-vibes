@@ -60,7 +60,7 @@ the record and its handler, adds a ledger row (step name `entry <N> <run>`), upd
 `EffectCountRatchetTest`'s baselines. The owner decided (2026-12-05) that one-card records fold too, onto a general option named
 in rules terms, never one named after the card. Multiplayer-only cases go to `required-by-multiplayer.md`.
 
-**Problem.** 17 records each wait for one part only their card needs; each line names it. Build it as a general option on a
+**Problem.** 16 records each wait for one part only their card needs; each line names it. Build it as a general option on a
 shared verb, subject, predicate, amount or condition, then fold:
 
 - `ConjureRandomCreatureWithManaValueEffect` (Variable Solutions, Cosmic Sovereign, Anina, Expansive Reapplication, Fear of
@@ -83,7 +83,6 @@ shared verb, subject, predicate, amount or condition, then fold:
   graveyard slot (`AmountThisWay.exiledPower()` exists).
 - `ExileOpponentsGraveyardsAndCreateArtifactTokenCopyEffect` (Espers to Magicite): a card target filter that reads the made
   entry's carried `cardsThisWay(EXILE)` as its target is chosen (`TriggerTargetCollector` has no step results).
-- `ChooseNameAndNumberRevealLibraryDamageEffect` (Mindblaze): a count-equals-the-chosen-number condition and a whole-library reveal.
 - `ChooseCardFromGraveyardAndConjureDuplicateIntoHandEffect` (Nashi): a secret choice that both the choice and the conjure keep
   out of the log, and a perpetual flash grant to a nonland duplicate.
 - `HuntedByTheFamilyEffect`: a facing-player subject (or a `facedBy` that keeps the target), with the eight cards that read

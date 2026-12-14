@@ -70,6 +70,11 @@ as a `PlayerSubject`. `ConditionEvaluationService` resolves the subject through 
 that reads none, for the condition's source; `you()` is always the condition's controller. A granted activated ability's entry
 records its granting permanent, so an unbound `granter()` names it in an effect's "if" too.
 
+Two amounts compare through `AmountAtLeast.atLeast(amount, DynamicAmount minimum)`, both read for the resolving entry; "exactly"
+is two of them in opposite directions in an `AllOf`: "if that library contains exactly the chosen number of cards with the chosen
+name" is `AllOf(atLeast(named, XValue()), atLeast(XValue(), named))` over `AmountThisWay.revealedCards(...)` and the number a
+`ChooseNumberAtResolutionEffect` stored as X (Mindblaze).
+
 An amount about another instance of "target" than the effect's own wraps in `OfTargetGroup(group, amount)`: "-1/-1 for each Zombie
 that player controls" over group 0's player (Dark Salvation), "that permanent's mana value" of a target an earlier step destroyed
 (Orim's Thunder, `TargetManaValue` as it last existed, CR 608.2h); an illegal target there gives no information (CR 608.2b). A
@@ -692,7 +697,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `ExileCardsFromTopUntilEffect` (`.withSource()`, CR 607.2a), `ExileTargetPermanentEffect` (`.withSource([link])`,
   `.imprintedOnSource()`, `.faceDown()`), `ExileCardsEffect.cards(...)` (`.imprintingOnSource()`),
   `ExileTargetSpellEffect` (`.triggeringSpellWithSource()`), `ExileTopCardOfOwnLibraryEffect.exiledFaceDown()` (`.exiledBy(p)`, `.lookedAtByExiler()`), `RevealCardsFromTopUntilEffect`,
-  `RevealCardsFromHandEffect`, `RevealTopCardOfLibraryEffect` (shown to every player, CR 701.20a), `DiscardCardsEffect`,
+  `RevealCardsFromHandEffect`, `RevealTopCardOfLibraryEffect` (shown to every player, CR 701.20a; `.wholeLibrary(p)` reveals all of it, the cards staying where they are, CR 701.20b), `DiscardCardsEffect`,
   `DiscardEffect.matching` / `.eachEvaluatedFor`, `DiscardHandEffectHandler.discardHand` (the one discard-hand primitive),
   `ReturnCardFromGraveyardEffect` (records `returnedThisResolution()`), `EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect.by`.
 - Planar deck (entry 16 C4): `RevealCardsFromTopUntilEffect.ofPlanarDeck(planeCard, n)` / `.topOfPlanarDeck(n)` record the planar
