@@ -219,6 +219,16 @@ public class TargetPolarityClassifier {
                 && pile.pile() instanceof ExileFaceDownPileEffect.PermanentsAndTopCards) {
             return TargetPolarity.BENEFICIAL;
         }
+        // "For each target [object], [X] to it unless its controller pays" (Decoy Gambit): X happens to the targets
+        // nobody paid for, which its branch names as the ones chosen this way rather than as targets; a removal there
+        // removes the targets, and anything else is the harm its target spec declares.
+        if (effect instanceof UnlessPaysEffect unless && unless.forEach() != null && unless.forEach().declaresTarget()) {
+            TargetPolarity branch = classify(gameData, unless.ifNotPaid(), aiPlayerId);
+            if (branch != null) {
+                return branch;
+            }
+            return unless.ifNotPaid() instanceof RemovalEffect ? TargetPolarity.HARMFUL_REMOVAL : TargetPolarity.HARMFUL;
+        }
         // "You may pay {X}. If you do / don't, …" — classify whichever branch targets a permanent
         // (Knight of the Mists: wrapped null, elseEffect destroys; Spellbomb: wrapped does work).
         if (effect instanceof UnlessPaysEffect unless) {

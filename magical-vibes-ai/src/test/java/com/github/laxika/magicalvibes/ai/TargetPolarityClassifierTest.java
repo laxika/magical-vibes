@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.SourceControllerDrawsCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -38,6 +41,21 @@ class TargetPolarityClassifierTest {
         void tapSourceHasNoPolarity() {
             assertThat(classifier.classify(null, new TapPermanentsEffect(Subjects.source()), UUID.randomUUID()))
                     .isNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("Doing something to each target unless its controller pays")
+    class ForEachTargetUnlessPays {
+
+        @Test
+        @DisplayName("Returning each target to its owner's hand unless its controller pays is removal aimed at the opponent")
+        void bounceEachTargetUnlessPaidIsRemoval() {
+            UnlessPaysEffect bounce = UnlessPaysEffect.forEach(Subjects.target(),
+                    Subjects.controllerOf(Subjects.target()), new SourceControllerDrawsCost(1), ReturnToHandEffect::new)
+                    .payingTogether();
+
+            assertThat(classifier.classify(null, bounce, UUID.randomUUID())).isEqualTo(TargetPolarity.HARMFUL_REMOVAL);
         }
     }
 }
