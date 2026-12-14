@@ -34,6 +34,7 @@ import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.DepartureResult;
 import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.VotingResult;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.LinkedCopyScope;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
@@ -3352,8 +3353,25 @@ public class SubjectResolutionService {
                             playerId, matching.filter(), ctx.sourceId(),
                             ctx.entry() == null ? null : ctx.entry().getTriggeringPlayerId()))
                     .toList();
+            case PlayerSubject.VotedForAChoice voted -> votedForAChoice(ctx, voted);
         };
         return inApnapOrder(gameData, players);
+    }
+
+    /**
+     * {@link PlayerSubject.VotedForAChoice}: the players its set names whose votes in the entry's triggering vote include
+     * a choice the controller voted for, or one they didn't; nobody without a triggering vote.
+     */
+    private List<UUID> votedForAChoice(Context ctx, PlayerSubject.VotedForAChoice voted) {
+        VotingResult result = ctx.entry() == null ? null : ctx.entry().getTriggeringVotingResult();
+        if (result == null) {
+            return List.of();
+        }
+        Set<String> yourChoices = result.choicesByPlayer().getOrDefault(ctx.controllerId(), Set.of());
+        return players(ctx, voted.players()).stream()
+                .filter(playerId -> result.choicesByPlayer().getOrDefault(playerId, Set.of()).stream()
+                        .anyMatch(choice -> yourChoices.contains(choice) == voted.youVotedForIt()))
+                .toList();
     }
 
     /**

@@ -1268,6 +1268,24 @@ public final class Subjects {
         return new PlayerSubject.Voted(VoteEffect.Tally.NONE);
     }
 
+    /**
+     * "Each opponent who voted for a choice you voted for" over {@code eachOpponent()}: the players {@code players}
+     * names who voted, in the vote that triggered the ability ("whenever players finish voting"), for a choice the
+     * controller voted for (see {@link PlayerSubject.VotedForAChoice}).
+     */
+    public static PlayerSubject votedForAChoiceYouVotedFor(PlayerSubject players) {
+        return new PlayerSubject.VotedForAChoice(players, true);
+    }
+
+    /**
+     * "Each opponent who voted for a choice you didn't vote for" over {@code eachOpponent()}: the players
+     * {@code players} names who voted, in the vote that triggered the ability, for a choice the controller didn't vote
+     * for (see {@link PlayerSubject.VotedForAChoice}).
+     */
+    public static PlayerSubject votedForAChoiceYouDidNotVoteFor(PlayerSubject players) {
+        return new PlayerSubject.VotedForAChoice(players, false);
+    }
+
     /** The players who won the subgame an earlier step of this resolution played. */
     public static PlayerSubject subgameWinners() {
         return SUBGAME_WINNERS;
@@ -1290,9 +1308,9 @@ public final class Subjects {
 
     /**
      * The player {@code playerId}, fixed by engine code that builds a step about a player an earlier part of the
-     * resolution decided (Endure's "that permanent's controller", Erestor of the Council's opponents who voted
-     * differently), or that fixes a floated rule's player as it begins ({@link PlayersFixedWhenFloatedEffect}); nobody
-     * once that player has left the game. A card names its players with the other subjects.
+     * resolution decided (Endure's "that permanent's controller"), or that fixes a floated rule's player as it begins
+     * ({@link PlayersFixedWhenFloatedEffect}); nobody once that player has left the game. A card names its players
+     * with the other subjects.
      */
     public static PlayerSubject player(UUID playerId) {
         return matching(eachPlayer(), new PlayerIdPredicate(Objects.requireNonNull(playerId, "playerId")));

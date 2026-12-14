@@ -42,6 +42,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.SubgameResult;
+import com.github.laxika.magicalvibes.model.VotingResult;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
@@ -77,6 +78,7 @@ import org.junit.jupiter.api.Test;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -4081,6 +4083,71 @@ class SubjectResolutionServiceTest extends BaseCardTest {
 
             assertThat(subjects.lockDuration(gd, entry, EFFECT,
                     Duration.WHILE_SOURCE_REMAINS_TAPPED.tracking(Subjects.triggering()))).isNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("votedForAChoiceYouVotedFor(players) / votedForAChoiceYouDidNotVoteFor(players)")
+    class VotedForAChoice {
+
+        private StackEntry afterVote(Map<UUID, Set<String>> votes) {
+            StackEntry entry = entry(player1, null, null);
+            entry.setTriggeringVotingResult(new VotingResult(votes));
+            return entry;
+        }
+
+        @Test
+        @DisplayName("Names an opponent who voted for the controller's choice only among those who voted with them")
+        void sharedChoice() {
+            StackEntry entry = afterVote(Map.of(player1.getId(), Set.of("time"), player2.getId(), Set.of("time")));
+
+            assertThat(players(entry, Subjects.votedForAChoiceYouVotedFor(eachOpponent())))
+                    .containsExactly(player2.getId());
+            assertThat(players(entry, Subjects.votedForAChoiceYouDidNotVoteFor(eachOpponent()))).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Names an opponent who voted for another choice only among those who voted against the controller")
+        void differentChoice() {
+            StackEntry entry = afterVote(Map.of(player1.getId(), Set.of("time"), player2.getId(), Set.of("knowledge")));
+
+            assertThat(players(entry, Subjects.votedForAChoiceYouVotedFor(eachOpponent()))).isEmpty();
+            assertThat(players(entry, Subjects.votedForAChoiceYouDidNotVoteFor(eachOpponent())))
+                    .containsExactly(player2.getId());
+        }
+
+        @Test
+        @DisplayName("Names an opponent with votes for both kinds of choice in both sets")
+        void severalVotes() {
+            StackEntry entry = afterVote(Map.of(player1.getId(), Set.of("time"),
+                    player2.getId(), Set.of("time", "knowledge")));
+
+            assertThat(players(entry, Subjects.votedForAChoiceYouVotedFor(eachOpponent())))
+                    .containsExactly(player2.getId());
+            assertThat(players(entry, Subjects.votedForAChoiceYouDidNotVoteFor(eachOpponent())))
+                    .containsExactly(player2.getId());
+        }
+
+        @Test
+        @DisplayName("Names only players of its set, the controller among them when the set includes them")
+        void onlyPlayersOfItsSet() {
+            StackEntry entry = afterVote(Map.of(player1.getId(), Set.of("time"), player2.getId(), Set.of("time")));
+
+            assertThat(players(entry, Subjects.votedForAChoiceYouVotedFor(eachPlayer())))
+                    .containsExactly(player1.getId(), player2.getId());
+            assertThat(players(entry, Subjects.votedForAChoiceYouVotedFor(you())))
+                    .containsExactly(player1.getId());
+        }
+
+        @Test
+        @DisplayName("Names no player who didn't vote, and nobody without a triggering vote")
+        void nonVotersAndNoVote() {
+            StackEntry entry = afterVote(Map.of(player1.getId(), Set.of("time")));
+
+            assertThat(players(entry, Subjects.votedForAChoiceYouVotedFor(eachOpponent()))).isEmpty();
+            assertThat(players(entry, Subjects.votedForAChoiceYouDidNotVoteFor(eachOpponent()))).isEmpty();
+            assertThat(players(entry(player1, null, null), Subjects.votedForAChoiceYouVotedFor(eachPlayer())))
+                    .isEmpty();
         }
     }
 }

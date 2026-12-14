@@ -656,7 +656,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   filter)` ("the creature it was attached to", the attachment read as it last existed once it left; entry 16 C19),
   `triggeringAll()`, `granter()`, `flippedFor(heads)` (the permanents a flip for each object came up heads or tails for, entry 16 C36).
 - Player subjects: `ownersOf(CardSubject)`, `acceptedPlayers()`, `playersWhoChose(option)`, `playersFlippedFor(heads)`, `targetPlayerChosenAtRandom()`, `playersThisWay(kind, CardPredicate |
-  PermanentPredicate)`, `matching(players, PlayerPredicate)`, `player(UUID)` (engine-built steps about a player an earlier part of
+  PermanentPredicate)`, `matching(players, PlayerPredicate)`, `votedForAChoiceYouVotedFor(players)` / `votedForAChoiceYouDidNotVoteFor(players)` (over the
+  ability's triggering vote, "whenever players finish voting": Erestor of the Council), `player(UUID)` (engine-built steps about a player an earlier part of
   the resolution fixed, entry 16 C2).
 - Card subjects: `cardsOf(PermanentSubject)` and `sourceObjectCard()` (perpetual verbs; the same object only, CR 400.7;
   `cardsOf(target())` declares the target, for `PerpetuallyGrantCardCharacteristicsEffect` only),

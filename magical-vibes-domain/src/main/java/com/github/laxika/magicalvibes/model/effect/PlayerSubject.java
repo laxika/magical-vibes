@@ -26,7 +26,7 @@ public sealed interface PlayerSubject permits PlayerSubject.You, PlayerSubject.T
         PlayerSubject.ChosenPlayer, PlayerSubject.ChosenPlayers, PlayerSubject.GiftOpponent, PlayerSubject.AcceptedPlayers, PlayerSubject.ModeChooser,
         PlayerSubject.PlayersDealtDamage, PlayerSubject.SubgameWinners, PlayerSubject.Except, PlayerSubject.AllOf, PlayerSubject.Matching,
         PlayerSubject.PlayersThisWay, PlayerSubject.Voted, PlayerSubject.PlayersWhoChose,
-        PlayerSubject.PlayersFlippedFor, PlayerSubject.ItsChooser {
+        PlayerSubject.PlayersFlippedFor, PlayerSubject.ItsChooser, PlayerSubject.VotedForAChoice {
 
     /** Whether this subject is the effect's own player target, chosen as the spell or ability is put on the stack. */
     default boolean declaresTarget() {
@@ -472,6 +472,32 @@ public sealed interface PlayerSubject permits PlayerSubject.You, PlayerSubject.T
      * controller. Resolved as a set elsewhere, it names every player who chose, in APNAP order. A step result.
      */
     record ItsChooser() implements PlayerSubject {
+
+        @Override
+        public boolean needsStackEntry() {
+            return true;
+        }
+    }
+
+    /**
+     * "Each opponent who voted for a choice you voted for" ({@code youVotedForIt}), "each opponent who voted for a
+     * choice you didn't vote for" (not {@code youVotedForIt}): the players {@code players} names who cast at least one
+     * vote, in the vote that triggered the ability ("whenever players finish voting", the stack entry's triggering vote),
+     * for a choice the effect's controller did, or didn't, vote for, in APNAP order. A player with several votes
+     * (CR 701.38d) can be named by both (Erestor of the Council's ruling); a player who didn't vote by neither, and every
+     * player is named by neither without a triggering vote.
+     *
+     * @param players       the players judged ("each opponent")
+     * @param youVotedForIt whether a choice the controller voted for, or one they didn't, names the player
+     */
+    record VotedForAChoice(PlayerSubject players, boolean youVotedForIt) implements PlayerSubject {
+
+        public VotedForAChoice {
+            Objects.requireNonNull(players, "players");
+            if (players.declaresTarget()) {
+                throw new IllegalArgumentException("A set of voters can't declare a target: " + players);
+            }
+        }
 
         @Override
         public boolean needsStackEntry() {
