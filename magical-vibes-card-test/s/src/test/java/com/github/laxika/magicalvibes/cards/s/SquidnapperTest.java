@@ -56,6 +56,20 @@ class SquidnapperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("paying the ransom ends the ransom ability too, so it can't be paid again")
+    void ransomAbilityEndsWhenPaid() {
+        Permanent bear = castSquidnapper();
+        harness.addMana(player2, ManaColor.COLORLESS, 6);
+        harness.activateAbility(player2, indexOf(player1, bear), 0, null, null);
+        int lifeAfterRansom = gd.getLife(player2.getId());
+
+        harness.addMana(player2, ManaColor.COLORLESS, 6);
+        assertThatThrownBy(() -> harness.activateAbility(player2, indexOf(player2, bear), 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.getLife(player2.getId())).isEqualTo(lifeAfterRansom);
+    }
+
+    @Test
     @DisplayName("the creature's new controller cannot pay its ransom")
     void thiefCannotPayRansom() {
         Permanent bear = castSquidnapper();

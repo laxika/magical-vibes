@@ -161,6 +161,7 @@ public class ActivatedAbilityExecutionService {
     public void performSpecialAction(GameData gameData, Player player, Permanent source, ActivatedAbility action) {
         StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(), player.getId(),
                 action.getDescription(), action.getEffects(), null, source.getId());
+        entry.setGrantingPermanentId(action.getGrantSourcePermanentId());
         for (CardEffect effect : action.getEffects()) {
             if (effect instanceof CostEffect) continue;
             effectHandlerRegistry.getHandler(effect).resolve(gameData, entry, effect);

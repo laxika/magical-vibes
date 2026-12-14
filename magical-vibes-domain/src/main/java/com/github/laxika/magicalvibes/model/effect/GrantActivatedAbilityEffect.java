@@ -5,13 +5,27 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 import java.util.UUID;
 
+/**
+ * Grants {@code ability} to the permanents {@code subject} names. {@code grantedFor}, when set, is the player a resolving
+ * grant binds as the ability's granting player ({@link ActivatedAbility#withGrantingPlayer}), named as the grant
+ * resolves: an ability {@linkplain ActivatedAbility#withActivatableOnlyByGrantingPlayer() only its granting player may
+ * activate} is then activatable by that player rather than by the grant's controller ("that player pays the ransom":
+ * {@code Subjects.controllerOf(Subjects.target())} before control of the target changes). {@code null} binds the
+ * grant's controller.
+ */
 public record GrantActivatedAbilityEffect(
         ActivatedAbility ability,
         PermanentSubject subject,
         PermanentPredicate filter,
         Duration duration,
-        UUID expirationCardId
+        UUID expirationCardId,
+        PlayerSubject grantedFor
 ) implements CardEffect {
+
+    public GrantActivatedAbilityEffect(ActivatedAbility ability, PermanentSubject subject,
+                                       PermanentPredicate filter, Duration duration, UUID expirationCardId) {
+        this(ability, subject, filter, duration, expirationCardId, null);
+    }
 
     /** Continuous (static) grant — existing behavior. */
     public GrantActivatedAbilityEffect(ActivatedAbility ability, PermanentSubject subject) {
@@ -26,6 +40,11 @@ public record GrantActivatedAbilityEffect(
     public GrantActivatedAbilityEffect(ActivatedAbility ability, PermanentSubject subject,
                                        PermanentPredicate filter, Duration duration) {
         this(ability, subject, filter, duration, null);
+    }
+
+    /** This grant binding {@code player}, as it resolves, as the granted ability's granting player. */
+    public GrantActivatedAbilityEffect grantedFor(PlayerSubject player) {
+        return new GrantActivatedAbilityEffect(ability, subject, filter, duration, expirationCardId, player);
     }
 
     /** TARGET subject grants the ability to the spell/ability's target permanent (e.g. Banishing Knack). */

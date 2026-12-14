@@ -39,11 +39,14 @@ public class GrantActivatedAbilityEffectHandler implements NormalEffectHandlerBe
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (GrantActivatedAbilityEffect) effect;
         PermanentSubject subject = e.subject();
+        // Named before any later step of the resolution changes it (the player a creature is about to be taken from).
+        UUID grantingPlayerId = e.grantedFor() == null ? entry.getControllerId()
+                : subjectResolutionService.player(gameData, entry, effect, e.grantedFor());
         int count = 0;
         if (subject instanceof PermanentSubject.Source) {
             Permanent source = subjectResolutionService.permanent(gameData, entry, effect, subject);
             if (source != null) {
-                grantTo(gameData, entry, source, e);
+                grantTo(gameData, entry, source, e, grantingPlayerId);
                 count++;
             }
         } else if (subject instanceof PermanentSubject.Target) {
@@ -56,14 +59,14 @@ public class GrantActivatedAbilityEffectHandler implements NormalEffectHandlerBe
             }
             // "Target creature gains '[ability]' until end of turn" (e.g. Banishing Knack).
             for (Permanent target : subjectResolutionService.permanents(gameData, entry, effect, subject)) {
-                grantTo(gameData, entry, target, e);
+                grantTo(gameData, entry, target, e, grantingPlayerId);
                 count++;
             }
         } else if (subject instanceof PermanentSubject.Attached) {
             // The Genju cycle: "enchanted land", no creature check.
             Permanent enchanted = subjectResolutionService.permanent(gameData, entry, effect, subject);
             if (enchanted != null) {
-                grantTo(gameData, entry, enchanted, e);
+                grantTo(gameData, entry, enchanted, e, grantingPlayerId);
                 count++;
             }
         } else {
@@ -73,7 +76,7 @@ public class GrantActivatedAbilityEffectHandler implements NormalEffectHandlerBe
                     : Subjects.creaturesYouControl();
             for (Permanent permanent : subjectResolutionService.permanents(gameData, entry, effect,
                     Subjects.narrowed(set, e.filter()))) {
-                grantTo(gameData, entry, permanent, e);
+                grantTo(gameData, entry, permanent, e, grantingPlayerId);
                 count++;
             }
         }
@@ -98,7 +101,7 @@ public class GrantActivatedAbilityEffectHandler implements NormalEffectHandlerBe
     }
 
     private static void grantTo(GameData gameData, StackEntry entry, Permanent permanent,
-                                GrantActivatedAbilityEffect grant) {
+                                GrantActivatedAbilityEffect grant, UUID grantingPlayerId) {
         Duration duration = grant.duration();
         if (Duration.WHILE_SOURCE_ON_BATTLEFIELD.equals(duration)
                 || Duration.WHILE_SOURCE_REMAINS.equals(duration)
@@ -116,7 +119,7 @@ public class GrantActivatedAbilityEffectHandler implements NormalEffectHandlerBe
                     entry.getSourcePermanentId(),
                     entry.getControllerId(),
                     new GrantActivatedAbilityEffect(
-                            grantedAbility(grant.ability(), entry).withGrantSource(entry.getSourcePermanentId()),
+                            grantedAbility(grant.ability(), grantingPlayerId).withGrantSource(entry.getSourcePermanentId()),
                             Subjects.target(),
                             grant.filter(),
                             duration,
@@ -132,15 +135,13 @@ public class GrantActivatedAbilityEffectHandler implements NormalEffectHandlerBe
             return;
         }
         // Until end of turn, the one other duration a resolving grant states.
-        gameData.addEffectOnPermanent(entry, new GrantActivatedAbilityEffect(grantedAbility(grant.ability(), entry),
+        gameData.addEffectOnPermanent(entry, new GrantActivatedAbilityEffect(grantedAbility(grant.ability(), grantingPlayerId),
                 Subjects.target(), grant.filter(), Duration.UNTIL_END_OF_TURN), permanent.getId(),
                 Duration.UNTIL_END_OF_TURN);
     }
 
-    private static ActivatedAbility grantedAbility(ActivatedAbility ability, StackEntry entry) {
-        // An ability that already names the one player who may activate it keeps that player (Squidnapper's ransom).
-        ActivatedAbility granted = ability.getGrantingPlayerId() != null
-                ? ability : ability.withGrantingPlayer(entry.getControllerId());
+    private static ActivatedAbility grantedAbility(ActivatedAbility ability, UUID grantingPlayerId) {
+        ActivatedAbility granted = ability.withGrantingPlayer(grantingPlayerId);
         // CR 602.5c: a whole-game "activate only once" cap belongs to the ability as acquired from this
         // object, not to other identically worded abilities (a later casting grants a fresh one).
         return granted.getMaxActivationsPerGame() != null ? granted.withAcquisitionId(UUID.randomUUID()) : granted;

@@ -12,7 +12,10 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Ends a ransom control effect when the player the creature was taken from pays its ransom. */
+/**
+ * Ends the control effect the granting permanent of the ransom ability has over the permanent the ability is on, and the
+ * granted ransom ability itself, when the player it names pays the ransom.
+ */
 @Component
 @RequiredArgsConstructor
 public class PayRansomEffectHandler implements NormalEffectHandlerBean {
@@ -27,14 +30,14 @@ public class PayRansomEffectHandler implements NormalEffectHandlerBean {
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        var ransom = (PayRansomEffect) effect;
         UUID targetId = entry.getSourcePermanentId();
-        if (targetId == null || ransom.ransomSourcePermanentId() == null) {
+        UUID ransomSourceId = entry.getGrantingPermanentId();
+        if (targetId == null || ransomSourceId == null) {
             return;
         }
 
         gameData.expireFloatingEffects(floating ->
-                ransom.ransomSourcePermanentId().equals(floating.sourcePermanentId())
+                ransomSourceId.equals(floating.sourcePermanentId())
                         && targetId.equals(floating.affectedPermanentId())
                         && (floating.isControlEffect()
                         || floating.effect() instanceof GrantActivatedAbilityEffect));
