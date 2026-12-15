@@ -151,7 +151,8 @@ class KyloxsVoltstriderTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
 
         assertThat(gd.stack).singleElement().satisfies(entry -> {
-            assertThat(entry.getCard()).isSameAs(giant);
+            assertThat(entry.getCard().getName()).isEqualTo("Stomp");
+            assertThat(entry.getPhysicalCard()).isSameAs(giant);
             assertThat(entry.isCastWithAdventure()).isTrue();
         });
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(1);
