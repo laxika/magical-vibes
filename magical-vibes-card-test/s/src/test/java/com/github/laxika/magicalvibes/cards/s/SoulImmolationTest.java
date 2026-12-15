@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.m.MeliraSylvokOutcast;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -29,7 +29,7 @@ class SoulImmolationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 5);
 
         gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, blightCreature.getId())).build());
+                .pay(CostPayment.permanent(CostKey.additional(0), blightCreature.getId())).build());
 
         assertThat(blightCreature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(3);
 
@@ -47,7 +47,7 @@ class SoulImmolationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 5);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(4)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, creature.getId())).build()))
+                .pay(CostPayment.permanent(CostKey.additional(0), creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("X can't be greater than 3");
 
@@ -63,7 +63,7 @@ class SoulImmolationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 5);
 
         gs.playCard(gd, player1, CastRequest.forCard(0).xValue(4)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, blightedCreature.getId()))
+                .pay(CostPayment.permanent(CostKey.additional(0), blightedCreature.getId()))
                 .build());
 
         harness.assertInGraveyard(player1, "Hill Giant");
@@ -102,7 +102,7 @@ class SoulImmolationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 5);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, opposingCreature.getId())).build()))
+                .pay(CostPayment.permanent(CostKey.additional(0), opposingCreature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(opposingCreature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
@@ -116,7 +116,7 @@ class SoulImmolationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 5);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, melira.getId())).build()))
+                .pay(CostPayment.permanent(CostKey.additional(0), melira.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(melira.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();

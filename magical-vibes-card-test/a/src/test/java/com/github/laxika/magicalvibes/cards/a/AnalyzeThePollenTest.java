@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.cards.n.NervousGardener;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -192,7 +192,7 @@ class AnalyzeThePollenTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AnalyzeThePollen()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.getGameService().playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, evidenceIndices)).build());
+                .pay(CostPayment.graveyardCards(CostKey.additional(0), evidenceIndices)).build());
     }
 
     private void setupLibrary() {

@@ -17,7 +17,7 @@ import java.util.UUID;
  *
  * <p>Every list is an unmodifiable copy, and a {@code null} list is empty. {@code damageAssignments} is {@code null}
  * when the request assigns nothing, which isn't the same as an empty assignment. A cost payment naming no object is
- * dropped, save {@link CostId#GRAVEYARD_EXILE}'s ({@link #graveyardExileIndices()}).
+ * dropped.
  *
  * <p>The card: {@code cardIndex} is its index in the hand (or the cards it is cast from instead,
  * {@code GameData.castingSourceCards}) or, for a cast from a graveyard, in that graveyard; {@code cardId} names an
@@ -33,12 +33,12 @@ import java.util.UUID;
  * {@code flashforwardCast} for a cast from exile its flashforward cost permits.
  *
  * <p>How its costs are paid: {@code convokeCreatureIds} tap for convoke, {@code phyrexianLifeCount} Phyrexian symbols
- * are paid with life, {@code waterbendPaid} pays an optional waterbend cost ({@code null}: when
- * {@link CostId#ADDITIONAL_COST_SACRIFICE} names any permanent, {@link #paysWaterbend()}). {@code costPayments} name
- * what each additional or alternative cost sacrifices, taps, discards, exiles, beholds or reveals, one entry per
- * cost ({@link CostRef}, {@link #payment}; a {@link CostKey} one is checked against the cast's costs before anything
- * is paid), which also announces the alternative of an "[A] or [B]" cost paid;
- * {@code costChoices} carries them for a cast from a graveyard, exile or the top of a library
+ * are paid with life, {@code waterbendPaid} pays an optional waterbend cost ({@code null}: when the request names a
+ * permanent for the spell's waterbend part). {@code costPayments} name what each additional or alternative cost
+ * sacrifices, taps, discards, exiles, beholds or reveals, one entry per cost ({@link CostRef}, {@link #payment}; a
+ * {@link CostKey} one is checked against the cast's costs before anything is paid), on every cast route; a payment
+ * keyed to a side of an "[A] or [B]" additional cost announces that side ({@link CostKey#alternative()}).
+ * {@code costChoices} carries the other choices a cast from a graveyard, exile or the top of a library announces
  * ({@link CastCostChoices}). {@code chosenCounterTypes} are the kinds of counter a counter-removal cost removes, one
  * per permanent the permission's counter-removal cost names (its {@link CostKey.Group#PERMISSION} part) in order, as far as they are chosen: a cast stopped to ask for the
  * next kind is made again with it added (CR 601.2h).
@@ -60,7 +60,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
                 : Collections.unmodifiableMap(new LinkedHashMap<>(damageAssignments));
         convokeCreatureIds = copyOrEmpty(convokeCreatureIds);
         repeatedAdditionalCosts = copyOrEmpty(repeatedAdditionalCosts);
-        costPayments = CostPayment.dropEmpty(CostPayment.normalize(costPayments), CostId.GRAVEYARD_EXILE);
+        costPayments = CostPayment.dropEmpty(CostPayment.normalize(costPayments));
         costChoices = costChoices == null ? CastCostChoices.NONE : costChoices;
         chosenCounterTypes = copyOrEmpty(chosenCounterTypes);
     }
@@ -93,23 +93,6 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
     /** Whether the request has an entry for {@code costId}, even one naming no object. */
     public boolean names(CostRef costId) {
         return CostPayment.find(costPayments, costId) != null;
-    }
-
-    /**
-     * The graveyard cards the request names to exile, or {@code null} when it names none: a cast from a graveyard
-     * tells that from an empty list ({@link CostId#GRAVEYARD_EXILE}).
-     */
-    public List<Integer> graveyardExileIndices() {
-        return names(CostId.GRAVEYARD_EXILE) ? payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices() : null;
-    }
-
-    /**
-     * Whether the cast pays its optional waterbend cost: as {@code waterbendPaid} says, or, when it says nothing,
-     * when {@link CostId#ADDITIONAL_COST_SACRIFICE} names a permanent to tap for it.
-     */
-    public boolean paysWaterbend() {
-        return waterbendPaid != null ? waterbendPaid
-                : !payment(CostId.ADDITIONAL_COST_SACRIFICE).permanentIds().isEmpty();
     }
 
     private static <T> List<T> copyOrEmpty(List<T> list) {

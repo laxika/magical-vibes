@@ -128,7 +128,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
@@ -1871,7 +1871,7 @@ class EasyAiDecisionEngineTest {
         verify(messageHandler).handlePlayCard(captor.capture());
 
         PlayCardRequest request = captor.getValue();
-        assertThat(request.payment(CostId.SACRIFICE).permanentId()).isEqualTo(creature.getId());
+        assertThat(request.payment(CostKey.additional(0)).permanentId()).isEqualTo(creature.getId());
     }
 
     @Test
@@ -1907,7 +1907,7 @@ class EasyAiDecisionEngineTest {
         ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
         verify(messageHandler).handlePlayCard(captor.capture());
 
-        assertThat(captor.getValue().payment(CostId.SACRIFICE).permanentId()).isEqualTo(creature.getId());
+        assertThat(captor.getValue().payment(CostKey.additional(0)).permanentId()).isEqualTo(creature.getId());
     }
 
     @Test
@@ -1944,7 +1944,7 @@ class EasyAiDecisionEngineTest {
         ArgumentCaptor<PlayCardRequest> captor = ArgumentCaptor.forClass(PlayCardRequest.class);
         verify(messageHandler).handlePlayCard(captor.capture());
 
-        assertThat(captor.getValue().payment(CostId.SACRIFICE).permanentId()).isEqualTo(creature.getId());
+        assertThat(captor.getValue().payment(CostKey.additional(0)).permanentId()).isEqualTo(creature.getId());
     }
 
     @Test
@@ -1973,7 +1973,7 @@ class EasyAiDecisionEngineTest {
         verify(messageHandler).handlePlayCard(captor.capture());
 
         PlayCardRequest request = captor.getValue();
-        assertThat(request.payment(CostId.SACRIFICE).permanentId()).isNull();
+        assertThat(request.payment(CostKey.additional(0)).permanentId()).isNull();
     }
 
     // ===== tryCastSpell silent failure recovery =====
@@ -3303,9 +3303,9 @@ class EasyAiDecisionEngineTest {
         verify(messageHandler).handlePlayCard(captor.capture());
 
         PlayCardRequest request = captor.getValue();
-        assertThat(request.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices()).isNotNull();
-        assertThat(request.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices()).hasSize(3);
-        assertThat(request.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices()).containsExactly(0, 1, 2);
+        assertThat(request.payment(CostKey.additional(0)).graveyardCardIndices()).isNotNull();
+        assertThat(request.payment(CostKey.additional(0)).graveyardCardIndices()).hasSize(3);
+        assertThat(request.payment(CostKey.additional(0)).graveyardCardIndices()).containsExactly(0, 1, 2);
     }
 
     @Test
@@ -3356,10 +3356,10 @@ class EasyAiDecisionEngineTest {
         verify(messageHandler).handlePlayCard(captor.capture());
 
         PlayCardRequest request = captor.getValue();
-        assertThat(request.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices()).isNotNull();
-        assertThat(request.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices()).hasSize(3);
+        assertThat(request.payment(CostKey.additional(0)).graveyardCardIndices()).isNotNull();
+        assertThat(request.payment(CostKey.additional(0)).graveyardCardIndices()).hasSize(3);
         // Should pick indices 1, 3, 4 (the creature indices, skipping instants at 0 and 2)
-        assertThat(request.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices()).containsExactly(1, 3, 4);
+        assertThat(request.payment(CostKey.additional(0)).graveyardCardIndices()).containsExactly(1, 3, 4);
     }
 
     // ===== Mass damage spell evaluation =====

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GarrukWildspeaker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -24,6 +24,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({EatenAlive.class, GrizzlyBears.class, GarrukWildspeaker.class, Plains.class})
 class EatenAliveTest extends BaseCardTest {
+
+    /** The key of the sacrifice side of its "[A] or [B]" additional cost. */
+    private static final CostKey SACRIFICE_SIDE = CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 0);
 
     @Test
     @DisplayName("Sacrifices a creature and exiles target creature")
@@ -169,7 +172,7 @@ class EatenAliveTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         gs.playCardFromExile(gd, player1, CastRequest.forCard(eaten.getId()).targetId(target.getId())
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrifice.getId())).build());
+                .pay(CostPayment.permanent(SACRIFICE_SIDE, sacrifice.getId())).build());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(sacrifice);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();

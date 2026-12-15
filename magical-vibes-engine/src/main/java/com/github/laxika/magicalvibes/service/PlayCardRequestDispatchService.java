@@ -45,12 +45,11 @@ import java.util.UUID;
 public class PlayCardRequestDispatchService {
 
     /**
-     * The costs a cast from hand (or the command zone, or another player's hand) pays with the objects the request
-     * names for them, as it names them. Its graveyard exiles count only when it names one ({@link #castFromHand}).
+     * The costs a cast from hand (or the command zone, or another player's hand), from the top of a library or from
+     * exile pays with the objects the request names under their ids, besides those it keys to the spell's costs
+     * ({@link #castFromHand}).
      */
-    private static final Set<CostId> HAND_CAST_COSTS = EnumSet.of(CostId.SACRIFICE, CostId.DISCARD,
-            CostId.DISCARDS, CostId.IMPOSED_SACRIFICE, CostId.ADDITIONAL_COST_SACRIFICE, CostId.BEHOLD,
-            CostId.BEHOLD_SELECTION, CostId.CASUALTY);
+    private static final Set<CostId> HAND_CAST_COSTS = EnumSet.of(CostId.IMPOSED_SACRIFICE, CostId.CASUALTY);
 
     private final GameService gameService;
 
@@ -148,8 +147,7 @@ public class PlayCardRequestDispatchService {
         if (Boolean.TRUE.equals(request.adventure()) && Boolean.TRUE.equals(request.fromGraveyard())) {
             gameService.playAdventureCardFromGraveyard(gameData, player, request.cardIndex(), request.xValue(),
                     request.targetId(), listOrEmpty(request.targetIds()), request.damageAssignments(),
-                    costChoices(request), CostPayment.adding(keyedPayments(request),
-                            named(request, CostId.ADDITIONAL_COST_SACRIFICE)));
+                    costChoices(request), keyedPayments(request));
             return;
         }
         if (Boolean.TRUE.equals(request.adventure()) && !Boolean.TRUE.equals(request.fromLibraryTop())) {
@@ -174,14 +172,9 @@ public class PlayCardRequestDispatchService {
             gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(request.cardIndex())
                     .xValue(request.xValue()).targetId(request.targetId()).targetIds(request.targetIds())
                     .costPayments(keyedPayments(request))
-                    .pay(named(request, CostId.GRAVEYARD_EXILE))
                     .chosenGraveyardType(request.chosenGraveyardType() != null
                             ? CardType.valueOf(request.chosenGraveyardType()) : null)
-                    .pay(named(request, CostId.SACRIFICE))
-                    .pay(named(request, CostId.ADDITIONAL_COST_SACRIFICE))
                     .damageAssignments(request.damageAssignments())
-                    .pay(named(request, CostId.BEHOLD_SELECTION))
-                    .pay(named(request, CostId.DISCARDS))
                     .convokeCreatureIds(request.convokeCreatureIds()).costChoices(costChoices(request)).build());
             return;
         }
@@ -258,8 +251,6 @@ public class PlayCardRequestDispatchService {
                 .costPayments(request.costPayments().stream()
                         .filter(payment -> payment.costId() instanceof CostKey
                                 || HAND_CAST_COSTS.contains(payment.costId())).toList())
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE,
-                        nullIfEmpty(request.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices())))
                 .kicked(Boolean.TRUE.equals(request.kicked()))
                 .repeatedAdditionalCosts(request.repeatedAdditionalCosts())
                 .buyback(Boolean.TRUE.equals(request.buyback())).beholdChosenSubtype(chosenBeholdType)
@@ -308,29 +299,14 @@ public class PlayCardRequestDispatchService {
     }
 
     /**
-     * The objects a cast from a graveyard, from exile or from the top of a library names to pay its additional costs,
-     * whether it is kicked, the payments of its repeatable costs and a modal spell's X, read from the payments a cast
-     * from hand names them with, so each announces an "[A] or [B]" alternative, a kicker, repeated payments and X
-     * alike (CR 601.2b): the permanent of {@link CostId#SACRIFICE}, the graveyard cards of
-     * {@link CostId#GRAVEYARD_EXILE} and the hand card of {@link CostId#DISCARD}. The permanents a tap alternative taps
-     * come under {@link CostId#ADDITIONAL_COST_SACRIFICE}, as a cast from hand names them, which each route passes on
-     * with the cast; the objects its kicker, its buyback and its repeated payments take come keyed to their parts,
-     * with the other keyed payments.
+     * Whether a cast from a graveyard announces paying life for an "[A] or [B]" additional cost, its kicker, the
+     * payments of its repeatable costs and a modal spell's X, read from the fields a cast from hand names them with
+     * (CR 601.2b). The objects each of its costs takes come keyed to their parts, with the other keyed payments.
      */
     private static CastCostChoices costChoices(PlayCardRequest request) {
-        return new CastCostChoices(List.of(request.payment(CostId.SACRIFICE),
-                request.payment(CostId.GRAVEYARD_EXILE),
-                request.payment(CostId.DISCARD)),
-                Boolean.TRUE.equals(request.payLifeForAdditionalCost()), Boolean.TRUE.equals(request.kicked()),
-                listOrEmpty(request.repeatedAdditionalCosts()), request.modalXValue());
-    }
-
-    /**
-     * The request's payment of {@code costId} to pass on to the cast as it names it, or {@code null} when it names
-     * none, so a payment named with no object stays apart from none named ({@link CostId#GRAVEYARD_EXILE}).
-     */
-    private static CostPayment named(PlayCardRequest request, CostId costId) {
-        return request.names(costId) ? request.payment(costId) : null;
+        return new CastCostChoices(Boolean.TRUE.equals(request.payLifeForAdditionalCost()),
+                Boolean.TRUE.equals(request.kicked()), listOrEmpty(request.repeatedAdditionalCosts()),
+                request.modalXValue());
     }
 
     /** The request's payments keyed to a cost of the spell, which every cast route passes on as they are. */
@@ -350,9 +326,5 @@ public class PlayCardRequestDispatchService {
 
     private static <T> List<T> listOrEmpty(List<T> list) {
         return list != null ? list : List.of();
-    }
-
-    private static <T> List<T> nullIfEmpty(List<T> list) {
-        return list.isEmpty() ? null : list;
     }
 }

@@ -19,6 +19,8 @@ import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
+import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
+import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import org.mockito.Mockito;
 
 import java.util.List;
@@ -38,6 +40,8 @@ import static org.mockito.ArgumentMatchers.anyInt;
  *   <li>{@link CastingCostService#canPayAdditionalSpellCosts} — non-mana additional-cost
  *       satisfiability (sacrifice / graveyard-exile) computed from the board, mirroring the real
  *       engine query so tests that stage an unpayable sacrifice cost still see the AI decline.</li>
+ *   <li>{@link CastingCostService#additionalCostParts} — the parts of the card's own additional costs, so the AI
+ *       keys the objects it names for them.</li>
  * </ul>
  */
 final class AiTestPlayabilityStub {
@@ -56,6 +60,15 @@ final class AiTestPlayabilityStub {
                     UUID playerId = inv.getArgument(1);
                     Card card = inv.getArgument(2);
                     return canPayAdditionalSpellCosts(gameData, playerId, card);
+                });
+        // The parts of a card's own additional costs, as the engine lists them for a card with no costs granted by the
+        // battlefield, so the AI keys the objects it names to them.
+        Mockito.lenient().when(castingCostService.additionalCostParts(
+                        any(GameData.class), any(UUID.class), any(Card.class)))
+                .thenAnswer(inv -> {
+                    Card card = inv.getArgument(2);
+                    return CastCosts.additionalCostParts(
+                            new AdditionalSpellCostService(null, null).peek(card).extractedCosts(), card);
                 });
         // Mirror of the card-level discard-cost query: null = no discard cost on the card,
         // else the indices of every other hand card (predicate treated as satisfiable).

@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.a.AlphaMyr;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -96,7 +96,7 @@ class BetrayalOfFleshTest extends BaseCardTest {
         gs.playCard(gd, player1, CastRequest.forCard(0)
                 .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1})).targetId(deadCreature.getId())
                 .targetIds(List.of(target.getId()))
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                .pay(CostPayment.permanents(CostKey.additional(0),
                         List.of(firstLand.getId(), secondLand.getId(), thirdLand.getId())))
                 .build());
         harness.passBothPriorities();
@@ -120,7 +120,7 @@ class BetrayalOfFleshTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
                 .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1})).targetId(deadCreature.getId())
                 .targetIds(List.of(target.getId()))
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                .pay(CostPayment.permanents(CostKey.additional(0),
                         List.of(firstLand.getId(), secondLand.getId()))).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -139,7 +139,7 @@ class BetrayalOfFleshTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
                 .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1})).targetId(deadCreature.getId())
                 .targetIds(List.of(target.getId()))
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                .pay(CostPayment.permanents(CostKey.additional(0),
                         List.of(firstLand.getId(), secondLand.getId(), nonland.getId())))
                 .build()))
                 .isInstanceOf(IllegalStateException.class);
@@ -159,7 +159,7 @@ class BetrayalOfFleshTest extends BaseCardTest {
         gs.playCard(gd, player1, CastRequest.forCard(0)
                 .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1})).targetId(deadCreature.getId())
                 .targetIds(List.of(target.getId()))
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                .pay(CostPayment.permanents(CostKey.additional(0),
                         List.of(firstLand.getId(), secondLand.getId(), thirdLand.getId())))
                 .build());
         harness.setGraveyard(player1, List.of());
@@ -185,7 +185,7 @@ class BetrayalOfFleshTest extends BaseCardTest {
         gs.playCard(gd, player1, CastRequest.forCard(0)
                 .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1})).targetId(deadCreature.getId())
                 .targetIds(List.of(target.getId()))
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                .pay(CostPayment.permanents(CostKey.additional(0),
                         List.of(firstLand.getId(), secondLand.getId(), thirdLand.getId())))
                 .build());
         gd.playerBattlefields.get(player2.getId()).remove(target);
@@ -210,7 +210,7 @@ class BetrayalOfFleshTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
                 .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1})).targetId(deadCreature.getId())
                 .targetIds(List.of(target.getId()))
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                .pay(CostPayment.permanents(CostKey.additional(0),
                         List.of(firstLand.getId(), secondLand.getId(), firstLand.getId())))
                 .build()))
                 .isInstanceOf(IllegalStateException.class);
@@ -231,7 +231,7 @@ class BetrayalOfFleshTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
                 .xValue(ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1})).targetId(deadCreature.getId())
                 .targetIds(List.of(target.getId()))
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                .pay(CostPayment.permanents(CostKey.additional(0),
                         List.of(firstLand.getId(), secondLand.getId(), opponentLand.getId())))
                 .build()))
                 .isInstanceOf(IllegalStateException.class);

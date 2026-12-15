@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GoblinElectromancer;
 import com.github.laxika.magicalvibes.cards.i.IronApprentice;
 import com.github.laxika.magicalvibes.cards.s.ScrabblingClaws;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -34,6 +34,9 @@ import static org.assertj.core.api.Assertions.tuple;
 @CardUsed({DisruptionProtocol.class, GrizzlyBears.class, ScrabblingClaws.class,
         GoblinElectromancer.class, IronApprentice.class})
 class DisruptionProtocolTest extends BaseCardTest {
+
+    /** The key of the tap side of its "[A] or [B]" additional cost. */
+    private static final CostKey TAP_SIDE = CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 0);
 
     @Test
     @DisplayName("Taps an untapped artifact instead of paying {1}")
@@ -264,7 +267,7 @@ class DisruptionProtocolTest extends BaseCardTest {
 
             new PlayCardRequestDispatchService(gs).dispatch(gd, player2, PlayCardRequest.forCard(0)
                     .targetId(bears.getId()).fromExileCardId(protocol.getId())
-                    .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(artifact.getId()))).build());
+                    .pay(CostPayment.permanents(TAP_SIDE, List.of(artifact.getId()))).build());
 
             assertThat(artifact.isTapped()).isTrue();
             assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
@@ -283,7 +286,7 @@ class DisruptionProtocolTest extends BaseCardTest {
 
             new PlayCardRequestDispatchService(gs).dispatch(gd, player2, PlayCardRequest.forCard(0)
                     .targetId(bears.getId()).fromLibraryTop(true)
-                    .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(artifact.getId()))).build());
+                    .pay(CostPayment.permanents(TAP_SIDE, List.of(artifact.getId()))).build());
 
             assertThat(artifact.isTapped()).isTrue();
             assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();

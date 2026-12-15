@@ -3,74 +3,40 @@ package com.github.laxika.magicalvibes.model;
 import java.util.List;
 
 /**
- * The choices a cast from a graveyard, from exile or from the top of a library announces for its additional costs
- * (CR 601.2b), read from the same request fields a cast from hand uses. {@code payments} name the objects its costs
- * use, one entry per cost ({@link CostRef}, {@link #payment}), and each filled-in entry also announces which
- * alternative of an "[A] or [B]" additional cost is paid: {@link CostId#SACRIFICE} a sacrifice, a blight or the Food
- * of a forage; {@link CostId#ADDITIONAL_COST_SACRIFICE} the permanents a tap alternative taps, as a cast from hand
- * names them; {@link CostId#GRAVEYARD_EXILE} the graveyard cards a graveyard-exile alternative or a forage exiles;
- * {@link CostId#DISCARD} a discard; {@code payLifeForAdditionalCost} the life alternative. With none filled in, the
- * mana alternative is paid. {@code kicked} announces the kicker (CR 702.33a); {@code repeatedAdditionalCosts} the
- * payments of a cost that may be paid any number of times, such as multikicker (CR 702.33c), squad or a later
- * instance of offspring (CR 702.175b), one entry per payment, as a hand cast
- * names them. A payment naming no object is dropped.
+ * The choices a cast from a graveyard, from exile or from the top of a library announces beside its cost payments
+ * (CR 601.2b), read from the same request fields a cast from hand uses: {@code payLifeForAdditionalCost} the life
+ * alternative of an "[A] or [B]" additional cost; {@code kicked} the kicker (CR 702.33a); {@code repeatedAdditionalCosts}
+ * the payments of a cost that may be paid any number of times, such as multikicker (CR 702.33c), squad or a later
+ * instance of offspring (CR 702.175b), one entry per payment, as a hand cast names them.
  *
- * <p>The objects its kicker, its buyback and its repeated payments take, and those of the permission the spell is
- * cast through (retrace, jump-start, escape, flashback), are paid under their {@link CostKey}s
- * ({@link CostKey.Group#KICKER}, {@link CostKey.Group#BUYBACK}, {@link CostKey.Group#REPEATED},
- * {@link CostKey.Group#PERMISSION}) on the request, as a cast from hand names them, not here.
+ * <p>The objects every cost of the spell takes, its own additional costs' included, are paid under their
+ * {@link CostKey}s on the request ({@link CastRequest#costPayments()}), as a cast from hand names them, not here.
  *
  * <p>{@code modalXValue} is the X announced for a modal spell with {@code {X}} in its mana cost, whose mode selection
  * the cast's {@code xValue} carries instead (CR 601.2b); null announces none, which is X = 0.
  */
-public record CastCostChoices(List<CostPayment> payments, boolean payLifeForAdditionalCost, boolean kicked,
+public record CastCostChoices(boolean payLifeForAdditionalCost, boolean kicked,
                               List<String> repeatedAdditionalCosts, Integer modalXValue) {
 
-    /** No objects named: an "[A] or [B]" cost pays its mana alternative, else its life one. */
-    public static final CastCostChoices NONE = new CastCostChoices(List.of(), false, false, List.of(), null);
+    /** Nothing announced: an "[A] or [B]" cost named by no payment pays its mana alternative, else its life one. */
+    public static final CastCostChoices NONE = new CastCostChoices(false, false, List.of(), null);
 
     public CastCostChoices {
-        payments = CostPayment.dropEmpty(CostPayment.normalize(payments));
         repeatedAdditionalCosts = repeatedAdditionalCosts == null ? List.of() : List.copyOf(repeatedAdditionalCosts);
     }
 
-    /** Only {@code payments} named, paying neither life, kicker nor a repeatable cost. */
-    public static CastCostChoices naming(List<CostPayment> payments) {
-        return new CastCostChoices(payments, false, false, List.of(), null);
-    }
-
-    /** Only the hand card discarded for a "discard a card or [B]" cost; null names none. */
-    public static CastCostChoices discarding(Integer discardHandCardIndex) {
-        return NONE.with(CostPayment.handCard(CostId.DISCARD, discardHandCardIndex));
-    }
-
-    /** Only the kicker announced, and the payments of a repeatable cost, naming no objects. */
+    /** Only the kicker announced, and the payments of a repeatable cost. */
     public static CastCostChoices paying(boolean kicked, List<String> repeatedAdditionalCosts) {
-        return new CastCostChoices(List.of(), false, kicked, repeatedAdditionalCosts, null);
-    }
-
-    /** The objects these choices name to pay {@code costId}: its entry, or one naming nothing when there is none. */
-    public CostPayment payment(CostRef costId) {
-        return CostPayment.findOrEmpty(payments, costId);
-    }
-
-    /** These choices with {@code payment} in place of any payment of the same cost; unchanged when it is null. */
-    public CastCostChoices with(CostPayment payment) {
-        return new CastCostChoices(CostPayment.with(payments, payment), payLifeForAdditionalCost, kicked,
-                repeatedAdditionalCosts, modalXValue);
+        return new CastCostChoices(false, kicked, repeatedAdditionalCosts, null);
     }
 
     /** These choices announcing {@code x} as the modal spell's X; null announces none. */
     public CastCostChoices withModalXValue(Integer x) {
-        return new CastCostChoices(payments, payLifeForAdditionalCost, kicked, repeatedAdditionalCosts, x);
+        return new CastCostChoices(payLifeForAdditionalCost, kicked, repeatedAdditionalCosts, x);
     }
 
-    /**
-     * Whether no object is named, the kicker isn't announced, no repeatable cost is paid and no modal X is
-     * announced.
-     */
+    /** Whether nothing is announced: neither the life alternative nor the kicker, no repeated payment, no modal X. */
     public boolean isEmpty() {
-        return payments.isEmpty() && !payLifeForAdditionalCost && !kicked && repeatedAdditionalCosts.isEmpty()
-                && modalXValue == null;
+        return !payLifeForAdditionalCost && !kicked && repeatedAdditionalCosts.isEmpty() && modalXValue == null;
     }
 }

@@ -21,6 +21,9 @@ public enum CostAction {
     /** Removes counters from permanents. */
     REMOVE_COUNTERS,
 
+    /** Puts counters on a permanent (a blight). */
+    PUT_COUNTERS,
+
     /** Discards hand cards. */
     DISCARD,
 
@@ -32,6 +35,12 @@ public enum CostAction {
 
     /** Exiles cards from its caster's graveyard (escape, a flashback's exiles). */
     EXILE_FROM_GRAVEYARD,
+
+    /**
+     * Beholds: names a permanent its caster controls or reveals a card from its caster's hand, of the kind the cost
+     * asks for (CR 701.4a).
+     */
+    BEHOLD,
 
     /** Forages: sacrifices a Food or exiles three cards from its caster's graveyard (CR 701.61a). */
     FORAGE

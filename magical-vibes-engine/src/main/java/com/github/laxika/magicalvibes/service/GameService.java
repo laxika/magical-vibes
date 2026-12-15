@@ -900,16 +900,16 @@ public class GameService {
 
     /**
      * Casts the hand card at {@code cardIndex} as its Adventure (CR 716.3) through the fullest {@code playCard}, the
-     * route a client's cast request takes, naming only its targets, X and the permanent it sacrifices.
+     * route a client's cast request takes, naming only its targets, X and the objects {@code costPayments} name for
+     * its costs, each keyed to its part.
      */
     public void playAdventureCard(GameData gameData, Player player, int cardIndex, Integer xValue,
                                   UUID targetId, List<UUID> targetIds,
-                                  Map<UUID, Integer> damageAssignments, UUID sacrificePermanentId) {
+                                  Map<UUID, Integer> damageAssignments, List<CostPayment> costPayments) {
         if (runAsActionIfNeeded(gameData, () -> playAdventureCard(gameData, player, cardIndex, xValue, targetId,
-                targetIds, damageAssignments, sacrificePermanentId))) return;
+                targetIds, damageAssignments, costPayments))) return;
         playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
-                .damageAssignments(damageAssignments).targetIds(targetIds)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId))
+                .damageAssignments(damageAssignments).targetIds(targetIds).costPayments(costPayments)
                 .adventure(true).build());
     }
 

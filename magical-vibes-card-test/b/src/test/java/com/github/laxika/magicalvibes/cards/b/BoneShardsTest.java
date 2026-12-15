@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GristTheHungerTide;
 import com.github.laxika.magicalvibes.cards.o.OrnithopterOfParadise;
 import com.github.laxika.magicalvibes.cards.m.MistyRainforest;
 import com.github.laxika.magicalvibes.cards.o.Omniscience;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -233,8 +233,10 @@ class BoneShardsTest extends BaseCardTest {
             harness.ensurePriority(player1);
             new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
                     .targetId(targetId).alternateCost(true)
-                    .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId))
-                    .pay(CostPayment.handCard(CostId.DISCARD, discardHandCardIndex)).build());
+                    .pay(CostPayment.permanent(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 1),
+                            sacrificePermanentId))
+                    .pay(CostPayment.handCard(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 0),
+                            discardHandCardIndex)).build());
         }
     }
 

@@ -18,9 +18,9 @@ import java.util.UUID;
  *
  * <p>{@code costPayments} name the objects each cost of the cast uses, one entry per cost ({@link CostRef},
  * {@link #payment}): under a {@link CostId} the cast route the request takes decides which of its own costs each pays;
- * under a {@code CostKey} the payment pays the one cost the card view lists under that key, on every route. A payment
- * named with no object differs from none named ({@link #names}): an empty {@link CostId#GRAVEYARD_EXILE} on a cast from
- * a graveyard exiles none. The objects a kicker, a buyback or a repeatable cost's payments take (squad) are named under
+ * under a {@code CostKey} the payment pays the one cost the card view lists under that key, on every route. The
+ * objects the spell's own additional costs take are named under their {@code ADDITIONAL} keys, an "[A] or [B]" cost's
+ * under the key of the side paid, which announces that side (CR 601.2b). The objects a kicker, a buyback or a repeatable cost's payments take (squad) are named under
  * their {@code KICKER}, {@code BUYBACK} and {@code REPEATED} keys, and those the alternative cost the cast pays takes
  * under its {@code ALTERNATIVE} keys, on every route, apart from the spell's own costs (CR 601.2b). A warp cast names
  * its warp cost as its {@code alternativeCostId}, as any other alternative cost. A graveyard index on a cast from a graveyard

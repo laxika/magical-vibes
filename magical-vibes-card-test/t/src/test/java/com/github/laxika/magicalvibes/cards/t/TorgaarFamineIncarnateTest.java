@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.cards.m.MuldrothaTheGravetide;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -333,7 +333,7 @@ class TorgaarFamineIncarnateTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         gs.castCommander(gd, player1, torgaar.getId(), () -> gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                .pay(CostPayment.permanents(CostKey.additional(0),
                         List.of(zombie.getId(), scholar.getId()))).build()));
 
         var choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);

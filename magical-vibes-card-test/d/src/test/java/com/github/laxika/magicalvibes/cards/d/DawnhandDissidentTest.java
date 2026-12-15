@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import org.junit.jupiter.api.DisplayName;
-import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CastCostChoices;
@@ -221,7 +220,7 @@ class DawnhandDissidentTest extends BaseCardTest {
         assertThatCode(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(exiledCreature.getId())
                 .pay(CostPayment.permanents(CostKey.permission(0),
                         List.of(counterCreature.getId(), counterCreature.getId(), counterCreature.getId())))
-                .pay(CostPayment.permanent(CostId.BEHOLD, beheld.getId()))
+                .pay(CostPayment.permanent(CostKey.additional(0), beheld.getId()))
                 .build()))
                 .doesNotThrowAnyException();
 

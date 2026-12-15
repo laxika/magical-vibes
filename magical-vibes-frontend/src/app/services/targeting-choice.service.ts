@@ -7,13 +7,13 @@ import {
 } from './websocket.service';
 import { isPermanentArtifact, isPermanentCreature } from '../components/game/battlefield.utils';
 import {
-  addCostObjects, CostAction, CostId, CostKey, CostRef, nameCostObjects, partFor, partsOf, paymentOf, permissionParts,
+  addCostObjects, CostAction, CostKey, CostRef, nameCostObjects, partFor, partsOf, paymentOf, permissionParts,
   spreadCostObjects
 } from './cost-payments';
 
 /** One graveyard-exile or discard prompt of a graveyard cast: the cost it collects for and how many objects. */
 interface GraveyardCastStep {
-  key: CostRef | null;
+  key: CostRef;
   count: number;
   prompt: string;
 }
@@ -61,6 +61,8 @@ const MANA_COST_ALTERNATIVE_ID = 'mana-cost';
 interface PendingCostAlternative {
   cardId: string | null;
   kind: AdditionalCostAlternativeKind;
+  /** The key of the side of the cost the alternative is, which its objects are named under; null for mana and life. */
+  key: CostKey | null;
   manaCost: string | null;
   permanentIds: string[];
   handCardIndex: number | null;
@@ -238,6 +240,7 @@ export class TargetingChoiceService {
     this.pendingZoneCastCardId = null;
     this.pendingZoneCard = null;
     this.pendingZonePermissionParts = [];
+    this.pendingZoneOwnCostParts = [];
     this.pendingExileCounterCostPermanentIds = [];
     this.selectingExileCounterCost = false;
     this.exileCounterCostCardName = '';
@@ -535,14 +538,14 @@ export class TargetingChoiceService {
   private graveyardCastDiscardSteps: GraveyardCastStep[] = [];
   /** The cost the open graveyard-exile prompt collects for. */
   private graveyardCastExileKey: CostRef | null = null;
-  /** The cost the open discard prompt collects for; null for a discard the cast's parts don't list. */
+  /** The cost the open discard prompt collects for; null while none is open. */
   private graveyardCastDiscardKey: CostRef | null = null;
   /** The graveyard cards earlier exile prompts of the cast took, as the graveyard shows them with the spell in it. */
   private graveyardCastExileTaken: number[] = [];
   /** The graveyard cards each finished exile prompt names for its cost, counted without the spell (CR 601.2a). */
   private pendingGraveyardCastExiles: { key: CostRef; indices: number[] }[] = [];
-  /** The hand cards each finished discard prompt names for its cost; a null key is a discard no part lists. */
-  private pendingGraveyardCastDiscards: { key: CostRef | null; indices: number[] }[] = [];
+  /** The hand cards each finished discard prompt names for its cost. */
+  private pendingGraveyardCastDiscards: { key: CostRef; indices: number[] }[] = [];
   selectingGraveyardCastExilePermanent = false;
   graveyardCastExilePermanentCardIndex = -1;
   graveyardCastExilePermanentCardName = '';
@@ -579,6 +582,8 @@ export class TargetingChoiceService {
   private pendingExileCounterCostPermanentIds: string[] = [];
   /** The PERMISSION parts the server lists for the permission the pending cast from exile or a library's top uses. */
   private pendingZonePermissionParts: CostPartView[] = [];
+  /** The ADDITIONAL parts the server lists for the own additional costs of the card of that pending cast. */
+  private pendingZoneOwnCostParts: CostPartView[] = [];
 
   // --- Alternate casting cost state ---
   choosingAlternateCost = false;
@@ -2086,27 +2091,33 @@ export class TargetingChoiceService {
   /**
    * Plans the graveyard-exile and discard prompts of a cast of {@code card} from the graveyard: one prompt for each
    * EXILE_FROM_GRAVEYARD or DISCARD part of the permission the cast uses that asks for a fixed number of objects, each
-   * naming its own part's key. A card whose parts list no such cost gets one prompt from its exile or discard count.
+   * naming its own part's key. A card whose permission lists no such cost gets one prompt from its exile or discard
+   * count, for the permission's one part that does it, else the one part of the card's own additional costs that
+   * does; with neither there is no part to pay and no prompt.
    */
   private planGraveyardCastSteps(graveyardIndex: number, card: Card): void {
     const parts = this.pendingPermissionParts(graveyardIndex);
+    const ownParts = partsOf(card.costParts, 'ADDITIONAL');
     const steps = (action: CostAction) => parts
       .filter(part => part.action === action && part.count > 0)
       .map(part => ({ key: part.key, count: part.count, prompt: part.label }));
+    const fallback = (action: CostAction) => partFor(parts, action) ?? partFor(ownParts, action);
     this.graveyardCastExileSteps = steps('EXILE_FROM_GRAVEYARD');
     const exileCount = card.graveyardCastExileCount ?? 0;
-    if (this.graveyardCastExileSteps.length === 0 && exileCount > 0) {
+    const exilePart = fallback('EXILE_FROM_GRAVEYARD');
+    if (this.graveyardCastExileSteps.length === 0 && exileCount > 0 && exilePart) {
       this.graveyardCastExileSteps = [{
-        key: partFor(parts, 'EXILE_FROM_GRAVEYARD')?.key ?? 'GRAVEYARD_EXILE',
+        key: exilePart.key,
         count: exileCount,
         prompt: `Exile ${exileCount} ${card.graveyardCastExileLabel ?? 'other cards'}`
       }];
     }
     this.graveyardCastDiscardSteps = steps('DISCARD');
-    if (this.graveyardCastDiscardSteps.length === 0 && card.graveyardCastRequiresDiscard) {
+    const discardPart = fallback('DISCARD');
+    if (this.graveyardCastDiscardSteps.length === 0 && card.graveyardCastRequiresDiscard && discardPart) {
       const discardCount = card.graveyardCastDiscardCount ?? 1;
       this.graveyardCastDiscardSteps = [{
-        key: partFor(parts, 'DISCARD')?.key ?? null,
+        key: discardPart.key,
         count: discardCount,
         prompt: `Discard ${discardCount} card${discardCount === 1 ? '' : 's'}`
       }];
@@ -2262,9 +2273,11 @@ export class TargetingChoiceService {
     if (this.graveyardCastDiscardSelected.length < this.graveyardCastDiscardCount) {
       return;
     }
-    this.pendingGraveyardCastDiscards.push({
-      key: this.graveyardCastDiscardKey, indices: this.graveyardCastDiscardSelected
-    });
+    if (this.graveyardCastDiscardKey != null) {
+      this.pendingGraveyardCastDiscards.push({
+        key: this.graveyardCastDiscardKey, indices: this.graveyardCastDiscardSelected
+      });
+    }
     this.graveyardCastDiscardSelected = [];
     this.graveyardCastDiscardKey = null;
     this.graveyardCastDiscardPrompt = '';
@@ -2409,7 +2422,7 @@ export class TargetingChoiceService {
     if (this.pendingCommandCardId) {
       return Object.values(game?.commander?.commandZones ?? {}).flat().find(card => card.id === this.pendingCommandCardId);
     }
-    return game?.hand[index];
+    return game?.hand?.[index];
   }
   /** The id of the card the cast being built is of, whichever zone it is cast from. */
   private castCardId(index: number): string | null {
@@ -2447,6 +2460,7 @@ export class TargetingChoiceService {
     }
     if (message.type === MessageType.PLAY_CARD) {
       this.pendingZonePermissionParts = [];
+      this.pendingZoneOwnCostParts = [];
     }
     if (message.type === MessageType.PLAY_CARD) {
       if (this.pendingRepeatedAdditionalCosts.length > 0) {
@@ -2478,6 +2492,21 @@ export class TargetingChoiceService {
       return permissionParts(named ? named.parts : card?.costParts);
     }
     return this.pendingFromLibraryTop || this.pendingFromExileCardId != null ? this.pendingZonePermissionParts : [];
+  }
+
+  /**
+   * The ADDITIONAL parts the server lists for the spell's own additional costs, of the card the cast being sent is of:
+   * the card at {@code cardIndex} of the caster's graveyard for a graveyard cast, the card of a cast from exile or a
+   * library's top, else the card at {@code cardIndex} of the zone a hand cast is from, as the face cast.
+   */
+  private pendingOwnCostParts(cardIndex: number): CostPartView[] {
+    if (this.pendingFlashback) {
+      return partsOf(this.graveyardCardOfCast(cardIndex)?.costParts, 'ADDITIONAL');
+    }
+    if (this.pendingFromLibraryTop || this.pendingFromExileCardId != null) {
+      return this.pendingZoneOwnCostParts;
+    }
+    return partsOf(this.castingCard(cardIndex)?.costParts, 'ADDITIONAL');
   }
 
   /**
@@ -2569,6 +2598,7 @@ export class TargetingChoiceService {
       cast are that face's (CR 712.8c), then its optional costs and the rest of the cast. */
   private beginZoneCast(card: Card): void {
     this.pendingZonePermissionParts = permissionParts(card.costParts);
+    this.pendingZoneOwnCostParts = partsOf(card.costParts, 'ADDITIONAL');
     if (card.modalDoubleFaced && (card.modalOptions?.length ?? 0) > 0) {
       this.pendingCastFace = null;
       this.openZoneModePicker(card);
@@ -2726,8 +2756,12 @@ export class TargetingChoiceService {
     };
     const costAlternative = this.takePendingCostAlternative(cardIndex);
     const permission = this.pendingPermissionParts(cardIndex);
-    // The cost of the permission that does `action`, else the id the spell's own cost of that kind is named by.
-    const costFor = (action: CostAction, ownCost: CostId): CostRef => partFor(permission, action)?.key ?? ownCost;
+    // The spell's own additional costs, each under its ADDITIONAL key; a side of an "[A] or [B]" one is named only
+    // through the alternative the player picks for it
+    const ownParts = this.pendingOwnCostParts(cardIndex).filter(part => (part.key.alternative ?? -1) < 0);
+    // The one part of the spell's own costs that does one of `actions`, the first action that has one
+    const ownCost = (...actions: CostAction[]): CostKey | undefined =>
+      actions.map(action => partFor(ownParts, action)).find(part => part != null)?.key;
     // Each object the alternative cost takes is named under the ALTERNATIVE key of the part that takes it
     const alternativeParts = () => this.alternativeCostParts(cardIndex);
     let namesAlternativeObjects = false;
@@ -2760,15 +2794,7 @@ export class TargetingChoiceService {
     }
     this.pendingAlternativeCostWithoutX = false;
     for (const discard of this.pendingGraveyardCastDiscards) {
-      if (discard.key != null) {
-        nameCostObjects(msg, discard.key, 'handCardIndices', discard.indices);
-      } else {
-        // A discard no part lists is the spell's own: one card under DISCARD, any more under DISCARDS
-        nameCostObjects(msg, 'DISCARD', 'handCardIndices', discard.indices.slice(0, 1));
-        if (discard.indices.length > 1) {
-          nameCostObjects(msg, 'DISCARDS', 'handCardIndices', discard.indices.slice(1));
-        }
-      }
+      nameCostObjects(msg, discard.key, 'handCardIndices', discard.indices);
     }
     for (const exile of this.pendingGraveyardCastExiles) {
       nameCostObjects(msg, exile.key, 'graveyardCardIndices', exile.indices);
@@ -2776,26 +2802,27 @@ export class TargetingChoiceService {
     this.pendingGraveyardCastDiscards = [];
     this.pendingGraveyardCastExiles = [];
     if (this.pendingGraveyardCastExilePermanentId != null) {
-      nameCostObjects(msg, costFor('EXILE_PERMANENT', 'SACRIFICE'), 'permanentIds',
-        [this.pendingGraveyardCastExilePermanentId]);
+      // The permission's permanent exile, else the spell's own exile or sacrifice of one permanent
+      const exileKey = partFor(permission, 'EXILE_PERMANENT')?.key ?? ownCost('EXILE_PERMANENT', 'SACRIFICE');
+      if (exileKey) nameCostObjects(msg, exileKey, 'permanentIds', [this.pendingGraveyardCastExilePermanentId]);
       this.pendingGraveyardCastExilePermanentId = null;
     }
-    if (this.pendingBeholdPermanentId != null) {
-      nameCostObjects(msg, 'BEHOLD', 'permanentIds', [this.pendingBeholdPermanentId]);
-      this.pendingBeholdPermanentId = null;
+    // Every object beheld, one or several, pays the spell's one behold
+    const beholdKey = ownCost('BEHOLD');
+    const beheldPermanents = this.pendingBeholdPermanentId != null
+      ? [this.pendingBeholdPermanentId] : this.pendingBeholdPermanentIds;
+    const beheldHandCards = this.pendingBeholdHandCardIndex != null
+      ? [this.pendingBeholdHandCardIndex] : this.pendingBeholdHandCardIndices;
+    if (beholdKey && beheldPermanents.length > 0) {
+      nameCostObjects(msg, beholdKey, 'permanentIds', beheldPermanents);
     }
-    if (this.pendingBeholdHandCardIndex != null) {
-      nameCostObjects(msg, 'BEHOLD', 'handCardIndices', [this.pendingBeholdHandCardIndex]);
-      this.pendingBeholdHandCardIndex = null;
+    if (beholdKey && beheldHandCards.length > 0) {
+      nameCostObjects(msg, beholdKey, 'handCardIndices', beheldHandCards);
     }
-    if (this.pendingBeholdPermanentIds.length > 0) {
-      nameCostObjects(msg, 'BEHOLD_SELECTION', 'permanentIds', this.pendingBeholdPermanentIds);
-      this.pendingBeholdPermanentIds = [];
-    }
-    if (this.pendingBeholdHandCardIndices.length > 0) {
-      nameCostObjects(msg, 'BEHOLD_SELECTION', 'handCardIndices', this.pendingBeholdHandCardIndices);
-      this.pendingBeholdHandCardIndices = [];
-    }
+    this.pendingBeholdPermanentId = null;
+    this.pendingBeholdHandCardIndex = null;
+    this.pendingBeholdPermanentIds = [];
+    this.pendingBeholdHandCardIndices = [];
     if (this.pendingBeholdChosenType != null) {
       msg.beholdCreatureType = this.pendingBeholdChosenType;
       this.pendingBeholdChosenType = null;
@@ -2872,7 +2899,8 @@ export class TargetingChoiceService {
       this.pendingBuybackSacrifice = null;
     }
     if (this.pendingAdditionalSacrificePermanentId != null) {
-      nameCostObjects(msg, 'SACRIFICE', 'permanentIds', [this.pendingAdditionalSacrificePermanentId]);
+      const sacrificeKey = ownCost('SACRIFICE');
+      if (sacrificeKey) nameCostObjects(msg, sacrificeKey, 'permanentIds', [this.pendingAdditionalSacrificePermanentId]);
       this.pendingAdditionalSacrificePermanentId = null;
     }
     if (this.pendingModalXValue != null) {
@@ -2894,7 +2922,7 @@ export class TargetingChoiceService {
     // keep the immediate path — the server marked them strictly affordable.
     const isZonePlay = msg.flashback || msg.commandCardId != null || msg.handOwnerId != null
         || msg.fromExileCardId != null || msg.fromLibraryTop
-        || (paymentOf(msg, 'DISCARD') != null && costAlternative?.kind !== 'DISCARD')
+        || ownParts.some(part => part.action === 'DISCARD' && paymentOf(msg, part.key) != null)
         || msg.morph === true || msg.alternateCost === true || namesAlternativeObjects;
     const additionalManaCost = costAlternative?.kind === 'PAY_MANA' ? costAlternative.manaCost : null;
     if (holdForPayment && !isZonePlay && this.beginCastPaymentIfUnaffordable(msg, additionalManaCost)) {
@@ -2941,27 +2969,31 @@ export class TargetingChoiceService {
     }
   }
 
-  /** Names the chosen alternative of an "[A] or [B]" additional cost in the cast request, by the cost payment
-      the server reads it from; the mana alternative is named by naming none. */
+  /** Names the chosen alternative of an "[A] or [B]" additional cost in the cast request: the objects picked for it
+      under the key of its side, which announces it; the life alternative by payLifeForAdditionalCost, and the mana
+      alternative by naming none. */
   private addCostAlternative(msg: PlayCardMessage, costAlternative: PendingCostAlternative): void {
+    const key = costAlternative.key;
     switch (costAlternative.kind) {
       case 'PAY_LIFE':
         msg.payLifeForAdditionalCost = true;
         break;
       case 'DISCARD':
-        nameCostObjects(msg, 'DISCARD', 'handCardIndices',
-          costAlternative.handCardIndex != null ? [costAlternative.handCardIndex] : null);
+        if (key && costAlternative.handCardIndex != null) {
+          nameCostObjects(msg, key, 'handCardIndices', [costAlternative.handCardIndex]);
+        }
         break;
       case 'SACRIFICE':
       case 'PUT_COUNTERS':
-        nameCostObjects(msg, 'SACRIFICE', 'permanentIds',
-          costAlternative.permanentIds[0] != null ? [costAlternative.permanentIds[0]] : null);
+        if (key && costAlternative.permanentIds[0] != null) {
+          nameCostObjects(msg, key, 'permanentIds', [costAlternative.permanentIds[0]]);
+        }
         break;
       case 'TAP':
-        nameCostObjects(msg, 'ADDITIONAL_COST_SACRIFICE', 'permanentIds', costAlternative.permanentIds);
+        if (key) nameCostObjects(msg, key, 'permanentIds', costAlternative.permanentIds);
         break;
       case 'EXILE_FROM_GRAVEYARD':
-        nameCostObjects(msg, 'GRAVEYARD_EXILE', 'graveyardCardIndices', costAlternative.graveyardCardIndices);
+        if (key) nameCostObjects(msg, key, 'graveyardCardIndices', costAlternative.graveyardCardIndices);
         break;
     }
   }
@@ -4427,6 +4459,7 @@ export class TargetingChoiceService {
     this.pendingCostAlternative = {
       cardId: this.costAlternativeCardId,
       kind: option.kind,
+      key: option.key ?? null,
       manaCost: option.manaCost,
       permanentIds: picked.permanentIds ?? [],
       handCardIndex: picked.handCardIndex ?? null,

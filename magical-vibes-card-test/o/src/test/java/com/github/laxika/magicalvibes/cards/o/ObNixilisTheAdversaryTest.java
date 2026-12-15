@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.cards.s.SuspiciousBookcase;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -38,7 +38,7 @@ class ObNixilisTheAdversaryTest extends BaseCardTest {
         addObMana();
 
         gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, casualtyCreature.getId()))
+                .pay(CostPayment.permanent(CostKey.additional(0), casualtyCreature.getId()))
                 .build());
         resolveStackEntries(4);
 
@@ -60,7 +60,7 @@ class ObNixilisTheAdversaryTest extends BaseCardTest {
         addObMana();
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(3)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, casualtyCreature.getId())).build()))
+                .pay(CostPayment.permanent(CostKey.additional(0), casualtyCreature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("power");
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(casualtyCreature);
@@ -130,7 +130,7 @@ class ObNixilisTheAdversaryTest extends BaseCardTest {
         addObMana();
 
         gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, creature.getId())).build());
+                .pay(CostPayment.permanent(CostKey.additional(0), creature.getId())).build());
         resolveStackEntries(3);
 
         assertThat(findPermanents(player1, "Ob Nixilis, the Adversary")).hasSize(2)
@@ -222,7 +222,7 @@ class ObNixilisTheAdversaryTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ObNixilisTheAdversary()));
         addObMana();
         gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, creature.getId())).build());
+                .pay(CostPayment.permanent(CostKey.additional(0), creature.getId())).build());
         resolveStackEntries(3);
         Permanent token = findPermanents(player1, "Ob Nixilis, the Adversary").stream()
                 .filter(permanent -> permanent.getCard().isToken()).findFirst().orElseThrow();
@@ -249,7 +249,7 @@ class ObNixilisTheAdversaryTest extends BaseCardTest {
         addObMana();
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, creature.getId())).build());
+                .pay(CostPayment.permanent(CostKey.additional(0), creature.getId())).build());
         resolveStackEntries(3);
 
         List<Permanent> permanents = findPermanents(player1, "Ob Nixilis, the Adversary");

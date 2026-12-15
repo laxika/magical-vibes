@@ -18,7 +18,11 @@ public record CostKey(Group group, int part, int alternative) implements CostRef
     /** The cost groups a key's part counts within. */
     public enum Group {
 
-        /** The spell's own additional costs: its card's casting costs, as a cast from hand pays them. */
+        /**
+         * The spell's own additional costs (CR 601.2b): each cost of its card's, and those granted to it, at its
+         * position among them, as every cast route pays them; the sides of an "[A] or [B]" cost under its position,
+         * each with its {@code alternative}; then the sacrifices or counters a spell may pay to reduce its cost.
+         */
         ADDITIONAL,
 
         /** The costs of the kicker the cast announces (CR 702.33a). */
@@ -74,6 +78,11 @@ public record CostKey(Group group, int part, int alternative) implements CostRef
     /** The cost at position {@code part} of {@code group}, which offers no "[A] or [B]" choice. */
     public static CostKey of(Group group, int part) {
         return new CostKey(group, part, -1);
+    }
+
+    /** The cost at position {@code part} of the spell's own additional costs ({@link Group#ADDITIONAL}). */
+    public static CostKey additional(int part) {
+        return of(Group.ADDITIONAL, part);
     }
 
     /** The cost at position {@code part} of the costs of the permission the cast uses ({@link Group#PERMISSION}). */

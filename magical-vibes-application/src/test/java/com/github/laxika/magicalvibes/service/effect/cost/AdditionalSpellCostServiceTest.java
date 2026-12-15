@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrRevealCreatur
 import com.github.laxika.magicalvibes.model.effect.BeholdAndExileCost;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Player;
@@ -17,6 +18,7 @@ import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.GrantOffspringToCreatureSpellsEffect;
@@ -224,6 +226,64 @@ class AdditionalSpellCostServiceTest {
                     svc.extractAndRemove(gd, UUID.randomUUID(), card, new ArrayList<>());
 
             assertThat(costs.repeatableManaCost()).isEqualTo(offspring);
+        }
+    }
+
+    @Nested
+    @DisplayName("The announced side of an \"[A] or [B]\" cost")
+    class ChosenAlternative {
+
+        private final Card card = new Card();
+        private final AnyOfCost discardOrMana = AnyOfCost.of(new DiscardCardTypeCost(null, null),
+                new PayManaCost("{5}"));
+        private final AnyOfCost lifeOrSacrifice = AnyOfCost.of(new PayLifeCost(3), SacrificePermanentCost.creature());
+
+        private AdditionalSpellCostService.CostSelection selection(Boolean payLife, int side) {
+            return new AdditionalSpellCostService.CostSelection(null, null, null, null, 0, 0, null, null, null, null,
+                    null, null, null, payLife, side);
+        }
+
+        @Test
+        @DisplayName("The side a payment is keyed to is paid, whatever other side the cost has")
+        void keyedSideIsPaid() {
+            assertThat(svc.chosenAlternative(discardOrMana, selection(null, 0), card))
+                    .isSameAs(discardOrMana.alternatives().get(0));
+            assertThat(svc.chosenAlternative(lifeOrSacrifice, selection(null, 1), card))
+                    .isSameAs(lifeOrSacrifice.alternatives().get(1));
+        }
+
+        @Test
+        @DisplayName("With no side keyed, the mana side is paid, else the life side when the cast pays life")
+        void unkeyedPaysManaOrAnnouncedLife() {
+            assertThat(svc.chosenAlternative(discardOrMana, selection(null, -1), card))
+                    .isSameAs(discardOrMana.alternatives().get(1));
+            assertThat(svc.chosenAlternative(lifeOrSacrifice, selection(true, -1), card))
+                    .isSameAs(lifeOrSacrifice.alternatives().get(0));
+        }
+
+        @Test
+        @DisplayName("A side the cost doesn't have, or a keyed side beside paying life for another, is refused")
+        void impossibleSideRefused() {
+            assertThatThrownBy(() -> svc.chosenAlternative(discardOrMana, selection(null, 2), card))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("no such alternative");
+            assertThatThrownBy(() -> svc.chosenAlternative(lifeOrSacrifice, selection(true, 1), card))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("choose only one additional cost payment");
+        }
+
+        @Test
+        @DisplayName("Each side taking objects is offered under the key of its cost's position and its side")
+        void offeredSidesCarryTheirKey() {
+            card.addCastingCost(new PayLifeCost(1));
+            card.addCastingCost(discardOrMana);
+
+            assertThat(svc.castCostAlternatives(gd, UUID.randomUUID(), card))
+                    .extracting(CastCostAlternative::kind, CastCostAlternative::key)
+                    .containsExactly(
+                            tuple(CastCostAlternative.Kind.DISCARD,
+                                    CostKey.alternative(CostKey.Group.ADDITIONAL, 1, 0)),
+                            tuple(CastCostAlternative.Kind.PAY_MANA, null));
         }
     }
 

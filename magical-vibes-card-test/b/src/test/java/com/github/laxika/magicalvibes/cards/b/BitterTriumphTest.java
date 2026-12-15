@@ -5,8 +5,9 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.q.QuintoriusKand;
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostKey;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -79,7 +80,7 @@ class BitterTriumphTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().targetId(target.getId())
-                .costChoices(CastCostChoices.discarding(1)).build());
+                .pay(CostPayment.handCard(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 0), 1)).build());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);

@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
@@ -424,13 +423,15 @@ class SpellCastingServiceTest {
                 .thenCallRealMethod();
         // Real cost service (pure logic over two already-mocked collaborators), matching
         // GameActionAvailabilityServiceTest — cast-time cost extraction/validation runs for real.
+        AdditionalSpellCostService additionalSpellCostService =
+                new AdditionalSpellCostService(gameQueryService, predicateEvaluationService);
         svc = new SpellCastingService(cardRevealService, battlefieldEntryService, cloneService, graveyardTargetingService,
                 gameQueryService, predicateEvaluationService, actionAvailabilityService, gameLogService,
                 castingCostService, castingPermissionService, turnProgressionService,
                 targetLegalityService, new TargetGroupAssignmentService(gameQueryService, predicateEvaluationService),
                 permanentRemovalService, spellEvents, targetTriggers, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class),
                 graveyardService, exileService, amountEvaluationService, conditionEvaluationService,
-                new AdditionalSpellCostService(gameQueryService, predicateEvaluationService), new CastCosts(castingPermissionService),
+                additionalSpellCostService, new CastCosts(castingPermissionService, additionalSpellCostService),
                 waterbendPaymentService,
                 mutationCoordinator, stateBasedActionService, lifeSupport,
                 playerInputService);
@@ -536,7 +537,7 @@ class SpellCastingServiceTest {
         when(permanentRemovalService.departToGraveyard(eq(gd), eq(artifact), any(), any())).thenReturn(true);
 
         svc.playCard(gd, player1, CastRequest.forCard(0).targetId(target.getId())
-                .pay(CostPayment.permanent(CostId.SACRIFICE, artifact.getId()))
+                .pay(CostPayment.permanent(CostKey.additional(0), artifact.getId()))
                 .build());
 
         assertThat(gd.stack).hasSize(1);
@@ -566,7 +567,7 @@ class SpellCastingServiceTest {
         when(permanentRemovalService.departToGraveyard(eq(gd), eq(artifact), any(), any())).thenReturn(true);
 
         svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, artifact.getId())).build());
+                .pay(CostPayment.permanent(CostKey.additional(0), artifact.getId())).build());
 
         verify(permanentRemovalService).departToGraveyard(eq(gd), eq(artifact),
                 eq(com.github.laxika.magicalvibes.model.DepartureIntent.sacrifice(artifact.getId())), any());
@@ -581,7 +582,7 @@ class SpellCastingServiceTest {
         setHand(player1Id, List.of(discarded));
 
         svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of())
-                .pay(CostPayment.handCards(CostId.DISCARDS, List.of(0))).build());
+                .pay(CostPayment.handCards(CostKey.additional(0), List.of(0))).build());
 
         assertThat(gd.playerHands.get(player1Id)).isEmpty();
         assertThat(gd.playerGraveyards.get(player1Id)).doesNotContain(spell);
@@ -648,7 +649,7 @@ class SpellCastingServiceTest {
         int manaBefore = gd.playerManaPools.get(player1Id).getTotal();
 
         assertThatThrownBy(() -> svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of())
-                .pay(CostPayment.handCards(CostId.DISCARDS, List.of(0))).build()))
+                .pay(CostPayment.handCards(CostKey.additional(0), List.of(0))).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(manaBefore);
@@ -1634,7 +1635,7 @@ class SpellCastingServiceTest {
             when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any(), any())).thenReturn(true);
 
             svc.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
-                    .pay(CostPayment.handCards(CostId.DISCARDS, List.of(1))).build());
+                    .pay(CostPayment.handCards(CostKey.additional(0), List.of(1))).build());
 
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
             assertThat(gd.playerHands.get(player1Id)).isEmpty();
@@ -1761,7 +1762,7 @@ class SpellCastingServiceTest {
             when(permanentRemovalService.departToGraveyard(eq(gd), eq(creature), any(), any())).thenReturn(true);
 
             svc.playCard(gd, player1, CastRequest.forCard(0)
-                    .pay(CostPayment.permanent(CostId.SACRIFICE, creature.getId())).build());
+                    .pay(CostPayment.permanent(CostKey.additional(0), creature.getId())).build());
 
             verify(permanentRemovalService).departToGraveyard(eq(gd), eq(creature),
                 eq(com.github.laxika.magicalvibes.model.DepartureIntent.sacrifice(creature.getId())), any());

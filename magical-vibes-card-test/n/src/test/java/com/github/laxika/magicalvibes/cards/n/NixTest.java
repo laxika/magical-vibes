@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HogaakArisenNecropolis;
 import com.github.laxika.magicalvibes.cards.s.SummonersPact;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -98,7 +98,7 @@ class NixTest extends BaseCardTest {
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of())
                 .convokeCreatureIds(creatures.stream().map(Permanent::getId).toList())
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of())).build());
+                .build());
         harness.passPriority(player1);
 
         harness.setHand(player2, List.of(new Nix()));

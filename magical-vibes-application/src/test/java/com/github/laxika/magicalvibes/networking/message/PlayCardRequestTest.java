@@ -40,22 +40,13 @@ class PlayCardRequestTest {
         @DisplayName("Paying a cost twice joins its objects into one payment")
         void payMerges() {
             PlayCardRequest request = PlayCardRequest.forCard(0)
-                    .pay(CostPayment.permanent(CostId.BEHOLD_SELECTION, FIRST))
-                    .pay(CostPayment.handCard(CostId.BEHOLD_SELECTION, 2))
+                    .pay(CostPayment.permanent(CostKey.additional(0), FIRST))
+                    .pay(CostPayment.handCard(CostKey.additional(0), 2))
                     .pay(null)
                     .build();
 
             assertThat(request.costPayments())
-                    .containsExactly(CostPayment.of(CostId.BEHOLD_SELECTION, List.of(FIRST), List.of(2), List.of()));
-        }
-
-        @Test
-        @DisplayName("Paying a second object for a cost that takes one is refused")
-        void paySecondObjectOfOneObjectCostRefused() {
-            PlayCardRequest.Builder builder = PlayCardRequest.forCard(0).pay(CostPayment.permanent(CostId.BEHOLD, FIRST));
-
-            assertThatThrownBy(() -> builder.pay(CostPayment.handCard(CostId.BEHOLD, 2)))
-                    .isInstanceOf(IllegalArgumentException.class);
+                    .containsExactly(CostPayment.of(CostKey.additional(0), List.of(FIRST), List.of(2), List.of()));
         }
 
         @Test
@@ -63,12 +54,12 @@ class PlayCardRequestTest {
         void withPaymentReplaces() {
             PlayCardRequest request = PlayCardRequest.forCard(0)
                     .pay(CostPayment.permanent(CostId.SPLICE, FIRST))
-                    .pay(CostPayment.handCard(CostId.DISCARD, 1))
+                    .pay(CostPayment.handCard(CostKey.additional(0), 1))
                     .build()
                     .withPayment(CostPayment.permanent(CostId.SPLICE, SECOND));
 
             assertThat(request.payment(CostId.SPLICE).permanentIds()).containsExactly(SECOND);
-            assertThat(request.payment(CostId.DISCARD).handCardIndex()).isEqualTo(1);
+            assertThat(request.payment(CostKey.additional(0)).handCardIndex()).isEqualTo(1);
             assertThat(request.withPayment(null)).isEqualTo(request);
         }
 
@@ -77,10 +68,10 @@ class PlayCardRequestTest {
         void costPaymentsReplaces() {
             PlayCardRequest request = PlayCardRequest.forCard(0)
                     .pay(CostPayment.permanent(CostId.SPLICE, FIRST))
-                    .costPayments(List.of(CostPayment.handCard(CostId.DISCARD, 1)))
+                    .costPayments(List.of(CostPayment.handCard(CostKey.additional(0), 1)))
                     .build();
 
-            assertThat(request.costPayments()).containsExactly(CostPayment.handCard(CostId.DISCARD, 1));
+            assertThat(request.costPayments()).containsExactly(CostPayment.handCard(CostKey.additional(0), 1));
             assertThat(PlayCardRequest.forCard(0).costPayments(null).build().costPayments()).isEmpty();
         }
 
@@ -89,7 +80,7 @@ class PlayCardRequestTest {
         void toBuilderKeepsEverything() {
             PlayCardRequest request = PlayCardRequest.forCard(4).xValue(2).targetId(FIRST).kicked(true)
                     .alternativeCostId("evoke").commandCardId(SECOND).plot(true)
-                    .pay(CostPayment.permanent(CostId.SACRIFICE, FIRST)).build();
+                    .pay(CostPayment.permanent(CostKey.additional(0), FIRST)).build();
 
             assertThat(request.toBuilder().build()).isEqualTo(request);
             assertThat(request.withoutCommandSource().cardIndex()).isZero();
@@ -115,10 +106,10 @@ class PlayCardRequestTest {
         @DisplayName("A payment naming no object still names its cost")
         void emptyPaymentStillNames() {
             PlayCardRequest request = PlayCardRequest.forCard(0)
-                    .pay(CostPayment.none(CostId.GRAVEYARD_EXILE)).build();
+                    .pay(CostPayment.none(CostKey.additional(0))).build();
 
-            assertThat(request.names(CostId.GRAVEYARD_EXILE)).isTrue();
-            assertThat(request.payment(CostId.GRAVEYARD_EXILE).isEmpty()).isTrue();
+            assertThat(request.names(CostKey.additional(0))).isTrue();
+            assertThat(request.payment(CostKey.additional(0)).isEmpty()).isTrue();
         }
 
         @Test
@@ -126,8 +117,8 @@ class PlayCardRequestTest {
         void missingPaymentIsNotNamed() {
             PlayCardRequest request = PlayCardRequest.forCard(0).build();
 
-            assertThat(request.names(CostId.GRAVEYARD_EXILE)).isFalse();
-            assertThat(request.payment(CostId.GRAVEYARD_EXILE)).isEqualTo(CostPayment.none(CostId.GRAVEYARD_EXILE));
+            assertThat(request.names(CostId.CASUALTY)).isFalse();
+            assertThat(request.payment(CostId.CASUALTY)).isEqualTo(CostPayment.none(CostId.CASUALTY));
         }
     }
 
@@ -143,14 +134,14 @@ class PlayCardRequestTest {
             String json = """
                     {"cardIndex":2,"kicked":true,"costPayments":[\
                     {"costId":"SPLICE","permanentIds":["11111111-2222-3333-4444-555555555555"],"handCardIndices":[1]},\
-                    {"costId":"DISCARD","handCardIndices":[3]}]}""";
+                    {"costId":"CASUALTY","permanentIds":["11111111-2222-3333-4444-555555555555"]}]}""";
 
             PlayCardRequest request = objectMapper.readValue(json, PlayCardRequest.class);
 
             assertThat(request.cardIndex()).isEqualTo(2);
             assertThat(request.kicked()).isTrue();
             assertThat(request.costPayments()).containsExactly(
-                    CostPayment.handCard(CostId.DISCARD, 3),
+                    CostPayment.permanent(CostId.CASUALTY, FIRST),
                     CostPayment.of(CostId.SPLICE, List.of(FIRST), List.of(1), List.of()));
         }
 
@@ -158,12 +149,12 @@ class PlayCardRequestTest {
         @DisplayName("A cost sent with no objects stays named")
         void bindsEmptyPayment() {
             String json = """
-                    {"cardIndex":0,"costPayments":[{"costId":"GRAVEYARD_EXILE","graveyardCardIndices":[]}]}""";
+                    {"cardIndex":0,"costPayments":[{"costId":"CONSPIRE","permanentIds":[]}]}""";
 
             PlayCardRequest request = objectMapper.readValue(json, PlayCardRequest.class);
 
-            assertThat(request.names(CostId.GRAVEYARD_EXILE)).isTrue();
-            assertThat(request.payment(CostId.GRAVEYARD_EXILE).isEmpty()).isTrue();
+            assertThat(request.names(CostId.CONSPIRE)).isTrue();
+            assertThat(request.payment(CostId.CONSPIRE).isEmpty()).isTrue();
         }
 
         @Test
@@ -178,25 +169,15 @@ class PlayCardRequestTest {
         }
 
         @Test
-        @DisplayName("A payment sent with more objects than its cost takes is refused")
+        @DisplayName("A payment sent with objects its cost takes none of is refused instead of dropping them")
         void refusesPaymentThatDoesNotFit() {
             String json = """
-                    {"cardIndex":0,"costPayments":[{"costId":"DISCARD","handCardIndices":[3,4]}]}""";
+                    {"cardIndex":0,"costPayments":[{"costId":"CONSPIRE",\
+                    "permanentIds":["11111111-2222-3333-4444-555555555555"],"handCardIndices":[3,4]}]}""";
 
             assertThatThrownBy(() -> objectMapper.readValue(json, PlayCardRequest.class))
                     .hasRootCauseInstanceOf(IllegalArgumentException.class)
-                    .hasRootCauseMessage("The cost DISCARD takes one hand card, not 2");
-        }
-
-        @Test
-        @DisplayName("A graveyard exile sent with a permanent is refused instead of dropping it")
-        void refusesGraveyardExilePermanent() {
-            String json = """
-                    {"cardIndex":0,"costPayments":[{"costId":"GRAVEYARD_EXILE",\
-                    "permanentIds":["11111111-2222-3333-4444-555555555555"],"graveyardCardIndices":[1]}]}""";
-
-            assertThatThrownBy(() -> objectMapper.readValue(json, PlayCardRequest.class))
-                    .hasRootCauseMessage("The cost GRAVEYARD_EXILE takes no permanent");
+                    .hasRootCauseMessage("The cost CONSPIRE takes no hand card");
         }
 
         @Test
@@ -206,12 +187,12 @@ class PlayCardRequestTest {
                     {"cardIndex":0,"costPayments":[\
                     {"costId":{"group":"KICKER","part":0},"permanentIds":["11111111-2222-3333-4444-555555555555"]},\
                     {"costId":{"group":"ADDITIONAL","part":1,"alternative":0},"handCardIndices":[2,3]},\
-                    {"costId":"DISCARD","handCardIndices":[4]}]}""";
+                    {"costId":"CASUALTY","permanentIds":["11111111-2222-3333-4444-555555555555"]}]}""";
 
             PlayCardRequest request = objectMapper.readValue(json, PlayCardRequest.class);
 
             assertThat(request.costPayments()).containsExactly(
-                    CostPayment.handCard(CostId.DISCARD, 4),
+                    CostPayment.permanent(CostId.CASUALTY, FIRST),
                     CostPayment.handCards(CostKey.alternative(CostKey.Group.ADDITIONAL, 1, 0), List.of(2, 3)),
                     CostPayment.permanent(CostKey.of(CostKey.Group.KICKER, 0), FIRST));
         }
@@ -223,12 +204,12 @@ class PlayCardRequestTest {
                     .pay(CostPayment.permanent(CostKey.of(CostKey.Group.SPLICE, 2), FIRST))
                     .pay(CostPayment.graveyardCards(CostKey.alternative(CostKey.Group.ALTERNATIVE, 0, 1),
                             List.of(0, 5)))
-                    .pay(CostPayment.permanent(CostId.SACRIFICE, SECOND))
+                    .pay(CostPayment.permanent(CostId.CASUALTY, SECOND))
                     .build();
 
             String json = objectMapper.writeValueAsString(request);
 
-            assertThat(json).contains("\"costId\":\"SACRIFICE\"")
+            assertThat(json).contains("\"costId\":\"CASUALTY\"")
                     .contains("\"costId\":{\"group\":\"SPLICE\",\"part\":2,\"alternative\":-1}");
             assertThat(objectMapper.readValue(json, PlayCardRequest.class)).isEqualTo(request);
         }

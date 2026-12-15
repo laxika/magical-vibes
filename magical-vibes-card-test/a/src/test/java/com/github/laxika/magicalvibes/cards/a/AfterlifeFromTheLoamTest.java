@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.cards.h.HolyDay;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -171,7 +171,7 @@ class AfterlifeFromTheLoamTest extends BaseCardTest {
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
                 .targetIds(List.of(ownCreature.getId(), opponentCreature.getId()))
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0)))
+                .pay(CostPayment.graveyardCards(CostKey.additional(0), List.of(0)))
                 .build());
         harness.passBothPriorities();
 

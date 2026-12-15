@@ -245,6 +245,34 @@ verify CR numbers with get_rule. Add frontend specs. Run only touched spec files
 
 ---
 
+## 121. A modal double-faced card's back face publishes no additional-cost parts
+
+**Status:** open (latent: no card needs it yet) · **Found:** 2026-12-15, keying the spell's own additional costs to
+ADDITIONAL parts (refactors entry 70 step 5)
+
+**Failing tests:** none; no modal double-faced card in the card modules has a back face whose additional cost takes
+objects.
+
+**What the rules require.** A player pays every additional cost of the face being cast as the spell is cast
+(CR 601.2h). The server publishes a hand card's ADDITIONAL parts in `CardView.costParts` for the front face only: the
+`backFace` view gets the back face's "[A] or [B]" alternatives but no `costParts`. The client's
+`pendingOwnCostParts` reads the front face's parts, and `pendingCastFace` is cleared before the request is sent, so a
+back face with a sacrifice, discard or exile cost would get no prompt and the server would refuse the cast for the
+missing payment.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 121: publish a modal double-faced card's back-face ADDITIONAL parts on its backFace
+view (handCostParts for faces.get(1), next to the back face's additionalCostAlternatives in CardViewFactory /
+GameViewProjectionFactory) and have the client's pendingOwnCostParts read the cast face's costParts, keeping the face
+until the request is sent. Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md
+first; verify CR numbers with get_rule. Add a server test and frontend specs. Run only touched tests and tsc.
+Don't commit.
+```
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

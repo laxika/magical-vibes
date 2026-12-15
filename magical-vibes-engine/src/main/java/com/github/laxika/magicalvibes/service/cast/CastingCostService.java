@@ -83,6 +83,7 @@ import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.effect.cost.CastCostAlternative;
+import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.TargetPredicateEvaluationService;
@@ -3371,6 +3372,15 @@ public class CastingCostService {
                 + additionalGenericCost;
         int graveyardSize = gameData.playerGraveyards.getOrDefault(playerId, List.of()).size();
         return Math.min(graveyardSize, Math.max(0, genericDemand));
+    }
+
+    /**
+     * The {@code ADDITIONAL} parts of {@code face}'s own additional costs a cast by {@code playerId} names objects
+     * for, as the cast finds them ({@link CastCosts#additionalCostParts}).
+     */
+    public List<CastCosts.PayableCost> additionalCostParts(GameData gameData, UUID playerId, Card face) {
+        return face == null ? List.of() : CastCosts.additionalCostParts(
+                additionalSpellCostService.peek(gameData, playerId, face).extractedCosts(), face);
     }
 
     /** @see AdditionalSpellCostService#castCostAlternatives */

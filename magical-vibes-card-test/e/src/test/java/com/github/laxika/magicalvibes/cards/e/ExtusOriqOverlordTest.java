@@ -41,6 +41,7 @@ class ExtusOriqOverlordTest extends BaseCardTest {
 
     @Test
     @CardUsed({EagerFirstYear.class})
+    @DisplayName("The front face has no cost a sacrifice could reduce, so a cast naming one is refused")
     void frontFaceCannotSacrificeCreaturesToReduceItsCost() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new EagerFirstYear());
         harness.setHand(player1, List.of(new ExtusOriqOverlord()));
@@ -49,7 +50,8 @@ class ExtusOriqOverlordTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castModalSorceryWithModesAndSacrifices(
                 player1, 0, 1, 1, new int[]{0}, List.of(creature.getId())))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The spell has no cost ADDITIONAL 0 to pay");
         harness.assertOnBattlefield(player1, "Eager First-Year");
         harness.assertInHand(player1, "Extus, Oriq Overlord");
     }

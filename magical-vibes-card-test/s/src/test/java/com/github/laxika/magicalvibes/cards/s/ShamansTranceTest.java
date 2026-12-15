@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.cards.m.MentalNote;
 import com.github.laxika.magicalvibes.cards.m.MirarisWake;
 import com.github.laxika.magicalvibes.cards.r.RayOfRevelation;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -121,7 +121,7 @@ class ShamansTranceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 7);
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(emberShot.getId())
-                .targetId(player2.getId()).pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of())).build()))
+                .targetId(player2.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertLife(player2, 20);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(emberShot);
@@ -141,7 +141,7 @@ class ShamansTranceTest extends BaseCardTest {
         harness.castFromGraveyardThrough("flashback",
                 () -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(defyGravity.getId())
                         .targetId(target.getId())
-                        .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of())).build()));
+                        .build()));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.FLYING)).isTrue();
@@ -180,7 +180,7 @@ class ShamansTranceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(defyGravity.getId())
-                .targetId(target.getId()).pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of())).build()))
+                .targetId(target.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(defyGravity);
     }
@@ -234,7 +234,7 @@ class ShamansTranceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 7);
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(emberShot.getId())
-                .targetId(player2.getId()).pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of())).build()))
+                .targetId(player2.getId()).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(emberShot);
     }
@@ -253,7 +253,7 @@ class ShamansTranceTest extends BaseCardTest {
         harness.castFromGraveyardThrough("flashback",
                 () -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(ray.getId())
                         .targetId(target.getId())
-                        .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of())).build()));
+                        .build()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Mirari's Wake");

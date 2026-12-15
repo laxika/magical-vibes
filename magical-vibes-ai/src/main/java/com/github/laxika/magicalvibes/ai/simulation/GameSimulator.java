@@ -23,6 +23,7 @@ import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostPayment;
+import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.InteractionOptions;
@@ -837,19 +838,31 @@ public class GameSimulator {
                 || !imposedSacrificeIds.isEmpty()
                 || beholdSelection.permanentId() != null || beholdSelection.handCardIndex() != null
                 || chosenAdditionalCostObjectId != null) {
+            List<CastCosts.PayableCost> parts = castingCostService.additionalCostParts(gd, playerId, card);
             gameService.playCard(gd, player, CastRequest.forCard(pc.handIndex()).xValue(pc.xValue())
-                    .targetId(pc.targetId()).pay(CostPayment.permanent(CostId.SACRIFICE, sacrificeId))
-                    .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, exileIndices))
-                    .pay(CostPayment.handCard(CostId.DISCARD, discardIndex))
-                    .pay(CostPayment.handCards(CostId.DISCARDS, discardIndices))
+                    .targetId(pc.targetId())
+                    .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.PERMANENT, listOf(sacrificeId),
+                            List.of(), List.of()))
+                    .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.GRAVEYARD_CARDS, List.of(),
+                            List.of(), exileIndices))
+                    .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.HAND_CARD, List.of(),
+                            listOf(discardIndex), List.of()))
+                    .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.HAND_CARDS, List.of(),
+                            discardIndices, List.of()))
                     .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, imposedSacrificeIds))
-                    .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, multiSacrificeIds))
-                    .pay(CostPayment.permanent(CostId.BEHOLD, beholdSelection.permanentId()))
-                    .pay(CostPayment.handCard(CostId.BEHOLD, beholdSelection.handCardIndex()))
+                    .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.PERMANENTS, multiSacrificeIds,
+                            List.of(), List.of()))
+                    .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.BEHOLD,
+                            listOf(beholdSelection.permanentId()), listOf(beholdSelection.handCardIndex()), List.of()))
                     .chosenAdditionalCostObjectId(chosenAdditionalCostObjectId).build());
         } else {
             gameService.playCard(gd, player, pc.handIndex(), pc.xValue(), pc.targetId(), null);
         }
+    }
+
+    /** {@code value} as a list of one, or an empty list when it is null. */
+    private static <T> List<T> listOf(T value) {
+        return value == null ? List.of() : List.of(value);
     }
 
     private UUID computeOpponentOwnedExiledCard(GameData gd, UUID playerId, Card card) {

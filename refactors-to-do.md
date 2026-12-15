@@ -414,6 +414,13 @@ offered cost, and the dispatch stops renaming. One casting pipeline reads the pa
   5. The spell's own additional costs: `SACRIFICE`, `DISCARD`, `DISCARDS`, `GRAVEYARD_EXILE`,
      `ADDITIONAL_COST_SACRIFICE`, `BEHOLD`, `BEHOLD_SELECTION` → `ADDITIONAL`; `CostSelection` fed from keyed payments;
      an "[A] or [B]" cost takes its side from the key, not from which slot is filled (`chosenAlternative`).
+     Done with these deviations: a part is the cost's position among the extracted costs, costs that take no objects
+     counted too; after them come the cost reductions' sacrifices and counter removals (Torgaar, Dargo), a "behold or
+     pay {N}" static whose caster names the object (Kinsbaile Aspirant), then the costs of a caster-chosen modal
+     spell's modes (every mode); an aftermath half cast from a graveyard keys its own costs; an "exile X cards from
+     your graveyard" no payment names exiles none; `CastCostChoices` lost its payments (every route passes them on
+     the request, keyed); `CastRequest`'s empty-`GRAVEYARD_EXILE` exception of `dropEmpty` went with the id (no other
+     exception remains), `payLifeForAdditionalCost` stays for step 6.
   6. Empty payments: a payment naming no object but a key is an announcement (the life side of an "[A] or [B]" cost);
      retires `payLifeForAdditionalCost` and the remaining empty-payment exceptions of `CostPayment.dropEmpty`.
   7. The rest: `IMPOSED_SACRIFICE`, `CASUALTY`, `CONSPIRE`, `SPLICE` → their groups; delete `CostId`, fold `CostRef`.

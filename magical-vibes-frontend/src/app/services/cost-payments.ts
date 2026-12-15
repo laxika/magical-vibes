@@ -2,11 +2,9 @@ import type { CostPartView } from './websocket.service';
 
 /**
  * A kind of cost of a cast a {@link CostPayment} pays, which each cast route maps onto its own costs; the server's
- * `CostId`.
+ * `CostId`. The spell's own additional costs are paid under their {@link CostKey}s instead.
  */
-export type CostId = 'SACRIFICE' | 'GRAVEYARD_EXILE' | 'DISCARD' | 'DISCARDS'
-  | 'IMPOSED_SACRIFICE' | 'ADDITIONAL_COST_SACRIFICE' | 'BEHOLD' | 'BEHOLD_SELECTION'
-  | 'CASUALTY' | 'CONSPIRE' | 'SPLICE';
+export type CostId = 'IMPOSED_SACRIFICE' | 'CASUALTY' | 'CONSPIRE' | 'SPLICE';
 
 /** The group a {@link CostKey}'s part counts within; the server's `CostKey.Group`. */
 export type CostKeyGroup = 'ADDITIONAL' | 'KICKER' | 'BUYBACK' | 'REPEATED' | 'ALTERNATIVE' | 'PERMISSION' | 'IMPOSED'
@@ -27,8 +25,8 @@ export interface CostKey {
 export type CostRef = CostId | CostKey;
 
 /** What a cost does with the objects its payment names; the server's `CostAction`. */
-export type CostAction = 'SACRIFICE' | 'EXILE_PERMANENT' | 'TAP' | 'RETURN_TO_HAND' | 'REMOVE_COUNTERS' | 'DISCARD'
-  | 'EXILE_FROM_GRAVEYARD' | 'FORAGE' | 'EXILE_FROM_HAND' | 'REVEAL';
+export type CostAction = 'SACRIFICE' | 'EXILE_PERMANENT' | 'TAP' | 'RETURN_TO_HAND' | 'REMOVE_COUNTERS'
+  | 'PUT_COUNTERS' | 'DISCARD' | 'EXILE_FROM_GRAVEYARD' | 'BEHOLD' | 'FORAGE' | 'EXILE_FROM_HAND' | 'REVEAL';
 
 /** How many objects of one kind a cost's payment may name; the server's `Takes`. */
 export type Takes = 'NONE' | 'ONE' | 'ANY';

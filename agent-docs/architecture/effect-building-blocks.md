@@ -528,7 +528,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `alternativeLabel`; AI facets read the first alternative;
   run U7b: a `PayManaCost` alternative is `ExtractedCosts.additionalManaCost`, paid as part of the total cost (CR 601.2f) and
   chosen when no other alternative's field is filled; `chosenFrom` keeps the any-of; exile casts take a sacrifice through
-  the `CostId.ADDITIONAL_COST_SACRIFICE` payment; run U7c: `ForageCost()` (CR 701.61a), "forage or pay {B}" an any-of; entry 16 C101: a
+  the payment keyed to its side; run U7c: `ForageCost()` (CR 701.61a), "forage or pay {B}" an any-of; entry 16 C101: a
   life-or-mana any-of, `AnyOfCost.lifeOrMana(life, mana)` (Redirect Lightning), is paid with the life-or-mana costs a
   `PayLifeToReduceColoredCastCostEffect` adds (the Defilers) as `ExtractedCosts.lifeOrManaCost` units on the one
   `payLifeForAdditionalCost` answer); `AllOfCost(List<CostEffect> parts)` / `AllOfCost.of(...)` (all or none, CR 601.2h, 118.3; at most one

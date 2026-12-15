@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -51,7 +51,7 @@ class DeadlyCoverUpTest extends BaseCardTest {
         addManaForDeadlyCoverUp();
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))).build());
+                .pay(CostPayment.graveyardCards(CostKey.additional(0), List.of(0, 1, 2))).build());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
@@ -85,7 +85,7 @@ class DeadlyCoverUpTest extends BaseCardTest {
         addManaForDeadlyCoverUp();
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))).build());
+                .pay(CostPayment.graveyardCards(CostKey.additional(0), List.of(0, 1, 2))).build());
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrderElementsOf(evidence);
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -110,7 +110,7 @@ class DeadlyCoverUpTest extends BaseCardTest {
         addManaForDeadlyCoverUp();
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))).build());
+                .pay(CostPayment.graveyardCards(CostKey.additional(0), List.of(0, 1, 2))).build());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Island");
@@ -127,7 +127,7 @@ class DeadlyCoverUpTest extends BaseCardTest {
         addManaForDeadlyCoverUp();
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))).build()))
+                .pay(CostPayment.graveyardCards(CostKey.additional(0), List.of(0, 1, 2))).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(evidence);
@@ -151,7 +151,7 @@ class DeadlyCoverUpTest extends BaseCardTest {
         addManaForDeadlyCoverUp();
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))).build());
+                .pay(CostPayment.graveyardCards(CostKey.additional(0), List.of(0, 1, 2))).build());
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(chosenCard.getId()));
         harness.handleMultipleCardsChosen(player1, List.of(graveyardCopy.getId(), libraryCopy.getId()));

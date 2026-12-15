@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.c.Concentrate;
 import com.github.laxika.magicalvibes.cards.r.RottingGiant;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -22,7 +22,7 @@ class SkeletalScryingTest extends BaseCardTest {
 
     private void cast(int xValue, List<Integer> exileIndices) {
         gs.playCard(gd, player1, CastRequest.forCard(0).xValue(xValue)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, exileIndices)).build());
+                .pay(CostPayment.graveyardCards(CostKey.additional(0), exileIndices)).build());
     }
 
     @Test

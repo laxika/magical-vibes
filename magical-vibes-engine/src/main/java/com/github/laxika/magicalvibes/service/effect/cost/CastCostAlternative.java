@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.cost;
 
+import com.github.laxika.magicalvibes.model.CostKey;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -18,26 +20,29 @@ import java.util.UUID;
  *                             otherwise
  * @param count                how many permanents or cards the alternative takes; 0 for mana and life
  * @param manaCost             the mana a mana alternative adds to the spell's cost (CR 601.2f); null otherwise
+ * @param key                  the key a payment naming the objects that pay it is keyed to, which announces this
+ *                             alternative ({@link CostKey.Group#ADDITIONAL}, with the side); null for the mana and
+ *                             life alternatives, which take no objects
  */
 public record CastCostAlternative(Kind kind, String label, boolean payable, List<UUID> permanentIds,
                                   List<Integer> handCardIndices, List<Integer> graveyardCardIndices, int count,
-                                  String manaCost) {
+                                  String manaCost, CostKey key) {
 
-    /** What the caster collects to pay an alternative, and the cast request field that names it. */
+    /** What the caster collects to pay an alternative. */
     public enum Kind {
         /** Nothing collected: the mana is paid with the spell's cost, the default when the request names none. */
         PAY_MANA,
-        /** {@code payLifeForAdditionalCost}. */
+        /** Nothing collected: the request's {@code payLifeForAdditionalCost}. */
         PAY_LIFE,
-        /** One hand card, {@code discardHandCardIndex}. */
+        /** One hand card. */
         DISCARD,
-        /** One permanent, {@code sacrificePermanentId}. */
+        /** One permanent. */
         SACRIFICE,
-        /** One creature you control to put the counters on, {@code sacrificePermanentId}. */
+        /** One creature you control to put the counters on. */
         PUT_COUNTERS,
-        /** {@code count} untapped permanents, {@code additionalCostSacrificePermanentIds}. */
+        /** {@code count} untapped permanents. */
         TAP,
-        /** {@code count} graveyard cards, {@code exileGraveyardCardIndices}. */
+        /** {@code count} graveyard cards. */
         EXILE_FROM_GRAVEYARD
     }
 

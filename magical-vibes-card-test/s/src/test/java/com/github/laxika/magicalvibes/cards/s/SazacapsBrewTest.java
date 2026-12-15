@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.b.BarkformHarvester;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -167,7 +167,7 @@ class SazacapsBrewTest extends BaseCardTest {
 
         new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
                 .targetIds(List.of(player2.getId(), bear.getId())).giftPromised(true)
-                .pay(CostPayment.handCard(CostId.DISCARD, 1)).build());
+                .pay(CostPayment.handCard(CostKey.additional(0), 1)).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getId).contains(discarded.getId());

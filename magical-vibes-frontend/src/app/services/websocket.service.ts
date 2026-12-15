@@ -348,8 +348,8 @@ export interface CostPartView {
 }
 
 /** What the player collects to pay an "[A] or [B]" additional cost alternative, and what the cast request
- *  names for it: nothing (mana), payLifeForAdditionalCost, or the DISCARD, SACRIFICE (sacrifice, counters),
- *  ADDITIONAL_COST_SACRIFICE (tap) or GRAVEYARD_EXILE cost payment. */
+ *  names for it: nothing (mana), payLifeForAdditionalCost, or a payment keyed to the alternative's
+ *  {@link AdditionalCostAlternativeView.key} naming the cards or permanents it takes. */
 export type AdditionalCostAlternativeKind = 'PAY_MANA' | 'PAY_LIFE' | 'DISCARD' | 'SACRIFICE' | 'PUT_COUNTERS'
   | 'TAP' | 'EXILE_FROM_GRAVEYARD';
 
@@ -369,6 +369,9 @@ export interface AdditionalCostAlternativeView {
   count: number;
   /** The mana a mana alternative adds to the spell's cost. */
   manaCost: string | null;
+  /** The key of the side of the cost the alternative is, which the payment of the objects it takes names; null for
+   *  the mana and life alternatives, which take none. */
+  key: CostKey | null;
 }
 
 /** One way a card in the viewer's graveyard can be cast: flashback, an emblem's permission, retrace, … */

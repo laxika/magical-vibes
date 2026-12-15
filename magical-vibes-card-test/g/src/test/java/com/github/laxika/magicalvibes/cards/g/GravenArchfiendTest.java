@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.d.DemonicPact;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -93,7 +93,7 @@ class GravenArchfiendTest extends BaseCardTest {
     private void castGravenArchfiendWithSacrifice(UUID sacrificeId) {
         harness.ensurePriority(player1);
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificeId)).build());
+                .pay(CostPayment.permanent(CostKey.additional(0), sacrificeId)).build());
     }
 
     private void addGravenArchfiendMana() {

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.e.EvolvingWilds;
 import com.github.laxika.magicalvibes.cards.h.Harrow;
 import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -175,7 +174,7 @@ class IntoThePitTest extends BaseCardTest {
 
         gs.playCardFromLibraryTop(gd, player1, CastRequest.builder()
                 .pay(CostPayment.permanent(CostKey.permission(0), pit.getId()))
-                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId())).build());
+                .pay(CostPayment.permanent(CostKey.additional(0), land.getId())).build());
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();

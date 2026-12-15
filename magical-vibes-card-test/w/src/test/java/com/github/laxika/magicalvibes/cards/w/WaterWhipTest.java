@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -55,7 +55,7 @@ class WaterWhipTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                .pay(CostPayment.permanents(CostKey.additional(0),
                         List.of(firstSource.getId(), secondSource.getId(), thirdSource.getId(),
                                 fourthSource.getId(), fifthSource.getId())))
                 .waterbendPaid(true).build());
@@ -135,7 +135,7 @@ class WaterWhipTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                .pay(CostPayment.permanents(CostKey.additional(0),
                         List.of(artifact.getId(), creature.getId()))).waterbendPaid(true)
                 .build());
 

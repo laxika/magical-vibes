@@ -2847,12 +2847,14 @@ public abstract class AiDecisionEngine {
     /** The single-object selection fields carried by a regular spell cast request. */
     protected record BeholdSelection(UUID permanentId, Integer handCardIndex) {
 
-        /** The behold payment naming this selection's permanent and hand card. */
-        CostPayment payment() {
-            return CostPayment.of(CostId.BEHOLD, permanentId == null ? List.of() : List.of(permanentId),
+        /** The behold payment naming this selection's permanent and hand card, keyed to the behold part of {@code parts}. */
+        CostPayment payment(List<CastCosts.PayableCost> parts) {
+            return CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.BEHOLD,
+                    permanentId == null ? List.of() : List.of(permanentId),
                     handCardIndex == null ? List.of() : List.of(handCardIndex), List.of());
         }
     }
+
 
     /** The optional creatures and generic reduction selected for a spell's alternate cost. */
     protected record CostReductionPlan(List<UUID> permanentIds, int reduction) {
@@ -2978,6 +2980,7 @@ public abstract class AiDecisionEngine {
         CostKey alternativeHandCardKey = discardHandCardIndex == null ? null
                 : alternativeCostHandCardKey(gameData, card);
         boolean reducesCost = costReductionPermanentIds != null && !costReductionPermanentIds.isEmpty();
+        List<CastCosts.PayableCost> parts = castingCostService.additionalCostParts(gameData, aiPlayer.getId(), card);
         return PlayCardRequest.forCard(cardIndex).xValue(effectiveXValue)
                 .targetId(collectEvidencePlan.targetId()).damageAssignments(damageAssignments)
                 .targetIds(collectEvidencePlan.targetIds()).convokeCreatureIds(convokeCreatureIds)
@@ -2986,17 +2989,22 @@ public abstract class AiDecisionEngine {
                 .chosenCreatureType(chosenCreatureType == null ? null : chosenCreatureType.name())
                 .payLifeForAdditionalCost(payLifeForManaReductions(gameData, card))
                 .chosenAdditionalCostObjectId(chosenAdditionalCostObjectId)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId))
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, costReductionPermanentIds))
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE,
+                .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.PERMANENT,
+                        sacrificePermanentId == null ? List.of() : List.of(sacrificePermanentId), List.of(), List.of()))
+                .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.PERMANENTS, costReductionPermanentIds,
+                        List.of(), List.of()))
+                .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.GRAVEYARD_CARDS, List.of(), List.of(),
                         collectEvidencePlan.graveyardCardIndices()))
-                .pay(CostPayment.handCard(alternativeHandCardKey != null ? alternativeHandCardKey : CostId.DISCARD,
-                        discardHandCardIndex))
-                .pay(CostPayment.handCards(CostId.DISCARDS, discardHandCardIndices))
+                .pay(alternativeHandCardKey != null
+                        ? CostPayment.handCard(alternativeHandCardKey, discardHandCardIndex)
+                        : CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.HAND_CARD, List.of(),
+                                discardHandCardIndex == null ? List.of() : List.of(discardHandCardIndex), List.of()))
+                .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.HAND_CARDS, List.of(), discardHandCardIndices,
+                        List.of()))
                 .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, imposedSacrificePermanentIds))
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
-                        additionalCostSacrificePermanentIds))
-                .pay(selection.payment())
+                .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.PERMANENTS,
+                        additionalCostSacrificePermanentIds, List.of(), List.of()))
+                .pay(selection.payment(parts))
                 .build()
                 .withModalXValue(announcedModalXValue(card, xValue))
                 .withAlternativeCostId(alternativeHandCardKey != null ? HandAlternativeCost.PRINTED_ID

@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -139,7 +138,7 @@ class KeyedCostPaymentCastTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         gs.playCard(gd, player1, CastRequest.forCard(0).kicked(true)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, ownLand.getId()))
+                .pay(CostPayment.permanent(CostKey.additional(0), ownLand.getId()))
                 .pay(CostPayment.permanent(CostKey.kicker(0), kickerLand.getId())).build());
 
         assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isKicked()).isTrue());
@@ -157,7 +156,7 @@ class KeyedCostPaymentCastTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         gs.playCard(gd, player1, CastRequest.forCard(0).kicked(true)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId()))
+                .pay(CostPayment.permanent(CostKey.additional(0), land.getId()))
                 .pay(CostPayment.permanent(CostKey.kicker(0), land.getId())).build());
 
         assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isKicked()).isTrue());
@@ -174,12 +173,12 @@ class KeyedCostPaymentCastTest extends BaseCardTest {
                 new KickerEffect(new PermanentIsLandPredicate(), "a land"))));
         harness.addMana(player1, ManaColor.RED, 1);
         CastRequest request = CastRequest.forCard(0).kicked(true)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId()))
+                .pay(CostPayment.permanent(CostKey.additional(0), land.getId()))
                 .pay(CostPayment.permanent(CostKey.kicker(0), land.getId())).build();
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, request))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("The costs KICKER 0 and SACRIFICE can't both be paid with one object");
+                .hasMessage("The costs KICKER 0 and ADDITIONAL 0 can't both be paid with one object");
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -197,7 +196,7 @@ class KeyedCostPaymentCastTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         gs.playCard(gd, player1, CastRequest.forCard(0).buyback(true)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, ownLand.getId()))
+                .pay(CostPayment.permanent(CostKey.additional(0), ownLand.getId()))
                 .pay(CostPayment.permanent(CostKey.buyback(0), buybackLand.getId())).build());
 
         assertThat(gd.stack).singleElement().satisfies(entry ->
@@ -208,8 +207,8 @@ class KeyedCostPaymentCastTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A kicker's sacrifice named under the spell's own sacrifice no longer pays the kicker")
-    void kickerSacrificeUnderTheSpellsOwnIdIsRefused() {
+    @DisplayName("A kicker's sacrifice keyed to an additional cost the spell doesn't have is refused and pays nothing")
+    void kickerSacrificeUnderAnAdditionalKeyIsRefused() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         Card spell = new Card();
         spell.setName("Kicked Gift");
@@ -220,9 +219,10 @@ class KeyedCostPaymentCastTest extends BaseCardTest {
         harness.setHand(player1, List.of(spell));
         harness.addMana(player1, ManaColor.RED, 1);
         CastRequest request = CastRequest.forCard(0).kicked(true)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId())).build();
+                .pay(CostPayment.permanent(CostKey.additional(0), land.getId())).build();
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, request)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> gs.playCard(gd, player1, request)).isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The spell has no cost ADDITIONAL 0 to pay");
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(land);

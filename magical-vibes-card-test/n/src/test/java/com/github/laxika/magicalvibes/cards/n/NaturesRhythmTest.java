@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -53,7 +52,6 @@ class NaturesRhythmTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 5);
 
         harness.getGameService().playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(2)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of()))
                 .pay(CostPayment.permanents(CostKey.permission(0), List.of(creature.getId()))).build());
 
         assertThat(creature.isTapped()).isTrue();
@@ -108,7 +106,6 @@ class NaturesRhythmTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 6);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(2)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of()))
                 .build());
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
@@ -132,7 +129,6 @@ class NaturesRhythmTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 4);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(2)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of()))
                 .pay(CostPayment.permanents(CostKey.permission(0), List.of(creature.getId()))).build());
         assertThat(creature.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();

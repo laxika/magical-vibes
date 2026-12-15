@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -25,6 +25,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({WildUnraveling.class, GrizzlyBears.class, SerraAngel.class})
 class WildUnravelingTest extends BaseCardTest {
+
+    /** The key of the blight side of its "[A] or [B]" additional cost. */
+    private static final CostKey BLIGHT_SIDE = CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 0);
 
     @Test
     void blightsACreatureAsTheAdditionalCost() {
@@ -146,7 +149,7 @@ class WildUnravelingTest extends BaseCardTest {
 
             new PlayCardRequestDispatchService(gs).dispatch(gd, player2, PlayCardRequest.forCard(0)
                     .targetId(bears.getId()).fromExileCardId(unraveling.getId())
-                    .pay(CostPayment.permanent(CostId.SACRIFICE, creature.getId())).build());
+                    .pay(CostPayment.permanent(BLIGHT_SIDE, creature.getId())).build());
 
             assertThat(creature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
             assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
@@ -165,7 +168,7 @@ class WildUnravelingTest extends BaseCardTest {
 
             new PlayCardRequestDispatchService(gs).dispatch(gd, player2, PlayCardRequest.forCard(0)
                     .targetId(bears.getId()).fromLibraryTop(true)
-                    .pay(CostPayment.permanent(CostId.SACRIFICE, creature.getId())).build());
+                    .pay(CostPayment.permanent(BLIGHT_SIDE, creature.getId())).build());
 
             assertThat(creature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
             assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();

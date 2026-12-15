@@ -21,7 +21,7 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -308,7 +308,7 @@ class FutureSightTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().targetId(target.getId())
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(zombie.getId()))).build());
+                .pay(CostPayment.permanents(CostKey.additional(0), List.of(zombie.getId()))).build());
 
         var choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice.playerId()).isEqualTo(player1.getId());

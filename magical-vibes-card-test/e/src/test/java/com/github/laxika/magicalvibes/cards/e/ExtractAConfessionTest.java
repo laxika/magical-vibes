@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -160,7 +160,7 @@ class ExtractAConfessionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1))).build()))
+                .pay(CostPayment.graveyardCards(CostKey.additional(0), List.of(0, 1))).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(firstEvidence, secondEvidence);
@@ -179,6 +179,6 @@ class ExtractAConfessionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ExtractAConfession()));
         harness.addMana(player1, ManaColor.BLACK, 2);
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))).build());
+                .pay(CostPayment.graveyardCards(CostKey.additional(0), List.of(0, 1, 2))).build());
     }
 }

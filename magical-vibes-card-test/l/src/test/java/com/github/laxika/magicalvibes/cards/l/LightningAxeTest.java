@@ -3,8 +3,9 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.a.AshcoatBear;
 import com.github.laxika.magicalvibes.cards.h.HavenwoodWurm;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostKey;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
@@ -54,7 +55,7 @@ class LightningAxeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
         gs.playCardFromExile(gd, player1, CastRequest.forCard(axe.getId()).targetId(target.getId())
-                .costChoices(CastCostChoices.discarding(0)).build());
+                .pay(CostPayment.handCard(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 0), 0)).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

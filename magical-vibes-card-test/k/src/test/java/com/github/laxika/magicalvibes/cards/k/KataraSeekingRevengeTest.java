@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.WaterbendingLesson;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -62,7 +62,7 @@ class KataraSeekingRevengeTest extends BaseCardTest {
         addMana();
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                .pay(CostPayment.permanents(CostKey.additional(0),
                         List.of(firstSource.getId(), secondSource.getId())))
                 .waterbendPaid(true).build());
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {

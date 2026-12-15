@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.cards.s.SliverQueen;
 import com.github.laxika.magicalvibes.cards.s.SphereOfResistance;
 import com.github.laxika.magicalvibes.cards.t.TormentingVoice;
 import com.github.laxika.magicalvibes.cards.y.YawgmothsWill;
-import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
@@ -423,7 +422,7 @@ class DreamHallsTest extends BaseCardTest {
         new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
                 .targetId(harness.getPermanentId(player2, "Fortress Kin-Guard"))
                 .pay(CostPayment.handCard(CostKey.alternativeCost(0), 1))
-                .pay(CostPayment.permanents(CostId.BEHOLD_SELECTION, List.of(dragon.getId()))).build()
+                .pay(CostPayment.permanents(CostKey.additional(0), List.of(dragon.getId()))).build()
                 .withAlternativeCostId(HandAlternativeCost.Source.GRANTED_DISCARD.id()));
 
         assertThat(gd.stack).hasSize(1);

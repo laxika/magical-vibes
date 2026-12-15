@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -30,7 +30,7 @@ class EmptyThePitsTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))).build());
+                .pay(CostPayment.graveyardCards(CostKey.additional(0), List.of(0, 1, 2))).build());
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -87,7 +87,7 @@ class EmptyThePitsTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1))).build());
+                .pay(CostPayment.graveyardCards(CostKey.additional(0), List.of(0, 1))).build());
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .containsExactlyInAnyOrderElementsOf(graveyard);
@@ -106,7 +106,7 @@ class EmptyThePitsTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1))).build()))
+                .pay(CostPayment.graveyardCards(CostKey.additional(0), List.of(0, 1))).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
     }

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.cards.o.OodSphere;
 import com.github.laxika.magicalvibes.cards.w.WalkingCorpse;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -167,7 +167,7 @@ class BoneSplintersTest extends BaseCardTest {
 
         gs.playCard(gd, player1, CastRequest.forCard(0).targetId(target.getId())
                 .convokeCreatureIds(List.of(corpse.getId()))
-                .pay(CostPayment.permanent(CostId.SACRIFICE, gravebane.getId())).build());
+                .pay(CostPayment.permanent(CostKey.additional(0), gravebane.getId())).build());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
         assertThat(corpse.isTapped()).isFalse();
@@ -196,7 +196,7 @@ class BoneSplintersTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
                 .targetId(opponentCreature.getId()).convokeCreatureIds(List.of(corpse.getId()))
-                .pay(CostPayment.permanent(CostId.SACRIFICE, opponentCreature.getId())).build()))
+                .pay(CostPayment.permanent(CostKey.additional(0), opponentCreature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(corpse.isTapped()).isFalse();

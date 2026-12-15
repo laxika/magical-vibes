@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.s.SnoopingNewsie;
 import com.github.laxika.magicalvibes.cards.s.SocialClimber;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -44,7 +44,7 @@ class CutOfTheProfitsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 4);
 
         gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, casualtyCreature.getId()))
+                .pay(CostPayment.permanent(CostKey.additional(0), casualtyCreature.getId()))
                 .build());
         resolveAllTriggers();
 
@@ -79,7 +79,7 @@ class CutOfTheProfitsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 4);
 
         gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, creature.getId())).build());
+                .pay(CostPayment.permanent(CostKey.additional(0), creature.getId())).build());
 
         harness.assertInGraveyard(player1, "Social Climber");
         harness.assertLife(player1, 20);
@@ -107,7 +107,7 @@ class CutOfTheProfitsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 4);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, creature.getId())).build()))
+                .pay(CostPayment.permanent(CostKey.additional(0), creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
@@ -122,7 +122,7 @@ class CutOfTheProfitsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 4);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, creature.getId())).build()))
+                .pay(CostPayment.permanent(CostKey.additional(0), creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);

@@ -65,7 +65,7 @@ import com.github.laxika.magicalvibes.model.effect.TieredManaCost;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -85,6 +85,7 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -347,7 +348,8 @@ public class AdditionalSpellCostService {
      * sacrifice (Phyrexian Tribute's "sacrifice two creatures" or an entwine sacrifice), a "tap any number of permanents
      * you control" cost (Burn at the Stake), or a "return any number of permanents you control to
      * hand" cost (Infernal Harvest); no spell carries more than one of these. The single-permanent
-     * costs keep using {@code sacrificePermanentId}.
+     * costs keep using {@code sacrificePermanentId}. {@code anyOfSide} is the side of the spell's "[A] or [B]"
+     * additional cost the cast announces by keying a payment to it (CR 601.2b), -1 when it announces none.
      */
     public record CostSelection(
             UUID sacrificePermanentId,
@@ -363,7 +365,8 @@ public class AdditionalSpellCostService {
             List<Integer> beholdHandCardIndices,
             CardSubtype beholdChosenSubtype,
             UUID chosenObjectId,
-            Boolean payLifeForAdditionalCost
+            Boolean payLifeForAdditionalCost,
+            int anyOfSide
     ) {
         public CostSelection(UUID sacrificePermanentId,
                              List<Integer> exileGraveyardCardIndices, Integer discardHandCardIndex,
@@ -374,7 +377,7 @@ public class AdditionalSpellCostService {
             this(sacrificePermanentId, exileGraveyardCardIndices,
                     discardHandCardIndex, discardHandCardIndices, escalateModeCount, spellCardIndex,
                     sacrificePermanentIds, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds,
-                    beholdHandCardIndices, beholdChosenSubtype, null, null);
+                    beholdHandCardIndices, beholdChosenSubtype, null, null, -1);
         }
 
         public CostSelection(UUID sacrificePermanentId,
@@ -387,7 +390,7 @@ public class AdditionalSpellCostService {
             this(sacrificePermanentId, exileGraveyardCardIndices,
                     discardHandCardIndex, discardHandCardIndices, escalateModeCount, spellCardIndex,
                     sacrificePermanentIds, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds,
-                    beholdHandCardIndices, beholdChosenSubtype, chosenObjectId, null);
+                    beholdHandCardIndices, beholdChosenSubtype, chosenObjectId, null, -1);
         }
 
         public CostSelection(UUID sacrificePermanentId,
@@ -400,7 +403,7 @@ public class AdditionalSpellCostService {
             this(sacrificePermanentId, exileGraveyardCardIndices,
                     discardHandCardIndex, discardHandCardIndices, escalateModeCount, spellCardIndex,
                     sacrificePermanentIds, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds,
-                    beholdHandCardIndices, beholdChosenSubtype, null, payLifeForAdditionalCost);
+                    beholdHandCardIndices, beholdChosenSubtype, null, payLifeForAdditionalCost, -1);
         }
 
         public CostSelection(UUID sacrificePermanentId,
@@ -412,7 +415,7 @@ public class AdditionalSpellCostService {
             this(sacrificePermanentId, exileGraveyardCardIndices,
                     discardHandCardIndex, discardHandCardIndices, escalateModeCount, spellCardIndex,
                     sacrificePermanentIds, beholdPermanentId, beholdHandCardIndex, beholdPermanentIds,
-                    beholdHandCardIndices, null, null, null);
+                    beholdHandCardIndices, null, null, null, -1);
         }
 
         public CostSelection(UUID sacrificePermanentId,
@@ -428,19 +431,6 @@ public class AdditionalSpellCostService {
         public static CostSelection none() {
             return new CostSelection(null, null, null, null, 0, -1, List.of(), null, null,
                     List.of(), List.of());
-        }
-
-        /**
-         * The selection a cast that isn't from hand announces with {@code choices} (CR 601.2b), with
-         * {@code sacrificePermanentId} the single permanent it names for a sacrifice, a blight or a forage's Food.
-         */
-        public static CostSelection of(com.github.laxika.magicalvibes.model.CastCostChoices choices,
-                                       UUID sacrificePermanentId) {
-            List<Integer> exiled = choices.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices();
-            return new CostSelection(sacrificePermanentId, exiled.isEmpty() ? null : exiled,
-                    choices.payment(CostId.DISCARD).handCardIndex(), null, 0, -1,
-                    choices.payment(CostId.ADDITIONAL_COST_SACRIFICE).permanentIds(), null, null, List.of(), List.of(), null, null,
-                    choices.payLifeForAdditionalCost());
         }
 
         /** Convenience for the common single-discard / no-escalate case. */
@@ -757,21 +747,30 @@ public class AdditionalSpellCostService {
     }
 
     /**
-     * The alternative of an "[A] or [B]" additional cost the caster announced (CR 601.2b), read from the cast request:
-     * the alternative whose selection field is filled in (a sacrificed or countered permanent, a discarded card,
-     * exiled graveyard cards, tapped permanents, {@code payLifeForAdditionalCost}). With none filled in, the mana
-     * alternative is paid, else the life alternative. A request naming two alternatives, or none when the cost has
-     * neither a mana nor a life alternative, is refused.
+     * The alternative of an "[A] or [B]" additional cost the caster announced (CR 601.2b): the side a payment is keyed
+     * to ({@code selection.anyOfSide()}, the {@code alternative} of its {@link CostKey}), else its life alternative
+     * when {@code payLifeForAdditionalCost} says so and it has one. Otherwise the mana alternative is paid, else the life
+     * alternative. A request announcing two alternatives, or none when the cost has neither a mana nor a life
+     * alternative, is refused.
      */
     public CostEffect chosenAlternative(AnyOfCost cost, CostSelection selection, Card card) {
-        List<CostEffect> selected = cost.alternatives().stream()
-                .filter(alternative -> selectsAlternative(alternative, selection)).toList();
         String mustPay = mustPayMessage(cost, card);
-        if (selected.size() > 1) {
-            throw new IllegalStateException(mustPay + ": choose only one additional cost payment");
+        boolean paysLife = Boolean.TRUE.equals(selection.payLifeForAdditionalCost());
+        if (selection.anyOfSide() >= 0) {
+            if (selection.anyOfSide() >= cost.alternatives().size()) {
+                throw new IllegalStateException(mustPay + ": the cost has no such alternative");
+            }
+            CostEffect chosen = cost.alternatives().get(selection.anyOfSide());
+            if (paysLife && !(chosen instanceof PayLifeCost)) {
+                throw new IllegalStateException(mustPay + ": choose only one additional cost payment");
+            }
+            return chosen;
         }
-        if (selected.size() == 1) {
-            return selected.getFirst();
+        if (paysLife) {
+            Optional<CostEffect> life = cost.alternatives().stream().filter(PayLifeCost.class::isInstance).findFirst();
+            if (life.isPresent()) {
+                return life.get();
+            }
         }
         return cost.alternatives().stream().filter(PayManaCost.class::isInstance).findFirst()
                 .or(() -> cost.alternatives().stream().filter(PayLifeCost.class::isInstance).findFirst())
@@ -782,22 +781,6 @@ public class AdditionalSpellCostService {
         return "Must " + String.join(" or ",
                 cost.alternatives().stream().map(AdditionalSpellCostService::alternativeWords).toList())
                 + " to cast " + card.getName();
-    }
-
-    private static boolean selectsAlternative(CostEffect alternative, CostSelection selection) {
-        return switch (alternative) {
-            case SacrificePermanentCost ignored -> selection.sacrificePermanentId() != null;
-            case PutCounterOnControlledCreatureCost ignored -> selection.sacrificePermanentId() != null;
-            case DiscardCardTypeCost ignored -> selection.discardHandCardIndex() != null;
-            case ExileCardsFromGraveyardCost ignored -> selection.exileGraveyardCardIndices() != null
-                    && !selection.exileGraveyardCardIndices().isEmpty();
-            case TapMultiplePermanentsCost ignored -> selection.sacrificePermanentIds() != null
-                    && !selection.sacrificePermanentIds().isEmpty();
-            case PayLifeCost ignored -> Boolean.TRUE.equals(selection.payLifeForAdditionalCost());
-            case ForageCost ignored -> selection.sacrificePermanentId() != null
-                    || selection.exileGraveyardCardIndices() != null && !selection.exileGraveyardCardIndices().isEmpty();
-            default -> false;
-        };
     }
 
     /** The words "Must [alternative] or [alternative]" names an alternative of an "[A] or [B]" cost with. */
@@ -832,19 +815,24 @@ public class AdditionalSpellCostService {
     /**
      * The alternatives of {@code card}'s "[A] or [B]" additional cast cost its caster chooses from while casting it from
      * hand, the command zone, exile or the top of a library (CR 601.2b), in the cost's order, each with the objects that can pay it and whether it can be paid now
-     * (CR 118.3). Foraging is offered as its two ways, sacrificing a Food or exiling three cards from the graveyard.
-     * Empty when the card has no such cost, or only a life-or-mana one, which the cast request answers with its
-     * "pay life" flag.
+     * (CR 118.3), and the key a payment naming its objects is keyed to: the cost's position among the spell's
+     * additional costs with the side's ({@link CostKey.Group#ADDITIONAL}). Foraging is offered as its two ways,
+     * sacrificing a Food or exiling three cards from the graveyard, both under the forage side's key. Empty when the
+     * card has no such cost, or only a life-or-mana one, which the cast request answers with its "pay life" flag.
      */
     public List<CastCostAlternative> castCostAlternatives(GameData gameData, UUID playerId, Card card) {
-        AnyOfCost anyOf = peek(card).anyOfCost();
+        ExtractedCosts costs = peek(card);
+        AnyOfCost anyOf = costs.anyOfCost();
         if (anyOf == null) {
             return List.of();
         }
+        int position = costs.extractedCosts().indexOf(anyOf);
         List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
         List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
         List<CastCostAlternative> alternatives = new ArrayList<>();
-        for (CostEffect alternative : anyOf.alternatives()) {
+        for (int side = 0; side < anyOf.alternatives().size(); side++) {
+            CostEffect alternative = anyOf.alternatives().get(side);
+            CostKey key = CostKey.alternative(CostKey.Group.ADDITIONAL, position, side);
             if (alternative instanceof ForageCost forage) {
                 List<UUID> foods = permanentIds(battlefield, permanent ->
                         predicateEvaluationService.matchesPermanentPredicate(
@@ -853,51 +841,51 @@ public class AdditionalSpellCostService {
                 List<Integer> graveyardCards = graveyardIndices(graveyard, candidate ->
                         !candidate.getId().equals(card.getId()));
                 alternatives.add(new CastCostAlternative(CastCostAlternative.Kind.SACRIFICE,
-                        "Forage: sacrifice a Food", !foods.isEmpty(), foods, List.of(), List.of(), 1, null));
+                        "Forage: sacrifice a Food", !foods.isEmpty(), foods, List.of(), List.of(), 1, null, key));
                 alternatives.add(new CastCostAlternative(CastCostAlternative.Kind.EXILE_FROM_GRAVEYARD,
                         "Forage: exile " + forage.consumedGraveyardCardCount() + " cards from your graveyard",
                         graveyardCards.size() >= forage.consumedGraveyardCardCount(), List.of(), List.of(),
-                        graveyardCards, forage.consumedGraveyardCardCount(), null));
+                        graveyardCards, forage.consumedGraveyardCardCount(), null, key));
                 continue;
             }
-            alternatives.add(castCostAlternative(gameData, playerId, card, alternative, battlefield, graveyard));
+            alternatives.add(castCostAlternative(gameData, playerId, card, alternative, battlefield, graveyard, key));
         }
         return alternatives;
     }
 
     private CastCostAlternative castCostAlternative(GameData gameData, UUID playerId, Card card, CostEffect alternative,
-                                                    List<Permanent> battlefield, List<Card> graveyard) {
+                                                    List<Permanent> battlefield, List<Card> graveyard, CostKey key) {
         boolean payable = alternativeSatisfiable(gameData, playerId, card, alternative, false);
         String label = alternativeLabel(alternative);
         return switch (alternative) {
             case PayManaCost cost -> new CastCostAlternative(CastCostAlternative.Kind.PAY_MANA, label, payable,
-                    List.of(), List.of(), List.of(), 0, cost.manaCost());
+                    List.of(), List.of(), List.of(), 0, cost.manaCost(), null);
             case PayLifeCost ignored -> new CastCostAlternative(CastCostAlternative.Kind.PAY_LIFE, label, payable,
-                    List.of(), List.of(), List.of(), 0, null);
+                    List.of(), List.of(), List.of(), 0, null, null);
             case DiscardCardTypeCost cost -> new CastCostAlternative(CastCostAlternative.Kind.DISCARD, label, payable,
-                    List.of(), discardCostIndices(gameData, playerId, card, cost), List.of(), cost.count(), null);
+                    List.of(), discardCostIndices(gameData, playerId, card, cost), List.of(), cost.count(), null, key);
             case SacrificePermanentCost cost -> new CastCostAlternative(CastCostAlternative.Kind.SACRIFICE, label,
                     payable, permanentIds(battlefield, permanent ->
                             predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, cost.filter())
                                     && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent)),
-                    List.of(), List.of(), cost.count(), null);
+                    List.of(), List.of(), cost.count(), null, key);
             case PutCounterOnControlledCreatureCost cost -> new CastCostAlternative(
                     CastCostAlternative.Kind.PUT_COUNTERS, label, payable, permanentIds(battlefield, permanent ->
                             isChoosableCreature(gameData, permanent)
                                     && canReceiveCounters(gameData, permanent, cost.counterType())),
-                    List.of(), List.of(), 1, null);
+                    List.of(), List.of(), 1, null, key);
             case TapMultiplePermanentsCost cost -> new CastCostAlternative(CastCostAlternative.Kind.TAP, label,
                     payable, permanentIds(battlefield, permanent -> !permanent.isTapped()
                             && predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, cost.filter())
                             && !gameQueryService.cantBeChosen(gameData, permanent)),
-                    List.of(), List.of(), fixedTapCount(cost), null);
+                    List.of(), List.of(), fixedTapCount(cost), null, key);
             case ExileCardsFromGraveyardCost cost -> new CastCostAlternative(
                     CastCostAlternative.Kind.EXILE_FROM_GRAVEYARD, label, payable, List.of(), List.of(),
                     graveyardIndices(graveyard, candidate ->
                             (cost.requiredType() == null || candidate.hasType(cost.requiredType()))
                                     && (cost.predicate() == null || predicateEvaluationService.matchesCardPredicate(
                                     candidate, cost.predicate(), null, gameData))),
-                    cost.count(), null);
+                    cost.count(), null, key);
             default -> throw new IllegalStateException(
                     "A cast request can't name " + alternativeWords(alternative) + " as an additional cost payment");
         };
@@ -2750,12 +2738,11 @@ public class AdditionalSpellCostService {
 
     private void validateExileXCardsFromGraveyardCost(GameData gameData, Player player, Card card,
                                                       ExileCardsFromGraveyardCost cost,
-                                                      List<Integer> exileGraveyardCardIndices,
+                                                      List<Integer> selectedIndices,
                                                       Integer announcedXValue) {
         List<Card> graveyard = gameData.playerGraveyards.get(player.getId());
-        if (exileGraveyardCardIndices == null) {
-            throw new IllegalStateException("Must specify cards to exile from your graveyard to cast " + card.getName());
-        }
+        // A cast naming no card for the cost exiles none: X is then 0, a legal payment
+        List<Integer> exileGraveyardCardIndices = selectedIndices == null ? List.of() : selectedIndices;
         if (announcedXValue != null && gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX()
                 && exileGraveyardCardIndices.size() != announcedXValue) {
             throw new IllegalStateException("Must exile exactly " + announcedXValue

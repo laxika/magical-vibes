@@ -17,8 +17,7 @@ import java.util.UUID;
  * ({@link #normalize}), and a cost's payer reads the entry of its cost ({@link #find}, {@link #findOrEmpty}).
  *
  * <p>A {@link CostId} payment names only the objects its id takes ({@link CostId#permanents()},
- * {@link CostId#handCards()}, {@link CostId#graveyardCards()}): one naming objects in a slot its cost has none of,
- * several where it takes one, or one of each where it takes one object in all ({@link CostId#oneObjectInAll()}) is
+ * {@link CostId#handCards()}, {@link CostId#graveyardCards()}): one naming objects in a slot its cost has none of is
  * refused, so a client or AI bug is reported instead of leaving the cost's objects unread. That holds for every way a
  * payment is made: the factories, {@link #as}, {@link #adding} and the wire. A {@link CostKey} payment is checked
  * against what its cost takes when the cast is validated, before anything is paid (CR 601.2h), since only the cast
@@ -28,8 +27,7 @@ import java.util.UUID;
  * it by the time the cost is paid (CR 601.2a). The lists are unmodifiable copies, and a {@code null} list is empty.
  *
  * <p>The factories that take one list or one object return {@code null} when given {@code null}, and a request
- * builder's {@code pay(null)} names nothing. A payment naming no object is the same as none ({@link #dropEmpty}), save
- * where a request says otherwise: a cast from a graveyard tells an empty {@link CostId#GRAVEYARD_EXILE} from none.
+ * builder's {@code pay(null)} names nothing. A payment naming no object is the same as none ({@link #dropEmpty}).
  */
 public record CostPayment(CostRef costId, List<UUID> permanentIds, List<Integer> handCardIndices,
                           List<Integer> graveyardCardIndices) {
@@ -42,10 +40,6 @@ public record CostPayment(CostRef costId, List<UUID> permanentIds, List<Integer>
         if (costId instanceof CostId id) {
             requireFits(id, id.permanents(), id.handCards(), id.graveyardCards(), permanentIds, handCardIndices,
                     graveyardCardIndices);
-            if (id.oneObjectInAll()
-                    && permanentIds.size() + handCardIndices.size() + graveyardCardIndices.size() > 1) {
-                throw new IllegalArgumentException("The cost " + id + " takes one object in all");
-            }
         }
     }
 

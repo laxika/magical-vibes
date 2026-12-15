@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.cards.g.GoblinRaider;
 import com.github.laxika.magicalvibes.cards.h.HeatRay;
 import com.github.laxika.magicalvibes.cards.r.Raze;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -251,7 +251,7 @@ class TemporalApertureTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().targetId(targetLand.getId())
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                .pay(CostPayment.permanents(CostKey.additional(0),
                         List.of(sacrificedLand.getId()))).build());
 
         harness.assertInGraveyard(player1, "Forest");

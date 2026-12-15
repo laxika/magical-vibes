@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.BattleBrawler;
 import com.github.laxika.magicalvibes.cards.m.MarduShadowspear;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -117,7 +117,7 @@ class TasigursCrueltyTest extends BaseCardTest {
 
     private void castWithDelve(List<Integer> indices) {
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, indices)).build());
+                .pay(CostPayment.graveyardCards(CostKey.additional(0), indices)).build());
     }
 
     private void castTasigursCruelty() {

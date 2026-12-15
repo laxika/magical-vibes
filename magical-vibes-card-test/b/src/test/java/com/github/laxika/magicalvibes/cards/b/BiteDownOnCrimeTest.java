@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -45,7 +45,7 @@ class BiteDownOnCrimeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
 
         gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(attacker.getId(), victim.getId()))
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))).build());
+                .pay(CostPayment.graveyardCards(CostKey.additional(0), List.of(0, 1, 2))).build());
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrderElementsOf(evidence);
@@ -112,7 +112,7 @@ class BiteDownOnCrimeTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
                 .targetIds(List.of(attacker.getId(), victim.getId()))
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1))).build()))
+                .pay(CostPayment.graveyardCards(CostKey.additional(0), List.of(0, 1))).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("collect evidence 6");
 

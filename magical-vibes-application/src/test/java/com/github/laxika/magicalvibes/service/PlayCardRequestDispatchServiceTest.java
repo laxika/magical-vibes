@@ -89,15 +89,15 @@ class PlayCardRequestDispatchServiceTest {
                 .phyrexianLifeCount(2).kicked(true)
                 .repeatedAdditionalCosts(List.of("{1}{G}")).buyback(true).beholdCreatureType("ELF").morph(false)
                 .chosenCreatureType("GOBLIN").waterbendPaid(true).payLifeForAdditionalCost(true)
-                .adventure(false).pay(CostPayment.permanent(CostId.SACRIFICE, sacrifice))
+                .adventure(false).pay(CostPayment.permanent(CostKey.additional(0), sacrifice))
                 .pay(CostPayment.permanents(CostKey.alternativeCost(0), List.of(altSacrifice)))
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(6, 7)))
-                .pay(CostPayment.handCard(CostId.DISCARD, 8))
-                .pay(CostPayment.handCards(CostId.DISCARDS, List.of(9, 10)))
+                .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of(6, 7)))
+                .pay(CostPayment.handCard(CostKey.additional(2), 8))
+                .pay(CostPayment.handCards(CostKey.additional(3), List.of(9, 10)))
                 .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, List.of(imposedSacrifice)))
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(multiSacrifice)))
-                .pay(CostPayment.permanent(CostId.BEHOLD, beholdPermanent))
-                .pay(CostPayment.of(CostId.BEHOLD_SELECTION, List.of(multiBeholdPermanent), List.of(12, 13), null))
+                .pay(CostPayment.permanents(CostKey.additional(4), List.of(multiSacrifice)))
+                .pay(CostPayment.permanent(CostKey.additional(5), beholdPermanent))
+                .pay(CostPayment.of(CostKey.additional(6), List.of(multiBeholdPermanent), List.of(12, 13), null))
                 .build();
 
         dispatchService.dispatch(gameData, player, request);
@@ -105,17 +105,17 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).playCard(gameData, player, CastRequest.forCard(1).xValue(4).targetId(targetId)
                 .targetIds(List.of(extraTarget)).damageAssignments(damage)
                 .convokeCreatureIds(List.of(convoke)).phyrexianLifeCount(2)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrifice))
+                .pay(CostPayment.permanent(CostKey.additional(0), sacrifice))
                 .pay(CostPayment.permanents(CostKey.alternativeCost(0), List.of(altSacrifice)))
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(6, 7)))
-                .kicked(true).pay(CostPayment.handCard(CostId.DISCARD, 8))
-                .pay(CostPayment.handCards(CostId.DISCARDS, List.of(9, 10)))
+                .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of(6, 7)))
+                .kicked(true).pay(CostPayment.handCard(CostKey.additional(2), 8))
+                .pay(CostPayment.handCards(CostKey.additional(3), List.of(9, 10)))
                 .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, List.of(imposedSacrifice)))
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                .pay(CostPayment.permanents(CostKey.additional(4),
                         List.of(multiSacrifice))).repeatedAdditionalCosts(List.of("{1}{G}"))
-                .buyback(true).pay(CostPayment.permanent(CostId.BEHOLD, beholdPermanent))
-                .pay(CostPayment.permanents(CostId.BEHOLD_SELECTION, List.of(multiBeholdPermanent)))
-                .pay(CostPayment.handCards(CostId.BEHOLD_SELECTION, List.of(12, 13)))
+                .buyback(true).pay(CostPayment.permanent(CostKey.additional(5), beholdPermanent))
+                .pay(CostPayment.permanents(CostKey.additional(6), List.of(multiBeholdPermanent)))
+                .pay(CostPayment.handCards(CostKey.additional(6), List.of(12, 13)))
                 .beholdChosenSubtype(CardSubtype.ELF).chosenCreatureType(CardSubtype.GOBLIN).waterbendPaid(true)
                 .payLifeForAdditionalCost(true).build());
         verifyNoMoreInteractions(gameService);
@@ -130,13 +130,13 @@ class PlayCardRequestDispatchServiceTest {
                 .chosenCreatureType("GOBLIN").waterbendPaid(true).payLifeForAdditionalCost(true)
                 .chosenAdditionalCostObjectId(chosenObject)
                 .pay(CostPayment.handCard(CostKey.alternativeCost(0), 1))
-                .pay(CostPayment.permanent(CostId.BEHOLD, beholdPermanent)).build();
+                .pay(CostPayment.permanent(CostKey.additional(5), beholdPermanent)).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCard(gameData, player, CastRequest.forCard(0)
                 .pay(CostPayment.handCard(CostKey.alternativeCost(0), 1))
-                .pay(CostPayment.permanent(CostId.BEHOLD, beholdPermanent)).beholdChosenSubtype(CardSubtype.ELF)
+                .pay(CostPayment.permanent(CostKey.additional(5), beholdPermanent)).beholdChosenSubtype(CardSubtype.ELF)
                 .chosenCreatureType(CardSubtype.GOBLIN).waterbendPaid(true).payLifeForAdditionalCost(true)
                 .chosenAdditionalCostObjectId(chosenObject).build());
         verifyNoMoreInteractions(gameService);
@@ -149,13 +149,13 @@ class PlayCardRequestDispatchServiceTest {
         UUID chosenObject = UUID.randomUUID();
         PlayCardRequest request = PlayCardRequest.forCard(0).kicked(true).chosenCreatureType("GOBLIN")
                 .waterbendPaid(true).payLifeForAdditionalCost(true).chosenAdditionalCostObjectId(chosenObject)
-                .modalXValue(4).pay(CostPayment.handCard(CostId.DISCARD, 2))
+                .modalXValue(4).pay(CostPayment.handCard(CostKey.additional(2), 2))
                 .pay(CostPayment.permanents(CostId.CASUALTY, List.of(casualty))).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCard(gameData, player, CastRequest.forCard(0).modalXValue(4).kicked(true)
-                .pay(CostPayment.handCard(CostId.DISCARD, 2)).chosenCreatureType(CardSubtype.GOBLIN).waterbendPaid(true)
+                .pay(CostPayment.handCard(CostKey.additional(2), 2)).chosenCreatureType(CardSubtype.GOBLIN).waterbendPaid(true)
                 .payLifeForAdditionalCost(true).chosenAdditionalCostObjectId(chosenObject)
                 .pay(CostPayment.permanents(CostId.CASUALTY, List.of(casualty))).build());
         verifyNoMoreInteractions(gameService);
@@ -168,14 +168,14 @@ class PlayCardRequestDispatchServiceTest {
         UUID target = UUID.randomUUID();
         PlayCardRequest request = PlayCardRequest.forCard(0).targetIds(List.of(target)).kicked(true)
                 .waterbendPaid(true).payLifeForAdditionalCost(true).giftPromised(true)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed))
-                .pay(CostPayment.handCard(CostId.DISCARD, 1)).build();
+                .pay(CostPayment.permanent(CostKey.additional(0), sacrificed))
+                .pay(CostPayment.handCard(CostKey.additional(2), 1)).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCard(gameData, player, CastRequest.forCard(0).targetIds(List.of(target))
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed)).kicked(true)
-                .pay(CostPayment.handCard(CostId.DISCARD, 1)).waterbendPaid(true)
+                .pay(CostPayment.permanent(CostKey.additional(0), sacrificed)).kicked(true)
+                .pay(CostPayment.handCard(CostKey.additional(2), 1)).waterbendPaid(true)
                 .payLifeForAdditionalCost(true).giftPromised(true).build());
         verifyNoMoreInteractions(gameService);
     }
@@ -261,12 +261,12 @@ class PlayCardRequestDispatchServiceTest {
         PlayCardRequest request = PlayCardRequest.forCard(0)
                 .pay(CostPayment.permanents(CostId.CONSPIRE, List.of(UUID.randomUUID())))
                 .pay(CostPayment.handCards(CostId.SPLICE, List.of(1)))
-                .pay(CostPayment.handCard(CostId.DISCARD, 2)).build();
+                .pay(CostPayment.handCard(CostKey.additional(2), 2)).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCard(gameData, player, CastRequest.forCard(0)
-                .pay(CostPayment.handCard(CostId.DISCARD, 2)).build());
+                .pay(CostPayment.handCard(CostKey.additional(2), 2)).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -285,10 +285,10 @@ class PlayCardRequestDispatchServiceTest {
     void emptyCostListsNormalizedToNull() {
         PlayCardRequest request = PlayCardRequest.forCard(0)
                 .pay(CostPayment.permanents(CostKey.alternativeCost(0), List.of()))
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of()))
-                .pay(CostPayment.handCards(CostId.DISCARDS, List.of()))
+                .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of()))
+                .pay(CostPayment.handCards(CostKey.additional(3), List.of()))
                 .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, List.of()))
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of())).build();
+                .pay(CostPayment.permanents(CostKey.additional(4), List.of())).build();
 
         dispatchService.dispatch(gameData, player, request);
 
@@ -415,14 +415,14 @@ class PlayCardRequestDispatchServiceTest {
         UUID chosenObject = UUID.randomUUID();
         PlayCardRequest request = PlayCardRequest.forCard(0).convokeCreatureIds(List.of(convoker))
                 .phyrexianLifeCount(2).kicked(true).waterbendPaid(true).alternateCost(true)
-                .chosenAdditionalCostObjectId(chosenObject).pay(CostPayment.permanent(CostId.BEHOLD, beheld))
+                .chosenAdditionalCostObjectId(chosenObject).pay(CostPayment.permanent(CostKey.additional(5), beheld))
                 .build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCard(gameData, player, CastRequest.forCard(0).forceAlternateCost(true)
                 .convokeCreatureIds(List.of(convoker)).phyrexianLifeCount(2).kicked(true)
-                .pay(CostPayment.permanent(CostId.BEHOLD, beheld))
+                .pay(CostPayment.permanent(CostKey.additional(5), beheld))
                 .waterbendPaid(true).chosenAdditionalCostObjectId(chosenObject).build());
         verifyNoMoreInteractions(gameService);
     }
@@ -447,18 +447,18 @@ class PlayCardRequestDispatchServiceTest {
         UUID sacrificed = UUID.randomUUID();
         UUID tapped = UUID.randomUUID();
         PlayCardRequest request = PlayCardRequest.forCard(2).payLifeForAdditionalCost(true).alternateCost(true)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed))
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1)))
-                .pay(CostPayment.handCard(CostId.DISCARD, 3))
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(tapped))).build();
+                .pay(CostPayment.permanent(CostKey.additional(0), sacrificed))
+                .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of(0, 1)))
+                .pay(CostPayment.handCard(CostKey.additional(2), 3))
+                .pay(CostPayment.permanents(CostKey.additional(4), List.of(tapped))).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCard(gameData, player, CastRequest.forCard(2).forceAlternateCost(true)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed))
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1)))
-                .pay(CostPayment.handCard(CostId.DISCARD, 3))
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                .pay(CostPayment.permanent(CostKey.additional(0), sacrificed))
+                .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of(0, 1)))
+                .pay(CostPayment.handCard(CostKey.additional(2), 3))
+                .pay(CostPayment.permanents(CostKey.additional(4),
                         List.of(tapped))).payLifeForAdditionalCost(true).build());
         verifyNoMoreInteractions(gameService);
     }
@@ -610,7 +610,7 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
-    @DisplayName("Flashback cast passes its permission's keyed payments through and its own choices apart")
+    @DisplayName("Flashback cast passes the payments keyed to its permission's and its own costs through as named")
     void flashbackPassesPermissionPaymentsAndChoices() {
         UUID targetId = UUID.randomUUID();
         UUID tapPayment = UUID.randomUUID();
@@ -619,21 +619,19 @@ class PlayCardRequestDispatchServiceTest {
 
         PlayCardRequest request = PlayCardRequest.forCard(2).xValue(1).targetId(targetId).flashback(true)
                 .chosenGraveyardType("CREATURE")
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(tapPayment)))
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(4)))
+                .pay(CostPayment.permanents(CostKey.additional(4), List.of(tapPayment)))
+                .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of(4)))
                 .pay(CostPayment.permanent(CostKey.permission(0), permissionTap)).pay(permissionDiscard)
-                .pay(CostPayment.handCard(CostId.DISCARD, 3)).build();
+                .pay(CostPayment.handCard(CostKey.additional(2), 3)).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(2).xValue(1).targetId(targetId)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE,
+                .pay(CostPayment.graveyardCards(CostKey.additional(1),
                         List.of(4))).chosenGraveyardType(CardType.CREATURE)
                 .pay(CostPayment.permanent(CostKey.permission(0), permissionTap)).pay(permissionDiscard)
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(tapPayment)))
-                .costChoices(CastCostChoices.naming(List.of(
-                        CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(4)),
-                        CostPayment.handCard(CostId.DISCARD, 3)))).build());
+                .pay(CostPayment.permanents(CostKey.additional(4), List.of(tapPayment)))
+                .pay(CostPayment.handCard(CostKey.additional(2), 3)).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -643,14 +641,13 @@ class PlayCardRequestDispatchServiceTest {
         UUID sacrificed = UUID.randomUUID();
         PlayCardRequest request = PlayCardRequest.forCard(0).flashback(true).kicked(true)
                 .repeatedAdditionalCosts(List.of("{1}{G}", "{1}{G}"))
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed)).build();
+                .pay(CostPayment.permanent(CostKey.additional(0), sacrificed)).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(0)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed))
-                .costChoices(CastCostChoices.paying(true, List.of("{1}{G}", "{1}{G}"))
-                        .with(CostPayment.permanent(CostId.SACRIFICE, sacrificed)))
+                .pay(CostPayment.permanent(CostKey.additional(0), sacrificed))
+                .costChoices(CastCostChoices.paying(true, List.of("{1}{G}", "{1}{G}")))
                 .build());
         verifyNoMoreInteractions(gameService);
     }
@@ -676,16 +673,15 @@ class PlayCardRequestDispatchServiceTest {
         CostPayment repeated = CostPayment.of(CostKey.repeated(0), List.of(), List.of(1), List.of(3, 4));
         PlayCardRequest request = PlayCardRequest.forCard(0).flashback(true).kicked(true)
                 .repeatedAdditionalCosts(List.of("{0}"))
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2)))
+                .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of(0, 1, 2)))
                 .pay(kicker).pay(repeated).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(0)
                 .pay(kicker).pay(repeated)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2)))
-                .costChoices(CastCostChoices.paying(true, List.of("{0}"))
-                        .with(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))))
+                .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of(0, 1, 2)))
+                .costChoices(CastCostChoices.paying(true, List.of("{0}")))
                 .build());
         verifyNoMoreInteractions(gameService);
     }
@@ -767,17 +763,17 @@ class PlayCardRequestDispatchServiceTest {
         UUID sacrificed = UUID.randomUUID();
         PlayCardRequest request = PlayCardRequest.forCard(1).targetId(target)
                 .convokeCreatureIds(List.of(convoker)).phyrexianLifeCount(2).kicked(true).adventure(true)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed))
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0)))
-                .pay(CostPayment.handCard(CostId.DISCARD, 3)).build();
+                .pay(CostPayment.permanent(CostKey.additional(0), sacrificed))
+                .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of(0)))
+                .pay(CostPayment.handCard(CostKey.additional(2), 3)).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCard(gameData, player, CastRequest.forCard(1).targetId(target).adventure(true)
                 .convokeCreatureIds(List.of(convoker)).phyrexianLifeCount(2)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed))
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0))).kicked(true)
-                .pay(CostPayment.handCard(CostId.DISCARD, 3)).build());
+                .pay(CostPayment.permanent(CostKey.additional(0), sacrificed))
+                .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of(0))).kicked(true)
+                .pay(CostPayment.handCard(CostKey.additional(2), 3)).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -925,12 +921,12 @@ class PlayCardRequestDispatchServiceTest {
     @DisplayName("Cast from library top naming a discard routes to playCardFromLibraryTop with the discarded card")
     void fromLibraryTopWithDiscardRoutesWithTheDiscard() {
         PlayCardRequest request = PlayCardRequest.forCard(0).fromLibraryTop(true)
-                .pay(CostPayment.handCard(CostId.DISCARD, 1)).build();
+                .pay(CostPayment.handCard(CostKey.additional(2), 1)).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromLibraryTop(gameData, player, CastRequest.forCard(0)
-                .pay(CostPayment.handCard(CostId.DISCARD, 1)).build());
+                .pay(CostPayment.handCard(CostKey.additional(2), 1)).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -940,16 +936,16 @@ class PlayCardRequestDispatchServiceTest {
         UUID tapped = UUID.randomUUID();
         UUID blighted = UUID.randomUUID();
         PlayCardRequest request = PlayCardRequest.forCard(0).fromLibraryTop(true)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, blighted))
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(tapped)))
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 2))).build();
+                .pay(CostPayment.permanent(CostKey.additional(0), blighted))
+                .pay(CostPayment.permanents(CostKey.additional(4), List.of(tapped)))
+                .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of(0, 2))).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromLibraryTop(gameData, player, CastRequest.forCard(0)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, blighted))
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(tapped)))
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 2))).build());
+                .pay(CostPayment.permanent(CostKey.additional(0), blighted))
+                .pay(CostPayment.permanents(CostKey.additional(4), List.of(tapped)))
+                .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of(0, 2))).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -1012,12 +1008,12 @@ class PlayCardRequestDispatchServiceTest {
     void fromExileWithDiscardRoutesWithTheDiscard() {
         UUID exileCardId = UUID.randomUUID();
         PlayCardRequest request = PlayCardRequest.forCard(0).fromExileCardId(exileCardId)
-                .pay(CostPayment.handCard(CostId.DISCARD, 2)).build();
+                .pay(CostPayment.handCard(CostKey.additional(2), 2)).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId)
-                .pay(CostPayment.handCard(CostId.DISCARD, 2)).build());
+                .pay(CostPayment.handCard(CostKey.additional(2), 2)).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -1026,12 +1022,12 @@ class PlayCardRequestDispatchServiceTest {
     void fromExileWithGraveyardExileRoutesWithTheCostChoices() {
         UUID exileCardId = UUID.randomUUID();
         PlayCardRequest request = PlayCardRequest.forCard(0).fromExileCardId(exileCardId)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 3))).build();
+                .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of(1, 3))).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 3))).build());
+                .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of(1, 3))).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -1056,13 +1052,13 @@ class PlayCardRequestDispatchServiceTest {
         UUID second = UUID.randomUUID();
         UUID sacrificed = UUID.randomUUID();
         PlayCardRequest request = PlayCardRequest.forCard(0).targetIds(List.of(first, second)).kicked(true)
-                .fromLibraryTop(true).pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed)).build();
+                .fromLibraryTop(true).pay(CostPayment.permanent(CostKey.additional(0), sacrificed)).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromLibraryTop(gameData, player, CastRequest.forCard(0)
                 .targetIds(List.of(first, second)).kicked(true)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed)).build());
+                .pay(CostPayment.permanent(CostKey.additional(0), sacrificed)).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -1089,12 +1085,12 @@ class PlayCardRequestDispatchServiceTest {
         UUID landId = UUID.randomUUID();
         List<UUID> targetIds = List.of(UUID.randomUUID(), UUID.randomUUID());
         PlayCardRequest request = PlayCardRequest.forCard(0).targetIds(targetIds).fromExileCardId(exileCardId)
-                .kicked(true).pay(CostPayment.permanent(CostId.SACRIFICE, landId)).build();
+                .kicked(true).pay(CostPayment.permanent(CostKey.additional(0), landId)).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId).targetIds(targetIds)
-                .kicked(true).pay(CostPayment.permanent(CostId.SACRIFICE, landId)).build());
+                .kicked(true).pay(CostPayment.permanent(CostKey.additional(0), landId)).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -1155,12 +1151,12 @@ class PlayCardRequestDispatchServiceTest {
         List<UUID> targetIds = List.of(UUID.randomUUID(), UUID.randomUUID());
         PlayCardRequest request = PlayCardRequest.forCard(0).fromExileCardId(exileCardId).waterbendPaid(true)
                 .targetIds(targetIds)
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(tapped))).build();
+                .pay(CostPayment.permanents(CostKey.additional(4), List.of(tapped))).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId).targetIds(targetIds)
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(tapped)))
+                .pay(CostPayment.permanents(CostKey.additional(4), List.of(tapped)))
                 .waterbendPaid(true).build());
         verifyNoMoreInteractions(gameService);
     }
@@ -1172,14 +1168,14 @@ class PlayCardRequestDispatchServiceTest {
         UUID tapped = UUID.randomUUID();
         UUID counterSource = UUID.randomUUID();
         PlayCardRequest request = PlayCardRequest.forCard(0).fromExileCardId(exileCardId).waterbendPaid(true)
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(tapped)))
+                .pay(CostPayment.permanents(CostKey.additional(4), List.of(tapped)))
                 .pay(CostPayment.permanents(CostKey.permission(0), List.of(counterSource))).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId)
                 .pay(CostPayment.permanents(CostKey.permission(0), List.of(counterSource)))
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(tapped)))
+                .pay(CostPayment.permanents(CostKey.additional(4), List.of(tapped)))
                 .waterbendPaid(true).build());
         verifyNoMoreInteractions(gameService);
     }

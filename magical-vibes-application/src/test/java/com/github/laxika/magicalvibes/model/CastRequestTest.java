@@ -38,7 +38,6 @@ class CastRequestTest {
             assertThat(request.giftPromised()).isFalse();
             assertThat(request.waterbendPaid()).isNull();
             assertThat(request.payLifeForAdditionalCost()).isNull();
-            assertThat(request.graveyardExileIndices()).isNull();
             assertThat(request.costPayments()).isEmpty();
             assertThat(request.costChoices()).isEqualTo(CastCostChoices.NONE);
         }
@@ -86,16 +85,6 @@ class CastRequestTest {
         @DisplayName("A null X, as a wire request naming no X sends, is 0")
         void nullXIsZero() {
             assertThat(CastRequest.forCard(0).xValue(3).xValue(null).build().xValue()).isZero();
-        }
-
-        @Test
-        @DisplayName("Graveyard cards to exile keep the difference between naming none and naming an empty list")
-        void exileGraveyardCardIndicesKeepNullApartFromEmpty() {
-            assertThat(CastRequest.forCard(0)
-                    .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, null)).build().graveyardExileIndices())
-                    .isNull();
-            assertThat(CastRequest.forCard(0).pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of()))
-                    .build().graveyardExileIndices()).isNotNull().isEmpty();
         }
 
         @Test
@@ -167,27 +156,28 @@ class CastRequestTest {
         @Test
         @DisplayName("Paying with a null payment names nothing")
         void nullPaymentNamesNothing() {
-            CastRequest request = CastRequest.forCard(0).pay(CostPayment.permanent(CostId.SACRIFICE, null)).build();
+            CastRequest request = CastRequest.forCard(0).pay(CostPayment.permanent(CostKey.additional(0), null)).build();
 
             assertThat(request.costPayments()).isEmpty();
         }
 
         @Test
-        @DisplayName("A payment naming no object is dropped, save the graveyard exiles'")
-        void emptyPaymentIsDroppedSaveGraveyardExile() {
+        @DisplayName("A payment naming no object is dropped, whatever cost it pays")
+        void emptyPaymentIsDropped() {
             CastRequest request = CastRequest.forCard(0).pay(CostPayment.permanents(CostId.CONSPIRE, List.of()))
-                    .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of())).build();
+                    .pay(CostPayment.graveyardCards(CostKey.additional(0), List.of())).build();
 
             assertThat(request.names(CostId.CONSPIRE)).isFalse();
-            assertThat(request.names(CostId.GRAVEYARD_EXILE)).isTrue();
+            assertThat(request.names(CostKey.additional(0))).isFalse();
+            assertThat(request.costPayments()).isEmpty();
         }
 
         @Test
         @DisplayName("Requests naming the same payments in another order are equal")
         void paymentOrderDoesNotMatter() {
             UUID sacrificed = UUID.randomUUID();
-            CostPayment sacrifice = CostPayment.permanent(CostId.SACRIFICE, sacrificed);
-            CostPayment discard = CostPayment.handCard(CostId.DISCARD, 1);
+            CostPayment sacrifice = CostPayment.permanent(CostKey.additional(0), sacrificed);
+            CostPayment discard = CostPayment.handCard(CostKey.additional(1), 1);
 
             assertThat(CastRequest.forCard(0).pay(sacrifice).pay(discard).build())
                     .isEqualTo(CastRequest.forCard(0).pay(discard).pay(sacrifice).build());
@@ -196,8 +186,8 @@ class CastRequestTest {
         @Test
         @DisplayName("Two payments for one cost in the list given are refused")
         void duplicatePaymentsAreRefused() {
-            List<CostPayment> payments = List.of(CostPayment.handCard(CostId.DISCARD, 1),
-                    CostPayment.handCard(CostId.DISCARD, 2));
+            List<CostPayment> payments = List.of(CostPayment.handCard(CostKey.additional(0), 1),
+                    CostPayment.handCard(CostKey.additional(0), 2));
 
             assertThatThrownBy(() -> CastRequest.forCard(0).costPayments(payments).build())
                     .isInstanceOf(IllegalArgumentException.class);
@@ -206,34 +196,11 @@ class CastRequestTest {
         @Test
         @DisplayName("Naming the payments replaces those named before")
         void costPaymentsReplacesEarlierPayments() {
-            CastRequest request = CastRequest.forCard(0).pay(CostPayment.handCard(CostId.DISCARD, 1))
+            CastRequest request = CastRequest.forCard(0).pay(CostPayment.handCard(CostKey.additional(0), 1))
                     .costPayments(List.of(CostPayment.handCard(CostKey.alternativeCost(0), 2))).build();
 
-            assertThat(request.names(CostId.DISCARD)).isFalse();
+            assertThat(request.names(CostKey.additional(0))).isFalse();
             assertThat(request.payment(CostKey.alternativeCost(0)).handCardIndex()).isEqualTo(2);
-        }
-    }
-
-    @Nested
-    @DisplayName("Waterbend")
-    class Waterbend {
-
-        @Test
-        @DisplayName("Saying nothing pays waterbend only when the request names permanents to tap for it")
-        void unsaidWaterbendFollowsTheNamedPermanents() {
-            assertThat(CastRequest.forCard(0).build().paysWaterbend()).isFalse();
-            assertThat(CastRequest.forCard(0)
-                    .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(UUID.randomUUID()))).build()
-                    .paysWaterbend()).isTrue();
-        }
-
-        @Test
-        @DisplayName("An explicit answer wins over the named permanents")
-        void explicitAnswerWins() {
-            assertThat(CastRequest.forCard(0)
-                    .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(UUID.randomUUID())))
-                    .waterbendPaid(false).build().paysWaterbend()).isFalse();
-            assertThat(CastRequest.forCard(0).waterbendPaid(true).build().paysWaterbend()).isTrue();
         }
     }
 
@@ -250,18 +217,18 @@ class CastRequestTest {
                     .forceAlternateCost(true).adventure(true).overloaded(true).castFaceDown(true)
                     .flashforwardCast(true).libraryOwnerId(UUID.randomUUID())
                     .convokeCreatureIds(List.of(UUID.randomUUID())).phyrexianLifeCount(1).waterbendPaid(true)
-                    .pay(CostPayment.permanent(CostId.SACRIFICE, UUID.randomUUID()))
+                    .pay(CostPayment.permanent(CostKey.additional(0), UUID.randomUUID()))
                     .pay(CostPayment.permanents(CostKey.alternativeCost(0), List.of(UUID.randomUUID())))
-                    .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1))).kicked(true)
-                    .pay(CostPayment.handCard(CostId.DISCARD, 2))
-                    .pay(CostPayment.handCards(CostId.DISCARDS, List.of(3)))
+                    .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of(1))).kicked(true)
+                    .pay(CostPayment.handCard(CostKey.alternative(CostKey.Group.ADDITIONAL, 2, 0), 2))
+                    .pay(CostPayment.handCards(CostKey.additional(3), List.of(3)))
                     .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, List.of(UUID.randomUUID())))
-                    .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(UUID.randomUUID())))
+                    .pay(CostPayment.permanents(CostKey.additional(4), List.of(UUID.randomUUID())))
                     .repeatedAdditionalCosts(List.of("{1}")).buyback(true)
                     .pay(CostPayment.handCard(CostKey.alternativeCost(1), 5))
-                    .pay(CostPayment.handCard(CostId.BEHOLD, 6))
-                    .pay(CostPayment.permanents(CostId.BEHOLD_SELECTION, List.of(UUID.randomUUID())))
-                    .pay(CostPayment.handCards(CostId.BEHOLD_SELECTION, List.of(7)))
+                    .pay(CostPayment.handCard(CostKey.additional(5), 6))
+                    .pay(CostPayment.permanents(CostKey.additional(6), List.of(UUID.randomUUID())))
+                    .pay(CostPayment.handCards(CostKey.additional(6), List.of(7)))
                     .beholdChosenSubtype(CardSubtype.ELF).chosenCreatureType(CardSubtype.GOBLIN)
                     .payLifeForAdditionalCost(true).chosenAdditionalCostObjectId(UUID.randomUUID())
                     .giftPromised(true).pay(CostPayment.permanents(CostId.CASUALTY, List.of(UUID.randomUUID())))
@@ -272,7 +239,7 @@ class CastRequestTest {
                     .pay(CostPayment.permanents(CostKey.permission(0), List.of(UUID.randomUUID())))
                     .pay(CostPayment.handCard(CostKey.permission(1), 9))
                     .pay(CostPayment.permanents(CostKey.permission(2), List.of(UUID.randomUUID())))
-                    .costChoices(CastCostChoices.discarding(1)).build();
+                    .costChoices(new CastCostChoices(true, true, List.of("{2}"), 3)).build();
 
             assertThat(request.toBuilder().build()).isEqualTo(request);
         }

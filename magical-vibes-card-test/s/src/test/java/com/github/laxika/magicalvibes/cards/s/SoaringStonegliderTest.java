@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -31,6 +31,9 @@ import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({SoaringStoneglider.class, Island.class, GiantGrowth.class})
 class SoaringStonegliderTest extends BaseCardTest {
+
+    /** The key of the graveyard-exile side of its "[A] or [B]" additional cost. */
+    private static final CostKey EXILE_SIDE = CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 0);
 
     @Test
     @DisplayName("Exiles two cards from the graveyard as the additional cost")
@@ -296,7 +299,7 @@ class SoaringStonegliderTest extends BaseCardTest {
 
             new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
                     .fromExileCardId(stoneglider.getId())
-                    .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1))).build());
+                    .pay(CostPayment.graveyardCards(EXILE_SIDE, List.of(0, 1))).build());
             harness.passBothPriorities();
 
             assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -320,7 +323,7 @@ class SoaringStonegliderTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.WHITE, 1);
 
             new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
-                    .fromLibraryTop(true).pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1)))
+                    .fromLibraryTop(true).pay(CostPayment.graveyardCards(EXILE_SIDE, List.of(0, 1)))
                     .build());
             harness.passBothPriorities();
 

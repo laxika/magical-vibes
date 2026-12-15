@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -21,6 +21,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({MorkrutBehemoth.class, GrizzlyBears.class})
 class MorkrutBehemothTest extends BaseCardTest {
 
+    /** The key of the sacrifice side of its "[A] or [B]" additional cost. */
+    private static final CostKey SACRIFICE_SIDE = CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 0);
+
     @Test
     @DisplayName("Sacrifices a creature as an additional cost")
     void sacrificesCreatureAsAdditionalCost() {
@@ -29,7 +32,7 @@ class MorkrutBehemothTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 5);
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrifice.getId())).build());
+                .pay(CostPayment.permanent(SACRIFICE_SIDE, sacrifice.getId())).build());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -68,7 +71,7 @@ class MorkrutBehemothTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrifice.getId())).build());
+                .pay(CostPayment.permanent(SACRIFICE_SIDE, sacrifice.getId())).build());
 
         harness.assertInGraveyard(player1, "Morkrut Behemoth");
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
@@ -101,7 +104,7 @@ class MorkrutBehemothTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 5);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, creature.getId())).build()))
+                .pay(CostPayment.permanent(SACRIFICE_SIDE, creature.getId())).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(creature);

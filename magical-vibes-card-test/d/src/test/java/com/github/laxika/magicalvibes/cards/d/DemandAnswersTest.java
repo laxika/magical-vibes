@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.c.Cryptex;
 import com.github.laxika.magicalvibes.cards.s.SanitationAutomaton;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -149,10 +149,10 @@ class DemandAnswersTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, artifact.getId()))
-                .pay(CostPayment.handCard(CostId.DISCARD, 1)).build()))
+                .pay(CostPayment.permanent(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 1), artifact.getId()))
+                .pay(CostPayment.handCard(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 0), 1)).build()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must discard a card or sacrifice an artifact");
+                .hasMessage("Choose only one additional cost payment");
 
         harness.assertOnBattlefield(player1, "Cryptex");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);

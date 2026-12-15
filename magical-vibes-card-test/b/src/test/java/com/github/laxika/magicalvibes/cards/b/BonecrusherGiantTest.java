@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.cards.s.Stomp;
 import com.github.laxika.magicalvibes.cards.t.TevalArbiterOfVirtue;
 import com.github.laxika.magicalvibes.cards.w.WandOfTheWorldsoul;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
@@ -338,6 +338,6 @@ class BonecrusherGiantTest extends BaseCardTest {
                                          boolean adventure, boolean alternateCost) {
         return PlayCardRequest.forCard(0).targetId(player2.getId()).convokeCreatureIds(convokeCreatureIds)
                 .adventure(adventure ? true : null).alternateCost(alternateCost ? true : null)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, delvedCardIndices)).build();
+                .pay(CostPayment.graveyardCards(CostKey.additional(0), delvedCardIndices)).build();
     }
 }
