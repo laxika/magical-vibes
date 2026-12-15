@@ -176,6 +176,16 @@ class GameDataTurnHistoryTest {
                 .isFalse();
     }
 
+    @Test
+    @DisplayName("An event recorded directly is part of the turn's history, with the active player, without a batch")
+    void recordInTurnHistoryAppendsWithTheActivePlayer() {
+        gd.recordInTurnHistory(new TurnEvent.Began(playerId));
+
+        assertThat(gd.turnHistory().entries())
+                .containsExactly(new TurnHistory.Entry(new TurnEvent.Began(playerId), playerId));
+        assertThat(gd.rulesEvents.pending()).isEmpty();
+    }
+
     private Permanent sacrifice(Card card) {
         Permanent permanent = new Permanent(card);
         ZoneChangeCause previous = gd.rulesEvents.setCause(permanent.getId(), ZoneChangeCause.SACRIFICE);

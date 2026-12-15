@@ -1481,8 +1481,8 @@ public class TriggeredAbilityQueueService {
                     if (gameQueryService.isLandCardTargetRestricted(gameData, graveyardCard,
                             pending.controllerId())) continue;
                     if (returnEffect != null && returnEffect.targetPutIntoGraveyardFromBattlefieldThisTurn()
-                            && !gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn
-                                    .getOrDefault(playerId, Set.of()).contains(graveyardCard.getId())) {
+                            && !com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory())
+                                    .contains(graveyardCard.getId())) {
                         continue;
                     }
                     if (returnEffect != null && returnEffect.targetNotPutIntoGraveyardThisCombat()

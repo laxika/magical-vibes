@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -21,7 +22,7 @@ class OldFlitterfangTest extends BaseCardTest {
     @DisplayName("Creates a Food token at the end step if a creature died this turn")
     void createsFoodAtEndStepWithMorbid() {
         harness.addToBattlefield(player1, new OldFlitterfang());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);

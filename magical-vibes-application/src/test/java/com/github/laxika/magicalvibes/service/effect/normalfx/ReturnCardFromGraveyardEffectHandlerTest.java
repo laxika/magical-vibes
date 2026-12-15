@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
@@ -118,6 +119,7 @@ class ReturnCardFromGraveyardEffectHandlerTest {
     @Test
     @DisplayName("All-graveyard battlefield-origin returns use the spell controller's battlefield")
     void allGraveyardsBattlefieldOriginReturnsUnderControllerControl() {
+        gd.activePlayerId = player1Id;
         Card player1Card = createCard("Player 1 creature");
         player1Card.setOwnerId(player1Id);
         Card player2Card = createCard("Player 2 creature");
@@ -126,12 +128,8 @@ class ReturnCardFromGraveyardEffectHandlerTest {
         oldPlayer2Card.setOwnerId(player2Id);
         gd.playerGraveyards.get(player1Id).add(player1Card);
         gd.playerGraveyards.get(player2Id).addAll(List.of(player2Card, oldPlayer2Card));
-        gd.cardsPutIntoGraveyardFromBattlefieldThisTurn
-                .computeIfAbsent(player1Id, ignored -> new java.util.HashSet<>())
-                .add(player1Card.getId());
-        gd.cardsPutIntoGraveyardFromBattlefieldThisTurn
-                .computeIfAbsent(player2Id, ignored -> new java.util.HashSet<>())
-                .add(player2Card.getId());
+        TurnHistoryFixtures.departed(gd, player1Card, player1Id, Zone.GRAVEYARD);
+        TurnHistoryFixtures.departed(gd, player2Card, player2Id, Zone.GRAVEYARD);
 
         CardPredicate filter = new CardTypePredicate(CardType.CREATURE);
         ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()

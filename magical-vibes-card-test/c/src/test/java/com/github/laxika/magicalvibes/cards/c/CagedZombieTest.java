@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.v.VillageRites;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -43,7 +44,7 @@ class CagedZombieTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         Permanent zombie = addCreatureReady(player1, new CagedZombie());
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -84,7 +85,7 @@ class CagedZombieTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         Permanent zombie = addCreatureReady(player1, new CagedZombie());
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, null);
@@ -103,7 +104,7 @@ class CagedZombieTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addToBattlefield(player1, new CagedZombie());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 

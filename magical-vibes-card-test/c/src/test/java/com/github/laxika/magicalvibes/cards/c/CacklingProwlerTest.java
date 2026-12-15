@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.f.FanaticalFirebrand;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -22,7 +23,7 @@ class CacklingProwlerTest extends BaseCardTest {
     @DisplayName("Morbid puts a +1/+1 counter on Cackling Prowler at your end step")
     void morbidPutsCounterAtEndStep() {
         Permanent prowler = harness.addToBattlefieldAndReturn(player1, new CacklingProwler());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -156,7 +157,7 @@ class CacklingProwlerTest extends BaseCardTest {
     @Test
     void morbidDoesNotTriggerAtOpponentsEndStep() {
         Permanent prowler = harness.addToBattlefieldAndReturn(player1, new CacklingProwler());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();

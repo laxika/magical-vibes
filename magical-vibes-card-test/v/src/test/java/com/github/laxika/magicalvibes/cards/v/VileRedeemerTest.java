@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -18,8 +19,8 @@ class VileRedeemerTest extends BaseCardTest {
     @Test
     @DisplayName("Paying {C} creates one Eldrazi Scion for each of your nontoken creature deaths")
     void payingColorlessCreatesScionsForOwnDeaths() {
-        gd.nontokenCreatureDeathCountThisTurn.put(player1.getId(), 2);
-        gd.nontokenCreatureDeathCountThisTurn.put(player2.getId(), 3);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 2);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 3);
 
         castVileRedeemer(3);
         harness.passBothPriorities();
@@ -36,7 +37,7 @@ class VileRedeemerTest extends BaseCardTest {
     @Test
     @DisplayName("Declining the optional payment creates no Eldrazi Scions")
     void decliningColorlessCreatesNoScions() {
-        gd.nontokenCreatureDeathCountThisTurn.put(player1.getId(), 2);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 2);
 
         castVileRedeemer(3);
         harness.passBothPriorities();
@@ -62,7 +63,7 @@ class VileRedeemerTest extends BaseCardTest {
 
     @Test
     void enteringWithoutBeingCastDoesNotCreateTokens() {
-        gd.nontokenCreatureDeathCountThisTurn.put(player1.getId(), 2);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addToBattlefield(player1, new VileRedeemer());
 
@@ -74,7 +75,7 @@ class VileRedeemerTest extends BaseCardTest {
 
     @Test
     void coloredManaCannotPayTheColorlessCost() {
-        gd.nontokenCreatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
         castVileRedeemer(2);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.passBothPriorities();

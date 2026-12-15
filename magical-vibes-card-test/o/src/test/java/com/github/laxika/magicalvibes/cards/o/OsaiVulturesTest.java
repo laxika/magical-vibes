@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -29,7 +30,7 @@ class OsaiVulturesTest extends BaseCardTest {
     void gainsCounterWhenCreatureDied() {
         Permanent vultures = addReadyVultures(player1);
 
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 3, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 3);
 
         advanceToEndStepAndResolve(player1);
 
@@ -68,7 +69,7 @@ class OsaiVulturesTest extends BaseCardTest {
     void gainsCounterDuringOpponentsEndStep() {
         Permanent vultures = addReadyVultures(player1);
 
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         advanceToEndStepAndResolve(player2);
 

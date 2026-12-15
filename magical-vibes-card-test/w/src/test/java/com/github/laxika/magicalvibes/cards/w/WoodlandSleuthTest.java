@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -48,7 +49,7 @@ class WoodlandSleuthTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         // Simulate morbid
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities(); // resolve creature spell (ETB trigger goes on stack)
@@ -71,7 +72,7 @@ class WoodlandSleuthTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities(); // resolve creature spell
@@ -91,7 +92,7 @@ class WoodlandSleuthTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities(); // resolve creature spell
@@ -142,7 +143,7 @@ class WoodlandSleuthTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WoodlandSleuth()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
@@ -163,7 +164,7 @@ class WoodlandSleuthTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WoodlandSleuth()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();

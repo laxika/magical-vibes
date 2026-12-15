@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -29,7 +30,7 @@ class EmissaryOfTheSleeplessTest extends BaseCardTest {
     @Test
     @DisplayName("Creates a 1/1 white Spirit with flying when morbid is met")
     void createsSpiritWithMorbid() {
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         castEmissary();
         harness.passBothPriorities();

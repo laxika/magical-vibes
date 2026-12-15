@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.w.WalkingCorpse;
 import com.github.laxika.magicalvibes.cards.b.BrimstoneVolley;
@@ -58,7 +59,7 @@ class MorkrutBansheeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         // Simulate morbid
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         UUID targetId = harness.getPermanentId(player2, "Walking Corpse");
         harness.castCreature(player1, 0);
@@ -80,7 +81,7 @@ class MorkrutBansheeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         UUID targetId = harness.getPermanentId(player1, "Walking Corpse");
         harness.castCreature(player1, 0);
@@ -132,7 +133,7 @@ class MorkrutBansheeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         UUID bearsId = harness.getPermanentId(player2, "Walking Corpse");
         harness.castCreature(player1, 0);
@@ -156,7 +157,7 @@ class MorkrutBansheeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         UUID targetId = harness.getPermanentId(player2, "Walking Corpse");
         harness.castCreature(player1, 0);
@@ -176,7 +177,7 @@ class MorkrutBansheeTest extends BaseCardTest {
     void targetsItselfWhenItIsTheOnlyCreature() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
         harness.setHand(player1, List.of(new MorkrutBanshee()));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
@@ -200,7 +201,7 @@ class MorkrutBansheeTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addToBattlefield(player2, new FortressCrab());
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
         harness.setHand(player1, List.of(new MorkrutBanshee()));
         harness.addMana(player1, ManaColor.BLACK, 5);
         UUID crabId = harness.getPermanentId(player2, "Fortress Crab");

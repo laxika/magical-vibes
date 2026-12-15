@@ -1020,7 +1020,7 @@ public class GraveyardReturnSupport {
                 if (effect.source() != GraveyardSearchScope.ALL_GRAVEYARDS
                         && !graveyard.getKey().equals(controllerId)) continue;
                 Set<UUID> battlefieldTrackedIds = effect.fromBattlefieldThisTurn()
-                        ? gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn.getOrDefault(graveyard.getKey(), Set.of())
+                        ? com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory())
                         : null;
                 for (Card card : graveyard.getValue()) {
                     if (battlefieldTrackedIds != null && !battlefieldTrackedIds.contains(card.getId())) {
@@ -1074,10 +1074,11 @@ public class GraveyardReturnSupport {
                         Zone.GRAVEYARD, move -> true);
                 sourceLabel = "from anywhere";
             } else if (effect.fromBattlefieldThisTurn()) {
-                trackedIds = gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn.getOrDefault(controllerId, Set.of());
+                trackedIds = com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory());
                 sourceLabel = "from the battlefield";
             } else {
-                trackedIds = gameData.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn.getOrDefault(controllerId, Set.of());
+                trackedIds = com.github.laxika.magicalvibes.model.rules.DepartureHistory.creatureCardIdsPutIntoGraveyardFromBattlefield(
+                        gameData.turnHistory());
                 sourceLabel = "from the battlefield";
             }
 
@@ -1294,7 +1295,7 @@ public class GraveyardReturnSupport {
             GameData gameData, StackEntry entry, ReturnCardFromGraveyardEffect effect,
             UUID controllerId, UUID sourceCardId) {
         Map<UUID, Set<UUID>> trackedCardsByGraveyard = effect.fromBattlefieldThisTurn()
-                ? gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn
+                ? cardIdsPutIntoEachGraveyardFromBattlefield(gameData)
                 : ZoneMoveHistory.cardIdsInGraveyardsSinceArrival(gameData.turnHistory());
         returnTrackedCardsFromAllGraveyards(gameData, entry, effect, controllerId, sourceCardId,
                 trackedCardsByGraveyard, entry.getDescription() + " - no cards were put into graveyards from anywhere this turn.");
@@ -1311,6 +1312,17 @@ public class GraveyardReturnSupport {
         Map<UUID, Set<UUID>> mutable = new LinkedHashMap<>();
         cardIdsByGraveyard.forEach((ownerId, ids) -> mutable.put(ownerId, new LinkedHashSet<>(ids)));
         returnTrackedCardsFromAllGraveyards(gameData, entry, effect, controllerId, sourceCardId, mutable, null);
+    }
+
+    /**
+     * The cards put into a graveyard from the battlefield this turn ({@link com.github.laxika.magicalvibes.model.rules.DepartureHistory}), for every graveyard: a card
+     * that qualifies is in the graveyard it was put into.
+     */
+    private static Map<UUID, Set<UUID>> cardIdsPutIntoEachGraveyardFromBattlefield(GameData gameData) {
+        Set<UUID> cardIds = com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory());
+        Map<UUID, Set<UUID>> byGraveyard = new LinkedHashMap<>();
+        gameData.playerGraveyards.keySet().forEach(ownerId -> byGraveyard.put(ownerId, cardIds));
+        return byGraveyard;
     }
 
     private void returnTrackedCardsFromAllGraveyards(
@@ -3278,7 +3290,7 @@ public class GraveyardReturnSupport {
 
         List<Integer> matchingIndices = new ArrayList<>();
         Set<UUID> trackedIds = next.fromBattlefieldThisTurn()
-                ? gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn.getOrDefault(next.playerId(), Set.of())
+                ? com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory())
                 : null;
         for (int i = 0; i < graveyard.size(); i++) {
             if ((trackedIds == null || trackedIds.contains(graveyard.get(i).getId()))

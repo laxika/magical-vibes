@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.a.AbbeyGriffin;
 import com.github.laxika.magicalvibes.cards.v.VictimOfNight;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -51,7 +52,7 @@ class SkirsdagHighPriestTest extends BaseCardTest {
         addCreatureReady(player1, new AbbeyGriffin());
         addCreatureReady(player1, new AbbeyGriffin());
 
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         int priestIdx = gd.playerBattlefields.get(player1.getId()).indexOf(priest);
         harness.activateAbility(player1, priestIdx, null, null);
@@ -76,7 +77,7 @@ class SkirsdagHighPriestTest extends BaseCardTest {
         Permanent creature1 = addCreatureReady(player1, new AbbeyGriffin());
         Permanent creature2 = addCreatureReady(player1, new AbbeyGriffin());
 
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         int priestIdx = gd.playerBattlefields.get(player1.getId()).indexOf(priest);
         harness.activateAbility(player1, priestIdx, null, null);
@@ -100,7 +101,7 @@ class SkirsdagHighPriestTest extends BaseCardTest {
         // Only one other creature (need two)
         addCreatureReady(player1, new AbbeyGriffin());
 
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         int priestIdx = gd.playerBattlefields.get(player1.getId()).indexOf(priest);
 
@@ -120,7 +121,7 @@ class SkirsdagHighPriestTest extends BaseCardTest {
         addCreatureReady(player1, new AbbeyGriffin());
         addCreatureReady(player1, new AbbeyGriffin());
 
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -139,7 +140,7 @@ class SkirsdagHighPriestTest extends BaseCardTest {
         Permanent creature2 = addCreatureReady(player1, new AbbeyGriffin());
         Permanent creature3 = addCreatureReady(player1, new AbbeyGriffin());
 
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         int priestIdx = gd.playerBattlefields.get(player1.getId()).indexOf(priest);
         harness.activateAbility(player1, priestIdx, null, null);
@@ -167,7 +168,7 @@ class SkirsdagHighPriestTest extends BaseCardTest {
         Permanent priest = addCreatureReady(player1, new SkirsdagHighPriest());
         Permanent first = harness.addToBattlefieldAndReturn(player1, new AbbeyGriffin());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new AbbeyGriffin());
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         harness.activateAbility(player1, 0, null, null);
 
@@ -193,7 +194,7 @@ class SkirsdagHighPriestTest extends BaseCardTest {
         Permanent tapped = addCreatureReady(player1, new AbbeyGriffin());
         tapped.tap();
         Permanent opposing = addCreatureReady(player2, new AbbeyGriffin());
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -233,7 +234,7 @@ class SkirsdagHighPriestTest extends BaseCardTest {
         Permanent priest = addCreatureReady(player1, new SkirsdagHighPriest());
         addCreatureReady(player1, new AbbeyGriffin());
         addCreatureReady(player1, new AbbeyGriffin());
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
         harness.setHand(player2, List.of(new VictimOfNight()));
         harness.addMana(player2, ManaColor.BLACK, 2);
 
@@ -254,7 +255,7 @@ class SkirsdagHighPriestTest extends BaseCardTest {
         priest.tap();
         addCreatureReady(player1, new AbbeyGriffin());
         addCreatureReady(player1, new AbbeyGriffin());
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);

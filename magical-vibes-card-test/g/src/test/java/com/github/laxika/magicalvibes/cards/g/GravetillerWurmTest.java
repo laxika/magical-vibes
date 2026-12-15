@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -48,7 +49,7 @@ class GravetillerWurmTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
@@ -111,8 +112,8 @@ class GravetillerWurmTest extends BaseCardTest {
     @Test
     @DisplayName("Putting the Wurm onto the battlefield without casting still gives exactly four morbid counters")
     void uncastEntryWithMultipleDeathsGetsFourCounters() {
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 2);
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 2);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         Permanent wurm = harness.enterBattlefieldAndReturn(player1, new GravetillerWurm());
 

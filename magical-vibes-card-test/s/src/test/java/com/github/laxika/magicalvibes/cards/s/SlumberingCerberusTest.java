@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import java.util.List;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -30,7 +31,7 @@ class SlumberingCerberusTest extends BaseCardTest {
     void untapsAtEndStepWhenCreatureDied() {
         Permanent cerberus = addReadyCerberus(player1);
         cerberus.tap();
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);

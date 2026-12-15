@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.d.DoomBlade;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.f.FinishingBlow;
@@ -42,8 +43,8 @@ class CanopyStalkerTest extends BaseCardTest {
     void gainsLifeForEachCreatureThatDiedThisTurn() {
         harness.setLife(player1, 20);
         Permanent stalker = harness.addToBattlefieldAndReturn(player1, new CanopyStalker());
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 2);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 2);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.PRECOMBAT_MAIN);

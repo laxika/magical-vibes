@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.TurnStep;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -26,7 +27,7 @@ class BontuTheGlorifiedTest extends BaseCardTest {
     void canAttackWhenCreatureDiedUnderYourControl() {
         harness.setLife(player2, 20);
         addCreatureReady(player1, new BontuTheGlorified());
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         declareAttackers(player1, List.of(0));
 
@@ -46,7 +47,7 @@ class BontuTheGlorifiedTest extends BaseCardTest {
     @DisplayName("Cannot attack when only an opponent's creature died this turn")
     void cannotAttackWhenOnlyOpponentCreatureDied() {
         addCreatureReady(player1, new BontuTheGlorified());
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         assertThatThrownBy(() -> declareAttackers(player1, List.of(0)))
                 .isInstanceOf(IllegalStateException.class);
@@ -92,7 +93,7 @@ class BontuTheGlorifiedTest extends BaseCardTest {
     void indestructibleSurvivesLethalCombatDamage() {
         addCreatureReady(player1, new BontuTheGlorified());
         addCreatureReady(player2, new GreaterSandwurm());
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         declareAttackersAndPrepareBlockers(player2, List.of(0));
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(0, 0)));
@@ -108,7 +109,7 @@ class BontuTheGlorifiedTest extends BaseCardTest {
         addCreatureReady(player1, new BontuTheGlorified());
         addCreatureReady(player2, new DuneBeetle());
         addCreatureReady(player2, new DuneBeetle());
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         declareAttackersAndPrepareBlockers(player1, List.of(0));
 
@@ -128,7 +129,7 @@ class BontuTheGlorifiedTest extends BaseCardTest {
     void cannotBlockWithoutCreatureDeathUnderItsController() {
         addCreatureReady(player1, new BontuTheGlorified());
         addCreatureReady(player2, new DuneBeetle());
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         declareAttackersAndPrepareBlockers(player2, List.of(0));
 
@@ -141,7 +142,7 @@ class BontuTheGlorifiedTest extends BaseCardTest {
     void canBlockAfterCreatureDeathUnderItsController() {
         addCreatureReady(player1, new BontuTheGlorified());
         addCreatureReady(player2, new DuneBeetle());
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         declareAttackersAndPrepareBlockers(player2, List.of(0));
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(0, 0)));

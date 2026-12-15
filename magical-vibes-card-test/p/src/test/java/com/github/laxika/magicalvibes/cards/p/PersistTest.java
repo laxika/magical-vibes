@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
-import java.util.UUID;
+
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;import java.util.UUID;
 
 import com.github.laxika.magicalvibes.cards.c.CaptainSisay;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -121,7 +122,7 @@ class PersistTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature);
-        assertThat(gd.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn.get(player1.getId()))
+        assertThat(DepartureHistory.creatureCardIdsPutIntoGraveyardFromBattlefield(gd.turnHistory()))
                 .contains(creature.getId());
     }
 

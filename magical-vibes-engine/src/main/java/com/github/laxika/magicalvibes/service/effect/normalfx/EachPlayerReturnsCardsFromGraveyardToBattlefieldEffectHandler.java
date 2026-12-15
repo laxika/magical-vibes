@@ -63,7 +63,7 @@ public class EachPlayerReturnsCardsFromGraveyardToBattlefieldEffectHandler imple
                 }
 
                 Set<UUID> trackedIds = e.fromBattlefieldThisTurn()
-                        ? gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn.getOrDefault(playerId, Set.of())
+                        ? com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory())
                         : null;
                 List<Card> matching = new ArrayList<>();
                 for (Card card : graveyard) {

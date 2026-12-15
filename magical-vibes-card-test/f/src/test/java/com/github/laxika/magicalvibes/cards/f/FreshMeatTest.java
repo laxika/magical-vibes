@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -21,7 +22,7 @@ class FreshMeatTest extends BaseCardTest {
     @DisplayName("Creates one 3/3 Beast token per creature that died this turn")
     void createsTokensPerCreatureDeath() {
         // Simulate 2 creature deaths for player 1 this turn
-        gd.creaturesPutIntoOwnGraveyardThisTurnCount.merge(player1.getId(), 2, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 2);
 
         harness.setHand(player1, List.of(new FreshMeat()));
         harness.addMana(player1, ManaColor.GREEN, 4);
@@ -62,8 +63,8 @@ class FreshMeatTest extends BaseCardTest {
     @DisplayName("Only counts controller's creature deaths, not opponent's")
     void onlyCountsControllerDeaths() {
         // Opponent had 3 creatures die, controller had 1
-        gd.creaturesPutIntoOwnGraveyardThisTurnCount.merge(player2.getId(), 3, Integer::sum);
-        gd.creaturesPutIntoOwnGraveyardThisTurnCount.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 3);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         harness.setHand(player1, List.of(new FreshMeat()));
         harness.addMana(player1, ManaColor.GREEN, 4);
@@ -101,7 +102,7 @@ class FreshMeatTest extends BaseCardTest {
     @DisplayName("Creates tokens for multiple deaths in same turn")
     void createsTokensForMultipleDeaths() {
         // Simulate 5 creatures dying (e.g. board wipe)
-        gd.creaturesPutIntoOwnGraveyardThisTurnCount.merge(player1.getId(), 5, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 5);
 
         harness.setHand(player1, List.of(new FreshMeat()));
         harness.addMana(player1, ManaColor.GREEN, 4);

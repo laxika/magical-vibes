@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service;
-import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.model.*;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -96,7 +98,8 @@ class CommanderGameTest extends BaseCardTest {
         harness.runStateBasedActions(); harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(card);
         assertThat(gd.playerCommandZones.get(player1.getId())).contains(card);
-        assertThat(gd.playersWhoReceivedPermanentFromBattlefieldToHandThisTurn).doesNotContain(player1.getId());
+        assertThat(DepartureHistory.departures(gd.turnHistory())
+                .anyMatch(departure -> departure.to() == Zone.HAND)).isFalse();
     }
     @Test void combatDamageTracksCommanderIdentity() {
         Card card = commander(); gd.playerCommandZones.get(player1.getId()).clear();

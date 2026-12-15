@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -28,8 +29,8 @@ class GrizzlyGhoulTest extends BaseCardTest {
     @Test
     @DisplayName("Enters with a counter for each creature that died this turn, any player")
     void entersWithCountersForAllDeaths() {
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 3);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 3);
 
         castGhoul();
 

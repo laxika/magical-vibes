@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import java.util.Set;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.cards.a.Abundance;
@@ -306,7 +307,7 @@ class ForbiddenCryptTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, tokenId);
 
         harness.assertNotOnBattlefield(player1, "Wood");
-        assertThat(gd.creatureDeathCountThisTurn.getOrDefault(player1.getId(), 0)).isEqualTo(1);
+        assertThat(DepartureHistory.countCreatureDeathsUnder(gd.turnHistory(), player1.getId(), card -> true)).isEqualTo(1);
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .noneMatch(c -> c.getName().equals("Wood"));
     }

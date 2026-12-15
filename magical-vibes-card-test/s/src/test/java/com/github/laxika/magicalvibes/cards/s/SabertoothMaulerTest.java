@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -18,7 +19,7 @@ class SabertoothMaulerTest extends BaseCardTest {
     void creatureDeathAddsCounterAndUntaps() {
         Permanent mauler = addReadyMauler();
         mauler.tap();
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -71,7 +72,7 @@ class SabertoothMaulerTest extends BaseCardTest {
     void opponentsEndStepDoesNotTrigger() {
         Permanent mauler = addReadyMauler();
         mauler.tap();
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -87,7 +88,7 @@ class SabertoothMaulerTest extends BaseCardTest {
     @DisplayName("An untapped Mauler still receives a counter")
     void untappedMaulerReceivesCounter() {
         Permanent mauler = addReadyMauler();
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -122,7 +123,7 @@ class SabertoothMaulerTest extends BaseCardTest {
     @DisplayName("A pending trigger cannot affect a different Mauler after its source dies")
     void sourceDiesBeforeResolution() {
         Permanent mauler = addReadyMauler();
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);

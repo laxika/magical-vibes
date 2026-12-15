@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -69,7 +70,7 @@ class LagomosHandOfHatredTest extends BaseCardTest {
     @DisplayName("Searches the library for a card after five creatures have died")
     void searchesLibraryAfterFiveCreatureDeaths() {
         Permanent lagomos = addReadyLagomos(player1);
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 5);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 5);
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(lagomos), null, null);
@@ -98,8 +99,8 @@ class LagomosHandOfHatredTest extends BaseCardTest {
     @DisplayName("Four creature deaths are insufficient even when split between players")
     void cannotSearchAfterFourDeathsAcrossPlayers() {
         Permanent lagomos = addReadyLagomos(player1);
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 2);
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 2);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 2);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
                 player1, gd.playerBattlefields.get(player1.getId()).indexOf(lagomos), null, null))
@@ -132,7 +133,7 @@ class LagomosHandOfHatredTest extends BaseCardTest {
     @DisplayName("Can resolve a search with an empty library")
     void searchesEmptyLibrary() {
         Permanent lagomos = addReadyLagomos(player1);
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 5);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 5);
         harness.setLibrary(player1, List.of());
 
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(lagomos), null, null);

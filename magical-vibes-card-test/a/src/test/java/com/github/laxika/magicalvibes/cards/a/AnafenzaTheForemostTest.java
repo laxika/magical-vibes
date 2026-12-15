@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Humble;
@@ -67,7 +68,7 @@ class AnafenzaTheForemostTest extends BaseCardTest {
 
         harness.assertNotInGraveyard(player2, "Grizzly Bears");
         assertThat(isExiled("Grizzly Bears")).isTrue();
-        assertThat(gd.creatureExileCountThisTurn.getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(DepartureHistory.countCreaturesExiledUnder(gd.turnHistory(), player2.getId())).isEqualTo(1);
     }
 
     @Test

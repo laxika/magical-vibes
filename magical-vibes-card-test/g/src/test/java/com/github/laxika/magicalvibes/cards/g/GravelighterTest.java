@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.j.JukaiTrainee;
 import com.github.laxika.magicalvibes.cards.l.LethalExploit;
@@ -21,7 +22,7 @@ class GravelighterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         harness.addToBattlefield(player1, new JukaiTrainee());
         harness.addToBattlefield(player2, new JukaiTrainee());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         setupAndCast();
         harness.passBothPriorities();

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.c.ClatteringSkeletons;
 import com.github.laxika.magicalvibes.cards.d.DireWolfProwler;
 import com.github.laxika.magicalvibes.cards.p.PowerWordKill;
@@ -71,7 +72,7 @@ class SkeletalSwarmingTest extends BaseCardTest {
     @DisplayName("Creates two tapped Skeleton tokens when a creature died")
     void createsTwoTappedSkeletonsWithMorbid() {
         harness.addToBattlefield(player1, new SkeletalSwarming());
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -122,7 +123,7 @@ class SkeletalSwarmingTest extends BaseCardTest {
     @Test
     void doesNotCreateTokensDuringOpponentsEndStep() {
         harness.addToBattlefield(player1, new SkeletalSwarming());
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         advanceToEndStep(player2);
         harness.passBothPriorities();

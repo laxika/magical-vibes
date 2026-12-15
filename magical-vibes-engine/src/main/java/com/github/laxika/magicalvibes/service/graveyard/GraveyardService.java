@@ -609,7 +609,6 @@ public class GraveyardService {
                         " is exiled instead of being put into a graveyard; its controller takes an extra turn."));
                 log.info("Game {} - {} replacement effect: exiled and granted an extra turn to {}",
                         gameData.id, card.getName(), gameData.playerIdToName.get(extraTurnControllerId));
-                updateThisTurnBattlefieldToGraveyardTracking(gameData, ownerId, card, null);
                 return false;
             }
 
@@ -642,7 +641,6 @@ public class GraveyardService {
                             " is shuffled into its owner's library instead of dying."));
                     log.info("Game {} - {} replacement effect: shuffled into library instead of dying",
                             gameData.id, card.getName());
-                    updateThisTurnBattlefieldToGraveyardTracking(gameData, ownerId, card, null);
                     return false;
                 }
                 String position;
@@ -693,7 +691,6 @@ public class GraveyardService {
                 exileService.exileCard(gameData, ownerId, card);
                 gameLogService.append(gameData, GameLog.cardThen(card, " is exiled instead of being put into a graveyard."));
                 log.info("Game {} - {} replacement effect: exiled instead of graveyard", gameData.id, card.getName());
-                updateThisTurnBattlefieldToGraveyardTracking(gameData, ownerId, card, null);
                 return false;
             }
 
@@ -715,7 +712,6 @@ public class GraveyardService {
                         " is put on the bottom of its owner's library instead of being put into a graveyard."));
                 log.info("Game {} - {} replacement effect: put on bottom of library instead of graveyard (turn effect)",
                         gameData.id, card.getName());
-                updateThisTurnBattlefieldToGraveyardTracking(gameData, ownerId, card, null);
                 return false;
             }
 
@@ -736,7 +732,6 @@ public class GraveyardService {
                 gameLogService.append(gameData, GameLog.cardThen(card, " is exiled instead of being put into a graveyard."));
                 log.info("Game {} - {} replacement effect: exiled instead of graveyard (turn effect)",
                         gameData.id, card.getName());
-                updateThisTurnBattlefieldToGraveyardTracking(gameData, ownerId, card, null);
                 return false;
             }
 
@@ -750,19 +745,9 @@ public class GraveyardService {
 
             card = gameData.restoreBombardmentCardForZoneChange(card);
             gameData.playerGraveyards.get(ownerId).add(card);
-            if (sourceZone == Zone.BATTLEFIELD && card.hasType(CardType.ARTIFACT)) {
-                gameData.artifactsPutIntoGraveyardFromBattlefieldThisTurn++;
-            }
             gameData.markGraveyardEntry(card);
-            if (sourceZone == Zone.BATTLEFIELD) {
-                gameData.permanentsPutIntoGraveyardFromBattlefieldThisTurn++;
-                if (card.hasType(CardType.LAND)) {
-                    gameData.playersWhoControlledLandPutIntoGraveyardFromBattlefieldThisTurn.add(
-                            battlefieldControllerId != null ? battlefieldControllerId : ownerId);
-                }
-            }
             updateThisCombatGraveyardTracking(gameData, ownerId, card);
-            updateThisTurnBattlefieldToGraveyardTracking(gameData, ownerId, card, sourceZone,
+            triggerDamagedCreatureDiesIfFromBattlefield(gameData, ownerId, card, sourceZone,
                     battlefieldSnapshot, creatureDeathTriggersSuppressed);
             return true;
         } finally {
@@ -1401,7 +1386,6 @@ public class GraveyardService {
                 " is revealed and shuffled into its owner's library instead."));
         log.info("Game {} - {} replacement effect: shuffled into library instead of graveyard", gameData.id,
                 card.getName());
-        updateThisTurnBattlefieldToGraveyardTracking(gameData, ownerId, card, null);
     }
 
     /** Applies the graveyard destination replacement chosen by the card's owner. */
@@ -1504,7 +1488,6 @@ public class GraveyardService {
                 " is revealed and put on the bottom of its owner's library instead."));
         log.info("Game {} - {} replacement effect: put on bottom of library instead of graveyard",
                 gameData.id, card.getName());
-        updateThisTurnBattlefieldToGraveyardTracking(gameData, ownerId, card, null);
     }
 
     /**
@@ -1773,7 +1756,6 @@ public class GraveyardService {
                 : " is exiled instead of being put into a graveyard."));
         log.info("Game {} - {} replacement effect: exiled instead of graveyard ({})", gameData.id, card.getName(),
                 rider);
-        updateThisTurnBattlefieldToGraveyardTracking(gameData, ownerId, card, null);
     }
 
     /**
@@ -1796,50 +1778,15 @@ public class GraveyardService {
         }
     }
 
-    private void updateThisTurnBattlefieldToGraveyardTracking(GameData gameData, UUID ownerId, Card card,
-                                                              Zone sourceZone) {
-        updateThisTurnBattlefieldToGraveyardTracking(gameData, ownerId, card, sourceZone, null, false);
-    }
-
-    private void updateThisTurnBattlefieldToGraveyardTracking(GameData gameData, UUID ownerId, Card card,
+    private void triggerDamagedCreatureDiesIfFromBattlefield(GameData gameData, UUID ownerId, Card card,
                                                               Zone sourceZone,
                                                               Permanent battlefieldSnapshot,
                                                               boolean creatureDeathTriggersSuppressed) {
-        if (sourceZone == Zone.BATTLEFIELD) {
-            gameData.permanentPutIntoGraveyardFromBattlefieldThisTurn = true;
-            if (card.hasType(CardType.ENCHANTMENT)) {
-                gameData.playersWhoPutEnchantmentIntoGraveyardFromBattlefieldThisTurn.add(ownerId);
-            }
-        }
         if (sourceZone == Zone.BATTLEFIELD
-                && (card.hasType(CardType.ARTIFACT) || card.hasType(CardType.CREATURE)
-                || battlefieldSnapshot != null && gameQueryService.isCreature(gameData, battlefieldSnapshot))) {
-            gameData.artifactOrCreaturePutIntoGraveyardFromBattlefieldThisTurn = true;
-        }
-        Set<UUID> tracked = gameData.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn
-                .computeIfAbsent(ownerId, ignored -> ConcurrentHashMap.newKeySet());
-        // Tracks all non-token cards (any type) put into the graveyard from the battlefield this turn.
-        Set<UUID> allTracked = gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn
-                .computeIfAbsent(ownerId, ignored -> ConcurrentHashMap.newKeySet());
-        if (sourceZone == Zone.BATTLEFIELD) {
-            if (!isToken(gameData, card)) {
-                allTracked.add(card.getId());
-            } else {
-                allTracked.remove(card.getId());
-            }
-            if (card.hasType(CardType.CREATURE) && !isToken(gameData, card)) {
-                tracked.add(card.getId());
-            } else {
-                tracked.remove(card.getId());
-            }
-            if ((card.hasType(CardType.CREATURE)
-                    || battlefieldSnapshot != null && gameQueryService.isCreature(gameData, battlefieldSnapshot))
-                    && !creatureDeathTriggersSuppressed) {
-                triggerDamagedCreatureDiesAbilities(gameData, card, ownerId);
-            }
-        } else {
-            tracked.remove(card.getId());
-            allTracked.remove(card.getId());
+                && (card.hasType(CardType.CREATURE)
+                || battlefieldSnapshot != null && gameQueryService.isCreature(gameData, battlefieldSnapshot))
+                && !creatureDeathTriggersSuppressed) {
+            triggerDamagedCreatureDiesAbilities(gameData, card, ownerId);
         }
     }
 
@@ -2016,14 +1963,6 @@ public class GraveyardService {
         }
         List<Card> leavingCards = new ArrayList<>(graveyard);
         graveyard.clear();
-        Set<UUID> tracked = gameData.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn.get(ownerId);
-        if (tracked != null) {
-            tracked.clear();
-        }
-        Set<UUID> allTracked = gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn.get(ownerId);
-        if (allTracked != null) {
-            allTracked.clear();
-        }
         notifyCardsLeftGraveyard(gameData, ownerId, leavingCards);
     }
 
@@ -2091,16 +2030,6 @@ public class GraveyardService {
             return List.of();
         }
         graveyard.removeAll(moving);
-        for (Card card : moving) {
-            Set<UUID> tracked = gameData.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn.get(ownerId);
-            if (tracked != null) {
-                tracked.remove(card.getId());
-            }
-            Set<UUID> allTracked = gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn.get(ownerId);
-            if (allTracked != null) {
-                allTracked.remove(card.getId());
-            }
-        }
         notifyCardsLeftGraveyard(gameData, ownerId, moving);
         return moving;
     }

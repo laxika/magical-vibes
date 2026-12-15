@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -33,7 +34,7 @@ class TitanHunterTest extends BaseCardTest {
     @DisplayName("Does not trigger when a creature died this turn")
     void doesNotTriggerAfterCreatureDeath() {
         harness.addToBattlefield(player1, new TitanHunter());
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         advanceToEndStep(player1);
 

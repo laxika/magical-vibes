@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -55,8 +56,8 @@ class EmeritusOfWoeDemonicTutorTest extends BaseCardTest {
         Permanent emeritus = castEmeritus();
         castPreparedTutor(emeritus);
 
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
         advanceToEndStepAndResolve();
 
         assertThat(emeritus.isPrepared()).isTrue();
@@ -68,7 +69,7 @@ class EmeritusOfWoeDemonicTutorTest extends BaseCardTest {
         Permanent emeritus = castEmeritus();
         castPreparedTutor(emeritus);
 
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
         advanceToEndStepAndResolve();
 
         assertThat(emeritus.isPrepared()).isFalse();
@@ -78,7 +79,7 @@ class EmeritusOfWoeDemonicTutorTest extends BaseCardTest {
     void alreadyPreparedDoesNotCreateAnotherCopyAtEndStep() {
         Permanent emeritus = castEmeritus();
         UUID copyId = emeritus.getPreparedSpellCardId();
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 2);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 2);
 
         advanceToEndStepAndResolve();
 
@@ -90,7 +91,7 @@ class EmeritusOfWoeDemonicTutorTest extends BaseCardTest {
     void doesNotReprepareAtOpponentsEndStep() {
         Permanent emeritus = castEmeritus();
         castPreparedTutor(emeritus);
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 2);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 2);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();

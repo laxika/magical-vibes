@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -38,7 +39,7 @@ class VengefulDevilTest extends BaseCardTest {
     void dealsDamageToTargetPlayerWithMorbid() {
         harness.setLife(player2, 20);
         Permanent devil = addReadyDevil(player1);
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(devil), null, player2.getId());
         harness.passBothPriorities();
@@ -52,7 +53,7 @@ class VengefulDevilTest extends BaseCardTest {
     void dealsDamageToTargetCreature() {
         Permanent devil = addReadyDevil(player1);
         Permanent elves = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(devil), null, elves.getId());
         harness.passBothPriorities();
@@ -104,7 +105,7 @@ class VengefulDevilTest extends BaseCardTest {
     void dealsDamageToTargetPlaneswalker() {
         Permanent devil = addReadyDevil(player1);
         Permanent wrenn = harness.enterBattlefieldAndReturn(player2, new WrennAndSix());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(devil), null, wrenn.getId());
         harness.passBothPriorities();
@@ -117,7 +118,7 @@ class VengefulDevilTest extends BaseCardTest {
     @DisplayName("Cannot activate again while tapped even with morbid")
     void cannotActivateAgainWhileTapped() {
         Permanent devil = addReadyDevil(player1);
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(devil), null, player2.getId());
         harness.passBothPriorities();
 
@@ -132,7 +133,7 @@ class VengefulDevilTest extends BaseCardTest {
     @DisplayName("The activated ability still resolves after the Devil dies")
     void abilityResolvesAfterSourceDies() {
         Permanent devil = addReadyDevil(player1);
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(devil), null, player2.getId());
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);

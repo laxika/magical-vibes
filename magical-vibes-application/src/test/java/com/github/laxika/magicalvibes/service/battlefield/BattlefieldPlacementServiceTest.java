@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 
 import com.github.laxika.magicalvibes.model.effect.ExileUncastEnteringCreaturesEffect;
@@ -458,8 +459,8 @@ class BattlefieldPlacementServiceTest {
     @DisplayName("Enters with a counter for each creature that died this turn (all players)")
     void entersWithCreatureDeathCounters() {
         UUID player2Id = UUID.randomUUID();
-        gd.creatureDeathCountThisTurn.put(player1Id, 2);
-        gd.creatureDeathCountThisTurn.put(player2Id, 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1Id, 2);
+        TurnHistoryFixtures.creaturesDied(gd, player2Id, 1);
         gd.orderedPlayerIds.add(player2Id);
         Permanent entering = enteringWithEffect(new EnterWithCountersEffect(
                 CounterType.PLUS_ONE_PLUS_ONE, new CreatureDeathsThisTurn(CountScope.ANY_PLAYER)));

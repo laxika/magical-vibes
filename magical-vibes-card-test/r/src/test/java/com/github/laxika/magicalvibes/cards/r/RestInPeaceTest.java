@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.CodexShredder;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -138,7 +139,7 @@ class RestInPeaceTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         UUID birdId = harness.getPermanentId(player1, "Bird");
-        int deathsBefore = gd.creatureDeathCountThisTurn.getOrDefault(player1.getId(), 0);
+        int deathsBefore = DepartureHistory.countCreatureDeathsUnder(gd.turnHistory(), player1.getId(), card -> true);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -146,7 +147,7 @@ class RestInPeaceTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Bird");
         harness.assertNotInGraveyard(player1, "Bird");
-        assertThat(gd.creatureDeathCountThisTurn.getOrDefault(player1.getId(), 0)).isEqualTo(deathsBefore);
+        assertThat(DepartureHistory.countCreatureDeathsUnder(gd.turnHistory(), player1.getId(), card -> true)).isEqualTo(deathsBefore);
     }
 
     @Test

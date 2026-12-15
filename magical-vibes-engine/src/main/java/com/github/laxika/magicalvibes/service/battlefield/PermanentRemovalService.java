@@ -560,13 +560,10 @@ public class PermanentRemovalService {
 
             DeathLookBack lookBack = gameQueryService.withQueryScope(gameData, () -> lookBackAtDeath(gameData, target));
             boolean wasCreature = lookBack.wasCreature();
-            boolean modifiedAtDeath = lookBack.modified();
             boolean wasLand = lookBack.wasLand();
             int dyingPowerAtDeath = lookBack.power();
             int dyingToughnessAtDeath = lookBack.toughness();
             List<TriggeredAbility> grantedZoneChangeAbilities = lookBack.grantedZoneChangeAbilities();
-            boolean wasArtifact = lookBack.wasArtifact();
-            boolean wasEnchantment = lookBack.wasEnchantment();
             Set<CardSubtype> creatureSubtypesAtDeath = lookBack.creatureSubtypes();
             int undyingInstances = lookBack.undyingInstances();
             int persistInstances = lookBack.persistInstances();
@@ -578,9 +575,9 @@ public class PermanentRemovalService {
             UUID controllerId = removed.get().controllerId();
             UUID ownerId = destinationPlayerId == null ? removed.get().ownerId() : destinationPlayerId;
 
-            processGraveyardAndTriggers(gameData, target, wasCreature, modifiedAtDeath, wasArtifact, wasEnchantment,
+            processGraveyardAndTriggers(gameData, target, wasCreature,
                     wasLand, creatureSubtypesAtDeath, undyingInstances, persistInstances, controllerId, ownerId,
-                    destroyedBySpellOrAbility, dyingPowerAtDeath,
+                    dyingPowerAtDeath,
                     dyingToughnessAtDeath, creatureDeathTriggersSuppressed,
                     wasSacrificed, removed.get().hadPrintedAbilities(), chosenReplacement);
             handleExileReturnOnLeave(gameData, target, controllerId, removed.get().hadPrintedAbilities());
@@ -594,8 +591,8 @@ public class PermanentRemovalService {
      * What a permanent dying to a graveyard looks back to as it leaves (CR 603.10a), read just before it leaves the
      * battlefield.
      */
-    private record DeathLookBack(boolean wasCreature, boolean modified, boolean wasLand, int power, int toughness,
-                                 List<TriggeredAbility> grantedZoneChangeAbilities, boolean wasArtifact, boolean wasEnchantment,
+    private record DeathLookBack(boolean wasCreature, boolean wasLand, int power, int toughness,
+                                 List<TriggeredAbility> grantedZoneChangeAbilities,
                                  Set<CardSubtype> creatureSubtypes, int undyingInstances, int persistInstances,
                                  boolean creatureDeathTriggersSuppressed) {
     }
@@ -609,7 +606,6 @@ public class PermanentRemovalService {
         // (e.g. an Aura that animates the land it enchants) was still a creature when the batch began.
         boolean wasCreature = gameData.simultaneousDyingCreatures.containsKey(target.getId())
                 || gameQueryService.isCreature(gameData, target);
-        boolean modifiedAtDeath = wasCreature && gameQueryService.isModified(gameData, target);
         boolean wasLand = gameQueryService.isLand(gameData, target);
         int dyingPowerAtDeath = wasCreature
                 ? gameData.simultaneousDyingPowers.getOrDefault(target.getId(),
@@ -621,8 +617,6 @@ public class PermanentRemovalService {
                 ? dyingSnapshot.getLastKnownToughness() : gameQueryService.getEffectiveToughness(gameData, target)
                 : 0;
         List<TriggeredAbility> grantedZoneChangeAbilities = grantedZoneChangeAbilities(gameData, target);
-        boolean wasArtifact = gameQueryService.isArtifact(gameData, target);
-        boolean wasEnchantment = gameQueryService.isEnchantment(gameData, target);
         Set<CardSubtype> creatureSubtypesAtDeath = wasCreature
                 ? effectiveCreatureSubtypesAtDeath(gameData, target)
                 : Set.of();
@@ -630,8 +624,8 @@ public class PermanentRemovalService {
         int persistInstances = wasCreature ? countPersistInstances(gameData, target) : 0;
         boolean creatureDeathTriggersSuppressed = gameQueryService.areCreatureDeathTriggersSuppressed(gameData, target);
         snapshotEffectiveSubtypes(gameData, target);
-        return new DeathLookBack(wasCreature, modifiedAtDeath, wasLand, dyingPowerAtDeath, dyingToughnessAtDeath,
-                grantedZoneChangeAbilities, wasArtifact, wasEnchantment, creatureSubtypesAtDeath, undyingInstances,
+        return new DeathLookBack(wasCreature, wasLand, dyingPowerAtDeath, dyingToughnessAtDeath,
+                grantedZoneChangeAbilities, creatureSubtypesAtDeath, undyingInstances,
                 persistInstances, creatureDeathTriggersSuppressed);
     }
 
@@ -1216,13 +1210,10 @@ public class PermanentRemovalService {
             unattachTriggerSupport.triggerDestroyOnUnattachIfNeeded(gameData, target, target.getAttachedTo(), controllerId);
 
             boolean wasCreature = gameQueryService.isCreature(gameData, target);
-            boolean modifiedAtDeath = wasCreature && gameQueryService.isModified(gameData, target, controllerId);
             boolean wasLand = gameQueryService.isLand(gameData, target);
             int dyingPowerAtDeath = wasCreature ? gameQueryService.getEffectivePower(gameData, target) : 0;
             int dyingToughnessAtDeath = wasCreature ? gameQueryService.getEffectiveToughness(gameData, target) : 0;
             List<TriggeredAbility> grantedZoneChangeAbilities = grantedZoneChangeAbilities(gameData, target);
-            boolean wasArtifact = gameQueryService.isArtifact(gameData, target);
-            boolean wasEnchantment = gameQueryService.isEnchantment(gameData, target);
             Set<CardSubtype> creatureSubtypesAtDeath = wasCreature
                     ? effectiveCreatureSubtypesAtDeath(gameData, target)
                     : Set.of();
@@ -1240,8 +1231,8 @@ public class PermanentRemovalService {
                     wasCreature ? dyingPowerAtDeath : null, Zone.GRAVEYARD, grantedZoneChangeAbilities,
                     creatureDeathTriggersSuppressed);
 
-            processGraveyardAndTriggers(gameData, target, wasCreature, modifiedAtDeath, wasArtifact, wasEnchantment,
-                    wasLand, creatureSubtypesAtDeath, undyingInstances, persistInstances, info.controllerId(), info.ownerId(), false,
+            processGraveyardAndTriggers(gameData, target, wasCreature,
+                    wasLand, creatureSubtypesAtDeath, undyingInstances, persistInstances, info.controllerId(), info.ownerId(),
                     dyingPowerAtDeath, dyingToughnessAtDeath,
                     creatureDeathTriggersSuppressed, false, info.hadPrintedAbilities(), null);
             handleExileReturnOnLeave(gameData, target, info.controllerId(), info.hadPrintedAbilities());
@@ -1308,7 +1299,6 @@ public class PermanentRemovalService {
             }
             if (commanderChoice) gameData.commanderBounceContexts.put(target.getCard().getId(),
                     new com.github.laxika.magicalvibes.model.CommanderBounceContext(target, controllerId, ownerId, wasCreature));
-            else gameData.playersWhoReceivedPermanentFromBattlefieldToHandThisTurn.add(ownerId);
             forgetDepartedPermanentState(gameData, target);
             handleExileReturnOnLeave(gameData, target, controllerId, removed.get().hadPrintedAbilities());
             target.setAttachedTo(null);
@@ -1469,9 +1459,6 @@ public class PermanentRemovalService {
             Card werewhatCompanion = detachWerewhatCompanion(gameData, target);
             if (werewhatCompanion != null) {
                 leavingCards.add(werewhatCompanion);
-            }
-            if (wasCreature) {
-                gameData.creatureExileCountThisTurn.merge(controllerId, 1, Integer::sum);
             }
             if (!dynamicToken) {
                 for (Card leaving : leavingCards) {
@@ -1994,14 +1981,6 @@ public class PermanentRemovalService {
      */
     public void completeGraveyardDeparture(GameData gameData, UUID ownerId, Card card) {
         UUID cardId = card.getId();
-        Set<UUID> tracked = gameData.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn.get(ownerId);
-        if (tracked != null) {
-            tracked.remove(cardId);
-        }
-        Set<UUID> allTracked = gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn.get(ownerId);
-        if (allTracked != null) {
-            allTracked.remove(cardId);
-        }
         gameData.cardsDiscardedOrCycledThisTurn.values().forEach(discardedIds -> discardedIds.remove(cardId));
         graveyardService.notifyCardLeftGraveyard(gameData, ownerId, card);
     }
@@ -2018,14 +1997,6 @@ public class PermanentRemovalService {
             if (graveyard == null) continue;
             Card leaving = graveyard.stream().filter(c -> c.getId().equals(cardId)).findFirst().orElse(null);
             if (graveyard.removeIf(c -> c.getId().equals(cardId))) {
-                Set<UUID> tracked = gameData.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn.get(playerId);
-                if (tracked != null) {
-                    tracked.remove(cardId);
-                }
-                Set<UUID> allTracked = gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn.get(playerId);
-                if (allTracked != null) {
-                    allTracked.remove(cardId);
-                }
                 gameData.endFloatingEffectsOnCard(cardId, Zone.GRAVEYARD);
                 graveyardService.notifyCardsExiledFromGraveyard(gameData, playerId, leaving);
                 return;
@@ -2046,15 +2017,7 @@ public class PermanentRemovalService {
                 .filter(held -> cards.stream().anyMatch(card -> card.getId().equals(held.getId())))
                 .toList();
         graveyard.removeAll(leaving);
-        Set<UUID> tracked = gameData.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn.get(ownerId);
-        Set<UUID> allTracked = gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn.get(ownerId);
         for (Card card : leaving) {
-            if (tracked != null) {
-                tracked.remove(card.getId());
-            }
-            if (allTracked != null) {
-                allTracked.remove(card.getId());
-            }
             gameData.endFloatingEffectsOnCard(card.getId(), Zone.GRAVEYARD);
         }
         graveyardService.notifyCardsExiledFromGraveyard(gameData, ownerId, leaving);
@@ -2563,13 +2526,6 @@ public class PermanentRemovalService {
                 entry.getRemovedPermanentControllers().put(target.getId(), controllerId);
             }
         }
-        gameData.playersWhosePermanentsLeftBattlefieldThisTurn.add(controllerId);
-        if (!wasLand) {
-            gameData.nonlandPermanentLeftBattlefieldThisTurn = true;
-        }
-        if (wasCreature) {
-            gameData.creatureLeftBattlefieldCountThisTurn.merge(controllerId, 1, Integer::sum);
-        }
         target.getCard().getStaticEffects().stream()
                 .filter(AnimateNoncreatureArtifactsEffect.class::isInstance)
                 .map(AnimateNoncreatureArtifactsEffect.class::cast)
@@ -2924,14 +2880,11 @@ public class PermanentRemovalService {
      * Sends a removed permanent's card to the graveyard and fires all death/graveyard triggers.
      */
     private void processGraveyardAndTriggers(GameData gameData, Permanent target,
-                                              boolean wasCreature, boolean modifiedAtDeath,
-                                              boolean wasArtifact,
-                                              boolean wasEnchantment,
+                                              boolean wasCreature,
                                               boolean wasLand,
                                               Set<CardSubtype> creatureSubtypesAtDeath,
                                               int undyingInstances, int persistInstances,
                                               UUID controllerId, UUID ownerId,
-                                              boolean destroyedBySpellOrAbility,
                                               int dyingPowerAtDeath,
                                               int dyingToughnessAtDeath,
                                               boolean creatureDeathTriggersSuppressed,
@@ -2999,16 +2952,11 @@ public class PermanentRemovalService {
             }
             controlledPermanentExileReplacement = kind == DeathExileReplacement.Kind.RETURN_AT_END_STEP;
         }
-        if (exileInstead && wasCreature) {
-            gameData.creatureExileCountThisTurn.merge(controllerId, 1, Integer::sum);
-        }
         Card werewhatCompanion = detachWerewhatCompanion(gameData, target);
         List<Card> leavingCards = new ArrayList<>(target.cardsLeavingBattlefield());
         if (werewhatCompanion != null) {
             leavingCards.add(werewhatCompanion);
         }
-        int mergedComponentsInGraveyard = 0;
-        int mergedArtifactComponentsInGraveyard = 0;
         for (Card leaving : leavingCards) {
             UUID leavingOwnerId = target.isMergedByMutation() || (werewhatCompanion != null
                     && werewhatCompanion.getId().equals(leaving.getId()))
@@ -3072,33 +3020,12 @@ public class PermanentRemovalService {
                             creatureDeathTriggersSuppressed);
                 if (enteredGraveyard) {
                     wentToGraveyard = true;
-                    if (target.isMergedByMutation() && target.getMutatedComponentCards().stream()
-                            .anyMatch(component -> component.getId().equals(leaving.getId()))) {
-                        mergedComponentsInGraveyard++;
-                        if (leaving.hasType(CardType.ARTIFACT)) mergedArtifactComponentsInGraveyard++;
-                    } else if (!target.isMergedByMutation() && wasArtifact != leaving.hasType(CardType.ARTIFACT)) {
-                        // The graveyard service counts printed artifact cards; a permanent that was an
-                        // artifact when it left (e.g. made so by Liquimetal Coating) still counts.
-                        gameData.artifactsPutIntoGraveyardFromBattlefieldThisTurn += wasArtifact ? 1 : -1;
-                    }
-                    if (wasEnchantment) {
-                        gameData.playersWhoPutEnchantmentIntoGraveyardFromBattlefieldThisTurn.add(ownerId);
-                    }
                 } else if (gameData.findExiledCard(leaving.getId()) != null) {
                     exiledFromBattlefield++;
                 }
             }
         }
-        if (!exileInstead && wasCreature && exiledFromBattlefield > 0) {
-            // A graveyard replacement (Rest in Peace, Anafenza) exiled the dying creature on its way there.
-            gameData.creatureExileCountThisTurn.merge(controllerId, 1, Integer::sum);
-        }
         if (target.isMergedByMutation()) {
-            if (mergedComponentsInGraveyard > 0) {
-                gameData.permanentsPutIntoGraveyardFromBattlefieldThisTurn -= mergedComponentsInGraveyard - 1;
-                gameData.artifactsPutIntoGraveyardFromBattlefieldThisTurn -= mergedArtifactComponentsInGraveyard;
-                if (wasArtifact) gameData.artifactsPutIntoGraveyardFromBattlefieldThisTurn++;
-            }
             queueMutationComponentOrders(gameData, target, ownerId, Zone.GRAVEYARD, null);
         }
         if (opponentExileReplacement != null) {
@@ -3114,53 +3041,12 @@ public class PermanentRemovalService {
             target.setLastKnownToughness(dyingToughnessAtDeath);
         }
         if (wentToGraveyard) {
-            if (target.getCounterCount(CounterType.OIL) > 0) {
-                gameData.recordPermanentWithOilCounterPutIntoGraveyard();
-            }
-            if (wasCreature) {
-                gameData.creatureDeathCountThisTurn.merge(controllerId, 1, Integer::sum);
-                gameData.creaturePermanentIdsDiedThisTurn.add(target.getId());
-                if (modifiedAtDeath) {
-                    gameData.playersWhoControlledModifiedCreatureDiedThisTurn.add(controllerId);
-                }
-                gameData.creatureNamesDiedThisTurn.add(target.getCard().getName());
-                gameData.creaturesPutIntoOwnGraveyardThisTurnCount.merge(ownerId, 1, Integer::sum);
-                if (!target.getCard().isToken()) {
-                    gameData.nontokenCreaturesPutIntoOwnGraveyardThisTurnCount.merge(ownerId, 1, Integer::sum);
-                    gameData.nontokenCreatureDeathCountThisTurn.merge(controllerId, 1, Integer::sum);
-                }
-                Map<CardSubtype, Integer> subtypeCounts = gameData.creatureSubtypeDeathCountThisTurn
-                        .computeIfAbsent(controllerId, ignored -> new java.util.concurrent.ConcurrentHashMap<>());
-                for (CardSubtype subtype : creatureSubtypesAtDeath) {
-                    subtypeCounts.merge(subtype, 1, Integer::sum);
-                }
-                Map<CardSubtype, Integer> subtypePowers = gameData.creatureSubtypeDeathPowerThisTurn
-                        .computeIfAbsent(controllerId, ignored -> new java.util.concurrent.ConcurrentHashMap<>());
-                for (CardSubtype subtype : creatureSubtypesAtDeath) {
-                    subtypePowers.merge(subtype, dyingPowerAtDeath, Integer::sum);
-                }
-                if (!creatureDeathTriggersSuppressed) {
-                    collectUndyingTrigger(gameData, target, controllerId, undyingInstances);
-                    collectPersistTriggers(gameData, target, controllerId, persistInstances);
-                }
-            }
-            if (destroyedBySpellOrAbility && !wasCreature) {
-                recordNoncreaturePermanentDestroyedByOpponent(gameData, target, controllerId);
+            if (wasCreature && !creatureDeathTriggersSuppressed) {
+                collectUndyingTrigger(gameData, target, controllerId, undyingInstances);
+                collectPersistTriggers(gameData, target, controllerId, persistInstances);
             }
             recordEnchantedPermanentDeparture(gameData, target.getId(),
                     controllerId);
-        } else if (exiledFromBattlefield > 0 && destroyedBySpellOrAbility && !wasCreature) {
-            // The permanent was still destroyed when a replacement effect exiled it instead of
-            // putting it into a graveyard, so "is destroyed" abilities (Karmic Justice) trigger.
-            recordNoncreaturePermanentDestroyedByOpponent(gameData, target, controllerId);
-        }
-    }
-
-    private void recordNoncreaturePermanentDestroyedByOpponent(GameData gameData, Permanent target,
-                                                               UUID controllerId) {
-        UUID destroyingControllerId = gameData.currentlyResolvingControllerId;
-        if (destroyingControllerId != null && !destroyingControllerId.equals(controllerId)) {
-            gameData.playersWhoseNoncreaturePermanentsWereDestroyedByOpponentThisTurn.add(controllerId);
         }
     }
 

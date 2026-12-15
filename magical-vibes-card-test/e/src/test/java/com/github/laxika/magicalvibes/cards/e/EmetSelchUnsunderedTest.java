@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.cards.c.CallTheMountainChocobo;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -248,12 +249,12 @@ class EmetSelchUnsunderedTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 5);
         harness.castAndResolveSorcery(player1, 0, 0);
         Permanent bird = findPermanent(player1, "Bird");
-        int graveyardEntries = gd.permanentsPutIntoGraveyardFromBattlefieldThisTurn;
+        int graveyardEntries = (int) DepartureHistory.deaths(gd.turnHistory()).count();
 
         harness.castAndResolveInstant(player1, 0, bird.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(bird);
-        assertThat(gd.permanentsPutIntoGraveyardFromBattlefieldThisTurn)
+        assertThat((int) DepartureHistory.deaths(gd.turnHistory()).count())
                 .isEqualTo(graveyardEntries);
     }
 

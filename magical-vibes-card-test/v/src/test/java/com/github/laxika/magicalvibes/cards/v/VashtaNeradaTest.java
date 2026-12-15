@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.a.AdiposeOffspring;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +20,7 @@ class VashtaNeradaTest extends BaseCardTest {
     @DisplayName("Gets a +1/+1 counter at each end step when a creature died this turn")
     void getsCounterAtEachEndStepWhenCreatureDied() {
         Permanent vashtaNerada = harness.addToBattlefieldAndReturn(player1, new VashtaNerada());
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         advanceToEndStep(player2);
         harness.passBothPriorities();

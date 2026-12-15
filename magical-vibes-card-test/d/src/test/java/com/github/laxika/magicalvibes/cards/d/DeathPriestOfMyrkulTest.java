@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.Gravecrawler;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MaskwoodNexus;
@@ -96,7 +97,7 @@ class DeathPriestOfMyrkulTest extends BaseCardTest {
     @DisplayName("Pays {1} after any creature dies to create a Skeleton")
     void paysToCreateSkeletonAfterAnyCreatureDies() {
         harness.addToBattlefield(player1, new DeathPriestOfMyrkul());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -113,7 +114,7 @@ class DeathPriestOfMyrkulTest extends BaseCardTest {
     @DisplayName("Declining the payment creates no Skeleton")
     void declinesToCreateSkeleton() {
         harness.addToBattlefield(player1, new DeathPriestOfMyrkul());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();

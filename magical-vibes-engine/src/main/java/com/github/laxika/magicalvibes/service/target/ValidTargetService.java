@@ -2134,8 +2134,8 @@ public class ValidTargetService {
                             continue;
                         }
                         if (rge.targetPutIntoGraveyardFromBattlefieldThisTurn()
-                                && !gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn
-                                        .getOrDefault(playerId, Set.of()).contains(c.getId())) {
+                                && !com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory())
+                                        .contains(c.getId())) {
                             continue;
                         }
                         if (rge.targetPutIntoGraveyardFromAnywhereThisTurn()

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.cards.b.BygoneColossus;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -132,7 +133,7 @@ class RovingActuatorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castCreatureWithAlternateCost(player1, 0, List.of());
         harness.passBothPriorities();
-        assertThat(gd.nonlandPermanentLeftBattlefieldThisTurn).isFalse();
+        assertThat(DepartureHistory.nonlandPermanentLeft(gd.turnHistory())).isFalse();
 
         Card shock = new Shock();
         harness.setGraveyard(player1, List.of(shock));

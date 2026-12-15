@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -32,7 +33,7 @@ class WardensOfTheCycleTest extends BaseCardTest {
     @DisplayName("Morbid mode gains 2 life")
     void gainsLifeWithMorbid() {
         harness.addToBattlefield(player1, new WardensOfTheCycle());
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
         int lifeBefore = gd.getLife(player1.getId());
 
         advanceToEndStep(player1);
@@ -49,7 +50,7 @@ class WardensOfTheCycleTest extends BaseCardTest {
     void drawsAndLosesLifeWithMorbid() {
         harness.addToBattlefield(player1, new WardensOfTheCycle());
         harness.setLibrary(player1, List.of(new Forest()));
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int lifeBefore = gd.getLife(player1.getId());
 

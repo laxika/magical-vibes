@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BearCub;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -38,7 +39,7 @@ class TragicBansheeTest extends BaseCardTest {
     void givesMinusThirteenMinusThirteenWithMorbid() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BearCub());
         UUID targetId = target.getId();
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         castTragicBanshee(targetId);
         resolveTragicBanshee();
@@ -55,7 +56,7 @@ class TragicBansheeTest extends BaseCardTest {
 
         castTragicBanshee(targetId);
         harness.passBothPriorities();
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Bear Cub");

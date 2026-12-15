@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.c.CruelEdict;
@@ -104,7 +105,7 @@ class DauthiVoidwalkerTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, squirrel.getId());
 
-        assertThat(gd.creatureDeathCountThisTurn.getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(DepartureHistory.countCreatureDeathsUnder(gd.turnHistory(), player2.getId(), card -> true)).isEqualTo(1);
         assertThat(gd.exiledCardsWithCounter(CounterType.VOID).keySet()).doesNotContain(squirrel.getCard().getId());
     }
 

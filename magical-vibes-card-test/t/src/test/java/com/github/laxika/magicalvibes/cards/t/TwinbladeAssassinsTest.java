@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -20,7 +21,7 @@ class TwinbladeAssassinsTest extends BaseCardTest {
     void drawsAtControllerEndStepWhenCreatureDied() {
         harness.addToBattlefield(player1, new TwinbladeAssassins());
         harness.setLibrary(player1, List.of(new Forest()));
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         harness.forceActivePlayer(player1);
@@ -55,7 +56,7 @@ class TwinbladeAssassinsTest extends BaseCardTest {
     void doesNotTriggerOnOpponentsEndStep() {
         harness.addToBattlefield(player1, new TwinbladeAssassins());
         harness.setLibrary(player1, List.of(new Forest()));
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         harness.forceActivePlayer(player2);

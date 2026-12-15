@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.f.FiresOfUndeath;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -39,7 +40,7 @@ class HungerOfTheHowlpackTest extends BaseCardTest {
         Permanent target = addCreature(player2);
         harness.setHand(player1, List.of(new HungerOfTheHowlpack()));
         harness.addMana(player1, ManaColor.GREEN, 1);
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         harness.castAndResolveInstant(player1, 0, target.getId());
 
@@ -54,7 +55,7 @@ class HungerOfTheHowlpackTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.castInstant(player1, 0, target.getId());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);

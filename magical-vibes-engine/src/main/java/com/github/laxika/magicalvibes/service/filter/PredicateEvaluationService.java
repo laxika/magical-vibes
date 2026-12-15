@@ -1547,8 +1547,8 @@ public class PredicateEvaluationService {
                             move -> cardOwnerId.equals(move.ownerId())));
             case CardPutIntoGraveyardFromBattlefieldThisTurnPredicate ignored ->
                     gameData != null && cardOwnerId != null && card != null
-                            && gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn
-                            .getOrDefault(cardOwnerId, Set.of()).contains(card.getId());
+                            && com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory())
+                            .contains(card.getId());
             case CardMilledThisTurnPredicate ignored ->
                     gameData != null && cardOwnerId != null && card != null
                             && ZoneMoveHistory.stayedSinceArrival(gameData.turnHistory(), card.getId(), Zone.GRAVEYARD,

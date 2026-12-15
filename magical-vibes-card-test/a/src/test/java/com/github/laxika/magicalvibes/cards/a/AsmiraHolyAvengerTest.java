@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.b.BayFalcon;
 import com.github.laxika.magicalvibes.cards.d.DarkBanishing;
 import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
@@ -37,7 +38,7 @@ class AsmiraHolyAvengerTest extends BaseCardTest {
     @DisplayName("Gains a +1/+1 counter at end step for each of your creatures that died this turn")
     void gainsCountersForOwnDeaths() {
         Permanent asmira = addAsmira();
-        gd.creaturesPutIntoOwnGraveyardThisTurnCount.merge(player1.getId(), 2, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 2);
 
         advanceToEndStepAndResolve(player1);
 
@@ -48,8 +49,8 @@ class AsmiraHolyAvengerTest extends BaseCardTest {
     @DisplayName("Ignores creatures put into an opponent's graveyard")
     void ignoresOpponentDeaths() {
         Permanent asmira = addAsmira();
-        gd.creaturesPutIntoOwnGraveyardThisTurnCount.merge(player1.getId(), 1, Integer::sum);
-        gd.creaturesPutIntoOwnGraveyardThisTurnCount.merge(player2.getId(), 3, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 3);
 
         advanceToEndStepAndResolve(player1);
 
@@ -60,7 +61,7 @@ class AsmiraHolyAvengerTest extends BaseCardTest {
     @DisplayName("Triggers at each end step, including an opponent's turn")
     void triggersOnOpponentEndStep() {
         Permanent asmira = addAsmira();
-        gd.creaturesPutIntoOwnGraveyardThisTurnCount.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         advanceToEndStepAndResolve(player2);
 

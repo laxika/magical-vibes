@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.b.BeskirShieldmate;
 import com.github.laxika.magicalvibes.cards.d.Doomskar;
 import com.github.laxika.magicalvibes.cards.f.FearlessPup;
@@ -23,8 +24,8 @@ class RiseOfTheDreadMarnTest extends BaseCardTest {
     @Test
     @DisplayName("Creates a Zombie Berserker for each nontoken creature that died this turn")
     void createsZombieBerserkersForAllNontokenCreatureDeaths() {
-        gd.nontokenCreatureDeathCountThisTurn.put(player1.getId(), 1);
-        gd.nontokenCreatureDeathCountThisTurn.put(player2.getId(), 2);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 2);
         harness.castFromHand(player1, new RiseOfTheDreadMarn(), "{2}{B}");
         harness.passBothPriorities();
 
@@ -58,7 +59,7 @@ class RiseOfTheDreadMarnTest extends BaseCardTest {
         harness.foretell(player1, 0);
 
         gd.turnNumber++;
-        gd.nontokenCreatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.castFromExile(player1, card.getId());
         harness.passBothPriorities();

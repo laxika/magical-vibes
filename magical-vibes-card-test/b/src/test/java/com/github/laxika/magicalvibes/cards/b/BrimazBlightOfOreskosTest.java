@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.d.DoublingSeason;
 import com.github.laxika.magicalvibes.cards.m.MyrSire;
@@ -14,7 +15,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -67,8 +67,7 @@ class BrimazBlightOfOreskosTest extends BaseCardTest {
     void proliferatesAtEachEndStepAfterAPhyrexianDiesUnderYourControl() {
         harness.addToBattlefield(player1, new BrimazBlightOfOreskos());
         gd.playerPoisonCounters.put(player1.getId(), 1);
-        gd.creatureSubtypeDeathCountThisTurn.put(
-                player1.getId(), Map.of(CardSubtype.PHYREXIAN, 1));
+        TurnHistoryFixtures.creatureDied(gd, player1.getId(), CardSubtype.PHYREXIAN);
 
         advanceToEndStep(player2);
         harness.passBothPriorities();
@@ -81,7 +80,7 @@ class BrimazBlightOfOreskosTest extends BaseCardTest {
     void doesNotProliferateWhenOnlyANonPhyrexianCreatureDied() {
         harness.addToBattlefield(player1, new BrimazBlightOfOreskos());
         gd.playerPoisonCounters.put(player1.getId(), 1);
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
 
@@ -146,7 +145,7 @@ class BrimazBlightOfOreskosTest extends BaseCardTest {
     @Test
     void doesNotProliferateForAnOpponentsPhyrexianDeath() {
         harness.addToBattlefield(player1, new BrimazBlightOfOreskos());
-        gd.creatureSubtypeDeathCountThisTurn.put(player2.getId(), Map.of(CardSubtype.PHYREXIAN, 1));
+        TurnHistoryFixtures.creatureDied(gd, player2.getId(), CardSubtype.PHYREXIAN);
 
         advanceToEndStep(player1);
 

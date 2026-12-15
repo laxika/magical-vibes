@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.SoulWarden;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
@@ -133,7 +134,7 @@ class WeaponizedScrapTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).anyMatch(WeaponizedScrap.class::isInstance);
-        assertThat(gd.creatureExileCountThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(DepartureHistory.countCreaturesExiledUnder(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test

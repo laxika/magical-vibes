@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.cards.h.ThayanEvokers;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -136,7 +137,7 @@ class GoblinInfluxArrayTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .sacrificePermanentToGraveyard(gd, creature));
 
-        assertThat(gd.nontokenCreatureDeathCountThisTurn.getOrDefault(player1.getId(), 0))
+        assertThat(DepartureHistory.countNontokenCreatureDeathsUnder(gd.turnHistory(), player1.getId()))
                 .isEqualTo(1);
         harness.assertInGraveyard(player1, conjured.getName());
     }

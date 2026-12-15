@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -86,7 +87,7 @@ class EssenceknitScholarTest extends BaseCardTest {
     @Test
     void doesNotTriggerDuringOpponentsEndStep() {
         harness.addToBattlefield(player1, new EssenceknitScholar());
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
         advanceToEndStep(player2);
         assertThat(gd.stack).isEmpty();
     }
@@ -95,7 +96,7 @@ class EssenceknitScholarTest extends BaseCardTest {
     void multipleCreatureDeathsDrawOnlyOneCard() {
         harness.addToBattlefield(player1, new EssenceknitScholar());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 3);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 3);
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         advanceToEndStep(player1);
@@ -110,7 +111,7 @@ class EssenceknitScholarTest extends BaseCardTest {
     void drawsWhenCreatureDiedUnderYourControl() {
         harness.addToBattlefield(player1, new EssenceknitScholar());
         harness.setLibrary(player1, List.of(new Forest()));
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
@@ -126,7 +127,7 @@ class EssenceknitScholarTest extends BaseCardTest {
     void noDrawWhenOnlyOpponentCreatureDied() {
         harness.addToBattlefield(player1, new EssenceknitScholar());
         harness.setLibrary(player1, List.of(new Forest()));
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1); // opponent's death only
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1); // opponent's death only
 
         int handBefore = gd.playerHands.get(player1.getId()).size();
 

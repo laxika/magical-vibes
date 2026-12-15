@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -46,7 +47,7 @@ class TragicSlipTest extends BaseCardTest {
         Permanent target = addCreature(player2);
         harness.setHand(player1, List.of(new TragicSlip()));
         harness.addMana(player1, ManaColor.BLACK, 1);
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         harness.castInstant(player1, 0, target.getId());
         harness.passBothPriorities();
@@ -63,7 +64,7 @@ class TragicSlipTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.castInstant(player1, 0, target.getId());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -76,7 +77,7 @@ class TragicSlipTest extends BaseCardTest {
         Permanent target = addCreature(player2);
         harness.setHand(player1, List.of(new TragicSlip()));
         harness.addMana(player1, ManaColor.BLACK, 1);
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.castInstant(player1, 0, target.getId());
         harness.passBothPriorities();

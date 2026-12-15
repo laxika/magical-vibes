@@ -213,7 +213,7 @@ public class ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler implements
         }
 
         Set<UUID> trackedIds = e.fromBattlefieldThisTurn()
-                ? gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn.getOrDefault(graveyardOwnerId, Set.of())
+                ? com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory())
                 : null;
         List<Card> cardsToReturn = new ArrayList<>();
         int totalManaValue = 0;

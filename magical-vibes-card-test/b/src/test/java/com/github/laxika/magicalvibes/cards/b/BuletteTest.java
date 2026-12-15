@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -21,7 +22,7 @@ class BuletteTest extends BaseCardTest {
     @DisplayName("Gets a +1/+1 counter at its controller's end step when a creature died this turn")
     void getsCounterWhenCreatureDied() {
         Permanent bulette = harness.addToBattlefieldAndReturn(player1, new Bulette());
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -44,7 +45,7 @@ class BuletteTest extends BaseCardTest {
     @DisplayName("Does not trigger during an opponent's end step")
     void doesNotTriggerOnOpponentsEndStep() {
         Permanent bulette = harness.addToBattlefieldAndReturn(player1, new Bulette());
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         advanceToEndStep(player2);
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GoblinBrigand;
 import com.github.laxika.magicalvibes.cards.t.TwistedAbomination;
@@ -107,14 +108,14 @@ class DragonFangsTest extends BaseCardTest {
         creature.setMarkedDamage(3);
         harness.runStateBasedActions();
         harness.assertNotOnBattlefield(player2, "Twisted Abomination");
-        int deathsBeforeReturn = gd.permanentsPutIntoGraveyardFromBattlefieldThisTurn;
+        int deathsBeforeReturn = (int) DepartureHistory.deaths(gd.turnHistory()).count();
 
         resolveMayAbility(true);
 
         harness.assertInGraveyard(player1, "Dragon Fangs");
         harness.assertNotOnBattlefield(player1, "Dragon Fangs");
         assertThat(ZoneMoveHistory.departures(gd.turnHistory(), player1.getId(), Zone.GRAVEYARD)).isEmpty();
-        assertThat(gd.permanentsPutIntoGraveyardFromBattlefieldThisTurn).isEqualTo(deathsBeforeReturn);
+        assertThat((int) DepartureHistory.deaths(gd.turnHistory()).count()).isEqualTo(deathsBeforeReturn);
     }
 
     @Test

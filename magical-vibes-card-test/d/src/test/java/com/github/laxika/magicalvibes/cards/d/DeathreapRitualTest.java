@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.SakuraTribeElder;
 import com.github.laxika.magicalvibes.model.Card;
@@ -23,7 +24,7 @@ class DeathreapRitualTest extends BaseCardTest {
     void drawsAtEachEndStepWhenMorbidIsMet() {
         harness.addToBattlefield(player1, new DeathreapRitual());
         harness.setLibrary(player1, List.of(new Forest()));
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         int handBefore = gd.playerHands.get(player1.getId()).size();
         advanceToEndStep(player2);
@@ -42,7 +43,7 @@ class DeathreapRitualTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DeathreapRitual());
         Card topCard = new Forest();
         harness.setLibrary(player1, List.of(topCard));
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         int handBefore = gd.playerHands.get(player1.getId()).size();
         advanceToEndStep(player1);

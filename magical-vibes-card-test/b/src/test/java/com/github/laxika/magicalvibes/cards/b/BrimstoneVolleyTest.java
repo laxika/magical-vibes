@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.v.VillageBellRinger;
@@ -52,7 +53,7 @@ class BrimstoneVolleyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 3);
 
         // Simulate a creature having died this turn
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
@@ -67,7 +68,7 @@ class BrimstoneVolleyTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
 
         // Simulate a creature having died this turn
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         UUID targetId = harness.getPermanentId(player2, "Grizzly Bears");
         harness.castAndResolveInstant(player1, 0, targetId);
@@ -83,7 +84,7 @@ class BrimstoneVolleyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 3);
 
         // Opponent's creature died this turn
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
@@ -102,7 +103,7 @@ class BrimstoneVolleyTest extends BaseCardTest {
         harness.castInstant(player1, 0, player2.getId());
 
         // Creature dies after casting but before resolution
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         harness.passBothPriorities();
 
@@ -154,7 +155,7 @@ class BrimstoneVolleyTest extends BaseCardTest {
         harness.addToBattlefield(player2, new VillageBellRinger());
         harness.setHand(player1, List.of(new BrimstoneVolley()));
         harness.addMana(player1, ManaColor.RED, 3);
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player2, "Village Bell-Ringer"));
 

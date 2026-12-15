@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -21,7 +22,7 @@ class DreadedBatCloudTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(new DreadedBatCloud()));
         harness.addMana(player1, ManaColor.BLACK, 2);
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
@@ -96,7 +97,7 @@ class DreadedBatCloudTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(new DreadedBatCloud()));
         harness.addMana(player1, ManaColor.RED, 2);
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
@@ -110,7 +111,7 @@ class DreadedBatCloudTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(new DreadedBatCloud()));
         harness.addMana(player1, ManaColor.BLACK, 1);
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 2, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 2);
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)

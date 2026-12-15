@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.u;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.b.BenalishKnight;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.cards.r.RedwoodTreefolk;
@@ -30,7 +31,7 @@ class UrborgJusticeTest extends BaseCardTest {
     @Test
     @DisplayName("Opponent sacrifices one creature per creature put into the caster's graveyard")
     void sacrificesOnePerControllerDeath() {
-        gd.creaturesPutIntoOwnGraveyardThisTurnCount.merge(player1.getId(), 2, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 2);
         harness.addToBattlefield(player2, new RedwoodTreefolk());
         harness.addToBattlefield(player2, new BenalishKnight());
 
@@ -44,7 +45,7 @@ class UrborgJusticeTest extends BaseCardTest {
     @Test
     @DisplayName("Opponent chooses which creatures to sacrifice when they control more than died")
     void opponentChoosesWhenMoreCreaturesThanDeaths() {
-        gd.creaturesPutIntoOwnGraveyardThisTurnCount.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
         harness.addToBattlefield(player2, new RedwoodTreefolk());
         harness.addToBattlefield(player2, new BenalishKnight());
 
@@ -67,7 +68,7 @@ class UrborgJusticeTest extends BaseCardTest {
     @Test
     @DisplayName("Nothing is sacrificed when no creature entered the caster's graveyard")
     void noSacrificeWithoutDeaths() {
-        gd.creaturesPutIntoOwnGraveyardThisTurnCount.merge(player2.getId(), 3, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 3);
         harness.addToBattlefield(player2, new RedwoodTreefolk());
 
         castUrborgJustice();
@@ -80,7 +81,7 @@ class UrborgJusticeTest extends BaseCardTest {
     @Test
     @DisplayName("Only sacrifices creatures, not other permanents")
     void doesNotSacrificeNoncreaturePermanents() {
-        gd.creaturesPutIntoOwnGraveyardThisTurnCount.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
         harness.addToBattlefield(player2, new RedwoodTreefolk());
         harness.addToBattlefield(player2, new MindStone());
 
@@ -148,7 +149,7 @@ class UrborgJusticeTest extends BaseCardTest {
 
     @Test
     void sacrificesAsManyAsPossibleWhenOpponentHasTooFewCreatures() {
-        gd.creaturesPutIntoOwnGraveyardThisTurnCount.put(player1.getId(), 3);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 3);
         harness.addToBattlefield(player2, new BenalishKnight());
         harness.addToBattlefield(player2, new MindStone());
 
@@ -173,7 +174,7 @@ class UrborgJusticeTest extends BaseCardTest {
     @Test
     @CardUsed({UrborgJustice.class, ZulaportCutthroat.class, BenalishKnight.class})
     void allSacrificedCreaturesDieSimultaneously() {
-        gd.creaturesPutIntoOwnGraveyardThisTurnCount.put(player1.getId(), 2);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 2);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
         harness.addToBattlefield(player2, new ZulaportCutthroat());

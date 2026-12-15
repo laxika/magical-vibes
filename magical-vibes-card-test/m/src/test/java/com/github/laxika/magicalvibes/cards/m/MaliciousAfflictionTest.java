@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.c.CarrionFeeder;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -33,7 +34,7 @@ class MaliciousAfflictionTest extends BaseCardTest {
     void morbidCopiesAndRetargetsSpell() {
         Permanent firstTarget = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
         Permanent secondTarget = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.setHand(player1, List.of(new MaliciousAffliction()));
         harness.addMana(player1, ManaColor.BLACK, 2);
@@ -90,7 +91,7 @@ class MaliciousAfflictionTest extends BaseCardTest {
     void copyMayKeepOriginalTarget() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
         Permanent survivor = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.setHand(player1, List.of(new MaliciousAffliction()));
         harness.addMana(player1, ManaColor.BLACK, 2);
@@ -133,7 +134,7 @@ class MaliciousAfflictionTest extends BaseCardTest {
     void copyCannotTargetBlackCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
         Permanent blackCreature = harness.addToBattlefieldAndReturn(player2, new CarrionFeeder());
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         harness.setHand(player1, List.of(new MaliciousAffliction()));
         harness.addMana(player1, ManaColor.BLACK, 2);

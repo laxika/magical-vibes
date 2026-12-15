@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
+import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -770,69 +772,55 @@ public class ConditionEvaluationService {
                     partyIsAlwaysFull(gameData, ctx.controllerId())
                             || AmountEvaluationService.partySize(gameData, ctx.controllerId(), gameQueryService) == 4;
             case AnotherCreatureDiedThisTurn ignored ->
-                    gameData.creaturePermanentIdsDiedThisTurn.stream()
-                            .anyMatch(permanentId -> !permanentId.equals(ctx.targetId()));
+                    DepartureHistory.creatureDeaths(gameData.turnHistory())
+                            .anyMatch(death -> !death.permanent().getId().equals(ctx.targetId()));
             case AnotherCreatureOnBattlefield another -> otherCreatureCount(gameData, ctx) >= another.count();
             case CreatureWithDifferentNameDiedThisTurn c ->
-                    gameData.creatureNamesDiedThisTurn.stream()
-                            .anyMatch(name -> !name.equals(c.excludedName()));
+                    DepartureHistory.countCreatureDeaths(gameData.turnHistory(),
+                            card -> !card.getName().equals(c.excludedName())) > 0;
             case Morbid ignored ->
                     gameQueryService.isMorbidMet(gameData);
             case NonZombieCreatureDiedThisTurn ignored ->
-                    gameData.creatureDeathCountThisTurn.values().stream()
-                            .mapToInt(Integer::intValue)
-                            .sum()
-                            > gameData.creatureSubtypeDeathCountThisTurn.values().stream()
-                            .mapToInt(subtypeCounts -> subtypeCounts.getOrDefault(CardSubtype.ZOMBIE, 0))
-                            .sum();
+                    DepartureHistory.countCreatureDeaths(gameData.turnHistory(),
+                            card -> !card.getSubtypes().contains(CardSubtype.ZOMBIE)) > 0;
             case NonSubtypeCreatureDiedUnderYourControlThisTurn c ->
-                    ctx.controllerId() != null
-                            && gameData.creatureDeathCountThisTurn.getOrDefault(ctx.controllerId(), 0)
-                            > gameData.creatureSubtypeDeathCountThisTurn
-                                    .getOrDefault(ctx.controllerId(), Map.of())
-                                    .getOrDefault(c.excludedSubtype(), 0);
+                    DepartureHistory.countCreatureDeathsUnder(gameData.turnHistory(), ctx.controllerId(),
+                            card -> !card.getSubtypes().contains(c.excludedSubtype())) > 0;
             case ArtifactOrCreaturePutIntoGraveyardFromBattlefieldThisTurn ignored ->
-                    gameData.artifactOrCreaturePutIntoGraveyardFromBattlefieldThisTurn;
+                    DepartureHistory.deaths(gameData.turnHistory()).map(DepartureHistory::lastKnownCard)
+                            .anyMatch(card -> card.hasType(CardType.ARTIFACT) || card.hasType(CardType.CREATURE));
             case EnchantmentPutIntoGraveyardFromBattlefieldThisTurn ignored ->
                     ctx.controllerId() != null
-                            && gameData.playersWhoPutEnchantmentIntoGraveyardFromBattlefieldThisTurn
-                            .contains(ctx.controllerId());
+                            && DepartureHistory.deaths(gameData.turnHistory())
+                            .filter(death -> ctx.controllerId().equals(death.ownerId()))
+                            .anyMatch(death -> DepartureHistory.lastKnownCard(death).hasType(CardType.ENCHANTMENT));
             case LandPutIntoGraveyardFromBattlefieldThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && gameData.playersWhoControlledLandPutIntoGraveyardFromBattlefieldThisTurn
-                            .contains(ctx.controllerId());
+                    DepartureHistory.deathsUnder(gameData.turnHistory(), ctx.controllerId())
+                            .anyMatch(death -> DepartureHistory.lastKnownCard(death).hasType(CardType.LAND));
             case PermanentPutIntoGraveyardFromBattlefieldThisTurn ignored ->
-                    gameData.permanentPutIntoGraveyardFromBattlefieldThisTurn;
+                    DepartureHistory.deaths(gameData.turnHistory()).findAny().isPresent();
             case CreaturesDiedThisTurnAtLeast c ->
-                    gameData.creatureDeathCountThisTurn.values().stream()
-                            .mapToInt(Integer::intValue)
-                            .sum() >= c.minimum();
+                    DepartureHistory.creatureDeaths(gameData.turnHistory()).count() >= c.minimum();
             case CreatureDiedUnderYourControlThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && gameData.creatureDeathCountThisTurn.getOrDefault(ctx.controllerId(), 0) > 0;
+                    DepartureHistory.creatureDeathsUnder(gameData.turnHistory(), ctx.controllerId())
+                            .findAny().isPresent();
             case CreatureOfSubtypeDiedUnderYourControlThisTurn c ->
-                    ctx.controllerId() != null
-                            && gameData.creatureSubtypeDeathCountThisTurn
-                            .getOrDefault(ctx.controllerId(), Map.of())
-                            .getOrDefault(c.subtype(), 0) > 0;
+                    DepartureHistory.countCreatureDeathsUnder(gameData.turnHistory(), ctx.controllerId(),
+                            card -> card.getSubtypes().contains(c.subtype())) > 0;
             case CreatureSubtypeDiedUnderYourControlThisTurn c ->
-                    ctx.controllerId() != null
-                            && gameData.creatureSubtypeDeathCountThisTurn
-                                    .getOrDefault(ctx.controllerId(), Map.of())
-                                    .getOrDefault(c.subtype(), 0) > 0;
+                    DepartureHistory.countCreatureDeathsUnder(gameData.turnHistory(), ctx.controllerId(),
+                            card -> card.getSubtypes().contains(c.subtype())) > 0;
             case ModifiedCreatureDiedUnderYourControlThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && gameData.playersWhoControlledModifiedCreatureDiedThisTurn.contains(ctx.controllerId());
+                    DepartureHistory.creatureDeathsUnder(gameData.turnHistory(), ctx.controllerId())
+                            .anyMatch(DepartureHistory::wasModified);
             case CreatureLeftBattlefieldUnderYourControlThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && gameData.creatureLeftBattlefieldCountThisTurn
-                            .getOrDefault(ctx.controllerId(), 0) > 0;
+                    DepartureHistory.departuresUnder(gameData.turnHistory(), ctx.controllerId())
+                            .anyMatch(DepartureHistory::wasCreature);
             case CreatureDiedUnderOpponentControlThisTurn ignored ->
                     ctx.controllerId() != null
-                            && gameData.orderedPlayerIds.stream()
-                            .filter(playerId -> !playerId.equals(ctx.controllerId()))
-                            .anyMatch(playerId -> gameData.creatureDeathCountThisTurn
-                                    .getOrDefault(playerId, 0) > 0);
+                            && DepartureHistory.creatureDeaths(gameData.turnHistory())
+                            .anyMatch(death -> death.controllerId() != null
+                                    && !death.controllerId().equals(ctx.controllerId()));
             case CreatureCardPutIntoYourGraveyardThisTurn ignored ->
                     ctx.controllerId() != null
                             && ZoneMoveHistory.anyArrival(gameData.turnHistory(), ctx.controllerId(), Zone.GRAVEYARD,
@@ -845,12 +833,9 @@ public class ConditionEvaluationService {
                     ZoneMoveHistory.countArrivals(gameData.turnHistory(), null, Zone.GRAVEYARD,
                             move -> move.card().hasType(CardType.CREATURE)) >= c.minimum();
             case CreatureDeathsThisTurnAtLeast c ->
-                    c.scope() == CountScope.CONTROLLER
-                            ? ctx.controllerId() != null
-                            && gameData.creatureDeathCountThisTurn.getOrDefault(ctx.controllerId(), 0) >= c.minimum()
-                            : gameData.orderedPlayerIds.stream()
-                            .mapToInt(playerId -> gameData.creatureDeathCountThisTurn.getOrDefault(playerId, 0))
-                            .sum() >= c.minimum();
+                    (c.scope() == CountScope.CONTROLLER
+                            ? DepartureHistory.creatureDeathsUnder(gameData.turnHistory(), ctx.controllerId()).count()
+                            : DepartureHistory.creatureDeaths(gameData.turnHistory()).count()) >= c.minimum();
             case Kicked ignored ->
                     ctx.kicked();
             // As an entering permanent's own enters ability judges it, the promise is the permanent's.
@@ -1470,9 +1455,7 @@ public class ConditionEvaluationService {
                     gameData.previousTurnActivePlayerId != null
                             && gameData.spellsCastLastTurn.getOrDefault(gameData.previousTurnActivePlayerId, 0) >= 2;
             case TwoOrMoreCreaturesDiedThisTurn ignored ->
-                    gameData.creatureDeathCountThisTurn.values().stream()
-                            .mapToInt(Integer::intValue)
-                            .sum() >= 2;
+                    DepartureHistory.creatureDeaths(gameData.turnHistory()).count() >= 2;
             case DefendingPlayerControlsPermanent c ->
                     defendingPlayerControlsMatchingPermanent(gameData, ctx, c.filter());
             case DefendingPlayerControlsMoreLandsThanController ignored ->
@@ -1499,12 +1482,12 @@ public class ConditionEvaluationService {
                             .anyMatch(gameData.playersWhoSearchedLibraryThisTurn::contains);
             case PermanentPutIntoYourHandFromBattlefieldThisTurn ignored ->
                     ctx.controllerId() != null
-                            && gameData.playersWhoReceivedPermanentFromBattlefieldToHandThisTurn
-                                    .contains(ctx.controllerId());
+                            && DepartureHistory.departures(gameData.turnHistory())
+                            .anyMatch(departure -> departure.to() == Zone.HAND
+                                    && ctx.controllerId().equals(departure.ownerId()));
             case PermanentLeftBattlefieldUnderYourControlThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && gameData.playersWhosePermanentsLeftBattlefieldThisTurn
-                                    .contains(ctx.controllerId());
+                    DepartureHistory.departuresUnder(gameData.turnHistory(), ctx.controllerId())
+                            .findAny().isPresent();
             case VoteResult c -> voteResult(ctx.resolutionResults().outcome(StepKind.VOTE), c);
             case HappenedThisWay c -> c.died()
                     ? diedThisWay(gameData, ctx, c)
@@ -1538,7 +1521,7 @@ public class ConditionEvaluationService {
                     && targetLegalityService.matchesStackEntryPredicate(gameData, ctx.triggeringSpell(),
                     matches.filter(), ctx.controllerId(), ctx.sourcePermanent());
             case VoidCondition ignored ->
-                    gameData.nonlandPermanentLeftBattlefieldThisTurn || gameData.spellWarpedThisTurn;
+                    DepartureHistory.nonlandPermanentLeft(gameData.turnHistory()) || gameData.spellWarpedThisTurn;
             case DidntActivateLoyaltyAbilityThisTurn ignored ->
                     ctx.controllerId() != null
                             && !gameData.playersWhoActivatedLoyaltyAbilityThisTurn.contains(ctx.controllerId());
@@ -1696,7 +1679,8 @@ public class ConditionEvaluationService {
                     (ctx.controllerId() != null
                             && gameData.playersWhoRemovedOilCountersFromControlledPermanentsThisTurn
                             .contains(ctx.controllerId()))
-                            || gameData.permanentWithOilCounterPutIntoGraveyardThisTurn;
+                            || DepartureHistory.deaths(gameData.turnHistory())
+                            .anyMatch(death -> death.permanent().getCounterCount(CounterType.OIL) > 0);
             case ControllerCastAnotherSpellThisTurn c ->
                     ctx.controllerId() != null && gameQueryService.hasControllerCastAnotherSpellThisTurn(
                             gameData, ctx.controllerId(), ctx.sourceCard(), c.filter());
@@ -1755,9 +1739,11 @@ public class ConditionEvaluationService {
             case OpponentPermanentEnteredThisTurn c ->
                     opponentPermanentEnteredThisTurn(gameData, ctx, c);
             case NoncreaturePermanentDestroyedByOpponentThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && gameData.playersWhoseNoncreaturePermanentsWereDestroyedByOpponentThisTurn
-                            .contains(ctx.controllerId());
+                    DepartureHistory.departuresUnder(gameData.turnHistory(), ctx.controllerId())
+                            .anyMatch(departure -> departure.cause() == ZoneChangeCause.DESTROY
+                                    && !DepartureHistory.wasCreature(departure)
+                                    && departure.causeControllerId() != null
+                                    && !departure.causeControllerId().equals(ctx.controllerId()));
             // "If at least N mana (from creatures) was spent to cast it": what the triggering spell recorded as it became
             // cast, the same as the ability triggers and as it resolves, once the spell has left the stack too.
             case SpellManaSpentAtLeast c ->

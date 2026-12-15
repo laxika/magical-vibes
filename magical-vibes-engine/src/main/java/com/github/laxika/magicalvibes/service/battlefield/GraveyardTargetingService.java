@@ -578,8 +578,7 @@ public class GraveyardTargetingService {
             }
             List<Card> graveyard = targetableGraveyard(gameData, graveyardOwner, controllerId);
             var trackedIds = fromBattlefieldThisTurn
-                    ? gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn.getOrDefault(
-                            graveyardOwner, java.util.Set.of())
+                    ? com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory())
                     : null;
             if (graveyard != null) {
                 for (Card graveyardCard : graveyard) {

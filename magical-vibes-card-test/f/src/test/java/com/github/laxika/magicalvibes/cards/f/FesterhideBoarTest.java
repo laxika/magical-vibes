@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.d.DeadWeight;
 import com.github.laxika.magicalvibes.cards.t.TyphoidRats;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -36,7 +37,7 @@ class FesterhideBoarTest extends BaseCardTest {
     void entersWithMorbidCounters() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.castFromHand(player1, new FesterhideBoar(), "{3}{G}");
         harness.passBothPriorities();
@@ -76,7 +77,7 @@ class FesterhideBoarTest extends BaseCardTest {
     @Test
     @DisplayName("Morbid applies when entering without being cast and a controller's creature died")
     void entersWithoutCastingWithMorbid() {
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         Permanent boar = harness.enterBattlefieldAndReturn(player1, new FesterhideBoar());
 
@@ -89,8 +90,8 @@ class FesterhideBoarTest extends BaseCardTest {
     void multipleDeathsDoNotIncreaseCounters() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 2);
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 3);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 2);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 3);
 
         harness.castFromHand(player1, new FesterhideBoar(), "{3}{G}");
         harness.passBothPriorities();

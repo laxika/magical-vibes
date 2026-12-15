@@ -62,11 +62,11 @@ import lombok.Builder;
  *                             {@code false} to let the controller pick one
  * @param thisTurnOnly         {@code true} to restrict returned cards to <b>creature</b> cards put into the
  *                             graveyard from the battlefield this turn (e.g. Faith's Reward, No Rest for the
- *                             Wicked); uses the {@code creatureCardsPutIntoGraveyardFromBattlefieldThisTurn}
- *                             tracking; only meaningful when {@link #returnAll} is {@code true}
+ *                             Wicked), read from the turn's history ({@code DepartureHistory}); only
+ *                             meaningful when {@link #returnAll} is {@code true}
  * @param fromBattlefieldThisTurn {@code true} to restrict returned cards to <b>all</b> cards (any type) put
  *                             into the graveyard from the battlefield this turn (e.g. Twilight Shepherd);
- *                             uses the {@code cardsPutIntoGraveyardFromBattlefieldThisTurn} tracking; only
+ *                             read from the turn's history ({@code DepartureHistory}); only
  *                             meaningful when {@link #returnAll} is {@code true}
  * @param fromAnywhereThisTurn {@code true} to restrict returned cards to those put into the graveyard
  *                             from any zone this turn (e.g. Garna, the Bloodflame), read from the turn history
@@ -80,10 +80,9 @@ import lombok.Builder;
  *                             only meaningful when {@link #returnAll} is {@code true}
  * @param targetPutIntoGraveyardFromBattlefieldThisTurn {@code true} to restrict the <b>targeted</b>
  *                             graveyard card to one that was put into that graveyard from the battlefield
- *                             this turn (e.g. Grim Return, Salvager of Ruin); reads the
- *                             {@code cardsPutIntoGraveyardFromBattlefieldThisTurn} tracking of the
- *                             graveyard's owner and is only meaningful when {@link #targetGraveyard} is
- *                             {@code true}
+ *                             this turn (e.g. Grim Return, Salvager of Ruin), read from the turn's
+ *                             history ({@code DepartureHistory}); only meaningful when
+ *                             {@link #targetGraveyard} is {@code true}
  * @param targetPutIntoGraveyardFromAnywhereThisTurn {@code true} to restrict the <b>targeted</b>
  *                             graveyard card to one that was put into a graveyard from anywhere this turn
  *                             (e.g. Night Nurse, Healer of Heroes), whose latest move this turn is that arrival

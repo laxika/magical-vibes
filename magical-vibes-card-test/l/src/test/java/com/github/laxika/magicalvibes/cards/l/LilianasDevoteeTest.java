@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.FinishingBlow;
 import com.github.laxika.magicalvibes.cards.r.RiseFromTheGrave;
 import com.github.laxika.magicalvibes.cards.w.WalkingCorpse;
@@ -58,7 +59,7 @@ class LilianasDevoteeTest extends BaseCardTest {
     @DisplayName("Pays {1}{B} at the end step to create a Zombie")
     void paysToCreateZombie() {
         harness.addToBattlefield(player1, new LilianasDevotee());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         advanceToEndStep(player1);
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -76,7 +77,7 @@ class LilianasDevoteeTest extends BaseCardTest {
     @DisplayName("Declining the payment creates no Zombie")
     void declinesToCreateZombie() {
         harness.addToBattlefield(player1, new LilianasDevotee());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -133,7 +134,7 @@ class LilianasDevoteeTest extends BaseCardTest {
     @DisplayName("A creature death does not trigger Devotee during an opponent's end step")
     void doesNotTriggerDuringOpponentEndStep() {
         harness.addToBattlefield(player1, new LilianasDevotee());
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         advanceToEndStep(player2);
 
@@ -146,7 +147,7 @@ class LilianasDevoteeTest extends BaseCardTest {
     @DisplayName("Insufficient mana cannot create a Zombie")
     void cannotCreateTokenWithoutFullPayment() {
         harness.addToBattlefield(player1, new LilianasDevotee());
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
         advanceToEndStep(player1);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.passBothPriorities();
@@ -179,7 +180,7 @@ class LilianasDevoteeTest extends BaseCardTest {
     @DisplayName("Removing Devotee does not stop its already triggered token ability")
     void triggerResolvesAfterSourceDies() {
         harness.addToBattlefield(player1, new LilianasDevotee());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
         advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
         harness.setHand(player1, List.of(new FinishingBlow()));

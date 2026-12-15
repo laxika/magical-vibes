@@ -4316,9 +4316,10 @@ public class GameQueryService {
         return false;
     }
 
+    /** Morbid: whether a creature died this turn. */
     public boolean isMorbidMet(GameData gameData) {
-        return gameData.creatureDeathCountThisTurn.values().stream()
-                .anyMatch(count -> count > 0);
+        return com.github.laxika.magicalvibes.model.rules.DepartureHistory.creatureDeaths(gameData.turnHistory())
+                .findAny().isPresent();
     }
 
     /**

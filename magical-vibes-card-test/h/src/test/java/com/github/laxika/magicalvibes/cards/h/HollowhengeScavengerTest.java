@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.t.TyphoidRats;
 import com.github.laxika.magicalvibes.cards.g.Geistflame;
 import com.github.laxika.magicalvibes.cards.b.BrimstoneVolley;
@@ -46,7 +47,7 @@ class HollowhengeScavengerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         // Simulate a creature having died this turn
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities(); // resolve creature spell (ETB trigger goes on stack)

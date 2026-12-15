@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -11,7 +14,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -45,13 +47,11 @@ class EntrailsFeasterTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(creatureCard));
 
         advanceToUpkeep(player1);
-        gd.cardsPutIntoGraveyardFromBattlefieldThisTurn
-                .computeIfAbsent(player2.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(creatureCard.getId());
+        TurnHistoryFixtures.departed(gd, creatureCard, player2.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(creatureCard.getId()));
 
-        assertThat(gd.cardsPutIntoGraveyardFromBattlefieldThisTurn.get(player2.getId()))
+        assertThat(DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gd.turnHistory()))
                 .doesNotContain(creatureCard.getId());
     }
 

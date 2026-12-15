@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.s.SaltRoadPackbeast;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -41,7 +42,7 @@ class BarrensteppeSiegeTest extends BaseCardTest {
     void marduModeMakesOpponentSacrifice() {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new SaltRoadPackbeast());
         castAndChoose("Mardu");
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -100,7 +101,7 @@ class BarrensteppeSiegeTest extends BaseCardTest {
     void marduIgnoresDeathsUnderOpponentsControl() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new SaltRoadPackbeast());
         castAndChoose("Mardu");
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         advanceToEndStep(player1);
 
@@ -114,7 +115,7 @@ class BarrensteppeSiegeTest extends BaseCardTest {
         Permanent kept = harness.addToBattlefieldAndReturn(player2, new SaltRoadPackbeast());
         Permanent own = harness.addToBattlefieldAndReturn(player1, new SaltRoadPackbeast());
         castAndChoose("Mardu");
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 2);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 2);
         advanceToEndStep(player1);
 
         harness.passBothPriorities();
@@ -130,7 +131,7 @@ class BarrensteppeSiegeTest extends BaseCardTest {
     void marduTriggerResolvesAfterSiegeLeaves() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new SaltRoadPackbeast());
         Permanent siege = castAndChoose("Mardu");
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
         advanceToEndStep(player1);
 
         harness.getPermanentRemovalService().removePermanentToGraveyard(gd, siege);

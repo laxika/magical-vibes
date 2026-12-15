@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.model.rules.TurnHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
@@ -469,9 +470,10 @@ public class AmountEvaluationService {
     public int evaluate(GameData gameData, DynamicAmount amount, AmountContext ctx) {
         return switch (amount) {
             case ArtifactsPutIntoGraveyardFromBattlefieldThisTurn ignored ->
-                    gameData.artifactsPutIntoGraveyardFromBattlefieldThisTurn;
+                    (int) DepartureHistory.deaths(gameData.turnHistory())
+                            .filter(death -> DepartureHistory.lastKnownCard(death).hasType(CardType.ARTIFACT)).count();
             case PermanentsPutIntoGraveyardFromBattlefieldThisTurn ignored ->
-                    gameData.permanentsPutIntoGraveyardFromBattlefieldThisTurn;
+                    (int) DepartureHistory.deaths(gameData.turnHistory()).count();
             case DistinctManaValuesAmongOtherSpellsAndLandsPlayedThisTurn ignored ->
                     countDistinctManaValuesAmongOtherSpellsAndLandsPlayed(gameData, ctx);
             case Fixed f ->
@@ -954,12 +956,11 @@ public class AmountEvaluationService {
             case CreatureDeathsThisTurn c ->
                     countCreatureDeathsThisTurn(gameData, c, ctx);
             case CreaturesPutIntoOwnGraveyardThisTurn ignored ->
-                    gameData.creaturesPutIntoOwnGraveyardThisTurnCount.getOrDefault(ctx.controllerId(), 0);
+                    countCreaturesPutIntoOwnGraveyardThisTurn(gameData, ctx, false);
             case CreatureCardsInGraveyardFromBattlefieldThisTurn ignored ->
                     countCreatureCardsInGraveyardFromBattlefieldThisTurn(gameData, ctx);
             case NontokenCreaturesPutIntoOwnGraveyardThisTurn ignored ->
-                    gameData.nontokenCreaturesPutIntoOwnGraveyardThisTurnCount
-                            .getOrDefault(ctx.controllerId(), 0);
+                    countCreaturesPutIntoOwnGraveyardThisTurn(gameData, ctx, true);
             case CreatureCardsExiledWithSource ignored ->
                     countCreatureCardsExiledWithSource(gameData, ctx);
             case CreaturesAttackedThisTurn c ->
@@ -3271,8 +3272,7 @@ public class AmountEvaluationService {
         if (ctx.controllerId() == null) {
             return 0;
         }
-        Set<UUID> tracked = gameData.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn
-                .getOrDefault(ctx.controllerId(), Set.of());
+        Set<UUID> tracked = DepartureHistory.creatureCardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory());
         if (tracked.isEmpty()) {
             return 0;
         }
@@ -4202,12 +4202,27 @@ public class AmountEvaluationService {
     }
 
     private int countCreatureDeathsThisTurn(GameData gameData, CreatureDeathsThisTurn count, AmountContext ctx) {
+        TurnHistory history = gameData.turnHistory();
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            total += gameData.creatureDeathCountThisTurn.getOrDefault(playerId, 0);
+            total += DepartureHistory.countCreatureDeathsUnder(history, playerId, card -> true);
         }
         return total;
+    }
+
+    /**
+     * How many creatures were put into the graveyard of the ability's controller from the battlefield this turn,
+     * whoever controlled them: those they own (CR 404.2), counted by the departures that put them there.
+     */
+    private int countCreaturesPutIntoOwnGraveyardThisTurn(GameData gameData, AmountContext ctx, boolean nontokenOnly) {
+        if (ctx.controllerId() == null) {
+            return 0;
+        }
+        return (int) DepartureHistory.creatureDeaths(gameData.turnHistory())
+                .filter(death -> ctx.controllerId().equals(death.ownerId()))
+                .filter(death -> !nontokenOnly || !DepartureHistory.wasToken(death))
+                .count();
     }
 
     private int countCreaturesAttackedThisTurn(GameData gameData,
@@ -4225,10 +4240,11 @@ public class AmountEvaluationService {
     private int countNontokenCreatureDeathsThisTurn(GameData gameData,
                                                      NontokenCreatureDeathsThisTurn count,
                                                      AmountContext ctx) {
+        TurnHistory history = gameData.turnHistory();
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            total += gameData.nontokenCreatureDeathCountThisTurn.getOrDefault(playerId, 0);
+            total += DepartureHistory.countNontokenCreatureDeathsUnder(history, playerId);
         }
         return total;
     }
@@ -4236,12 +4252,12 @@ public class AmountEvaluationService {
     private int countCreatureSubtypeDeathsThisTurn(GameData gameData,
                                                     CreatureSubtypeDeathsThisTurn count,
                                                     AmountContext ctx) {
+        TurnHistory history = gameData.turnHistory();
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            total += gameData.creatureSubtypeDeathCountThisTurn
-                    .getOrDefault(playerId, Map.of())
-                    .getOrDefault(count.subtype(), 0);
+            total += DepartureHistory.countCreatureDeathsUnder(history, playerId,
+                    card -> card.getSubtypes().contains(count.subtype()));
         }
         return total;
     }
@@ -4249,12 +4265,15 @@ public class AmountEvaluationService {
     private int sumCreatureSubtypeDeathPowerThisTurn(GameData gameData,
                                                      CreatureSubtypeDeathPowerThisTurn sum,
                                                      AmountContext ctx) {
+        TurnHistory history = gameData.turnHistory();
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, sum.scope(), ctx)) continue;
-            total = SaturatingMath.add(total, gameData.creatureSubtypeDeathPowerThisTurn
-                    .getOrDefault(playerId, Map.of())
-                    .getOrDefault(sum.subtype(), 0));
+            for (var death : DepartureHistory.creatureDeathsUnder(history, playerId).toList()) {
+                if (DepartureHistory.lastKnownCard(death).getSubtypes().contains(sum.subtype())) {
+                    total = SaturatingMath.add(total, DepartureHistory.lastKnownPower(death));
+                }
+            }
         }
         return total;
     }
@@ -4262,10 +4281,11 @@ public class AmountEvaluationService {
     private int countCreaturesExiledThisTurn(GameData gameData,
                                              CreaturesExiledThisTurn count,
                                              AmountContext ctx) {
+        TurnHistory history = gameData.turnHistory();
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            total += gameData.creatureExileCountThisTurn.getOrDefault(playerId, 0);
+            total += DepartureHistory.countCreaturesExiledUnder(history, playerId);
         }
         return total;
     }
@@ -4338,10 +4358,12 @@ public class AmountEvaluationService {
 
     private int countCreaturesLeftBattlefieldThisTurn(
             GameData gameData, CreaturesLeftBattlefieldThisTurn count, AmountContext ctx) {
+        TurnHistory history = gameData.turnHistory();
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            total += gameData.creatureLeftBattlefieldCountThisTurn.getOrDefault(playerId, 0);
+            total += (int) DepartureHistory.departuresUnder(history, playerId)
+                    .filter(DepartureHistory::wasCreature).count();
         }
         return total;
     }

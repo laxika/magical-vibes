@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.c.CruelEdict;
@@ -380,7 +381,7 @@ class ValgavothTerrorEaterTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, gremlin.getId());
 
         harness.assertNotOnBattlefield(player2, "Gremlin");
-        assertThat(gd.creatureDeathCountThisTurn.getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(DepartureHistory.countCreatureDeathsUnder(gd.turnHistory(), player2.getId(), card -> true)).isEqualTo(1);
     }
 
     private void prepareMainPhase(com.github.laxika.magicalvibes.model.Player activePlayer) {

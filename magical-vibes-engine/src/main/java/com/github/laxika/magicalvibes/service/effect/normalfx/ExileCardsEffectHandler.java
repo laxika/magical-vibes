@@ -639,7 +639,7 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
                 List<Card> graveyard = gameData.playerGraveyards.get(playerId);
                 if (graveyard == null || graveyard.isEmpty()) continue;
                 Set<UUID> battlefieldCards = effect.fromBattlefieldThisTurn()
-                        ? gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn.getOrDefault(playerId, Set.of())
+                        ? com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory())
                         : null;
                 List<Card> toExile = new ArrayList<>();
                 for (Card card : graveyard) {

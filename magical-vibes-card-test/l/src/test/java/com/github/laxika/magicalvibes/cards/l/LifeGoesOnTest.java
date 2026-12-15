@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.a.Abrade;
 import com.github.laxika.magicalvibes.cards.f.FirebrandArcher;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
@@ -36,7 +37,7 @@ class LifeGoesOnTest extends BaseCardTest {
         harness.setHand(player1, List.of(new LifeGoesOn()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.castAndResolveInstant(player1, 0);
 
@@ -52,7 +53,7 @@ class LifeGoesOnTest extends BaseCardTest {
 
         harness.castInstant(player1, 0);
 
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         harness.passBothPriorities();
 

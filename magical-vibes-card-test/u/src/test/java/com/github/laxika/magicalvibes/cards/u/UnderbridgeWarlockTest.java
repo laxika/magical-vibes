@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.u;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.cards.d.DragonbornImmolator;
 import com.github.laxika.magicalvibes.model.Card;
@@ -22,7 +23,7 @@ class UnderbridgeWarlockTest extends BaseCardTest {
     void qualifyingEndStepUsesUpTheBoonAsItTriggers() {
         addWarlock();
         setLibraryWithFourCards();
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 3);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 3);
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
         harness.forceActivePlayer(player1);
@@ -45,7 +46,7 @@ class UnderbridgeWarlockTest extends BaseCardTest {
     void riderSeesABoonGainedInResponse() {
         addWarlock();
         setLibraryWithFourCards();
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 3);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 3);
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -68,7 +69,7 @@ class UnderbridgeWarlockTest extends BaseCardTest {
     void boonRiderAppliesWhileTheDeathConditionIsFalseAndTheBoonWaits() {
         addWarlock();
         setLibraryWithFourCards();
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 2);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 2);
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
         triggerEndStep();
@@ -84,7 +85,7 @@ class UnderbridgeWarlockTest extends BaseCardTest {
     @DisplayName("The boon doesn't trigger at an opponent's end step and stays")
     void boonWaitsThroughAnOpponentsEndStep() {
         addWarlock();
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 3);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 3);
 
         harness.forceActivePlayer(player2);
         harness.passUntil(player2, TurnStep.CLEANUP);
@@ -114,8 +115,8 @@ class UnderbridgeWarlockTest extends BaseCardTest {
     void qualifyingDeathsCanBeSplitBetweenBothPlayers() {
         addWarlock();
         setLibraryWithFourCards();
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 2);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 2);
 
         triggerEndStep();
 
@@ -151,7 +152,7 @@ class UnderbridgeWarlockTest extends BaseCardTest {
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToGraveyard(gd, warlock));
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 3);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 3);
 
         triggerEndStep();
 

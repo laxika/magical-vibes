@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -83,7 +84,7 @@ class GruesomeDiscoveryTest extends BaseCardTest {
         harness.setHand(player2, new ArrayList<>(List.of(new Forest(), new GrizzlyBears(), new Peek())));
         harness.setHand(player1, List.of(new GruesomeDiscovery()));
         harness.addMana(player1, ManaColor.BLACK, 4);
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
@@ -114,7 +115,7 @@ class GruesomeDiscoveryTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 4);
 
         harness.castSorcery(player1, 0, player2.getId());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.RevealedHandChoice.class);
@@ -127,7 +128,7 @@ class GruesomeDiscoveryTest extends BaseCardTest {
         harness.setHand(player2, new ArrayList<>(List.of(new Peek())));
         harness.setHand(player1, List.of(new GruesomeDiscovery()));
         harness.addMana(player1, ManaColor.BLACK, 4);
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
@@ -148,7 +149,7 @@ class GruesomeDiscoveryTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setHand(player1, List.of(new GruesomeDiscovery()));
         harness.addMana(player1, ManaColor.BLACK, 4);
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
@@ -162,7 +163,7 @@ class GruesomeDiscoveryTest extends BaseCardTest {
         harness.setHand(player2, new ArrayList<>(List.of(new GrizzlyBears(), new Peek())));
         harness.setHand(player1, List.of(new GruesomeDiscovery()));
         harness.addMana(player1, ManaColor.BLACK, 4);
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
@@ -176,7 +177,7 @@ class GruesomeDiscoveryTest extends BaseCardTest {
     void canTargetSelf() {
         harness.setHand(player1, new ArrayList<>(List.of(new GruesomeDiscovery(), new Forest(), new Peek())));
         harness.addMana(player1, ManaColor.BLACK, 4);
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.castAndResolveSorcery(player1, 0, player1.getId());
 
@@ -230,7 +231,7 @@ class GruesomeDiscoveryTest extends BaseCardTest {
         harness.setHand(player2, List.of(land, spell));
         harness.setHand(player1, List.of(new GruesomeDiscovery()));
         harness.addMana(player1, ManaColor.BLACK, 4);
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
@@ -256,7 +257,7 @@ class GruesomeDiscoveryTest extends BaseCardTest {
         harness.setHand(player2, List.of(first, second));
         harness.setHand(player1, List.of(new GruesomeDiscovery()));
         harness.addMana(player1, ManaColor.BLACK, 4);
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.RevealedHandChoice) {

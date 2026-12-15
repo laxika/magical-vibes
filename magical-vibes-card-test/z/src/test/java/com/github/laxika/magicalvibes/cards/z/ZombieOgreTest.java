@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.z;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.p.PowerWordKill;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Dungeon;
@@ -35,7 +36,7 @@ class ZombieOgreTest extends BaseCardTest {
     @DisplayName("Ventures into a dungeon at the end step after a creature dies")
     void venturesAfterCreatureDies() {
         harness.addToBattlefield(player1, new ZombieOgre());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();

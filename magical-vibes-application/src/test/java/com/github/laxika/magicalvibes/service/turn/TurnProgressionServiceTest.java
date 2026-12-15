@@ -1,4 +1,7 @@
 package com.github.laxika.magicalvibes.service.turn;
+
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.effect.SkipStepOrPhaseKind;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -741,8 +744,7 @@ class TurnProgressionServiceTest {
             gd.recordSpellCast(player1Id, newNamedCard());
             gd.playersDeclaredAttackersThisTurn.add(player1Id);
             gd.activatedAbilityUsesThisTurn.put(player1Id, new HashMap<>());
-            gd.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn.put(player1Id, new HashSet<>());
-            gd.creatureDeathCountThisTurn.put(player1Id, 2);
+            TurnHistoryFixtures.creaturesDied(gd, player1Id, 2);
             gd.cardsDrawnThisTurn.put(player1Id, 3);
             gd.lifeGainedThisTurn.put(player1Id, 4);
             gd.combatDamageToPlayersThisTurn.put(UUID.randomUUID(), new HashSet<>());
@@ -760,8 +762,7 @@ class TurnProgressionServiceTest {
             assertThat(gd.isSpellsCastThisTurnEmpty()).isTrue();
             assertThat(gd.playersDeclaredAttackersThisTurn).isEmpty();
             assertThat(gd.activatedAbilityUsesThisTurn).isEmpty();
-            assertThat(gd.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn).isEmpty();
-            assertThat(gd.creatureDeathCountThisTurn).isEmpty();
+            assertThat(DepartureHistory.creatureDeaths(gd.turnHistory())).isEmpty();
             assertThat(gd.cardsDrawnThisTurn).isEmpty();
             assertThat(gd.lifeGainedThisTurn).isEmpty();
             assertThat(gd.combatDamageToPlayersThisTurn).isEmpty();

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.b.BearCub;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -21,7 +22,7 @@ class NeedletoothPackTest extends BaseCardTest {
         harness.addToBattlefield(player1, new NeedletoothPack());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new BearCub());
         Permanent opponentBears = harness.addToBattlefieldAndReturn(player2, new BearCub());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -58,7 +59,7 @@ class NeedletoothPackTest extends BaseCardTest {
     void fizzlesIfTargetLeavesBeforeResolution() {
         harness.addToBattlefield(player1, new NeedletoothPack());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new BearCub());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -93,7 +94,7 @@ class NeedletoothPackTest extends BaseCardTest {
     @DisplayName("Does not trigger during the opponent's end step even with morbid")
     void doesNotTriggerDuringOpponentsEndStep() {
         Permanent pack = harness.addToBattlefieldAndReturn(player1, new NeedletoothPack());
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -127,7 +128,7 @@ class NeedletoothPackTest extends BaseCardTest {
     void targetMustStillBeControlledOnResolution() {
         harness.addToBattlefield(player1, new NeedletoothPack());
         Permanent cub = harness.addToBattlefieldAndReturn(player1, new BearCub());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -146,7 +147,7 @@ class NeedletoothPackTest extends BaseCardTest {
     void resolvesAfterSourceDies() {
         Permanent pack = harness.addToBattlefieldAndReturn(player1, new NeedletoothPack());
         Permanent cub = harness.addToBattlefieldAndReturn(player1, new BearCub());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);

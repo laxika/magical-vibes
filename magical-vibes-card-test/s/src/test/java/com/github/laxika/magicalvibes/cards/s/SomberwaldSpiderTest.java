@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.d.DarkthicketWolf;
 import com.github.laxika.magicalvibes.cards.d.DeadWeight;
@@ -50,7 +51,7 @@ class SomberwaldSpiderTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         // Simulate a creature having died this turn
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities(); // resolve creature spell
@@ -97,7 +98,7 @@ class SomberwaldSpiderTest extends BaseCardTest {
     @DisplayName("Morbid counters prevent Mentor of the Meek from triggering")
     void entryTriggersSeeMorbidCounters() {
         harness.addToBattlefield(player1, new MentorOfTheMeek());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         Permanent spider = harness.enterBattlefieldAndReturn(player1, new SomberwaldSpider());
 
@@ -123,7 +124,7 @@ class SomberwaldSpiderTest extends BaseCardTest {
     @Test
     @DisplayName("Multiple deaths of your own creatures still give exactly two counters")
     void multipleOwnCreatureDeathsGiveOnlyTwoCounters() {
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 3, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 3);
 
         Permanent spider = harness.enterBattlefieldAndReturn(player1, new SomberwaldSpider());
 

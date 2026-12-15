@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KnightLuminary;
@@ -149,7 +150,7 @@ class ChoraleOfTheVoidTest extends BaseCardTest {
         harness.castCreatureWithAlternateCost(player1, 0, List.of());
         harness.passBothPriorities();
         harness.passBothPriorities();
-        assertThat(gd.nonlandPermanentLeftBattlefieldThisTurn).isFalse();
+        assertThat(DepartureHistory.nonlandPermanentLeft(gd.turnHistory())).isFalse();
 
         goToEndStep();
 

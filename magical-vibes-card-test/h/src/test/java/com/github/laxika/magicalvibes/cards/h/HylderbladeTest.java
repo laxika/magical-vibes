@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KnightLuminary;
@@ -100,7 +101,7 @@ class HylderbladeTest extends BaseCardTest {
         harness.castCreatureWithAlternateCost(player1, 0, List.of());
         resolveAllTriggers();
 
-        assertThat(gd.nonlandPermanentLeftBattlefieldThisTurn).isFalse();
+        assertThat(DepartureHistory.nonlandPermanentLeft(gd.turnHistory())).isFalse();
         advanceToEndStep();
 
         PendingInteraction.PermanentChoice choice =

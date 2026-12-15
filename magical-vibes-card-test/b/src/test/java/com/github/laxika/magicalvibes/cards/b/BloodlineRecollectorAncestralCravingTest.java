@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.d.Doomskar;
 import com.github.laxika.magicalvibes.cards.s.ScornEffigy;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -21,7 +22,7 @@ class BloodlineRecollectorAncestralCravingTest extends BaseCardTest {
     @DisplayName("Becomes prepared at the end step when three creatures died this turn")
     void preparedAfterThreeDeaths() {
         Permanent recollector = harness.addToBattlefieldAndReturn(player1, new BloodlineRecollectorAncestralCraving());
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 3);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 3);
 
         advanceToEndStepAndResolve();
 
@@ -50,7 +51,7 @@ class BloodlineRecollectorAncestralCravingTest extends BaseCardTest {
     @DisplayName("Does not become prepared when fewer than three creatures died this turn")
     void notPreparedWithTwoDeaths() {
         Permanent recollector = harness.addToBattlefieldAndReturn(player1, new BloodlineRecollectorAncestralCraving());
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 2);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 2);
 
         advanceToEndStep();
 
@@ -62,7 +63,7 @@ class BloodlineRecollectorAncestralCravingTest extends BaseCardTest {
     @DisplayName("Triggers at an opponent's end step too")
     void triggersOnOpponentsEndStep() {
         Permanent recollector = harness.addToBattlefieldAndReturn(player1, new BloodlineRecollectorAncestralCraving());
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 3);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 3);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -77,7 +78,7 @@ class BloodlineRecollectorAncestralCravingTest extends BaseCardTest {
     @DisplayName("Ancestral Craving makes target player draw three cards and lose 3 life, and unprepares the Recollector")
     void ancestralCravingDrawsAndLosesLife() {
         Permanent recollector = harness.addToBattlefieldAndReturn(player1, new BloodlineRecollectorAncestralCraving());
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 3);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 3);
         advanceToEndStepAndResolve();
 
         harness.setLibrary(player2, List.of(new ScornEffigy(), new ScornEffigy(), new ScornEffigy(), new ScornEffigy()));

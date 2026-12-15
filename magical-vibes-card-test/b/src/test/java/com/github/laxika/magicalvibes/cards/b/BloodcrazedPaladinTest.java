@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -38,7 +39,7 @@ class BloodcrazedPaladinTest extends BaseCardTest {
     @DisplayName("Enters with counters equal to total creature deaths this turn from controller's side")
     void entersWithCountersFromControllerDeaths() {
         // Simulate 2 creature deaths on player1's side
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 2);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 2);
 
         harness.setHand(player1, List.of(new BloodcrazedPaladin()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -56,8 +57,8 @@ class BloodcrazedPaladinTest extends BaseCardTest {
     @DisplayName("Enters with counters counting opponent's creature deaths too")
     void entersWithCountersFromOpponentDeaths() {
         // Simulate 1 death on player1's side and 3 on player2's side
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 3);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 3);
 
         harness.setHand(player1, List.of(new BloodcrazedPaladin()));
         harness.addMana(player1, ManaColor.BLACK, 1);

@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -171,7 +170,6 @@ public class AuraAttachmentService {
      */
     private OrphanedAuraRemoval removeSweptAura(GameData gameData, Iterator<Permanent> it, Permanent aura,
                                                 UUID controllerId, boolean enchantingNothing, GameText reason) {
-        boolean hadOilCounter = aura.getCounterCount(CounterType.OIL) > 0;
         snapshotDepartingSource(gameData, aura, enchantingNothing);
         UUID ownerId = auraOwner(gameData, aura, controllerId);
         // "If this would leave the battlefield, exile it instead" (Storm Herald's Auras) is a replacement effect
@@ -191,9 +189,6 @@ public class AuraAttachmentService {
         }
         boolean wentToGraveyard = graveyardService.addCardToGraveyard(
                 gameData, ownerId, aura.getOriginalCard(), Zone.BATTLEFIELD, controllerId, aura);
-        if (wentToGraveyard && hadOilCounter) {
-            gameData.recordPermanentWithOilCounterPutIntoGraveyard();
-        }
         gameLogService.append(gameData, GameLog.builder().card(aura.getCard()).text(" is put into the graveyard (")
                 .text(reason).text(").").build());
         log.info("Game {} - {} put into the graveyard ({})", gameData.id, aura.getCard().getName(), reason);

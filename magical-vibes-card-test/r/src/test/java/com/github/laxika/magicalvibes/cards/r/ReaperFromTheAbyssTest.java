@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.cards.b.BrimstoneVolley;
 import com.github.laxika.magicalvibes.cards.w.WalkingCorpse;
@@ -29,7 +30,7 @@ class ReaperFromTheAbyssTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
 
         // Set morbid condition
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -84,7 +85,7 @@ class ReaperFromTheAbyssTest extends BaseCardTest {
         harness.addToBattlefield(player2, new ReaperFromTheAbyss());
 
         // Set morbid condition
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -108,7 +109,7 @@ class ReaperFromTheAbyssTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
 
         // Set morbid condition
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -136,7 +137,7 @@ class ReaperFromTheAbyssTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
 
         // Set morbid condition
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         // Advance to end step during opponent's turn
         harness.forceActivePlayer(player2);
@@ -224,7 +225,7 @@ class ReaperFromTheAbyssTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ReaperFromTheAbyss());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new WalkingCorpse());
         harness.addToBattlefield(player2, new WalkingCorpse());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 3, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 3);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -243,7 +244,7 @@ class ReaperFromTheAbyssTest extends BaseCardTest {
     void abilityResolvesAfterSourceDies() {
         Permanent reaper = harness.addToBattlefieldAndReturn(player1, new ReaperFromTheAbyss());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new WalkingCorpse());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();

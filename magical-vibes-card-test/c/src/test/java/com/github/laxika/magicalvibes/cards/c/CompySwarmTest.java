@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -24,7 +25,7 @@ class CompySwarmTest extends BaseCardTest {
     @Test
     void createsOneTappedCopyWhenACreatureDied() {
         harness.addToBattlefield(player1, new CompySwarm());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         resolveControllerEndStep();
 
@@ -35,7 +36,7 @@ class CompySwarmTest extends BaseCardTest {
     @Test
     void tokenCopyPreservesBothColors() {
         harness.addToBattlefield(player1, new CompySwarm());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         resolveControllerEndStep();
 
@@ -47,7 +48,7 @@ class CompySwarmTest extends BaseCardTest {
     @Test
     void doesNotTriggerDuringOpponentsEndStep() {
         harness.addToBattlefield(player1, new CompySwarm());
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
 
@@ -92,7 +93,7 @@ class CompySwarmTest extends BaseCardTest {
     @Test
     void createsCopyEvenWhenSourceDiesInResponse() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new CompySwarm());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.END_STEP);
@@ -109,14 +110,14 @@ class CompySwarmTest extends BaseCardTest {
     @Test
     void tokenCopyRetainsAbilityAndDoesNotTriggerInItsCreationStep() {
         harness.addToBattlefield(player1, new CompySwarm());
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
         resolveControllerEndStep();
         assertThat(tokenCopies()).hasSize(1);
         assertThat(gd.stack).isEmpty();
 
         gd.turnNumber++;
         harness.forceActivePlayer(player1);
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.END_STEP);
         assertThat(gd.stack).hasSize(2);

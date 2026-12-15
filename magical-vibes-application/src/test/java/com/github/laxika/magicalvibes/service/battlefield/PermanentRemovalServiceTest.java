@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.model.effect.CantAttackThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -482,30 +484,32 @@ class PermanentRemovalServiceTest {
         @Test
         @DisplayName("Creature death increments death count this turn")
         void creatureDeathIncreasesDeathCount() {
+            gd.activePlayerId = player1Id;
             Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
             stubGraveyardForCreature(bears, player1Id);
-            int deathsBefore = gd.creatureDeathCountThisTurn.getOrDefault(player1Id, 0);
+            int deathsBefore = DepartureHistory.countCreatureDeathsUnder(gd.turnHistory(), player1Id, card -> true);
 
             prs.removePermanentToGraveyard(gd, bears);
 
-            int deathsAfter = gd.creatureDeathCountThisTurn.getOrDefault(player1Id, 0);
+            int deathsAfter = DepartureHistory.countCreatureDeathsUnder(gd.turnHistory(), player1Id, card -> true);
             assertThat(deathsAfter).isEqualTo(deathsBefore + 1);
         }
 
         @Test
         @DisplayName("Non-creature permanent death does not increment creature death count")
         void nonCreatureDoesNotIncrementDeathCount() {
+            gd.activePlayerId = player1Id;
             Permanent artifact = addPermanent(player1Id, createArtifact("Spellbook"));
             when(gameQueryService.isCreature(gd, artifact)).thenReturn(false);
             lenient().when(gameQueryService.isArtifact(gd, artifact)).thenReturn(true);
             lenient().when(gameQueryService.isArtifact(artifact)).thenReturn(true);
             when(graveyardService.addCardToGraveyard(eq(gd), eq(player1Id), any(Card.class),
                     eq(Zone.BATTLEFIELD), any(UUID.class), any(Permanent.class), eq(false))).thenReturn(true);
-            int deathsBefore = gd.creatureDeathCountThisTurn.getOrDefault(player1Id, 0);
+            int deathsBefore = DepartureHistory.countCreatureDeathsUnder(gd.turnHistory(), player1Id, card -> true);
 
             prs.removePermanentToGraveyard(gd, artifact);
 
-            int deathsAfter = gd.creatureDeathCountThisTurn.getOrDefault(player1Id, 0);
+            int deathsAfter = DepartureHistory.countCreatureDeathsUnder(gd.turnHistory(), player1Id, card -> true);
             assertThat(deathsAfter).isEqualTo(deathsBefore);
         }
 
@@ -513,6 +517,7 @@ class PermanentRemovalServiceTest {
         @Test
         @DisplayName("Records an enchantment put into a graveyard from the battlefield")
         void firesEnchantmentGraveyardTrigger() {
+            gd.activePlayerId = player1Id;
             Permanent enchantment = addPermanent(player1Id, createEnchantment("Pacifism"));
             when(gameQueryService.isCreature(gd, enchantment)).thenReturn(false);
             lenient().when(gameQueryService.isArtifact(gd, enchantment)).thenReturn(false);
@@ -523,8 +528,9 @@ class PermanentRemovalServiceTest {
 
             prs.removePermanentToGraveyard(gd, enchantment);
 
-            assertThat(gd.playersWhoPutEnchantmentIntoGraveyardFromBattlefieldThisTurn)
-                    .containsExactly(player1Id);
+            assertThat(DepartureHistory.deaths(gd.turnHistory())
+                    .filter(death -> DepartureHistory.lastKnownCard(death).hasType(CardType.ENCHANTMENT))
+                    .map(ZoneChangeEvent::ownerId)).containsExactly(player1Id);
         }
 
         @Test
@@ -650,11 +656,13 @@ class PermanentRemovalServiceTest {
         @Test
         @DisplayName("Records the permanent's controller when it leaves the battlefield")
         void recordsControllerWhenPermanentLeaves() {
+            gd.activePlayerId = player1Id;
             Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
 
             prs.removePermanentToHand(gd, bears);
 
-            assertThat(gd.playersWhosePermanentsLeftBattlefieldThisTurn).containsExactly(player1Id);
+            assertThat(DepartureHistory.departures(gd.turnHistory()).map(ZoneChangeEvent::controllerId))
+                    .containsExactly(player1Id);
         }
 
         @Test
@@ -982,21 +990,6 @@ class PermanentRemovalServiceTest {
         }
 
         @Test
-        @DisplayName("Cleans up creature death tracking set")
-        void cleansUpDeathTracking() {
-            Card bears = createCreature("Grizzly Bears");
-            gd.playerGraveyards.get(player1Id).add(bears);
-            gd.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn
-                    .computeIfAbsent(player1Id, k -> new HashSet<>())
-                    .add(bears.getId());
-
-            prs.removeCardFromGraveyardById(gd, bears.getId());
-
-            assertThat(gd.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn.get(player1Id))
-                    .doesNotContain(bears.getId());
-        }
-
-        @Test
         @DisplayName("No-op when card is not in any graveyard")
         void noOpWhenNotInGraveyard() {
             UUID fakeId = UUID.randomUUID();
@@ -1018,19 +1011,11 @@ class PermanentRemovalServiceTest {
         @DisplayName("Forgets the card's tracking and discard this turn and reports it leaving the graveyard")
         void forgetsTrackingAndReportsDeparture() {
             Card bears = createCreature("Grizzly Bears");
-            gd.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn
-                    .computeIfAbsent(player1Id, k -> new HashSet<>()).add(bears.getId());
-            gd.cardsPutIntoGraveyardFromBattlefieldThisTurn
-                    .computeIfAbsent(player1Id, k -> new HashSet<>()).add(bears.getId());
             gd.cardsDiscardedOrCycledThisTurn
                     .computeIfAbsent(player1Id, k -> new HashSet<>()).add(bears.getId());
 
             prs.completeGraveyardDeparture(gd, player1Id, bears);
 
-            assertThat(gd.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn.get(player1Id))
-                    .doesNotContain(bears.getId());
-            assertThat(gd.cardsPutIntoGraveyardFromBattlefieldThisTurn.get(player1Id))
-                    .doesNotContain(bears.getId());
             assertThat(gd.cardsDiscardedOrCycledThisTurn.get(player1Id)).doesNotContain(bears.getId());
             verify(graveyardService).notifyCardLeftGraveyard(gd, player1Id, bears);
         }

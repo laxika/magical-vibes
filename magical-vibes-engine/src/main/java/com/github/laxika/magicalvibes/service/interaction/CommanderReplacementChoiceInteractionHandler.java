@@ -32,10 +32,7 @@ public class CommanderReplacementChoiceInteractionHandler implements Interaction
                 }
             } finally { game.completingCommanderZoneMove = null; }
         }
-        var bounce = game.commanderBounceContexts.remove(move.card().getId());
-        if (bounce != null && !accepted) {
-            game.playersWhoReceivedPermanentFromBattlefieldToHandThisTurn.add(bounce.ownerId());
-        }
+        game.commanderBounceContexts.remove(move.card().getId());
         if (!moves.beginPending(game)) completion.processMayAbilitiesThenAutoPassPreservingPriority(game);
     }
 }

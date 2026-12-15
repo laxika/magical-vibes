@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.v.VilisBrokerOfBlood;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -34,7 +35,7 @@ class TallymanOfNurgleTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest()));
         harness.addToBattlefield(player1, new TallymanOfNurgle());
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         runToEndStep();
 
@@ -51,7 +52,7 @@ class TallymanOfNurgleTest extends BaseCardTest {
                 new Forest(), new Forest(), new Forest(), new Forest(),
                 new Forest(), new Forest(), new Forest()));
         harness.addToBattlefield(player1, new TallymanOfNurgle());
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 7);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 7);
 
         runToEndStep();
 
@@ -69,7 +70,7 @@ class TallymanOfNurgleTest extends BaseCardTest {
                 .mapToObj(i -> new Forest()).toList());
         harness.addToBattlefield(player1, new TallymanOfNurgle());
         harness.addToBattlefield(player1, new VilisBrokerOfBlood());
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 7);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 7);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.END_STEP);
@@ -90,8 +91,8 @@ class TallymanOfNurgleTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         harness.addToBattlefield(player1, new TallymanOfNurgle());
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 3);
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 3);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 3);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 3);
 
         runToEndStep();
 
@@ -105,7 +106,7 @@ class TallymanOfNurgleTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest()));
         harness.addToBattlefield(player1, new TallymanOfNurgle());
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 7);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 7);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
 
@@ -123,14 +124,14 @@ class TallymanOfNurgleTest extends BaseCardTest {
         harness.setLibrary(player1, java.util.stream.IntStream.range(0, 7)
                 .mapToObj(i -> new Forest()).toList());
         harness.addToBattlefield(player1, new TallymanOfNurgle());
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 3);
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 3);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 3);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 3);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.END_STEP);
         assertThat(gd.stack).hasSize(1);
 
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 5);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 5);
         harness.withAutoStop(TurnStep.END_STEP, () -> harness.passBothPriorities());
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(7);

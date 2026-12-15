@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.i.InfestingRadroach;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -22,7 +23,7 @@ class GrimReapersSprintTest extends BaseCardTest {
     @DisplayName("Morbid reduces the Aura's casting cost by three")
     void morbidReducesCastingCost() {
         Permanent creature = addCreatureReady(player2, new InfestingRadroach());
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
         harness.setHand(player1, List.of(new GrimReapersSprint()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -80,7 +81,7 @@ class GrimReapersSprintTest extends BaseCardTest {
     @Test
     void opponentsCreatureDeathEnablesMorbid() {
         Permanent target = addCreatureReady(player1, new InfestingRadroach());
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
         harness.setHand(player1, List.of(new GrimReapersSprint()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);

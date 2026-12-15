@@ -1280,8 +1280,8 @@ public class SpellCastingService {
             long matchingCount = graveyardOwners.stream()
                     .flatMap(ownerId -> gameData.playerGraveyards.getOrDefault(ownerId, List.of()).stream()
                             .filter(candidate -> !returnToBattlefield.fromBattlefieldThisTurn()
-                                    || gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn
-                                    .getOrDefault(ownerId, Set.of()).contains(candidate.getId()))
+                                    || com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory())
+                                    .contains(candidate.getId()))
                             .filter(candidate -> !returnToBattlefield.hasTotalManaValueCap()
                                     || gameData.manaValueOf(candidate) <= returnToBattlefield.maxTotalManaValue()))
                     .filter(candidate -> predicateEvaluationService.matchesCardPredicate(
@@ -5424,7 +5424,7 @@ public class SpellCastingService {
         }
         if (returnToBattlefieldEffect != null && returnToBattlefieldEffect.xScaled() && effectiveXValue > 0) {
             Set<UUID> trackedIds = returnToBattlefieldEffect.fromBattlefieldThisTurn()
-                    ? gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn.getOrDefault(playerId, Set.of())
+                    ? com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory())
                     : null;
             long matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
                     .filter(c -> trackedIds == null || trackedIds.contains(c.getId()))
@@ -8094,8 +8094,8 @@ public class SpellCastingService {
             long matchingCount = graveyardOwners.stream()
                     .flatMap(ownerId -> gameData.playerGraveyards.getOrDefault(ownerId, List.of()).stream()
                             .filter(c -> !returnToBattlefieldEffect.fromBattlefieldThisTurn()
-                                    || gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn
-                                    .getOrDefault(ownerId, Set.of()).contains(c.getId()))
+                                    || com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory())
+                                    .contains(c.getId()))
                             .filter(c -> !returnToBattlefieldEffect.hasTotalManaValueCap()
                                     || gameData.manaValueOf(c) <= returnToBattlefieldEffect.maxTotalManaValue())
                             .filter(c -> returnTargetFilter == null

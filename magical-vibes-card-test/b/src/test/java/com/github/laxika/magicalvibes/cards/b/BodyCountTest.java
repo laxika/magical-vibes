@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.e.EvolutionSage;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -19,7 +20,7 @@ class BodyCountTest extends BaseCardTest {
     @Test
     @DisplayName("Draws one card for each creature that died under your control this turn")
     void drawsForControllerCreatureDeaths() {
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 2);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 2);
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         harness.setHand(player1, List.of(new BodyCount()));
         harness.addMana(player1, ManaColor.BLACK, 3);
@@ -34,7 +35,7 @@ class BodyCountTest extends BaseCardTest {
     @Test
     @DisplayName("Does not draw for creatures that died under an opponent's control")
     void onlyCountsControllerCreatureDeaths() {
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 3);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 3);
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setHand(player1, List.of(new BodyCount()));
         harness.addMana(player1, ManaColor.BLACK, 3);
@@ -50,7 +51,7 @@ class BodyCountTest extends BaseCardTest {
     @DisplayName("Spectacle casts Body Count for {B} after an opponent loses life")
     void spectacleUsesAlternateCost() {
         gd.lifeLostThisTurn.put(player2.getId(), 1);
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setHand(player1, List.of(new BodyCount()));
         harness.addMana(player1, ManaColor.BLACK, 1);

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.b.BlightMamba;
 import com.github.laxika.magicalvibes.cards.c.CopperMyr;
 import com.github.laxika.magicalvibes.cards.d.DarksteelSentinel;
@@ -101,7 +102,7 @@ class FleshAllergyTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new MoriokReaver());
 
         // Simulate a creature that died earlier this turn (e.g. from combat)
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.setHand(player1, List.of(new FleshAllergy()));
         harness.addMana(player1, ManaColor.BLACK, 4);

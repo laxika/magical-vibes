@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -22,8 +23,8 @@ class PriestOfTheCrossingTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponentBear = addCreatureReady(player2, new GrizzlyBears());
 
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 2);
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 3);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 2);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 3);
 
         advanceToEndStepAndResolve(player2);
 

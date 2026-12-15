@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.cards.b.BoneSaw;
 import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.c.CruelEdict;
@@ -197,7 +198,7 @@ class ProgenitusTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Progenitus");
         harness.assertNotInGraveyard(player2, "Progenitus");
         assertThat(gd.playerDecks.get(player2.getId())).contains(progenitus);
-        assertThat(gd.creatureDeathCountThisTurn.getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(DepartureHistory.countCreatureDeathsUnder(gd.turnHistory(), player2.getId(), card -> true)).isZero();
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -110,7 +111,7 @@ class CaravanVigilTest extends BaseCardTest {
         setupLibrary();
 
         // No creature has died when casting — enable morbid after casting
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         harness.passBothPriorities();
 
@@ -181,7 +182,7 @@ class CaravanVigilTest extends BaseCardTest {
     void ownCreatureDeathEnablesMorbid() {
         setupAndCast();
         harness.setLibrary(player1, List.of(new Forest()));
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         harness.passBothPriorities();
         answerMorbidChoiceIfPending(true);
@@ -244,6 +245,6 @@ class CaravanVigilTest extends BaseCardTest {
     }
 
     private void enableMorbid() {
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 1, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
     }
 }

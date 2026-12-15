@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -53,8 +54,8 @@ class ScavengingGhoulTest extends BaseCardTest {
         Permanent ghoul = harness.addToBattlefieldAndReturn(player1, new ScavengingGhoul());
 
         // Three creatures died this turn across both players.
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 1, Integer::sum);
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 2, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 2);
 
         advanceToEndStepAndResolve();
 
@@ -110,7 +111,7 @@ class ScavengingGhoulTest extends BaseCardTest {
     @Test
     void gainsCountersAtOpponentsEndStep() {
         Permanent ghoul = addReadyGhoul(player1);
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 2);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 2);
 
         advanceToEndStepAndResolve(player2);
 

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -22,7 +25,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.util.concurrent.ConcurrentHashMap;
 
 @CardUsed({SurgicalExtraction.class, GrizzlyBears.class, Peek.class, Plains.class, PhyrexiasCore.class})
 class SurgicalExtractionTest extends BaseCardTest {
@@ -32,15 +34,16 @@ class SurgicalExtractionTest extends BaseCardTest {
     void exiledCardIsForgottenAsPutIntoTheGraveyardThisTurn() {
         Card bears = new GrizzlyBears();
         harness.setGraveyard(player2, List.of(bears));
-        gd.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn
-                .computeIfAbsent(player2.getId(), id -> ConcurrentHashMap.newKeySet()).add(bears.getId());
+        TurnHistoryFixtures.departed(gd, bears, player2.getId(), Zone.GRAVEYARD);
+        assertThat(DepartureHistory.creatureCardIdsPutIntoGraveyardFromBattlefield(gd.turnHistory()))
+                .contains(bears.getId());
         harness.setHand(player1, List.of(new SurgicalExtraction()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.castAndResolveInstant(player1, 0, bears.getId());
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
-        assertThat(gd.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn.get(player2.getId()))
+        assertThat(DepartureHistory.creatureCardIdsPutIntoGraveyardFromBattlefield(gd.turnHistory()))
                 .doesNotContain(bears.getId());
     }
 

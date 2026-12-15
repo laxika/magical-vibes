@@ -102,8 +102,7 @@ public class GraveyardTargetValidators {
         }
         if (effect.targetPutIntoGraveyardFromBattlefieldThisTurn()) {
             boolean tracked = graveyardOwnerId != null
-                    && ctx.gameData().cardsPutIntoGraveyardFromBattlefieldThisTurn
-                            .getOrDefault(graveyardOwnerId, Set.of())
+                    && com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(ctx.gameData().turnHistory())
                             .contains(ctx.targetId());
             if (!tracked) {
                 throw new IllegalStateException(

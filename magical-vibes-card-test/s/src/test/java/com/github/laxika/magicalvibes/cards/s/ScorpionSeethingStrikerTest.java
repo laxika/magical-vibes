@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GallantCitizen;
 import com.github.laxika.magicalvibes.model.Card;
@@ -42,7 +43,7 @@ class ScorpionSeethingStrikerTest extends BaseCardTest {
         Card discard = new GallantCitizen();
         harness.setHand(player1, List.of(new Forest()));
         harness.setLibrary(player1, List.of(discard));
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
 
         advanceToEndStep(player1);
 
@@ -66,7 +67,7 @@ class ScorpionSeethingStrikerTest extends BaseCardTest {
         Card drawn = new GallantCitizen();
         harness.setHand(player1, List.of(land));
         harness.setLibrary(player1, List.of(drawn));
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
         harness.handlePermanentChosen(player1, scorpion.getId());
@@ -81,7 +82,7 @@ class ScorpionSeethingStrikerTest extends BaseCardTest {
     @Test
     void doesNotTriggerDuringOpponentsEndStepEvenAfterCreatureDeath() {
         addCreatureReady(player1, new ScorpionSeethingStriker());
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         advanceToEndStep(player2);
 
@@ -97,7 +98,7 @@ class ScorpionSeethingStrikerTest extends BaseCardTest {
         Card libraryCard = new GallantCitizen();
         harness.setHand(player1, List.of(handCard));
         harness.setLibrary(player1, List.of(libraryCard));
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
         harness.handlePermanentChosen(player1, target.getId());
@@ -117,7 +118,7 @@ class ScorpionSeethingStrikerTest extends BaseCardTest {
         Card discard = new GallantCitizen();
         harness.setHand(player1, List.of(new Forest()));
         harness.setLibrary(player1, List.of(discard));
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
         harness.handlePermanentChosen(player1, target.getId());

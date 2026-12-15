@@ -51,8 +51,7 @@ public enum EndOfTurnStateField {
     GAME_PLAYERS_WHO_PLAYED_CARD_FROM_EXILE(Kind.SET),
     GAME_PLAYERS_WHO_PLAYED_OR_CAST_FROM_OUTSIDE_HAND(Kind.SET),
     GAME_PLAYERS_WHO_FORETOLD(Kind.SET),
-    GAME_FIRST_NON_DRAW_STEP_DRAW_REPLACEMENTS_USED(Kind.SET),
-    GAME_CREATURE_EXILE_COUNTS(Kind.COUNTS);
+    GAME_FIRST_NON_DRAW_STEP_DRAW_REPLACEMENTS_USED(Kind.SET);
 
     /** How a field's value is split between players and recombined. */
     public enum Kind {

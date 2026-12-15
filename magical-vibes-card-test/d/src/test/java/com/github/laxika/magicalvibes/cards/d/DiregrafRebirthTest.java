@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.u.UnrulyMob;
 import com.github.laxika.magicalvibes.cards.c.Consider;
 import com.github.laxika.magicalvibes.model.Card;
@@ -41,7 +42,7 @@ class DiregrafRebirthTest extends BaseCardTest {
         Card creature = new UnrulyMob();
         harness.setGraveyard(player1, List.of(creature));
         harness.setHand(player1, List.of(new DiregrafRebirth()));
-        gd.creatureDeathCountThisTurn.merge(player2.getId(), 3, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 3);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -58,7 +59,7 @@ class DiregrafRebirthTest extends BaseCardTest {
         DiregrafRebirth spell = new DiregrafRebirth();
         Card creature = new UnrulyMob();
         harness.setGraveyard(player1, List.of(spell, creature));
-        gd.creatureDeathCountThisTurn.merge(player1.getId(), 5, Integer::sum);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 5);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -107,8 +108,8 @@ class DiregrafRebirthTest extends BaseCardTest {
         Card creature = new UnrulyMob();
         harness.setGraveyard(player1, List.of(creature));
         harness.setHand(player1, List.of(new DiregrafRebirth()));
-        gd.creatureDeathCountThisTurn.put(player1.getId(), 1);
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -124,7 +125,7 @@ class DiregrafRebirthTest extends BaseCardTest {
         Card creature = new UnrulyMob();
         harness.setGraveyard(player1, List.of(creature));
         harness.setHand(player1, List.of(new DiregrafRebirth()));
-        gd.creatureDeathCountThisTurn.put(player2.getId(), 10);
+        TurnHistoryFixtures.creaturesDied(gd, player2.getId(), 10);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
