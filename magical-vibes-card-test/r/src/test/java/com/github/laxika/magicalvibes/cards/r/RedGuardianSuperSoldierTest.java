@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GuerrillaGorilla;
 import com.github.laxika.magicalvibes.cards.e.EpicFight;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -21,7 +22,7 @@ class RedGuardianSuperSoldierTest extends BaseCardTest {
     @DisplayName("ETB destroys an opponent's creature that dealt damage this turn")
     void etbDestroysOpponentCreatureThatDealtDamage() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GuerrillaGorilla());
-        gd.recordDamageDealtBySource(bears.getId(), 2);
+        DamageHistoryFixtures.damageBySource(gd, bears.getId(), 2);
 
         castGuardian();
         harness.passBothPriorities();
@@ -36,7 +37,7 @@ class RedGuardianSuperSoldierTest extends BaseCardTest {
     @DisplayName("ETB cannot target a creature controlled by its controller")
     void etbDoesNotDestroyOwnCreatureEvenIfItDealtDamage() {
         Permanent ownBears = harness.addToBattlefieldAndReturn(player1, new GuerrillaGorilla());
-        gd.recordDamageDealtBySource(ownBears.getId(), 2);
+        DamageHistoryFixtures.damageBySource(gd, ownBears.getId(), 2);
         harness.addToBattlefield(player2, new GuerrillaGorilla());
 
         castGuardian();
@@ -104,7 +105,7 @@ class RedGuardianSuperSoldierTest extends BaseCardTest {
     @Test
     void targetBecomingControlledByGuardianControllerIsNotDestroyed() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GuerrillaGorilla());
-        gd.recordDamageDealtBySource(target.getId(), 2);
+        DamageHistoryFixtures.damageBySource(gd, target.getId(), 2);
         castGuardian();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
@@ -120,7 +121,7 @@ class RedGuardianSuperSoldierTest extends BaseCardTest {
     @Test
     void damageFromPreviousTurnDoesNotMakeCreatureEligible() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GuerrillaGorilla());
-        gd.recordDamageDealtBySource(target.getId(), 2);
+        DamageHistoryFixtures.damageBySource(gd, target.getId(), 2);
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         castGuardian();

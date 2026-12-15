@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.d.DarksteelCitadel;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -148,7 +149,7 @@ class MeltTerrainTest extends BaseCardTest {
         harness.assertNotInGraveyard(player2, "Darksteel Citadel");
         harness.assertLife(player2, 18);
         harness.assertLife(player1, 20);
-        assertThat(harness.getGameData().damageDealtThisTurnBySource.get(spell.getId())).isEqualTo(2);
+        assertThat(DamageHistory.sum(harness.getGameData().turnHistory(), DamageHistory.by(spell.getId()))).isEqualTo(2);
         harness.assertInGraveyard(player1, "Melt Terrain");
     }
 }

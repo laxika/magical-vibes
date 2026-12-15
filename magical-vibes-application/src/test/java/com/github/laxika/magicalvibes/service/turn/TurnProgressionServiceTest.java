@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.turn;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.model.rules.LifeEvent;
@@ -756,13 +758,9 @@ class TurnProgressionServiceTest {
             TurnHistoryFixtures.creaturesDied(gd, player1Id, 2);
             LibraryHistoryFixtures.drew(gd, player1Id, 3);
             LifeHistoryFixtures.gainedLife(gd, player1Id, 4);
-            gd.combatDamageToPlayersThisTurn.put(UUID.randomUUID(), new HashSet<>());
-            gd.recordDamageDealtBySource(UUID.randomUUID(), 3);
-            gd.playersDealtDamageThisTurn.add(player1Id);
-            gd.permanentsDealtDamageThisTurn.add(UUID.randomUUID());
-            gd.creatureCardsDamagedThisTurnBySourcePermanent.put(UUID.randomUUID(), new HashSet<>());
-            gd.sourcesWhoseDamagedCreaturesDiedThisTurn.add(UUID.randomUUID());
-            gd.creatureCardsDamagedBySourceThatDiedThisTurn.put(UUID.randomUUID(), new HashSet<>());
+            DamageHistoryFixtures.damageBySource(gd, UUID.randomUUID(), 3);
+            DamageHistoryFixtures.damageToPlayer(gd, player1Id, 1);
+            DamageHistoryFixtures.damageToPermanent(gd, UUID.randomUUID());
             gd.paidSearchTaxPermanentIds.put(player1Id, new HashSet<>());
 
             turnProgressionService.advanceTurn(gd);
@@ -774,14 +772,26 @@ class TurnProgressionServiceTest {
             assertThat(DepartureHistory.creatureDeaths(gd.turnHistory())).isEmpty();
             assertThat(gd.turnHistory().events(LibraryEvent.Drew.class)).isEmpty();
             assertThat(gd.turnHistory().events(LifeEvent.Gained.class)).isEmpty();
-            assertThat(gd.combatDamageToPlayersThisTurn).isEmpty();
-            assertThat(gd.damageDealtThisTurnBySource).isEmpty();
-            assertThat(gd.playersDealtDamageThisTurn).isEmpty();
-            assertThat(gd.permanentsDealtDamageThisTurn).isEmpty();
-            assertThat(gd.creatureCardsDamagedThisTurnBySourcePermanent).isEmpty();
-            assertThat(gd.sourcesWhoseDamagedCreaturesDiedThisTurn).isEmpty();
-            assertThat(gd.creatureCardsDamagedBySourceThatDiedThisTurn).isEmpty();
+            assertThat(DamageHistory.records(gd.turnHistory())).isEmpty();
+            assertThat(DamageHistory.playersDealtDamage(gd.turnHistory(), damage -> true)).isEmpty();
+            assertThat(DamageHistory.permanentsDealtDamage(DamageHistory.records(gd.turnHistory()))).isEmpty();
             assertThat(gd.paidSearchTaxPermanentIds).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Snapshots noncombat damage to players and the names of permanents that dealt them damage")
+        void snapshotsDamageToPlayersAsLastTurn() {
+            Permanent source = new Permanent(newNamedCard());
+            DamageHistoryFixtures.damageToPlayer(gd, player1Id, 2);
+            DamageHistoryFixtures.combatDamageToPlayer(gd, player1Id, 5);
+            DamageHistoryFixtures.combatDamageToPlayer(gd, source, player2Id, player1Id, 1);
+            gd.noncombatDamageDealtToPlayersLastTurn.put(player2Id, 99);
+
+            turnProgressionService.advanceTurn(gd);
+
+            assertThat(gd.noncombatDamageDealtToPlayersLastTurn).containsExactly(java.util.Map.entry(player1Id, 2));
+            assertThat(gd.permanentDamageSourceNamesToPlayersLastTurn.get(player1Id))
+                    .containsExactly(source.getCard().getName());
         }
 
         @Test

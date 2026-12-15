@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCreaturesInsteadOfDyingThisTurnEffect;
@@ -1299,7 +1300,6 @@ public class PermanentRemovalService {
             }
             if (commanderChoice) gameData.commanderBounceContexts.put(target.getCard().getId(),
                     new com.github.laxika.magicalvibes.model.CommanderBounceContext(target, controllerId, ownerId, wasCreature));
-            forgetDepartedPermanentState(gameData, target);
             handleExileReturnOnLeave(gameData, target, controllerId, removed.get().hadPrintedAbilities());
             target.setAttachedTo(null);
             return true;
@@ -1322,7 +1322,6 @@ public class PermanentRemovalService {
             for (Card leaving : target.cardsLeavingBattlefield()) {
                 gameData.playerCommandZones.computeIfAbsent(ownerId, ignored -> new ArrayList<>()).add(leaving);
             }
-            forgetDepartedPermanentState(gameData, target);
             handleExileReturnOnLeave(gameData, target, controllerId, removed.get().hadPrintedAbilities());
             target.setAttachedTo(null);
             return true;
@@ -1354,7 +1353,6 @@ public class PermanentRemovalService {
                 return false;
             }
             UUID controllerId = removed.get().controllerId();
-            forgetDepartedPermanentState(gameData, target);
             handleExileReturnOnLeave(gameData, target, controllerId, removed.get().hadPrintedAbilities());
             target.setAttachedTo(null);
             return true;
@@ -1381,7 +1379,6 @@ public class PermanentRemovalService {
             if (!physicalCard.isToken()) {
                 exileService.exileCard(gameData, ownerOfCard(gameData, physicalCard, playerId), physicalCard);
             }
-            forgetDepartedPermanentState(gameData, target);
             return true;
         }
         return false;
@@ -1482,7 +1479,6 @@ public class PermanentRemovalService {
             } else {
                 clearDynamicToken(gameData, target);
             }
-            forgetDepartedPermanentState(gameData, target);
             handleExileReturnOnLeave(gameData, target, controllerId, removed.get().hadPrintedAbilities());
             return true;
         } finally {
@@ -1568,7 +1564,6 @@ public class PermanentRemovalService {
             } else {
                 clearDynamicToken(gameData, target);
             }
-            forgetDepartedPermanentState(gameData, target);
             handleExileReturnOnLeave(gameData, target, controllerId, removed.get().hadPrintedAbilities());
             if (shuffle) {
                 LibraryShuffleHelper.shuffleLibrary(gameData, ownerId);
@@ -1622,7 +1617,6 @@ public class PermanentRemovalService {
             } else {
                 clearDynamicToken(gameData, target);
             }
-            forgetDepartedPermanentState(gameData, target);
             handleExileReturnOnLeave(gameData, target, controllerId, removed.get().hadPrintedAbilities());
             return true;
         } finally {
@@ -2489,16 +2483,6 @@ public class PermanentRemovalService {
         }
     }
 
-    private void forgetDepartedPermanentState(GameData gameData, Permanent departed) {
-        UUID cardId = departed.getCard().getId();
-        for (Set<UUID> damagedCardIds : gameData.creatureCardsDamagedThisTurnBySourcePermanent.values()) {
-            damagedCardIds.remove(cardId);
-        }
-        for (Set<UUID> damagedCardIds : gameData.creatureCardsDamagedThisTurnBySource.values()) {
-            damagedCardIds.remove(cardId);
-        }
-    }
-
     /**
      * Performs all leaving-the-battlefield cleanup for a permanent that has already been removed
      * from the battlefield list. This is the single point where structural cleanup happens, and
@@ -2570,11 +2554,9 @@ public class PermanentRemovalService {
         }
         // The permanents that dealt it damage this turn, as recorded per damaging permanent too, for "whenever a
         // creature dealt damage by this creature this turn dies" (CR 603.10a).
-        gameData.creatureCardsDamagedThisTurnBySourcePermanent.forEach((sourceId, damagedCardIds) -> {
-            if (damagedCardIds.contains(target.getCard().getId())) {
-                lastKnown.recordDamageDealtByPermanent(sourceId);
-            }
-        });
+        DamageHistory.sources(gameData.turnHistory(), DamageHistory.toPermanent(target.getId())
+                        .and(DamageHistory.toCreature()).and(DamageHistory.byPermanent()))
+                .forEach(lastKnown::recordDamageDealtByPermanent);
         Set<UUID> cardIds = new LinkedHashSet<>();
         cardIds.add(target.getOriginalCard().getId());
         cardIds.add(target.getCard().getId());
@@ -2759,17 +2741,15 @@ public class PermanentRemovalService {
      * printed on the permanent itself, or on an Aura currently attached to it.
      */
     private boolean damagerExilesDyingCreature(GameData gameData, Permanent dying) {
-        UUID cardId = dying.getCard().getId();
-        if (gameData.creatureCardsDamagedThisTurnBySourcePermanent
-                .getOrDefault(dying.getId(), Set.of()).contains(cardId)
+        UUID dyingId = dying.getId();
+        if (damagedBy(gameData, dying.getId(), dyingId)
                 && (hasExileDamagedCreaturesInsteadOfDying(gameData, dying)
                 || auraOnSourceExilesDamagedCreatures(gameData, dying.getId()))) {
             return true;
         }
         for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
             for (Permanent source : battlefield) {
-                if (!gameData.creatureCardsDamagedThisTurnBySourcePermanent
-                        .getOrDefault(source.getId(), Set.of()).contains(cardId)) {
+                if (!damagedBy(gameData, source.getId(), dyingId)) {
                     continue;
                 }
                 if (hasExileDamagedCreaturesInsteadOfDying(gameData, source)
@@ -2778,20 +2758,18 @@ public class PermanentRemovalService {
                 }
             }
         }
-        if (controlledSourceExilesDyingCreature(gameData, cardId)) {
+        if (controlledSourceExilesDyingCreature(gameData, dyingId)) {
             return true;
         }
         // A resolved "exile it instead" effect on what a creature does (Runesword) applies to the creature as it last
         // existed after it leaves the battlefield, until end of turn.
         if (gameData.floatingEffectsOfTypes(ExileCreaturesDamagedBySourceInsteadOfDyingEffect.class).stream()
                 .anyMatch(effect -> effect.affectedPermanentId() != null
-                        && gameData.creatureCardsDamagedThisTurnBySourcePermanent
-                        .getOrDefault(effect.affectedPermanentId(), Set.of()).contains(cardId))) {
+                        && damagedBy(gameData, effect.affectedPermanentId(), dyingId))) {
             return true;
         }
         for (Permanent source : gameData.simultaneousDyingCreatures.values()) {
-            if (gameData.creatureCardsDamagedThisTurnBySourcePermanent
-                    .getOrDefault(source.getId(), Set.of()).contains(cardId)
+            if (damagedBy(gameData, source.getId(), dyingId)
                     && (hasExileDamagedCreaturesInsteadOfDying(gameData, source)
                     || auraOnSourceExilesDamagedCreatures(gameData, source.getId()))) {
                 return true;
@@ -2800,16 +2778,26 @@ public class PermanentRemovalService {
         return false;
     }
 
-    private boolean controlledSourceExilesDyingCreature(GameData gameData, UUID dyingCardId) {
+    /**
+     * Whether the permanent {@code sourceId} dealt damage this turn to the creature {@code dyingId}: the dying permanent
+     * itself, read by its id even once its departure is recorded (a creature that left and returned is a new object
+     * with a new id, CR 400.7).
+     */
+    private static boolean damagedBy(GameData gameData, UUID sourceId, UUID dyingId) {
+        return DamageHistory.any(gameData.turnHistory(), DamageHistory.by(sourceId)
+                .and(DamageHistory.toPermanent(dyingId)).and(DamageHistory.toCreature()));
+    }
+
+    private boolean controlledSourceExilesDyingCreature(GameData gameData, UUID dyingId) {
         for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
             for (Permanent effectSource : battlefield) {
                 if (!hasControlledSourceExileReplacement(gameData, effectSource)) {
                     continue;
                 }
                 UUID controllerId = gameQueryService.findPermanentController(gameData, effectSource.getId());
-                if (controllerId != null
-                        && gameData.creatureCardsDamagedThisTurnByController
-                        .getOrDefault(controllerId, Set.of()).contains(dyingCardId)) {
+                if (controllerId != null && DamageHistory.any(gameData.turnHistory(),
+                        DamageHistory.byController(controllerId).and(DamageHistory.toPermanent(dyingId))
+                                .and(DamageHistory.toCreature()))) {
                     return true;
                 }
             }
@@ -2818,8 +2806,8 @@ public class PermanentRemovalService {
             UUID controllerId = gameData.simultaneousDyingControllers.get(effectSource.getId());
             if (controllerId != null
                     && hasControlledSourceExileReplacement(gameData, effectSource)
-                    && gameData.creatureCardsDamagedThisTurnByController
-                    .getOrDefault(controllerId, Set.of()).contains(dyingCardId)) {
+                    && DamageHistory.any(gameData.turnHistory(), DamageHistory.byController(controllerId)
+                    .and(DamageHistory.toPermanent(dyingId)).and(DamageHistory.toCreature()))) {
                 return true;
             }
         }

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.cards.d.DressDown;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -62,7 +64,7 @@ class OjerAxonilTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
-        assertThat(gd.redSourceNoncombatDamageThisTurn.get(player1.getId())).isEqualTo(4);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.noncombat().and(DamageHistory.byController(player1.getId())).and(DamageHistory.byColor(CardColor.RED)))).isEqualTo(4);
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);

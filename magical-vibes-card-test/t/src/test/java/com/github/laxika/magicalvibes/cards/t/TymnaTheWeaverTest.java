@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -10,9 +11,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -177,9 +175,7 @@ class TymnaTheWeaverTest extends BaseCardTest {
     }
 
     private void markCombatDamage(Permanent source, Player damagedPlayer) {
-        Set<UUID> damagedPlayers = ConcurrentHashMap.newKeySet();
-        damagedPlayers.add(damagedPlayer.getId());
-        gd.combatDamageToPlayersThisTurn.put(source.getId(), damagedPlayers);
+        DamageHistoryFixtures.damageBySourceToPlayer(gd, source.getId(), damagedPlayer.getId(), true);
     }
 
     private void advanceToPostcombatMain(Player activePlayer) {

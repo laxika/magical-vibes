@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GhorClanSavage;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +18,7 @@ class SkarrganSkybreakerTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 3: enters with three +1/+1 counters when an opponent was dealt damage")
     void bloodthirstApplies() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castSkybreaker();
 
         assertThat(findPermanent(player1, "Skarrgan Skybreaker")
@@ -28,7 +29,7 @@ class SkarrganSkybreakerTest extends BaseCardTest {
     @DisplayName("Bloodthirst 3 sees damage dealt after casting but before resolution")
     void bloodthirstAppliesWhenDamageOccursBeforeResolution() {
         harness.castFromHand(player1, new SkarrganSkybreaker(), "{4}{R}{R}{G}");
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Skarrgan Skybreaker")
@@ -75,7 +76,7 @@ class SkarrganSkybreakerTest extends BaseCardTest {
     @Test
     @DisplayName("Damage to its controller does not enable bloodthirst")
     void controllerDamageDoesNotEnableBloodthirst() {
-        gd.recordDamageToPlayer(player1.getId(), 3);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 3);
         castSkybreaker();
 
         assertThat(findPermanent(player1, "Skarrgan Skybreaker")
@@ -85,7 +86,7 @@ class SkarrganSkybreakerTest extends BaseCardTest {
     @Test
     @DisplayName("A tapped, summoning-sick Skybreaker can sacrifice itself and deal six damage after bloodthirst")
     void bloodthirstPowerIsUsedAfterSacrifice() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castSkybreaker();
         findPermanent(player1, "Skarrgan Skybreaker").tap();
         harness.setLife(player2, 20);

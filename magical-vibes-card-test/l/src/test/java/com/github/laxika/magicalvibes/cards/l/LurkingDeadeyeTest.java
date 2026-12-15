@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.c.Crystacean;
 import com.github.laxika.magicalvibes.cards.r.RamThrough;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -22,7 +23,7 @@ class LurkingDeadeyeTest extends BaseCardTest {
     @DisplayName("ETB destroys a creature that was dealt damage this turn")
     void etbDestroysDamagedCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Crystacean());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
 
         harness.setHand(player1, List.of(new LurkingDeadeye()));
         harness.addMana(player1, ManaColor.BLACK, 4);
@@ -39,7 +40,7 @@ class LurkingDeadeyeTest extends BaseCardTest {
     @DisplayName("ETB can destroy your own creature that was dealt damage this turn")
     void etbCanDestroyOwnDamagedCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new Crystacean());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
 
         harness.setHand(player1, List.of(new LurkingDeadeye()));
         harness.addMana(player1, ManaColor.BLACK, 4);
@@ -105,7 +106,7 @@ class LurkingDeadeyeTest extends BaseCardTest {
         gd.activePlayerId = player2.getId();
         gd.currentStep = TurnStep.END_STEP;
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Crystacean());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.setHand(player1, List.of(new LurkingDeadeye()));
         harness.addMana(player1, ManaColor.BLACK, 4);
 

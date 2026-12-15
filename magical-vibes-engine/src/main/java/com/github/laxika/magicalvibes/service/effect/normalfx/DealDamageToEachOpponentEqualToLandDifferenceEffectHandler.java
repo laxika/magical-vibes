@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -37,7 +38,7 @@ public class DealDamageToEachOpponentEqualToLandDifferenceEffectHandler implemen
         int controllerLandCount = countLands(gameData, controllerId);
         UUID damageSourceId = entry.getSourcePermanentId() != null
                 ? entry.getSourcePermanentId() : entry.getCard().getId();
-        int damageBefore = gameData.damageDealtThisTurnBySource.getOrDefault(damageSourceId, 0);
+        int damageBefore = DamageHistory.sum(gameData.turnHistory(), DamageHistory.by(damageSourceId));
 
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (playerId.equals(controllerId)) {
@@ -53,7 +54,7 @@ public class DealDamageToEachOpponentEqualToLandDifferenceEffectHandler implemen
             damageSupport.dealDamageToPlayer(gameData, entry, playerId, rawDamage);
         }
 
-        entry.setEventValue(gameData.damageDealtThisTurnBySource.getOrDefault(damageSourceId, 0)
+        entry.setEventValue(DamageHistory.sum(gameData.turnHistory(), DamageHistory.by(damageSourceId))
                 - damageBefore);
         gameOutcomeService.checkWinCondition(gameData);
     }

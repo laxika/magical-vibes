@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.e.ErdwalIlluminator;
 import com.github.laxika.magicalvibes.cards.p.PlatypusBear;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -20,7 +21,7 @@ class SoldOutTest extends BaseCardTest {
     @DisplayName("Exiles a creature and creates a Clue if it was dealt damage this turn")
     void exilesDamagedCreatureAndCreatesClue() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new PlatypusBear());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
 
         castSoldOut(target);
 
@@ -47,7 +48,7 @@ class SoldOutTest extends BaseCardTest {
     void creatingClueDoesNotInvestigate() {
         harness.addToBattlefield(player1, new ErdwalIlluminator());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new PlatypusBear());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
 
         castSoldOut(target);
         resolveAllTriggers();
@@ -59,7 +60,7 @@ class SoldOutTest extends BaseCardTest {
     @DisplayName("Can exile its controller's damaged creature and create a Clue")
     void exilesOwnDamagedCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new PlatypusBear());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
 
         castSoldOut(target);
 
@@ -72,7 +73,7 @@ class SoldOutTest extends BaseCardTest {
     @DisplayName("Creates no Clue when the damaged target leaves before resolution")
     void missingTargetDoesNotCreateClue() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new PlatypusBear());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.setHand(player1, List.of(new SoldOut()));
         harness.addMana(player1, ManaColor.BLACK, 4);
         harness.castInstant(player1, 0, target.getId());
@@ -87,7 +88,7 @@ class SoldOutTest extends BaseCardTest {
     @DisplayName("The created Clue can be sacrificed for two mana to draw a card")
     void clueCanBeSacrificedToDraw() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new PlatypusBear());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.setLibrary(player1, List.of(new PlatypusBear()));
 
         castSoldOut(target);

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -9,7 +10,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -113,9 +113,7 @@ class LatchkeyFaerieTest extends BaseCardTest {
     void opponentsDamageDoesNotEnableProwl() {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.forceActivePlayer(player1);
-        gd.combatDamageToPlayerControllerSubtypesThisTurn
-                .computeIfAbsent(player2.getId(), k -> ConcurrentHashMap.newKeySet())
-                .add(CardSubtype.ROGUE);
+        DamageHistoryFixtures.combatDamageToOpponentBy(gd, player2.getId(), CardSubtype.ROGUE);
         harness.setHand(player1, List.of(new LatchkeyFaerie()));
         harness.addMana(player1, ManaColor.BLUE, 3);
 
@@ -141,9 +139,7 @@ class LatchkeyFaerieTest extends BaseCardTest {
     private void setupProwl(CardSubtype subtype) {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.forceActivePlayer(player1);
-        gd.combatDamageToPlayerControllerSubtypesThisTurn
-                .computeIfAbsent(player1.getId(), k -> ConcurrentHashMap.newKeySet())
-                .add(subtype);
+        DamageHistoryFixtures.combatDamageToOpponentBy(gd, player1.getId(), subtype);
         harness.setLibrary(player1, List.of(new LatchkeyFaerie()));
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -20,7 +21,7 @@ class CarnageWurmTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 3: enters with three +1/+1 counters when an opponent was dealt damage")
     void bloodthirstApplies() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castWurm();
 
         assertThat(findPermanent(player1, "Carnage Wurm")
@@ -39,7 +40,7 @@ class CarnageWurmTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 3 ignores damage dealt to its own controller")
     void bloodthirstIgnoresControllerDamage() {
-        gd.recordDamageToPlayer(player1.getId(), 3);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 3);
         castWurm();
 
         assertThat(findPermanent(player1, "Carnage Wurm")
@@ -53,7 +54,7 @@ class CarnageWurmTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 7);
         harness.castCreature(player1, 0);
 
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Carnage Wurm")
@@ -64,7 +65,7 @@ class CarnageWurmTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst gives exactly three counters regardless of the damage amount")
     void bloodthirstCounterCountIsFixed() {
-        gd.recordDamageToPlayer(player2.getId(), 10);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 10);
         castWurm();
 
         assertThat(findPermanent(player1, "Carnage Wurm")
@@ -85,7 +86,7 @@ class CarnageWurmTest extends BaseCardTest {
     @DisplayName("Bloodthirst checks the opponent of the creature's controller")
     void bloodthirstForSecondPlayer() {
         harness.forceActivePlayer(player2);
-        gd.recordDamageToPlayer(player1.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 1);
         harness.setHand(player2, List.of(new CarnageWurm()));
         harness.addMana(player2, ManaColor.GREEN, 7);
         harness.castCreature(player2, 0);
@@ -98,7 +99,7 @@ class CarnageWurmTest extends BaseCardTest {
     @Test
     @DisplayName("A bloodthirst-enhanced Wurm tramples over an unenhanced Wurm")
     void trampleDealsExcessDamage() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castWurm();
         Permanent attacker = findPermanent(player1, "Carnage Wurm");
         attacker.setSummoningSick(false);

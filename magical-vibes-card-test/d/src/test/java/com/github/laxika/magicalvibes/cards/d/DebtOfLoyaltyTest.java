@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.b.BenalishKnight;
 import com.github.laxika.magicalvibes.cards.f.FatalBlow;
 import com.github.laxika.magicalvibes.cards.j.JabarisBanner;
@@ -145,7 +146,7 @@ class DebtOfLoyaltyTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, bear.getId());
         bear.setMarkedDamage(1);
-        gd.permanentsDealtDamageThisTurn.add(bear.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, bear.getId());
 
         harness.setHand(player1, List.of(new FatalBlow()));
         harness.addMana(player1, ManaColor.BLACK, 1);

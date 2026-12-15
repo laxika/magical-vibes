@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.c.CruelEdict;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -17,7 +18,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -87,9 +87,7 @@ class DreadSlaverTest extends BaseCardTest {
     void returnsCreatureDamagedOutsideCombat() {
         Permanent slaver = harness.addToBattlefieldAndReturn(player1, new DreadSlaver());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.creatureCardsDamagedThisTurnBySourcePermanent
-                .computeIfAbsent(slaver.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(bears.getCard().getId());
+        DamageHistoryFixtures.damageToCreatureBy(gd, slaver.getId(), bears);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

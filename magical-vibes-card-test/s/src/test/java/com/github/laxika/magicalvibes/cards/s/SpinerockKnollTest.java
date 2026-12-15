@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.l.LashOut;
@@ -37,7 +38,7 @@ class SpinerockKnollTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         addKnollWithImprint(bears);
         GameData gd = harness.getGameData();
-        gd.recordDamageToPlayer(player2.getId(), 7);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 7);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.forceActivePlayer(player1);
 
@@ -57,7 +58,7 @@ class SpinerockKnollTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         addKnollWithImprint(bears);
         GameData gd = harness.getGameData();
-        gd.recordDamageToPlayer(player2.getId(), 6);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 6);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.forceActivePlayer(player1);
 
@@ -76,7 +77,7 @@ class SpinerockKnollTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         addKnollWithImprint(bears);
         GameData gd = harness.getGameData();
-        gd.recordDamageToPlayer(player1.getId(), 10);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 10);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.forceActivePlayer(player1);
 
@@ -95,7 +96,7 @@ class SpinerockKnollTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         addKnollWithImprint(bears);
         GameData gd = harness.getGameData();
-        gd.recordDamageToPlayer(player2.getId(), 7);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 7);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.forceActivePlayer(player1);
 
@@ -151,12 +152,12 @@ class SpinerockKnollTest extends BaseCardTest {
     void cumulativeDamageIsCheckedAtResolution() {
         addKnollWithImprint(new WoodlandChangeling());
         GameData gd = harness.getGameData();
-        gd.recordDamageToPlayer(player2.getId(), 3);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 3);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.forceActivePlayer(player2);
 
         harness.activateAbility(player1, 0, null, null);
-        gd.recordDamageToPlayer(player2.getId(), 4);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 4);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
@@ -168,7 +169,7 @@ class SpinerockKnollTest extends BaseCardTest {
     void playsExiledLandAndUsesLandPlay() {
         Forest forest = new Forest();
         addKnollWithImprint(forest);
-        harness.getGameData().recordDamageToPlayer(player2.getId(), 7);
+        DamageHistoryFixtures.damageToPlayer(harness.getGameData(), player2.getId(), 7);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.forceActivePlayer(player1);
 
@@ -188,7 +189,7 @@ class SpinerockKnollTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Forest()));
         harness.forceActivePlayer(player1);
         harness.playLand(player1, 0);
-        harness.getGameData().recordDamageToPlayer(player2.getId(), 7);
+        DamageHistoryFixtures.damageToPlayer(harness.getGameData(), player2.getId(), 7);
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.activateAbility(player1, 0, null, null);
@@ -207,7 +208,7 @@ class SpinerockKnollTest extends BaseCardTest {
         Forest forest = new Forest();
         Permanent knoll = addKnollWithImprint(forest);
         harness.forceActivePlayer(player2);
-        harness.getGameData().recordDamageToPlayer(player2.getId(), 7);
+        DamageHistoryFixtures.damageToPlayer(harness.getGameData(), player2.getId(), 7);
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.activateAbility(player1, 0, null, null);
@@ -226,7 +227,7 @@ class SpinerockKnollTest extends BaseCardTest {
         LashOut lashOut = new LashOut();
         Permanent knoll = addKnollWithImprint(lashOut);
         harness.forceActivePlayer(player1);
-        harness.getGameData().recordDamageToPlayer(player2.getId(), 7);
+        DamageHistoryFixtures.damageToPlayer(harness.getGameData(), player2.getId(), 7);
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.activateAbility(player1, 0, null, null);
@@ -269,7 +270,7 @@ class SpinerockKnollTest extends BaseCardTest {
                 .containsExactlyInAnyOrder(first, second);
 
         findPermanent(player1, "Spinerock Knoll").untap();
-        harness.getGameData().recordDamageToPlayer(player2.getId(), 7);
+        DamageHistoryFixtures.damageToPlayer(harness.getGameData(), player2.getId(), 7);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -58,7 +59,7 @@ class ElvesOfDeepShadowTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
 
-        assertThat(gd.damageDealtThisTurnBySource.get(elves.getId())).isEqualTo(1);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(elves.getId()))).isEqualTo(1);
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.Frazzle;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -19,7 +20,7 @@ class PetrifiedWoodKinTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst X puts one +1/+1 counter on it for each damage dealt to opponents")
     void bloodthirstCountsDamageToOpponents() {
-        gd.recordDamageToPlayer(player2.getId(), 4);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 4);
 
         castPetrifiedWoodKin();
 
@@ -39,7 +40,7 @@ class PetrifiedWoodKinTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst X ignores damage dealt to its controller")
     void bloodthirstIgnoresControllerDamage() {
-        gd.recordDamageToPlayer(player1.getId(), 4);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 4);
 
         castPetrifiedWoodKin();
 
@@ -130,8 +131,8 @@ class PetrifiedWoodKinTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst applies when entering without being cast and uses the entering controller")
     void bloodthirstAppliesToUncastEntryForEitherController() {
-        gd.recordDamageToPlayer(player1.getId(), 5);
-        gd.recordDamageToPlayer(player2.getId(), 2);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 5);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 2);
 
         var permanent = harness.enterBattlefieldAndReturn(player2, new PetrifiedWoodKin());
 

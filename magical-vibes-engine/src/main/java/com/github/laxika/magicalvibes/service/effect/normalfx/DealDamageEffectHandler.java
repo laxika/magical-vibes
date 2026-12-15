@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
+import com.github.laxika.magicalvibes.model.rules.DamageRecord;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -50,6 +52,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -204,14 +207,10 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
                 : null;
         Map<UUID, ExcessBaseline> creatureBaselines = single && readsCreaturesExcess && tracksExcess(entry, e)
                 ? creatureBaselines(gameData, dealing) : null;
-        Map<UUID, Integer> creatureDamageBefore = creatureBaselines == null
-                ? Map.of() : new HashMap<>(gameData.damageDealtToPermanentsThisTurn);
         int redirected = 0;
-        Map<UUID, Integer> damageBefore = e.exile() == ExileIfItWouldDie.DAMAGED_PERMANENT
-                ? new HashMap<>(gameData.damageDealtToPermanentsThisTurn) : Map.of();
+        int damageBefore = DamageHistory.mark(gameData.turnHistory());
         UUID damageSourceId = dealing.getSourcePermanentId() != null
                 ? dealing.getSourcePermanentId() : dealing.getEffectiveDamageSourceCard().getId();
-        int dealtBySourceBefore = gameData.damageDealtThisTurnBySource.getOrDefault(damageSourceId, 0);
 
         // "The damage can't be prevented" (CR 615.12) holds for this one damage event: the flag is raised only around
         // dealing it and always dropped again.
@@ -243,14 +242,14 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
             markDamagedPermanentsForExile(gameData, entry, damageBefore);
         }
         if (e.recordDamageDealt()) {
-            entry.setEventValue(gameData.damageDealtThisTurnBySource.getOrDefault(damageSourceId, 0)
-                    - dealtBySourceBefore);
+            entry.setEventValue(DamageHistory.since(gameData.turnHistory(), damageBefore).stream()
+                    .filter(DamageHistory.by(damageSourceId)).mapToInt(DamageRecord::amount).sum());
         }
         if (excess != null) {
             entry.setEventValue(excess.excessOf(damageSupport, damageDealt));
         }
         if (creatureBaselines != null) {
-            entry.setEventValue(excessDealtToCreatures(gameData, creatureBaselines, creatureDamageBefore));
+            entry.setEventValue(excessDealtToCreatures(gameData, creatureBaselines, damageBefore));
         }
         if (redirectsExcess && single && tracksExcess(entry, e)) {
             entry.setEventValue(redirected);
@@ -435,12 +434,12 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
      * "Excess damage dealt to a creature this way": the excess of each creature dealt damage by this damage event,
      * measured against its baseline from before it (CR 120.4a, 120.10), summed.
      */
-    private int excessDealtToCreatures(GameData gameData, Map<UUID, ExcessBaseline> baselines,
-                                       Map<UUID, Integer> damageBefore) {
+    private int excessDealtToCreatures(GameData gameData, Map<UUID, ExcessBaseline> baselines, int damageBefore) {
+        List<DamageRecord> dealtThisWay = DamageHistory.since(gameData.turnHistory(), damageBefore);
         int total = 0;
         for (Map.Entry<UUID, ExcessBaseline> creature : baselines.entrySet()) {
-            int dealt = gameData.damageDealtToPermanentsThisTurn.getOrDefault(creature.getKey(), 0)
-                    - damageBefore.getOrDefault(creature.getKey(), 0);
+            int dealt = dealtThisWay.stream().filter(DamageHistory.toPermanent(creature.getKey()))
+                    .mapToInt(DamageRecord::amount).sum();
             if (dealt > 0) {
                 total = SaturatingMath.add(total, creature.getValue().excessOf(damageSupport, dealt));
             }
@@ -473,11 +472,11 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
      * Marks each permanent this effect actually dealt damage to so it is exiled instead of dying this turn
      * ("a permanent dealt damage this way"); a target whose damage was prevented or was zero is not marked.
      */
-    private void markDamagedPermanentsForExile(GameData gameData, StackEntry entry, Map<UUID, Integer> damageBefore) {
+    private void markDamagedPermanentsForExile(GameData gameData, StackEntry entry, int damageBefore) {
+        Set<UUID> damaged = DamageHistory.permanentsDealtDamage(DamageHistory.since(gameData.turnHistory(), damageBefore));
         for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
             for (Permanent permanent : battlefield) {
-                if (gameData.damageDealtToPermanentsThisTurn.getOrDefault(permanent.getId(), 0)
-                        > damageBefore.getOrDefault(permanent.getId(), 0)) {
+                if (damaged.contains(permanent.getId())) {
                     gameData.exileInsteadOfDying(entry, permanent.getId());
                 }
             }
@@ -522,8 +521,7 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
         }
         boolean exileCreatures = e.exile() == ExileIfItWouldDie.DAMAGED_CREATURE
                 || e.exile() == ExileIfItWouldDie.DAMAGED_PERMANENT;
-        Map<UUID, Integer> damageBefore = e.exile() == ExileIfItWouldDie.DAMAGED_PERMANENT
-                ? new HashMap<>(gameData.damageDealtToPermanentsThisTurn) : Map.of();
+        int damageBefore = DamageHistory.mark(gameData.turnHistory());
         boolean previousExilesCreaturesDamaged = dealing.isExilesCreaturesDamaged();
         dealing.setExilesCreaturesDamaged(previousExilesCreaturesDamaged || exileCreatures);
         try {
@@ -1035,7 +1033,7 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
         }
         UUID damageSourceId = dealing.getSourcePermanentId() != null
                 ? dealing.getSourcePermanentId() : dealing.getCard().getId();
-        int damageBefore = gameData.damageDealtThisTurnBySource.getOrDefault(damageSourceId, 0);
+        int damageBefore = DamageHistory.sum(gameData.turnHistory(), DamageHistory.by(damageSourceId));
         boolean previousUnpreventable = gameData.unpreventableDamageInProgress;
         gameData.unpreventableDamageInProgress = previousUnpreventable || e.alwaysUnpreventable();
         try {
@@ -1050,7 +1048,7 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
             }
 
             if (e.recordDamageDealt()) {
-                entry.setEventValue(gameData.damageDealtThisTurnBySource.getOrDefault(damageSourceId, 0)
+                entry.setEventValue(DamageHistory.sum(gameData.turnHistory(), DamageHistory.by(damageSourceId))
                         - damageBefore);
             }
             gameOutcomeService.checkWinCondition(gameData);

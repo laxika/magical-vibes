@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -14,7 +15,7 @@ class GristlebackTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 1 puts a +1/+1 counter on Gristleback when an opponent was dealt damage")
     void bloodthirstApplies() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castGristleback();
 
         assertThat(findPermanent(player1, "Gristleback")
@@ -33,7 +34,7 @@ class GristlebackTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 1 ignores damage dealt to Gristleback's controller")
     void bloodthirstIgnoresControllerDamage() {
-        gd.recordDamageToPlayer(player1.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 1);
         castGristleback();
 
         assertThat(findPermanent(player1, "Gristleback")
@@ -43,7 +44,7 @@ class GristlebackTest extends BaseCardTest {
     @Test
     @DisplayName("Sacrificing Gristleback gains life equal to its power")
     void sacrificeGainsLifeEqualToPower() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castGristleback();
         harness.setLife(player1, 20);
 
@@ -57,8 +58,8 @@ class GristlebackTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst adds only one counter even after multiple damage events")
     void bloodthirstCounterCountDoesNotScaleWithDamage() {
-        gd.recordDamageToPlayer(player2.getId(), 5);
-        gd.recordDamageToPlayer(player2.getId(), 3);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 5);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 3);
         castGristleback();
 
         assertThat(findPermanent(player1, "Gristleback")
@@ -69,7 +70,7 @@ class GristlebackTest extends BaseCardTest {
     @DisplayName("Bloodthirst checks damage when Gristleback enters rather than when it is cast")
     void bloodthirstChecksDamageAtEntry() {
         harness.castFromHand(player1, new Gristleback(), "{2}{G}");
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Gristleback")

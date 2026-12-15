@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -42,8 +43,8 @@ public class ResolveEffectOnTargetDeathThisTurnEffectHandler implements NormalEf
         if (e.onlyIfDealtDamageBySource()) {
             UUID damageSourceId = entry.getSourcePermanentId() != null
                     ? entry.getSourcePermanentId() : entry.getCard().getId();
-            if (gameData.damageDealtToPermanentsBySourceThisTurn
-                    .getOrDefault(target.getId(), java.util.Map.of()).getOrDefault(damageSourceId, 0) <= 0) {
+            if (!DamageHistory.any(gameData.turnHistory(), DamageHistory.toPermanent(target.getId())
+                    .and(DamageHistory.by(damageSourceId)))) {
                 return;
             }
         }

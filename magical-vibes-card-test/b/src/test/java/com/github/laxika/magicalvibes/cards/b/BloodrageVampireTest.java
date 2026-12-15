@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +19,7 @@ class BloodrageVampireTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 1: enters with a +1/+1 counter when an opponent was dealt damage")
     void bloodthirstApplies() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castVampire();
 
         assertThat(findPermanent(player1, "Bloodrage Vampire")
@@ -37,7 +38,7 @@ class BloodrageVampireTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 1 ignores damage dealt to its own controller")
     void bloodthirstIgnoresControllerDamage() {
-        gd.recordDamageToPlayer(player1.getId(), 3);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 3);
         castVampire();
 
         assertThat(findPermanent(player1, "Bloodrage Vampire")
@@ -47,7 +48,7 @@ class BloodrageVampireTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst grants only one counter regardless of damage amount")
     void bloodthirstDoesNotScaleWithDamage() {
-        gd.recordDamageToPlayer(player2.getId(), 7);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 7);
         castVampire();
 
         assertThat(findPermanent(player1, "Bloodrage Vampire")
@@ -84,7 +85,7 @@ class BloodrageVampireTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst also applies to entry without casting and creates no trigger")
     void bloodthirstAppliesImmediatelyWithoutCasting() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         var vampire = harness.enterBattlefieldAndReturn(player1, new BloodrageVampire());
 

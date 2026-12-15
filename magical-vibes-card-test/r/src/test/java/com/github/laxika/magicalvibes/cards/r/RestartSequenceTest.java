@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.e.EzioAuditoreDaFirenze;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
@@ -12,8 +13,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -98,9 +97,7 @@ class RestartSequenceTest extends BaseCardTest {
         Card creature = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(creature));
         harness.setHand(player1, List.of(new RestartSequence()));
-        gd.combatDamageToPlayerControllerSubtypesThisTurn
-                .computeIfAbsent(player2.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(CardSubtype.ASSASSIN);
+        DamageHistoryFixtures.combatDamageToOpponentBy(gd, player2.getId(), CardSubtype.ASSASSIN);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -115,9 +112,8 @@ class RestartSequenceTest extends BaseCardTest {
         Card creature = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(commander, creature));
         harness.setHand(player1, List.of(new RestartSequence()));
-        gd.damageSourcesControlledByPlayerThisTurn.put(player1.getId(), Set.of(commander.getId()));
-        gd.combatDamageToPlayersThisTurn.put(commander.getId(), Set.of(player2.getId()));
-        gd.combatDamageSourcesThatWereCommandersThisTurn.add(commander.getId());
+        DamageHistoryFixtures.combatDamageToPlayerBySource(gd, commander.getId(), player1.getId(), player2.getId(),
+                true);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -149,8 +145,6 @@ class RestartSequenceTest extends BaseCardTest {
     }
 
     private void markAssassinCombatDamage() {
-        gd.combatDamageToPlayerControllerSubtypesThisTurn
-                .computeIfAbsent(player1.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(CardSubtype.ASSASSIN);
+        DamageHistoryFixtures.combatDamageToOpponentBy(gd, player1.getId(), CardSubtype.ASSASSIN);
     }
 }

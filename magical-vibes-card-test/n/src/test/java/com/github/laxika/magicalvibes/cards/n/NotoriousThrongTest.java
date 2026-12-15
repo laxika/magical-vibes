@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.m.MothdustChangeling;
 import com.github.laxika.magicalvibes.cards.p.PricklyBoggart;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -15,7 +16,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -34,7 +34,7 @@ class NotoriousThrongTest extends BaseCardTest {
     void normalCastCreatesTokensPerDamage() {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.forceActivePlayer(player1);
-        gd.damageDealtToPlayersThisTurn.put(player2.getId(), 3);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 3);
 
         harness.castFromHand(player1, new NotoriousThrong(), "{3}{U}");
         harness.passBothPriorities();
@@ -57,7 +57,7 @@ class NotoriousThrongTest extends BaseCardTest {
     void createdTokensAreBlackCreatureTokens() {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.forceActivePlayer(player1);
-        gd.damageDealtToPlayersThisTurn.put(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         harness.castFromHand(player1, new NotoriousThrong(), "{3}{U}");
         harness.passBothPriorities();
@@ -72,8 +72,8 @@ class NotoriousThrongTest extends BaseCardTest {
     void damageToCasterDoesNotCount() {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.forceActivePlayer(player1);
-        gd.damageDealtToPlayersThisTurn.put(player1.getId(), 5);
-        gd.damageDealtToPlayersThisTurn.put(player2.getId(), 2);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 5);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 2);
 
         harness.castFromHand(player1, new NotoriousThrong(), "{3}{U}");
         harness.passBothPriorities();
@@ -97,7 +97,8 @@ class NotoriousThrongTest extends BaseCardTest {
     @DisplayName("Prowl cast creates tokens and queues an extra turn for the caster")
     void prowlCastQueuesExtraTurn() {
         setupProwl();
-        gd.damageDealtToPlayersThisTurn.put(player2.getId(), 2);
+        // The Rogue's 1 combat damage counts too.
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         harness.setHand(player1, List.of(new NotoriousThrong()));
         harness.addMana(player1, ManaColor.BLUE, 6); // prowl {5}{U}
@@ -121,19 +122,18 @@ class NotoriousThrongTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
+    /** A Rogue player1 controlled dealt 1 combat damage to player2 this turn. */
     private void setupProwl() {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.forceActivePlayer(player1);
-        gd.combatDamageToPlayerControllerSubtypesThisTurn
-                .computeIfAbsent(player1.getId(), k -> ConcurrentHashMap.newKeySet())
-                .add(CardSubtype.ROGUE);
+        DamageHistoryFixtures.combatDamageToOpponentBy(gd, player1.getId(), CardSubtype.ROGUE);
     }
 
     @Test
     @DisplayName("Normal cost remains available after Rogue combat damage and gives no extra turn")
     void normalCostAfterRogueDamageDoesNotGrantExtraTurn() {
+        // The Rogue's 1 combat damage is the damage dealt to opponents.
         setupProwl();
-        gd.damageDealtToPlayersThisTurn.put(player2.getId(), 1);
 
         harness.castFromHand(player1, new NotoriousThrong(), "{3}{U}");
         harness.passBothPriorities();
@@ -147,10 +147,10 @@ class NotoriousThrongTest extends BaseCardTest {
     void tokenCountUsesDamageAtResolution() {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.forceActivePlayer(player1);
-        gd.damageDealtToPlayersThisTurn.put(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         harness.castFromHand(player1, new NotoriousThrong(), "{3}{U}");
-        gd.damageDealtToPlayersThisTurn.merge(player2.getId(), 2, Integer::sum);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 2);
         harness.passBothPriorities();
 
         assertThat(faerieRogueTokens()).hasSize(3);
@@ -161,10 +161,8 @@ class NotoriousThrongTest extends BaseCardTest {
     void opponentRogueDamageDoesNotEnableProwl() {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.forceActivePlayer(player1);
-        gd.combatDamageToPlayerControllerSubtypesThisTurn
-                .computeIfAbsent(player2.getId(), k -> ConcurrentHashMap.newKeySet())
-                .add(CardSubtype.ROGUE);
-        gd.damageDealtToPlayersThisTurn.put(player1.getId(), 1);
+        DamageHistoryFixtures.combatDamageToOpponentBy(gd, player2.getId(), CardSubtype.ROGUE);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 1);
         harness.setHand(player1, List.of(new NotoriousThrong()));
         harness.addMana(player1, ManaColor.BLUE, 6);
 
@@ -177,7 +175,7 @@ class NotoriousThrongTest extends BaseCardTest {
     void noncombatDamageDoesNotEnableProwl() {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.forceActivePlayer(player1);
-        gd.damageDealtToPlayersThisTurn.put(player2.getId(), 3);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 3);
         harness.setHand(player1, List.of(new NotoriousThrong()));
         harness.addMana(player1, ManaColor.BLUE, 6);
 
@@ -189,7 +187,7 @@ class NotoriousThrongTest extends BaseCardTest {
     @DisplayName("Prowl requires six mana even when the four-mana normal cost could be paid")
     void prowlRequiresFullAlternativeCost() {
         setupProwl();
-        gd.damageDealtToPlayersThisTurn.put(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         harness.setHand(player1, List.of(new NotoriousThrong()));
         harness.addMana(player1, ManaColor.BLUE, 4);
 

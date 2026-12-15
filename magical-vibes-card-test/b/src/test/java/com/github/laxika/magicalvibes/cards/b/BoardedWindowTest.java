@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LilianaOfTheVeil;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -71,7 +72,7 @@ class BoardedWindowTest extends BaseCardTest {
     @DisplayName("Exiles itself at end step when its controller was dealt 4 damage this turn")
     void exilesItselfAfterFourDamage() {
         Permanent window = addWindow();
-        gd.recordDamageToPlayer(player1.getId(), 4);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 4);
 
         advanceToEndStepAndResolve(player2.getId());
 
@@ -82,7 +83,7 @@ class BoardedWindowTest extends BaseCardTest {
     @DisplayName("Stays on the battlefield when its controller was dealt only 3 damage")
     void staysBelowThreshold() {
         Permanent window = addWindow();
-        gd.recordDamageToPlayer(player1.getId(), 3);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 3);
 
         advanceToEndStepAndResolve(player2.getId());
 
@@ -93,7 +94,7 @@ class BoardedWindowTest extends BaseCardTest {
     @DisplayName("Damage dealt to the opponent does not exile it")
     void ignoresDamageToOpponent() {
         Permanent window = addWindow();
-        gd.recordDamageToPlayer(player2.getId(), 5);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 5);
 
         advanceToEndStepAndResolve(player2.getId());
 
@@ -104,7 +105,7 @@ class BoardedWindowTest extends BaseCardTest {
     @DisplayName("Exiles itself at its controller's own end step too")
     void exilesOnControllerEndStep() {
         Permanent window = addWindow();
-        gd.recordDamageToPlayer(player1.getId(), 6);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 6);
 
         advanceToEndStepAndResolve(player1.getId());
 
@@ -137,8 +138,8 @@ class BoardedWindowTest extends BaseCardTest {
     @Test
     @DisplayName("Damage from multiple events counts even before the Window enters")
     void countsCumulativeDamageBeforeEntering() {
-        gd.recordDamageToPlayer(player1.getId(), 2);
-        gd.recordDamageToPlayer(player1.getId(), 2);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 2);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 2);
         Permanent window = addWindow();
 
         advanceToEndStepAndResolve(player2.getId());
@@ -163,14 +164,14 @@ class BoardedWindowTest extends BaseCardTest {
     @DisplayName("Reaching the damage threshold after the end step begins does not trigger")
     void damageAfterEndStepBeginsDoesNotTrigger() {
         Permanent window = addWindow();
-        gd.recordDamageToPlayer(player1.getId(), 3);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 3);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passUntil(TurnStep.END_STEP);
         assertThat(gd.stack).isEmpty();
 
-        gd.recordDamageToPlayer(player1.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(window);

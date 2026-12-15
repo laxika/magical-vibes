@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -29,8 +30,8 @@ public class DestroyNonlandPermanentsWithManaValueXDealtCombatDamageEffectHandle
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         String cardName = entry.getCard().getName();
 
-                Set<UUID> damagedPlayerIds = gameData.combatDamageToPlayersThisTurn
-                        .getOrDefault(entry.getSourcePermanentId(), Set.of());
+                Set<UUID> damagedPlayerIds = DamageHistory.playersDealtDamage(gameData.turnHistory(),
+                        DamageHistory.combat().and(DamageHistory.by(entry.getSourcePermanentId())));
                 if (damagedPlayerIds.isEmpty()) {
                     String logEntry = cardName + " resolves but " + cardName + " dealt no combat damage to any player this turn.";
                     gameLogService.append(gameData, GameLog.text(logEntry));

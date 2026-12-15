@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.e.EliteVanguard;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -57,7 +58,7 @@ class VigilanteJusticeTest extends BaseCardTest {
 
         harness.assertLife(player2, 19);
         harness.assertLife(player1, 20);
-        assertThat(gd.damageDealtThisTurnBySource.get(justiceId)).isEqualTo(1);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(justiceId))).isEqualTo(1);
     }
 
     @Test

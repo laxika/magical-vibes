@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiantHerdgorger;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -21,7 +22,7 @@ class ManticoreTest extends BaseCardTest {
     @DisplayName("Destroys a damaged creature an opponent controls when it enters")
     void destroysDamagedOpponentsCreatureOnEnter() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.permanentsDealtDamageThisTurn.add(bears.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, bears.getId());
 
         castManticore(bears);
 
@@ -46,7 +47,7 @@ class ManticoreTest extends BaseCardTest {
     @DisplayName("Cannot target a damaged creature you control")
     void cannotTargetOwnDamagedCreature() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.permanentsDealtDamageThisTurn.add(bears.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, bears.getId());
 
         harness.setHand(player1, List.of(new Manticore()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -92,7 +93,7 @@ class ManticoreTest extends BaseCardTest {
     @DisplayName("Does not destroy a target that comes under your control before resolution")
     void doesNotDestroyTargetNowControlledByYou() {
         Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiantHerdgorger());
-        gd.permanentsDealtDamageThisTurn.add(giant.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, giant.getId());
         harness.setHand(player1, List.of(new Manticore()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);

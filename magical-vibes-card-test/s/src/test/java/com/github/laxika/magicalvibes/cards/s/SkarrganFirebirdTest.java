@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.d.DrownedRusalka;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -19,7 +20,7 @@ class SkarrganFirebirdTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 3: enters with three +1/+1 counters when an opponent was dealt damage")
     void bloodthirstApplies() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castFirebird();
 
         assertThat(findPermanent(player1, "Skarrgan Firebird")
@@ -50,7 +51,7 @@ class SkarrganFirebirdTest extends BaseCardTest {
     void returnsFromGraveyardAfterOpponentWasDealtDamage() {
         harness.setGraveyard(player1, List.of(new SkarrganFirebird()));
         addReturnAbilityMana();
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
@@ -66,7 +67,7 @@ class SkarrganFirebirdTest extends BaseCardTest {
         SkarrganFirebird otherFirebird = new SkarrganFirebird();
         harness.setGraveyard(player1, List.of(activatingFirebird, otherFirebird));
         addReturnAbilityMana();
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
@@ -82,7 +83,7 @@ class SkarrganFirebirdTest extends BaseCardTest {
     void cannotActivateAfterControllerWasDealtDamage() {
         harness.setGraveyard(player1, List.of(new SkarrganFirebird()));
         addReturnAbilityMana();
-        gd.recordDamageToPlayer(player1.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 1);
 
         assertThatThrownBy(() -> harness.activateGraveyardAbility(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
@@ -91,7 +92,7 @@ class SkarrganFirebirdTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst ignores damage dealt only to its controller")
     void bloodthirstIgnoresControllerDamage() {
-        gd.recordDamageToPlayer(player1.getId(), 3);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 3);
         castFirebird();
 
         assertThat(findPermanent(player1, "Skarrgan Firebird")
@@ -116,7 +117,7 @@ class SkarrganFirebirdTest extends BaseCardTest {
     @DisplayName("Bloodthirst checks damage as the creature enters, rather than when it is cast")
     void bloodthirstChecksDamageAtEntry() {
         harness.castFromHand(player1, new SkarrganFirebird(), "{4}{R}{R}");
-        gd.recordDamageToPlayer(player2.getId(), 5);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 5);
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Skarrgan Firebird")
@@ -126,7 +127,7 @@ class SkarrganFirebirdTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst applies immediately when Firebird enters without being cast")
     void bloodthirstAppliesWithoutCasting() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         var firebird = harness.enterBattlefieldAndReturn(player1, new SkarrganFirebird());
 
@@ -138,7 +139,7 @@ class SkarrganFirebirdTest extends BaseCardTest {
     @DisplayName("Returning Firebird requires three red mana, not two red and one colorless")
     void returnRequiresThreeRedMana() {
         harness.setGraveyard(player1, List.of(new SkarrganFirebird()));
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -157,7 +158,7 @@ class SkarrganFirebirdTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(firebird));
         harness.setLibrary(player1, List.of(drawn));
         harness.addToBattlefield(player1, new DrownedRusalka());
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         harness.addMana(player1, ManaColor.RED, 6);
         harness.addMana(player1, ManaColor.BLUE, 1);
 

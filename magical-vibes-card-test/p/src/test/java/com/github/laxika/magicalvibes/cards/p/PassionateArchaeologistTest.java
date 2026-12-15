@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.WalkingCorpse;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -110,8 +111,8 @@ class PassionateArchaeologistTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertLife(player2, 16);
-        assertThat(gd.damageDealtThisTurnBySource.get(first.getId())).isEqualTo(2);
-        assertThat(gd.damageDealtThisTurnBySource.get(second.getId())).isEqualTo(2);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(first.getId()))).isEqualTo(2);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(second.getId()))).isEqualTo(2);
     }
 
     @Test
@@ -135,7 +136,7 @@ class PassionateArchaeologistTest extends BaseCardTest {
 
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 20);
-        assertThat(gd.damageDealtThisTurnBySource.get(commander.getId())).isEqualTo(2);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(commander.getId()))).isEqualTo(2);
     }
 
     @Test

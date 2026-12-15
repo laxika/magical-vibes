@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.a.ActOfAggression;
 import com.github.laxika.magicalvibes.cards.f.FemerefArchers;
 import com.github.laxika.magicalvibes.cards.k.KeenEyedArchers;
@@ -262,8 +263,8 @@ class GreatbowDoyenTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 16);
-        assertThat(gd.damageDealtBySourceToPlayerThisTurn(archer.getId(), player2.getId())).isEqualTo(4);
-        assertThat(gd.damageDealtBySourceToPlayerThisTurn(doyen.getId(), player2.getId())).isZero();
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(archer.getId()).and(DamageHistory.toPlayer(player2.getId())))).isEqualTo(4);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(doyen.getId()).and(DamageHistory.toPlayer(player2.getId())))).isZero();
     }
 
     @Test

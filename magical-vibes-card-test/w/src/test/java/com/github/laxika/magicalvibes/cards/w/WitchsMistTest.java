@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.Ghostfire;
 import com.github.laxika.magicalvibes.cards.i.Imperiosaur;
 import com.github.laxika.magicalvibes.cards.n.NimbusMaze;
@@ -23,7 +24,7 @@ class WitchsMistTest extends BaseCardTest {
     void destroysDamagedCreature() {
         harness.addToBattlefield(player1, new WitchsMist());
         Permanent imperiosaur = harness.addToBattlefieldAndReturn(player2, new Imperiosaur());
-        gd.permanentsDealtDamageThisTurn.add(imperiosaur.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, imperiosaur.getId());
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, imperiosaur.getId());
@@ -69,7 +70,7 @@ class WitchsMistTest extends BaseCardTest {
     void cannotTargetDamagedNoncreaturePermanent() {
         harness.addToBattlefield(player1, new WitchsMist());
         Permanent maze = harness.addToBattlefieldAndReturn(player2, new NimbusMaze());
-        gd.permanentsDealtDamageThisTurn.add(maze.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, maze.getId());
         addActivationMana();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, maze.getId()))
@@ -83,7 +84,7 @@ class WitchsMistTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WitchsMist());
         Permanent imperiosaur = harness.addToBattlefieldAndReturn(player2, new Imperiosaur());
         gd.addRegenerationShields(imperiosaur.getId(), 1);
-        gd.permanentsDealtDamageThisTurn.add(imperiosaur.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, imperiosaur.getId());
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, imperiosaur.getId());
@@ -97,7 +98,7 @@ class WitchsMistTest extends BaseCardTest {
     void activationPaysTapCost() {
         Permanent mist = harness.addToBattlefieldAndReturn(player1, new WitchsMist());
         Permanent imperiosaur = harness.addToBattlefieldAndReturn(player2, new Imperiosaur());
-        gd.permanentsDealtDamageThisTurn.add(imperiosaur.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, imperiosaur.getId());
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, imperiosaur.getId());
@@ -114,7 +115,7 @@ class WitchsMistTest extends BaseCardTest {
         Permanent mist = harness.addToBattlefieldAndReturn(player1, new WitchsMist());
         mist.tap();
         Permanent imperiosaur = harness.addToBattlefieldAndReturn(player2, new Imperiosaur());
-        gd.permanentsDealtDamageThisTurn.add(imperiosaur.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, imperiosaur.getId());
         addActivationMana();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, imperiosaur.getId()))
@@ -128,7 +129,7 @@ class WitchsMistTest extends BaseCardTest {
     void cannotPayWithOnlyColorlessMana() {
         Permanent mist = harness.addToBattlefieldAndReturn(player1, new WitchsMist());
         Permanent imperiosaur = harness.addToBattlefieldAndReturn(player2, new Imperiosaur());
-        gd.permanentsDealtDamageThisTurn.add(imperiosaur.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, imperiosaur.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, imperiosaur.getId()))
@@ -142,7 +143,7 @@ class WitchsMistTest extends BaseCardTest {
     void canTargetOwnDamagedCreature() {
         harness.addToBattlefield(player1, new WitchsMist());
         Permanent imperiosaur = harness.addToBattlefieldAndReturn(player1, new Imperiosaur());
-        gd.permanentsDealtDamageThisTurn.add(imperiosaur.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, imperiosaur.getId());
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, imperiosaur.getId());

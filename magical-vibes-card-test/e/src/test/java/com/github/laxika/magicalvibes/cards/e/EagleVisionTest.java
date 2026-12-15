@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -9,9 +10,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -42,9 +41,7 @@ class EagleVisionTest extends BaseCardTest {
         GrizzlyBears first = new GrizzlyBears();
         GrizzlyBears second = new GrizzlyBears();
         GrizzlyBears third = new GrizzlyBears();
-        gd.combatDamageToPlayerControllerSubtypesThisTurn
-                .computeIfAbsent(player1.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(CardSubtype.ASSASSIN);
+        DamageHistoryFixtures.combatDamageToOpponentBy(gd, player1.getId(), CardSubtype.ASSASSIN);
         harness.setHand(player1, List.of(new EagleVision()));
         harness.setLibrary(player1, List.of(first, second, third));
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -72,9 +69,7 @@ class EagleVisionTest extends BaseCardTest {
     @Test
     void freerunningDrawsAfterCommanderCombatDamageEvenAfterSourceLeaves() {
         UUID sourceId = UUID.randomUUID();
-        gd.damageSourcesControlledByPlayerThisTurn.put(player1.getId(), Set.of(sourceId));
-        gd.combatDamageToPlayersThisTurn.put(sourceId, Set.of(player2.getId()));
-        gd.combatDamageSourcesThatWereCommandersThisTurn.add(sourceId);
+        DamageHistoryFixtures.combatDamageToPlayerBySource(gd, sourceId, player1.getId(), player2.getId(), true);
         EagleVision first = new EagleVision();
         EagleVision second = new EagleVision();
         EagleVision third = new EagleVision();
@@ -92,9 +87,7 @@ class EagleVisionTest extends BaseCardTest {
 
     @Test
     void opponentsAssassinCombatDamageDoesNotEnableFreerunning() {
-        gd.combatDamageToPlayerControllerSubtypesThisTurn
-                .computeIfAbsent(player2.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(CardSubtype.ASSASSIN);
+        DamageHistoryFixtures.combatDamageToOpponentBy(gd, player2.getId(), CardSubtype.ASSASSIN);
         harness.setHand(player1, List.of(new EagleVision()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -107,9 +100,7 @@ class EagleVisionTest extends BaseCardTest {
 
     @Test
     void freerunningStillRequiresBlueMana() {
-        gd.combatDamageToPlayerControllerSubtypesThisTurn
-                .computeIfAbsent(player1.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(CardSubtype.ASSASSIN);
+        DamageHistoryFixtures.combatDamageToOpponentBy(gd, player1.getId(), CardSubtype.ASSASSIN);
         harness.setHand(player1, List.of(new EagleVision()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 

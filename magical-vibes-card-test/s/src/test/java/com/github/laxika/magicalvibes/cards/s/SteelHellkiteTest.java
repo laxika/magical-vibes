@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.d.DarksteelAxe;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -15,8 +17,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -196,8 +196,8 @@ class SteelHellkiteTest extends BaseCardTest {
         harness.assertLife(player2, 15);
 
         // Verify the tracking was populated
-        assertThat(gd.combatDamageToPlayersThisTurn).containsKey(hellkite.getId());
-        assertThat(gd.combatDamageToPlayersThisTurn.get(hellkite.getId())).contains(player2.getId());
+        assertThat(DamageHistory.playersDealtDamage(gd.turnHistory(),
+                DamageHistory.combat().and(DamageHistory.by(hellkite.getId())))).contains(player2.getId());
 
         // Now activate X=2 to destroy Grizzly Bears
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -321,8 +321,6 @@ class SteelHellkiteTest extends BaseCardTest {
     }
 
     private void simulateCombatDamageToPlayer(Permanent source, Player damagedPlayer) {
-        Set<java.util.UUID> playerSet = ConcurrentHashMap.newKeySet();
-        playerSet.add(damagedPlayer.getId());
-        gd.combatDamageToPlayersThisTurn.put(source.getId(), playerSet);
+        DamageHistoryFixtures.damageBySourceToPlayer(gd, source.getId(), damagedPlayer.getId(), true);
     }
 }

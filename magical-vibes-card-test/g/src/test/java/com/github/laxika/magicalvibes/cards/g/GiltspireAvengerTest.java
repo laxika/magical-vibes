@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -9,7 +10,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -46,9 +46,7 @@ class GiltspireAvengerTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.g.GrizzlyBears());
 
         // Simulate the attacker having dealt combat damage to you this turn.
-        gd.combatDamageToPlayersThisTurn
-                .computeIfAbsent(attacker.getId(), k -> ConcurrentHashMap.newKeySet())
-                .add(player1.getId());
+        DamageHistoryFixtures.damageBySourceToPlayer(gd, attacker.getId(), player1.getId(), true);
 
         harness.activateAbility(player1, indexOf(player1, giltspire), null, attacker.getId());
         harness.passBothPriorities();
@@ -74,9 +72,7 @@ class GiltspireAvengerTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.g.GrizzlyBears());
 
         // The creature dealt damage to player2, not to Giltspire's controller.
-        gd.combatDamageToPlayersThisTurn
-                .computeIfAbsent(bears.getId(), k -> ConcurrentHashMap.newKeySet())
-                .add(player2.getId());
+        DamageHistoryFixtures.damageBySourceToPlayer(gd, bears.getId(), player2.getId(), true);
 
         assertThatThrownBy(() ->
                 harness.activateAbility(player1, indexOf(player1, giltspire), null, bears.getId()))

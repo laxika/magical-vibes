@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.u;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.a.AvatarOfMight;
@@ -24,7 +25,7 @@ class UnsparingBoltcasterTest extends BaseCardTest {
     void etbDealsFiveDamageToDamagedOpponentCreature() {
         Permanent target = addCreatureReady(player2, new AvatarOfMight());
         UUID targetId = target.getId();
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         harness.setHand(player1, List.of(new UnsparingBoltcaster()));
         harness.addMana(player1, ManaColor.RED, 3);
@@ -52,7 +53,7 @@ class UnsparingBoltcasterTest extends BaseCardTest {
     @DisplayName("Cannot target a damaged creature controlled by its controller")
     void cannotTargetOwnCreature() {
         UUID targetId = addCreatureReady(player1, new GrizzlyBears()).getId();
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         harness.setHand(player1, List.of(new UnsparingBoltcaster()));
         harness.addMana(player1, ManaColor.RED, 3);
@@ -94,7 +95,7 @@ class UnsparingBoltcasterTest extends BaseCardTest {
     @DisplayName("ETB kills an opposing creature with less than five remaining toughness")
     void etbDealsLethalDamage() {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         target.setMarkedDamage(1);
         harness.setHand(player1, List.of(new UnsparingBoltcaster()));
         harness.addMana(player1, ManaColor.RED, 3);
@@ -110,7 +111,7 @@ class UnsparingBoltcasterTest extends BaseCardTest {
     @DisplayName("ETB cannot damage a target that its controller gains control of in response")
     void targetMustStillBeControlledByOpponentOnResolution() {
         Permanent target = addCreatureReady(player2, new AvatarOfMight());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.setHand(player1, List.of(new UnsparingBoltcaster()));
         harness.addMana(player1, ManaColor.RED, 3);
 
@@ -129,7 +130,7 @@ class UnsparingBoltcasterTest extends BaseCardTest {
     @DisplayName("ETB still deals damage after Boltcaster dies in response")
     void triggerResolvesAfterSourceDies() {
         Permanent target = addCreatureReady(player2, new AvatarOfMight());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.setHand(player1, List.of(new UnsparingBoltcaster(), new Shock(), new Shock()));
         harness.addMana(player1, ManaColor.RED, 5);
 

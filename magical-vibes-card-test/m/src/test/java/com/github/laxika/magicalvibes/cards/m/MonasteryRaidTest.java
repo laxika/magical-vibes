@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.r.Reverberate;
 import com.github.laxika.magicalvibes.model.Card;
@@ -12,7 +13,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -239,8 +239,6 @@ class MonasteryRaidTest extends BaseCardTest {
     }
 
     private void markAssassinCombatDamage() {
-        gd.combatDamageToPlayerControllerSubtypesThisTurn
-                .computeIfAbsent(player1.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(CardSubtype.ASSASSIN);
+        DamageHistoryFixtures.combatDamageToOpponentBy(gd, player1.getId(), CardSubtype.ASSASSIN);
     }
 }

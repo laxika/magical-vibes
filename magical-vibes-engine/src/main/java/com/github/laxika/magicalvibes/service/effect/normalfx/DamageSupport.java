@@ -53,6 +53,8 @@ import com.github.laxika.magicalvibes.model.effect.PreventTargetCreatureRegenera
 import com.github.laxika.magicalvibes.model.effect.RedirectAllCreatureDamageToControllerEffect;
 import com.github.laxika.magicalvibes.model.PendingSourceDamage;
 import com.github.laxika.magicalvibes.model.rules.DamageDealtEvent;
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
+import com.github.laxika.magicalvibes.model.rules.DamageRecord;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -124,15 +126,6 @@ public class DamageSupport {
     private static Set<CardColor> sourceCardColors(GameData gameData, Card card) {
         if (card == null) return Set.of();
         return gameData.colorsOf(card);
-    }
-
-    private void recordRedSourceNoncombatDamage(GameData gameData, Card sourceCard,
-                                                Permanent sourcePermanent, UUID controllerId, int amount) {
-        Set<CardColor> sourceColors = sourcePermanent == null
-                ? sourceCardColors(gameData, sourceCard)
-                : gameQueryService.getEffectiveColors(gameData, sourcePermanent);
-        gameData.recordRedSourceNoncombatDamage(controllerId,
-                gameQueryService.getDamageSourceColors(gameData, sourceColors), amount);
     }
 
     /**
@@ -227,37 +220,20 @@ public class DamageSupport {
                     damageCueSource(gameData, entry, damageSource), target.getId(), null, damage);
         }
 
-        if (damageSource != null) {
-            graveyardService.recordCreatureDamagedByPermanent(gameData, damageSource.getId(), target, damage);
-        } else if (entry.getSourcePermanentId() != null) {
-            graveyardService.recordCreatureDamagedByPermanent(gameData, entry.getSourcePermanentId(), target, damage);
-        } else {
-            graveyardService.recordCreatureDamagedBySource(
-                    gameData, damageSourceKey(entry, null), target, damage);
-            graveyardService.recordCreatureDamagedByController(gameData, entry.getControllerId(), target);
+        if (sourcePermId != null) {
+            graveyardService.recordCreatureDamagedByPermanent(gameData, sourcePermId, target, damage);
         }
 
         UUID damagedCreatureControllerId = null;
         Permanent reflectionSource = null;
+        DamageRecord.Source recordSource = null;
+        DamageRecord.Recipient recordRecipient = null;
         if (damage > 0) {
-            recordRedSourceNoncombatDamage(gameData,
-                    damageSource != null ? damageSource.getCard() : entry.getEffectiveDamageSourceCard(),
-                    sourcePermanentForBonus, sourceControllerId, damage);
-            gameData.recordNoncombatDamageToPermanent(target.getId(), damage);
-            recordDamageToPermanent(gameData, target.getId(), damage, entry, effectiveDamageSource);
-            recordExcessDamageToCreatureIfAny(gameData, entry, target, damageSource, damage);
-            if (damageSource == null) {
-                recordSorcerySpellDamage(gameData, entry, damage);
-            }
-            if (entry.getEntryType() == StackEntryType.INSTANT_SPELL
-                    || entry.getEntryType() == StackEntryType.SORCERY_SPELL) {
-                gameData.recordQualifyingDamageControllerToPermanent(target.getId(), sourceControllerId);
-            }
-            gameData.recordDamageDealtBySource(
-                    damageSourceKey(entry, damageSource), damage);
-            UUID sourceId = damageSource != null ? damageSource.getId() : entry.getSourcePermanentId();
-            gameData.recordDamageSourceControlledBy(
-                    sourceId != null ? sourceId : entry.getCard().getId(), sourceControllerId);
+            recordSource = DamageRecords.noncombatSource(gameQueryService, gameData, entry, damageSource,
+                    sourceControllerId);
+            recordRecipient = DamageRecords.recipient(gameQueryService, gameData, target);
+            exileDamagedCreatureIfMarked(gameData, entry, target);
+            gameData.permanentsThatHaveDealtDamage.add(damageSourceKey(entry, damageSource));
             gameData.recordDamageRecipientBySource(sourcePermId, target.getId());
 
             accumulateSourceDamageForReflection(gameData,
@@ -290,6 +266,8 @@ public class DamageSupport {
                 : computeExcessDamageToCreature(gameData, target, damage,
                         target.getMarkedDamage(), sourceHasDeathtouch);
         if (damage > 0) {
+            DamageRecords.record(gameData, new DamageRecord(recordSource, recordRecipient, damage, event.combat(),
+                    planeswalker || gameQueryService.isCreature(gameData, target) ? excessDamage : 0));
             DamageDealtEvent.ToPermanent dealt = new DamageDealtEvent.ToPermanent(target, damage, entry,
                     sourceControllerId,
                     damageSource != null ? damageSource.getCard() : entry.getEffectiveDamageSourceCard(),
@@ -427,44 +405,10 @@ public class DamageSupport {
         permanentCounterSupport.fireMinusOneMinusOneCounterPutOnCreatureTriggers(gameData, target, counters, controllerId);
     }
 
-    private void recordDamageToPermanent(GameData gameData, UUID targetId, int amount,
-                                         StackEntry entry, Permanent damageSource) {
-        UUID sourceId = damageSource == null
-                ? entry == null ? null : entry.getSourcePermanentId()
-                : damageSource.getId();
-        if (sourceId == null && entry != null && entry.getCard() != null) {
-            sourceId = entry.getCard().getId();
-        }
-        Card sourceCard = damageSource != null
-                ? damageSource.getCard()
-                : entry == null ? null : entry.getEffectiveDamageSourceCard();
-        String sourceName = damageSource != null
-                ? gameQueryService.getEffectiveName(gameData, damageSource)
-                : sourceCard == null ? null : sourceCard.getName();
-        UUID sourceControllerId = damageSource != null
-                ? gameQueryService.findDamageSourceController(gameData, entry, damageSource)
-                : entry != null && entry.getSourcePermanentId() != null
-                        ? gameQueryService.findPermanentController(gameData, entry.getSourcePermanentId())
-                        : entry == null ? null : entry.getControllerId();
-        if (sourceControllerId == null && entry != null) sourceControllerId = entry.getControllerId();
-        gameData.recordDamageToPermanentFromSource(targetId, amount, sourceId, sourceName, sourceControllerId);
-        boolean qualifyingSpell = entry != null
-                && entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY
-                && entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY;
-        boolean qualifyingCreature = damageSource != null
-                && (gameQueryService.hasEffectiveSubtype(gameData, damageSource,
-                com.github.laxika.magicalvibes.model.CardSubtype.GIANT)
-                || gameQueryService.hasEffectiveSubtype(gameData, damageSource,
-                com.github.laxika.magicalvibes.model.CardSubtype.WIZARD));
-        if (amount > 0 && (qualifyingSpell || qualifyingCreature)) {
-            gameData.recordQualifyingDamageControllerToPermanent(targetId, sourceControllerId);
-        }
-        Permanent target = gameQueryService.findPermanentById(gameData, targetId);
-        if (target != null && gameQueryService.isCreature(gameData, target)) {
-            gameData.recordDamageDealtToCreatureBySource(sourceId, targetId);
-            if (amount > 0 && entry != null && entry.isExilesCreaturesDamaged()) {
-                gameData.exileInsteadOfDying(entry, target.getId());
-            }
+    /** "Exile it instead if it would die": the damaged creature of an entry that exiles the creatures it damages. */
+    private void exileDamagedCreatureIfMarked(GameData gameData, StackEntry entry, Permanent target) {
+        if (entry.isExilesCreaturesDamaged() && gameQueryService.isCreature(gameData, target)) {
+            gameData.exileInsteadOfDying(entry, target.getId());
         }
     }
 
@@ -1022,19 +966,6 @@ public class DamageSupport {
         return Math.max(0, damageDealt - lethalNeeded);
     }
 
-    private void recordExcessDamageToCreatureIfAny(GameData gameData, StackEntry entry,
-                                                    Permanent target, Permanent damageSource, int damage) {
-        if (damage <= 0 || !gameQueryService.isCreature(gameData, target)) {
-            return;
-        }
-        boolean sourceHasDeathtouch = gameQueryService.sourceHasKeyword(
-                gameData, entry, damageSource, Keyword.DEATHTOUCH);
-        if (computeExcessDamageToCreature(gameData, target, damage,
-                target.getMarkedDamage(), sourceHasDeathtouch) > 0) {
-            gameData.recordExcessDamageToPermanent(target.getId());
-        }
-    }
-
     /**
      * Whether the permanent that deals {@code entry}'s damage, read live or as it last existed, can't deal damage
      * (Soul Parry, a combat-only "prevent all combat damage it would deal" when {@code combat}). A static
@@ -1120,9 +1051,7 @@ public class DamageSupport {
         if (targetIsPlayer) {
             // Damage redirected from the player to a creature (Saving Grace) is still dealt by this
             // source, so a creature dealt damage this way can't be regenerated either.
-            Map<UUID, Integer> damageBefore = cantRegenerate
-                    ? new HashMap<>(gameData.damageDealtToPermanentsThisTurn)
-                    : Map.of();
+            int damageBefore = DamageHistory.mark(gameData.turnHistory());
             // Every prevention and redirection of the damage (Aegis of Honor's included) is an option of the player's
             // damage pool, applied once in the order the player chooses (CR 616.1).
             dealDamageToPlayer(gameData, entry, targetId, rawDamage);
@@ -1135,9 +1064,7 @@ public class DamageSupport {
             // every prevention (the source's, the spell shield's, Chant of Vitu-Ghazi's, protection) is an option of
             // the permanent's damage pool, ordered by its controller (CR 616.1); its result stage removes loyalty
             // (CR 120.3c) or defense counters (CR 120.3h) or marks the damage.
-            Map<UUID, Integer> damageBefore = cantRegenerate
-                    ? new HashMap<>(gameData.damageDealtToPermanentsThisTurn)
-                    : Map.of();
+            int damageBefore = DamageHistory.mark(gameData.turnHistory());
             int damageDealt = dealCreatureDamage(gameData, entry, targetPermanent, rawDamage,
                     cantBeRedirected);
             if (cantRegenerate) {
@@ -1153,16 +1080,14 @@ public class DamageSupport {
                 Duration.UNTIL_END_OF_TURN);
     }
 
-    private void markCreaturesDamagedSinceAsUnregenerable(GameData gameData, StackEntry entry,
-                                                           Map<UUID, Integer> damageBefore) {
-        gameData.damageDealtToPermanentsThisTurn.forEach((permanentId, totalDamage) -> {
-            if (totalDamage > damageBefore.getOrDefault(permanentId, 0)) {
-                Permanent damagedPermanent = gameQueryService.findPermanentById(gameData, permanentId);
-                if (damagedPermanent != null && gameQueryService.isCreature(gameData, damagedPermanent)) {
-                    cantBeRegeneratedThisTurn(gameData, entry, damagedPermanent);
-                }
+    private void markCreaturesDamagedSinceAsUnregenerable(GameData gameData, StackEntry entry, int damageBefore) {
+        for (UUID permanentId : DamageHistory.permanentsDealtDamage(
+                DamageHistory.since(gameData.turnHistory(), damageBefore))) {
+            Permanent damagedPermanent = gameQueryService.findPermanentById(gameData, permanentId);
+            if (damagedPermanent != null && gameQueryService.isCreature(gameData, damagedPermanent)) {
+                cantBeRegeneratedThisTurn(gameData, entry, damagedPermanent);
             }
-        });
+        }
     }
 
     public int computeExcessDamageToAnyTarget(int damageDealt, boolean creature, int lethalDamageThresholdBefore,
@@ -1262,11 +1187,7 @@ public class DamageSupport {
                                         boolean exileInsteadOfDie, boolean cantRegenerate,
                                         boolean tapDamagedCreatures) {
         UUID damageSourceId = damageSourceKey(entry, null);
-        Map<UUID, Integer> damageBefore = new HashMap<>();
-        if (exileInsteadOfDie || cantRegenerate) {
-            gameData.damageDealtToPermanentsBySourceThisTurn.forEach((permanentId, sources) ->
-                    damageBefore.put(permanentId, sources.getOrDefault(damageSourceId, 0)));
-        }
+        int damageBefore = DamageHistory.mark(gameData.turnHistory());
         for (Permanent p : permanents) {
             if (!filter.test(p)) continue;
             // Protection and every prevention are options of the permanent's damage pool (CR 616.1, 702.16e).
@@ -1282,11 +1203,12 @@ public class DamageSupport {
             }
         }
         if (exileInsteadOfDie || cantRegenerate) {
+            Set<UUID> damagedBySource = DamageHistory.permanentsDealtDamage(
+                    DamageHistory.since(gameData.turnHistory(), damageBefore).stream()
+                            .filter(DamageHistory.by(damageSourceId)).toList());
             for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
                 for (Permanent permanent : battlefield) {
-                    int sourceDamage = gameData.damageDealtToPermanentsBySourceThisTurn
-                            .getOrDefault(permanent.getId(), Map.of()).getOrDefault(damageSourceId, 0);
-                    if (sourceDamage > damageBefore.getOrDefault(permanent.getId(), 0)
+                    if (damagedBySource.contains(permanent.getId())
                             && gameQueryService.isCreature(gameData, permanent)) {
                         if (exileInsteadOfDie) {
                             gameData.exileInsteadOfDying(entry, permanent.getId());
@@ -1784,8 +1706,6 @@ public class DamageSupport {
         finishLifeLossDeparture(gameData, playerId);
 
         if (effectiveDamage > 0) {
-            recordRedSourceNoncombatDamage(gameData, source, sourcePermanent, sourceControllerId,
-                    effectiveDamage);
             accumulateSourceDamageForReflection(gameData, source, entry.getControllerId(),
                     entry.getSourcePermanentId(), effectiveDamage, playerId, null, null, entry);
             Permanent sourceCreature = entry.getSourcePermanentId() == null
@@ -1794,37 +1714,12 @@ public class DamageSupport {
             if (damageComesFromOtherObject(entry, sourceCreature)) {
                 sourceCreature = null;
             }
-            int artifactDamage = gameQueryService.isDamageSourceArtifact(gameData, entry, sourcePermanent)
-                    ? effectiveDamage : 0;
-            gameData.recordDamageToPlayer(playerId, effectiveDamage, artifactDamage);
-            gameData.recordNoncombatDamageToPlayer(playerId, effectiveDamage);
-            recordSorcerySpellDamage(gameData, entry, effectiveDamage);
-            gameData.recordDamageDealtBySource(damageSourceId, effectiveDamage);
-            gameData.recordDamageSourceControlledBy(damageSourceId, sourceControllerId);
-            gameData.recordDamageDealtBySourceToPlayer(
-                    entry.getSourcePermanentId(), playerId, effectiveDamage);
-            if (entry.getSourcePermanentId() == null) {
-                gameData.damageDealtToPlayersBySourceThisTurn
-                        .computeIfAbsent(damageSourceId, ignored -> new java.util.concurrent.ConcurrentHashMap<>())
-                        .merge(playerId, effectiveDamage, Integer::sum);
-            }
+            DamageRecords.record(gameData, new DamageRecord(DamageRecords.noncombatSource(gameQueryService, gameData,
+                    entry, null, sourceControllerId), DamageRecord.Recipient.player(playerId), effectiveDamage,
+                    false, 0));
+            gameData.permanentsThatHaveDealtDamage.add(damageSourceId);
+            gameData.recordDamageRecipientBySource(entry.getSourcePermanentId(), playerId);
             entry.recordPlayerDealtDamage(playerId);
-            gameData.recordNoncombatDamageSourceToPlayer(entry.getSourcePermanentId(), playerId);
-            String sourcePermanentName = sourcePermanent != null
-                    ? sourcePermanent.getCard().getName()
-                    : entry.getSourcePermanentSnapshot() == null
-                    ? null : entry.getSourcePermanentSnapshot().getCard().getName();
-            gameData.recordPermanentDamageSourceNameToPlayer(sourcePermanentName, playerId);
-            if (sourcePermanent != null && gameQueryService.isCreature(gameData, sourcePermanent)) {
-                gameData.recordCreatureDamageSourceToPlayer(sourcePermanent.getId(), playerId);
-            } else if (sourcePermanent == null && entry.getSourcePermanentId() != null
-                    && entry.getSourcePermanentSnapshot() != null
-                    && entry.getSourcePermanentSnapshot().getCard().hasType(CardType.CREATURE)) {
-                // The creature left the battlefield as a cost (Mogg Fanatic); its last known
-                // information still says it was a creature that dealt the damage.
-                gameData.recordCreatureDamageSourceToPlayer(entry.getSourcePermanentId(), playerId);
-            }
-            recordRedSpellDamage(gameData, entry, source, playerId);
             Permanent triggeringDamageSource = sourcePermanent != null
                     ? sourcePermanent : entry.getSourcePermanentSnapshot();
             Permanent creatureSource = triggeringDamageSource != null
@@ -1850,30 +1745,6 @@ public class DamageSupport {
             checkProliferatelink(gameData, entry, null, effectiveDamage);
         }
         processEyeForAnEyeReflections(gameData);
-    }
-
-    /**
-     * Remembers the controller of a red instant or sorcery spell that just dealt damage to a player,
-     * so Suffocation can find "the last red instant or sorcery spell that dealt damage to you this turn".
-     */
-    private void recordRedSpellDamage(GameData gameData, StackEntry entry, Card source, UUID playerId) {
-        if (source == null || !gameData.colorsOf(source).contains(CardColor.RED)) {
-            return;
-        }
-        if (entry.getEntryType() != StackEntryType.INSTANT_SPELL
-                && entry.getEntryType() != StackEntryType.SORCERY_SPELL
-                && !entry.isSpellDamageContinuation()) {
-            return;
-        }
-        gameData.recordRedSpellDamageToPlayer(playerId, entry.getControllerId());
-    }
-
-    private void recordSorcerySpellDamage(GameData gameData, StackEntry entry, int amount) {
-        if (entry == null || entry.isCopy() || entry.getEntryType() != StackEntryType.SORCERY_SPELL
-                || entry.getCard() == null) {
-            return;
-        }
-        gameData.recordSorcerySpellDamage(entry.getCard().getId(), amount);
     }
 
     /**

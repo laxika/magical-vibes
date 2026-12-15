@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
@@ -6613,7 +6614,7 @@ public class TargetLegalityService {
             case PlayerAttackedThisTurnPredicate ignored ->
                     AttackHistory.attacked(gameData.turnHistory(), targetPlayerId);
             case PlayerDealtDamageThisTurnPredicate ignored ->
-                    gameData.playersDealtDamageThisTurn.contains(targetPlayerId);
+                    DamageHistory.any(gameData.turnHistory(), DamageHistory.toPlayer(targetPlayerId));
             case PlayerCastSpellThisTurnPredicate cast ->
                     targetPlayerId != null
                             && gameData.getSpellsCastThisTurn(targetPlayerId).stream()
@@ -6797,10 +6798,8 @@ public class TargetLegalityService {
         if (sourcePermanentId == null) {
             return false;
         }
-        Set<UUID> combatVictims = gameData.combatDamageToPlayersThisTurn.get(sourcePermanentId);
-        Set<UUID> noncombatVictims = gameData.noncombatDamageToPlayersThisTurn.get(sourcePermanentId);
-        return (combatVictims != null && combatVictims.contains(targetPlayerId))
-                || (noncombatVictims != null && noncombatVictims.contains(targetPlayerId));
+        return DamageHistory.any(gameData.turnHistory(), DamageHistory.by(sourcePermanentId)
+                .and(DamageHistory.toPlayer(targetPlayerId)));
     }
 
     private boolean wasDamagedBySourceCombatThisTurn(GameData gameData, UUID sourcePermanentId,
@@ -6808,8 +6807,8 @@ public class TargetLegalityService {
         if (sourcePermanentId == null) {
             return false;
         }
-        Set<UUID> combatVictims = gameData.combatDamageToPlayersThisTurn.get(sourcePermanentId);
-        return combatVictims != null && combatVictims.contains(targetPlayerId);
+        return DamageHistory.any(gameData.turnHistory(), DamageHistory.combat().and(DamageHistory.by(sourcePermanentId))
+                .and(DamageHistory.toPlayer(targetPlayerId)));
     }
 
     /**

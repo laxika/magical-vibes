@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.d.DawnhartMentor;
 import com.github.laxika.magicalvibes.cards.f.FlipTheSwitch;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -24,7 +25,7 @@ class CovertCutpurseTest extends BaseCardTest {
     @DisplayName("ETB destroys an opponent's creature dealt damage this turn")
     void etbDestroysDamagedOpponentCreature() {
         UUID targetId = harness.addToBattlefieldAndReturn(player2, new DawnhartMentor()).getId();
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         harness.setHand(player1, List.of(new CovertCutpurse()));
         harness.addMana(player1, ManaColor.BLACK, 3);
@@ -84,7 +85,7 @@ class CovertCutpurseTest extends BaseCardTest {
     @DisplayName("ETB cannot target your own damaged creature")
     void cannotTargetOwnDamagedCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new DawnhartMentor());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.setHand(player1, List.of(new CovertCutpurse()));
         harness.addMana(player1, ManaColor.BLACK, 3);
 
@@ -109,7 +110,7 @@ class CovertCutpurseTest extends BaseCardTest {
     @DisplayName("Disturb does not trigger the front face's destruction ability")
     void disturbDoesNotDestroyDamagedCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new DawnhartMentor());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
 
         putTransformedGeistOnBattlefield();
 

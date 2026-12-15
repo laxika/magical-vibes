@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.CombatDamageState;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CombatDamageState;
 import com.github.laxika.magicalvibes.model.Emblem;
@@ -272,49 +271,11 @@ public class CombatDamageTriggers {
             if (damageDealt <= 0) continue;
 
             gameData.recordCombatDamageByCreatureNameToPlayer(creature.getCard().getName(), defenderId);
-            gameData.combatDamageToPlayersThisTurn
-                    .computeIfAbsent(creature.getId(), k -> ConcurrentHashMap.newKeySet())
-                    .add(defenderId);
             gameData.combatDamageToPlayersThisCombat
                     .computeIfAbsent(creature.getId(), k -> ConcurrentHashMap.newKeySet())
                     .add(defenderId);
             gameData.playersDealtCombatDamageSinceTheirLastTurn.add(defenderId);
-            gameData.recordCreatureDamageSourceToPlayer(creature.getId(), defenderId);
-            if (gameData.isCommander(creature.getOriginalCard().getId())) {
-                gameData.combatDamageSourcesThatWereCommandersThisTurn.add(creature.getId());
-            }
-            if (gameQueryService.hasEffectiveSupertype(gameData, creature, CardSupertype.LEGENDARY)) {
-                gameData.combatDamageSourcesWithLegendaryThisTurn.add(creature.getId());
-                gameData.legendaryCreatureCombatDamageToPlayersThisTurn
-                        .computeIfAbsent(creature.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                        .add(defenderId);
-            }
-
-            // Record creature subtypes at combat damage time for subtype-conditional triggers
-            // (e.g. Admiral Beckett Brass checks if 3+ Pirates dealt damage to a player)
-            gameData.combatDamageSourceNamesThisTurn.putIfAbsent(creature.getId(), creature.getCard().getName());
-            {
-                Set<CardSubtype> effectiveSubtypes = gameData.combatDamageSourceSubtypesThisTurn
-                        .computeIfAbsent(creature.getId(), ignored -> ConcurrentHashMap.newKeySet());
-                effectiveSubtypes.addAll(creature.getCard().getSubtypes());
-                effectiveSubtypes.addAll(gameQueryService.getEffectiveSubtypes(gameData, creature));
-                if (gameQueryService.hasKeyword(gameData, creature, Keyword.CHANGELING)) {
-                    gameData.combatDamageSourcesWithChangelingThisTurn.add(creature.getId());
-                }
-            }
-
-            // Record the controller's subtypes at combat damage time so prowl (an alternative
-            // cost gated on "you dealt combat damage to a player this turn with a [subtype]") can be
-            // evaluated regardless of whether the source is still on the battlefield.
-            gameData.combatDamageToPlayerControllerSubtypesThisTurn
-                    .computeIfAbsent(attackerId, k -> ConcurrentHashMap.newKeySet())
-                    .addAll(gameData.combatDamageSourceSubtypesThisTurn.get(creature.getId()));
-            gameData.combatDamageDealersByControllerThisTurn
-                    .computeIfAbsent(attackerId, k -> ConcurrentHashMap.newKeySet())
-                    .add(creature.getId());
-            if (gameData.combatDamageSourcesWithChangelingThisTurn.contains(creature.getId())) {
-                gameData.controllersDealtCombatDamageWithChangelingThisTurn.add(attackerId);
-            }
+            gameData.recordDamageRecipientBySource(creature.getId(), defenderId);
 
             // CR 603.4 — only an ability's intervening "if" (and its event condition, CR 603.2) gates whether it
             // triggers; an "if" of an effect is judged as it resolves. The creature that dealt the damage is the
@@ -1359,33 +1320,19 @@ public class CombatDamageTriggers {
         for (UUID permanentId : state.damageToPlaneswalkers.keySet()) {
             Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
             if (permanent == null || !gameQueryService.isPlaneswalker(gameData, permanent)) continue;
-            int damage = gameData.damageDealtToPermanentsThisTurn.getOrDefault(permanentId, 0)
-                    - state.damageDealtToPermanentsBeforeStep.getOrDefault(permanentId, 0);
-            if (damage <= 0) continue;
-            int lethalDamage = gameQueryService.isToughnessAsLoyaltyPermanent(gameData, permanent)
-                    ? state.toughnessBeforeStep.getOrDefault(permanentId, 0)
-                    : state.loyaltyBeforeStep.getOrDefault(permanentId, 0);
+            Integer excessDamage = state.combatExcessDamage.get(permanentId);
+            if (excessDamage == null) continue;
             damageTriggers.checkOpponentPermanentDealtExcessDamageTriggers(
                     gameData, permanent, gameQueryService.findPermanentController(gameData, permanentId),
-                    Math.max(0, damage - lethalDamage), false);
+                    excessDamage, false);
             processed.add(permanentId);
         }
 
         for (Permanent permanent : concatPermanents(atkBf, defBf)) {
             if (processed.contains(permanent.getId()) || !gameQueryService.isCreature(gameData, permanent)) continue;
+            Integer excessDamage = state.combatExcessDamage.get(permanent.getId());
+            if (excessDamage == null) continue;
             UUID permanentId = permanent.getId();
-            int damage = gameData.damageDealtToPermanentsThisTurn.getOrDefault(permanentId, 0)
-                    - state.damageDealtToPermanentsBeforeStep.getOrDefault(permanentId, 0);
-            if (damage <= 0) continue;
-            int markedDamageBefore = state.markedDamageBeforeStep.getOrDefault(permanentId, 0);
-            int lethalDamage = permanent.isDamagedByDeathtouch()
-                    ? 1
-                    : Math.max(0, state.lethalDamageThresholdBeforeStep.getOrDefault(permanentId,
-                            gameQueryService.getLethalDamageThreshold(gameData, permanent)) - markedDamageBefore);
-            int excessDamage = Math.max(0, damage - lethalDamage);
-            if (excessDamage > 0) {
-                gameData.recordExcessDamageToPermanent(permanentId);
-            }
             damageTriggers.checkOpponentPermanentDealtExcessDamageTriggers(
                     gameData, permanent, gameQueryService.findPermanentController(gameData, permanentId),
                     excessDamage, false);

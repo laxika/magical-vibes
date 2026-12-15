@@ -2368,12 +2368,6 @@ public class DamageTriggers {
                 || (!gameQueryService.isCreature(gameData, damagedPermanent)
                 && !damagedPermanent.getCard().hasType(CardType.PLANESWALKER))) return;
 
-        gameData.recordControllerOfPermanentDealtExcessDamageThisTurn(damagedPermanentControllerId);
-
-        if (gameQueryService.isCreature(gameData, damagedPermanent)) {
-            gameData.recordPermanentDealtExcessDamageThisTurn(damagedPermanent.getId());
-        }
-
         List<Trigger> watches = noncombatDamage
                 ? List.of(Triggers.creatureOrPlaneswalkerOpponentControlsDealtExcessDamage(),
                         Triggers.creatureOrPlaneswalkerOpponentControlsDealtExcessNoncombatDamage())

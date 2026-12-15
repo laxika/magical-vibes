@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
@@ -30,7 +31,7 @@ class FathomFleetCutthroatTest extends BaseCardTest {
         UUID targetId = harness.addToBattlefieldAndReturn(player2, new LoomingAltisaur()).getId();
 
         // Mark the creature as having been dealt damage this turn
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         harness.setHand(player1, List.of(new FathomFleetCutthroat()));
         harness.addMana(player1, ManaColor.BLACK, 4);
@@ -74,7 +75,7 @@ class FathomFleetCutthroatTest extends BaseCardTest {
         UUID targetId = harness.addToBattlefieldAndReturn(player1, new LoomingAltisaur()).getId();
 
         // Mark own creature as dealt damage
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         harness.setHand(player1, List.of(new FathomFleetCutthroat()));
         harness.addMana(player1, ManaColor.BLACK, 4);
@@ -116,7 +117,7 @@ class FathomFleetCutthroatTest extends BaseCardTest {
     @DisplayName("ETB fizzles if target creature is removed before resolution")
     void etbFizzlesIfTargetRemoved() {
         UUID targetId = harness.addToBattlefieldAndReturn(player2, new LoomingAltisaur()).getId();
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         harness.setHand(player1, List.of(new FathomFleetCutthroat()));
         harness.addMana(player1, ManaColor.BLACK, 4);
@@ -140,7 +141,7 @@ class FathomFleetCutthroatTest extends BaseCardTest {
     @DisplayName("Indestructible creature survives the ETB")
     void indestructibleCreatureSurvives() {
         UUID targetId = harness.addToBattlefieldAndReturn(player2, new LoomingAltisaur()).getId();
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         harness.setHand(player1, List.of(new FathomFleetCutthroat()));
         harness.addMana(player1, ManaColor.BLACK, 4);
@@ -204,7 +205,7 @@ class FathomFleetCutthroatTest extends BaseCardTest {
     @DisplayName("ETB does not destroy its target after that creature changes to your control")
     void targetBecomesIllegalWhenItsControllerChanges() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new LoomingAltisaur());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.setHand(player1, List.of(new FathomFleetCutthroat()));
         harness.addMana(player1, ManaColor.BLACK, 4);
 

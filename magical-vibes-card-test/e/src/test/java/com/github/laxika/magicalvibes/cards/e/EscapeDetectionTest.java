@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -12,7 +13,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -155,9 +155,7 @@ class EscapeDetectionTest extends BaseCardTest {
     void opponentsAssassinDamageDoesNotEnableFreerunning() {
         Permanent blueCreature = harness.addToBattlefieldAndReturn(player1, new AirElemental());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.combatDamageToPlayerControllerSubtypesThisTurn
-                .computeIfAbsent(player2.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(CardSubtype.ASSASSIN);
+        DamageHistoryFixtures.combatDamageToOpponentBy(gd, player2.getId(), CardSubtype.ASSASSIN);
         harness.setHand(player1, List.of(new EscapeDetection()));
 
         assertThatThrownBy(() -> harness.castInstantWithAlternateCost(
@@ -167,8 +165,6 @@ class EscapeDetectionTest extends BaseCardTest {
     }
 
     private void markAssassinCombatDamage() {
-        gd.combatDamageToPlayerControllerSubtypesThisTurn
-                .computeIfAbsent(player1.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(CardSubtype.ASSASSIN);
+        DamageHistoryFixtures.combatDamageToOpponentBy(gd, player1.getId(), CardSubtype.ASSASSIN);
     }
 }

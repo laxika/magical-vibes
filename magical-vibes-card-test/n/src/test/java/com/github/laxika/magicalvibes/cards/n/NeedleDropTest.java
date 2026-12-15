@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.w.WoodlandChangeling;
 import com.github.laxika.magicalvibes.cards.l.LowlandOaf;
 import com.github.laxika.magicalvibes.cards.t.Tarfire;
@@ -23,7 +24,7 @@ class NeedleDropTest extends BaseCardTest {
     @DisplayName("Deals 1 damage to a creature that was dealt damage this turn and draws a card")
     void dealsDamageToDamagedCreatureAndDraws() {
         UUID targetId = harness.addToBattlefieldAndReturn(player2, new WoodlandChangeling()).getId();
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         harness.setLibrary(player1, List.of(new WoodlandChangeling()));
         harness.setHand(player1, List.of(new NeedleDrop()));
@@ -41,7 +42,7 @@ class NeedleDropTest extends BaseCardTest {
     @DisplayName("Deals 1 damage to a player that was dealt damage this turn and draws a card")
     void dealsDamageToDamagedPlayerAndDraws() {
         harness.setLife(player2, 20);
-        gd.playersDealtDamageThisTurn.add(player2.getId());
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         harness.setLibrary(player1, List.of(new WoodlandChangeling()));
         harness.setHand(player1, List.of(new NeedleDrop()));
@@ -59,7 +60,7 @@ class NeedleDropTest extends BaseCardTest {
     void cannotTargetUndamagedCreature() {
         // A damaged Lowland Oaf provides a legal target so the spell is castable;
         // the Woodland Changeling we actually target was not dealt damage and must be rejected.
-        gd.permanentsDealtDamageThisTurn.add(harness.addToBattlefieldAndReturn(player2, new LowlandOaf()).getId());
+        DamageHistoryFixtures.damageToPermanent(gd, harness.addToBattlefieldAndReturn(player2, new LowlandOaf()).getId());
         UUID undamagedTargetId = harness.addToBattlefieldAndReturn(player2, new WoodlandChangeling()).getId();
 
         harness.setHand(player1, List.of(new NeedleDrop()));
@@ -74,7 +75,7 @@ class NeedleDropTest extends BaseCardTest {
     @DisplayName("Cannot target a player that was not dealt damage this turn")
     void cannotTargetUndamagedPlayer() {
         // A damaged Lowland Oaf makes the spell castable; player2 took no damage and is illegal.
-        gd.permanentsDealtDamageThisTurn.add(harness.addToBattlefieldAndReturn(player2, new LowlandOaf()).getId());
+        DamageHistoryFixtures.damageToPermanent(gd, harness.addToBattlefieldAndReturn(player2, new LowlandOaf()).getId());
 
         harness.setHand(player1, List.of(new NeedleDrop()));
         harness.addMana(player1, ManaColor.RED, 1);

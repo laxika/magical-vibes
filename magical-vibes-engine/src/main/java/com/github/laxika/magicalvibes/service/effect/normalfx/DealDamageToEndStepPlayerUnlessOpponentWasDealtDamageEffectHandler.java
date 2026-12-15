@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -30,9 +31,8 @@ public class DealDamageToEndStepPlayerUnlessOpponentWasDealtDamageEffectHandler
             return;
         }
 
-        boolean opponentWasDealtDamage = gameData.orderedPlayerIds.stream()
-                .filter(playerId -> !playerId.equals(endStepPlayerId))
-                .anyMatch(playerId -> gameData.damageDealtToPlayersThisTurn.getOrDefault(playerId, 0) > 0);
+        boolean opponentWasDealtDamage = DamageHistory.any(gameData.turnHistory(),
+                DamageHistory.toPlayerOtherThan(endStepPlayerId));
         if (!opponentWasDealtDamage) {
             int damage = e.damage();
             damageSupport.dealDamageToPlayer(gameData, entry, endStepPlayerId, damage);

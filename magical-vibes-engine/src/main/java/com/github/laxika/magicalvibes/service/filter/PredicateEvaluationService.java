@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.filter;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
@@ -3123,12 +3124,9 @@ public class PredicateEvaluationService {
                 if (targetController == null) {
                     yield false;
                 }
-                long sources = gameData.combatDamageToPlayersThisTurn.entrySet().stream()
-                        .filter(damage -> damage.getValue().contains(targetController))
-                        .filter(damage -> gameData.combatDamageSourcesWithChangelingThisTurn.contains(damage.getKey())
-                                || gameData.combatDamageSourceSubtypesThisTurn
-                                .getOrDefault(damage.getKey(), Set.of()).contains(damagePredicate.subtype()))
-                        .count();
+                long sources = DamageHistory.sources(gameData.turnHistory(), DamageHistory.combat()
+                        .and(DamageHistory.toPlayer(targetController))
+                        .and(DamageHistory.bySubtype(damagePredicate.subtype()))).size();
                 yield sources >= damagePredicate.minimumSources();
             }
             case PermanentControllerPoisonCountersAtLeastPredicate poisonPredicate -> {
@@ -3574,45 +3572,46 @@ public class PredicateEvaluationService {
                     permanent.getCounterCount(counterCountPredicate.counterType()) >= counterCountPredicate.threshold();
             case PermanentHasCumulativeUpkeepPredicate ignored -> gameQueryService.hasCumulativeUpkeep(gameData, permanent);
             case PermanentDealtDamageThisTurnPredicate ignored ->
-                    gameData != null && gameData.permanentsDealtDamageThisTurn.contains(permanent.getId());
+                    gameData != null && DamageHistory.any(gameData.turnHistory(),
+                            DamageHistory.toPermanent(permanent.getId()));
             case PermanentDealtDamageThisTurnBySourcePredicate bySource -> gameData != null
-                    && gameData.damageDealtToPermanentsBySourceThisTurn.getOrDefault(permanent.getId(), Map.of())
-                    .getOrDefault(bySource.sourceId(), 0) > 0;
+                    && DamageHistory.any(gameData.turnHistory(), DamageHistory.toPermanent(permanent.getId())
+                    .and(DamageHistory.by(bySource.sourceId())));
             case PermanentDealtDamageToSourceThisTurnPredicate ignored -> {
                 Permanent damagedSource = sourceAsItLastExisted(filterContext);
                 yield damagedSource != null
                         && damagedSource.getPermanentIdsThatDealtDamageThisTurn().contains(permanent.getId());
             }
             case PermanentDealtExcessDamageThisTurnPredicate ignored ->
-                    gameData != null && gameData.permanentsDealtExcessDamageThisTurn.contains(permanent.getId());
+                    gameData != null && DamageHistory.any(gameData.turnHistory(),
+                            DamageHistory.toPermanent(permanent.getId()).and(DamageHistory.toCreature())
+                                    .and(DamageHistory.excess()));
             case PermanentDealtNoncombatDamageThisTurnPredicate ignored ->
-                    gameData != null && gameData.permanentsDealtNoncombatDamageThisTurn.contains(permanent.getId());
+                    gameData != null && DamageHistory.any(gameData.turnHistory(),
+                            DamageHistory.toPermanent(permanent.getId()).and(DamageHistory.noncombat()));
             case PermanentDealtDamageToAnythingThisTurnPredicate ignored ->
-                    gameData != null && gameData.damageDealtThisTurnBySource.getOrDefault(permanent.getId(), 0) > 0;
+                    gameData != null && DamageHistory.any(gameData.turnHistory(), DamageHistory.by(permanent.getId()));
             case PermanentDealtCombatDamageToPlayerThisCombatPredicate ignored ->
                     gameData != null
                             && gameData.combatDamageToPlayersThisCombat
                             .containsKey(permanent.getId())
                             && !gameData.combatDamageToPlayersThisCombat.get(permanent.getId()).isEmpty();
             case PermanentDealtCombatDamageToPlayerThisTurnPredicate ignored ->
-                    gameData != null
-                            && !gameData.combatDamageToPlayersThisTurn
-                            .getOrDefault(permanent.getId(), java.util.Set.of()).isEmpty();
+                    gameData != null && DamageHistory.any(gameData.turnHistory(), DamageHistory.combat()
+                            .and(DamageHistory.by(permanent.getId())).and(DamageHistory.toAnyPlayer()));
             case PermanentDealtCombatDamageToSourceControllerThisTurnPredicate ignored -> {
                 if (sourceControllerId == null || gameData == null) {
                     yield false;
                 }
-                Set<UUID> combatVictims = gameData.combatDamageToPlayersThisTurn.get(permanent.getId());
-                yield combatVictims != null && combatVictims.contains(sourceControllerId);
+                yield DamageHistory.any(gameData.turnHistory(), DamageHistory.combat()
+                        .and(DamageHistory.by(permanent.getId())).and(DamageHistory.toPlayer(sourceControllerId)));
             }
             case PermanentDealtDamageToSourceControllerThisTurnPredicate ignored -> {
                 if (sourceControllerId == null || gameData == null) {
                     yield false;
                 }
-                Set<UUID> combatVictims = gameData.combatDamageToPlayersThisTurn.get(permanent.getId());
-                Set<UUID> noncombatVictims = gameData.noncombatDamageToPlayersThisTurn.get(permanent.getId());
-                yield (combatVictims != null && combatVictims.contains(sourceControllerId))
-                        || (noncombatVictims != null && noncombatVictims.contains(sourceControllerId));
+                yield DamageHistory.any(gameData.turnHistory(), DamageHistory.by(permanent.getId())
+                        .and(DamageHistory.toPlayer(sourceControllerId)));
             }
             case PermanentSharesNameWithPermanentThatDealtDamageToSourceControllerLastTurnPredicate ignored -> {
                 if (sourceControllerId == null || gameData == null) {
@@ -4121,9 +4120,8 @@ public class PredicateEvaluationService {
             }
             case PermanentDealtCombatDamageToPlayerThisTurnPredicate ignored -> {
                 GameData gameData = context == null ? null : context.gameData();
-                yield gameData != null
-                        && !gameData.combatDamageToPlayersThisTurn
-                        .getOrDefault(permanent.getId(), java.util.Set.of()).isEmpty();
+                yield gameData != null && DamageHistory.any(gameData.turnHistory(), DamageHistory.combat()
+                        .and(DamageHistory.by(permanent.getId())).and(DamageHistory.toAnyPlayer()));
             }
             case PermanentFoughtThisTurnPredicate ignored -> {
                 GameData gameData = context == null ? null : context.gameData();
@@ -4135,9 +4133,8 @@ public class PredicateEvaluationService {
                 GameData gameData = context == null ? null : context.gameData();
                 UUID sourceControllerId = context == null ? null : context.sourceControllerId();
                 yield gameData != null && sourceControllerId != null
-                        && gameData.combatDamageToPlayersThisTurn
-                        .getOrDefault(permanent.getId(), java.util.Set.of())
-                        .contains(sourceControllerId);
+                        && DamageHistory.any(gameData.turnHistory(), DamageHistory.combat()
+                        .and(DamageHistory.by(permanent.getId())).and(DamageHistory.toPlayer(sourceControllerId)));
             }
             case PermanentSharesNameWithImprintedCardPredicate ignored -> context != null
                     && sharesNameWithImprintedCard(context.gameData(), permanent, context.sourceCardId(), context);

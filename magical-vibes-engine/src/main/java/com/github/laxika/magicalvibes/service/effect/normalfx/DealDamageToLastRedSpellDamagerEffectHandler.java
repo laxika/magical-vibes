@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -25,7 +26,8 @@ public class DealDamageToLastRedSpellDamagerEffectHandler implements NormalEffec
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (DealDamageToLastRedSpellDamagerEffect) effect;
-        UUID damagerId = gameData.lastRedSpellDamagerThisTurn.get(entry.getControllerId());
+        UUID damagerId = DamageHistory.lastRedSpellControllerThatDealtDamageTo(gameData.turnHistory(),
+                entry.getControllerId());
         if (damagerId == null || !gameData.playerLifeTotals.containsKey(damagerId)) {
             log.info("Game {} - no red spell damaged the controller this turn; {} does nothing",
                     gameData.id, entry.getCard().getName());

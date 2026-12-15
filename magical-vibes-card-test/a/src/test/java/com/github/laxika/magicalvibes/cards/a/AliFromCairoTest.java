@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.h.Humble;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -62,7 +63,7 @@ class AliFromCairoTest extends BaseCardTest {
         shockPlayer1();
 
         harness.assertLife(player1, 1);
-        assertThat(gd.damageDealtToPlayersThisTurn.get(player1.getId())).isEqualTo(2);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.toPlayer(player1.getId()))).isEqualTo(2);
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
     }
 

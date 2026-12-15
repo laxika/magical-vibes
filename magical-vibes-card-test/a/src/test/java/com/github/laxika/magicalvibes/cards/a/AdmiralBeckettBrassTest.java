@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.rules.DamageRecord;
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 
@@ -19,7 +21,6 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -42,15 +43,13 @@ class AdmiralBeckettBrassTest extends BaseCardTest {
      * Populates the same tracking fields that CombatDamageService populates.
      */
     private void recordCombatDamageToPlayer(Permanent creature, UUID damagedPlayerId) {
-        gd.combatDamageToPlayersThisTurn
-                .computeIfAbsent(creature.getId(), k -> ConcurrentHashMap.newKeySet())
-                .add(damagedPlayerId);
-        if (!gd.combatDamageSourceSubtypesThisTurn.containsKey(creature.getId())) {
-            Set<CardSubtype> subtypes = ConcurrentHashMap.newKeySet();
-            subtypes.addAll(creature.getCard().getSubtypes());
-            subtypes.addAll(PermanentGrants.subtypesOf(gd, creature));
-            gd.combatDamageSourceSubtypesThisTurn.put(creature.getId(), subtypes);
-        }
+        Card snapshot = creature.getCard().createRuntimeCopy();
+        Set<CardSubtype> subtypes = new java.util.LinkedHashSet<>(creature.getCard().getSubtypes());
+        subtypes.addAll(PermanentGrants.subtypesOf(gd, creature));
+        snapshot.setSubtypes(List.copyOf(subtypes));
+        DamageHistoryFixtures.record(gd, new DamageRecord(new DamageRecord.Source(creature.getId(), creature.getId(),
+                snapshot, snapshot.getName(), Set.of(), gd.findControllerOf(creature.getId()), null, false, false,
+                false), DamageRecord.Recipient.player(damagedPlayerId), 1, true, 0));
     }
 
 

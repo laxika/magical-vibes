@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -95,7 +96,7 @@ class GrimRepriserTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.setGraveyard(player1, List.of(new GrimRepriser()));
-        gd.damageDealtToPlayersThisTurn.put(player2.getId(), 3);
+        DamageHistoryFixtures.combatDamageToPlayer(gd, player2.getId(), 3);
         addAbilityMana();
 
         assertThatThrownBy(() -> harness.activateGraveyardAbility(player1, 0))

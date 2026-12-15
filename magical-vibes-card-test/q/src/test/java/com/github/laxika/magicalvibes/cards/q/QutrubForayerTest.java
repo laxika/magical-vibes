@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.q;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FireMagic;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -21,7 +22,7 @@ class QutrubForayerTest extends BaseCardTest {
     @Test
     void destroysCreatureThatWasDealtDamageThisTurn() {
         UUID targetId = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).getId();
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         cast(0, targetId);
         resolveCreatureAndEtb();
@@ -46,7 +47,7 @@ class QutrubForayerTest extends BaseCardTest {
     void destroyModeRejectsAnUndamagedCreatureWhenChoosingTheTriggeredAbilityTarget() {
         UUID damagedId = harness.addToBattlefieldAndReturn(player2, new QutrubForayer()).getId();
         UUID undamagedId = harness.addToBattlefieldAndReturn(player2, new QutrubForayer()).getId();
-        gd.permanentsDealtDamageThisTurn.add(damagedId);
+        DamageHistoryFixtures.damageToPermanent(gd, damagedId);
 
         assertThatThrownBy(() -> cast(0, undamagedId))
                 .isInstanceOf(IllegalStateException.class)

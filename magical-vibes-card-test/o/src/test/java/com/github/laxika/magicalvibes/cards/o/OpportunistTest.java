@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.Fireslinger;
 import com.github.laxika.magicalvibes.cards.m.MoggConscripts;
@@ -60,7 +61,7 @@ class OpportunistTest extends BaseCardTest {
         opportunist.tap();
         harness.addToBattlefield(player2, new MoggConscripts());
         UUID targetId = harness.getPermanentId(player2, "Mogg Conscripts");
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, targetId))
                 .isInstanceOf(IllegalStateException.class)
@@ -75,7 +76,7 @@ class OpportunistTest extends BaseCardTest {
         harness.addToBattlefield(player2, new SoltariFootSoldier());
 
         UUID targetId = harness.getPermanentId(player2, "Soltari Foot Soldier");
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         harness.activateAbility(player1, 0, null, targetId);
         harness.passBothPriorities();
@@ -92,7 +93,7 @@ class OpportunistTest extends BaseCardTest {
         harness.addToBattlefield(player2, new MoggConscripts());
 
         UUID targetId = harness.getPermanentId(player2, "Mogg Conscripts");
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         harness.activateAbility(player1, 0, null, targetId);
         harness.passBothPriorities();
@@ -108,7 +109,7 @@ class OpportunistTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SoltariFootSoldier());
 
         UUID targetId = harness.getPermanentId(player1, "Soltari Foot Soldier");
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         harness.activateAbility(player1, 0, null, targetId);
         harness.passBothPriorities();
@@ -136,7 +137,7 @@ class OpportunistTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Forest());
 
         UUID targetId = harness.getPermanentId(player2, "Forest");
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, targetId))
                 .isInstanceOf(IllegalStateException.class)
@@ -150,7 +151,7 @@ class OpportunistTest extends BaseCardTest {
         harness.addToBattlefield(player2, new MoggConscripts());
 
         UUID targetId = harness.getPermanentId(player2, "Mogg Conscripts");
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, targetId))
                 .isInstanceOf(IllegalStateException.class)

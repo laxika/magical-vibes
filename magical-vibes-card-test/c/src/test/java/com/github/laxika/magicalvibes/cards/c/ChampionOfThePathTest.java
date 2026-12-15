@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
@@ -160,8 +161,8 @@ class ChampionOfThePathTest extends BaseCardTest {
         Permanent elemental = findPermanent(player1, "Air Elemental");
         harness.passBothPriorities();
 
-        assertThat(gd.damageDealtThisTurnBySource.getOrDefault(elemental.getId(), 0)).isEqualTo(4);
-        assertThat(gd.damageDealtThisTurnBySource.getOrDefault(champion.getId(), 0)).isZero();
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(elemental.getId()))).isEqualTo(4);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(champion.getId()))).isZero();
         harness.assertLife(player1, 20);
     }
 

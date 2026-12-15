@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -14,7 +15,7 @@ class BloodscaleProwlerTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 1: enters with a +1/+1 counter when an opponent was dealt damage")
     void bloodthirstApplies() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castProwler();
 
         assertThat(findPermanent(player1, "Bloodscale Prowler")
@@ -24,7 +25,7 @@ class BloodscaleProwlerTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 1 always adds only one counter, even after more damage")
     void bloodthirstAddsOnlyOneCounter() {
-        gd.recordDamageToPlayer(player2.getId(), 5);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 5);
         castProwler();
 
         assertThat(findPermanent(player1, "Bloodscale Prowler")
@@ -43,7 +44,7 @@ class BloodscaleProwlerTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 1 ignores damage dealt to its own controller")
     void bloodthirstIgnoresControllerDamage() {
-        gd.recordDamageToPlayer(player1.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 1);
         castProwler();
 
         assertThat(findPermanent(player1, "Bloodscale Prowler")
@@ -54,7 +55,7 @@ class BloodscaleProwlerTest extends BaseCardTest {
     @DisplayName("Bloodthirst checks damage when the creature enters, after it was cast")
     void bloodthirstChecksDamageAtResolution() {
         harness.castFromHand(player1, new BloodscaleProwler(), "{2}{R}");
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Bloodscale Prowler")
@@ -65,7 +66,7 @@ class BloodscaleProwlerTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst applies immediately when entering without being cast")
     void bloodthirstAppliesWithoutCasting() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         var prowler = harness.enterBattlefieldAndReturn(player1, new BloodscaleProwler());
 
@@ -77,7 +78,7 @@ class BloodscaleProwlerTest extends BaseCardTest {
     @DisplayName("Bloodthirst does not add a counter for damage dealt after entry")
     void bloodthirstDoesNotApplyRetroactively() {
         castProwler();
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Bloodscale Prowler")

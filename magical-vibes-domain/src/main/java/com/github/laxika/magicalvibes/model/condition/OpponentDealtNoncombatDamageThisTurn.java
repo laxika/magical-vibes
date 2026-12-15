@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.model.condition;
 
 /**
  * An opponent of the source controller has been dealt noncombat damage this turn, read from
- * {@code GameData.noncombatDamageDealtToPlayersThisTurn} (Grim Repriser's activation restriction).
+ * the turn's damage history ({@code DamageHistory}) (Grim Repriser's activation restriction).
  */
 public record OpponentDealtNoncombatDamageThisTurn() implements Condition {
 

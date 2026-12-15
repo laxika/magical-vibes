@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
@@ -23,7 +24,7 @@ class OgreSiegebreakerTest extends BaseCardTest {
     void destroysDamagedCreature() {
         Permanent ogre = harness.addToBattlefieldAndReturn(player1, new OgreSiegebreaker());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.permanentsDealtDamageThisTurn.add(bears.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, bears.getId());
         addActivationMana();
 
         harness.activateAbility(player1, battlefieldIndex(ogre), 0, null, bears.getId());
@@ -50,7 +51,7 @@ class OgreSiegebreakerTest extends BaseCardTest {
     void canTargetOwnDamagedCreature() {
         Permanent ogre = harness.addToBattlefieldAndReturn(player1, new OgreSiegebreaker());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.permanentsDealtDamageThisTurn.add(bears.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, bears.getId());
         addActivationMana();
 
         harness.activateAbility(player1, battlefieldIndex(ogre), 0, null, bears.getId());

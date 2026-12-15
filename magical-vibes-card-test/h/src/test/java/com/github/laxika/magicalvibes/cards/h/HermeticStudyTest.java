@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
@@ -114,7 +115,7 @@ class HermeticStudyTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
-        assertThat(gd.damageDealtThisTurnBySource.get(creature.getId())).isEqualTo(1);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(creature.getId()))).isEqualTo(1);
         assertThat(creature.isTapped()).isTrue();
     }
 

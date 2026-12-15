@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.PaladinEnVec;
@@ -25,8 +26,8 @@ class SwiftDemiseTest extends BaseCardTest {
         Permanent previouslyDamaged = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent undamaged = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent ownDamaged = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.permanentsDealtDamageThisTurn.add(previouslyDamaged.getId());
-        gd.permanentsDealtDamageThisTurn.add(ownDamaged.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, previouslyDamaged.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, ownDamaged.getId());
 
         cast(target);
 
@@ -67,7 +68,7 @@ class SwiftDemiseTest extends BaseCardTest {
     void ownTargetStillAllowsOpposingCreaturesToBeDestroyed() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposing = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.permanentsDealtDamageThisTurn.add(opposing.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, opposing.getId());
 
         cast(target);
 
@@ -81,7 +82,7 @@ class SwiftDemiseTest extends BaseCardTest {
     void illegalTargetPreventsDestruction() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent previouslyDamaged = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.permanentsDealtDamageThisTurn.add(previouslyDamaged.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, previouslyDamaged.getId());
         harness.setHand(player1, List.of(new SwiftDemise()));
         addMana();
         harness.castInstant(player1, 0, target.getId());
@@ -98,7 +99,7 @@ class SwiftDemiseTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         gd.addPermanentDamagePreventionShield(target.getId(), 1);
         Permanent previouslyDamaged = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.permanentsDealtDamageThisTurn.add(previouslyDamaged.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, previouslyDamaged.getId());
 
         cast(target);
 
@@ -113,7 +114,7 @@ class SwiftDemiseTest extends BaseCardTest {
     void preventedDamageStillDestroysPreviouslyDamagedTarget() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         gd.addPermanentDamagePreventionShield(target.getId(), 1);
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
 
         cast(target);
 
@@ -126,7 +127,7 @@ class SwiftDemiseTest extends BaseCardTest {
     void destroysPreviouslyDamagedCreatureWithProtectionFromBlack() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent protectedCreature = harness.addToBattlefieldAndReturn(player2, new PaladinEnVec());
-        gd.permanentsDealtDamageThisTurn.add(protectedCreature.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, protectedCreature.getId());
 
         cast(target);
 

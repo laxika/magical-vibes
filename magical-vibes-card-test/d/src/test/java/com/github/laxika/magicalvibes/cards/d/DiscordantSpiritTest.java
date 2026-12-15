@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.i.Incinerate;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -76,7 +77,7 @@ class DiscordantSpiritTest extends BaseCardTest {
     @DisplayName("Damage dealt to the opponent does not grow it")
     void ignoresDamageToOpponent() {
         Permanent spirit = addSpirit();
-        gd.recordDamageToPlayer(player2.getId(), 4);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 4);
 
         advanceToEndStepAndResolve(player2);
 
@@ -87,7 +88,7 @@ class DiscordantSpiritTest extends BaseCardTest {
     @DisplayName("No counters are added during its controller's own end step")
     void doesNotGrowOnControllerTurn() {
         Permanent spirit = addSpirit();
-        gd.recordDamageToPlayer(player1.getId(), 2);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 2);
 
         advanceToEndStepAndResolve(player1);
 
@@ -110,7 +111,7 @@ class DiscordantSpiritTest extends BaseCardTest {
     void countersSurviveOpponentEndStep() {
         Permanent spirit = addSpirit();
         spirit.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
-        gd.recordDamageToPlayer(player1.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 1);
 
         advanceToEndStepAndResolve(player2);
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.FrostBite;
 import com.github.laxika.magicalvibes.cards.r.RaidersKarve;
 import com.github.laxika.magicalvibes.cards.k.KayaTheInexorable;
@@ -27,7 +28,7 @@ class JarlOfTheForsakenTest extends BaseCardTest {
     @DisplayName("ETB destroys a damaged creature an opponent controls")
     void etbDestroysDamagedOpponentCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ScornEffigy());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
 
         harness.setHand(player1, List.of(new JarlOfTheForsaken()));
         harness.addMana(player1, ManaColor.BLACK, 4);
@@ -43,7 +44,7 @@ class JarlOfTheForsakenTest extends BaseCardTest {
     void etbDestroysDamagedOpponentPlaneswalker() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new KayaTheInexorable());
         target.setCounterCount(CounterType.LOYALTY, 3);
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
 
         harness.setHand(player1, List.of(new JarlOfTheForsaken()));
         harness.addMana(player1, ManaColor.BLACK, 4);
@@ -81,7 +82,7 @@ class JarlOfTheForsakenTest extends BaseCardTest {
 
         gd.turnNumber++;
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ScornEffigy());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.castFromExile(player1, jarl.getId(), target.getId());
@@ -93,7 +94,7 @@ class JarlOfTheForsakenTest extends BaseCardTest {
     @Test
     void cannotTargetDamagedCreatureYouControl() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new ScornEffigy());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.setHand(player1, List.of(new JarlOfTheForsaken()));
         harness.addMana(player1, ManaColor.BLACK, 4);
 
@@ -105,7 +106,7 @@ class JarlOfTheForsakenTest extends BaseCardTest {
     @Test
     void cannotTargetDamagedNoncreatureArtifact() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new RaidersKarve());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.setHand(player1, List.of(new JarlOfTheForsaken()));
         harness.addMana(player1, ManaColor.BLACK, 4);
 
@@ -191,7 +192,7 @@ class JarlOfTheForsakenTest extends BaseCardTest {
     @Test
     void etbDoesNotDestroyTargetThatYouGainControlOfBeforeResolution() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ScornEffigy());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.setHand(player1, List.of(new JarlOfTheForsaken()));
         harness.addMana(player1, ManaColor.BLACK, 4);
         harness.castCreature(player1, 0, target.getId());
@@ -217,7 +218,7 @@ class JarlOfTheForsakenTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.END_STEP);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ScornEffigy());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
 

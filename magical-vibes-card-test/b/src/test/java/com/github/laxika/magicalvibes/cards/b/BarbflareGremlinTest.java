@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.a.AncientSpring;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.r.ReliquaryTower;
@@ -31,8 +32,8 @@ class BarbflareGremlinTest extends BaseCardTest {
         var manaPool = gd.playerManaPools.get(player2.getId());
         assertThat(manaPool.get(ManaColor.WHITE) + manaPool.get(ManaColor.BLACK)).isEqualTo(3);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
-        assertThat(gd.damageDealtThisTurnBySource.getOrDefault(spring.getId(), 0)).isEqualTo(1);
-        assertThat(gd.damageDealtThisTurnBySource.getOrDefault(gremlin.getId(), 0)).isZero();
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(spring.getId()))).isEqualTo(1);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(gremlin.getId()))).isZero();
     }
 
     @Test
@@ -85,8 +86,8 @@ class BarbflareGremlinTest extends BaseCardTest {
 
         harness.tapPermanent(player2, 0);
 
-        assertThat(gd.damageDealtThisTurnBySource.getOrDefault(land.getId(), 0)).isEqualTo(1);
-        assertThat(gd.damageDealtThisTurnBySource.getOrDefault(gremlin.getId(), 0)).isZero();
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(land.getId()))).isEqualTo(1);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(gremlin.getId()))).isZero();
     }
 
     @Test

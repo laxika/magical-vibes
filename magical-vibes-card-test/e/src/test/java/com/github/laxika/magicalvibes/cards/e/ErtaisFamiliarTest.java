@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.FatalBlow;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -39,7 +40,7 @@ class ErtaisFamiliarTest extends BaseCardTest {
         Permanent familiar = harness.addToBattlefieldAndReturn(player2, new ErtaisFamiliar());
         stockLibrary(player2);
 
-        gd.permanentsDealtDamageThisTurn.add(familiar.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, familiar.getId());
         harness.setHand(player1, List.of(new FatalBlow()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.castAndResolveInstant(player1, 0, familiar.getId());
@@ -149,7 +150,7 @@ class ErtaisFamiliarTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        gd.permanentsDealtDamageThisTurn.add(familiar.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, familiar.getId());
         harness.setHand(player2, List.of(new FatalBlow()));
         harness.addMana(player2, ManaColor.BLACK, 1);
         harness.castAndResolveInstant(player2, 0, familiar.getId());

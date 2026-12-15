@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.a.AlpineWatchdog;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -25,7 +26,7 @@ class ChandrasIncineratorTest extends BaseCardTest {
     @Test
     @DisplayName("Costs less by the noncombat damage dealt to opponents this turn")
     void noncombatDamageReducesGenericCost() {
-        gd.noncombatDamageDealtToPlayersThisTurn.put(player2.getId(), 5);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 5);
         harness.setHand(player1, List.of(new ChandrasIncinerator()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -38,7 +39,7 @@ class ChandrasIncineratorTest extends BaseCardTest {
     @Test
     @DisplayName("Still requires its red mana after the generic cost is reduced")
     void costReductionDoesNotReduceRedMana() {
-        gd.noncombatDamageDealtToPlayersThisTurn.put(player2.getId(), 5);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 5);
         harness.setHand(player1, List.of(new ChandrasIncinerator()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -97,7 +98,7 @@ class ChandrasIncineratorTest extends BaseCardTest {
 
     @Test
     void damageToControllerDoesNotReduceCost() {
-        gd.noncombatDamageDealtToPlayersThisTurn.put(player1.getId(), 5);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 5);
         harness.setHand(player1, List.of(new ChandrasIncinerator()));
         harness.addMana(player1, ManaColor.RED, 1);
 

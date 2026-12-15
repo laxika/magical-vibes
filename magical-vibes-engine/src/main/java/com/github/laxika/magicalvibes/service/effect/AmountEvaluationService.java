@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LastKnownCardStats;
@@ -881,12 +882,13 @@ public class AmountEvaluationService {
             case OpponentsAttackedThisTurn ignored ->
                     opponentsAttackedThisTurn(gameData, ctx);
             case CreaturesControllerControlledThatDealtCombatDamageToPlayerThisTurn ignored ->
-                    gameData.combatDamageDealersByControllerThisTurn
-                            .getOrDefault(ctx.controllerId(), java.util.Set.of()).size();
+                    ctx.controllerId() == null ? 0 : DamageHistory.sources(gameData.turnHistory(), DamageHistory.combat()
+                            .and(DamageHistory.toAnyPlayer()).and(DamageHistory.byController(ctx.controllerId()))
+                            .and(DamageHistory.byCreature())).size();
             case OpponentsDealtCombatDamageThisTurn ignored ->
                     opponentsDealtCombatDamageThisTurn(gameData, ctx);
             case PlayersDealtCombatDamageThisTurn ignored ->
-                    (int) gameData.combatDamageDealtToPlayersThisTurn.keySet().stream()
+                    (int) DamageHistory.playersDealtDamage(gameData.turnHistory(), DamageHistory.combat()).stream()
                             .filter(gameData.playerIds::contains)
                             .count();
             case OpponentsDealtCombatDamageBySourceNameOrSubtypeThisTurn sourceAmount ->
@@ -1011,7 +1013,7 @@ public class AmountEvaluationService {
                             : gameData.playerRadCounters.getOrDefault(ctx.controllerId(), 0);
             case DamageDealtToTargetPlayerThisTurn ignored ->
                     ctx.targetPermanentId() == null ? 0
-                            : gameData.damageDealtToPlayersThisTurn.getOrDefault(ctx.targetPermanentId(), 0);
+                            : DamageHistory.sum(gameData.turnHistory(), DamageHistory.toPlayer(ctx.targetPermanentId()));
             case DamageDealtByTargetPlayerSorceryThisTurn ignored ->
                     damageDealtByTargetPlayerSorceryThisTurn(gameData, ctx);
             case UntappedLandsAtTurnStart ignored ->
@@ -1043,27 +1045,29 @@ public class AmountEvaluationService {
                             ctx.controllerId(), Zone.GRAVEYARD, ZoneMoveHistory.CardMove::isPermanentCard);
             case DamageDealtToControllerThisTurn ignored ->
                     ctx.controllerId() == null ? 0
-                            : gameData.damageDealtToPlayersThisTurn.getOrDefault(ctx.controllerId(), 0);
+                            : DamageHistory.sum(gameData.turnHistory(), DamageHistory.toPlayer(ctx.controllerId()));
             case DamageDealtToControllerByArtifactsThisTurn ignored ->
                     ctx.controllerId() == null ? 0
-                            : gameData.artifactDamageDealtToPlayersThisTurn.getOrDefault(ctx.controllerId(), 0);
+                            : DamageHistory.sum(gameData.turnHistory(), DamageHistory.toPlayer(ctx.controllerId())
+                                    .and(damage -> damage.source().card() != null
+                                            && damage.source().card().hasType(CardType.ARTIFACT)));
             case DamageDealtToOpponentsThisTurn ignored ->
                     damageDealtToOpponentsThisTurn(gameData, ctx);
             case NoncombatDamageDealtToOpponentsThisTurn ignored ->
                     noncombatDamageDealtToOpponentsThisTurn(gameData, ctx);
             case DamageDealtToSourceThisTurn ignored ->
                     ctx.sourcePermanent() == null ? 0
-                            : gameData.damageDealtToPermanentsThisTurn
-                                    .getOrDefault(ctx.sourcePermanent().getId(), 0);
+                            : DamageHistory.sum(gameData.turnHistory(),
+                                    DamageHistory.toPermanent(ctx.sourcePermanent().getId()));
             case DamageDealtToSourceByControllerThisTurn ignored ->
                     ctx.sourcePermanent() == null || ctx.controllerId() == null ? 0
-                            : gameData.damageDealtToPermanentsBySourceControllerThisTurn
-                                    .getOrDefault(ctx.sourcePermanent().getId(), java.util.Map.of())
-                                    .getOrDefault(ctx.controllerId(), 0);
+                            : DamageHistory.sum(gameData.turnHistory(),
+                                    DamageHistory.toPermanent(ctx.sourcePermanent().getId())
+                                            .and(DamageHistory.byController(ctx.controllerId())));
             case DamageDealtToTargetPermanentThisTurn ignored ->
                     ctx.targetPermanentId() == null ? 0
-                            : gameData.damageDealtToPermanentsThisTurn
-                                    .getOrDefault(ctx.targetPermanentId(), 0);
+                            : DamageHistory.sum(gameData.turnHistory(),
+                                    DamageHistory.toPermanent(ctx.targetPermanentId()));
             case GreatestDamageDealtBySourceThisTurn ignored ->
                     greatestDamageDealtBySourceThisTurn(gameData, ctx.controllerId());
             case DamageDealtToSourcePermanentBySourceNameThisTurn sourceDamage ->
@@ -4862,8 +4866,8 @@ public class AmountEvaluationService {
 
     private int opponentsDealtCombatDamageThisTurn(GameData gameData, AmountContext ctx) {
         if (ctx.controllerId() == null) return 0;
-        Set<UUID> damagedPlayers = new HashSet<>();
-        gameData.combatDamageToPlayersThisTurn.values().forEach(damagedPlayers::addAll);
+        Set<UUID> damagedPlayers = DamageHistory.playersDealtDamage(gameData.turnHistory(), DamageHistory.combat()
+                .and(DamageHistory.byPermanent()));
         return (int) damagedPlayers.stream()
                 .filter(gameData.orderedPlayerIds::contains)
                 .filter(playerId -> !playerId.equals(ctx.controllerId()))
@@ -4874,23 +4878,16 @@ public class AmountEvaluationService {
             GameData gameData, OpponentsDealtCombatDamageBySourceNameOrSubtypeThisTurn amount,
             AmountContext ctx) {
         if (ctx.controllerId() == null) return 0;
-        Set<UUID> damagedPlayers = new HashSet<>();
         UUID abilitySourceId = ctx.sourcePermanent() == null ? null : ctx.sourcePermanent().getId();
-        gameData.combatDamageToPlayersThisTurn.forEach((sourceId, playerIds) -> {
-            // The named source must be the ability's own object: a creature that was blinked and
-            // returned is a new object, so its earlier combat damage is not dealt by it.
-            boolean matchesName = amount.sourceName() != null
-                    && amount.sourceName().equals(gameData.combatDamageSourceNamesThisTurn.get(sourceId))
-                    && sourceId.equals(abilitySourceId);
-            // Changelings have every creature type, so they match any subtype.
-            boolean matchesSubtype = amount.sourceSubtype() != null
-                    && (gameData.combatDamageSourcesWithChangelingThisTurn.contains(sourceId)
-                    || gameData.combatDamageSourceSubtypesThisTurn
-                            .getOrDefault(sourceId, Set.of()).contains(amount.sourceSubtype()));
-            if (matchesName || matchesSubtype) {
-                damagedPlayers.addAll(playerIds);
-            }
-        });
+        // The named source must be the ability's own object: a creature that was blinked and returned is a new
+        // object, so its earlier combat damage is not dealt by it. Changelings have every creature type, so they
+        // match any subtype.
+        Set<UUID> damagedPlayers = DamageHistory.playersDealtDamage(gameData.turnHistory(), DamageHistory.combat()
+                .and(DamageHistory.byPermanent())
+                .and(damage -> amount.sourceName() != null && amount.sourceName().equals(damage.source().name())
+                        && damage.dealtBy(abilitySourceId)
+                        || amount.sourceSubtype() != null
+                        && DamageHistory.bySubtype(amount.sourceSubtype()).test(damage)));
         return (int) damagedPlayers.stream()
                 .filter(gameData.orderedPlayerIds::contains)
                 .filter(playerId -> !playerId.equals(ctx.controllerId()))
@@ -5179,7 +5176,7 @@ public class AmountEvaluationService {
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (playerId.equals(ctx.controllerId())) continue;
-            total += gameData.damageDealtToPlayersThisTurn.getOrDefault(playerId, 0);
+            total += DamageHistory.sum(gameData.turnHistory(), DamageHistory.toPlayer(playerId));
         }
         return total;
     }
@@ -5197,38 +5194,23 @@ public class AmountEvaluationService {
     }
 
     private int greatestDamageDealtBySourceThisTurn(GameData gameData, UUID controllerId) {
-        java.util.function.Predicate<UUID> controlledByOtherPlayer = sourceId ->
-                controllerId != null
-                        && gameData.damageSourcesControlledByPlayerThisTurn.entrySet().stream()
-                        .anyMatch(entry -> !entry.getKey().equals(controllerId) && entry.getValue().contains(sourceId))
-                        && !gameData.damageSourcesControlledByPlayerThisTurn
-                        .getOrDefault(controllerId, Set.of()).contains(sourceId);
-        int greatestToPermanent = gameData.damageDealtToPermanentsBySourceThisTurn.values().stream()
-                .flatMap(sourceDamage -> sourceDamage.entrySet().stream())
-                .filter(entry -> !controlledByOtherPlayer.test(entry.getKey()))
-                .mapToInt(Map.Entry::getValue)
-                .max()
-                .orElse(0);
-        int greatestToPlayer = gameData.damageDealtToPlayersBySourceThisTurn.entrySet().stream()
-                .filter(sourceEntry -> !controlledByOtherPlayer.test(sourceEntry.getKey()))
-                .flatMap(sourceEntry -> sourceEntry.getValue().values().stream())
-                .mapToInt(Integer::intValue)
-                .max()
-                .orElse(0);
-        return Math.max(greatestToPermanent, greatestToPlayer);
+        // A source counts unless it dealt its damage only under other players' control.
+        Set<UUID> controlledByController = controllerId == null ? Set.of()
+                : DamageHistory.sources(gameData.turnHistory(), DamageHistory.byController(controllerId));
+        Set<UUID> controlledByOthers = controllerId == null ? Set.of()
+                : DamageHistory.sources(gameData.turnHistory(), damage -> damage.source().controllerId() != null
+                        && !controllerId.equals(damage.source().controllerId()));
+        return DamageHistory.greatestDamageBySourceToOneRecipient(gameData.turnHistory(),
+                damage -> !controlledByOthers.contains(damage.source().id())
+                        || controlledByController.contains(damage.source().id()));
     }
 
     private int damageDealtToSourcePermanentBySourceNameThisTurn(GameData gameData, AmountContext ctx,
                                                                   String sourceName) {
         Permanent source = ctx.sourcePermanent();
         if (source == null || sourceName == null) return 0;
-        return gameData.damageDealtToPermanentsBySourceThisTurn
-                .getOrDefault(source.getId(), Map.of())
-                .entrySet().stream()
-                .filter(entry -> !source.getId().equals(entry.getKey()))
-                .filter(entry -> sourceName.equals(gameData.damageSourceNamesThisTurn.get(entry.getKey())))
-                .mapToInt(Map.Entry::getValue)
-                .sum();
+        return DamageHistory.sum(gameData.turnHistory(), DamageHistory.toPermanent(source.getId())
+                .and(damage -> !damage.dealtBy(source.getId()) && sourceName.equals(damage.source().name())));
     }
 
     private int damageDealtByTargetPlayerSorceryThisTurn(GameData gameData, AmountContext ctx) {
@@ -5237,8 +5219,9 @@ public class AmountEvaluationService {
             return 0;
         }
         UUID sorceryId = ctx.chosenPermanentId();
-        return sorceryId == null ? 0 : gameData.sorcerySpellDamageDealtThisTurn
-                .getOrDefault(sorceryId, 0);
+        return sorceryId == null ? 0 : DamageHistory.sum(gameData.turnHistory(), DamageHistory.by(sorceryId)
+                .and(damage -> damage.source().permanentId() == null && !damage.source().spellCopy()
+                        && damage.source().entryType() == StackEntryType.SORCERY_SPELL));
     }
 
     private int noncombatDamageDealtToOpponentsThisTurn(GameData gameData, AmountContext ctx) {
@@ -5246,7 +5229,8 @@ public class AmountEvaluationService {
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (playerId.equals(ctx.controllerId())) continue;
-            total += gameData.noncombatDamageDealtToPlayersThisTurn.getOrDefault(playerId, 0);
+            total += DamageHistory.sum(gameData.turnHistory(), DamageHistory.noncombat()
+                    .and(DamageHistory.toPlayer(playerId)));
         }
         return total;
     }

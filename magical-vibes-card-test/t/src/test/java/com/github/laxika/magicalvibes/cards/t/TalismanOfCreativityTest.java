@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -87,7 +88,7 @@ class TalismanOfCreativityTest extends BaseCardTest {
         harness.assertLife(player1, opponentLife);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.RED)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
-        assertThat(gd.damageDealtThisTurnBySource.get(talisman.getId())).isEqualTo(1);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(talisman.getId()))).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }
 

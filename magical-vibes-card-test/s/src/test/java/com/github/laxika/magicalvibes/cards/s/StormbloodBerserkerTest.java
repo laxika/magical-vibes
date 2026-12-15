@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -19,7 +20,7 @@ class StormbloodBerserkerTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 2: enters with two +1/+1 counters when an opponent was dealt damage")
     void bloodthirstApplies() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castBerserker();
 
         assertThat(findPermanent(player1, "Stormblood Berserker")
@@ -38,7 +39,7 @@ class StormbloodBerserkerTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 2 ignores damage dealt to its own controller")
     void bloodthirstIgnoresControllerDamage() {
-        gd.recordDamageToPlayer(player1.getId(), 3);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 3);
         castBerserker();
 
         assertThat(findPermanent(player1, "Stormblood Berserker")
@@ -75,7 +76,7 @@ class StormbloodBerserkerTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst applies immediately to entry without casting and is fixed at two counters")
     void bloodthirstAppliesToNoncastEntry() {
-        gd.recordDamageToPlayer(player2.getId(), 7);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 7);
 
         var permanent = harness.enterBattlefieldAndReturn(player1, new StormbloodBerserker());
 
@@ -86,7 +87,7 @@ class StormbloodBerserkerTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst uses the entering creature's controller to identify opponents")
     void bloodthirstUsesEnteringController() {
-        gd.recordDamageToPlayer(player1.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 1);
 
         var permanent = harness.enterBattlefieldAndReturn(player2, new StormbloodBerserker());
 

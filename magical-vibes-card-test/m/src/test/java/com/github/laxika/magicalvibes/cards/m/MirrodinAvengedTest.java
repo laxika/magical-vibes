@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.a.AlabasterHostIntercessor;
@@ -25,7 +26,7 @@ class MirrodinAvengedTest extends BaseCardTest {
     @DisplayName("Destroys a creature that was dealt damage this turn and draws a card")
     void destroysDamagedCreatureAndDraws() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.permanentsDealtDamageThisTurn.add(bears.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, bears.getId());
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setHand(player1, List.of(new MirrodinAvenged()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -72,7 +73,7 @@ class MirrodinAvengedTest extends BaseCardTest {
     @Test
     void doesNotDrawWhenOnlyTargetLeavesBeforeResolution() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new AlabasterHostIntercessor());
-        gd.recordDamageToPermanent(creature.getId(), 1);
+        DamageHistoryFixtures.damageToPermanent(gd, creature.getId(), 1);
         harness.setLibrary(player1, List.of(new VolcanicSpite()));
         harness.setHand(player1, List.of(new MirrodinAvenged()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -90,7 +91,7 @@ class MirrodinAvengedTest extends BaseCardTest {
     void drawsEvenWhenDamagedCreatureIsIndestructible() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new AlabasterHostIntercessor());
         PermanentGrants.keyword(gd, creature, Keyword.INDESTRUCTIBLE);
-        gd.recordDamageToPermanent(creature.getId(), 1);
+        DamageHistoryFixtures.damageToPermanent(gd, creature.getId(), 1);
         harness.setLibrary(player1, List.of(new VolcanicSpite()));
         harness.setHand(player1, List.of(new MirrodinAvenged()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -105,7 +106,7 @@ class MirrodinAvengedTest extends BaseCardTest {
     @Test
     void cannotTargetNoncreatureEvenIfDamageHistoryContainsIt() {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
-        gd.recordDamageToPermanent(land.getId(), 1);
+        DamageHistoryFixtures.damageToPermanent(gd, land.getId(), 1);
         harness.setHand(player1, List.of(new MirrodinAvenged()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 

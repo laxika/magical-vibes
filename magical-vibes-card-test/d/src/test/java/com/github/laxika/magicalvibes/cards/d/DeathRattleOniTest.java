@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -46,7 +47,7 @@ class DeathRattleOniTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         Permanent oni = findPermanent(player1, "Death-Rattle Oni");
-        gd.permanentsDealtDamageThisTurn.add(oni.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, oni.getId());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Giant Spider");

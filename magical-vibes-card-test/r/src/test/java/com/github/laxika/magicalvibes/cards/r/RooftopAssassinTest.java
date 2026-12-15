@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -42,7 +43,7 @@ class RooftopAssassinTest extends BaseCardTest {
     @DisplayName("Cannot target an opponent's creature that was not dealt damage this turn")
     void cannotTargetUndamagedOpponentCreature() {
         Permanent damagedCreature = harness.addToBattlefieldAndReturn(player2, new HillGiant());
-        harness.getGameData().permanentsDealtDamageThisTurn.add(damagedCreature.getId());
+        DamageHistoryFixtures.damageToPermanent(harness.getGameData(), damagedCreature.getId());
         Permanent undamagedCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         harness.setHand(player1, List.of(new RooftopAssassin()));
@@ -57,7 +58,7 @@ class RooftopAssassinTest extends BaseCardTest {
     @DisplayName("Cannot target a damaged creature controlled by you")
     void cannotTargetOwnDamagedCreature() {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new HillGiant());
-        harness.getGameData().permanentsDealtDamageThisTurn.add(ownCreature.getId());
+        DamageHistoryFixtures.damageToPermanent(harness.getGameData(), ownCreature.getId());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
         harness.setHand(player1, List.of(new RooftopAssassin()));

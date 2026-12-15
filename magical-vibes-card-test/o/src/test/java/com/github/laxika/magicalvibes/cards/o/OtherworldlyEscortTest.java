@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -10,7 +11,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -43,9 +43,7 @@ class OtherworldlyEscortTest extends BaseCardTest {
         Permanent escort = addCreatureReady(player1, new OtherworldlyEscort());
         escort.setCounterCount(CounterType.CHARGE, 1);
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
-        gd.combatDamageToPlayersThisTurn
-                .computeIfAbsent(attacker.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(player1.getId());
+        DamageHistoryFixtures.damageBySourceToPlayer(gd, attacker.getId(), player1.getId(), true);
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -91,9 +89,7 @@ class OtherworldlyEscortTest extends BaseCardTest {
         Permanent escort = addCreatureReady(player1, new OtherworldlyEscort());
         escort.setCounterCount(CounterType.CHARGE, 1);
         Permanent source = addCreatureReady(player2, new OtherworldlyEscort());
-        gd.noncombatDamageToPlayersThisTurn
-                .computeIfAbsent(source.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(player1.getId());
+        DamageHistoryFixtures.damageBySourceToPlayer(gd, source.getId(), player1.getId(), false);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
@@ -111,9 +107,7 @@ class OtherworldlyEscortTest extends BaseCardTest {
     void cannotActivateWithoutChargeCounter() {
         Permanent escort = addCreatureReady(player1, new OtherworldlyEscort());
         Permanent source = addCreatureReady(player2, new OtherworldlyEscort());
-        gd.combatDamageToPlayersThisTurn
-                .computeIfAbsent(source.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(player1.getId());
+        DamageHistoryFixtures.damageBySourceToPlayer(gd, source.getId(), player1.getId(), true);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
@@ -128,9 +122,7 @@ class OtherworldlyEscortTest extends BaseCardTest {
         Permanent escort = addCreatureReady(player1, new OtherworldlyEscort());
         escort.setCounterCount(CounterType.CHARGE, 1);
         Permanent source = addCreatureReady(player2, new OtherworldlyEscort());
-        gd.noncombatDamageToPlayersThisTurn
-                .computeIfAbsent(source.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(player2.getId());
+        DamageHistoryFixtures.damageBySourceToPlayer(gd, source.getId(), player2.getId(), false);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
 

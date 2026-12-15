@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.c.CloakAndDagger;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -23,7 +24,7 @@ class FinalStingFaerieTest extends BaseCardTest {
     @DisplayName("ETB destroys target creature that was dealt damage this turn")
     void etbDestroysCreatureDealtDamageThisTurn() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new IndomitableAncients());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
 
         harness.setHand(player1, List.of(new FinalStingFaerie()));
         harness.addMana(player1, ManaColor.BLACK, 4);
@@ -50,7 +51,7 @@ class FinalStingFaerieTest extends BaseCardTest {
     @DisplayName("ETB can target own creature that was dealt damage this turn")
     void etbCanTargetOwnCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new IndomitableAncients());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
 
         harness.setHand(player1, List.of(new FinalStingFaerie()));
         harness.addMana(player1, ManaColor.BLACK, 4);
@@ -80,7 +81,7 @@ class FinalStingFaerieTest extends BaseCardTest {
     @DisplayName("Cannot target a noncreature permanent even if it was dealt damage this turn")
     void cannotTargetNoncreaturePermanent() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new CloakAndDagger());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
 
         harness.setHand(player1, List.of(new FinalStingFaerie()));
         harness.addMana(player1, ManaColor.BLACK, 4);
@@ -107,7 +108,7 @@ class FinalStingFaerieTest extends BaseCardTest {
     @DisplayName("Entering without being cast still requires choosing a damaged creature")
     void enteringWithoutCastingDestroysDamagedCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new IndomitableAncients());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
 
         harness.enterBattlefieldAndReturn(player1, new FinalStingFaerie());
         harness.handlePermanentChosen(player1, target.getId());
@@ -123,7 +124,7 @@ class FinalStingFaerieTest extends BaseCardTest {
     void removingMarkedDamageDoesNotMakeTargetIllegal() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new IndomitableAncients());
         target.setMarkedDamage(1);
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.setHand(player1, List.of(new FinalStingFaerie()));
         harness.addMana(player1, ManaColor.BLACK, 4);
         harness.castCreature(player1, 0, target.getId());
@@ -141,7 +142,7 @@ class FinalStingFaerieTest extends BaseCardTest {
     void targetGainingShroudSurvives() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new IndomitableAncients());
         Permanent equipment = harness.addToBattlefieldAndReturn(player2, new CloakAndDagger());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.setHand(player1, List.of(new FinalStingFaerie()));
         harness.addMana(player1, ManaColor.BLACK, 4);
         harness.castCreature(player1, 0, target.getId());

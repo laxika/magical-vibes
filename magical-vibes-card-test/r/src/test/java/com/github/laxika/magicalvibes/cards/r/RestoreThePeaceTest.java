@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -14,7 +15,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 
 @CardUsed({RestoreThePeace.class, GrizzlyBears.class, ProdigalSorcerer.class})
 class RestoreThePeaceTest extends BaseCardTest {
@@ -62,10 +62,8 @@ class RestoreThePeaceTest extends BaseCardTest {
     }
 
     private void dealtCombatDamage(Permanent source, Player damaged) {
-        gd.recordDamageDealtBySource(source.getId(), 2);
-        gd.combatDamageToPlayersThisTurn
-                .computeIfAbsent(source.getId(), k -> ConcurrentHashMap.newKeySet())
-                .add(damaged.getId());
+        DamageHistoryFixtures.damageBySource(gd, source.getId(), 2);
+        DamageHistoryFixtures.damageBySourceToPlayer(gd, source.getId(), damaged.getId(), true);
     }
 
     @Test

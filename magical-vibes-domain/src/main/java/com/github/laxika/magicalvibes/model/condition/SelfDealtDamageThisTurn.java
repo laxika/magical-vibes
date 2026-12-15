@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.model.condition;
 /**
  * The source permanent has dealt at least {@code minimumAmount} damage this turn, to any recipient —
  * players, planeswalkers, battles or creatures, in combat or out of it (Chandra, Fire of Kaladesh).
- * Backed by the per-source damage totals in {@code GameData.damageDealtThisTurnBySource}.
+ * Read from the turn's damage history ({@code DamageHistory}).
  */
 public record SelfDealtDamageThisTurn(int minimumAmount) implements Condition {
 

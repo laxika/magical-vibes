@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.a.AvenFisher;
 import com.github.laxika.magicalvibes.cards.c.CeaseFire;
 import com.github.laxika.magicalvibes.cards.f.Firebolt;
@@ -195,7 +196,7 @@ class MoltenInfluenceTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         harness.assertLife(player1, 16);
-        assertThat(gd.damageDealtThisTurnBySource.getOrDefault(influence.getId(), 0)).isEqualTo(4);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(influence.getId()))).isEqualTo(4);
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(ceaseFire.getId()));
     }
 }

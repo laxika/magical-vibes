@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -17,7 +18,7 @@ class ScabClanMaulerTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 2: enters with two +1/+1 counters when an opponent was dealt damage")
     void bloodthirstApplies() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castMauler();
 
         assertThat(findPermanent(player1, "Scab-Clan Mauler")
@@ -36,7 +37,7 @@ class ScabClanMaulerTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 2 ignores damage dealt to its own controller")
     void bloodthirstIgnoresControllerDamage() {
-        gd.recordDamageToPlayer(player1.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 1);
         castMauler();
 
         assertThat(findPermanent(player1, "Scab-Clan Mauler")
@@ -46,8 +47,8 @@ class ScabClanMaulerTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst adds exactly two counters regardless of the amount of damage")
     void bloodthirstCounterCountIsFixed() {
-        gd.recordDamageToPlayer(player2.getId(), 5);
-        gd.recordDamageToPlayer(player2.getId(), 3);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 5);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 3);
         castMauler();
 
         assertThat(findPermanent(player1, "Scab-Clan Mauler")
@@ -70,7 +71,7 @@ class ScabClanMaulerTest extends BaseCardTest {
         harness.castFromHand(player1, new ScabClanMauler(), "{R}{G}");
         assertThat(findPermanents(player1, "Scab-Clan Mauler")).isEmpty();
 
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Scab-Clan Mauler")

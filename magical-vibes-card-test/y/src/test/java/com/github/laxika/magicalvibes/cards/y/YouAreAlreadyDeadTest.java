@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.y;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.k.KamiOfTerribleSecrets;
 import com.github.laxika.magicalvibes.cards.k.KamisFlare;
@@ -21,7 +22,7 @@ class YouAreAlreadyDeadTest extends BaseCardTest {
     @DisplayName("Destroys a damaged creature and draws a card")
     void destroysDamagedCreatureAndDrawsCard() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new KamiOfTerribleSecrets());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setHand(player1, List.of(new YouAreAlreadyDead()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -50,7 +51,7 @@ class YouAreAlreadyDeadTest extends BaseCardTest {
     void drawsWhenDestructionIsPrevented() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new KamiOfTerribleSecrets());
         gd.addRegenerationShields(target.getId(), 1);
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setHand(player1, List.of(new YouAreAlreadyDead()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -82,7 +83,7 @@ class YouAreAlreadyDeadTest extends BaseCardTest {
     @DisplayName("Does not draw when the only target leaves the battlefield")
     void doesNotDrawWhenTargetLeavesBattlefield() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new KamiOfTerribleSecrets());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setHand(player1, List.of(new YouAreAlreadyDead()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -99,7 +100,7 @@ class YouAreAlreadyDeadTest extends BaseCardTest {
     @DisplayName("Cannot target a damaged noncreature permanent")
     void cannotTargetDamagedNoncreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Forest());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.setHand(player1, List.of(new YouAreAlreadyDead()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -111,7 +112,7 @@ class YouAreAlreadyDeadTest extends BaseCardTest {
     @DisplayName("Can destroy its controller's damaged creature")
     void destroysOwnDamagedCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new KamiOfTerribleSecrets());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setHand(player1, List.of(new YouAreAlreadyDead()));
         harness.addMana(player1, ManaColor.BLACK, 1);

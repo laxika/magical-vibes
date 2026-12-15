@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -18,7 +19,7 @@ class VampireOutcastsTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 2: enters with two +1/+1 counters when an opponent was dealt damage")
     void bloodthirstApplies() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castOutcasts();
 
         assertThat(findPermanent(player1, "Vampire Outcasts")
@@ -37,7 +38,7 @@ class VampireOutcastsTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 2 ignores damage dealt to its own controller")
     void bloodthirstIgnoresControllerDamage() {
-        gd.recordDamageToPlayer(player1.getId(), 3);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 3);
         castOutcasts();
 
         assertThat(findPermanent(player1, "Vampire Outcasts")
@@ -47,7 +48,7 @@ class VampireOutcastsTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst always adds two counters regardless of the amount of damage")
     void bloodthirstCounterCountIsFixed() {
-        gd.recordDamageToPlayer(player2.getId(), 7);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 7);
         castOutcasts();
 
         assertThat(findPermanent(player1, "Vampire Outcasts")
@@ -67,7 +68,7 @@ class VampireOutcastsTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst applies without casting and uses the entering creature's controller")
     void bloodthirstAppliesToNoncastEntryForOtherController() {
-        gd.recordDamageToPlayer(player1.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 1);
 
         var outcasts = harness.enterBattlefieldAndReturn(player2, new VampireOutcasts());
 
@@ -97,7 +98,7 @@ class VampireOutcastsTest extends BaseCardTest {
     void lifelinkGainsFullDamageToBlocker() {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castOutcasts();
         findPermanent(player1, "Vampire Outcasts").setSummoningSick(false);
         harness.addToBattlefield(player2, new VampireOutcasts());

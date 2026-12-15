@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GhorClanSavage;
 import com.github.laxika.magicalvibes.cards.g.GruulScrapper;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -22,7 +23,7 @@ class SkarrganPitSkulkTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 1: enters with a +1/+1 counter when an opponent was dealt damage")
     void bloodthirstApplies() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castSkulk();
 
         assertThat(findPermanent(player1, "Skarrgan Pit-Skulk")
@@ -33,7 +34,7 @@ class SkarrganPitSkulkTest extends BaseCardTest {
     @DisplayName("Bloodthirst counts damage dealt after casting but before it enters")
     void bloodthirstCountsDamageBeforeResolution() {
         harness.castFromHand(player1, new SkarrganPitSkulk(), "{G}");
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Skarrgan Pit-Skulk")
@@ -52,7 +53,7 @@ class SkarrganPitSkulkTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 1 ignores damage dealt to its own controller")
     void bloodthirstIgnoresControllerDamage() {
-        gd.recordDamageToPlayer(player1.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 1);
         castSkulk();
 
         assertThat(findPermanent(player1, "Skarrgan Pit-Skulk")
@@ -72,8 +73,8 @@ class SkarrganPitSkulkTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 1 adds only one counter regardless of damage amount")
     void bloodthirstCounterCountDoesNotScaleWithDamage() {
-        gd.recordDamageToPlayer(player2.getId(), 5);
-        gd.recordDamageToPlayer(player2.getId(), 3);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 5);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 3);
         castSkulk();
 
         assertThat(findPermanent(player1, "Skarrgan Pit-Skulk")
@@ -83,7 +84,7 @@ class SkarrganPitSkulkTest extends BaseCardTest {
     @Test
     @DisplayName("Blocking restriction uses the blocker's power including counters")
     void blockerWithCounterCanReachRequiredPower() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castSkulk();
 
         Permanent skulk = findPermanent(player1, "Skarrgan Pit-Skulk");
@@ -102,7 +103,7 @@ class SkarrganPitSkulkTest extends BaseCardTest {
     @Test
     @DisplayName("A creature with less power cannot block it")
     void lowerPowerCreatureCannotBlock() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castSkulk();
 
         Permanent blocker = addCreatureReady(player2, new SilhanaStarfletcher());
@@ -123,7 +124,7 @@ class SkarrganPitSkulkTest extends BaseCardTest {
     @Test
     @DisplayName("A creature with equal power can block it")
     void equalPowerCreatureCanBlock() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castSkulk();
 
         Permanent skulk = findPermanent(player1, "Skarrgan Pit-Skulk");
@@ -142,7 +143,7 @@ class SkarrganPitSkulkTest extends BaseCardTest {
     @Test
     @DisplayName("A creature with greater power can block it")
     void greaterPowerCreatureCanBlock() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castSkulk();
 
         Permanent skulk = findPermanent(player1, "Skarrgan Pit-Skulk");

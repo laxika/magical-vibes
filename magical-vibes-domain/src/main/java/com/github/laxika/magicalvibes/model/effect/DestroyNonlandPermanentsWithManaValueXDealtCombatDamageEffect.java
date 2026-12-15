@@ -7,8 +7,8 @@ package com.github.laxika.magicalvibes.model.effect;
  * <p>The X value comes from the activated ability's X cost (stored in
  * {@code StackEntry.getXValue()}). The source permanent is identified via
  * {@code StackEntry.getSourcePermanentId()}, and the set of players it
- * dealt combat damage to this turn is looked up from
- * {@code GameData.combatDamageToPlayersThisTurn}.
+ * dealt combat damage to this turn is read from the turn's damage history
+ * ({@code DamageHistory}).
  *
  * <p>Used by Steel Hellkite.
  */

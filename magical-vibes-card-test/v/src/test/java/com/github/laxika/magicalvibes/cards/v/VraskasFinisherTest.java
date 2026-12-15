@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.c.ChandrasPyrohelix;
 import com.github.laxika.magicalvibes.cards.g.GarrukWildspeaker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -23,7 +24,7 @@ class VraskasFinisherTest extends BaseCardTest {
     @DisplayName("ETB destroys a damaged creature an opponent controls")
     void etbDestroysDamagedCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
 
         castFinisher(target);
 
@@ -36,7 +37,7 @@ class VraskasFinisherTest extends BaseCardTest {
     void etbDestroysDamagedPlaneswalker() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GarrukWildspeaker());
         target.setCounterCount(CounterType.LOYALTY, 3);
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
 
         castFinisher(target);
 
@@ -59,7 +60,7 @@ class VraskasFinisherTest extends BaseCardTest {
     @Test
     void cannotTargetOwnDamagedCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new VraskasFinisher());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.setHand(player1, List.of(new VraskasFinisher()));
         harness.addMana(player1, ManaColor.BLACK, 3);
 
@@ -107,7 +108,7 @@ class VraskasFinisherTest extends BaseCardTest {
     @Test
     void doesNotDestroyTargetThatChangesToOurControlBeforeResolution() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.setHand(player1, List.of(new VraskasFinisher()));
         harness.addMana(player1, ManaColor.BLACK, 3);
         harness.castCreature(player1, 0, target.getId());

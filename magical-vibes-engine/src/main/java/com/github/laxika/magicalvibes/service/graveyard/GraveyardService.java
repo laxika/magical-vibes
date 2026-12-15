@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.graveyard;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -747,8 +748,6 @@ public class GraveyardService {
             gameData.playerGraveyards.get(ownerId).add(card);
             gameData.markGraveyardEntry(card);
             updateThisCombatGraveyardTracking(gameData, ownerId, card);
-            triggerDamagedCreatureDiesIfFromBattlefield(gameData, ownerId, card, sourceZone,
-                    battlefieldSnapshot, creatureDeathTriggersSuppressed);
             return true;
         } finally {
             gameData.rulesEvents.endBatch();
@@ -1204,8 +1203,8 @@ public class GraveyardService {
         UUID cardId = perm.getCard().getId();
         for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
             for (Permanent source : battlefield) {
-                if (gameData.creatureCardsDamagedThisTurnBySourcePermanent
-                        .getOrDefault(source.getId(), Set.of()).contains(cardId)
+                if (DamageHistory.creatureCardsDamaged(gameData.turnHistory(), DamageHistory.by(source.getId()))
+                        .contains(cardId)
                         && !gameQueryService.currentStaticEffectsOfType(gameData, source,
                         PreventRegenerationOfCreaturesDamagedBySourceThisTurnEffect.class).isEmpty()) {
                     return true;
@@ -1214,8 +1213,9 @@ public class GraveyardService {
         }
         // Runesword's effect names the creature whose damage it watches, and outlives it leaving.
         return gameData.floatingEffectsOfTypes(PreventRegenerationOfCreaturesDamagedBySourceThisTurnEffect.class).stream()
-                .anyMatch(floating -> gameData.creatureCardsDamagedThisTurnBySourcePermanent
-                        .getOrDefault(floating.affectedPermanentId(), Set.of()).contains(cardId));
+                .anyMatch(floating -> floating.affectedPermanentId() != null
+                        && DamageHistory.creatureCardsDamaged(gameData.turnHistory(),
+                        DamageHistory.by(floating.affectedPermanentId())).contains(cardId));
     }
 
     /**
@@ -1295,50 +1295,17 @@ public class GraveyardService {
         log.info("Game {} - {} regenerates", gameData.id, perm.getCard().getName());
     }
 
-    public void recordCreatureDamagedByPermanent(GameData gameData, UUID sourcePermanentId, Permanent damagedCreature, int damage) {
-        if (sourcePermanentId == null || damagedCreature == null || damage <= 0) {
+    /**
+     * Remembers on {@code damagedCreature} that the permanent {@code sourcePermanentId} dealt it damage this turn, for
+     * "whenever a creature dealt damage by this creature this turn dies" read from its last-known information.
+     */
+    public void recordCreatureDamagedByPermanent(GameData gameData, UUID sourcePermanentId, Permanent damagedCreature,
+                                                 int damage) {
+        if (sourcePermanentId == null || damagedCreature == null || damage <= 0
+                || !gameQueryService.isCreature(gameData, damagedCreature)) {
             return;
         }
-        if (!gameQueryService.isCreature(gameData, damagedCreature)) {
-            return;
-        }
-
-        if (!sourcePermanentId.equals(damagedCreature.getId())) {
-            gameData.sourcesThatDealtDamageToCreaturesThisTurn.add(sourcePermanentId);
-        }
-        gameData.creatureCardsDamagedThisTurnBySourcePermanent
-                .computeIfAbsent(sourcePermanentId, ignored -> ConcurrentHashMap.newKeySet())
-                .add(damagedCreature.getCard().getId());
         damagedCreature.recordDamageDealtByPermanent(sourcePermanentId);
-        recordCreatureDamagedBySource(gameData, sourcePermanentId, damagedCreature, damage);
-        UUID sourceControllerId = gameQueryService.findPermanentController(gameData, sourcePermanentId);
-        if (sourceControllerId != null) {
-            recordCreatureDamagedByController(gameData, sourceControllerId, damagedCreature);
-        }
-    }
-
-    /** Records that a creature was damaged by a source the given player controlled at the time of damage. */
-    public void recordCreatureDamagedByController(GameData gameData, UUID controllerId, Permanent damagedCreature) {
-        if (controllerId == null || damagedCreature == null || !gameQueryService.isCreature(gameData, damagedCreature)) {
-            return;
-        }
-        gameData.creatureCardsDamagedThisTurnByController
-                .computeIfAbsent(controllerId, ignored -> ConcurrentHashMap.newKeySet())
-                .add(damagedCreature.getCard().getId());
-    }
-
-    /** Records damage history for any source object, including instant and sorcery cards. */
-    public void recordCreatureDamagedBySource(GameData gameData, UUID sourceId, Permanent damagedCreature, int damage) {
-        if (sourceId == null || damagedCreature == null || damage <= 0) {
-            return;
-        }
-        if (!gameQueryService.isCreature(gameData, damagedCreature)) {
-            return;
-        }
-
-        gameData.creatureCardsDamagedThisTurnBySource
-                .computeIfAbsent(sourceId, ignored -> ConcurrentHashMap.newKeySet())
-                .add(damagedCreature.getCard().getId());
     }
 
     private boolean hasExileWithEggCountersReplacementEffect(Card card) {
@@ -1778,71 +1745,6 @@ public class GraveyardService {
         }
     }
 
-    private void triggerDamagedCreatureDiesIfFromBattlefield(GameData gameData, UUID ownerId, Card card,
-                                                              Zone sourceZone,
-                                                              Permanent battlefieldSnapshot,
-                                                              boolean creatureDeathTriggersSuppressed) {
-        if (sourceZone == Zone.BATTLEFIELD
-                && (card.hasType(CardType.CREATURE)
-                || battlefieldSnapshot != null && gameQueryService.isCreature(gameData, battlefieldSnapshot))
-                && !creatureDeathTriggersSuppressed) {
-            triggerDamagedCreatureDiesAbilities(gameData, card, ownerId);
-        }
-    }
-
-    /**
-     * A creature card damaged this turn just died: records it for "a creature dealt damage by this creature this
-     * turn died" (Krovikan Vampire) and fires the delayed triggers registered for the creatures a source damaged.
-     * The damaging permanents' own "whenever a creature dealt damage by this creature this turn dies" abilities
-     * trigger through the rules event pipeline, which reads the damage from the dying creature's last-known copy.
-     */
-    private void triggerDamagedCreatureDiesAbilities(GameData gameData, Card dyingCreatureCard, UUID ownerId) {
-        if (dyingCreatureCard == null) {
-            return;
-        }
-
-        UUID dyingCreatureCardId = dyingCreatureCard.getId();
-        UUID dyingControllerId = findLastKnownController(gameData, dyingCreatureCardId, ownerId);
-
-        for (Map.Entry<UUID, Set<UUID>> entry : gameData.creatureCardsDamagedThisTurnBySourcePermanent.entrySet()) {
-            UUID sourcePermanentId = entry.getKey();
-            if (!entry.getValue().contains(dyingCreatureCardId)) {
-                continue;
-            }
-            // Krovikan Vampire end-step intervening-if / return tracking (survives the cleanup below).
-            // Returnable card ids are pruned when the card leaves a graveyard.
-            gameData.sourcesWhoseDamagedCreaturesDiedThisTurn.add(sourcePermanentId);
-            gameData.creatureCardsDamagedBySourceThatDiedThisTurn
-                    .computeIfAbsent(sourcePermanentId, ignored -> ConcurrentHashMap.newKeySet())
-                    .add(dyingCreatureCardId);
-        }
-
-        for (Set<UUID> damagedCreatureIds : gameData.creatureCardsDamagedThisTurnBySourcePermanent.values()) {
-            damagedCreatureIds.remove(dyingCreatureCardId);
-        }
-        for (Set<UUID> damagedCreatureIds : gameData.creatureCardsDamagedThisTurnBySource.values()) {
-            damagedCreatureIds.remove(dyingCreatureCardId);
-        }
-    }
-
-    /**
-     * Last-known controller of a creature card that just left the battlefield. The permanent is gone
-     * by now, so the simultaneous-death batch (populated by the SBA lethal pass and the destroy
-     * pipeline) is consulted first; it is the only place a stolen creature's controller survives.
-     * Falls back to the owner, who controlled the permanent in every ordinary case.
-     */
-    private UUID findLastKnownController(GameData gameData, UUID dyingCreatureCardId, UUID ownerId) {
-        for (Permanent dying : gameData.simultaneousDyingCreatures.values()) {
-            if (dying.getCard() != null && dyingCreatureCardId.equals(dying.getCard().getId())) {
-                UUID controllerId = gameData.simultaneousDyingControllers.get(dying.getId());
-                if (controllerId != null) {
-                    return controllerId;
-                }
-            }
-        }
-        return ownerId;
-    }
-
     /**
      * Begins a batch of graveyard removals that should produce a single
      * "one or more cards leave your graveyard" trigger event.
@@ -1877,9 +1779,6 @@ public class GraveyardService {
         // A card that left the graveyard is a new object (CR 400.7): what a resolution granted it ends.
         cards.forEach(card -> gameData.endFloatingEffectsOnCard(card.getId(), Zone.GRAVEYARD));
         cards.forEach(card -> gameData.markGraveyardExit(card.getId()));
-        // Krovikan Vampire: a card that leaves the graveyard is no longer returnable even if it
-        // re-enters the graveyard later this turn (loses track).
-        pruneDamagedCreatureDiedTrackingNotInGraveyard(gameData);
     }
 
     public void notifyCardsLeftGraveyard(GameData gameData, UUID ownerId, Card leavingCard) {
@@ -1925,18 +1824,6 @@ public class GraveyardService {
     public void addCardToHandFromGraveyard(GameData gameData, UUID graveyardOwnerId, UUID handOwnerId,
                                            Card card) {
         gameData.addCardToHand(handOwnerId, card);
-    }
-
-    /**
-     * Drops returnable "damaged by source and died" card ids that are no longer in any graveyard.
-     */
-    private void pruneDamagedCreatureDiedTrackingNotInGraveyard(GameData gameData) {
-        if (gameData.creatureCardsDamagedBySourceThatDiedThisTurn.isEmpty()) {
-            return;
-        }
-        for (Set<UUID> cardIds : gameData.creatureCardsDamagedBySourceThatDiedThisTurn.values()) {
-            cardIds.removeIf(id -> gameQueryService.findCardInGraveyardById(gameData, id) == null);
-        }
     }
 
     /**

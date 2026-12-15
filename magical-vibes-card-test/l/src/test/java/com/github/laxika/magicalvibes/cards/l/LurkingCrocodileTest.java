@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
@@ -21,7 +22,7 @@ class LurkingCrocodileTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 1: enters with a +1/+1 counter when an opponent was dealt damage")
     void bloodthirstApplies() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castCrocodile();
 
         assertThat(findPermanent(player1, "Lurking Crocodile")
@@ -40,7 +41,7 @@ class LurkingCrocodileTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 1 ignores damage dealt to its own controller")
     void bloodthirstIgnoresControllerDamage() {
-        gd.recordDamageToPlayer(player1.getId(), 3);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 3);
         castCrocodile();
 
         assertThat(findPermanent(player1, "Lurking Crocodile")
@@ -49,7 +50,7 @@ class LurkingCrocodileTest extends BaseCardTest {
 
     @Test
     void bloodthirstDoesNotScaleWithDamage() {
-        gd.recordDamageToPlayer(player2.getId(), 5);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 5);
         castCrocodile();
         assertThat(findPermanent(player1, "Lurking Crocodile")
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -58,7 +59,7 @@ class LurkingCrocodileTest extends BaseCardTest {
     @Test
     void bloodthirstChecksAtEntry() {
         harness.castFromHand(player1, new LurkingCrocodile(), "{2}{G}");
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         resolveAllTriggers();
         assertThat(findPermanent(player1, "Lurking Crocodile")
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -67,7 +68,7 @@ class LurkingCrocodileTest extends BaseCardTest {
     @Test
     void laterDamageDoesNotGrantCounter() {
         castCrocodile();
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         resolveAllTriggers();
         assertThat(findPermanent(player1, "Lurking Crocodile")
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

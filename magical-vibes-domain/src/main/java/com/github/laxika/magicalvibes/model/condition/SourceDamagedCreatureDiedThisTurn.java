@@ -2,8 +2,8 @@ package com.github.laxika.magicalvibes.model.condition;
 
 /**
  * A creature dealt damage by the source permanent this turn died (Krovikan Vampire intervening-if).
- * Backed by {@code GameData.sourcesWhoseDamagedCreaturesDiedThisTurn} — set when such a death occurs
- * and kept for the rest of the turn even if the card later leaves the graveyard.
+ * Read from the turn's damage history ({@code DamageHistory.damagedCreatureDeaths}): such a death counts for the
+ * rest of the turn even if the card later leaves the graveyard.
  */
 public record SourceDamagedCreatureDiedThisTurn() implements Condition {
 

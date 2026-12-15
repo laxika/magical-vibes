@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.CombatDamageState;
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
+import com.github.laxika.magicalvibes.model.rules.DamageRecord;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
@@ -490,6 +494,28 @@ class GameDataDeepCopyTest {
 
         assertThat(copy.damageDealtAtOnceDepth).isEqualTo(1);
         assertThat(gd.damageDealtAtOnce).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps the turn's damage records and a waiting combat damage step's records, independently")
+    void deepCopyKeepsDamageRecords() {
+        UUID sourceId = UUID.randomUUID();
+        DamageRecord.Source source = new DamageRecord.Source(sourceId, sourceId, null, null, Set.of(),
+                player1.getId(), null, false, false, false);
+        DamageRecord dealt = new DamageRecord(source, DamageRecord.Recipient.player(player2.getId()), 3, true, 0);
+        DamageHistoryFixtures.record(gd, dealt);
+        CombatDamageState state = new CombatDamageState();
+        state.pendingDamageRecords.add(dealt);
+        state.combatExcessDamage.put(sourceId, 2);
+        gd.pendingCombatDamageState = state;
+
+        GameData copy = gd.simulationCopy();
+        copy.pendingCombatDamageState.pendingDamageRecords.clear();
+        copy.pendingCombatDamageState.combatExcessDamage.clear();
+
+        assertThat(DamageHistory.sum(copy.turnHistory(), DamageHistory.toPlayer(player2.getId()))).isEqualTo(3);
+        assertThat(gd.pendingCombatDamageState.pendingDamageRecords).containsExactly(dealt);
+        assertThat(gd.pendingCombatDamageState.combatExcessDamage).containsEntry(sourceId, 2);
     }
 
     @Test

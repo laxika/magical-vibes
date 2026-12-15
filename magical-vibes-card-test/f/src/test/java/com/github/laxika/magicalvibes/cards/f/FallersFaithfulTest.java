@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.i.IntrepidTenderfoot;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -35,7 +36,7 @@ class FallersFaithfulTest extends BaseCardTest {
     @DisplayName("ETB destroys a creature that was dealt damage without drawing")
     void destroysDamagedCreatureWithoutDrawing() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new IntrepidTenderfoot());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, List.of(new IntrepidTenderfoot(), new IntrepidTenderfoot()));
 
@@ -128,7 +129,7 @@ class FallersFaithfulTest extends BaseCardTest {
         harness.castFromHand(player1, new FallersFaithful(), "{2}{B}");
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Intrepid Tenderfoot");

@@ -59,7 +59,6 @@ class GollumObsessedStalkerTest extends BaseCardTest {
         harness.forceStep(TurnStep.UNTAP);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        gd.combatDamageToPlayersThisTurn.clear();
         gd.beginTurnRecords();
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), 5);
         advanceToEndStepAndResolve(player1);

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.cards.v.VampireOutcasts;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -17,7 +18,7 @@ class BloodlordOfVaasgothTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 3: enters with three +1/+1 counters when an opponent was dealt damage")
     void ownBloodthirstApplies() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castBloodlord();
 
         assertThat(findPermanent(player1, "Bloodlord of Vaasgoth")
@@ -36,7 +37,7 @@ class BloodlordOfVaasgothTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst ignores damage dealt only to its controller")
     void ownBloodthirstIgnoresControllerDamage() {
-        gd.recordDamageToPlayer(player1.getId(), 3);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 3);
         castBloodlord();
 
         assertThat(findPermanent(player1, "Bloodlord of Vaasgoth")
@@ -47,7 +48,7 @@ class BloodlordOfVaasgothTest extends BaseCardTest {
     @DisplayName("A cast Vampire creature spell gains bloodthirst 3 and enters with three counters")
     void grantsBloodthirstToVampireSpell() {
         addCreatureReady(player1, new BloodlordOfVaasgoth());
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         harness.castFromHand(player1, new BloodSeeker(), "{1}{B}");
         resolveAllTriggers();
@@ -72,7 +73,7 @@ class BloodlordOfVaasgothTest extends BaseCardTest {
     @DisplayName("A non-Vampire creature spell does not gain bloodthirst")
     void doesNotGrantBloodthirstToNonVampire() {
         addCreatureReady(player1, new BloodlordOfVaasgoth());
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         harness.castFromHand(player1, new RuneclawBear(), "{1}{G}");
         resolveAllTriggers();
@@ -85,7 +86,7 @@ class BloodlordOfVaasgothTest extends BaseCardTest {
     void multipleBloodlordsGrantCumulativeBloodthirst() {
         addCreatureReady(player1, new BloodlordOfVaasgoth());
         addCreatureReady(player1, new BloodlordOfVaasgoth());
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         harness.castFromHand(player1, new BloodSeeker(), "{1}{B}");
         resolveAllTriggers();
@@ -97,7 +98,7 @@ class BloodlordOfVaasgothTest extends BaseCardTest {
     @Test
     void grantedAndPrintedBloodthirstAccumulate() {
         addCreatureReady(player1, new BloodlordOfVaasgoth());
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         harness.castFromHand(player1, new VampireOutcasts(), "{2}{B}{B}");
         resolveAllTriggers();
@@ -109,7 +110,7 @@ class BloodlordOfVaasgothTest extends BaseCardTest {
     @Test
     void opponentBloodlordDoesNotGrantBloodthirst() {
         addCreatureReady(player2, new BloodlordOfVaasgoth());
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         harness.castFromHand(player1, new BloodSeeker(), "{1}{B}");
         resolveAllTriggers();
@@ -122,7 +123,7 @@ class BloodlordOfVaasgothTest extends BaseCardTest {
     void damageAfterCastingStillEnablesBloodthirst() {
         addCreatureReady(player1, new BloodlordOfVaasgoth());
         harness.castFromHand(player1, new BloodSeeker(), "{1}{B}");
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Blood Seeker")

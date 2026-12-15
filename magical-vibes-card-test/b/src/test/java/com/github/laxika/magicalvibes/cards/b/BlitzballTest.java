@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.h.HillGigas;
 import com.github.laxika.magicalvibes.cards.t.TellahGreatSage;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -56,9 +57,7 @@ class BlitzballTest extends BaseCardTest {
     void cannotDrawAfterNonlegendaryCombatDamage() {
         addReadyBlitzball();
         Permanent nonlegendaryCreature = addCreatureReady(player1, new HillGigas());
-        gd.combatDamageToPlayersThisTurn
-                .computeIfAbsent(nonlegendaryCreature.getId(), ignored -> java.util.concurrent.ConcurrentHashMap.newKeySet())
-                .add(player2.getId());
+        DamageHistoryFixtures.damageBySourceToPlayer(gd, nonlegendaryCreature.getId(), player2.getId(), true);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -141,9 +140,7 @@ class BlitzballTest extends BaseCardTest {
         Permanent source = addCreatureReady(player2, new TellahGreatSage());
         // The same permanent previously hit player2 while nonlegendary, then became
         // legendary and changed controllers before hitting player1 in another combat.
-        gd.combatDamageToPlayersThisTurn
-                .computeIfAbsent(source.getId(), ignored -> java.util.concurrent.ConcurrentHashMap.newKeySet())
-                .add(player2.getId());
+        DamageHistoryFixtures.damageBySourceToPlayer(gd, source.getId(), player2.getId(), true);
         recordCombatDamageToPlayer(source, player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
@@ -170,12 +167,6 @@ class BlitzballTest extends BaseCardTest {
     }
 
     private void recordCombatDamageToPlayer(Permanent source, com.github.laxika.magicalvibes.model.Player player) {
-        gd.combatDamageToPlayersThisTurn
-                .computeIfAbsent(source.getId(), ignored -> java.util.concurrent.ConcurrentHashMap.newKeySet())
-                .add(player.getId());
-        gd.combatDamageSourcesWithLegendaryThisTurn.add(source.getId());
-        gd.legendaryCreatureCombatDamageToPlayersThisTurn
-                .computeIfAbsent(source.getId(), ignored -> java.util.concurrent.ConcurrentHashMap.newKeySet())
-                .add(player.getId());
+        DamageHistoryFixtures.combatDamageToPlayer(gd, source, gd.findControllerOf(source), player.getId(), 1);
     }
 }

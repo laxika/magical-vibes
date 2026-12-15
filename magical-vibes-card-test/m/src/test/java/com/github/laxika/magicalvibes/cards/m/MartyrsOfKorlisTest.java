@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SoldeviGolem;
 import com.github.laxika.magicalvibes.cards.t.Triskelion;
@@ -27,7 +28,7 @@ class MartyrsOfKorlisTest extends BaseCardTest {
         resolveCombat();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
-        assertThat(gd.damageDealtToPermanentsThisTurn.getOrDefault(martyrs.getId(), 0)).isGreaterThan(0);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.toPermanent(martyrs.getId()))).isGreaterThan(0);
     }
 
     @Test

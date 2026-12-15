@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -21,7 +22,7 @@ class StingbladeAssassinTest extends BaseCardTest {
     @DisplayName("ETB destroys an opponent's creature dealt damage this turn")
     void etbDestroysDamagedOpponentCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
 
         harness.setHand(player1, List.of(new StingbladeAssassin()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -52,7 +53,7 @@ class StingbladeAssassinTest extends BaseCardTest {
     @DisplayName("ETB cannot target a damaged creature you control")
     void cannotTargetOwnCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
 
         harness.setHand(player1, List.of(new StingbladeAssassin()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -89,7 +90,7 @@ class StingbladeAssassinTest extends BaseCardTest {
     void canEnterWithNoLegalTarget() {
         harness.addToBattlefield(player2, new GrizzlyBears());
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.permanentsDealtDamageThisTurn.add(ownCreature.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, ownCreature.getId());
 
         harness.castFromHand(player1, new StingbladeAssassin(), "{3}{B}");
         harness.passBothPriorities();
@@ -105,7 +106,7 @@ class StingbladeAssassinTest extends BaseCardTest {
     @DisplayName("ETB target can be chosen after the Assassin resolves")
     void choosesTargetAfterEntering() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
 
         harness.castFromHand(player1, new StingbladeAssassin(), "{3}{B}");
         harness.passBothPriorities();
@@ -122,7 +123,7 @@ class StingbladeAssassinTest extends BaseCardTest {
     @DisplayName("ETB does not destroy a target that is now controlled by its controller")
     void targetBecomesIllegalWhenItsControllerChanges() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
 
         harness.setHand(player1, List.of(new StingbladeAssassin()));
         harness.addMana(player1, ManaColor.BLACK, 1);

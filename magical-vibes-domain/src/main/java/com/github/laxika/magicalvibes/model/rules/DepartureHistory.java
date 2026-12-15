@@ -169,7 +169,7 @@ public final class DepartureHistory {
     }
 
     /** The physical cards a zone change moved: every card a departing merged or melded permanent was made of. */
-    private static List<Card> cardsMoved(ZoneChangeEvent move) {
+    static List<Card> cardsMoved(ZoneChangeEvent move) {
         if (move.leftBattlefield() && move.permanent() != null) {
             List<Card> leaving = move.permanent().cardsLeavingBattlefield();
             if (!leaving.isEmpty()) {

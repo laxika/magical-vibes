@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GravebaneZombie;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
@@ -25,7 +26,7 @@ class IndoraptorThePerfectHybridTest extends BaseCardTest {
 
     @Test
     void bloodthirstXUsesDamageDealtToOpponentsThisTurn() {
-        gd.recordDamageToPlayer(player2.getId(), 4);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 4);
         castIndoraptor();
 
         assertThat(findPermanent(player1, "Indoraptor, the Perfect Hybrid")

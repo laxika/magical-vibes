@@ -108,6 +108,7 @@ class CardImmutabilityArchTest {
             "CastingPermissionService", // assembles fresh face-down spell characteristics
             "CombatAttackService", // effective-type snapshot of a declared attacker on a fresh runtime copy
             "DamageSupport", // effective-type snapshot of a damaged permanent on a fresh runtime copy
+            "DamageRecords", // effective-type snapshot of a damage source on a fresh runtime copy
             "FlipCoinOnEnterEffectHandler", // as-enters P/T and keywords on a fresh runtime copy
             "MayCastCommanderFromCommandZoneWithoutPayingManaCostHandler", // waived mana cost on a fresh payment copy
             "BronzeTabletAnteExchangeEffectHandler", // changes owner on a fresh runtime copy of the exiled card

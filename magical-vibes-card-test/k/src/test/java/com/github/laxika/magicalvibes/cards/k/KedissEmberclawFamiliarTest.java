@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LoxodonWarhammer;
 import com.github.laxika.magicalvibes.cards.t.Terror;
@@ -73,9 +74,9 @@ class KedissEmberclawFamiliarTest extends BaseCardTest {
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 18);
         harness.assertLife(otherOpponent, 18);
-        assertThat(gd.damageDealtBySourceToPlayerThisTurn(commander.getId(), otherOpponent.getId()))
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(commander.getId()).and(DamageHistory.toPlayer(otherOpponent.getId()))))
                 .isEqualTo(2);
-        assertThat(gd.damageDealtBySourceToPlayerThisTurn(kediss.getId(), otherOpponent.getId()))
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(kediss.getId()).and(DamageHistory.toPlayer(otherOpponent.getId()))))
                 .isZero();
         assertThat(gd.commanderDamageReceived.getOrDefault(otherOpponent.getId(), java.util.Map.of()))
                 .isEmpty();

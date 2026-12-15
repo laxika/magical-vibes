@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -29,7 +30,7 @@ class GrothamaAllDevouringTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player2, true);
 
-        assertThat(gd.damageDealtToPermanentsThisTurn.get(grothama.getId())).isEqualTo(2);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.toPermanent(grothama.getId()))).isEqualTo(2);
         harness.assertInGraveyard(player2, "Grizzly Bears");
         assertThat(attacker.getMarkedDamage()).isEqualTo(10);
     }

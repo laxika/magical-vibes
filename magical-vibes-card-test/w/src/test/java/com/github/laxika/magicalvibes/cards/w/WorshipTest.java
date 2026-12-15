@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.p.PlatinumAngel;
@@ -28,8 +29,8 @@ class WorshipTest extends BaseCardTest {
         shockPlayer1();
 
         harness.assertLife(player1, 1);
-        assertThat(gd.damageDealtToPlayersThisTurn.get(player1.getId())).isEqualTo(2);
-        assertThat(gd.noncombatDamageDealtToPlayersThisTurn.get(player1.getId())).isEqualTo(2);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.toPlayer(player1.getId()))).isEqualTo(2);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.noncombat().and(DamageHistory.toPlayer(player1.getId())))).isEqualTo(2);
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
     }
 
@@ -72,8 +73,8 @@ class WorshipTest extends BaseCardTest {
         resolveCombat(player2);
 
         harness.assertLife(player1, 1);
-        assertThat(gd.damageDealtToPlayersThisTurn.get(player1.getId())).isEqualTo(3);
-        assertThat(gd.combatDamageDealtToPlayersThisTurn.get(player1.getId())).isEqualTo(3);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.toPlayer(player1.getId()))).isEqualTo(3);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.combat().and(DamageHistory.toPlayer(player1.getId())))).isEqualTo(3);
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
     }
 
@@ -100,8 +101,8 @@ class WorshipTest extends BaseCardTest {
         shockPlayer1();
 
         harness.assertLife(player1, 1);
-        assertThat(gd.damageDealtToPlayersThisTurn.get(player1.getId())).isEqualTo(2);
-        assertThat(gd.noncombatDamageDealtToPlayersThisTurn.get(player1.getId())).isEqualTo(2);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.toPlayer(player1.getId()))).isEqualTo(2);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.noncombat().and(DamageHistory.toPlayer(player1.getId())))).isEqualTo(2);
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
     }
 

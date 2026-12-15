@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -30,7 +31,7 @@ class BloodcrazedGoblinTest extends BaseCardTest {
     void canAttackWhenOpponentDealtDamage() {
         harness.setLife(player2, 20);
         addCreatureReady(player1, new BloodcrazedGoblin());
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         declareAttackers(player1, List.of(0));
 
@@ -42,7 +43,7 @@ class BloodcrazedGoblinTest extends BaseCardTest {
     @DisplayName("Cannot attack when only the controller has been dealt damage")
     void cannotAttackWhenOnlyControllerDealtDamage() {
         addCreatureReady(player1, new BloodcrazedGoblin());
-        gd.recordDamageToPlayer(player1.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 1);
 
         assertThatThrownBy(() -> declareAttackers(player1, List.of(0)))
                 .isInstanceOf(IllegalStateException.class);
@@ -52,11 +53,10 @@ class BloodcrazedGoblinTest extends BaseCardTest {
     @DisplayName("Restriction is cleared at the start of a new turn")
     void restrictionClearedOnNewTurn() {
         addCreatureReady(player1, new BloodcrazedGoblin());
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         // Simulate new turn clearing the trackers (as TurnProgressionService does)
-        gd.playersDealtDamageThisTurn.clear();
-        gd.damageDealtToPlayersThisTurn.clear();
+        gd.beginTurnRecords();
 
         assertThatThrownBy(() -> declareAttackers(player1, List.of(0)))
                 .isInstanceOf(IllegalStateException.class);

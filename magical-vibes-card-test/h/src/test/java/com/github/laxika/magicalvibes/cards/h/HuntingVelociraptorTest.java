@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.t.ThunderingSpineback;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -11,7 +12,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -90,9 +90,7 @@ class HuntingVelociraptorTest extends BaseCardTest {
     @DisplayName("Combat damage dealt by the opponent does not satisfy your prowl condition")
     void opponentCombatDamageDoesNotQualify() {
         addSourceToBattlefield();
-        gd.combatDamageToPlayerControllerSubtypesThisTurn
-                .computeIfAbsent(player2.getId(), k -> ConcurrentHashMap.newKeySet())
-                .add(CardSubtype.DINOSAUR);
+        DamageHistoryFixtures.combatDamageToOpponentBy(gd, player2.getId(), CardSubtype.DINOSAUR);
         harness.setHand(player1, List.of(new ThunderingSpineback()));
         harness.addMana(player1, ManaColor.RED, 3);
 
@@ -136,8 +134,6 @@ class HuntingVelociraptorTest extends BaseCardTest {
     }
 
     private void recordDinosaurCombatDamage() {
-        gd.combatDamageToPlayerControllerSubtypesThisTurn
-                .computeIfAbsent(player1.getId(), k -> ConcurrentHashMap.newKeySet())
-                .add(CardSubtype.DINOSAUR);
+        DamageHistoryFixtures.combatDamageToOpponentBy(gd, player1.getId(), CardSubtype.DINOSAUR);
     }
 }

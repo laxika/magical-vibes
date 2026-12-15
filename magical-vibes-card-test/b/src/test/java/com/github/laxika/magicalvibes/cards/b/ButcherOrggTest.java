@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.g.GlorySeeker;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -109,8 +110,9 @@ class ButcherOrggTest extends BaseCardTest {
         assertThat(ownCreature.getMarkedDamage()).isEqualTo(2);
         assertThat(orgg.getMarkedDamage()).isEqualTo(2);
         assertThat(attacker.getMarkedDamage()).isZero();
-        assertThat(gd.combatDamageToPlayerControllerSubtypesThisTurn)
-                .containsKey(player2.getId()).doesNotContainKey(player1.getId());
+        assertThat(DamageHistory.sourceControllers(gd.turnHistory(),
+                DamageHistory.combat().and(DamageHistory.toAnyPlayer())))
+                .contains(player2.getId()).doesNotContain(player1.getId());
     }
 
     @Test

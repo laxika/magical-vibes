@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -113,7 +114,7 @@ class TalismanOfUnityTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.handleListChoice(player1, "WHITE");
 
-        assertThat(gd.damageDealtThisTurnBySource.getOrDefault(talisman.getId(), 0)).isEqualTo(1);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(talisman.getId()))).isEqualTo(1);
         harness.assertLife(player1, 19);
         harness.assertLife(player2, 20);
     }

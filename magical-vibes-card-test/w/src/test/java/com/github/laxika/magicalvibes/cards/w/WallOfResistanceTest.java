@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.u.UnyaroBeeSting;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -20,7 +21,7 @@ class WallOfResistanceTest extends BaseCardTest {
 
     /** Simulates the Wall having been dealt damage this turn. */
     private void recordDamageDealtTo(Permanent permanent) {
-        gd.recordDamageToPermanent(permanent.getId(), 1);
+        DamageHistoryFixtures.damageToPermanent(gd, permanent.getId(), 1);
     }
 
     private void advanceToEndStepAndResolve(Player activePlayer) {

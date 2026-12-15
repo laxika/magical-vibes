@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.n.NinjaOfTheDeepHours;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -90,7 +91,7 @@ class BurningTreeShamanTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BurningTreeShaman());
         harness.setGraveyard(player1, List.of(new SkarrganFirebird()));
         harness.addMana(player1, ManaColor.RED, 3);
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
@@ -108,7 +109,7 @@ class BurningTreeShamanTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BurningTreeShaman());
         harness.setGraveyard(player2, List.of(new SkarrganFirebird()));
         harness.addMana(player2, ManaColor.RED, 3);
-        gd.recordDamageToPlayer(player1.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 1);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 

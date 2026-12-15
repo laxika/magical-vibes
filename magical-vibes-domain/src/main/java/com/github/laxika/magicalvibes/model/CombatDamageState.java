@@ -52,7 +52,14 @@ public class CombatDamageState {
     public final Map<Integer, Integer> unpreventableAtkDamageTaken = new HashMap<>();
     public final Map<Integer, Integer> unpreventableDefDamageTaken = new HashMap<>();
 
-    public final Map<UUID, Integer> damageDealtToPermanentsBeforeStep = new HashMap<>();
+    /**
+     * The step's damage as it is dealt, one record for each source and recipient, recorded in the turn's damage
+     * history all at once when the step's damage has been dealt (CR 510.2), with each permanent's excess damage.
+     */
+    public final List<com.github.laxika.magicalvibes.model.rules.DamageRecord> pendingDamageRecords =
+            new ArrayList<>();
+    /** The excess damage (CR 120.10) each creature and planeswalker was dealt by the step's damage, once it is dealt. */
+    public final Map<UUID, Integer> combatExcessDamage = new LinkedHashMap<>();
     public final Map<UUID, Integer> markedDamageBeforeStep = new HashMap<>();
     public final Map<UUID, Integer> toughnessBeforeStep = new HashMap<>();
     public final Map<UUID, Integer> lethalDamageThresholdBeforeStep = new HashMap<>();

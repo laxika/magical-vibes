@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.i.IzzetSignet;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -22,7 +23,7 @@ class BurningTreeBloodscaleTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 1: enters with a +1/+1 counter after an opponent was dealt damage")
     void bloodthirstApplies() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castBloodscale();
 
         assertThat(findPermanent(player1, "Burning-Tree Bloodscale")
@@ -43,7 +44,7 @@ class BurningTreeBloodscaleTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 1 ignores damage dealt to its controller")
     void bloodthirstIgnoresControllerDamage() {
-        gd.recordDamageToPlayer(player1.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 1);
         castBloodscale();
 
         assertThat(findPermanent(player1, "Burning-Tree Bloodscale")
@@ -55,7 +56,7 @@ class BurningTreeBloodscaleTest extends BaseCardTest {
     @DisplayName("Bloodthirst 1 counts damage dealt after casting and before entering")
     void bloodthirstCountsDamageBeforeEntering() {
         harness.castFromHand(player1, new BurningTreeBloodscale(), "{2}{R}{G}");
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Burning-Tree Bloodscale")
@@ -159,8 +160,8 @@ class BurningTreeBloodscaleTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst adds only one counter even after multiple damage events")
     void bloodthirstDoesNotScaleWithDamage() {
-        gd.recordDamageToPlayer(player2.getId(), 3);
-        gd.recordDamageToPlayer(player2.getId(), 2);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 3);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 2);
         castBloodscale();
 
         assertThat(findPermanent(player1, "Burning-Tree Bloodscale")

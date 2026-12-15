@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.InnerSanctum;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -144,7 +145,7 @@ class ArtilleryBlastTest extends BaseCardTest {
         target.tap();
         castArtilleryBlast(target);
 
-        assertThat(gd.permanentsDealtDamageThisTurn).contains(target.getId());
+        assertThat(DamageHistory.permanentsDealtDamage(DamageHistory.records(gd.turnHistory()))).contains(target.getId());
     }
 
     @Test
@@ -156,7 +157,7 @@ class ArtilleryBlastTest extends BaseCardTest {
         castArtilleryBlast(target);
 
         assertThat(target.getMarkedDamage()).isZero();
-        assertThat(gd.permanentsDealtDamageThisTurn).doesNotContain(target.getId());
+        assertThat(DamageHistory.permanentsDealtDamage(DamageHistory.records(gd.turnHistory()))).doesNotContain(target.getId());
     }
 
     private void castArtilleryBlast(Permanent target) {

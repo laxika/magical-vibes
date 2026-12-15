@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
@@ -2767,10 +2768,9 @@ public class CastingCostService {
      * creature of any of the given subtypes (a Changeling creature counts as every subtype).
      */
     public boolean prowlConditionMet(GameData gameData, UUID playerId, Set<CardSubtype> subtypes) {
-        Set<CardSubtype> dealt = gameData.combatDamageToPlayerControllerSubtypesThisTurn
-                .getOrDefault(playerId, Set.of());
-        return subtypes.stream().anyMatch(dealt::contains)
-                || gameData.controllersDealtCombatDamageWithChangelingThisTurn.contains(playerId);
+        return playerId != null && DamageHistory.any(gameData.turnHistory(), DamageHistory.combat()
+                .and(DamageHistory.toAnyPlayer()).and(DamageHistory.byController(playerId))
+                .and(damage -> subtypes.stream().anyMatch(subtype -> DamageHistory.bySubtype(subtype).test(damage))));
     }
 
     /**

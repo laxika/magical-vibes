@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -43,7 +44,8 @@ public class ReturnDamagedCreaturesThatDiedUnderControlEffectHandler implements 
         if (sourcePermanentId == null) {
             return;
         }
-        Set<UUID> cardIds = gameData.creatureCardsDamagedBySourceThatDiedThisTurn.get(sourcePermanentId);
+        Set<UUID> cardIds = DamageHistory.damagedCreatureCardsInGraveyard(gameData.turnHistory(),
+                DamageHistory.by(sourcePermanentId));
         if (cardIds == null || cardIds.isEmpty()) {
             return;
         }

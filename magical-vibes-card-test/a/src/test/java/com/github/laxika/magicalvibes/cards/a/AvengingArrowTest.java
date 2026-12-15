@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JaceArchitectOfThought;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
@@ -24,7 +25,7 @@ class AvengingArrowTest extends BaseCardTest {
     @DisplayName("Destroys a creature that dealt combat damage to a player this turn")
     void destroysCreatureThatDealtCombatDamage() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.recordDamageDealtBySource(bears.getId(), 2);
+        DamageHistoryFixtures.damageBySource(gd, bears.getId(), 2);
 
         castArrow(bears);
 
@@ -64,7 +65,7 @@ class AvengingArrowTest extends BaseCardTest {
     @DisplayName("Cannot target a creature that was only dealt damage itself")
     void cannotTargetCreatureThatOnlyTookDamage() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.permanentsDealtDamageThisTurn.add(bears.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, bears.getId());
 
         harness.setHand(player1, List.of(new AvengingArrow()));
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -79,7 +80,7 @@ class AvengingArrowTest extends BaseCardTest {
     void regenerationShieldSavesTheCreature() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         gd.addRegenerationShields(bears.getId(), 1);
-        gd.recordDamageDealtBySource(bears.getId(), 2);
+        DamageHistoryFixtures.damageBySource(gd, bears.getId(), 2);
 
         castArrow(bears);
 

@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.model.condition;
 
 /**
  * The source permanent was dealt at least {@code minimumAmount} damage this turn. Backed by
- * {@code GameData.damageDealtToPermanentsThisTurn}; prevented damage is excluded, and the total
+ * the turn's damage history ({@code DamageHistory}); prevented damage is excluded, and the total
  * survives effects that remove marked damage, such as regeneration.
  */
 public record SelfWasDealtDamageThisTurn(int minimumAmount) implements Condition {

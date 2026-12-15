@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BloodMoon;
 import com.github.laxika.magicalvibes.cards.s.Squire;
@@ -88,7 +89,7 @@ class GiantSharkTest extends BaseCardTest {
         Permanent shark = addReadyShark(player2);
         Permanent attacker = addCreatureReady(player1, new Squire());
         attacker.setAttacking(true);
-        gd.permanentsDealtDamageThisTurn.add(attacker.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, attacker.getId());
 
         prepareDeclareBlockers(player1);
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
@@ -125,7 +126,7 @@ class GiantSharkTest extends BaseCardTest {
         shark.setAttacking(true);
         shark.setAttackTarget(player2.getId());
         Permanent blocker = addCreatureReady(player2, new Squire());
-        gd.permanentsDealtDamageThisTurn.add(blocker.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, blocker.getId());
 
         prepareDeclareBlockers(player1);
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
@@ -146,8 +147,8 @@ class GiantSharkTest extends BaseCardTest {
         shark.setAttackTarget(player2.getId());
         Permanent first = addCreatureReady(player2, new Squire());
         Permanent second = addCreatureReady(player2, new Squire());
-        gd.permanentsDealtDamageThisTurn.add(first.getId());
-        gd.permanentsDealtDamageThisTurn.add(second.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, first.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, second.getId());
 
         prepareDeclareBlockers(player1);
         gs.declareBlockers(gd, player2, List.of(

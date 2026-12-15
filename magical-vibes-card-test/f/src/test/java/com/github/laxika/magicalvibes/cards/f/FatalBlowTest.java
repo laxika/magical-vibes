@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -21,7 +22,7 @@ class FatalBlowTest extends BaseCardTest {
     @DisplayName("Destroys target creature that was dealt damage this turn")
     void destroysCreatureDealtDamage() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.permanentsDealtDamageThisTurn.add(bears.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, bears.getId());
 
         harness.setHand(player1, List.of(new FatalBlow()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -65,7 +66,7 @@ class FatalBlowTest extends BaseCardTest {
     @DisplayName("Cannot target a noncreature permanent even if it was dealt damage this turn")
     void cannotTargetDamagedNoncreaturePermanent() {
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
-        gd.permanentsDealtDamageThisTurn.add(forest.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, forest.getId());
 
         harness.setHand(player1, List.of(new FatalBlow()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -79,7 +80,7 @@ class FatalBlowTest extends BaseCardTest {
     void cannotRegenerate() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         gd.addRegenerationShields(bears.getId(), 1);
-        gd.permanentsDealtDamageThisTurn.add(bears.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, bears.getId());
 
         harness.setHand(player1, List.of(new FatalBlow()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -94,7 +95,7 @@ class FatalBlowTest extends BaseCardTest {
     @DisplayName("Can target own creature that was dealt damage this turn")
     void canTargetOwnCreature() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.permanentsDealtDamageThisTurn.add(bears.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, bears.getId());
 
         harness.setHand(player1, List.of(new FatalBlow()));
         harness.addMana(player1, ManaColor.BLACK, 1);

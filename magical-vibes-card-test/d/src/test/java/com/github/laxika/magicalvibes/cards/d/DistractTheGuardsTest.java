@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -13,7 +14,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -53,12 +53,8 @@ class DistractTheGuardsTest extends BaseCardTest {
     void castsForFreerunningAfterCommanderDamage() {
         Card commander = new GrizzlyBears();
         gd.makeCommander(player1.getId(), commander);
-        gd.combatDamageToPlayersThisTurn.put(commander.getId(), ConcurrentHashMap.newKeySet());
-        gd.combatDamageToPlayersThisTurn.get(commander.getId()).add(player2.getId());
-        gd.damageSourcesControlledByPlayerThisTurn
-                .computeIfAbsent(player1.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(commander.getId());
-        gd.combatDamageSourcesThatWereCommandersThisTurn.add(commander.getId());
+        DamageHistoryFixtures.combatDamageToPlayerBySource(gd, commander.getId(), player1.getId(), player2.getId(),
+                true);
 
         castForFreerunning();
 
@@ -78,9 +74,7 @@ class DistractTheGuardsTest extends BaseCardTest {
     }
 
     private void markAssassinCombatDamage() {
-        gd.combatDamageToPlayerControllerSubtypesThisTurn
-                .computeIfAbsent(player1.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(CardSubtype.ASSASSIN);
+        DamageHistoryFixtures.combatDamageToOpponentBy(gd, player1.getId(), CardSubtype.ASSASSIN);
     }
 
     @Test
@@ -102,9 +96,7 @@ class DistractTheGuardsTest extends BaseCardTest {
     @Test
     @DisplayName("Another player's Assassin combat damage does not enable freerunning")
     void opponentAssassinDamageDoesNotQualify() {
-        gd.combatDamageToPlayerControllerSubtypesThisTurn
-                .computeIfAbsent(player2.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(CardSubtype.ASSASSIN);
+        DamageHistoryFixtures.combatDamageToOpponentBy(gd, player2.getId(), CardSubtype.ASSASSIN);
 
         harness.setHand(player1, List.of(new DistractTheGuards()));
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -118,7 +110,7 @@ class DistractTheGuardsTest extends BaseCardTest {
     @Test
     @DisplayName("Combat damage with changeling enables freerunning")
     void changelingCombatDamageQualifies() {
-        gd.controllersDealtCombatDamageWithChangelingThisTurn.add(player1.getId());
+        DamageHistoryFixtures.changelingCombatDamageToOpponent(gd, player1.getId());
 
         castForFreerunning();
 
@@ -129,14 +121,8 @@ class DistractTheGuardsTest extends BaseCardTest {
     @DisplayName("Combat damage with a non-Assassin noncommander does not enable freerunning")
     void ordinaryCreatureCombatDamageDoesNotQualify() {
         Card bear = new GrizzlyBears();
-        gd.combatDamageToPlayersThisTurn.put(bear.getId(), ConcurrentHashMap.newKeySet());
-        gd.combatDamageToPlayersThisTurn.get(bear.getId()).add(player2.getId());
-        gd.damageSourcesControlledByPlayerThisTurn
-                .computeIfAbsent(player1.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(bear.getId());
-        gd.combatDamageToPlayerControllerSubtypesThisTurn
-                .computeIfAbsent(player1.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(CardSubtype.BEAR);
+        DamageHistoryFixtures.combatDamageToPlayerBySource(gd, bear.getId(), player1.getId(), player2.getId(), false);
+        DamageHistoryFixtures.combatDamageToOpponentBy(gd, player1.getId(), CardSubtype.BEAR);
 
         harness.setHand(player1, List.of(new DistractTheGuards()));
         harness.addMana(player1, ManaColor.WHITE, 1);

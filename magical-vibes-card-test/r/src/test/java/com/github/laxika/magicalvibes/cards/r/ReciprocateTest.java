@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.b.BloodRites;
 import com.github.laxika.magicalvibes.cards.f.Frostwielder;
 import com.github.laxika.magicalvibes.cards.w.WanderingOnes;
@@ -12,7 +13,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -24,9 +24,7 @@ class ReciprocateTest extends BaseCardTest {
     @DisplayName("Exiles a creature that dealt damage to you this turn")
     void exilesCreatureThatDealtDamageToYou() {
         Permanent creature = addCreatureReady(player2, new WanderingOnes());
-        gd.combatDamageToPlayersThisTurn
-                .computeIfAbsent(creature.getId(), k -> ConcurrentHashMap.newKeySet())
-                .add(player1.getId());
+        DamageHistoryFixtures.damageBySourceToPlayer(gd, creature.getId(), player1.getId(), true);
 
         castReciprocate(player1, creature.getId());
 
@@ -39,9 +37,7 @@ class ReciprocateTest extends BaseCardTest {
     @DisplayName("Cannot target a creature that dealt damage only to another player")
     void cannotTargetCreatureThatDealtDamageToAnotherPlayer() {
         Permanent creature = addCreatureReady(player2, new WanderingOnes());
-        gd.combatDamageToPlayersThisTurn
-                .computeIfAbsent(creature.getId(), k -> ConcurrentHashMap.newKeySet())
-                .add(player2.getId());
+        DamageHistoryFixtures.damageBySourceToPlayer(gd, creature.getId(), player2.getId(), true);
 
         assertThatThrownBy(() -> castReciprocate(player1, creature.getId()))
                 .isInstanceOf(IllegalStateException.class);

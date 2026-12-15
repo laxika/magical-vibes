@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.filter;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsChosenPermanentPredicate;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
@@ -221,7 +222,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
-import java.util.HashSet;
 import com.github.laxika.magicalvibes.model.Zone;
 import java.util.List;
 import java.util.Map;
@@ -1562,23 +1562,15 @@ class PredicateEvaluationServiceTest {
         @DisplayName("PermanentControllerDealtCombatDamageBySubtypeThisTurnPredicate counts the different creatures of the subtype")
         void controllerDealtCombatDamageBySubtypeCountsDifferentSources() {
             Permanent target = addPermanent(player2Id, createCreature("Target", 2, 2, CardColor.GREEN));
-            UUID pirateOne = UUID.randomUUID();
-            UUID pirateTwo = UUID.randomUUID();
-            UUID changeling = UUID.randomUUID();
-            UUID bear = UUID.randomUUID();
-            for (UUID source : List.of(pirateOne, pirateTwo, bear)) {
-                gd.combatDamageToPlayersThisTurn.put(source, new HashSet<>(Set.of(player2Id)));
-            }
-            gd.combatDamageSourceSubtypesThisTurn.put(pirateOne, Set.of(CardSubtype.PIRATE));
-            gd.combatDamageSourceSubtypesThisTurn.put(pirateTwo, Set.of(CardSubtype.PIRATE));
-            gd.combatDamageSourceSubtypesThisTurn.put(bear, Set.of(CardSubtype.BEAR));
+            DamageHistoryFixtures.combatDamageToOpponentBy(gd, player1Id, CardSubtype.PIRATE);
+            DamageHistoryFixtures.combatDamageToOpponentBy(gd, player1Id, CardSubtype.PIRATE);
+            DamageHistoryFixtures.combatDamageToOpponentBy(gd, player1Id, CardSubtype.BEAR);
             PermanentControllerDealtCombatDamageBySubtypeThisTurnPredicate predicate =
                     new PermanentControllerDealtCombatDamageBySubtypeThisTurnPredicate(CardSubtype.PIRATE, 3);
 
             assertThat(evaluator.matchesPermanentPredicate(gd, target, predicate)).isFalse();
 
-            gd.combatDamageToPlayersThisTurn.put(changeling, new HashSet<>(Set.of(player2Id)));
-            gd.combatDamageSourcesWithChangelingThisTurn.add(changeling);
+            DamageHistoryFixtures.changelingCombatDamageToOpponent(gd, player1Id);
             assertThat(evaluator.matchesPermanentPredicate(gd, target, predicate)).isTrue();
 
             Permanent ownPermanent = addPermanent(player1Id, createCreature("Own", 2, 2, CardColor.GREEN));
@@ -2414,7 +2406,7 @@ class PredicateEvaluationServiceTest {
         @DisplayName("PermanentDealtDamageThisTurnPredicate matches permanent dealt damage this turn")
         void dealtDamageThisTurnPredicateMatches() {
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
-            gd.permanentsDealtDamageThisTurn.add(perm.getId());
+            DamageHistoryFixtures.damageToPermanent(gd, perm.getId());
 
             assertThat(evaluator.matchesPermanentPredicate(gd, perm, new PermanentDealtDamageThisTurnPredicate())).isTrue();
         }
@@ -2433,12 +2425,12 @@ class PredicateEvaluationServiceTest {
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
             UUID spellCardId = UUID.randomUUID();
             UUID otherSourceId = UUID.randomUUID();
-            gd.recordDamageToPermanentFromSource(perm.getId(), 2, otherSourceId, "Shock");
+            DamageHistoryFixtures.damageToPermanentBy(gd, otherSourceId, perm.getId(), 2);
 
             assertThat(evaluator.matchesPermanentPredicate(gd, perm,
                     new PermanentDealtDamageThisTurnBySourcePredicate(spellCardId))).isFalse();
 
-            gd.recordDamageToPermanentFromSource(perm.getId(), 1, spellCardId, "Reckless Blaze");
+            DamageHistoryFixtures.damageToPermanentBy(gd, spellCardId, perm.getId(), 1);
 
             assertThat(evaluator.matchesPermanentPredicate(gd, perm,
                     new PermanentDealtDamageThisTurnBySourcePredicate(spellCardId))).isTrue();
@@ -2479,8 +2471,8 @@ class PredicateEvaluationServiceTest {
         void dealtExcessDamageThisTurnPredicateMatchesOnlyExcessDamage() {
             Permanent excess = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
             Permanent damaged = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
-            gd.permanentsDealtExcessDamageThisTurn.add(excess.getId());
-            gd.permanentsDealtDamageThisTurn.add(damaged.getId());
+            DamageHistoryFixtures.excessDamageToCreature(gd, excess.getId());
+            DamageHistoryFixtures.damageToPermanent(gd, damaged.getId());
 
             assertThat(evaluator.matchesPermanentPredicate(gd, excess, new PermanentDealtExcessDamageThisTurnPredicate())).isTrue();
             assertThat(evaluator.matchesPermanentPredicate(gd, damaged, new PermanentDealtExcessDamageThisTurnPredicate())).isFalse();
@@ -2490,7 +2482,7 @@ class PredicateEvaluationServiceTest {
         @DisplayName("PermanentDealtDamageThisTurnPredicate returns false when gameData is null")
         void dealtDamageThisTurnPredicateReturnsFalseWithNullGameData() {
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
-            gd.permanentsDealtDamageThisTurn.add(perm.getId());
+            DamageHistoryFixtures.damageToPermanent(gd, perm.getId());
 
             assertThat(evaluator.matchesPermanentPredicate(perm, new PermanentDealtDamageThisTurnPredicate(), null)).isFalse();
         }

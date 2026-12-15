@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.b.BorosReckoner;
@@ -70,7 +71,7 @@ class ExecutionersSwingTest extends BaseCardTest {
     @DisplayName("Cannot target a creature that was only dealt damage itself")
     void cannotTargetCreatureThatOnlyTookDamage() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GreensideWatcher());
-        gd.permanentsDealtDamageThisTurn.add(bears.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, bears.getId());
 
         prepareCast();
 
@@ -174,7 +175,7 @@ class ExecutionersSwingTest extends BaseCardTest {
     }
 
     private void markDealtDamage(Permanent permanent) {
-        gd.recordDamageDealtBySource(permanent.getId(), 2);
+        DamageHistoryFixtures.damageBySource(gd, permanent.getId(), 2);
     }
 
     private void prepareCast() {

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeonardoDaVinci;
 import com.github.laxika.magicalvibes.cards.v.VedalkenOrrery;
@@ -13,8 +14,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -48,9 +47,7 @@ class OverpoweringAttackTest extends BaseCardTest {
     @Test
     @DisplayName("Freerunning casts for {2}{R} after qualifying combat damage")
     void castsForFreerunningAfterAssassinDamage() {
-        gd.combatDamageToPlayerControllerSubtypesThisTurn
-                .computeIfAbsent(player1.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(CardSubtype.ASSASSIN);
+        DamageHistoryFixtures.combatDamageToOpponentBy(gd, player1.getId(), CardSubtype.ASSASSIN);
         harness.setHand(player1, List.of(new OverpoweringAttack()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -149,11 +146,8 @@ class OverpoweringAttackTest extends BaseCardTest {
     @DisplayName("Freerunning accepts combat damage from a controlled commander")
     void castsForFreerunningAfterCommanderDamage() {
         Permanent commander = addCreatureReady(player1, new LeonardoDaVinci());
-        gd.damageSourcesControlledByPlayerThisTurn
-                .computeIfAbsent(player1.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(commander.getId());
-        gd.combatDamageToPlayersThisTurn.put(commander.getId(), Set.of(player2.getId()));
-        gd.combatDamageSourcesThatWereCommandersThisTurn.add(commander.getId());
+        DamageHistoryFixtures.combatDamageToPlayerBySource(gd, commander.getId(), player1.getId(), player2.getId(),
+                true);
         harness.setHand(player1, List.of(new OverpoweringAttack()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -189,9 +183,7 @@ class OverpoweringAttackTest extends BaseCardTest {
     @Test
     @DisplayName("An opponent's Assassin combat damage does not enable freerunning")
     void opponentsDamageDoesNotEnableFreerunning() {
-        gd.combatDamageToPlayerControllerSubtypesThisTurn
-                .computeIfAbsent(player2.getId(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(CardSubtype.ASSASSIN);
+        DamageHistoryFixtures.combatDamageToOpponentBy(gd, player2.getId(), CardSubtype.ASSASSIN);
         harness.setHand(player1, List.of(new OverpoweringAttack()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);

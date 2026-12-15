@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.Memnite;
@@ -19,7 +20,7 @@ class TwinsOfDiscordTest extends BaseCardTest {
 
     @Test
     void doesNotGrantBloodthirstToItselfWhenAnOpponentWasDealtDamage() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         Permanent twins = harness.enterBattlefieldAndReturn(player1, new TwinsOfDiscord());
 
@@ -29,7 +30,7 @@ class TwinsOfDiscordTest extends BaseCardTest {
     @Test
     void bloodthirstStaticAbilityPutsCountersOnOtherColorlessCreaturesOnly() {
         harness.enterBattlefieldAndReturn(player1, new TwinsOfDiscord());
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         Permanent memnite = harness.enterBattlefieldAndReturn(player1, new Memnite());
         Permanent bears = harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -102,7 +103,7 @@ class TwinsOfDiscordTest extends BaseCardTest {
     @Test
     void anotherTwinsReceivesOnlyTheBloodthirstGrantedByTheFirst() {
         harness.enterBattlefieldAndReturn(player1, new TwinsOfDiscord());
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         Permanent secondTwins = harness.enterBattlefieldAndReturn(player1, new TwinsOfDiscord());
 
@@ -113,7 +114,7 @@ class TwinsOfDiscordTest extends BaseCardTest {
     void multipleTwinsGrantCumulativeBloodthirst() {
         harness.enterBattlefieldAndReturn(player1, new TwinsOfDiscord());
         harness.enterBattlefieldAndReturn(player1, new TwinsOfDiscord());
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         Permanent creature = harness.enterBattlefieldAndReturn(player1, new Memnite());
 
@@ -132,7 +133,7 @@ class TwinsOfDiscordTest extends BaseCardTest {
     @Test
     void damageToControllerDoesNotEnableBloodthirst() {
         harness.enterBattlefieldAndReturn(player1, new TwinsOfDiscord());
-        gd.recordDamageToPlayer(player1.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 1);
 
         Permanent creature = harness.enterBattlefieldAndReturn(player1, new Memnite());
 
@@ -142,8 +143,8 @@ class TwinsOfDiscordTest extends BaseCardTest {
     @Test
     void doesNotGrantBloodthirstToOpponentsCreatures() {
         harness.enterBattlefieldAndReturn(player1, new TwinsOfDiscord());
-        gd.recordDamageToPlayer(player1.getId(), 1);
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         Permanent creature = harness.enterBattlefieldAndReturn(player2, new Memnite());
 

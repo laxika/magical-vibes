@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.turn;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
+import com.github.laxika.magicalvibes.model.rules.TurnHistory;
 import com.github.laxika.magicalvibes.model.effect.ControlPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.model.effect.SkipNextEffect;
@@ -902,10 +904,20 @@ public class TurnProgressionService {
             gameData.playersDealtCombatDamageLastTurn.add(nextActive);
         }
         gameData.permanentDamageSourceNamesToPlayersLastTurn.clear();
-        gameData.permanentDamageSourceNamesToPlayersThisTurn.forEach((playerId, sourceNames) ->
-                gameData.permanentDamageSourceNamesToPlayersLastTurn.put(playerId, new HashSet<>(sourceNames)));
         gameData.noncombatDamageDealtToPlayersLastTurn.clear();
-        gameData.noncombatDamageDealtToPlayersLastTurn.putAll(gameData.noncombatDamageDealtToPlayersThisTurn);
+        TurnHistory turnHistory = gameData.turnHistory();
+        DamageHistory.playersDealtDamage(turnHistory, damage -> true).forEach(playerId -> {
+            Set<String> sourceNames = DamageHistory.sourceNames(turnHistory, DamageHistory.toPlayer(playerId)
+                    .and(DamageHistory.byPermanent()));
+            if (!sourceNames.isEmpty()) {
+                gameData.permanentDamageSourceNamesToPlayersLastTurn.put(playerId, new HashSet<>(sourceNames));
+            }
+            int noncombat = DamageHistory.sum(turnHistory, DamageHistory.noncombat()
+                    .and(DamageHistory.toPlayer(playerId)));
+            if (noncombat > 0) {
+                gameData.noncombatDamageDealtToPlayersLastTurn.put(playerId, noncombat);
+            }
+        });
         gameData.handSizeAtTurnStart.clear();
         List<Card> handAtTurnStart = gameData.playerHands.get(nextActive);
         gameData.handSizeAtTurnStart.put(nextActive, handAtTurnStart == null ? 0 : handAtTurnStart.size());

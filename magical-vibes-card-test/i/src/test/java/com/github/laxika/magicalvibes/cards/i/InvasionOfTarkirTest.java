@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.w.WhipOfErebos;
 import com.github.laxika.magicalvibes.cards.d.DefiantThundermaw;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -139,8 +140,8 @@ class InvasionOfTarkirTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isEqualTo(2);
-        assertThat(gd.damageDealtThisTurnBySource.getOrDefault(dragon.getId(), 0)).isEqualTo(2);
-        assertThat(gd.damageDealtThisTurnBySource.getOrDefault(thundermaw.getId(), 0)).isZero();
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(dragon.getId()))).isEqualTo(2);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(thundermaw.getId()))).isZero();
     }
 
     @Test

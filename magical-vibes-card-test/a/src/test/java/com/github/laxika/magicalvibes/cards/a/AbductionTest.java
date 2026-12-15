@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.FatalBlow;
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.h.HowlingMine;
@@ -63,7 +64,7 @@ class AbductionTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        gd.permanentsDealtDamageThisTurn.add(creature.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, creature.getId());
         harness.setHand(player1, List.of(new FatalBlow()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.castAndResolveInstant(player1, 0, creature.getId()); // creature dies, trigger goes on stack
@@ -88,7 +89,7 @@ class AbductionTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        gd.permanentsDealtDamageThisTurn.add(creature.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, creature.getId());
         harness.setHand(player1, List.of(new FatalBlow()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.castAndResolveInstant(player1, 0, creature.getId());
@@ -200,7 +201,7 @@ class AbductionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.castAndResolveInstant(player1, 0, aura.getId());
 
-        gd.permanentsDealtDamageThisTurn.add(creature.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, creature.getId());
         harness.setHand(player1, List.of(new FatalBlow()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.castAndResolveInstant(player1, 0, creature.getId());

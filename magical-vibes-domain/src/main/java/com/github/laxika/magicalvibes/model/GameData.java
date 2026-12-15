@@ -753,23 +753,6 @@ public class GameData {
      * (Abandoned Sarcophagus "and it wasn't cycled").
      */
     public UUID cardEnteringGraveyardByCycling;
-    public final Map<UUID, Set<UUID>> creatureCardsDamagedThisTurnBySourcePermanent = new ConcurrentHashMap<>();
-    /** Source object id (permanent or spell card) → creature card ids it damaged this turn. */
-    public final Map<UUID, Set<UUID>> creatureCardsDamagedThisTurnBySource = new ConcurrentHashMap<>();
-    /** Controller id → creature card ids damaged this turn by a source that controller controlled at the time of damage. */
-    public final Map<UUID, Set<UUID>> creatureCardsDamagedThisTurnByController = new ConcurrentHashMap<>();
-    /** Permanent IDs that dealt damage to another creature this turn; survives that creature leaving the battlefield. */
-    public final Set<UUID> sourcesThatDealtDamageToCreaturesThisTurn = ConcurrentHashMap.newKeySet();
-    /**
-     * Source permanent ids that dealt damage to a creature which later died this turn (Krovikan Vampire
-     * intervening-if). Survives the card leaving the graveyard; cleared at turn cleanup.
-     */
-    public final Set<UUID> sourcesWhoseDamagedCreaturesDiedThisTurn = ConcurrentHashMap.newKeySet();
-    /**
-     * Source permanent id → creature card ids it damaged that died this turn and are still continuously
-     * in a graveyard (Krovikan Vampire return). Pruned when a card leaves any graveyard.
-     */
-    public final Map<UUID, Set<UUID>> creatureCardsDamagedBySourceThatDiedThisTurn = new ConcurrentHashMap<>();
     /** Permanents each exploit source sacrificed as its exploit ability resolved, keyed by the source permanent id. */
     public final Map<UUID, Set<UUID>> exploitedPermanentIdsBySource = new ConcurrentHashMap<>();
     /** Seraph: source Seraph permanent id → permanent ids of the creatures it returned under a player's control. */
@@ -2866,38 +2849,21 @@ public class GameData {
     /** Tracks how much life each player lost during the immediately preceding turn. */
     public final Map<UUID, Integer> lifeLostLastTurn = new ConcurrentHashMap<>();
 
-    /** Tracks which permanents dealt combat damage to which players this turn.
-     *  Maps source permanent UUID → set of damaged player UUIDs. */
-    public final Map<UUID, Set<UUID>> combatDamageToPlayersThisTurn = new ConcurrentHashMap<>();
     /** Tracks which players were dealt combat damage by a creature with each name this game. */
     public final Map<String, Set<UUID>> combatDamageToPlayersByCreatureNameThisGame =
             new ConcurrentHashMap<>();
     /** Tracks which players each permanent dealt combat damage to during the current combat. */
     public final Map<UUID, Set<UUID>> combatDamageToPlayersThisCombat = new ConcurrentHashMap<>();
-    /** Tracks how much combat damage each player was dealt this turn. */
-    public final Map<UUID, Integer> combatDamageDealtToPlayersThisTurn = new ConcurrentHashMap<>();
     public final Set<UUID> playersDealtCombatDamageSinceTheirLastTurn = ConcurrentHashMap.newKeySet();
     public final Set<UUID> playersDealtCombatDamageLastTurn = ConcurrentHashMap.newKeySet();
 
-    /** Permanent IDs of creatures that dealt combat damage to a creature this turn. */
-    public final Set<UUID> combatDamageSourcesThatDealtToCreaturesThisTurn = ConcurrentHashMap.newKeySet();
 
-    /** Tracks which permanents dealt noncombat damage (spells/abilities) to which players this turn.
-     *  Maps source permanent UUID → set of damaged player UUIDs. Combined with
-     *  {@link #combatDamageToPlayersThisTurn}, gives every source that dealt any damage to a player
-     *  (Giltspire Avenger). Cleared at turn cleanup. */
-    public final Map<UUID, Set<UUID>> noncombatDamageToPlayersThisTurn = new ConcurrentHashMap<>();
 
-    /** Names of permanents that dealt damage to each player during this turn. */
-    public final Map<UUID, Set<String>> permanentDamageSourceNamesToPlayersThisTurn =
-            new ConcurrentHashMap<>();
 
     /** Names of permanents that dealt damage to each player during the immediately preceding turn. */
     public final Map<UUID, Set<String>> permanentDamageSourceNamesToPlayersLastTurn =
             new ConcurrentHashMap<>();
 
-    /** Tracks which creature permanents dealt damage to which players this turn. */
-    public final Map<UUID, Set<UUID>> creatureDamageToPlayersThisTurn = new ConcurrentHashMap<>();
 
     /** Players directly attacked during the current combat's attacker declaration. */
     public final Set<UUID> playersAttackedThisCombat = ConcurrentHashMap.newKeySet();
@@ -2934,100 +2900,14 @@ public class GameData {
     }
 
 
-    /** Records that {@code sourcePermanentId} dealt noncombat damage to {@code playerId} this turn.
-     *  No-op when the source permanent is unknown. */
-    public void recordNoncombatDamageSourceToPlayer(UUID sourcePermanentId, UUID playerId) {
-        if (sourcePermanentId == null) {
-            return;
-        }
-        noncombatDamageToPlayersThisTurn
-                .computeIfAbsent(sourcePermanentId, k -> ConcurrentHashMap.newKeySet())
-                .add(playerId);
-    }
-
-    /** Records the name of a permanent that dealt damage to a player this turn. */
-    public void recordPermanentDamageSourceNameToPlayer(String sourceName, UUID playerId) {
-        if (sourceName == null || playerId == null) {
-            return;
-        }
-        permanentDamageSourceNamesToPlayersThisTurn
-                .computeIfAbsent(playerId, ignored -> ConcurrentHashMap.newKeySet())
-                .add(sourceName);
-    }
-
-    /** Records that a creature permanent dealt damage to a player this turn. */
-    public void recordCreatureDamageSourceToPlayer(UUID sourcePermanentId, UUID playerId) {
-        if (sourcePermanentId == null || playerId == null) {
-            return;
-        }
-        creatureDamageToPlayersThisTurn
-                .computeIfAbsent(sourcePermanentId, k -> ConcurrentHashMap.newKeySet())
-                .add(playerId);
-        recordDamageRecipientBySource(sourcePermanentId, playerId);
-    }
-
-    /** Tracks how much damage each source dealt this turn, to every recipient (players, planeswalkers,
-     *  battles and creatures; combat and noncombat alike). Maps permanent or spell source UUID to total damage.
-     *  Used by "if [this] has dealt N or more damage this turn" (Chandra, Fire of Kaladesh).
-     *  Cleared at turn cleanup. */
-    public final Map<UUID, Integer> damageDealtThisTurnBySource = new ConcurrentHashMap<>();
-
-    /** Tracks how much damage each source dealt to each player this turn. Cleared at turn cleanup. */
-    public final Map<UUID, Map<UUID, Integer>> damageDealtToPlayersBySourceThisTurn =
-            new ConcurrentHashMap<>();
-
-    /** Tracks actual damage dealt by each sorcery spell cast this turn, keyed by card UUID. */
-    public final Map<UUID, Integer> sorcerySpellDamageDealtThisTurn = new ConcurrentHashMap<>();
-
     /** Tracks source objects that have dealt damage at least once. */
     public final Set<UUID> permanentsThatHaveDealtDamage = ConcurrentHashMap.newKeySet();
 
     /** Tracks source objects that have dealt combat damage at least once. */
     public final Set<UUID> permanentsThatHaveDealtCombatDamage = ConcurrentHashMap.newKeySet();
 
-    /** Tracks source objects that dealt damage to a creature this turn. */
-    public final Set<UUID> sourcePermanentsThatDealtDamageToCreaturesThisTurn =
-            ConcurrentHashMap.newKeySet();
-
     /** Tracks every player or permanent that each source permanent has dealt damage to this game. */
     public final Map<UUID, Set<UUID>> damageRecipientsBySource = new ConcurrentHashMap<>();
-
-    /** Tracks distinct damage sources by the player who controlled them when they dealt damage this turn. */
-    public final Map<UUID, Set<UUID>> damageSourcesControlledByPlayerThisTurn = new ConcurrentHashMap<>();
-
-    /** Records damage by a permanent or spell source. No-op for unknown sources or non-positive damage. */
-    public void recordDamageDealtBySource(UUID sourcePermanentId, int amount) {
-        if (sourcePermanentId == null || amount <= 0) {
-            return;
-        }
-        damageDealtThisTurnBySource.merge(sourcePermanentId, amount, Integer::sum);
-        permanentsThatHaveDealtDamage.add(sourcePermanentId);
-    }
-
-    /** Records that a source object dealt actual damage to another creature this turn. */
-    public void recordDamageDealtToCreatureBySource(UUID sourceId, UUID damagedPermanentId) {
-        if (sourceId != null && damagedPermanentId != null && !sourceId.equals(damagedPermanentId)) {
-            sourcePermanentsThatDealtDamageToCreaturesThisTurn.add(sourceId);
-        }
-    }
-
-    /** Records actual damage dealt by a sorcery spell this turn. */
-    public void recordSorcerySpellDamage(UUID spellCardId, int amount) {
-        if (spellCardId == null || amount <= 0) {
-            return;
-        }
-        sorcerySpellDamageDealtThisTurn.merge(spellCardId, amount, Integer::sum);
-    }
-
-    /** Records a distinct source as having dealt damage while controlled by {@code controllerId}. */
-    public void recordDamageSourceControlledBy(UUID sourceId, UUID controllerId) {
-        if (sourceId == null || controllerId == null) {
-            return;
-        }
-        damageSourcesControlledByPlayerThisTurn
-                .computeIfAbsent(controllerId, ignored -> ConcurrentHashMap.newKeySet())
-                .add(sourceId);
-    }
 
     /** Records a player or permanent that a source permanent actually dealt damage to. */
     public void recordDamageRecipientBySource(UUID sourcePermanentId, UUID recipientId) {
@@ -3039,123 +2919,17 @@ public class GameData {
                 .add(recipientId);
     }
 
-    /** Records actual damage dealt by a source permanent to a player this turn. */
-    public void recordDamageDealtBySourceToPlayer(UUID sourcePermanentId, UUID playerId, int amount) {
-        if (sourcePermanentId == null || playerId == null || amount <= 0) {
-            return;
-        }
-        recordDamageRecipientBySource(sourcePermanentId, playerId);
-        damageDealtToPlayersBySourceThisTurn
-                .computeIfAbsent(sourcePermanentId, ignored -> new ConcurrentHashMap<>())
-                .merge(playerId, amount, Integer::sum);
-        String sourceName = playerBattlefields.values().stream()
-                .flatMap(List::stream)
-                .filter(permanent -> sourcePermanentId.equals(permanent.getId()))
-                .map(permanent -> permanent.getCard().getName())
-                .findFirst()
-                .orElse(null);
-        recordPermanentDamageSourceNameToPlayer(sourceName, playerId);
-    }
-
-    /** Returns the damage a source permanent has dealt to a player this turn. */
-    public int damageDealtBySourceToPlayerThisTurn(UUID sourcePermanentId, UUID playerId) {
-        if (sourcePermanentId == null || playerId == null) {
-            return 0;
-        }
-        return damageDealtToPlayersBySourceThisTurn
-                .getOrDefault(sourcePermanentId, Map.of())
-                .getOrDefault(playerId, 0);
-    }
-
-    /** Tracks which players have been dealt damage this turn (from any source — combat, spells, abilities). */
-    public final Set<UUID> playersDealtDamageThisTurn = ConcurrentHashMap.newKeySet();
-
-    /** Tracks how much damage each player has been dealt this turn (from any source — combat, spells,
-     *  abilities; includes damage dealt as poison). Cleared at turn cleanup. Used by Final Punishment. */
-    public final Map<UUID, Integer> damageDealtToPlayersThisTurn = new ConcurrentHashMap<>();
-
-    /** Tracks how much damage each player has been dealt this turn by artifact sources. */
-    public final Map<UUID, Integer> artifactDamageDealtToPlayersThisTurn = new ConcurrentHashMap<>();
-
-    /** Tracks how much noncombat damage each player has been dealt this turn. */
-    public final Map<UUID, Integer> noncombatDamageDealtToPlayersThisTurn = new ConcurrentHashMap<>();
-
     /** Tracks how much noncombat damage each player was dealt during the immediately preceding turn. */
     public final Map<UUID, Integer> noncombatDamageDealtToPlayersLastTurn = new ConcurrentHashMap<>();
-
-    /** Tracks how much noncombat damage red sources controlled by each player dealt this turn. */
-    public final Map<UUID, Integer> redSourceNoncombatDamageThisTurn = new ConcurrentHashMap<>();
-
-    /** Records that {@code amount} damage was dealt to {@code playerId} this turn: marks the player as
-     *  having been dealt damage and accumulates the amount (for effects that read the total). No-op for
-     *  non-positive amounts. */
-    public void recordDamageToPlayer(UUID playerId, int amount) {
-        if (amount <= 0) {
-            return;
-        }
-        playersDealtDamageThisTurn.add(playerId);
-        damageDealtToPlayersThisTurn.merge(playerId, amount, Integer::sum);
-    }
-
-    /** Records damage dealt to a player, including the portion dealt by artifact sources. */
-    public void recordDamageToPlayer(UUID playerId, int amount, int artifactAmount) {
-        if (amount <= 0) {
-            return;
-        }
-        recordDamageToPlayer(playerId, amount);
-        if (artifactAmount > 0) {
-            artifactDamageDealtToPlayersThisTurn.merge(playerId, Math.min(amount, artifactAmount), Integer::sum);
-        }
-    }
-
-    /** Records that {@code amount} combat damage was dealt to {@code playerId} this turn. */
-    public void recordCombatDamageToPlayer(UUID playerId, int amount) {
-        if (amount <= 0) {
-            return;
-        }
-        combatDamageDealtToPlayersThisTurn.merge(playerId, amount, Integer::sum);
-    }
 
     /** Records that a creature with {@code creatureName} dealt combat damage to a player this game. */
     public void recordCombatDamageByCreatureNameToPlayer(String creatureName, UUID playerId) {
         if (creatureName == null || playerId == null) {
             return;
         }
-        recordPermanentDamageSourceNameToPlayer(creatureName, playerId);
         combatDamageToPlayersByCreatureNameThisGame
                 .computeIfAbsent(creatureName, ignored -> ConcurrentHashMap.newKeySet())
                 .add(playerId);
-    }
-
-    /** Records that {@code amount} noncombat damage was dealt to {@code playerId} this turn. */
-    public void recordNoncombatDamageToPlayer(UUID playerId, int amount) {
-        if (amount <= 0) {
-            return;
-        }
-        noncombatDamageDealtToPlayersThisTurn.merge(playerId, amount, Integer::sum);
-    }
-
-    /** Records noncombat damage dealt by a red source controlled by {@code controllerId}. */
-    public void recordRedSourceNoncombatDamage(UUID controllerId, Set<CardColor> sourceColors, int amount) {
-        if (controllerId == null || sourceColors == null || !sourceColors.contains(CardColor.RED) || amount <= 0) {
-            return;
-        }
-        redSourceNoncombatDamageThisTurn.merge(controllerId, amount, Integer::sum);
-    }
-
-    /** Tracks, per damaged player, the controller of the most recent red instant or sorcery spell that
-     *  dealt damage to them this turn. Maps damaged player UUID → that spell's controller UUID.
-     *  Used by Suffocation ("the controller of the last red instant or sorcery spell that dealt damage
-     *  to you this turn"). Cleared at turn cleanup. */
-    public final Map<UUID, UUID> lastRedSpellDamagerThisTurn = new ConcurrentHashMap<>();
-
-    /** Records that a red instant or sorcery spell controlled by {@code spellControllerId} dealt damage
-     *  to {@code damagedPlayerId} this turn, replacing any earlier such spell. */
-    public void recordRedSpellDamageToPlayer(UUID damagedPlayerId, UUID spellControllerId) {
-        if (damagedPlayerId == null || spellControllerId == null) {
-            return;
-        }
-        lastRedSpellDamagerThisTurn.put(damagedPlayerId, spellControllerId);
     }
 
     /** Snapshot of how many untapped lands each player controlled at the beginning of their most recent
@@ -3164,125 +2938,6 @@ public class GameData {
     public final Map<UUID, Integer> untappedLandsAtTurnStart = new ConcurrentHashMap<>();
     /** Snapshot of each active player's hand size when their current turn began. */
     public final Map<UUID, Integer> handSizeAtTurnStart = new ConcurrentHashMap<>();
-
-    /** Tracks which permanents (by UUID) have been dealt damage this turn (from any source — combat, spells, abilities).
-     *  Survives regeneration (which removes marked damage but does not undo "was dealt damage").
-     *  Cleared at start of new turn. */
-    public final Set<UUID> permanentsDealtDamageThisTurn = ConcurrentHashMap.newKeySet();
-
-    /** Tracks which permanents have been dealt noncombat damage this turn. */
-    public final Set<UUID> permanentsDealtNoncombatDamageThisTurn = ConcurrentHashMap.newKeySet();
-
-    /** Tracks which permanents have been dealt excess damage this turn, surviving regeneration. */
-    public final Set<UUID> permanentsDealtExcessDamageThisTurn = ConcurrentHashMap.newKeySet();
-
-    /** Tracks the total damage actually dealt to each permanent this turn. Prevented damage is not
-     *  included, and the total survives regeneration. Cleared at start of new turn. */
-    public final Map<UUID, Integer> damageDealtToPermanentsThisTurn = new ConcurrentHashMap<>();
-
-    /** Tracks actual damage dealt to each permanent this turn, grouped by damage source object. */
-    public final Map<UUID, Map<UUID, Integer>> damageDealtToPermanentsBySourceThisTurn =
-            new ConcurrentHashMap<>();
-
-    /** Tracks actual damage dealt to each permanent this turn, grouped by the controller of each damage source. */
-    public final Map<UUID, Map<UUID, Integer>> damageDealtToPermanentsBySourceControllerThisTurn =
-            new ConcurrentHashMap<>();
-
-    /** Snapshots the names of damage source objects seen this turn. */
-    public final Map<UUID, String> damageSourceNamesThisTurn = new ConcurrentHashMap<>();
-
-    /** Tracks controllers whose Giant, Wizard, or spell dealt damage to each permanent this turn. */
-    public final Map<UUID, Set<UUID>> qualifyingDamageControllersByPermanentThisTurn = new ConcurrentHashMap<>();
-
-    /** Tracks the controllers whose creatures or planeswalkers were dealt excess damage this turn. */
-    public final Set<UUID> controllersOfPermanentsDealtExcessDamageThisTurn = ConcurrentHashMap.newKeySet();
-
-    /** Records that {@code amount} damage was dealt to {@code permanentId} this turn. */
-    public void recordDamageToPermanent(UUID permanentId, int amount) {
-        if (permanentId == null || amount <= 0) {
-            return;
-        }
-        permanentsDealtDamageThisTurn.add(permanentId);
-        damageDealtToPermanentsThisTurn.merge(permanentId, amount, Integer::sum);
-    }
-
-    /** Records that {@code amount} noncombat damage was dealt to {@code permanentId} this turn. */
-    public void recordNoncombatDamageToPermanent(UUID permanentId, int amount) {
-        if (permanentId == null || amount <= 0) {
-            return;
-        }
-        recordDamageToPermanent(permanentId, amount);
-        permanentsDealtNoncombatDamageThisTurn.add(permanentId);
-    }
-
-    /** Records that a permanent was dealt excess damage this turn. */
-    public void recordPermanentDealtExcessDamageThisTurn(UUID permanentId) {
-        if (permanentId != null) {
-            permanentsDealtExcessDamageThisTurn.add(permanentId);
-        }
-    }
-
-    public void recordExcessDamageToPermanent(UUID permanentId) {
-        recordPermanentDealtExcessDamageThisTurn(permanentId);
-    }
-
-    /** Records actual damage dealt to a permanent together with the controller of its source. */
-    public void recordDamageToPermanent(UUID permanentId, int amount, UUID sourceId, String sourceName,
-                                        UUID sourceControllerId) {
-        recordDamageToPermanent(permanentId, amount);
-        recordDamageToPermanentFromSource(permanentId, amount, sourceId, sourceName, sourceControllerId);
-    }
-
-    /** Records the source attribution for actual damage already recorded for a permanent. */
-    public void recordDamageToPermanentFromSource(UUID permanentId, int amount, UUID sourceId,
-                                                  String sourceName) {
-        recordDamageToPermanentFromSource(permanentId, amount, sourceId, sourceName, null);
-    }
-
-    /** Records source attribution and source-controller attribution for actual damage. */
-    public void recordDamageToPermanentFromSource(UUID permanentId, int amount, UUID sourceId,
-                                                  String sourceName, UUID sourceControllerId) {
-        if (permanentId == null || amount <= 0) {
-            return;
-        }
-        if (sourceId != null) {
-            damageDealtToPermanentsBySourceThisTurn
-                    .computeIfAbsent(permanentId, ignored -> new ConcurrentHashMap<>())
-                    .merge(sourceId, amount, Integer::sum);
-            if (sourceName != null) {
-                damageSourceNamesThisTurn.putIfAbsent(sourceId, sourceName);
-            }
-        }
-        if (sourceControllerId != null) {
-            damageDealtToPermanentsBySourceControllerThisTurn
-                    .computeIfAbsent(permanentId, ignored -> new ConcurrentHashMap<>())
-                    .merge(sourceControllerId, amount, Integer::sum);
-        }
-    }
-
-    /** Records a controller whose qualifying Giant, Wizard, or spell dealt damage to a permanent. */
-    public void recordQualifyingDamageControllerToPermanent(UUID permanentId, UUID controllerId) {
-        if (permanentId == null || controllerId == null) {
-            return;
-        }
-        qualifyingDamageControllersByPermanentThisTurn
-                .computeIfAbsent(permanentId, ignored -> ConcurrentHashMap.newKeySet())
-                .add(controllerId);
-    }
-
-    /** Records an excess-damage event against a creature or planeswalker this turn. */
-    public void recordControllerOfPermanentDealtExcessDamageThisTurn(UUID controllerId) {
-        if (controllerId == null) {
-            return;
-        }
-        controllersOfPermanentsDealtExcessDamageThisTurn.add(controllerId);
-    }
-
-    /** Returns whether an opponent-controlled creature or planeswalker was dealt excess damage this turn. */
-    public boolean wasOpponentPermanentDealtExcessDamageThisTurn(UUID controllerId) {
-        return controllerId != null && controllersOfPermanentsDealtExcessDamageThisTurn.stream()
-                .anyMatch(damagedControllerId -> !controllerId.equals(damagedControllerId));
-    }
 
     /** Tracks which permanents (by UUID) have already provided their once-each-turn "you may pay {0}"
      *  alternative cast cost this turn (As Foretold). Cleared at start of new turn. */
@@ -3300,7 +2955,6 @@ public class GameData {
 
     /** Tracks which permanents' shared once-each-turn library-top play permissions have been used. */
     public final Set<UUID> oncePerTurnLibraryPlayPermissionsUsedThisTurn = ConcurrentHashMap.newKeySet();
-
 
 
     /**
@@ -3406,39 +3060,14 @@ public class GameData {
     public final Map<UUID, List<TriggeredAbility>> simultaneousDyingGrantedZoneChangeAbilities =
             new ConcurrentHashMap<>();
 
-    /** Tracks subtypes of creatures that dealt combat damage to players this turn.
-     *  Maps source permanent UUID → set of subtypes the creature had at the time of dealing damage.
-     *  Used by end-step triggers that check which subtypes dealt combat damage (e.g. Admiral Beckett Brass). */
-    public final Map<UUID, Set<CardSubtype>> combatDamageSourceSubtypesThisTurn = new ConcurrentHashMap<>();
 
-    /** Names of creature sources that dealt combat damage to players this turn. */
-    public final Map<UUID, String> combatDamageSourceNamesThisTurn = new ConcurrentHashMap<>();
 
-    /** Tracks which creatures that dealt combat damage to players this turn had the Changeling keyword.
-     *  These creatures count as having all creature subtypes for subtype-conditional triggers. */
-    public final Set<UUID> combatDamageSourcesWithChangelingThisTurn = ConcurrentHashMap.newKeySet();
 
-    /** Tracks which sources that dealt combat damage to players this turn were legendary. */
-    public final Set<UUID> combatDamageSourcesWithLegendaryThisTurn = ConcurrentHashMap.newKeySet();
 
-    /** Players dealt combat damage by each creature while that source was legendary. */
-    public final Map<UUID, Set<UUID>> legendaryCreatureCombatDamageToPlayersThisTurn = new ConcurrentHashMap<>();
 
-    /** Tracks, per player who controlled the source at damage time, the union of subtypes of creatures
-     *  they controlled that dealt combat damage to a player this turn. Used to evaluate the prowl
-     *  alternative cost ("if you dealt combat damage to a player this turn with a [subtype]"). */
-    public final Map<UUID, Set<CardSubtype>> combatDamageToPlayerControllerSubtypesThisTurn = new ConcurrentHashMap<>();
 
-    /** Per player who controlled the source at damage time, the creatures that dealt combat damage to a
-     *  player this turn, kept after the creatures leave the battlefield (Excess). */
-    public final Map<UUID, Set<UUID>> combatDamageDealersByControllerThisTurn = new ConcurrentHashMap<>();
 
-    /** Tracks which players dealt combat damage to a player this turn with a Changeling creature they
-     *  controlled (which counts as every creature subtype for prowl). */
-    public final Set<UUID> controllersDealtCombatDamageWithChangelingThisTurn = ConcurrentHashMap.newKeySet();
 
-    /** Tracks permanent IDs of commanders that dealt combat damage to a player this turn. */
-    public final Set<UUID> combatDamageSourcesThatWereCommandersThisTurn = ConcurrentHashMap.newKeySet();
 
     /** Tracks, per creature that participated in a block this turn, the union of subtypes the creatures it
      *  blocked or was blocked by had at the moment of the block (recorded at declare-blockers time). Used by
@@ -8284,46 +7913,11 @@ public class GameData {
         permanentAbilityResolutionsThisTurn.clear();
         playersWhoseCreatureSpellsWereCounteredByOpponentsThisTurn.clear();
         unreplacedDrawnCards.clear();
-        combatDamageToPlayersThisTurn.clear();
-        combatDamageDealtToPlayersThisTurn.clear();
-        combatDamageSourcesThatDealtToCreaturesThisTurn.clear();
-        noncombatDamageToPlayersThisTurn.clear();
-        permanentDamageSourceNamesToPlayersThisTurn.clear();
-        creatureDamageToPlayersThisTurn.clear();
-        damageDealtThisTurnBySource.clear();
-        sourcePermanentsThatDealtDamageToCreaturesThisTurn.clear();
-        damageDealtToPlayersBySourceThisTurn.clear();
-        sorcerySpellDamageDealtThisTurn.clear();
-        damageSourcesControlledByPlayerThisTurn.clear();
         playersAttackedThisCombat.clear();
-        combatDamageSourceSubtypesThisTurn.clear();
-        combatDamageSourceNamesThisTurn.clear();
-        combatDamageSourcesWithChangelingThisTurn.clear();
-        combatDamageSourcesWithLegendaryThisTurn.clear();
-        legendaryCreatureCombatDamageToPlayersThisTurn.clear();
-        combatDamageToPlayerControllerSubtypesThisTurn.clear();
-        combatDamageDealersByControllerThisTurn.clear();
-        controllersDealtCombatDamageWithChangelingThisTurn.clear();
-        combatDamageSourcesThatWereCommandersThisTurn.clear();
         combatBlockOpponentSubtypesThisTurn.clear();
         combatBlockOpponentColorsThisTurn.clear();
         creaturesInCombatWithChangelingThisTurn.clear();
-        playersDealtDamageThisTurn.clear();
-        damageDealtToPlayersThisTurn.clear();
-        artifactDamageDealtToPlayersThisTurn.clear();
-        noncombatDamageDealtToPlayersThisTurn.clear();
-        redSourceNoncombatDamageThisTurn.clear();
-        lastRedSpellDamagerThisTurn.clear();
         untappedLandsAtTurnStart.clear();
-        permanentsDealtDamageThisTurn.clear();
-        permanentsDealtNoncombatDamageThisTurn.clear();
-        permanentsDealtExcessDamageThisTurn.clear();
-        damageDealtToPermanentsThisTurn.clear();
-        damageDealtToPermanentsBySourceThisTurn.clear();
-        damageDealtToPermanentsBySourceControllerThisTurn.clear();
-        damageSourceNamesThisTurn.clear();
-        controllersOfPermanentsDealtExcessDamageThisTurn.clear();
-        qualifyingDamageControllersByPermanentThisTurn.clear();
         freeCastPermanentUsedThisTurn.clear();
         oncePerTurnExileCastPermissionsUsedThisTurn.clear();
         oncePerTurnLibraryCastPermissionsUsedThisTurn.clear();
@@ -8337,12 +7931,6 @@ public class GameData {
         permanentsThatAddedManaWithAbilityThisTurn.clear();
         firstResolutionTriggerKeysThisTurn.clear();
         tokenCreationReplacementUsedThisTurn.clear();
-        creatureCardsDamagedThisTurnBySourcePermanent.clear();
-        creatureCardsDamagedThisTurnBySource.clear();
-        creatureCardsDamagedThisTurnByController.clear();
-        sourcesThatDealtDamageToCreaturesThisTurn.clear();
-        sourcesWhoseDamagedCreaturesDiedThisTurn.clear();
-        creatureCardsDamagedBySourceThatDiedThisTurn.clear();
         playersAffectedByMeliraPoisonReplacementThisTurn.clear();
         additionalCombatMainPhasePairs = 0;
         additionalCombatMainPhasePairsReturnStep = null;
@@ -10557,7 +10145,8 @@ public class GameData {
         source.defDamageTakenBySource.forEach((key, value) -> copy.defDamageTakenBySource.put(key, new HashMap<>(value)));
         source.unpreventableAtkDamageTaken.forEach((key, value) -> copy.unpreventableAtkDamageTaken.put(key, value));
         source.unpreventableDefDamageTaken.forEach((key, value) -> copy.unpreventableDefDamageTaken.put(key, value));
-        source.damageDealtToPermanentsBeforeStep.forEach((key, value) -> copy.damageDealtToPermanentsBeforeStep.put(key, value));
+        copy.pendingDamageRecords.addAll(source.pendingDamageRecords);
+        copy.combatExcessDamage.putAll(source.combatExcessDamage);
         source.markedDamageBeforeStep.forEach((key, value) -> copy.markedDamageBeforeStep.put(key, value));
         source.toughnessBeforeStep.forEach((key, value) -> copy.toughnessBeforeStep.put(key, value));
         source.lethalDamageThresholdBeforeStep.forEach((key, value) -> copy.lethalDamageThresholdBeforeStep.put(key, value));
@@ -11049,77 +10638,24 @@ public class GameData {
         copy.greatestDiscardedCardManaValue = this.greatestDiscardedCardManaValue;
         copy.pendingRevealedPowerCostCards.putAll(this.pendingRevealedPowerCostCards);
         copy.pendingDiscardedCostCards.putAll(this.pendingDiscardedCostCards);
-        this.combatDamageToPlayersThisTurn.forEach((k, v) ->
-                copy.combatDamageToPlayersThisTurn.put(k, new HashSet<>(v)));
         this.combatDamageToPlayersByCreatureNameThisGame.forEach((k, v) ->
                 copy.combatDamageToPlayersByCreatureNameThisGame.put(k, new HashSet<>(v)));
         this.combatDamageToPlayersThisCombat.forEach((k, v) ->
                 copy.combatDamageToPlayersThisCombat.put(k, new HashSet<>(v)));
-        copy.combatDamageDealtToPlayersThisTurn.putAll(this.combatDamageDealtToPlayersThisTurn);
-        copy.combatDamageSourcesThatDealtToCreaturesThisTurn
-                .addAll(this.combatDamageSourcesThatDealtToCreaturesThisTurn);
-        this.noncombatDamageToPlayersThisTurn.forEach((k, v) ->
-                copy.noncombatDamageToPlayersThisTurn.put(k, new HashSet<>(v)));
-        this.permanentDamageSourceNamesToPlayersThisTurn.forEach((k, v) ->
-                copy.permanentDamageSourceNamesToPlayersThisTurn.put(k, new HashSet<>(v)));
         this.permanentDamageSourceNamesToPlayersLastTurn.forEach((k, v) ->
                 copy.permanentDamageSourceNamesToPlayersLastTurn.put(k, new HashSet<>(v)));
-        this.creatureDamageToPlayersThisTurn.forEach((k, v) ->
-                copy.creatureDamageToPlayersThisTurn.put(k, new HashSet<>(v)));
         this.playersWhoAttackedPlayersLastTurn.forEach((k, v) ->
                 copy.playersWhoAttackedPlayersLastTurn.put(k, new HashSet<>(v)));
-        copy.damageDealtThisTurnBySource.putAll(this.damageDealtThisTurnBySource);
-        this.damageDealtToPlayersBySourceThisTurn.forEach((sourceId, playerDamage) -> {
-            Map<UUID, Integer> copiedPlayerDamage = new ConcurrentHashMap<>();
-            copiedPlayerDamage.putAll(playerDamage);
-            copy.damageDealtToPlayersBySourceThisTurn.put(sourceId, copiedPlayerDamage);
-        });
-        copy.sorcerySpellDamageDealtThisTurn.putAll(this.sorcerySpellDamageDealtThisTurn);
         copy.permanentsThatHaveDealtDamage.addAll(this.permanentsThatHaveDealtDamage);
         copy.permanentsThatHaveDealtCombatDamage.addAll(this.permanentsThatHaveDealtCombatDamage);
-        copy.sourcePermanentsThatDealtDamageToCreaturesThisTurn
-                .addAll(this.sourcePermanentsThatDealtDamageToCreaturesThisTurn);
         this.damageRecipientsBySource.forEach((k, v) -> {
             Set<UUID> recipients = ConcurrentHashMap.newKeySet();
             recipients.addAll(v);
             copy.damageRecipientsBySource.put(k, recipients);
         });
-        this.damageSourcesControlledByPlayerThisTurn.forEach((k, v) -> {
-            Set<UUID> sources = ConcurrentHashMap.newKeySet();
-            sources.addAll(v);
-            copy.damageSourcesControlledByPlayerThisTurn.put(k, sources);
-        });
-        copy.playersDealtDamageThisTurn.addAll(this.playersDealtDamageThisTurn);
-        copy.damageDealtToPlayersThisTurn.putAll(this.damageDealtToPlayersThisTurn);
-        copy.artifactDamageDealtToPlayersThisTurn.putAll(this.artifactDamageDealtToPlayersThisTurn);
-        copy.noncombatDamageDealtToPlayersThisTurn.putAll(this.noncombatDamageDealtToPlayersThisTurn);
         copy.noncombatDamageDealtToPlayersLastTurn.putAll(this.noncombatDamageDealtToPlayersLastTurn);
-        copy.redSourceNoncombatDamageThisTurn.putAll(this.redSourceNoncombatDamageThisTurn);
-        copy.lastRedSpellDamagerThisTurn.putAll(this.lastRedSpellDamagerThisTurn);
         copy.untappedLandsAtTurnStart.putAll(this.untappedLandsAtTurnStart);
         copy.handSizeAtTurnStart.putAll(this.handSizeAtTurnStart);
-        copy.permanentsDealtDamageThisTurn.addAll(this.permanentsDealtDamageThisTurn);
-        copy.permanentsDealtNoncombatDamageThisTurn.addAll(this.permanentsDealtNoncombatDamageThisTurn);
-        copy.permanentsDealtExcessDamageThisTurn.addAll(this.permanentsDealtExcessDamageThisTurn);
-        copy.damageDealtToPermanentsThisTurn.putAll(this.damageDealtToPermanentsThisTurn);
-        this.damageDealtToPermanentsBySourceThisTurn.forEach((k, v) -> {
-            Map<UUID, Integer> sources = new ConcurrentHashMap<>();
-            sources.putAll(v);
-            copy.damageDealtToPermanentsBySourceThisTurn.put(k, sources);
-        });
-        this.damageDealtToPermanentsBySourceControllerThisTurn.forEach((k, v) -> {
-            Map<UUID, Integer> controllers = new ConcurrentHashMap<>();
-            controllers.putAll(v);
-            copy.damageDealtToPermanentsBySourceControllerThisTurn.put(k, controllers);
-        });
-        copy.damageSourceNamesThisTurn.putAll(this.damageSourceNamesThisTurn);
-        copy.controllersOfPermanentsDealtExcessDamageThisTurn.addAll(
-                this.controllersOfPermanentsDealtExcessDamageThisTurn);
-        this.qualifyingDamageControllersByPermanentThisTurn.forEach((k, v) -> {
-            Set<UUID> controllers = ConcurrentHashMap.newKeySet();
-            controllers.addAll(v);
-            copy.qualifyingDamageControllersByPermanentThisTurn.put(k, controllers);
-        });
         copy.freeCastPermanentUsedThisTurn.addAll(this.freeCastPermanentUsedThisTurn);
         copy.oncePerTurnExileCastPermissionsUsedThisTurn.addAll(this.oncePerTurnExileCastPermissionsUsedThisTurn);
         copy.oneShotExileCastPermissionsUsed.addAll(this.oneShotExileCastPermissionsUsed);
@@ -11161,19 +10697,6 @@ public class GameData {
         copy.simultaneousDyingTriggerKeywordInstances.putAll(this.simultaneousDyingTriggerKeywordInstances);
         this.simultaneousDyingGrantedZoneChangeAbilities.forEach((permanentId, abilities) ->
                 copy.simultaneousDyingGrantedZoneChangeAbilities.put(permanentId, List.copyOf(abilities)));
-        this.combatDamageSourceSubtypesThisTurn.forEach((k, v) ->
-                copy.combatDamageSourceSubtypesThisTurn.put(k, new HashSet<>(v)));
-        copy.combatDamageSourceNamesThisTurn.putAll(this.combatDamageSourceNamesThisTurn);
-        copy.combatDamageSourcesWithChangelingThisTurn.addAll(this.combatDamageSourcesWithChangelingThisTurn);
-        copy.combatDamageSourcesWithLegendaryThisTurn.addAll(this.combatDamageSourcesWithLegendaryThisTurn);
-        this.legendaryCreatureCombatDamageToPlayersThisTurn.forEach((sourceId, playerIds) ->
-                copy.legendaryCreatureCombatDamageToPlayersThisTurn.put(sourceId, new HashSet<>(playerIds)));
-        this.combatDamageToPlayerControllerSubtypesThisTurn.forEach((k, v) ->
-                copy.combatDamageToPlayerControllerSubtypesThisTurn.put(k, new HashSet<>(v)));
-        this.combatDamageDealersByControllerThisTurn.forEach((k, v) ->
-                copy.combatDamageDealersByControllerThisTurn.put(k, new HashSet<>(v)));
-        copy.controllersDealtCombatDamageWithChangelingThisTurn.addAll(this.controllersDealtCombatDamageWithChangelingThisTurn);
-        copy.combatDamageSourcesThatWereCommandersThisTurn.addAll(this.combatDamageSourcesThatWereCommandersThisTurn);
         this.combatBlockOpponentSubtypesThisTurn.forEach((k, v) ->
                 copy.combatBlockOpponentSubtypesThisTurn.put(k, new HashSet<>(v)));
         this.combatBlockOpponentColorsThisTurn.forEach((k, v) ->
@@ -11268,16 +10791,6 @@ public class GameData {
         // --- Map<UUID, Set<UUID>> ---
         this.cardsPutIntoGraveyardThisCombat.forEach((k, v) ->
                 copy.cardsPutIntoGraveyardThisCombat.put(k, new HashSet<>(v)));
-        this.creatureCardsDamagedThisTurnBySourcePermanent.forEach((k, v) ->
-                copy.creatureCardsDamagedThisTurnBySourcePermanent.put(k, new HashSet<>(v)));
-        this.creatureCardsDamagedThisTurnBySource.forEach((k, v) ->
-                copy.creatureCardsDamagedThisTurnBySource.put(k, new HashSet<>(v)));
-        this.creatureCardsDamagedThisTurnByController.forEach((k, v) ->
-                copy.creatureCardsDamagedThisTurnByController.put(k, new HashSet<>(v)));
-        copy.sourcesThatDealtDamageToCreaturesThisTurn.addAll(this.sourcesThatDealtDamageToCreaturesThisTurn);
-        copy.sourcesWhoseDamagedCreaturesDiedThisTurn.addAll(this.sourcesWhoseDamagedCreaturesDiedThisTurn);
-        this.creatureCardsDamagedBySourceThatDiedThisTurn.forEach((k, v) ->
-                copy.creatureCardsDamagedBySourceThatDiedThisTurn.put(k, new HashSet<>(v)));
         this.exploitedPermanentIdsBySource.forEach((k, v) ->
                 copy.exploitedPermanentIdsBySource.put(k, new HashSet<>(v)));
         this.seraphReturnedCreatures.forEach((k, v) ->

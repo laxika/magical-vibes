@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.b.BenalishMarshal;
 import com.github.laxika.magicalvibes.cards.v.VampireNighthawk;
@@ -233,7 +234,7 @@ class TerrorOfThePeaksTest extends BaseCardTest {
         harness.assertLife(player2, 18);
         harness.assertLife(player1, 20);
         UUID terrorId = harness.getPermanentId(player1, "Terror of the Peaks");
-        assertThat(gd.damageDealtThisTurnBySource.getOrDefault(terrorId, 0)).isEqualTo(2);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(terrorId))).isEqualTo(2);
     }
 
     @Test

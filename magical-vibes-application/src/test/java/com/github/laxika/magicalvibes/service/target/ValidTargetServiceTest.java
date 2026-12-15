@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -73,7 +74,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.function.Supplier;
@@ -1053,9 +1053,7 @@ class ValidTargetServiceTest {
         void offersOnlySourceDamagedPlayers() {
             Card sourceCard = createCreatureCard();
             Permanent source = addPermanentToBattlefield(player1Id, sourceCard);
-            gameData.combatDamageToPlayersThisTurn
-                    .computeIfAbsent(source.getId(), k -> ConcurrentHashMap.newKeySet())
-                    .add(player2Id);
+            DamageHistoryFixtures.damageBySourceToPlayer(gameData, source.getId(), player2Id, true);
             ActivatedAbility ability = damagedPlayerLifeLossAbility();
 
             ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(
@@ -1071,9 +1069,7 @@ class ValidTargetServiceTest {
             Permanent source = addPermanentToBattlefield(player1Id, sourceCard);
             Permanent other = addPermanentToBattlefield(player1Id, createCreatureCard());
             // Another permanent's damage must not qualify its victim for this source's ability.
-            gameData.combatDamageToPlayersThisTurn
-                    .computeIfAbsent(other.getId(), k -> ConcurrentHashMap.newKeySet())
-                    .add(player2Id);
+            DamageHistoryFixtures.damageBySourceToPlayer(gameData, other.getId(), player2Id, true);
             assertThat(source.getId()).isNotEqualTo(other.getId());
 
             ValidTargetsResponse response = validTargetService.computeValidTargetsForAbility(

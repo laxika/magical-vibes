@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.a.AshcoatBear;
 import com.github.laxika.magicalvibes.cards.f.FungusSliver;
 import com.github.laxika.magicalvibes.model.Player;
@@ -89,8 +90,8 @@ class PlagueSliverTest extends BaseCardTest {
         resolveUpkeep(player1);
 
         harness.assertLife(player1, 18);
-        assertThat(gd.damageDealtThisTurnBySource.get(plagueSliver.getId())).isEqualTo(1);
-        assertThat(gd.damageDealtThisTurnBySource.get(fungusSliver.getId())).isEqualTo(1);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(plagueSliver.getId()))).isEqualTo(1);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(fungusSliver.getId()))).isEqualTo(1);
     }
 
     @Test

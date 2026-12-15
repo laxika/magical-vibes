@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -55,7 +56,7 @@ public class SoulBurnEffectHandler implements NormalEffectHandlerBean {
         int damageBefore;
         if (targetIsPlayer) {
             targetCap = Math.max(0, gameData.getLife(targetId));
-            damageBefore = gameData.damageDealtToPlayersThisTurn.getOrDefault(targetId, 0);
+            damageBefore = DamageHistory.sum(gameData.turnHistory(), DamageHistory.toPlayer(targetId));
         } else if (gameQueryService.isPlaneswalker(gameData, targetPermanent)) {
             targetCap = Math.max(0, targetPermanent.getCounterCount(CounterType.LOYALTY));
             damageBefore = targetPermanent.getCounterCount(CounterType.LOYALTY);
@@ -73,7 +74,7 @@ public class SoulBurnEffectHandler implements NormalEffectHandlerBean {
 
         int damageDealt;
         if (targetIsPlayer) {
-            int damageAfter = gameData.damageDealtToPlayersThisTurn.getOrDefault(targetId, 0);
+            int damageAfter = DamageHistory.sum(gameData.turnHistory(), DamageHistory.toPlayer(targetId));
             damageDealt = Math.max(0, damageAfter - damageBefore);
         } else {
             Permanent after = gameQueryService.findPermanentById(gameData, targetId);

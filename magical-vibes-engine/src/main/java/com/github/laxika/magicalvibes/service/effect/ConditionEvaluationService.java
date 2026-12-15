@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
@@ -18,6 +19,7 @@ import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -973,9 +975,10 @@ public class ConditionEvaluationService {
             case GiantWizardOrSpellDealtDamageToTargetThisTurn ignored ->
                     ctx.controllerId() != null
                             && ctx.targetId() != null
-                            && gameData.qualifyingDamageControllersByPermanentThisTurn
-                            .getOrDefault(ctx.targetId(), Set.of())
-                            .contains(ctx.controllerId());
+                            && DamageHistory.any(gameData.turnHistory(), DamageHistory.toPermanent(ctx.targetId())
+                            .and(DamageHistory.byController(ctx.controllerId()))
+                            .and(damage -> damage.source().spell() || DamageHistory.bySubtype(CardSubtype.GIANT)
+                                    .or(DamageHistory.bySubtype(CardSubtype.WIZARD)).test(damage)));
             case DidntGainLifeThisTurn ignored ->
                     ctx.controllerId() != null && !gameData.hasGainedLifeThisTurn(ctx.controllerId());
             case ControlsPermanent c ->
@@ -1533,13 +1536,17 @@ public class ConditionEvaluationService {
             case ControllerPlayedAtLeastLandsThisTurn c ->
                     ctx.controllerId() != null && gameData.landsPlayedThisTurn(ctx.controllerId()) >= c.minimum();
             case DealtDamageByRedSpellThisTurn ignored ->
-                    gameData.lastRedSpellDamagerThisTurn.containsKey(ctx.controllerId());
+                    DamageHistory.lastRedSpellControllerThatDealtDamageTo(gameData.turnHistory(),
+                            ctx.controllerId()) != null;
             case OpponentDealtDamageThisTurn c ->
                     wasAnyOpponentDealtDamageThisTurn(gameData, ctx.controllerId(), c.minimumAmount());
             case OpponentDealtCombatDamageThisTurn ignored ->
                     wasAnyOpponentDealtCombatDamageThisTurn(gameData, ctx.controllerId());
             case OpponentPermanentDealtExcessDamageThisTurn ignored ->
-                    gameData.wasOpponentPermanentDealtExcessDamageThisTurn(ctx.controllerId());
+                    ctx.controllerId() != null && DamageHistory.any(gameData.turnHistory(), DamageHistory.excess()
+                            .and(damage -> damage.recipient().creature() || damage.recipient().planeswalker())
+                            .and(damage -> damage.recipient().controllerId() != null
+                                    && !ctx.controllerId().equals(damage.recipient().controllerId())));
             case OpponentDealtCombatDamageByLegendaryCreatureThisTurn ignored ->
                     opponentWasDealtCombatDamageByLegendaryCreatureThisTurn(gameData, ctx.controllerId());
             case OpponentDrewAtLeastCardsThisTurn c ->
@@ -1548,12 +1555,13 @@ public class ConditionEvaluationService {
                     didAnyOpponentGainLifeThisTurn(gameData, ctx.controllerId(), c.minimumAmount());
             case SelfDealtDamageThisTurn c ->
                     ctx.sourcePermanentId() != null
-                            && gameData.damageDealtThisTurnBySource.getOrDefault(ctx.sourcePermanentId(), 0)
+                            && DamageHistory.sum(gameData.turnHistory(), DamageHistory.by(ctx.sourcePermanentId()))
                             >= c.minimumAmount();
             case SelfDealtDamageToCreatureThisTurn ignored ->
                     ctx.sourcePermanentId() != null
-                            && gameData.sourcesThatDealtDamageToCreaturesThisTurn
-                                    .contains(ctx.sourcePermanentId());
+                            && DamageHistory.any(gameData.turnHistory(), DamageHistory.by(ctx.sourcePermanentId())
+                                    .and(DamageHistory.toCreature())
+                                    .and(damage -> !damage.toPermanent(ctx.sourcePermanentId())));
             case SourceHasDealtDamage c ->
                     ctx.sourcePermanentId() != null
                             && (c.combatOnly()
@@ -1562,17 +1570,18 @@ public class ConditionEvaluationService {
                                     .contains(ctx.sourcePermanentId());
             case ControllerDealtDamageThisTurn c ->
                     ctx.controllerId() != null
-                            && gameData.damageDealtToPlayersThisTurn.getOrDefault(ctx.controllerId(), 0)
+                            && DamageHistory.sum(gameData.turnHistory(), DamageHistory.toPlayer(ctx.controllerId()))
                                     >= Math.max(1, c.minimumAmount());
             case ControllerControlledSourcesDealtDamageThisTurn c ->
                     ctx.controllerId() != null
-                            && gameData.damageSourcesControlledByPlayerThisTurn
-                                    .getOrDefault(ctx.controllerId(), Set.of())
-                                    .size() >= Math.max(1, c.minimumSources());
+                            && DamageHistory.sources(gameData.turnHistory(),
+                                    DamageHistory.byController(ctx.controllerId())).size()
+                                    >= Math.max(1, c.minimumSources());
             case RedSourcesControlledDealtNoncombatDamageThisTurn c ->
                     ctx.controllerId() != null
-                            && gameData.redSourceNoncombatDamageThisTurn.getOrDefault(ctx.controllerId(), 0)
-                                    >= c.minimumAmount();
+                            && DamageHistory.sum(gameData.turnHistory(), DamageHistory.noncombat()
+                                    .and(DamageHistory.byController(ctx.controllerId()))
+                                    .and(DamageHistory.byColor(CardColor.RED))) >= c.minimumAmount();
             case ControllerWasAttackedByPlayerLastTurn ignored ->
                     ctx.controllerId() != null
                             && !gameData.playersWhoAttackedPlayersLastTurn
@@ -1608,8 +1617,8 @@ public class ConditionEvaluationService {
             case SourceDealtDamageToTargetPlayerThisTurn c -> {
                 UUID thatPlayerId = thatPlayer(gameData, ctx);
                 yield thatPlayerId != null && ctx.sourcePermanentId() != null
-                        && gameData.damageDealtBySourceToPlayerThisTurn(ctx.sourcePermanentId(), thatPlayerId)
-                        >= c.minimum();
+                        && DamageHistory.sum(gameData.turnHistory(), DamageHistory.by(ctx.sourcePermanentId())
+                                .and(DamageHistory.toPlayer(thatPlayerId))) >= c.minimum();
             }
             case SourceKeepsPermanentPhasedOut ignored ->
                     ctx.sourcePermanentId() != null
@@ -1617,11 +1626,12 @@ public class ConditionEvaluationService {
                             .getOrDefault(ctx.sourcePermanentId(), Set.of()).isEmpty();
             case SelfWasDealtDamageThisTurn c ->
                     ctx.sourcePermanentId() != null
-                            && gameData.damageDealtToPermanentsThisTurn.getOrDefault(ctx.sourcePermanentId(), 0)
+                            && DamageHistory.sum(gameData.turnHistory(), DamageHistory.toPermanent(ctx.sourcePermanentId()))
                             >= Math.max(1, c.minimumAmount());
             case SourceDamagedCreatureDiedThisTurn ignored ->
                     ctx.sourcePermanentId() != null
-                            && gameData.sourcesWhoseDamagedCreaturesDiedThisTurn.contains(ctx.sourcePermanentId());
+                            && !DamageHistory.damagedCreatureDeaths(gameData.turnHistory(),
+                                    DamageHistory.by(ctx.sourcePermanentId())).isEmpty();
             case OpponentLostLifeThisTurn c ->
                     didAnyOpponentLoseLifeThisTurn(gameData, ctx.controllerId(), c.minimumAmount());
             case AnyPlayerLostLifeThisTurn c ->
@@ -1633,7 +1643,8 @@ public class ConditionEvaluationService {
             case OpponentDealtNoncombatDamageLastTurn ignored ->
                     wasAnyOpponentDealtNoncombatDamage(gameData.noncombatDamageDealtToPlayersLastTurn, gameData, ctx.controllerId());
             case OpponentDealtNoncombatDamageThisTurn ignored ->
-                    wasAnyOpponentDealtNoncombatDamage(gameData.noncombatDamageDealtToPlayersThisTurn, gameData, ctx.controllerId());
+                    ctx.controllerId() != null && DamageHistory.any(gameData.turnHistory(), DamageHistory.noncombat()
+                            .and(DamageHistory.toPlayerOtherThan(ctx.controllerId())));
             case OpponentLostLifeLastTurn ignored ->
                     didAnyOpponentLoseLifeLastTurn(gameData, ctx.controllerId());
             case ControllerDidntLoseLifeThisTurn ignored ->
@@ -3508,7 +3519,8 @@ public class ConditionEvaluationService {
         UUID equippedCreatureId = equipment.getAttachedTo();
         return equippedCreatureId != null
                 && gameQueryService.findPermanentById(gameData, equippedCreatureId) != null
-                && !gameData.combatDamageSourcesThatDealtToCreaturesThisTurn.contains(equippedCreatureId);
+                && !DamageHistory.any(gameData.turnHistory(), DamageHistory.combat()
+                        .and(DamageHistory.by(equippedCreatureId)).and(DamageHistory.toCreature()));
     }
 
     private boolean equippedCreatureHasAtLeastEquipment(GameData gameData, ConditionContext ctx, int minimum) {
@@ -4859,16 +4871,15 @@ public class ConditionEvaluationService {
     /** Whether a player other than {@code controllerId} was dealt combat damage this turn. */
     private boolean wasAnyOpponentDealtCombatDamageThisTurn(GameData gameData, UUID controllerId) {
         if (controllerId == null) return false;
-        return gameData.combatDamageToPlayersThisTurn.values().stream()
-                .flatMap(java.util.Collection::stream)
-                .anyMatch(playerId -> gameData.orderedPlayerIds.contains(playerId) && !playerId.equals(controllerId));
+        return DamageHistory.any(gameData.turnHistory(), DamageHistory.combat()
+                .and(DamageHistory.toPlayerOtherThan(controllerId)));
     }
 
     private boolean wasAnyOpponentDealtDamageThisTurn(GameData gameData, UUID controllerId, int minimumAmount) {
         if (controllerId == null) return false;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (playerId.equals(controllerId)) continue;
-            int dealt = gameData.damageDealtToPlayersThisTurn.getOrDefault(playerId, 0);
+            int dealt = DamageHistory.sum(gameData.turnHistory(), DamageHistory.toPlayer(playerId));
             if (dealt >= Math.max(1, minimumAmount)) {
                 return true;
             }
@@ -4881,8 +4892,9 @@ public class ConditionEvaluationService {
         if (controllerId == null) return false;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (playerId.equals(controllerId)) continue;
-            boolean legendarySourceDealtDamage = gameData.legendaryCreatureCombatDamageToPlayersThisTurn.values()
-                    .stream().anyMatch(damagedPlayers -> damagedPlayers.contains(playerId));
+            boolean legendarySourceDealtDamage = DamageHistory.any(gameData.turnHistory(), DamageHistory.combat()
+                    .and(DamageHistory.toPlayer(playerId)).and(DamageHistory.byCreature())
+                    .and(damage -> gameData.supertypesOf(damage.source().card()).contains(CardSupertype.LEGENDARY)));
             if (legendarySourceDealtDamage) return true;
         }
         return false;
@@ -4903,7 +4915,8 @@ public class ConditionEvaluationService {
     private boolean sourceDealtDamageToOpponentThisTurn(GameData gameData, ConditionContext ctx) {
         if (ctx.sourcePermanentId() == null || ctx.controllerId() == null) return false;
         return gameData.orderedPlayerIds.stream().anyMatch(playerId -> !playerId.equals(ctx.controllerId())
-                && gameData.damageDealtBySourceToPlayerThisTurn(ctx.sourcePermanentId(), playerId) > 0);
+                && DamageHistory.any(gameData.turnHistory(), DamageHistory.by(ctx.sourcePermanentId())
+                        .and(DamageHistory.toPlayer(playerId))));
     }
 
     private boolean didAnyOpponentLoseLifeThisTurn(GameData gameData, UUID controllerId, int minimumAmount) {
@@ -4920,9 +4933,8 @@ public class ConditionEvaluationService {
 
     private long countCreatureDamageSourcesToPlayer(GameData gameData, UUID playerId) {
         if (playerId == null) return 0;
-        return gameData.creatureDamageToPlayersThisTurn.values().stream()
-                .filter(players -> players.contains(playerId))
-                .count();
+        return DamageHistory.sources(gameData.turnHistory(), DamageHistory.toPlayer(playerId)
+                .and(DamageHistory.byPermanent()).and(DamageHistory.byCreature())).size();
     }
 
     private boolean didAnyOpponentGainLifeThisTurn(GameData gameData, UUID controllerId, int minimumAmount) {
@@ -4946,17 +4958,13 @@ public class ConditionEvaluationService {
     private boolean didAnyPlayerReceiveCombatDamageAtLeast(GameData gameData, int minimumAmount) {
         int threshold = Math.max(1, minimumAmount);
         return gameData.orderedPlayerIds.stream()
-                .anyMatch(playerId -> gameData.combatDamageDealtToPlayersThisTurn
-                        .getOrDefault(playerId, 0) >= threshold);
+                .anyMatch(playerId -> DamageHistory.sum(gameData.turnHistory(), DamageHistory.combat()
+                        .and(DamageHistory.toPlayer(playerId))) >= threshold);
     }
 
     private boolean didAnyPlayerReceiveCombatDamageBySubtype(GameData gameData, CardSubtype subtype) {
-        return gameData.combatDamageToPlayersThisTurn.entrySet().stream()
-                .filter(entry -> gameData.combatDamageSourceSubtypesThisTurn
-                        .getOrDefault(entry.getKey(), Set.of()).contains(subtype)
-                        || gameData.combatDamageSourcesWithChangelingThisTurn.contains(entry.getKey()))
-                .flatMap(entry -> entry.getValue().stream())
-                .anyMatch(gameData.orderedPlayerIds::contains);
+        return DamageHistory.any(gameData.turnHistory(), DamageHistory.combat().and(DamageHistory.toAnyPlayer())
+                .and(DamageHistory.bySubtype(subtype)));
     }
 
     private int activationCountThisTurn(GameData gameData, ConditionContext ctx, int abilityIndex) {
@@ -5422,15 +5430,9 @@ public class ConditionEvaluationService {
         if (controllerId == null) {
             return false;
         }
-        if (gameData.combatDamageToPlayerControllerSubtypesThisTurn
-                .getOrDefault(controllerId, Set.of()).contains(CardSubtype.ASSASSIN)
-                || gameData.controllersDealtCombatDamageWithChangelingThisTurn.contains(controllerId)) {
-            return true;
-        }
-        Set<UUID> controlledDamageSources = gameData.damageSourcesControlledByPlayerThisTurn
-                .getOrDefault(controllerId, Set.of());
-        return controlledDamageSources.stream()
-                .anyMatch(sourceId -> gameData.combatDamageToPlayersThisTurn.containsKey(sourceId)
-                        && gameData.combatDamageSourcesThatWereCommandersThisTurn.contains(sourceId));
+        return DamageHistory.any(gameData.turnHistory(), DamageHistory.combat().and(DamageHistory.toAnyPlayer())
+                .and(DamageHistory.byController(controllerId))
+                .and(DamageHistory.bySubtype(CardSubtype.ASSASSIN)
+                        .or(damage -> damage.source().commander())));
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.a.AncientSpring;
 import com.github.laxika.magicalvibes.cards.d.DarkwaterCatacombs;
 import com.github.laxika.magicalvibes.cards.d.DimirAqueduct;
@@ -116,8 +117,8 @@ class OverabundanceTest extends BaseCardTest {
         harness.tapPermanent(player2, 0);
 
         harness.assertLife(player2, 19);
-        assertThat(gd.damageDealtThisTurnBySource.getOrDefault(enchantment.getId(), 0)).isEqualTo(1);
-        assertThat(gd.damageDealtThisTurnBySource.getOrDefault(land.getId(), 0)).isZero();
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(enchantment.getId()))).isEqualTo(1);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(land.getId()))).isZero();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.pendingManaAbilityTriggers).isEmpty();
     }
@@ -136,8 +137,8 @@ class OverabundanceTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(3);
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 20);
-        assertThat(gd.damageDealtThisTurnBySource.getOrDefault(first.getId(), 0)).isEqualTo(1);
-        assertThat(gd.damageDealtThisTurnBySource.getOrDefault(second.getId(), 0)).isEqualTo(1);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(first.getId()))).isEqualTo(1);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(second.getId()))).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.pendingManaAbilityTriggers).isEmpty();
     }

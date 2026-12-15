@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.d.DevotedRetainer;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GokaTheUnjust;
@@ -36,7 +37,7 @@ class InitiateOfBloodTest extends BaseCardTest {
         assertThat(heirloom.getAttachedTo()).isEqualTo(initiate.getId());
 
         Permanent target = harness.addToBattlefieldAndReturn(player2, new DevotedRetainer());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.activateAbility(player1, 0, null, target.getId());
         resolveAllTriggers();
 
@@ -51,7 +52,7 @@ class InitiateOfBloodTest extends BaseCardTest {
     void targetDiesBeforeResolution() {
         Permanent initiate = addCreatureReady(player1, new InitiateOfBlood());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new KashiTribeWarriors());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.activateAbility(player1, 0, null, target.getId());
 
         harness.setHand(player1, List.of(new RendFlesh()));
@@ -69,7 +70,7 @@ class InitiateOfBloodTest extends BaseCardTest {
     void sourceDiesBeforeResolution() {
         Permanent initiate = addCreatureReady(player1, new InitiateOfBlood());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new DevotedRetainer());
-        gd.permanentsDealtDamageThisTurn.add(target.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, target.getId());
         harness.activateAbility(player1, 0, null, target.getId());
 
         harness.setHand(player1, List.of(new RendFlesh()));
@@ -89,7 +90,7 @@ class InitiateOfBloodTest extends BaseCardTest {
         harness.addToBattlefield(player2, new DevotedRetainer());
 
         UUID targetId = harness.getPermanentId(player2, "Devoted Retainer");
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         harness.activateAbility(player1, 0, null, targetId);
         resolveAllTriggers();
@@ -106,7 +107,7 @@ class InitiateOfBloodTest extends BaseCardTest {
         harness.addToBattlefield(player2, new KashiTribeWarriors());
 
         UUID targetId = harness.getPermanentId(player2, "Kashi-Tribe Warriors");
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         harness.activateAbility(player1, 0, null, targetId);
         resolveAllTriggers();
@@ -122,7 +123,7 @@ class InitiateOfBloodTest extends BaseCardTest {
         harness.addToBattlefield(player2, new KashiTribeWarriors());
 
         UUID targetId = harness.getPermanentId(player2, "Kashi-Tribe Warriors");
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         harness.activateAbility(player1, 0, null, targetId);
         resolveAllTriggers();
@@ -158,7 +159,7 @@ class InitiateOfBloodTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Forest());
 
         UUID targetId = harness.getPermanentId(player2, "Forest");
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, targetId))
                 .isInstanceOf(IllegalStateException.class)
@@ -172,7 +173,7 @@ class InitiateOfBloodTest extends BaseCardTest {
         harness.addToBattlefield(player2, new KashiTribeWarriors());
 
         UUID targetId = harness.getPermanentId(player2, "Kashi-Tribe Warriors");
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         harness.activateAbility(player1, 0, null, targetId);
 
@@ -190,7 +191,7 @@ class InitiateOfBloodTest extends BaseCardTest {
         harness.addToBattlefield(player2, new KashiTribeWarriors());
 
         UUID targetId = harness.getPermanentId(player2, "Kashi-Tribe Warriors");
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         harness.activateAbility(player1, 0, null, targetId);
         resolveAllTriggers();
@@ -217,7 +218,7 @@ class InitiateOfBloodTest extends BaseCardTest {
         harness.addToBattlefield(player2, new KashiTribeWarriors());
 
         UUID targetId = harness.getPermanentId(player2, "Kashi-Tribe Warriors");
-        gd.permanentsDealtDamageThisTurn.add(targetId);
+        DamageHistoryFixtures.damageToPermanent(gd, targetId);
 
         harness.activateAbility(player1, 0, null, targetId);
         resolveAllTriggers();

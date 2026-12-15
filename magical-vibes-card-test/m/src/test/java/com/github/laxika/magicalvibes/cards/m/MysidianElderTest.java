@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -101,8 +102,8 @@ class MysidianElderTest extends BaseCardTest {
 
         harness.assertLife(player2, 14);
         harness.assertLife(player1, 20);
-        assertThat(gd.damageDealtThisTurnBySource.get(wizard.getId())).isEqualTo(2);
-        assertThat(gd.damageDealtThisTurnBySource).doesNotContainKey(elder.getId());
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(wizard.getId()))).isEqualTo(2);
+        assertThat(DamageHistory.any(gd.turnHistory(), DamageHistory.by(elder.getId()))).isFalse();
     }
 
     @Test

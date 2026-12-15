@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.a.AvatarOfMight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
@@ -25,7 +26,7 @@ class CrushingPainTest extends BaseCardTest {
     @DisplayName("Deals 6 damage to a creature that was dealt damage this turn")
     void killsDamagedCreature() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.permanentsDealtDamageThisTurn.add(bears.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, bears.getId());
 
         harness.setHand(player1, List.of(new CrushingPain()));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -41,7 +42,7 @@ class CrushingPainTest extends BaseCardTest {
     @DisplayName("Marks 6 damage on a creature that survives")
     void marksDamageOnSurvivor() {
         Permanent avatar = harness.addToBattlefieldAndReturn(player2, new AvatarOfMight());
-        gd.permanentsDealtDamageThisTurn.add(avatar.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, avatar.getId());
 
         harness.setHand(player1, List.of(new CrushingPain()));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -70,7 +71,7 @@ class CrushingPainTest extends BaseCardTest {
     @DisplayName("Cannot target a noncreature permanent even if it was dealt damage this turn")
     void cannotTargetDamagedNoncreaturePermanent() {
         Permanent mountain = harness.addToBattlefieldAndReturn(player2, new Mountain());
-        gd.permanentsDealtDamageThisTurn.add(mountain.getId());
+        DamageHistoryFixtures.damageToPermanent(gd, mountain.getId());
 
         harness.setHand(player1, List.of(new CrushingPain()));
         harness.addMana(player1, ManaColor.RED, 1);

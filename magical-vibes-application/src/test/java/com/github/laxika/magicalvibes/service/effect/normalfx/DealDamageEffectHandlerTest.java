@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -40,7 +42,7 @@ class DealDamageEffectHandlerTest extends AbstractDamageHandlerTest {
         Card source = createCard("Damage source");
         Permanent creature = addPermanent(player2Id, createCreature("Creature", 4, 4));
         StackEntry entry = createEntry(source, player1Id, creature.getId());
-        gd.recordDamageDealtBySource(source.getId(), 5);
+        DamageHistoryFixtures.damageBySource(gd, source.getId(), 5);
         stubDamagePreventable();
         stubDamageFromSourceNotPrevented();
         stubNoDamageMultiplier();
@@ -393,7 +395,7 @@ class DealDamageEffectHandlerTest extends AbstractDamageHandlerTest {
                 }
 
                 @Test
-                @DisplayName("Tracks creature in permanentsDealtDamageThisTurn when damage is dealt")
+                @DisplayName("Records the damage dealt to the creature in the turn history")
                 void tracksPermanentDealtDamageThisTurn() {
                     Card burnCard = createCard("Shock");
                     Permanent bears = addPermanent(player2Id, createCreature("Grizzly Bears", 2, 2));
@@ -409,7 +411,7 @@ class DealDamageEffectHandlerTest extends AbstractDamageHandlerTest {
 
                     handler.resolve(gd, entry, effect);
 
-                    assertThat(gd.permanentsDealtDamageThisTurn).contains(bears.getId());
+                    assertThat(DamageHistory.permanentsDealtDamage(DamageHistory.records(gd.turnHistory()))).contains(bears.getId());
                 }
 
                 @Test

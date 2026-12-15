@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.combat;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -895,15 +896,15 @@ class CombatDamageServiceTest {
         }
 
         @Test
-        @DisplayName("Combat damage tracks both attacker and blocker in permanentsDealtDamageThisTurn")
+        @DisplayName("Combat damage records both attacker and blocker as dealt damage this turn")
         void combatDamageTracksPermanentsDealtDamageThisTurn() {
             Permanent attacker = addAttacker("Bear", 2, 2);
             Permanent blocker = addBlocker("Spider", 2, 4, 0);
 
             combatDamageService.resolveCombatDamage(gameData);
 
-            assertThat(gameData.permanentsDealtDamageThisTurn).contains(attacker.getId());
-            assertThat(gameData.permanentsDealtDamageThisTurn).contains(blocker.getId());
+            assertThat(DamageHistory.permanentsDealtDamage(DamageHistory.records(gameData.turnHistory()))).contains(attacker.getId());
+            assertThat(DamageHistory.permanentsDealtDamage(DamageHistory.records(gameData.turnHistory()))).contains(blocker.getId());
         }
 
         @Test
@@ -1035,7 +1036,7 @@ class CombatDamageServiceTest {
     class CombatDamageTrackingTest {
 
         @Test
-        @DisplayName("Defending player is tracked in playersDealtDamageThisTurn after combat damage")
+        @DisplayName("Defending player is recorded as dealt damage this turn after combat damage")
         void defenderTrackedInDamagedPlayers() {
             stubCombatSetup();
             stubDamageResolution();
@@ -1045,7 +1046,7 @@ class CombatDamageServiceTest {
 
             combatDamageService.resolveCombatDamage(gameData);
 
-            assertThat(gameData.playersDealtDamageThisTurn).contains(player2Id);
+            assertThat(DamageHistory.playersDealtDamage(gameData.turnHistory(), damage -> true)).contains(player2Id);
         }
 
         @Test
@@ -1067,7 +1068,7 @@ class CombatDamageServiceTest {
 
             combatDamageService.resolveCombatDamage(gameData);
 
-            assertThat(gameData.playersDealtDamageThisTurn).doesNotContain(player2Id);
+            assertThat(DamageHistory.playersDealtDamage(gameData.turnHistory(), damage -> true)).doesNotContain(player2Id);
         }
 
         @Test
@@ -1081,7 +1082,7 @@ class CombatDamageServiceTest {
 
             combatDamageService.resolveCombatDamage(gameData);
 
-            assertThat(gameData.playersDealtDamageThisTurn).contains(player2Id);
+            assertThat(DamageHistory.playersDealtDamage(gameData.turnHistory(), damage -> true)).contains(player2Id);
         }
     }
 

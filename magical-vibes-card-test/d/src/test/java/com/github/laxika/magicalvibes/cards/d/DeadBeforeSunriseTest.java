@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GhostlyPilferer;
@@ -140,7 +141,7 @@ class DeadBeforeSunriseTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, outlaw)).isEqualTo(4);
         harness.passBothPriorities();
 
-        assertThat(gd.damageDealtThisTurnBySource.get(outlaw.getId())).isEqualTo(4);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(outlaw.getId()))).isEqualTo(4);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
     }
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GruulNodorog;
 import com.github.laxika.magicalvibes.cards.g.GruulScrapper;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -21,7 +22,7 @@ class BatteringWurmTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 1 puts a +1/+1 counter on Battering Wurm after an opponent was dealt damage")
     void bloodthirstApplies() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         Permanent wurm = castWurm();
 
@@ -39,7 +40,7 @@ class BatteringWurmTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 1 ignores damage dealt to Battering Wurm's controller")
     void bloodthirstIgnoresControllerDamage() {
-        gd.recordDamageToPlayer(player1.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 1);
 
         Permanent wurm = castWurm();
 
@@ -75,7 +76,7 @@ class BatteringWurmTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst raises Battering Wurm's blocking threshold")
     void bloodthirstRaisesBlockingThreshold() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         Permanent wurm = castWurm();
         wurm.setSummoningSick(false);
         Permanent blocker = addCreatureReady(player2, new GruulNodorog());
@@ -91,7 +92,7 @@ class BatteringWurmTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst still adds only one counter after multiple points of damage")
     void bloodthirstDoesNotScaleWithDamage() {
-        gd.recordDamageToPlayer(player2.getId(), 5);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 5);
 
         Permanent wurm = castWurm();
 
@@ -101,7 +102,7 @@ class BatteringWurmTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst applies when Battering Wurm enters without being cast")
     void bloodthirstAppliesWithoutCasting() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
 
         Permanent wurm = harness.enterBattlefieldAndReturn(player1, new BatteringWurm());
 

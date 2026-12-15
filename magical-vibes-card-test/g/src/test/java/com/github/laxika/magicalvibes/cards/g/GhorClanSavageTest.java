@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -14,7 +15,7 @@ class GhorClanSavageTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 3: enters with three +1/+1 counters when an opponent was dealt damage")
     void bloodthirstApplies() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castSavage();
 
         assertThat(findPermanent(player1, "Ghor-Clan Savage")
@@ -33,7 +34,7 @@ class GhorClanSavageTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 3 ignores damage dealt to its own controller")
     void bloodthirstIgnoresControllerDamage() {
-        gd.recordDamageToPlayer(player1.getId(), 3);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 3);
         castSavage();
 
         assertThat(findPermanent(player1, "Ghor-Clan Savage")
@@ -44,7 +45,7 @@ class GhorClanSavageTest extends BaseCardTest {
     @DisplayName("Bloodthirst checks damage on entry, even when none had been dealt as the spell was cast")
     void bloodthirstChecksDamageAtResolution() {
         harness.castFromHand(player1, new GhorClanSavage(), "{3}{G}{G}");
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Ghor-Clan Savage")
@@ -55,8 +56,8 @@ class GhorClanSavageTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst adds exactly three counters regardless of the amount of damage")
     void bloodthirstDoesNotScaleWithDamage() {
-        gd.recordDamageToPlayer(player2.getId(), 4);
-        gd.recordDamageToPlayer(player2.getId(), 2);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 4);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 2);
         castSavage();
 
         assertThat(findPermanent(player1, "Ghor-Clan Savage")

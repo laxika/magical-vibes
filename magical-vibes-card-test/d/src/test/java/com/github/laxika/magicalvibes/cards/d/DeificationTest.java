@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.g.GarrukWildspeaker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
@@ -64,7 +65,7 @@ class DeificationTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, jace.getId());
 
         assertThat(jace.getCounterCount(CounterType.LOYALTY)).isEqualTo(1);
-        assertThat(gd.damageDealtToPermanentsThisTurn.get(jace.getId())).isEqualTo(3);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.toPermanent(jace.getId()))).isEqualTo(3);
     }
 
     @Test
@@ -125,7 +126,7 @@ class DeificationTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, jace.getId());
 
         assertThat(jace.getCounterCount(CounterType.LOYALTY)).isEqualTo(1);
-        assertThat(gd.damageDealtToPermanentsThisTurn.get(jace.getId())).isEqualTo(6);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.toPermanent(jace.getId()))).isEqualTo(6);
         harness.assertOnBattlefield(player1, "Jace Beleren");
     }
 
@@ -220,7 +221,7 @@ class DeificationTest extends BaseCardTest {
         harness.resolveCombatDamage();
 
         assertThat(jace.getCounterCount(CounterType.LOYALTY)).isEqualTo(1);
-        assertThat(gd.damageDealtToPermanentsThisTurn.get(jace.getId())).isEqualTo(2);
+        assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.toPermanent(jace.getId()))).isEqualTo(2);
         harness.assertOnBattlefield(player1, "Jace Beleren");
     }
 }

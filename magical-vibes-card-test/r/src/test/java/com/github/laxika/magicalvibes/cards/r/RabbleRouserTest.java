@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.p.Pyromatics;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -22,7 +23,7 @@ class RabbleRouserTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 1 puts a +1/+1 counter on it when an opponent was dealt damage")
     void bloodthirstApplies() {
-        gd.recordDamageToPlayer(player2.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player2.getId(), 1);
         castRabbleRouser();
 
         assertThat(findPermanent(player1, "Rabble-Rouser")
@@ -41,7 +42,7 @@ class RabbleRouserTest extends BaseCardTest {
     @Test
     @DisplayName("Bloodthirst 1 ignores damage dealt to its controller")
     void bloodthirstIgnoresControllerDamage() {
-        gd.recordDamageToPlayer(player1.getId(), 1);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 1);
         castRabbleRouser();
 
         assertThat(findPermanent(player1, "Rabble-Rouser")

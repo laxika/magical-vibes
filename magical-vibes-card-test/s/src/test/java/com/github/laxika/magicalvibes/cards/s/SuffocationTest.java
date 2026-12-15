@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.cards.d.DeathSpark;
@@ -113,7 +114,7 @@ class SuffocationTest extends BaseCardTest {
     void nonSpellDamageDoesNotEnableCast() {
         harness.setHand(player1, List.of(new Suffocation()));
         harness.addMana(player1, ManaColor.BLUE, 2);
-        gd.recordDamageToPlayer(player1.getId(), 4);
+        DamageHistoryFixtures.damageToPlayer(gd, player1.getId(), 4);
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
