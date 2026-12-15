@@ -191,14 +191,14 @@ class ExpressiveIterationTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Prismari Campus");
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(exiled);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
     @DisplayName("An exiled land needs a land play still available")
     void exiledLandDoesNotGrantAnAdditionalLandPlay() {
         Card exiled = exileWithIteration(new PrismariCampus());
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
 
         assertThatThrownBy(() -> harness.castFromExile(player1, exiled.getId()))
                 .isInstanceOf(IllegalStateException.class);

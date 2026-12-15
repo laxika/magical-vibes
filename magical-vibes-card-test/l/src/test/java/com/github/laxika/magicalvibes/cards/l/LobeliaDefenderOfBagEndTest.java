@@ -150,7 +150,7 @@ class LobeliaDefenderOfBagEndTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() == land);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.findExiledCard(land.getId())).isNull();
     }
 

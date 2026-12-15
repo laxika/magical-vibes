@@ -247,6 +247,14 @@ public final class RulesEventLog {
         }
     }
 
+    /**
+     * The token entries held back since {@link #holdTokenEntries} and not released yet, in order: tokens already on
+     * the battlefield whose simultaneous entry is still being made.
+     */
+    public List<RulesEvent> heldTokenEntries() {
+        return List.copyOf(heldTokenEntries);
+    }
+
     /** Whether a batch scope is open. */
     public boolean isBatchOpen() {
         return openDepth > 0;
@@ -366,6 +374,14 @@ public final class RulesEventLog {
      * from the zone its card was last seen in, with a snapshot of the permanent as it entered.
      */
     public void entered(Permanent permanent, UUID ownerId, UUID controllerId) {
+        entered(permanent, ownerId, controllerId, null);
+    }
+
+    /**
+     * As {@link #entered(Permanent, UUID, UUID)}, recording {@code enteredAs}, the permanent's characteristics as it
+     * entered ({@link ZoneChangeEvent#enteredAs}).
+     */
+    public void entered(Permanent permanent, UUID ownerId, UUID controllerId, Card enteredAs) {
         if (suppressDepth > 0) {
             return;
         }
@@ -382,7 +398,8 @@ public final class RulesEventLog {
         ZoneChangeCause defaultCause = permanent.getCard().isToken() ? ZoneChangeCause.CREATE : ZoneChangeCause.OTHER;
         ZoneChangeEvent entry = new ZoneChangeEvent(card, ownerOr(ownerId, card), from, Zone.BATTLEFIELD,
                 causes.getOrDefault(permanent.getId(), defaultCause),
-                new Permanent(permanent), controllerId).withCauseController(resolvingController.get());
+                new Permanent(permanent), controllerId).withCauseController(resolvingController.get())
+                .withEnteredAs(enteredAs);
         if (holdingTokenEntries && permanent.getCard().isToken()) {
             heldTokenEntries.add(entry);
         } else {

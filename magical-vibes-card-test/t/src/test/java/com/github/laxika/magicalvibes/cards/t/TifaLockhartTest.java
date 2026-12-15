@@ -37,7 +37,7 @@ class TifaLockhartTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, tifa)).isEqualTo(2);
 
-        gd.landsPlayedThisTurn.put(player1.getId(), 0);
+        harness.allowAnotherLandPlay(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.setHand(player1, List.of(new Forest()));

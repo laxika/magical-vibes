@@ -17,6 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({AngelicArbiter.class, RuneclawBear.class, LightningBolt.class, Forest.class})
 class AngelicArbiterTest extends BaseCardTest {
@@ -32,7 +33,7 @@ class AngelicArbiterTest extends BaseCardTest {
         creature.setSummoningSick(false);
 
         // Player1 casts a spell this turn
-        gd.recordSpellCast(player1.getId(), new RuneclawBear());
+        castEarlierThisTurn(gd, player1.getId(), new RuneclawBear());
 
         // Try to attack
         harness.forceActivePlayer(player1);
@@ -123,7 +124,7 @@ class AngelicArbiterTest extends BaseCardTest {
         creature.setSummoningSick(false);
 
         // Player1 cast a spell this turn
-        gd.recordSpellCast(player1.getId(), new RuneclawBear());
+        castEarlierThisTurn(gd, player1.getId(), new RuneclawBear());
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);

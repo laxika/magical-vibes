@@ -92,7 +92,7 @@ class SparkOfCreativityTest extends BaseCardTest {
         harness.castFromExile(player1, topCard.getId());
 
         harness.assertOnBattlefield(player1, "Forest");
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(topCard);
         assertThat(gd.stack).isEmpty();
     }
@@ -184,7 +184,7 @@ class SparkOfCreativityTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromExile(player1, topCard.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
     }
 

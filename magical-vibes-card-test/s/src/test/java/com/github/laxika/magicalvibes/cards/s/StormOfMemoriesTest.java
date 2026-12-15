@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({StormOfMemories.class, Shock.class, GrizzlyBears.class, LavaAxe.class, CounselOfTheSoratami.class})
 class StormOfMemoriesTest extends BaseCardTest {
@@ -22,7 +23,7 @@ class StormOfMemoriesTest extends BaseCardTest {
     @Test
     @DisplayName("Storm copies Storm of Memories for each spell cast before it")
     void stormCopiesForEachPreviousSpell() {
-        gd.recordSpellCast(player1.getId(), new Shock());
+        castEarlierThisTurn(gd, player1.getId(), new Shock());
         castStormOfMemories();
 
         harness.passBothPriorities();
@@ -110,8 +111,8 @@ class StormOfMemoriesTest extends BaseCardTest {
     @Test
     @DisplayName("Storm counts both players' spells and selects separately for each copy")
     void stormCopiesIndependentlyExileRemainingCards() {
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
-        gd.recordSpellCast(player2.getId(), new Shock());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player2.getId(), new Shock());
         Shock first = new Shock();
         Shock second = new Shock();
         Shock third = new Shock();

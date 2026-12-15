@@ -3275,7 +3275,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         assertThat(ai.prepareModalSpellCast(gd, disruption).modeIndex()).isEqualTo(1);
 
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
 
         assertThat(ai.prepareModalSpellCast(gd, disruption)).isNull();
     }

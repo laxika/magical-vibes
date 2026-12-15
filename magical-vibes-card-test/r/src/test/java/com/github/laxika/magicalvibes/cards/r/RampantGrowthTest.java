@@ -147,7 +147,7 @@ class RampantGrowthTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2)
                 .anyMatch(p -> p.getCard().getId().equals(forest.getId()) && p.isTapped());
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Rampant Growth");

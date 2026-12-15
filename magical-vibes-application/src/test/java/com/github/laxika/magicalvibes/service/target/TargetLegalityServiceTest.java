@@ -115,6 +115,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 
 @ExtendWith(MockitoExtension.class)
@@ -2600,18 +2601,18 @@ class TargetLegalityServiceTest {
             firstSorcery.setType(CardType.SORCERY);
             Card creature = createCreature("Bear", CardColor.GREEN);
 
-            gd.recordSpellCast(player1Id, firstInstant);
+            castEarlierThisTurn(gd, player1Id, firstInstant);
             assertThat(sut.matchesStackEntryPredicate(gd, new StackEntry(firstInstant, player1Id), firstOfKind,
                     player1Id, null)).isTrue();
-            gd.recordSpellCast(player1Id, secondInstant);
+            castEarlierThisTurn(gd, player1Id, secondInstant);
             assertThat(sut.matchesStackEntryPredicate(gd, new StackEntry(secondInstant, player1Id), firstOfKind,
                     player1Id, null)).isFalse();
             // The first sorcery is a first spell of a kind after two instants.
-            gd.recordSpellCast(player1Id, firstSorcery);
+            castEarlierThisTurn(gd, player1Id, firstSorcery);
             assertThat(sut.matchesStackEntryPredicate(gd, new StackEntry(firstSorcery, player1Id), firstOfKind,
                     player1Id, null)).isTrue();
             // A spell of none of the kinds never matches.
-            gd.recordSpellCast(player1Id, creature);
+            castEarlierThisTurn(gd, player1Id, creature);
             assertThat(sut.matchesStackEntryPredicate(gd, new StackEntry(creature, player1Id), firstOfKind,
                     player1Id, null)).isFalse();
         }
@@ -3454,7 +3455,7 @@ class TargetLegalityServiceTest {
     @DisplayName("Cast-a-spell-this-turn predicate matches only players who cast a spell its filter matches")
     void castSpellThisTurnPredicateMatchesOnlyPlayersWhoCastAMatchingSpell() {
         Card bears = createCreature("Grizzly Bears", CardColor.GREEN);
-        gd.recordSpellCast(player2Id, bears);
+        castEarlierThisTurn(gd, player2Id, bears);
         CardNamedPredicate named = new CardNamedPredicate("Grizzly Bears");
         when(predicateEvaluationService.matchesCardPredicate(bears, named, null, gd)).thenReturn(true);
 

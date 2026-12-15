@@ -151,7 +151,7 @@ class RaphaelMostAttitudeTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(land.getId()));
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.getCardsExiledByPermanent(raphael.getId())).containsExactly(creature);
         assertThat(harness.getCastingPermissionService().getCastableExiledCardIds(gd, player1.getId()))
                 .isEmpty();

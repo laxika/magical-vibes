@@ -537,8 +537,8 @@ class MayCastHandlerServiceTest {
 
             assertThat(gd.playerDecks.get(PLAYER1_ID)).isEmpty();
             verify(battlefieldEntryService).putPermanentOntoBattlefield(eq(gd), eq(PLAYER1_ID), any(Permanent.class));
-            assertThat(gd.landsPlayedThisTurn.getOrDefault(PLAYER1_ID, 0)).isEqualTo(1);
-            assertThat(gd.landCardsPlayedThisTurn.get(PLAYER1_ID)).containsExactly(land);
+            assertThat(gd.landsPlayedThisTurn(PLAYER1_ID)).isEqualTo(1);
+            assertThat(gd.landCardsPlayedThisTurn(PLAYER1_ID)).containsExactly(land);
             verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
         }
 
@@ -646,8 +646,8 @@ class MayCastHandlerServiceTest {
 
             assertThat(gd.playerDecks.get(PLAYER1_ID)).isEmpty();
             verify(battlefieldEntryService).putPermanentOntoBattlefield(eq(gd), eq(PLAYER1_ID), any(Permanent.class));
-            assertThat(gd.landsPlayedThisTurn.getOrDefault(PLAYER1_ID, 0)).isEqualTo(1);
-            assertThat(gd.landCardsPlayedThisTurn.get(PLAYER1_ID)).containsExactly(land);
+            assertThat(gd.landsPlayedThisTurn(PLAYER1_ID)).isEqualTo(1);
+            assertThat(gd.landCardsPlayedThisTurn(PLAYER1_ID)).containsExactly(land);
             verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
         }
 
@@ -661,7 +661,7 @@ class MayCastHandlerServiceTest {
 
             assertThat(gd.playerDecks.get(PLAYER1_ID)).containsExactly(land);
             verify(battlefieldEntryService, never()).putPermanentOntoBattlefield(any(), any(), any(Permanent.class));
-            assertThat(gd.landsPlayedThisTurn.getOrDefault(PLAYER1_ID, 0)).isZero();
+            assertThat(gd.landsPlayedThisTurn(PLAYER1_ID)).isZero();
             verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
         }
 
@@ -687,7 +687,7 @@ class MayCastHandlerServiceTest {
             svc.handlePlayLandFromLibraryChoice(gd, player1, true, abilityFor(land));
 
             verify(battlefieldEntryService, never()).putPermanentOntoBattlefield(any(), any(), any(Permanent.class));
-            assertThat(gd.landsPlayedThisTurn.getOrDefault(PLAYER1_ID, 0)).isZero();
+            assertThat(gd.landsPlayedThisTurn(PLAYER1_ID)).isZero();
             verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
         }
     }
@@ -1466,8 +1466,8 @@ class MayCastHandlerServiceTest {
                     new PlayTargetCardFromGraveyardWithoutPayingManaCostEffect(null), null);
 
             verify(battlefieldEntryService).putPermanentOntoBattlefield(eq(gd), eq(PLAYER1_ID), any(Permanent.class));
-            assertThat(gd.landsPlayedThisTurn.getOrDefault(PLAYER1_ID, 0)).isEqualTo(1);
-            assertThat(gd.landCardsPlayedThisTurn.get(PLAYER1_ID)).containsExactly(land);
+            assertThat(gd.landsPlayedThisTurn(PLAYER1_ID)).isEqualTo(1);
+            assertThat(gd.landCardsPlayedThisTurn(PLAYER1_ID)).containsExactly(land);
         }
 
         @Test

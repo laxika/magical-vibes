@@ -106,6 +106,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @ExtendWith(MockitoExtension.class)
 class CastingCostServiceTest {
@@ -353,8 +354,8 @@ class CastingCostServiceTest {
             Card dummySpell = new Card();
             dummySpell.setName("Dummy");
             dummySpell.setType(CardType.INSTANT);
-            gd.recordSpellCast(player1Id, dummySpell);
-            gd.recordSpellCast(player1Id, dummySpell);
+            castEarlierThisTurn(gd, player1Id, dummySpell);
+            castEarlierThisTurn(gd, player1Id, dummySpell);
 
             Card instant = new Card();
             instant.setName("Lightning Bolt");

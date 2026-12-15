@@ -55,7 +55,7 @@ class ZimoneMysteryUnravelerTest extends BaseCardTest {
 
         Permanent manifestedPermanent = gqs.findPermanentById(gd,
                 harness.getPermanentId(player1, manifestedCard.getName()));
-        gd.landsPlayedThisTurn.put(player1.getId(), 0);
+        harness.allowAnotherLandPlay(player1);
         harness.setHand(player1, List.of(new Forest()));
 
         harness.playLand(player1, 0);

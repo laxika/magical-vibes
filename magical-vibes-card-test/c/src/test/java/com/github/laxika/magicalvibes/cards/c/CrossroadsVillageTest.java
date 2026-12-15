@@ -69,7 +69,7 @@ class CrossroadsVillageTest extends BaseCardTest {
         harness.playLand(player1, 0);
         Permanent first = gd.playerBattlefields.get(player1.getId()).getFirst();
         harness.handleListChoice(player1, "WHITE");
-        gd.landsPlayedThisTurn.put(player1.getId(), 0);
+        harness.allowAnotherLandPlay(player1);
         harness.playLand(player1, 0);
         Permanent second = gd.playerBattlefields.get(player1.getId()).getLast();
         harness.handleListChoice(player1, "BLACK");

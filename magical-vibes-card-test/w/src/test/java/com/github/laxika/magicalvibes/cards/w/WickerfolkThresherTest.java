@@ -156,7 +156,7 @@ class WickerfolkThresherTest extends BaseCardTest {
         Forest topLand = new Forest();
         harness.setLibrary(player1, List.of(topLand));
         setDelirium();
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
 
         declareAttack();
         resolveAllTriggers();
@@ -165,7 +165,7 @@ class WickerfolkThresherTest extends BaseCardTest {
         Permanent land = findPermanent(topLand);
         assertThat(land).isNotNull();
         assertThat(land.isTapped()).isFalse();
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
     }
 

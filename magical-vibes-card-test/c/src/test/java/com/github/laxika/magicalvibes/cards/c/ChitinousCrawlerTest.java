@@ -111,7 +111,7 @@ class ChitinousCrawlerTest extends BaseCardTest {
         assertThat(gd.findExiledCard(land.getId())).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(land.getId()));
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -123,7 +123,7 @@ class ChitinousCrawlerTest extends BaseCardTest {
         IntStream.range(0, 7).mapToObj(ignored -> (Card) new Plains()).forEach(graveyard::add);
         harness.setGraveyard(player1, graveyard);
         harness.addToBattlefield(player1, new ChitinousCrawler());
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.handleGraveyardCardChosen(player1, 0);

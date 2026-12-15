@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({Radstorm.class, Shock.class, GrizzlyBears.class})
 class RadstormTest extends BaseCardTest {
@@ -24,7 +25,7 @@ class RadstormTest extends BaseCardTest {
     void proliferatesAndStormCopies() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         bears.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        gd.recordSpellCast(player1.getId(), new Shock());
+        castEarlierThisTurn(gd, player1.getId(), new Shock());
 
         harness.setHand(player1, List.of(new Radstorm()));
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -77,14 +78,14 @@ class RadstormTest extends BaseCardTest {
     void stormCountsBothPlayersAndAllowsIndependentChoices() {
         gd.playerRadCounters.put(player1.getId(), 1);
         gd.playerRadCounters.put(player2.getId(), 1);
-        gd.recordSpellCast(player1.getId(), new Radstorm());
-        gd.recordSpellCast(player2.getId(), new Radstorm());
+        castEarlierThisTurn(gd, player1.getId(), new Radstorm());
+        castEarlierThisTurn(gd, player2.getId(), new Radstorm());
 
         harness.setHand(player1, List.of(new Radstorm()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castInstant(player1, 0);
-        gd.recordSpellCast(player2.getId(), new Radstorm());
+        castEarlierThisTurn(gd, player2.getId(), new Radstorm());
         harness.passBothPriorities();
         assertThat(gd.stack.stream().filter(StackEntry::isCopy)).hasSize(2);
 

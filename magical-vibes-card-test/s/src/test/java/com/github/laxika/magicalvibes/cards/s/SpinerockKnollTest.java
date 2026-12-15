@@ -178,7 +178,7 @@ class SpinerockKnollTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Forest");
         assertThat(harness.getGameData().findExiledCard(forest.getId())).isNull();
-        assertThat(harness.getGameData().landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(harness.getGameData().landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -199,7 +199,7 @@ class SpinerockKnollTest extends BaseCardTest {
 
         assertThat(harness.getGameData().findExiledCard(forest.getId())).isNotNull();
         assertThat(harness.getGameData().getImprintedCard(knoll.getCard())).isSameAs(forest);
-        assertThat(harness.getGameData().landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(harness.getGameData().landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

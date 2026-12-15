@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 @CardUsed({WanderingTroubadour.class, Forest.class})
 class WanderingTroubadourTest extends BaseCardTest {
@@ -54,7 +55,7 @@ class WanderingTroubadourTest extends BaseCardTest {
     @DisplayName("Does not count a land that entered under an opponent's control")
     void doesNotVentureForOpponentsLand() {
         harness.addToBattlefield(player1, new WanderingTroubadour());
-        gd.permanentsEnteredBattlefieldThisTurn.put(player2.getId(), List.of(new Forest()));
+        enteredEarlierThisTurn(gd, player2.getId(), List.of(new Forest()));
 
         advanceToEndStep(player1);
 
@@ -66,7 +67,7 @@ class WanderingTroubadourTest extends BaseCardTest {
     @DisplayName("Does not venture during an opponent's end step even after your land entered")
     void doesNotVentureAtOpponentsEndStep() {
         harness.addToBattlefield(player1, new WanderingTroubadour());
-        gd.permanentsEnteredBattlefieldThisTurn.put(player1.getId(), List.of(new Forest()));
+        enteredEarlierThisTurn(gd, player1.getId(), List.of(new Forest()));
 
         advanceToEndStep(player2);
 
@@ -100,7 +101,7 @@ class WanderingTroubadourTest extends BaseCardTest {
     @DisplayName("Venturing advances an existing dungeon once even if multiple lands entered")
     void advancesExistingDungeonOnceForMultipleLands() {
         harness.addToBattlefield(player1, new WanderingTroubadour());
-        gd.permanentsEnteredBattlefieldThisTurn.put(player1.getId(), new ArrayList<>(List.of(new Forest(), new Forest())));
+        enteredEarlierThisTurn(gd, player1.getId(), new ArrayList<>(List.of(new Forest(), new Forest())));
         gd.playerDungeonProgress.put(player1.getId(),
                 new DungeonProgress(Dungeon.LOST_MINE_OF_PHANDELVER, 0));
 

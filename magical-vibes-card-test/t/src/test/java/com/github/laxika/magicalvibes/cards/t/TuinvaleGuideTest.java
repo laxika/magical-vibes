@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 @CardUsed({TuinvaleGuide.class, Forest.class, GrizzlyBears.class})
 class TuinvaleGuideTest extends BaseCardTest {
@@ -37,9 +38,7 @@ class TuinvaleGuideTest extends BaseCardTest {
     @DisplayName("Does not count lands toward celebration")
     void doesNotCountLands() {
         Permanent guide = castTuinvaleGuide();
-        gd.permanentsEnteredBattlefieldThisTurn
-                .computeIfAbsent(player1.getId(), ignored -> new ArrayList<>())
-                .add(new Forest());
+        enteredEarlierThisTurn(gd, player1.getId(), new Forest());
 
         assertThat(gqs.getEffectivePower(gd, guide)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, guide, Keyword.LIFELINK)).isFalse();

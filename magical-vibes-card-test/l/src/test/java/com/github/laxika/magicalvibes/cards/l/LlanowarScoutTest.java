@@ -89,7 +89,7 @@ class LlanowarScoutTest extends BaseCardTest {
     void canPutLandEvenAfterLandPlay() {
         addReadyScout(player1);
         harness.setHand(player1, List.of(new Forest()));
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();

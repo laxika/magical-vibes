@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed(BrainFreeze.class)
 class BrainFreezeTest extends BaseCardTest {
@@ -32,8 +33,8 @@ class BrainFreezeTest extends BaseCardTest {
     @Test
     @DisplayName("Storm creates one copy for each spell cast before Brain Freeze")
     void stormCreatesCopiesForEachPriorSpell() {
-        gd.recordSpellCast(player1.getId(), new BrainFreeze());
-        gd.recordSpellCast(player2.getId(), new BrainFreeze());
+        castEarlierThisTurn(gd, player1.getId(), new BrainFreeze());
+        castEarlierThisTurn(gd, player2.getId(), new BrainFreeze());
 
         castBrainFreeze();
 
@@ -49,7 +50,7 @@ class BrainFreezeTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(
                 new BrainFreeze(), new BrainFreeze(), new BrainFreeze(),
                 new BrainFreeze(), new BrainFreeze(), new BrainFreeze()));
-        gd.recordSpellCast(player1.getId(), new BrainFreeze());
+        castEarlierThisTurn(gd, player1.getId(), new BrainFreeze());
 
         castBrainFreeze();
 
@@ -72,7 +73,7 @@ class BrainFreezeTest extends BaseCardTest {
                 new BrainFreeze(), new BrainFreeze(), new BrainFreeze()));
         harness.setLibrary(player2, List.of(
                 new BrainFreeze(), new BrainFreeze(), new BrainFreeze()));
-        gd.recordSpellCast(player1.getId(), new BrainFreeze());
+        castEarlierThisTurn(gd, player1.getId(), new BrainFreeze());
 
         castBrainFreeze();
 

@@ -7,13 +7,17 @@ import com.github.laxika.magicalvibes.model.effect.DeclarationReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.model.effect.SetMaximumLifeTotalEffect;
+import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
+import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
+import com.github.laxika.magicalvibes.model.rules.RulesEvent;
 import com.github.laxika.magicalvibes.model.rules.RulesEventBatch;
 import com.github.laxika.magicalvibes.model.rules.RulesEventLog;
 import com.github.laxika.magicalvibes.model.rules.TurnHistory;
 import com.github.laxika.magicalvibes.model.rules.TurnStamp;
 import com.github.laxika.magicalvibes.model.rules.RulesObserver;
+import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -267,12 +271,14 @@ public class GameData {
     public volatile UUID priorityHolderId;
     /** Players who met Knight of Lost Causes' "way behind" condition at any point this turn. */
     public final Set<UUID> playersWhoWereWayBehindThisTurn = ConcurrentHashMap.newKeySet();
-    public final Map<UUID, Integer> landsPlayedThisTurn = new ConcurrentHashMap<>();
-    /** The lands each player played this turn, in play order (their mana values are read by Coststorm). */
-    public final Map<UUID, List<Card>> landCardsPlayedThisTurn = new ConcurrentHashMap<>();
+    /**
+     * The land drops each player gave up this turn without playing a land, by paying {D} ({@code LandDropCost}): a
+     * land play the player may no longer make, which no rules event records. Lands played are read from the turn
+     * history ({@link #landsPlayedThisTurn}).
+     */
+    public final Map<UUID, Integer> landDropsPaidThisTurn = new ConcurrentHashMap<>();
     /** Extra land plays granted this turn (e.g. Summer Bloom), on top of the normal one-per-turn. */
     public final Map<UUID, Integer> additionalLandsThisTurn = new ConcurrentHashMap<>();
-    public final Map<UUID, List<Card>> permanentsEnteredBattlefieldThisTurn = new ConcurrentHashMap<>();
     /**
      * The open event in which several token creations put their tokens onto the battlefield together, or
      * {@code null} ({@link #beginSimultaneousTokenEntry}). It stays open across an answer one of its creations waits
@@ -290,10 +296,6 @@ public class GameData {
      * ({@link FlashSurchargeCast}), so its total cost includes that {N} (CR 601.2f); null otherwise.
      */
     public UUID flashSurchargeCardId;
-    /** Face-down creatures that entered under each player's control this turn, including ones that have since left or turned face up. */
-    public final Map<UUID, List<Card>> faceDownCreaturesEnteredBattlefieldThisTurn = new ConcurrentHashMap<>();
-    /** Face-down permanents that entered under each player's control this turn, including ones that have since left or turned face up. */
-    public final Map<UUID, List<Card>> faceDownPermanentsEnteredBattlefieldThisTurn = new ConcurrentHashMap<>();
     /** Players who turned a permanent face up this turn. */
     public final Set<UUID> playersWhoTurnedPermanentsFaceUpThisTurn = ConcurrentHashMap.newKeySet();
     /** Battlefield permanent identities that were turned face up this turn. */
@@ -309,8 +311,6 @@ public class GameData {
     public final Set<UUID> playersWhoActedDuringTheirTurn = ConcurrentHashMap.newKeySet();
     /** Players who took either Arboria action during their own most recently completed turn. */
     public final Set<UUID> playersWhoActedDuringTheirLastTurn = ConcurrentHashMap.newKeySet();
-    /** All spells cast by each player this turn. Access via {@link #recordSpellCast}, {@link #getSpellsCastThisTurnCount}, etc. */
-    private final Map<UUID, List<Card>> spellsCastThisTurn = new ConcurrentHashMap<>();
     /** Mana value each spell cast this turn had on the stack, including its chosen X, keyed by card id. */
     private final Map<UUID, Integer> spellManaValuesWhenCastThisTurn = new ConcurrentHashMap<>();
     /** Colors each spell cast this turn had as it became cast, keyed by card id (Mana Maze). */
@@ -321,18 +321,11 @@ public class GameData {
     private final Set<UUID> spellsCastUsingTreasureManaThisTurn = ConcurrentHashMap.newKeySet();
     /** Card ids of spells cast this turn that had convoke granted by a next-spell convoke grant. */
     private final Set<UUID> spellsCastWithConvokeGrantThisTurn = ConcurrentHashMap.newKeySet();
-    /** Per-player spell-cast counts by source zone for this turn. */
-    private final Map<UUID, Map<Zone, Integer>> spellCastCountsByZoneThisTurn = new ConcurrentHashMap<>();
-    /** The spells each player cast this turn, grouped by the zone they were cast from. */
-    private final Map<UUID, Map<Zone, List<Card>>> spellCardsCastByZoneThisTurn = new ConcurrentHashMap<>();
     /** Card ids of spells that were kicked when cast, grouped by caster for the current turn. */
     private final Map<UUID, Set<UUID>> kickedSpellsCastThisTurn = new ConcurrentHashMap<>();
-    /** Number of spells each player cast from somewhere other than their hand this turn. */
-    private final Map<UUID, Integer> spellsCastFromOutsideHandThisTurn = new ConcurrentHashMap<>();
     /** Whether any spell was cast for its Warp cost this turn. */
     public boolean spellWarpedThisTurn;
     public final Map<UUID, List<StackEntry>> crimeCandidatesThisTurn = new ConcurrentHashMap<>();
-    private final Set<UUID> spellsCastFromHandThisTurn = ConcurrentHashMap.newKeySet();
     /** Players whose creature spell was countered by an opponent this turn (Summoning Trap). */
     public final Set<UUID> playersWhoseCreatureSpellsWereCounteredByOpponentsThisTurn = ConcurrentHashMap.newKeySet();
     /** Players who searched their own libraries this turn, including searches that found no card. */
@@ -351,12 +344,8 @@ public class GameData {
     public final Map<UUID, DungeonProgress> playerDungeonProgress = new ConcurrentHashMap<>();
     /** Players who ventured into a dungeon at least once this turn. */
     public final Set<UUID> playersWhoVenturedIntoDungeonThisTurn = ConcurrentHashMap.newKeySet();
-    /** Players who played at least one card from exile this turn. */
-    public final Set<UUID> playersWhoPlayedCardFromExileThisTurn = ConcurrentHashMap.newKeySet();
     /** Players who flipped at least one coin this turn. */
     public final Set<UUID> playersWhoFlippedCoinsThisTurn = ConcurrentHashMap.newKeySet();
-    /** Players who played a land or cast a spell from somewhere other than their hand this turn. */
-    public final Set<UUID> playersWhoPlayedOrCastFromOutsideHandThisTurn = ConcurrentHashMap.newKeySet();
     /** Players who investigated this turn. */
     public final Set<UUID> playersWhoInvestigatedThisTurn = ConcurrentHashMap.newKeySet();
     /** Players who surveilled at least once this turn. */
@@ -366,13 +355,6 @@ public class GameData {
     /** Players who controlled a permanent that explored at least once this turn. */
     public final Set<UUID> playersWhoControlledPermanentThatExploredThisTurn = ConcurrentHashMap.newKeySet();
     /**
-     * Card IDs of every spell cast this turn by any player, in cast order. Unlike
-     * {@link #spellsCastThisTurn} this preserves the global ordering across players, which is what
-     * "the second spell cast this turn" (Second Guess) needs. Read via
-     * {@link #getSpellCastOrdinalThisTurn}.
-     */
-    private final List<UUID> spellCastOrderThisTurn = Collections.synchronizedList(new ArrayList<>());
-    /**
      * Spells cast this turn that were artifact spells at the time they were cast, whether printed or
      * through a static grant such as Encroaching Mycosynth's. A grant that later ends doesn't
      * change what an earlier cast was.
@@ -380,10 +362,8 @@ public class GameData {
     private final Set<UUID> artifactSpellsCastThisTurn = ConcurrentHashMap.newKeySet();
     /** Mana value each X spell cast this turn had on the stack, X included (CR 202.3e). */
     private final Map<UUID, Integer> spellCastStackManaValuesThisTurn = new ConcurrentHashMap<>();
-    /** The spell most recently cast by any player this turn, regardless of controller. */
-    private Card mostRecentSpellCastThisTurn;
     /**
-     * Per-player count of spells cast this game, keyed by spell name. Unlike {@link #spellsCastThisTurn}
+     * Per-player count of spells cast this game, keyed by spell name. Unlike the turn's casts ({@link CastHistory})
      * this persists for the whole game. Populated by {@link #recordSpellCast}; read via
      * {@link #getSpellsCastThisGameByNameCount} (Approach of the Second Sun's "cast another spell named ... this game").
      */
@@ -498,16 +478,10 @@ public class GameData {
     public final Map<UUID, Set<UUID>> permanentsWithPlusOneCountersPutByPlayerThisTurn = new ConcurrentHashMap<>();
     /** Per-player count of +1/+1 counters put on creatures they controlled this turn. */
     public final Map<UUID, Integer> plusOnePlusOneCountersPutOnControlledCreaturesThisTurn = new ConcurrentHashMap<>();
-    /** Players who created at least one token this turn. */
-    public final Set<UUID> playersWhoCreatedTokensThisTurn = ConcurrentHashMap.newKeySet();
     /** Card identities that were made tokens by a continuous effect and are awaiting zone cleanup. */
     public final Set<UUID> dynamicTokenCardIds = ConcurrentHashMap.newKeySet();
-    /** Number of Treasure tokens created under each player's control this turn. */
-    public final Map<UUID, Integer> treasureTokensCreatedThisTurn = new ConcurrentHashMap<>();
     /** Permanent IDs of creatures that have fought at least once this turn. */
     public final Set<UUID> permanentsThatFoughtThisTurn = ConcurrentHashMap.newKeySet();
-    /** Per-player count of tokens created this turn. */
-    public final Map<UUID, Integer> tokensCreatedThisTurn = new ConcurrentHashMap<>();
     /** Cumulative count of attacking creatures each player declared this turn (for Windbrisk Heights etc.). */
     public final Map<UUID, Integer> creaturesAttackedCountThisTurn = new ConcurrentHashMap<>();
     /** Distinct permanents each player attacked with this turn; an additional combat's repeat attacker counts once. */
@@ -4697,7 +4671,7 @@ public class GameData {
      * replaced by a reduced copy when partly used, the "this turn" delayed triggered abilities, the pending "the next time you would draw a card this turn" replacements and
      * Mystic Reflection's pending entry copies, Plagiarize's draw redirections, the permanents whose
      * source subtype choice lasts until end of turn, Call for Aid's sacrifice restriction, the chosen skipped steps or phases, and the turn-history records of speed
-     * increases, plays from exile or outside the hand, foretelling, first-non-draw-step draw replacements, exiled
+     * increases, foretelling, first-non-draw-step draw replacements, exiled
      * cards, cards leaving graveyards and creature exiles), which the cleanup step clears
      * (CR 514.2). Used to split that state between the players active when it was created under Runed Terror's sequential phases.
      */
@@ -4726,8 +4700,6 @@ public class GameData {
                     .filter(TemporaryGlobalTriggeredAbility::endsThisTurn)
                     .toList();
             case GAME_PLAYERS_WHOSE_SPEED_INCREASED -> playersWhoseSpeedIncreasedThisTurn;
-            case GAME_PLAYERS_WHO_PLAYED_CARD_FROM_EXILE -> playersWhoPlayedCardFromExileThisTurn;
-            case GAME_PLAYERS_WHO_PLAYED_OR_CAST_FROM_OUTSIDE_HAND -> playersWhoPlayedOrCastFromOutsideHandThisTurn;
             case GAME_PLAYERS_WHO_FORETOLD -> playersWhoForetoldThisTurn;
             case GAME_FIRST_NON_DRAW_STEP_DRAW_REPLACEMENTS_USED -> firstNonDrawStepDrawReplacementsUsedThisTurn;
             default -> null;
@@ -4744,10 +4716,6 @@ public class GameData {
                                     .noneMatch(listed -> listed == delayed))
                             .forEach(temporaryGlobalTriggeredAbilities::add);
             case GAME_PLAYERS_WHOSE_SPEED_INCREASED -> playersWhoseSpeedIncreasedThisTurn.addAll((Set<UUID>) value);
-            case GAME_PLAYERS_WHO_PLAYED_CARD_FROM_EXILE ->
-                    playersWhoPlayedCardFromExileThisTurn.addAll((Set<UUID>) value);
-            case GAME_PLAYERS_WHO_PLAYED_OR_CAST_FROM_OUTSIDE_HAND ->
-                    playersWhoPlayedOrCastFromOutsideHandThisTurn.addAll((Set<UUID>) value);
             case GAME_PLAYERS_WHO_FORETOLD -> playersWhoForetoldThisTurn.addAll((Set<UUID>) value);
             case GAME_FIRST_NON_DRAW_STEP_DRAW_REPLACEMENTS_USED ->
                     firstNonDrawStepDrawReplacementsUsedThisTurn.addAll((Set<UUID>) value);
@@ -7311,7 +7279,6 @@ public class GameData {
         // Per-spell entry grants belong to this cast object. Clear a stale grant when a countered
         // card is cast again before end-of-turn cleanup, then let current grants be recorded below.
         spellAdditionalEnterCounters.remove(card.getId());
-        spellsCastThisTurn.computeIfAbsent(playerId, k -> Collections.synchronizedList(new ArrayList<>())).add(card);
         if (spellTargetsCreaturePermanent(card, playerId)) {
             spellsCastTargetingCreatureThisTurn.computeIfAbsent(playerId, ignored -> ConcurrentHashMap.newKeySet())
                     .add(card.getId());
@@ -7323,7 +7290,6 @@ public class GameData {
                     .add(card.getId());
         }
         recordPlayerActionDuringOwnTurn(playerId);
-        spellCastOrderThisTurn.add(card.getId());
         if (card.hasType(CardType.ARTIFACT)
                 || perpetualCardTypes.getOrDefault(card.getId(), Set.of()).contains(CardType.ARTIFACT)) {
             artifactSpellsCastThisTurn.add(card.getId());
@@ -7340,7 +7306,6 @@ public class GameData {
         if (spellCastUsedTreasureMana(card.getId())) {
             spellsCastUsingTreasureManaThisTurn.add(card.getId());
         }
-        mostRecentSpellCastThisTurn = card;
         int manaSpent = getSpellCastManaSpent(card.getId());
         if (manaSpent > 0) {
             manaSpentToCastSpellsThisTurn.merge(playerId, manaSpent, Integer::sum);
@@ -7523,46 +7488,11 @@ public class GameData {
     }
 
     /**
-     * Records that {@code card} was cast from a hand this turn, its caster's or another player's (Sen Triplets): the
-     * card left its owner's hand. "From your hand" reads the caster's casts from {@link Zone#HAND} instead.
+     * The spells the player cast this turn from their {@code sourceZone}, in cast order: a spell cast from another
+     * player's hand (Sen Triplets) wasn't cast from its caster's hand ({@link CastHistory#spellsCastFrom}).
      */
-    public void recordSpellCastFromHand(Card card) {
-        if (card != null) spellsCastFromHandThisTurn.add(card.getId());
-    }
-
-    /** Records that the player cast a spell from anywhere other than their hand, another player's hand included. */
-    public void recordSpellCastFromOutsideHand(UUID playerId) {
-        if (playerId != null) {
-            spellsCastFromOutsideHandThisTurn.merge(playerId, 1, Integer::sum);
-        }
-    }
-
-    /**
-     * Records the source zone of a spell cast for zone-restricted spell-cast triggers, "from your [zone]": a spell cast
-     * from another player's hand isn't recorded as cast from its caster's hand.
-     */
-    public void recordSpellCastFromZone(UUID playerId, Zone sourceZone) {
-        if (playerId == null || sourceZone == null) return;
-        spellCastCountsByZoneThisTurn
-                .computeIfAbsent(playerId, ignored -> new ConcurrentHashMap<>())
-                .merge(sourceZone, 1, Integer::sum);
-    }
-
-    /** Records the source zone of a spell cast, remembering the spell itself for "first spell from [zone]" checks. */
-    public void recordSpellCastFromZone(UUID playerId, Zone sourceZone, Card spell) {
-        recordSpellCastFromZone(playerId, sourceZone);
-        if (playerId == null || sourceZone == null || spell == null) return;
-        spellCardsCastByZoneThisTurn
-                .computeIfAbsent(playerId, ignored -> new ConcurrentHashMap<>())
-                .computeIfAbsent(sourceZone, ignored -> Collections.synchronizedList(new ArrayList<>()))
-                .add(spell);
-    }
-
-    /** The spells the player cast this turn from the given zone, in cast order. */
     public List<Card> getSpellsCastThisTurn(UUID playerId, Zone sourceZone) {
-        if (playerId == null || sourceZone == null) return List.of();
-        List<Card> spells = spellCardsCastByZoneThisTurn.getOrDefault(playerId, Map.of()).get(sourceZone);
-        return spells == null ? List.of() : List.copyOf(spells);
+        return CastHistory.spellsCastFrom(turnHistory(), playerId, sourceZone);
     }
 
     /** Records that a player activated an ability of a card in a graveyard this turn. */
@@ -7570,27 +7500,44 @@ public class GameData {
         if (playerId != null) playersWhoActivatedAbilityOfGraveyardCardThisTurn.add(playerId);
     }
 
+    /** How many spells the player cast this turn from their {@code sourceZone}. */
     public int getSpellsCastThisTurnCount(UUID playerId, Zone sourceZone) {
-        if (playerId == null || sourceZone == null) return 0;
-        return spellCastCountsByZoneThisTurn.getOrDefault(playerId, Map.of())
-                .getOrDefault(sourceZone, 0);
+        return getSpellsCastThisTurn(playerId, sourceZone).size();
     }
 
+    /**
+     * Whether the spell {@code cardId} was cast from a hand this turn, its caster's or another player's (Sen Triplets):
+     * the card left its owner's hand. "From your hand" reads the caster's casts from {@link Zone#HAND} instead.
+     */
     public boolean wasSpellCastFromHandThisTurn(UUID cardId) {
-        return cardId != null && spellsCastFromHandThisTurn.contains(cardId);
+        return CastHistory.castFromAHand(turnHistory(), cardId);
     }
 
-    public void clearSpellsCastFromHandThisTurn() {
-        spellsCastFromHandThisTurn.clear();
+    /** How many lands {@code playerId} played this turn (CR 305.1), read from the turn history. */
+    public int landsPlayedThisTurn(UUID playerId) {
+        return CastHistory.countLandsPlayedBy(turnHistory(), playerId);
     }
 
-    public void clearSpellsCastFromOutsideHandThisTurn() {
-        spellsCastFromOutsideHandThisTurn.clear();
+    /** The lands {@code playerId} played this turn, in play order (their mana values are read by Coststorm). */
+    public List<Card> landCardsPlayedThisTurn(UUID playerId) {
+        return CastHistory.landsPlayedBy(turnHistory(), playerId);
     }
 
-    public void recordLandPlayedThisTurn(UUID playerId, Card land) {
-        landsPlayedThisTurn.merge(playerId, 1, Integer::sum);
-        landCardsPlayedThisTurn.computeIfAbsent(playerId, ignored -> new ArrayList<>()).add(land);
+    /**
+     * How many of the lands {@code playerId} may play this turn are used up (CR 305.2): the lands they played and the
+     * land drops they gave up by paying {D} ({@link #landDropsPaidThisTurn}). Compared against
+     * {@link #getMaxLandsThisTurn}.
+     */
+    public int landDropsUsedThisTurn(UUID playerId) {
+        if (playerId == null) {
+            return 0;
+        }
+        return landsPlayedThisTurn(playerId) + landDropsPaidThisTurn.getOrDefault(playerId, 0);
+    }
+
+    /** {@code playerId} gives up one of their land plays this turn without playing a land, paying {D}. */
+    public void payLandDrop(UUID playerId) {
+        landDropsPaidThisTurn.merge(playerId, 1, Integer::sum);
     }
 
     public void recordStackEntryForCrime(StackEntry entry) {
@@ -7693,11 +7640,6 @@ public class GameData {
         if (playerId != null) {
             playersWhoseCreatureSpellsWereCounteredByOpponentsThisTurn.add(playerId);
         }
-    }
-
-    /** Records that a player played a real card from exile this turn. */
-    public void recordCardPlayedFromExile(UUID playerId) {
-        playersWhoPlayedCardFromExileThisTurn.add(playerId);
     }
 
     /**
@@ -8054,14 +7996,9 @@ public class GameData {
         return spellCastUsedTreasureMana.getOrDefault(spellCardId, false);
     }
 
-    public void recordTreasureTokenCreated(UUID playerId) {
-        if (playerId != null) {
-            treasureTokensCreatedThisTurn.merge(playerId, 1, Integer::sum);
-        }
-    }
-
+    /** How many Treasure tokens {@code playerId} created this turn ({@link EntryHistory#countTreasuresCreatedBy}). */
     public int getTreasureTokensCreatedThisTurn(UUID playerId) {
-        return playerId == null ? 0 : treasureTokensCreatedThisTurn.getOrDefault(playerId, 0);
+        return EntryHistory.countTreasuresCreatedBy(turnHistory(), playerId);
     }
 
     public void clearSpellCastTreasureMana(UUID spellCardId) {
@@ -8293,11 +8230,12 @@ public class GameData {
      * Returns the number of spells the given player has cast this turn.
      */
     public int getSpellsCastThisTurnCount(UUID playerId) {
-        return spellsCastThisTurn.getOrDefault(playerId, List.of()).size();
+        return CastHistory.countCastBy(turnHistory(), playerId);
     }
 
+    /** How many spells the player cast this turn from anywhere other than their own hand. */
     public int getSpellsCastFromOutsideHandThisTurnCount(UUID playerId) {
-        return spellsCastFromOutsideHandThisTurn.getOrDefault(playerId, 0);
+        return CastHistory.countCastFromOutsideHand(turnHistory(), playerId);
     }
 
     /** Whether mana a Treasure produced was spent to cast the spell {@code cardId} this turn. */
@@ -8390,7 +8328,7 @@ public class GameData {
      * Returns the total number of spells cast by all players this turn (used by the Storm keyword).
      */
     public int getTotalSpellsCastThisTurnCount() {
-        return spellsCastThisTurn.values().stream().mapToInt(List::size).sum();
+        return CastHistory.countCast(turnHistory());
     }
 
     /**
@@ -8437,16 +8375,14 @@ public class GameData {
         return (int) Math.min(Integer.MAX_VALUE, total);
     }
 
-    /**
-     * Returns an unmodifiable view of the spells the given player has cast this turn.
-     */
     /** The mana value a spell cast this turn had on the stack, including its chosen X (CR 202.3e). */
     public int getSpellCastStackManaValue(Card card) {
         return spellCastStackManaValuesThisTurn.getOrDefault(card.getId(), manaValueOf(card));
     }
 
+    /** The spells the given player cast this turn, in cast order. */
     public List<Card> getSpellsCastThisTurn(UUID playerId) {
-        return Collections.unmodifiableList(spellsCastThisTurn.getOrDefault(playerId, List.of()));
+        return CastHistory.spellsCastBy(turnHistory(), playerId);
     }
 
     /** Records the mana value a spell had on the stack when it was cast, including the X it was cast with. */
@@ -8510,14 +8446,14 @@ public class GameData {
      * been cast yet.
      */
     public Card getMostRecentSpellCastThisTurn() {
-        return mostRecentSpellCastThisTurn;
+        return CastHistory.mostRecentSpell(turnHistory());
     }
 
     /**
      * Returns true if no spells have been cast by any player this turn.
      */
     public boolean isSpellsCastThisTurnEmpty() {
-        return spellsCastThisTurn.isEmpty();
+        return getTotalSpellsCastThisTurnCount() == 0;
     }
 
     /**
@@ -8526,7 +8462,7 @@ public class GameData {
      * again after changing zones is a new object (CR 400.7), so its latest cast is the one counted.
      */
     public int getSpellCastOrdinalThisTurn(UUID cardId) {
-        return spellCastOrderThisTurn.lastIndexOf(cardId) + 1;
+        return getSpellCastOrderThisTurn().lastIndexOf(cardId) + 1;
     }
 
     /**
@@ -8534,9 +8470,7 @@ public class GameData {
      * changing zones is a new object (CR 400.7) and appears again.
      */
     public List<UUID> getSpellCastOrderThisTurn() {
-        synchronized (spellCastOrderThisTurn) {
-            return List.copyOf(spellCastOrderThisTurn);
-        }
+        return CastHistory.castOrder(turnHistory());
     }
 
     /**
@@ -8560,8 +8494,12 @@ public class GameData {
     public void recordSpellCastsAsLastTurn() {
         spellsCastLastTurn.clear();
         spellsCastLastTurnCards.clear();
-        spellsCastThisTurn.forEach((id, spells) -> spellsCastLastTurn.put(id, spells.size()));
-        spellsCastThisTurn.forEach((id, spells) -> spellsCastLastTurnCards.put(id, new ArrayList<>(spells)));
+        TurnHistory history = turnHistory();
+        CastHistory.casts(history).map(SpellEvent.Cast::castingPlayerId).distinct().forEach(id -> {
+            List<Card> spells = CastHistory.spellsCastBy(history, id);
+            spellsCastLastTurn.put(id, spells.size());
+            spellsCastLastTurnCards.put(id, new ArrayList<>(spells));
+        });
     }
 
     /**
@@ -8581,13 +8519,9 @@ public class GameData {
         additionalUpkeepsRemaining = 0;
         currentUpkeepIsAdditional = false;
         playersWhoWereWayBehindThisTurn.clear();
-        landsPlayedThisTurn.clear();
-        landCardsPlayedThisTurn.clear();
         playersWhoTappedLandForManaThisTurn.clear();
         additionalLandsThisTurn.clear();
-        permanentsEnteredBattlefieldThisTurn.clear();
-        faceDownCreaturesEnteredBattlefieldThisTurn.clear();
-        faceDownPermanentsEnteredBattlefieldThisTurn.clear();
+        landDropsPaidThisTurn.clear();
         playersWhoTurnedPermanentsFaceUpThisTurn.clear();
         energyCountersPaidOrLostThisTurn.clear();
         permanentsTurnedFaceUpThisTurn.clear();
@@ -8612,10 +8546,7 @@ public class GameData {
         playersWhoPutPlusOnePlusOneCountersOnCreaturesThisTurn.clear();
         playersWhoRemovedOilCountersFromControlledPermanentsThisTurn.clear();
         playersWhoControlledPermanentsThatReceivedPlusOneCountersThisTurn.clear();
-        playersWhoCreatedTokensThisTurn.clear();
-        treasureTokensCreatedThisTurn.clear();
         permanentsThatFoughtThisTurn.clear();
-        tokensCreatedThisTurn.clear();
         creaturesAttackedCountThisTurn.clear();
         creaturesAttackedWithThisTurn.clear();
         creaturesAttackedCountBySubtypeThisTurn.clear();
@@ -8741,25 +8672,18 @@ public class GameData {
         additionalEndStepsPending = 0;
         cleanupDiscardPending = false;
         paidSearchTaxPermanentIds.clear();
-        spellsCastThisTurn.clear();
         spellManaValuesWhenCastThisTurn.clear();
         spellColorsWhenCastThisTurn.clear();
         spellsCastTargetingCreatureThisTurn.clear();
         spellsCastUsingTreasureManaThisTurn.clear();
         spellsCastWithConvokeGrantThisTurn.clear();
-        spellCastCountsByZoneThisTurn.clear();
-        spellCardsCastByZoneThisTurn.clear();
         kickedSpellsCastThisTurn.clear();
-        spellCastOrderThisTurn.clear();
         artifactSpellsCastThisTurn.clear();
         spellCastStackManaValuesThisTurn.clear();
-        mostRecentSpellCastThisTurn = null;
         spellWarpedThisTurn = false;
         manaSpentToCastSpellsThisTurn.clear();
         greatestManaValueNotedForPermanentThisTurn.clear();
         clearGreatestStackSourceCountThisTurn();
-        clearSpellsCastFromHandThisTurn();
-        clearSpellsCastFromOutsideHandThisTurn();
         forEachPermanent((playerId, p) -> {
             p.setAttackedThisTurn(false);
             p.setAttacksThisTurn(0);
@@ -8782,8 +8706,6 @@ public class GameData {
      * back the part of them recorded while another player was active afterwards ({@link #addGameEndOfTurnState}).
      */
     public void clearCleanupStepRecords() {
-        playersWhoPlayedCardFromExileThisTurn.clear();
-        playersWhoPlayedOrCastFromOutsideHandThisTurn.clear();
         playersWhoseSpeedIncreasedThisTurn.clear();
         firstNonDrawStepDrawReplacementsUsedThisTurn.clear();
         spellsPaidUsingPendingAnyManaTypeThisTurn.clear();
@@ -8824,7 +8746,36 @@ public class GameData {
      * query; never keep it.
      */
     public TurnHistory turnHistory() {
-        return turnHistory.withPending(rulesEvents.pending(), turnSerial);
+        List<RulesEventBatch> pending = rulesEvents.pending();
+        List<RulesEvent> heldTokenEntries = rulesEvents.heldTokenEntries();
+        if (!heldTokenEntries.isEmpty()) {
+            // Tokens of a simultaneous entry still being made are on the battlefield already: they have entered.
+            pending = new ArrayList<>(pending);
+            pending.add(new RulesEventBatch(0, heldTokenEntries, turnStamp()));
+        }
+        return turnHistory.withPending(pending, turnSerial);
+    }
+
+    /**
+     * A value that changes whenever the turn history a query reads ({@link #turnHistory()}) changes: the drained
+     * history, the turn serial and the events not drained yet. For the layered pass's board fingerprint, as static
+     * abilities read the turn history ("as long as a creature entered this turn").
+     */
+    public long turnHistoryFingerprint() {
+        TurnHistory view = turnHistory();
+        long h = System.identityHashCode(turnHistory);
+        h = h * 31 + turnSerial;
+        h = h * 31 + view.size();
+        TurnHistory.Entry newest = view.newest();
+        return h * 31 + (newest == null ? 0 : System.identityHashCode(newest.event()));
+    }
+
+    /**
+     * Records {@code event} in the turn history as an occurrence earlier this turn, matching no trigger: for setting up
+     * a game in which something already happened this turn (a spell cast, a land played) without performing it.
+     */
+    public void recordEarlierThisTurn(RulesEvent event) {
+        turnHistory = turnHistory.append(event, activePlayerId);
     }
 
     /**
@@ -8833,15 +8784,6 @@ public class GameData {
      */
     public void endTurnHistoryOf(UUID activePlayerId) {
         turnHistory = turnHistory.withoutActivePlayer(activePlayerId);
-    }
-
-    /**
-     * Records {@code event} in the turn history ({@link #turnHistory()}) as having happened this turn while the current
-     * active player was active, without it being matched against triggers: for setting up what has already happened
-     * this turn (test fixtures).
-     */
-    public void recordInTurnHistory(com.github.laxika.magicalvibes.model.rules.RulesEvent event) {
-        turnHistory = turnHistory.append(event, activePlayerId);
     }
 
     /** Returns the greatest mana value noted for the given permanent during this turn. */
@@ -11243,9 +11185,7 @@ public class GameData {
         copy.resolvingDeclinedAllCreatureDamageRedirect = this.resolvingDeclinedAllCreatureDamageRedirect;
         copy.playersWhoActivatedLoyaltyAbilityThisTurn.addAll(this.playersWhoActivatedLoyaltyAbilityThisTurn);
         copy.playersWhoActivatedSparkAbilityThisTurn.addAll(this.playersWhoActivatedSparkAbilityThisTurn);
-        copy.playersWhoPlayedCardFromExileThisTurn.addAll(this.playersWhoPlayedCardFromExileThisTurn);
         copy.playersWhoFlippedCoinsThisTurn.addAll(this.playersWhoFlippedCoinsThisTurn);
-        copy.playersWhoPlayedOrCastFromOutsideHandThisTurn.addAll(this.playersWhoPlayedOrCastFromOutsideHandThisTurn);
         copy.permanentsThatReceivedPlusOnePlusOneCountersThisTurn
                 .addAll(this.permanentsThatReceivedPlusOnePlusOneCountersThisTurn);
         this.permanentsWithPlusOneCountersPutByPlayerThisTurn.forEach((playerId, permanentIds) ->
@@ -11336,18 +11276,10 @@ public class GameData {
         copy.playerBottomedBeforeKeeping.addAll(this.playerBottomedBeforeKeeping);
         copy.playerMulliganDecisionIds.putAll(this.playerMulliganDecisionIds);
         copy.playerBottomDecisionIds.putAll(this.playerBottomDecisionIds);
-        copy.landsPlayedThisTurn.putAll(this.landsPlayedThisTurn);
-        this.landCardsPlayedThisTurn.forEach((playerId, lands) ->
-                copy.landCardsPlayedThisTurn.put(playerId, new ArrayList<>(lands)));
+        copy.landDropsPaidThisTurn.putAll(this.landDropsPaidThisTurn);
         copy.turnsTakenByPlayer.putAll(this.turnsTakenByPlayer);
         copy.additionalLandsThisTurn.putAll(this.additionalLandsThisTurn);
-        this.permanentsEnteredBattlefieldThisTurn.forEach((k, v) ->
-                copy.permanentsEnteredBattlefieldThisTurn.put(k, new ArrayList<>(v)));
         copy.currentCastSacrificedPermanentIds.addAll(this.currentCastSacrificedPermanentIds);
-        this.faceDownCreaturesEnteredBattlefieldThisTurn.forEach((k, v) ->
-                copy.faceDownCreaturesEnteredBattlefieldThisTurn.put(k, new ArrayList<>(v)));
-        this.faceDownPermanentsEnteredBattlefieldThisTurn.forEach((k, v) ->
-                copy.faceDownPermanentsEnteredBattlefieldThisTurn.put(k, new ArrayList<>(v)));
         copy.playersWhoTurnedPermanentsFaceUpThisTurn.addAll(this.playersWhoTurnedPermanentsFaceUpThisTurn);
         copy.permanentsTurnedFaceUpThisTurn.addAll(this.permanentsTurnedFaceUpThisTurn);
         this.permanentsEnteredBattlefieldLastTurn.forEach((k, v) ->
@@ -11358,8 +11290,6 @@ public class GameData {
                 copy.permanentsEnteredSincePlayerLastTurnEnded.get(k).addAll(v));
         copy.playersWhoActedDuringTheirTurn.addAll(this.playersWhoActedDuringTheirTurn);
         copy.playersWhoActedDuringTheirLastTurn.addAll(this.playersWhoActedDuringTheirLastTurn);
-        this.spellsCastThisTurn.forEach((k, v) ->
-                copy.spellsCastThisTurn.put(k, new ArrayList<>(v)));
         copy.spellManaValuesWhenCastThisTurn.putAll(this.spellManaValuesWhenCastThisTurn);
         copy.spellColorsWhenCastThisTurn.putAll(this.spellColorsWhenCastThisTurn);
         this.spellsCastTargetingCreatureThisTurn.forEach((k, v) ->
@@ -11368,22 +11298,13 @@ public class GameData {
                 copy.spellsCastTargetingCreatureThisTurn.get(k).addAll(v));
         copy.spellsCastUsingTreasureManaThisTurn.addAll(this.spellsCastUsingTreasureManaThisTurn);
         copy.spellsCastWithConvokeGrantThisTurn.addAll(this.spellsCastWithConvokeGrantThisTurn);
-        this.spellCastCountsByZoneThisTurn.forEach((k, v) ->
-                copy.spellCastCountsByZoneThisTurn.put(k, new ConcurrentHashMap<>(v)));
-        this.spellCardsCastByZoneThisTurn.forEach((k, v) -> {
-            Map<Zone, List<Card>> zoneCopy = new ConcurrentHashMap<>();
-            v.forEach((zone, spells) -> zoneCopy.put(zone, Collections.synchronizedList(new ArrayList<>(spells))));
-            copy.spellCardsCastByZoneThisTurn.put(k, zoneCopy);
-        });
         this.kickedSpellsCastThisTurn.forEach((k, v) ->
                 copy.kickedSpellsCastThisTurn.put(k, ConcurrentHashMap.newKeySet()));
         this.kickedSpellsCastThisTurn.forEach((k, v) ->
                 copy.kickedSpellsCastThisTurn.get(k).addAll(v));
         copy.spellWarpedThisTurn = this.spellWarpedThisTurn;
-        copy.spellCastOrderThisTurn.addAll(this.spellCastOrderThisTurn);
         copy.artifactSpellsCastThisTurn.addAll(this.artifactSpellsCastThisTurn);
         copy.spellCastStackManaValuesThisTurn.putAll(this.spellCastStackManaValuesThisTurn);
-        copy.mostRecentSpellCastThisTurn = this.mostRecentSpellCastThisTurn;
         this.spellNameCastCountsThisGame.forEach((k, v) ->
                 copy.spellNameCastCountsThisGame.put(k, new ConcurrentHashMap<>(v)));
         copy.commanderCastsFromCommandZoneThisGame.putAll(this.commanderCastsFromCommandZoneThisGame);
@@ -11433,11 +11354,8 @@ public class GameData {
                 .addAll(this.playersWhoRemovedOilCountersFromControlledPermanentsThisTurn);
         copy.playersWhoControlledPermanentsThatReceivedPlusOneCountersThisTurn
                 .addAll(this.playersWhoControlledPermanentsThatReceivedPlusOneCountersThisTurn);
-        copy.playersWhoCreatedTokensThisTurn.addAll(this.playersWhoCreatedTokensThisTurn);
         copy.dynamicTokenCardIds.addAll(this.dynamicTokenCardIds);
-        copy.treasureTokensCreatedThisTurn.putAll(this.treasureTokensCreatedThisTurn);
         copy.permanentsThatFoughtThisTurn.addAll(this.permanentsThatFoughtThisTurn);
-        copy.tokensCreatedThisTurn.putAll(this.tokensCreatedThisTurn);
         copy.creaturesAttackedCountThisTurn.putAll(this.creaturesAttackedCountThisTurn);
         this.creaturesAttackedWithThisTurn.forEach((k, v) -> {
             Set<UUID> attackers = ConcurrentHashMap.newKeySet();
@@ -12318,8 +12236,6 @@ public class GameData {
         this.crimeCandidatesThisTurn.forEach((key, entries) ->
                 copy.crimeCandidatesThisTurn.put(key,
                         Collections.synchronizedList(new ArrayList<>(entries))));
-        copy.spellsCastFromHandThisTurn.addAll(this.spellsCastFromHandThisTurn);
-        copy.spellsCastFromOutsideHandThisTurn.putAll(this.spellsCastFromOutsideHandThisTurn);
         copy.plottedCardIds.addAll(this.plottedCardIds);
         this.creaturesThatSaddledPermanentThisTurn.forEach((key, ids) ->
                 copy.creaturesThatSaddledPermanentThisTurn.put(key, new HashSet<>(ids)));

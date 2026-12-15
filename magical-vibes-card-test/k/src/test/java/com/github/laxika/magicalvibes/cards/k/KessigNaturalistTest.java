@@ -20,6 +20,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({KessigNaturalist.class, LordOfTheUlvenwald.class, PlayWithFire.class,
         SnarlingWolf.class, TimberlandGuide.class})
@@ -80,8 +81,8 @@ class KessigNaturalistTest extends BaseCardTest {
         assertThat(naturalist.isTransformed()).isTrue();
         assertThat(naturalist.getCard()).isInstanceOf(LordOfTheUlvenwald.class);
 
-        gd.recordSpellCast(player2.getId(), new KessigNaturalist());
-        gd.recordSpellCast(player2.getId(), new KessigNaturalist());
+        castEarlierThisTurn(gd, player2.getId(), new KessigNaturalist());
+        castEarlierThisTurn(gd, player2.getId(), new KessigNaturalist());
         advanceToNextTurn(player2);
         assertThat(naturalist.isTransformed()).isFalse();
         assertThat(naturalist.getCard()).isInstanceOf(KessigNaturalist.class);
@@ -183,15 +184,15 @@ class KessigNaturalistTest extends BaseCardTest {
     void opponentsSpellsDoNotPreventNightOrCauseDay() {
         gd.dayNight = DayNight.DAY;
         Permanent naturalist = harness.addToBattlefieldAndReturn(player1, new KessigNaturalist());
-        gd.recordSpellCast(player2.getId(), new PlayWithFire());
-        gd.recordSpellCast(player2.getId(), new PlayWithFire());
+        castEarlierThisTurn(gd, player2.getId(), new PlayWithFire());
+        castEarlierThisTurn(gd, player2.getId(), new PlayWithFire());
 
         advanceToNextTurn(player1);
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
         assertThat(naturalist.isTransformed()).isTrue();
 
-        gd.recordSpellCast(player1.getId(), new PlayWithFire());
-        gd.recordSpellCast(player1.getId(), new PlayWithFire());
+        castEarlierThisTurn(gd, player1.getId(), new PlayWithFire());
+        castEarlierThisTurn(gd, player1.getId(), new PlayWithFire());
         advanceToNextTurn(player2);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
@@ -204,7 +205,7 @@ class KessigNaturalistTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         gd.dayNight = designation;
         Permanent naturalist = harness.enterBattlefieldAndReturn(player1, new KessigNaturalist());
-        gd.recordSpellCast(player1.getId(), new KessigNaturalist());
+        castEarlierThisTurn(gd, player1.getId(), new KessigNaturalist());
 
         advanceToNextTurn(player1);
 
@@ -224,8 +225,8 @@ class KessigNaturalistTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, wolf)).isEqualTo(wolfPower + 1);
         assertThat(gqs.getEffectiveToughness(gd, wolf)).isEqualTo(wolfToughness + 1);
 
-        gd.recordSpellCast(player2.getId(), new KessigNaturalist());
-        gd.recordSpellCast(player2.getId(), new KessigNaturalist());
+        castEarlierThisTurn(gd, player2.getId(), new KessigNaturalist());
+        castEarlierThisTurn(gd, player2.getId(), new KessigNaturalist());
         advanceToNextTurn(player2);
 
         assertThat(gqs.getEffectivePower(gd, wolf)).isEqualTo(wolfPower);

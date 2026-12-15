@@ -20,6 +20,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({GroundRift.class, AshcoatBear.class, PrismaticLens.class, SpriteNoble.class})
 class GroundRiftTest extends BaseCardTest {
@@ -70,8 +71,8 @@ class GroundRiftTest extends BaseCardTest {
     @DisplayName("Storm creates one copy for each spell cast before Ground Rift")
     void stormCreatesCopiesForEachPriorSpell() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AshcoatBear());
-        gd.recordSpellCast(player1.getId(), new AshcoatBear());
-        gd.recordSpellCast(player2.getId(), new AshcoatBear());
+        castEarlierThisTurn(gd, player1.getId(), new AshcoatBear());
+        castEarlierThisTurn(gd, player2.getId(), new AshcoatBear());
 
         castGroundRift(target.getId());
         harness.passBothPriorities();
@@ -85,7 +86,7 @@ class GroundRiftTest extends BaseCardTest {
     void stormCopyCanRetargetAnotherCreature() {
         Permanent originalTarget = harness.addToBattlefieldAndReturn(player2, new AshcoatBear());
         Permanent copyTarget = harness.addToBattlefieldAndReturn(player2, new AshcoatBear());
-        gd.recordSpellCast(player1.getId(), new AshcoatBear());
+        castEarlierThisTurn(gd, player1.getId(), new AshcoatBear());
 
         castGroundRift(originalTarget.getId());
         harness.passBothPriorities();
@@ -128,7 +129,7 @@ class GroundRiftTest extends BaseCardTest {
     void stormCopyCanKeepOriginalTarget() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AshcoatBear());
         Permanent other = harness.addToBattlefieldAndReturn(player2, new AshcoatBear());
-        gd.recordSpellCast(player1.getId(), new PrismaticLens());
+        castEarlierThisTurn(gd, player1.getId(), new PrismaticLens());
 
         castGroundRift(target.getId());
         harness.passBothPriorities();
@@ -149,7 +150,7 @@ class GroundRiftTest extends BaseCardTest {
     void stormCopySurvivesLossOfOriginalTarget() {
         Permanent originalTarget = harness.addToBattlefieldAndReturn(player2, new AshcoatBear());
         Permanent copyTarget = harness.addToBattlefieldAndReturn(player2, new AshcoatBear());
-        gd.recordSpellCast(player1.getId(), new PrismaticLens());
+        castEarlierThisTurn(gd, player1.getId(), new PrismaticLens());
 
         castGroundRift(originalTarget.getId());
         gd.playerBattlefields.get(player2.getId()).remove(originalTarget);

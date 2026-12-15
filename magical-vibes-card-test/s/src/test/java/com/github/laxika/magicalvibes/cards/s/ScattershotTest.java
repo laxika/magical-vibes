@@ -13,6 +13,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({Scattershot.class, GoblinPsychopath.class, Stabilizer.class})
 class ScattershotTest extends BaseCardTest {
@@ -34,8 +35,8 @@ class ScattershotTest extends BaseCardTest {
     @DisplayName("Storm creates one copy for each spell cast before Scattershot")
     void stormCreatesCopiesForEachPriorSpell() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GoblinPsychopath());
-        gd.recordSpellCast(player1.getId(), new GoblinPsychopath());
-        gd.recordSpellCast(player2.getId(), new GoblinPsychopath());
+        castEarlierThisTurn(gd, player1.getId(), new GoblinPsychopath());
+        castEarlierThisTurn(gd, player2.getId(), new GoblinPsychopath());
 
         castScattershot(target);
         harness.passBothPriorities();
@@ -54,7 +55,7 @@ class ScattershotTest extends BaseCardTest {
     void stormCopyMayChooseNewTarget() {
         Permanent originalTarget = harness.addToBattlefieldAndReturn(player2, new GoblinPsychopath());
         Permanent newTarget = harness.addToBattlefieldAndReturn(player2, new GoblinPsychopath());
-        gd.recordSpellCast(player1.getId(), new GoblinPsychopath());
+        castEarlierThisTurn(gd, player1.getId(), new GoblinPsychopath());
 
         castScattershot(originalTarget);
         harness.passBothPriorities();
@@ -94,10 +95,10 @@ class ScattershotTest extends BaseCardTest {
     @DisplayName("Spells cast after Scattershot do not increase its storm count")
     void laterSpellsDoNotIncreaseStormCount() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GoblinPsychopath());
-        gd.recordSpellCast(player1.getId(), new Stabilizer());
+        castEarlierThisTurn(gd, player1.getId(), new Stabilizer());
 
         castScattershot(target);
-        gd.recordSpellCast(player2.getId(), new GoblinPsychopath());
+        castEarlierThisTurn(gd, player2.getId(), new GoblinPsychopath());
         harness.passBothPriorities();
 
         // The copies wait off the stack until their targets are decided (CR 707.10c).
@@ -113,7 +114,7 @@ class ScattershotTest extends BaseCardTest {
     void copiesDoNotIncreaseLaterStormCount() {
         Permanent firstTarget = harness.addToBattlefieldAndReturn(player2, new GoblinPsychopath());
         Permanent secondTarget = harness.addToBattlefieldAndReturn(player2, new GoblinPsychopath());
-        gd.recordSpellCast(player1.getId(), new Stabilizer());
+        castEarlierThisTurn(gd, player1.getId(), new Stabilizer());
 
         castScattershot(firstTarget);
         harness.passBothPriorities();

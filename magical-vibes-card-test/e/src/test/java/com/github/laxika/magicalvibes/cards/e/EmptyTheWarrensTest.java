@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({EmptyTheWarrens.class, Cancel.class, StormKilnArtist.class})
 class EmptyTheWarrensTest extends BaseCardTest {
@@ -43,8 +44,8 @@ class EmptyTheWarrensTest extends BaseCardTest {
     @DisplayName("Storm copies the spell once for each spell cast before it this turn")
     void stormCopiesForEachPriorSpell() {
         GameData gd = harness.getGameData();
-        gd.recordSpellCast(player1.getId(), new EmptyTheWarrens());
-        gd.recordSpellCast(player2.getId(), new EmptyTheWarrens());
+        castEarlierThisTurn(gd, player1.getId(), new EmptyTheWarrens());
+        castEarlierThisTurn(gd, player2.getId(), new EmptyTheWarrens());
 
         castEmptyTheWarrens();
 
@@ -104,8 +105,8 @@ class EmptyTheWarrensTest extends BaseCardTest {
     @Test
     @DisplayName("Abilities the storm copies trigger go on the stack only once every copy is on it")
     void copyTriggersGoAboveEveryCopy() {
-        gd.recordSpellCast(player1.getId(), new EmptyTheWarrens());
-        gd.recordSpellCast(player2.getId(), new EmptyTheWarrens());
+        castEarlierThisTurn(gd, player1.getId(), new EmptyTheWarrens());
+        castEarlierThisTurn(gd, player2.getId(), new EmptyTheWarrens());
         castEmptyTheWarrens();
         // Added after the cast, so only the copies trigger its "whenever you copy" ability.
         harness.addToBattlefield(player1, new StormKilnArtist());

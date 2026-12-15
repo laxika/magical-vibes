@@ -142,12 +142,24 @@ public sealed interface SpellEvent extends RulesEvent {
      * @param exiledSourcePermanentId for a land played from exile, the permanent it was exiled with, or {@code null}
      * @param exiledCopyScopeId       for a land played from exile, the copy effect whose ability exiled it with
      *                                {@code exiledSourcePermanentId} (CR 607.1, 707.7)
+     * @param fromAnotherPlayersHand  whether it was played from a hand that isn't its player's (Sen Triplets)
      */
     record LandPlayed(UUID playingPlayerId, Card landCard, Zone playZone, UUID exiledSourcePermanentId,
-                      UUID exiledCopyScopeId) implements SpellEvent {
+                      UUID exiledCopyScopeId, boolean fromAnotherPlayersHand) implements SpellEvent {
+
+        /** A land played from no other player's hand. */
+        public LandPlayed(UUID playingPlayerId, Card landCard, Zone playZone, UUID exiledSourcePermanentId,
+                          UUID exiledCopyScopeId) {
+            this(playingPlayerId, landCard, playZone, exiledSourcePermanentId, exiledCopyScopeId, false);
+        }
 
         public LandPlayed(UUID playingPlayerId, Card landCard, Zone playZone, UUID exiledSourcePermanentId) {
             this(playingPlayerId, landCard, playZone, exiledSourcePermanentId, null);
+        }
+
+        /** Whether it was played from {@code zone} as "from your [zone]" reads it, a hand being its player's own. */
+        public boolean wasPlayedFrom(Zone zone) {
+            return playZone == zone && !(zone == Zone.HAND && fromAnotherPlayersHand);
         }
 
         @Override

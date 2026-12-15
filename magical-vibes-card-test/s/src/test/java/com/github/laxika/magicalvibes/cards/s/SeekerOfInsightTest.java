@@ -17,6 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({SeekerOfInsight.class, Cancel.class, Forest.class, DuneBeetle.class, LuxaRiverShrine.class})
 class SeekerOfInsightTest extends BaseCardTest {
@@ -37,7 +38,7 @@ class SeekerOfInsightTest extends BaseCardTest {
     @DisplayName("Casting a creature spell does not enable the ability")
     void creatureSpellDoesNotEnableActivation() {
         addReadySeeker(player1);
-        gd.recordSpellCast(player1.getId(), new DuneBeetle());
+        castEarlierThisTurn(gd, player1.getId(), new DuneBeetle());
         harness.setHand(player1, List.of(new Forest()));
         harness.setLibrary(player1, List.of(new Forest()));
 
@@ -50,7 +51,7 @@ class SeekerOfInsightTest extends BaseCardTest {
     @DisplayName("Can activate after casting a noncreature spell this turn")
     void canActivateAfterNoncreatureSpell() {
         addReadySeeker(player1);
-        gd.recordSpellCast(player1.getId(), new Cancel());
+        castEarlierThisTurn(gd, player1.getId(), new Cancel());
         harness.setHand(player1, List.of(new DuneBeetle()));
         harness.setLibrary(player1, List.of(new Forest()));
 
@@ -64,7 +65,7 @@ class SeekerOfInsightTest extends BaseCardTest {
     @DisplayName("Resolving loots: draws a card then discards one to the graveyard")
     void fullLootCycleAfterNoncreatureSpell() {
         addReadySeeker(player1);
-        gd.recordSpellCast(player1.getId(), new Cancel());
+        castEarlierThisTurn(gd, player1.getId(), new Cancel());
         DuneBeetle beetle = new DuneBeetle();
         harness.setHand(player1, List.of(beetle));
         harness.setLibrary(player1, List.of(new Forest()));
@@ -114,7 +115,7 @@ class SeekerOfInsightTest extends BaseCardTest {
     @DisplayName("An opponent's noncreature spell does not enable activation")
     void opponentsSpellDoesNotEnableActivation() {
         Permanent seeker = addReadySeeker(player1);
-        gd.recordSpellCast(player2.getId(), new Cancel());
+        castEarlierThisTurn(gd, player2.getId(), new Cancel());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -127,7 +128,7 @@ class SeekerOfInsightTest extends BaseCardTest {
     @DisplayName("A summoning-sick Seeker cannot pay its tap cost")
     void summoningSicknessPreventsActivation() {
         harness.addToBattlefield(player1, new SeekerOfInsight());
-        gd.recordSpellCast(player1.getId(), new Cancel());
+        castEarlierThisTurn(gd, player1.getId(), new Cancel());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -139,7 +140,7 @@ class SeekerOfInsightTest extends BaseCardTest {
     void tappedSeekerCannotActivate() {
         Permanent seeker = addReadySeeker(player1);
         seeker.tap();
-        gd.recordSpellCast(player1.getId(), new Cancel());
+        castEarlierThisTurn(gd, player1.getId(), new Cancel());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -150,7 +151,7 @@ class SeekerOfInsightTest extends BaseCardTest {
     @DisplayName("With an empty hand, the drawn card must be discarded")
     void emptyHandStillDrawsThenDiscards() {
         addReadySeeker(player1);
-        gd.recordSpellCast(player1.getId(), new Cancel());
+        castEarlierThisTurn(gd, player1.getId(), new Cancel());
         harness.setHand(player1, List.of());
         Forest drawnCard = new Forest();
         harness.setLibrary(player1, List.of(drawnCard));

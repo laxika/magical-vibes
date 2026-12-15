@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({AllOfHistoryAllAtOnce.class, ClockworkDroid.class, RoryWilliams.class})
 class AllOfHistoryAllAtOnceTest extends BaseCardTest {
@@ -33,7 +34,7 @@ class AllOfHistoryAllAtOnceTest extends BaseCardTest {
 
     @Test
     void stormCopiesForEachSpellCastBeforeItThisTurn() {
-        gd.recordSpellCast(player1.getId(), new ClockworkDroid());
+        castEarlierThisTurn(gd, player1.getId(), new ClockworkDroid());
         castAllOfHistoryAllAtOnce();
 
         harness.passBothPriorities();
@@ -72,8 +73,8 @@ class AllOfHistoryAllAtOnceTest extends BaseCardTest {
     void stormCountsBothPlayersSpellsAndEachCopyTimeTravelsSeparately() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new ClockworkDroid());
         target.setCounterCount(CounterType.TIME, 2);
-        gd.recordSpellCast(player1.getId(), new ClockworkDroid());
-        gd.recordSpellCast(player2.getId(), new ClockworkDroid());
+        castEarlierThisTurn(gd, player1.getId(), new ClockworkDroid());
+        castEarlierThisTurn(gd, player2.getId(), new ClockworkDroid());
         castAllOfHistoryAllAtOnce();
 
         harness.passBothPriorities();
@@ -169,7 +170,7 @@ class AllOfHistoryAllAtOnceTest extends BaseCardTest {
     void originalCannotAddCountersToPermanentWhoseLastCounterWasRemovedByCopy() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new ClockworkDroid());
         target.setCounterCount(CounterType.TIME, 1);
-        gd.recordSpellCast(player1.getId(), new ClockworkDroid());
+        castEarlierThisTurn(gd, player1.getId(), new ClockworkDroid());
         castAllOfHistoryAllAtOnce();
 
         harness.passBothPriorities();

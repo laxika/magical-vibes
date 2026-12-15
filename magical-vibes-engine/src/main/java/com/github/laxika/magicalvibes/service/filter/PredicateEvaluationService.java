@@ -172,6 +172,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentSharesColorWithProdu
 import com.github.laxika.magicalvibes.model.filter.PermanentHasTypeChosenThisResolutionPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledByPlayersPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerLessThanTargetPredicate;
+import com.github.laxika.magicalvibes.model.rules.EntryHistory;
+import com.github.laxika.magicalvibes.model.rules.TurnHistory;
 import com.github.laxika.magicalvibes.model.trigger.SpellTrigger;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -4484,12 +4486,11 @@ public class PredicateEvaluationService {
         }
         UUID currentCardId = permanent.getCard().getId();
         UUID originalCardId = permanent.getOriginalCard().getId();
-        return gameData.permanentsEnteredBattlefieldThisTurn.entrySet().stream()
-                .filter(entered -> enteredUnderControlOf == null || enteredUnderControlOf.equals(entered.getKey()))
-                .map(java.util.Map.Entry::getValue)
-                .flatMap(List::stream)
-                .anyMatch(card -> card.getId().equals(currentCardId)
-                        || card.getId().equals(originalCardId));
+        TurnHistory history = gameData.turnHistory();
+        return enteredUnderControlOf == null
+                ? EntryHistory.entered(history, currentCardId) || EntryHistory.entered(history, originalCardId)
+                : EntryHistory.enteredUnder(history, currentCardId, enteredUnderControlOf)
+                        || EntryHistory.enteredUnder(history, originalCardId, enteredUnderControlOf);
     }
 
     /**

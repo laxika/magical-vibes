@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 @CardUsed({WaryFarmer.class})
 class WaryFarmerTest extends BaseCardTest {
@@ -23,9 +24,7 @@ class WaryFarmerTest extends BaseCardTest {
         WaryFarmer farmer = new WaryFarmer();
         harness.addToBattlefield(player1, farmer);
         Card enteredCreature = new WaryFarmer();
-        gd.permanentsEnteredBattlefieldThisTurn
-                .computeIfAbsent(player1.getId(), ignored -> new ArrayList<>())
-                .add(enteredCreature);
+        enteredEarlierThisTurn(gd, player1.getId(), enteredCreature);
         Card topCard = new WaryFarmer();
         harness.setLibrary(player1, List.of(topCard));
 
@@ -41,9 +40,7 @@ class WaryFarmerTest extends BaseCardTest {
     void doesNotTriggerForItsOwnEntry() {
         WaryFarmer farmer = new WaryFarmer();
         harness.addToBattlefield(player1, farmer);
-        gd.permanentsEnteredBattlefieldThisTurn
-                .computeIfAbsent(player1.getId(), ignored -> new ArrayList<>())
-                .add(farmer);
+        enteredEarlierThisTurn(gd, player1.getId(), farmer);
 
         advanceToEndStep(player1);
 
@@ -54,9 +51,7 @@ class WaryFarmerTest extends BaseCardTest {
     @DisplayName("Does not trigger for a creature that entered under an opponent's control")
     void doesNotTriggerForOpponentCreatureEntry() {
         harness.addToBattlefield(player1, new WaryFarmer());
-        gd.permanentsEnteredBattlefieldThisTurn
-                .computeIfAbsent(player2.getId(), ignored -> new ArrayList<>())
-                .add(new WaryFarmer());
+        enteredEarlierThisTurn(gd, player2.getId(), new WaryFarmer());
 
         advanceToEndStep(player1);
 
@@ -67,7 +62,7 @@ class WaryFarmerTest extends BaseCardTest {
     @DisplayName("May keep the surveilled card on top of the library")
     void mayKeepSurveilledCard() {
         harness.addToBattlefield(player1, new WaryFarmer());
-        gd.permanentsEnteredBattlefieldThisTurn.put(player1.getId(),
+        enteredEarlierThisTurn(gd, player1.getId(),
                 new ArrayList<>(List.of(new WaryFarmer())));
         Card topCard = new WaryFarmer();
         Card nextCard = new WaryFarmer();
@@ -85,7 +80,7 @@ class WaryFarmerTest extends BaseCardTest {
     @DisplayName("Does not trigger at an opponent's end step")
     void doesNotTriggerAtOpponentsEndStep() {
         harness.addToBattlefield(player1, new WaryFarmer());
-        gd.permanentsEnteredBattlefieldThisTurn.put(player1.getId(),
+        enteredEarlierThisTurn(gd, player1.getId(),
                 new ArrayList<>(List.of(new WaryFarmer())));
 
         advanceToEndStep(player2);
@@ -97,7 +92,7 @@ class WaryFarmerTest extends BaseCardTest {
     @DisplayName("Surveils an empty library without requiring a choice")
     void surveilsEmptyLibrary() {
         harness.addToBattlefield(player1, new WaryFarmer());
-        gd.permanentsEnteredBattlefieldThisTurn.put(player1.getId(),
+        enteredEarlierThisTurn(gd, player1.getId(),
                 new ArrayList<>(List.of(new WaryFarmer())));
         harness.setLibrary(player1, List.of());
 
@@ -127,7 +122,7 @@ class WaryFarmerTest extends BaseCardTest {
     @DisplayName("Surveils only once even when several other creatures entered")
     void surveilsOnceForMultipleEntries() {
         harness.addToBattlefield(player1, new WaryFarmer());
-        gd.permanentsEnteredBattlefieldThisTurn.put(player1.getId(),
+        enteredEarlierThisTurn(gd, player1.getId(),
                 new ArrayList<>(List.of(new WaryFarmer(), new WaryFarmer())));
         Card topCard = new WaryFarmer();
         Card nextCard = new WaryFarmer();

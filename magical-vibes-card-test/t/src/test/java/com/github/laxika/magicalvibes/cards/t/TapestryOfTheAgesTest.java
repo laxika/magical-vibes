@@ -18,6 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({TapestryOfTheAges.class, Cancel.class, GrizzlyBears.class, Forest.class})
 class TapestryOfTheAgesTest extends BaseCardTest {
@@ -37,7 +38,7 @@ class TapestryOfTheAgesTest extends BaseCardTest {
     @DisplayName("Casting a creature spell does not enable the ability")
     void creatureSpellDoesNotEnableActivation() {
         addReadyTapestry(player1);
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
         addActivationMana();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
@@ -49,7 +50,7 @@ class TapestryOfTheAgesTest extends BaseCardTest {
     @DisplayName("Casting a noncreature spell enables the ability and pays its cost")
     void noncreatureSpellEnablesActivation() {
         Permanent tapestry = addReadyTapestry(player1);
-        gd.recordSpellCast(player1.getId(), new Cancel());
+        castEarlierThisTurn(gd, player1.getId(), new Cancel());
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, null);
@@ -64,7 +65,7 @@ class TapestryOfTheAgesTest extends BaseCardTest {
     @DisplayName("Resolving the ability draws a card")
     void resolvingDrawsACard() {
         addReadyTapestry(player1);
-        gd.recordSpellCast(player1.getId(), new Cancel());
+        castEarlierThisTurn(gd, player1.getId(), new Cancel());
         Card drawn = new Forest();
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(drawn));

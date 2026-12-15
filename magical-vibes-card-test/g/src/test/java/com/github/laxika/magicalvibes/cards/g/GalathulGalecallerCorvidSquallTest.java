@@ -15,6 +15,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({GalathulGalecallerCorvidSquall.class, CorvidSquall.class, StormCrow.class})
 class GalathulGalecallerCorvidSquallTest extends BaseCardTest {
@@ -54,7 +55,7 @@ class GalathulGalecallerCorvidSquallTest extends BaseCardTest {
     @Test
     @DisplayName("Corvid Squall's Storm copies the Storm Crow conjure for each prior spell")
     void stormCopiesConjure() {
-        gd.recordSpellCast(player1.getId(), new StormCrow());
+        castEarlierThisTurn(gd, player1.getId(), new StormCrow());
         Permanent galathul = addCreatureReady(player1, new GalathulGalecallerCorvidSquall());
         prepareGalathul();
 

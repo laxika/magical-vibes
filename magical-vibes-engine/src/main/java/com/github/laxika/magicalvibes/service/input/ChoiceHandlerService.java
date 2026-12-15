@@ -2905,7 +2905,7 @@ public class ChoiceHandlerService {
         if (perm.getCard().hasType(CardType.LAND)) {
             battlefieldEntryService.processLandETBEffects(gameData, controllerId, perm.getCard());
             if (ctx.landPlayZone() != null) {
-                ActionEvents.landPlayed(gameData, controllerId, perm.getCard());
+                ActionEvents.landPlayed(gameData, controllerId, perm.getCard(), ctx.landPlayZone());
             }
         } else {
             battlefieldEntryService.processCreatureETBEffects(
@@ -4537,10 +4537,8 @@ public class ChoiceHandlerService {
             // The subtype choice deferred the permanent's ETB triggers (they were skipped while input
             // was pending). Now that the type is chosen, process them — e.g. Brass Herald's "reveal the
             // top four cards" trigger, which reads the chosen type from the permanent.
+            // A land played this way was played as its land-play site finished its entering, before this choice.
             battlefieldEntryService.processCreatureETBEffects(gameData, controllerId, perm.getCard(), null, true);
-            if (ctx.landPlay()) {
-                ActionEvents.landPlayed(gameData, controllerId, perm.getCard());
-            }
         }
 
         if (ctx.continueGameStart()) {

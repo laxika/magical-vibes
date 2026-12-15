@@ -99,7 +99,7 @@ class UnexpectedResultsTest extends BaseCardTest {
         castUnexpectedResults();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isZero();
     }
 
     @Test

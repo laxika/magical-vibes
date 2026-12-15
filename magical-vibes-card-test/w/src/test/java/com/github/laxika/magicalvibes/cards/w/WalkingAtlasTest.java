@@ -130,7 +130,7 @@ class WalkingAtlasTest extends BaseCardTest {
                 .filteredOn(p -> p.getCard() instanceof Forest).hasSize(2)
                 .allSatisfy(p -> assertThat(p.isTapped()).isFalse());
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 

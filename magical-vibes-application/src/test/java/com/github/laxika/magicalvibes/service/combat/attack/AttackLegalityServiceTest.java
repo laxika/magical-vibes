@@ -64,6 +64,8 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 /**
  * Spec for {@link AttackLegalityService}, the creature-level half of declare-attackers legality
@@ -162,9 +164,7 @@ class AttackLegalityServiceTest extends BaseCardTest {
 
         assertThat(als.canAttack(gd, chaosLord, player1.getId())).isTrue();
 
-        gd.permanentsEnteredBattlefieldThisTurn
-                .computeIfAbsent(player1.getId(), id -> new ArrayList<>())
-                .add(chaosLord.getCard());
+        enteredEarlierThisTurn(gd, player1.getId(), chaosLord.getCard());
         assertThat(als.canAttack(gd, chaosLord, player1.getId())).isFalse();
     }
 
@@ -433,7 +433,7 @@ class AttackLegalityServiceTest extends BaseCardTest {
 
         assertThat(als.isPlayerPreventedFromAttacking(gd, player1.getId())).isFalse();
 
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
 
         assertThat(als.isPlayerPreventedFromAttacking(gd, player1.getId())).isTrue();
         // The restriction is the attacking player's own; their opponent is unaffected.

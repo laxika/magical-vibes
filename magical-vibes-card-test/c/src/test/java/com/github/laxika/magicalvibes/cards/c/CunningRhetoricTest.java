@@ -170,7 +170,7 @@ class CunningRhetoricTest extends BaseCardTest {
         assertThat(gd.findExiledCard(topCard.getId())).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anySatisfy(permanent -> assertThat(permanent.getCard().getId()).isEqualTo(topCard.getId()));
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
     }
 

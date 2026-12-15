@@ -134,7 +134,7 @@ class AdmonitionAngelTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.setHand(player1, List.of(new Forest()));
-        gd.landsPlayedThisTurn.put(player1.getId(), 0);
+        harness.allowAnotherLandPlay(player1);
         harness.playLand(player1, 0);
         harness.handlePermanentChosen(player1, ownBears.getId());
         harness.passBothPriorities();

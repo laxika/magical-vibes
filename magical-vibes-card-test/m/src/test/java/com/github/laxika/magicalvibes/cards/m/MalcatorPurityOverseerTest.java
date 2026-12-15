@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 @CardUsed({MalcatorPurityOverseer.class, Ornithopter.class, MalcatorsWatcher.class})
 class MalcatorPurityOverseerTest extends BaseCardTest {
@@ -46,7 +47,7 @@ class MalcatorPurityOverseerTest extends BaseCardTest {
     @DisplayName("At your end step, creates a Golem after three artifacts entered under your control")
     void endStepCreatesGolemAfterThreeArtifactsEntered() {
         harness.addToBattlefield(player1, new MalcatorPurityOverseer());
-        gd.permanentsEnteredBattlefieldThisTurn.put(player1.getId(), new ArrayList<>(List.of(
+        enteredEarlierThisTurn(gd, player1.getId(), new ArrayList<>(List.of(
                 new Ornithopter(), new Ornithopter(), new Ornithopter())));
 
         advanceToEndStep(player1);
@@ -58,9 +59,9 @@ class MalcatorPurityOverseerTest extends BaseCardTest {
     @DisplayName("The end-step ability does not count opponent artifacts or fewer than three artifacts")
     void endStepRequiresThreeArtifactsUnderYourControl() {
         harness.addToBattlefield(player1, new MalcatorPurityOverseer());
-        gd.permanentsEnteredBattlefieldThisTurn.put(player1.getId(), new ArrayList<>(List.of(
+        enteredEarlierThisTurn(gd, player1.getId(), new ArrayList<>(List.of(
                 new Ornithopter(), new Ornithopter())));
-        gd.permanentsEnteredBattlefieldThisTurn.put(player2.getId(), new ArrayList<>(List.of(new Ornithopter())));
+        enteredEarlierThisTurn(gd, player2.getId(), new ArrayList<>(List.of(new Ornithopter())));
 
         advanceToEndStep(player1);
 
@@ -71,7 +72,7 @@ class MalcatorPurityOverseerTest extends BaseCardTest {
     @Test
     void opponentEndStepDoesNotCreateGolem() {
         harness.addToBattlefield(player1, new MalcatorPurityOverseer());
-        gd.permanentsEnteredBattlefieldThisTurn.put(player1.getId(), new ArrayList<>(List.of(
+        enteredEarlierThisTurn(gd, player1.getId(), new ArrayList<>(List.of(
                 new MalcatorsWatcher(), new MalcatorsWatcher(), new MalcatorsWatcher())));
 
         advanceToEndStep(player2);
@@ -83,7 +84,7 @@ class MalcatorPurityOverseerTest extends BaseCardTest {
     @Test
     void nonartifactEntriesDoNotMeetThreshold() {
         harness.addToBattlefield(player1, new MalcatorPurityOverseer());
-        gd.permanentsEnteredBattlefieldThisTurn.put(player1.getId(), new ArrayList<>(List.of(
+        enteredEarlierThisTurn(gd, player1.getId(), new ArrayList<>(List.of(
                 new MalcatorsWatcher(), new MalcatorsWatcher(), new MalcatorPurityOverseer())));
 
         advanceToEndStep(player1);

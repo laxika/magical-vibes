@@ -576,7 +576,8 @@ class ResolutionCostPaymentServiceTest {
             assertThat(service.pay(gd, new Player(payerId, "Payer"), new LandDropCost(),
                     new ResolutionCostPaymentService.Payment(new GrizzlyBears(), payerId, null)))
                     .isEqualTo(ResolutionCostPaymentService.Outcome.PAID);
-            assertThat(gd.landsPlayedThisTurn.get(payerId)).isOne();
+            assertThat(gd.landDropsUsedThisTurn(payerId)).isOne();
+            assertThat(gd.landsPlayedThisTurn(payerId)).isZero();
             assertThat(service.canPay(gd, payerId, new LandDropCost(), null)).isFalse();
 
             gd.activePlayerId = UUID.randomUUID();

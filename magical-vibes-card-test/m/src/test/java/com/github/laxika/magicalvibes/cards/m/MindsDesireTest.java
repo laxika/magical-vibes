@@ -18,6 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({MindsDesire.class, ScornfulEgotist.class, Skulltap.class, TempleOfTheFalseGod.class})
 class MindsDesireTest extends BaseCardTest {
@@ -25,8 +26,8 @@ class MindsDesireTest extends BaseCardTest {
     @Test
     @DisplayName("Storm creates one copy for each spell cast before Mind's Desire")
     void stormCopiesForEachPriorSpell() {
-        gd.recordSpellCast(player1.getId(), new ScornfulEgotist());
-        gd.recordSpellCast(player2.getId(), new ScornfulEgotist());
+        castEarlierThisTurn(gd, player1.getId(), new ScornfulEgotist());
+        castEarlierThisTurn(gd, player2.getId(), new ScornfulEgotist());
         castMindsDesire();
 
         harness.passBothPriorities();
@@ -86,7 +87,7 @@ class MindsDesireTest extends BaseCardTest {
         Card firstCard = new ScornfulEgotist();
         Card secondCard = new ScornfulEgotist();
         harness.setLibrary(player1, List.of(firstCard, secondCard));
-        gd.recordSpellCast(player1.getId(), new ScornfulEgotist());
+        castEarlierThisTurn(gd, player1.getId(), new ScornfulEgotist());
         castMindsDesire();
 
         resolveAllTriggers();
@@ -122,7 +123,7 @@ class MindsDesireTest extends BaseCardTest {
     void freeCastStillRequiresNormalTiming() {
         Card topCard = new ScornfulEgotist();
         harness.setLibrary(player1, List.of(topCard));
-        gd.recordSpellCast(player1.getId(), new ScornfulEgotist());
+        castEarlierThisTurn(gd, player1.getId(), new ScornfulEgotist());
         castMindsDesire();
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -144,7 +145,7 @@ class MindsDesireTest extends BaseCardTest {
     void cannotPlayLandAfterLandAllowanceIsUsed() {
         Card topCard = new TempleOfTheFalseGod();
         harness.setLibrary(player1, List.of(topCard));
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
         castMindsDesire();
         resolveAllTriggers();
 

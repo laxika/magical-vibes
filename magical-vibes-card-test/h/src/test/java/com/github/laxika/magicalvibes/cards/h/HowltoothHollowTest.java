@@ -114,7 +114,7 @@ class HowltoothHollowTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Plains");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .noneMatch(c -> c.getName().equals("Plains"));
-        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -267,7 +267,7 @@ class HowltoothHollowTest extends BaseCardTest {
         }
 
         assertThat(harness.getGameData().findExiledCard(plains.getId())).isNotNull();
-        assertThat(harness.getGameData().landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(harness.getGameData().landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

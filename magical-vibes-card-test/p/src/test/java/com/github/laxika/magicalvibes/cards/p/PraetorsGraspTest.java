@@ -220,6 +220,6 @@ class PraetorsGraspTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Swamp");
 
         // Should count as a land play
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 }

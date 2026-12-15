@@ -136,7 +136,7 @@ class DecadentDragonExpensiveTasteTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DecadentDragonExpensiveTaste()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
 
         harness.castAdventure(player1, 0, player2.getId());
         harness.passBothPriorities();

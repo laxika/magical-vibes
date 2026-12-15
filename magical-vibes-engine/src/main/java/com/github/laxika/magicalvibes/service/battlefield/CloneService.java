@@ -739,10 +739,8 @@ public class CloneService {
         Zone landPlayZone = entryRequest == null ? null : entryRequest.landPlayZone();
         if (landPlay || landPlayZone != null) {
             battlefieldEntryService.processLandETBEffects(gameData, controllerId, perm.getCard());
-            if (!gameData.interaction.isAwaitingInput()) {
-                ActionEvents.landPlayed(gameData, controllerId, perm.getCard(),
-                        landPlayZone == null ? Zone.HAND : landPlayZone);
-            }
+            ActionEvents.landPlayed(gameData, controllerId, perm.getCard(),
+                    landPlayZone == null ? Zone.HAND : landPlayZone);
         } else {
             battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, controllerId, perm.getCard(), etbTargetId,
                     !ninjutsuEntry && entryRequest == null, 0, copiedEntryX, false, List.of());

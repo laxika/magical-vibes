@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 @CardUsed({CloudspireCoordinator.class, AlacrianJaguar.class, DuskLegionDreadnought.class,
         GrizzlyBears.class, ScrollOfFate.class, VenomsacLagac.class, ClamorousIronclad.class})
@@ -40,8 +41,8 @@ class CloudspireCoordinatorTest extends BaseCardTest {
         Card vehicle = new DuskLegionDreadnought();
         Card mount = new AlacrianJaguar();
         Card creature = new GrizzlyBears();
-        gd.permanentsEnteredBattlefieldThisTurn.put(player1.getId(), new ArrayList<>(List.of(vehicle, mount, creature)));
-        gd.permanentsEnteredBattlefieldThisTurn.put(player2.getId(), new ArrayList<>(List.of(new DuskLegionDreadnought())));
+        enteredEarlierThisTurn(gd, player1.getId(), new ArrayList<>(List.of(vehicle, mount, creature)));
+        enteredEarlierThisTurn(gd, player2.getId(), new ArrayList<>(List.of(new DuskLegionDreadnought())));
 
         Permanent coordinator = addCreatureReady(player1, new CloudspireCoordinator());
         harness.activateAbility(player1, 0, null, null);
@@ -54,7 +55,7 @@ class CloudspireCoordinatorTest extends BaseCardTest {
     @Test
     void pilotContributesTwoAdditionalPowerToCrew() {
         Card vehicle = new DuskLegionDreadnought();
-        gd.permanentsEnteredBattlefieldThisTurn.put(player1.getId(), new ArrayList<>(List.of(vehicle)));
+        enteredEarlierThisTurn(gd, player1.getId(), new ArrayList<>(List.of(vehicle)));
         Permanent vehiclePermanent = addCreatureReady(player1, vehicle);
         Permanent coordinator = addCreatureReady(player1, new CloudspireCoordinator());
         harness.activateAbility(player1, 1, null, null);

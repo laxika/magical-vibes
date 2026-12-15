@@ -110,7 +110,7 @@ class SearchTheCityTest extends BaseCardTest {
 
         for (int i = 0; i < 5; i++) {
             harness.setHand(player1, List.of(new Forest()));
-            gd.landsPlayedThisTurn.remove(player1.getId());
+            harness.allowAnotherLandPlay(player1);
             harness.playLand(player1, 0);
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);

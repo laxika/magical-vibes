@@ -507,15 +507,17 @@ public class MayCastHandlerService {
     /** Plays {@code land} from {@code deck} as {@code player}'s land play, counted toward this turn's (CR 305.2a). */
     private void playLandFromLibrary(GameData gameData, Player player, Card land, List<Card> deck) {
         deck.removeIf(card -> card.getId().equals(land.getId()));
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, player.getId(), new Permanent(land));
-        gameData.recordLandPlayedThisTurn(player.getId(), land);
+        Permanent permanent = new Permanent(land);
+        battlefieldEntryService.putPermanentOntoBattlefield(gameData, player.getId(), permanent);
+        boolean landEntered = !gameData.interaction.isAwaitingInput()
+                || gameData.playerBattlefields.getOrDefault(player.getId(), List.of()).contains(permanent);
 
         gameLogService.append(gameData,
                 GameLog.playerPlays(player.getUsername(), land, " without paying its mana cost."));
         log.info("Game {} - {} plays {} (land) from library", gameData.id, player.getUsername(), land.getName());
 
         battlefieldEntryService.processLandETBEffects(gameData, player.getId(), land);
-        if (!gameData.interaction.isAwaitingInput()) {
+        if (landEntered) {
             ActionEvents.landPlayed(gameData, player.getId(), land, Zone.LIBRARY);
         }
     }
@@ -1945,17 +1947,19 @@ public class MayCastHandlerService {
                 return;
             }
 
-            battlefieldEntryService.putPermanentOntoBattlefield(gameData, player.getId(), new Permanent(cardToPlay));
-            gameData.recordLandPlayedThisTurn(player.getId(), cardToPlay);
+            Permanent permanent = new Permanent(cardToPlay);
+            battlefieldEntryService.putPermanentOntoBattlefield(gameData, player.getId(), permanent);
+            boolean landEntered = !gameData.interaction.isAwaitingInput()
+                || gameData.playerBattlefields.getOrDefault(player.getId(), List.of())
+                    .contains(permanent);
 
             gameLogService.append(gameData, GameLog.playerPlays(playerName, cardToPlay,
                     " from their graveyard without paying its mana cost."));
             log.info("Game {} - {} plays {} (land) from graveyard", gameData.id, playerName, cardToPlay.getName());
 
             battlefieldEntryService.processLandETBEffects(gameData, player.getId(), cardToPlay);
-            if (!gameData.interaction.isAwaitingInput()) {
-                ActionEvents.landPlayed(gameData, player.getId(), cardToPlay,
-                        Zone.GRAVEYARD);
+            if (landEntered) {
+                ActionEvents.landPlayed(gameData, player.getId(), cardToPlay, Zone.GRAVEYARD);
             }
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
@@ -2082,15 +2086,16 @@ public class MayCastHandlerService {
         if (cardToPlay.hasType(CardType.LAND)) {
             clearImprintPointer(gameData, ability);
             gameData.removeFromExile(cardToPlay.getId());
-            gameData.recordCardPlayedFromExile(player.getId());
             Permanent permanent = new Permanent(cardToPlay);
             permanent.setEnteredFromExile(true);
             battlefieldEntryService.putPermanentOntoBattlefield(gameData, player.getId(), permanent);
-            gameData.recordLandPlayedThisTurn(player.getId(), cardToPlay);
+            boolean landEntered = !gameData.interaction.isAwaitingInput()
+                || gameData.playerBattlefields.getOrDefault(player.getId(), List.of())
+                    .contains(permanent);
             gameLogService.append(gameData,
                     GameLog.playerPlays(playerName, cardToPlay, " without paying its mana cost."));
             battlefieldEntryService.processLandETBEffects(gameData, player.getId(), cardToPlay);
-            if (!gameData.interaction.isAwaitingInput()) {
+            if (landEntered) {
                 ActionEvents.landPlayed(gameData, player.getId(), cardToPlay, true);
             }
             log.info("Game {} - {} plays imprinted land {} from exile", gameData.id, playerName, cardToPlay.getName());

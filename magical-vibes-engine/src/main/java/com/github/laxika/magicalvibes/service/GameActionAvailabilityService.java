@@ -555,7 +555,7 @@ public class GameActionAvailabilityService {
             // The chosen card is played during Word of Command's resolution, ignoring timing (CR 608.2g).
             return new SpellPlayabilityContext(
                     true, true, true,
-                    gameData.landsPlayedThisTurn.getOrDefault(playerId, 0),
+                    gameData.landDropsUsedThisTurn(playerId),
                     castingPermissionService.isPlayerPreventedFromCasting(gameData, playerId),
                     castingPermissionService.getRestrictedSpellTypes(gameData, playerId),
                     castingPermissionService.getForbiddenCardNames(gameData, playerId),
@@ -566,7 +566,7 @@ public class GameActionAvailabilityService {
                 playerId.equals(gameData.activePlayerId),
                 gameData.currentStep == TurnStep.PRECOMBAT_MAIN || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN,
                 gameData.stack.isEmpty(),
-                gameData.landsPlayedThisTurn.getOrDefault(playerId, 0),
+                gameData.landDropsUsedThisTurn(playerId),
                 castingPermissionService.isPlayerPreventedFromCasting(gameData, playerId),
                 castingPermissionService.getRestrictedSpellTypes(gameData, playerId),
                 castingPermissionService.getForbiddenCardNames(gameData, playerId),
@@ -1700,7 +1700,7 @@ public class GameActionAvailabilityService {
         boolean isActivePlayer = playerId.equals(gameData.activePlayerId);
         boolean isMainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
                 || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
-        int landsPlayed = gameData.landsPlayedThisTurn.getOrDefault(playerId, 0);
+        int landsPlayed = gameData.landDropsUsedThisTurn(playerId);
         boolean stackEmpty = gameData.stack.isEmpty();
 
         if (!isActivePlayer || !isMainPhase || landsPlayed >= gameQueryService.getMaxLandsThisTurn(gameData, playerId) || !stackEmpty
@@ -1750,7 +1750,7 @@ public class GameActionAvailabilityService {
         boolean isActivePlayer = playerId.equals(gameData.activePlayerId);
         boolean isMainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
                 || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
-        int landsPlayed = gameData.landsPlayedThisTurn.getOrDefault(playerId, 0);
+        int landsPlayed = gameData.landDropsUsedThisTurn(playerId);
         if (!isActivePlayer || !isMainPhase || landsPlayed >= gameQueryService.getMaxLandsThisTurn(gameData, playerId)
                 || !gameData.stack.isEmpty()
                 || gameData.isRestricted(playerId, PlayerRestriction.Kind.PLAY_LANDS)

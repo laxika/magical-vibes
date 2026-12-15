@@ -60,7 +60,7 @@ class CosimaGodOfTheVoyageTest extends BaseCardTest {
         assertThat(gd.exiledCardsWithCounter(CounterType.VOYAGE)).containsEntry(cosima.getOriginalCard().getId(), 1);
 
         Card drawCard = new GrizzlyBears();
-        gd.landsPlayedThisTurn.put(player1.getId(), 0);
+        harness.allowAnotherLandPlay(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(new Forest()));
         harness.setLibrary(player1, List.of(drawCard));
@@ -162,7 +162,7 @@ class CosimaGodOfTheVoyageTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player2, true);
         Card drawCard = new GrizzlyBears();
         harness.setLibrary(player2, List.of(drawCard));
-        gd.landsPlayedThisTurn.put(player2.getId(), 0);
+        harness.allowAnotherLandPlay(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player2, List.of(new Forest()));
         harness.playLand(player2, 0);

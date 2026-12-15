@@ -63,7 +63,7 @@ class EvercoatUrsineTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         harness.assertOnBattlefield(player1, "Plains");
-        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.findExiledCard(plains.getId())).isNull();
     }
 

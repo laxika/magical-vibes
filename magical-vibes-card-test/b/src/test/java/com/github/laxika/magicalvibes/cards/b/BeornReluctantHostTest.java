@@ -33,7 +33,7 @@ class BeornReluctantHostTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.playLand(player1, 0);
 
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(2);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(2);
     }
 
     @Test
@@ -66,7 +66,7 @@ class BeornReluctantHostTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.playLand(player1, 0);
 
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(2);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(2);
         assertThatThrownBy(() -> harness.playLand(player1, 0)).isInstanceOf(IllegalStateException.class);
         assertThat(countPermanents(player1, "Forest")).isEqualTo(2);
         assertThat(gd.getMaxLandsThisTurn(player2.getId())).isEqualTo(1);

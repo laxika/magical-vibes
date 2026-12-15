@@ -1595,7 +1595,7 @@ public class CastingPermissionService {
                 && playerId.equals(gameData.activePlayerId)
                 && (gameData.currentStep == TurnStep.PRECOMBAT_MAIN
                 || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN)
-                && gameData.landsPlayedThisTurn.getOrDefault(playerId, 0) < gameQueryService.getMaxLandsThisTurn(gameData, playerId)
+                && gameData.landDropsUsedThisTurn(playerId) < gameQueryService.getMaxLandsThisTurn(gameData, playerId)
                 && gameData.stack.isEmpty()
                 && !gameData.isRestricted(playerId, PlayerRestriction.Kind.PLAY_LANDS)
                 && !isLandPlayRestricted(gameData, playerId)
@@ -1622,7 +1622,7 @@ public class CastingPermissionService {
     public boolean canPlayLandDuringResolution(GameData gameData, UUID playerId, Card card) {
         return card.hasType(CardType.LAND)
                 && playerId.equals(gameData.activePlayerId)
-                && gameData.landsPlayedThisTurn.getOrDefault(playerId, 0)
+                && gameData.landDropsUsedThisTurn(playerId)
                 < gameQueryService.getMaxLandsThisTurn(gameData, playerId)
                 && !gameData.isRestricted(playerId, PlayerRestriction.Kind.PLAY_LANDS)
                 && !isLandPlayRestricted(gameData, playerId)

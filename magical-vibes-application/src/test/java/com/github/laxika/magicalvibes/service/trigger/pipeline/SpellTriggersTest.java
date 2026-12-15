@@ -116,6 +116,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -250,10 +251,10 @@ class SpellTriggersTest {
             Card player2Spell = createCard("Player 2 Spell");
             everySpellMatches();
 
-            gd.recordSpellCast(player1Id, player1Spell);
+            castEarlierThisTurn(gd, player1Id, player1Spell);
             boolean player1Result = sut.collectCastAbility(match(perm, player1Id, ability), ability,
                     new SpellEvent.Cast(player1Spell, player1Id, Zone.HAND, null), false);
-            gd.recordSpellCast(player2Id, player2Spell);
+            castEarlierThisTurn(gd, player2Id, player2Spell);
             boolean player2Result = sut.collectCastAbility(match(perm, player1Id, ability), ability,
                     new SpellEvent.Cast(player2Spell, player2Id, Zone.HAND, null), false);
 
@@ -278,10 +279,10 @@ class SpellTriggersTest {
             Card secondSpell = createCard("Second Spell");
             everySpellMatches();
 
-            gd.recordSpellCast(player1Id, firstSpell);
+            castEarlierThisTurn(gd, player1Id, firstSpell);
             sut.collectCastAbility(match(perm, player1Id, ability), ability,
                     new SpellEvent.Cast(firstSpell, player1Id, Zone.HAND, null), false);
-            gd.recordSpellCast(player1Id, secondSpell);
+            castEarlierThisTurn(gd, player1Id, secondSpell);
 
             boolean result = sut.collectCastAbility(match(perm, player1Id, ability), ability,
                     new SpellEvent.Cast(secondSpell, player1Id, Zone.HAND, null), false);
@@ -451,8 +452,8 @@ class SpellTriggersTest {
     void secondSpellDamageRequestsATargetBeforeStacking() {
         Permanent perm = createPermanent("Second spell source");
         Card spell = createInstant("Spell");
-        gd.recordSpellCast(player1Id, spell);
-        gd.recordSpellCast(player1Id, spell);
+        castEarlierThisTurn(gd, player1Id, spell);
+        castEarlierThisTurn(gd, player1Id, spell);
         everySpellMatches();
         var effect = castAbility(Triggers.youCastSpell().nthThisTurn(2), DealDamageEffect.toAnyTarget(2));
 
@@ -598,8 +599,7 @@ class SpellTriggersTest {
 
         /** Records {@code spell} as {@code player1}'s cast this turn from {@code castZone}. */
         private void recordCast(Card spell, Zone castZone) {
-            gd.recordSpellCast(player1Id, spell);
-            gd.recordSpellCastFromZone(player1Id, castZone, spell);
+            castEarlierThisTurn(gd, player1Id, spell, castZone);
         }
 
         /** Asserts the last cast put {@code source}'s ability on the stack above its spell. */
@@ -1154,9 +1154,9 @@ class SpellTriggersTest {
             Card noncreatureSpell = createInstant("Spellbook");
             Card firstCreatureSpell = createCard("Grizzly Bears");
             Card secondCreatureSpell = createCard("Llanowar Elves");
-            gd.recordSpellCast(player1Id, noncreatureSpell);
-            gd.recordSpellCast(player1Id, firstCreatureSpell);
-            gd.recordSpellCast(player1Id, secondCreatureSpell);
+            castEarlierThisTurn(gd, player1Id, noncreatureSpell);
+            castEarlierThisTurn(gd, player1Id, firstCreatureSpell);
+            castEarlierThisTurn(gd, player1Id, secondCreatureSpell);
             var ctx = new SpellEvent.Cast(secondCreatureSpell, player1Id, Zone.HAND, null);
 
             when(predicateEvaluationService.matchesCardPredicate(
@@ -1191,15 +1191,15 @@ class SpellTriggersTest {
             when(predicateEvaluationService.matchesCardPredicate(any(Card.class), isNull(), isNull(),
                     eq(gd), eq(player1Id))).thenReturn(true);
 
-            gd.recordSpellCast(player1Id, firstSpell);
+            castEarlierThisTurn(gd, player1Id, firstSpell);
             assertThat(sut.collectCastAbility(match(perm, player1Id, effect), effect,
                     new SpellEvent.Cast(firstSpell, player1Id, Zone.HAND, null), true)).isFalse();
 
-            gd.recordSpellCast(player1Id, secondSpell);
+            castEarlierThisTurn(gd, player1Id, secondSpell);
             assertThat(sut.collectCastAbility(match(perm, player1Id, effect), effect,
                     new SpellEvent.Cast(secondSpell, player1Id, Zone.HAND, null), true)).isTrue();
 
-            gd.recordSpellCast(player1Id, thirdSpell);
+            castEarlierThisTurn(gd, player1Id, thirdSpell);
             assertThat(sut.collectCastAbility(match(perm, player1Id, effect), effect,
                     new SpellEvent.Cast(thirdSpell, player1Id, Zone.HAND, null), true)).isTrue();
             assertThat(gd.stack).hasSize(2);
@@ -1214,8 +1214,8 @@ class SpellTriggersTest {
             Card firstSpell = createInstant("Opt");
             Card secondSpell = createInstant("Consider");
             gd.activePlayerId = player2Id;
-            gd.recordSpellCast(player1Id, firstSpell);
-            gd.recordSpellCast(player1Id, secondSpell);
+            castEarlierThisTurn(gd, player1Id, firstSpell);
+            castEarlierThisTurn(gd, player1Id, secondSpell);
 
             assertThat(sut.collectCastAbility(match(perm, player1Id, effect), effect,
                     new SpellEvent.Cast(secondSpell, player1Id, Zone.HAND, null), true)).isFalse();
@@ -1951,10 +1951,10 @@ class SpellTriggersTest {
             var ability = castAbility(Triggers.youCastSpell().anySpell(), new CopyTriggeringSpellEffect()
                     .withCopies(new SpellsCastBeforeTriggeringSpellThisTurn(null)));
             Card currentSpell = createInstant("Current Spell");
-            gd.recordSpellCast(player1Id, currentSpell);
-            gd.recordSpellCast(player1Id, createInstant("Prior Instant"));
-            gd.recordSpellCast(player2Id, createInstant("Opponent Instant"));
-            gd.recordSpellCast(player1Id, currentSpell);
+            castEarlierThisTurn(gd, player1Id, currentSpell);
+            castEarlierThisTurn(gd, player1Id, createInstant("Prior Instant"));
+            castEarlierThisTurn(gd, player2Id, createInstant("Opponent Instant"));
+            castEarlierThisTurn(gd, player1Id, currentSpell);
             gd.stack.add(new StackEntry(currentSpell, player1Id));
             everySpellMatches();
 
@@ -1984,11 +1984,11 @@ class SpellTriggersTest {
             player2Spell.setColors(List.of(CardColor.GREEN, CardColor.WHITE));
             everySpellMatches();
 
-            gd.recordSpellCast(player1Id, player1Spell);
+            castEarlierThisTurn(gd, player1Id, player1Spell);
             boolean player1Result = sut.collectCastAbility(match(perm, player1Id, effect.effects().getFirst()),
                     effect, new SpellEvent.Cast(player1Spell, player1Id, Zone.HAND, null), true);
 
-            gd.recordSpellCast(player2Id, player2Spell);
+            castEarlierThisTurn(gd, player2Id, player2Spell);
             boolean player2Result = sut.collectCastAbility(match(perm, player1Id, effect.effects().getFirst()),
                     effect, new SpellEvent.Cast(player2Spell, player2Id, Zone.HAND, null), true);
 
@@ -2009,10 +2009,10 @@ class SpellTriggersTest {
             secondSpell.setColors(List.of(CardColor.GREEN, CardColor.WHITE));
             everySpellMatches();
 
-            gd.recordSpellCast(player1Id, firstSpell);
+            castEarlierThisTurn(gd, player1Id, firstSpell);
             sut.collectCastAbility(match(perm, player1Id, effect.effects().getFirst()),
                     effect, new SpellEvent.Cast(firstSpell, player1Id, Zone.HAND, null), true);
-            gd.recordSpellCast(player1Id, secondSpell);
+            castEarlierThisTurn(gd, player1Id, secondSpell);
 
             boolean result = sut.collectCastAbility(match(perm, player1Id, effect.effects().getFirst()),
                     effect, new SpellEvent.Cast(secondSpell, player1Id, Zone.HAND, null), true);
@@ -2126,15 +2126,15 @@ class SpellTriggersTest {
                     any(UUID.class)))
                     .thenAnswer(call -> !call.<Card>getArgument(0).hasType(CardType.CREATURE));
 
-            gd.recordSpellCast(player1Id, creatureSpell);
+            castEarlierThisTurn(gd, player1Id, creatureSpell);
             boolean creatureResult = sut.collectCastAbility(match(perm, player1Id, effect.effects().getFirst()),
                     effect, new SpellEvent.Cast(creatureSpell, player1Id, Zone.HAND, null), true);
 
-            gd.recordSpellCast(player2Id, firstNoncreatureSpell);
+            castEarlierThisTurn(gd, player2Id, firstNoncreatureSpell);
             boolean firstResult = sut.collectCastAbility(match(perm, player1Id, effect.effects().getFirst()),
                     effect, new SpellEvent.Cast(firstNoncreatureSpell, player2Id, Zone.HAND, null), true);
 
-            gd.recordSpellCast(player1Id, laterNoncreatureSpell);
+            castEarlierThisTurn(gd, player1Id, laterNoncreatureSpell);
             boolean laterResult = sut.collectCastAbility(match(perm, player1Id, effect.effects().getFirst()),
                     effect, new SpellEvent.Cast(laterNoncreatureSpell, player1Id, Zone.HAND, null), true);
 

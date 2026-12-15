@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({LambholtRaconteur.class, LambholtRavager.class, Opt.class, GrizzlyBears.class})
 class LambholtRaconteurTest extends BaseCardTest {
@@ -81,8 +82,8 @@ class LambholtRaconteurTest extends BaseCardTest {
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
         assertThat(raconteur.getCard()).isInstanceOf(LambholtRavager.class);
 
-        gd.recordSpellCast(player2.getId(), new Opt());
-        gd.recordSpellCast(player2.getId(), new Opt());
+        castEarlierThisTurn(gd, player2.getId(), new Opt());
+        castEarlierThisTurn(gd, player2.getId(), new Opt());
         advanceToNextTurn(player2);
 
         assertThat(raconteur.getCard()).isInstanceOf(LambholtRaconteur.class);

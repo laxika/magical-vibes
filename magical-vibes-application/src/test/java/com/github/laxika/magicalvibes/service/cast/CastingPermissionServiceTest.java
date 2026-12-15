@@ -86,6 +86,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @ExtendWith(MockitoExtension.class)
 class CastingPermissionServiceTest {
@@ -813,7 +814,7 @@ class CastingPermissionServiceTest {
             Card spell = new Card();
             spell.setName("Test instant");
             spell.setType(CardType.INSTANT);
-            gd.recordSpellCast(player1Id, spell);
+            castEarlierThisTurn(gd, player1Id, spell);
 
             assertThat(svc.isSpellLimitReached(gd, player1Id, spell)).isTrue();
             when(gameQueryService.hasLostAllAbilities(gd, source)).thenReturn(true);
@@ -831,7 +832,7 @@ class CastingPermissionServiceTest {
             Card spell = new Card();
             spell.setName("Test instant");
             spell.setType(CardType.INSTANT);
-            gd.recordSpellCast(player1Id, spell);
+            castEarlierThisTurn(gd, player1Id, spell);
 
             assertThat(svc.isSpellLimitReached(gd, player1Id, spell)).isFalse();
             assertThat(svc.getMaxSpellsPerTurn(gd, player1Id)).isGreaterThan(1);
@@ -849,7 +850,7 @@ class CastingPermissionServiceTest {
             Card dummy = new Card();
             dummy.setName("Dummy");
             dummy.setType(CardType.INSTANT);
-            gd.recordSpellCast(player1Id, dummy);
+            castEarlierThisTurn(gd, player1Id, dummy);
 
             Card bolt = new Card();
             bolt.setName("Lightning Bolt");
@@ -868,7 +869,7 @@ class CastingPermissionServiceTest {
             Card dummy = new Card();
             dummy.setName("Dummy");
             dummy.setType(CardType.INSTANT);
-            gd.recordSpellCast(player1Id, dummy);
+            castEarlierThisTurn(gd, player1Id, dummy);
 
             Card bolt = new Card();
             bolt.setName("Lightning Bolt");
@@ -1588,7 +1589,7 @@ class CastingPermissionServiceTest {
         @DisplayName("Not allowed once the player's land plays for the turn are used")
         void notAllowedWithNoLandPlayLeft() {
             when(gameQueryService.getMaxLandsThisTurn(gd, player1Id)).thenReturn(1);
-            gd.landsPlayedThisTurn.put(player1Id, 1);
+            gd.payLandDrop(player1Id);
 
             assertThat(svc.canPlayLandDuringResolution(gd, player1Id, land())).isFalse();
         }

@@ -597,10 +597,8 @@ public class PermanentChoiceBattlefieldHandlerService {
         if (context.landPlayZone() != null) {
             battlefieldEntryService.processLandETBEffects(
                     gameData, context.sacrificingPlayerId(), context.enteringCard());
-            if (!gameData.interaction.isAwaitingInput()) {
-                ActionEvents.landPlayed(
-                        gameData, context.sacrificingPlayerId(), context.enteringCard(), context.landPlayZone());
-            }
+            ActionEvents.landPlayed(
+                    gameData, context.sacrificingPlayerId(), context.enteringCard(), context.landPlayZone());
         }
         if (!gameData.interaction.isAwaitingInput()) {
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
@@ -749,11 +747,14 @@ public class PermanentChoiceBattlefieldHandlerService {
                 context.enteringPermanent().getOriginalCard().getId());
         battlefieldEntryService.completeLandCasualtyToEnter(
                 gameData, context.controllerId(), context.enteringPermanent(), !declined);
+        boolean landEntered = !gameData.interaction.isAwaitingInput()
+                || gameData.playerBattlefields.getOrDefault(context.controllerId(), List.of())
+                .contains(context.enteringPermanent());
         if (!batchEntry && !gameData.interaction.isAwaitingInput()) {
             battlefieldEntryService.processLandETBEffects(
                     gameData, context.controllerId(), context.enteringPermanent().getCard());
         }
-        if (!batchEntry && !gameData.interaction.isAwaitingInput()) {
+        if (!batchEntry && landEntered) {
             ActionEvents.landPlayed(
                     gameData, context.controllerId(), context.enteringPermanent().getCard());
         }

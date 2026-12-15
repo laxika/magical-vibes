@@ -172,7 +172,7 @@ class TannukMemorialEnsignTest extends BaseCardTest {
     }
 
     private void resolveLandfall(Card land) {
-        gd.landsPlayedThisTurn.put(player1.getId(), 0);
+        harness.allowAnotherLandPlay(player1);
         gd.playerHands.get(player1.getId()).add(land);
         harness.playLand(player1, gd.playerHands.get(player1.getId()).size() - 1);
         harness.passBothPriorities();

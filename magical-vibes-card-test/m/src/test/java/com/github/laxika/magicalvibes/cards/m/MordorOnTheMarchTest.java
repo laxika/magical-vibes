@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({MordorOnTheMarch.class, GrizzlyBears.class, LlanowarElves.class, Forest.class})
 class MordorOnTheMarchTest extends BaseCardTest {
@@ -88,8 +89,8 @@ class MordorOnTheMarchTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
         harness.setHand(player1, List.of(new MordorOnTheMarch()));
         addMana();
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
 
         harness.castSorcery(player1, 0);
         resolveAllTriggers();

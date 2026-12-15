@@ -938,11 +938,8 @@ public class ExileFreeCastQueueSupport {
 
     private void putPreparedSpellOnStack(GameData gameData, StackEntry entry, Card physicalCard) {
         UUID playerId = entry.getControllerId();
-        boolean asCopy = entry.isCopy();
         if (beginSacrificeCostIfNeeded(gameData, entry)) return;
-        if (gameData.removeFromExile(physicalCard.getId()) && !asCopy) {
-            gameData.recordCardPlayedFromExile(playerId);
-        }
+        gameData.removeFromExile(physicalCard.getId());
         CastOfferRounds.cast(gameData, entry);
         gameData.stack.add(entry);
         gameData.recordSpellCast(playerId, entry.getCard());
@@ -1986,8 +1983,7 @@ public class ExileFreeCastQueueSupport {
             return;
         }
         UUID playerId = entry.getControllerId();
-        boolean leftExile = gameData.removeFromExile(entry.getCard().getId());
-        if (!entry.isCopy() && leftExile) gameData.recordCardPlayedFromExile(playerId);
+        gameData.removeFromExile(entry.getCard().getId());
         CastOfferRounds.cast(gameData, entry);
         gameData.stack.add(entry);
         gameData.recordSpellCast(playerId, entry.getCard());

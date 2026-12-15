@@ -178,7 +178,7 @@ class MosswortBridgeTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Plains");
         assertThat(harness.getGameData().findExiledCard(plains.getId())).isNull();
-        assertThat(harness.getGameData().landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(harness.getGameData().landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -200,7 +200,7 @@ class MosswortBridgeTest extends BaseCardTest {
 
         assertThat(harness.getGameData().findExiledCard(plains.getId())).isNotNull();
         assertThat(harness.getGameData().getImprintedCard(bridge.getCard())).isSameAs(plains);
-        assertThat(harness.getGameData().landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(harness.getGameData().landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

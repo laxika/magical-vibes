@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -100,7 +101,7 @@ class DarigaazShivanChampionTest extends BaseCardTest {
         assertThat(gd.exiledCardsWithCounter(CounterType.EGG)).doesNotContainKey(conjuredCard.getId());
         assertThat(gd.exiledCards).noneMatch(entry -> entry.card().getId().equals(conjuredCard.getId()));
         harness.assertOnBattlefield(player1, conjuredCard.getName());
-        assertThat(gd.tokensCreatedThisTurn).doesNotContainKey(player1.getId());
+        assertThat(EntryHistory.createdToken(gd.turnHistory(), player1.getId())).isFalse();
     }
 
     @Test

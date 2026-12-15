@@ -73,7 +73,7 @@ class DauthiVoidwalkerTestMarRegression extends BaseCardTest {
         harness.castFromExile(player1, exiled.getId());
 
         harness.assertOnBattlefield(player1, "Forest");
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.findExiledCard(exiled.getId())).isNull();
     }
 

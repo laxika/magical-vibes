@@ -95,7 +95,7 @@ class KrosanWayfarerTest extends BaseCardTest {
         NantukoMonastery firstLand = new NantukoMonastery();
         NantukoMonastery secondLand = new NantukoMonastery();
         harness.setHand(player1, List.of(firstLand, secondLand));
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -106,7 +106,7 @@ class KrosanWayfarerTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstLand);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(Permanent::getCard).containsExactly(secondLand);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
     }

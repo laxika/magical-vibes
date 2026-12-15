@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 @CardUsed({EpharaGodOfThePolis.class, GrizzlyBears.class, GlorySeeker.class, CloudSprite.class,
         GreatHart.class, KarametraGodOfHarvests.class, FatedRetribution.class})
@@ -62,9 +63,7 @@ class EpharaGodOfThePolisTest extends BaseCardTest {
     @DisplayName("Does not trigger for a creature that entered this turn")
     void doesNotUseCurrentTurnEntries() {
         addEphara();
-        gd.permanentsEnteredBattlefieldThisTurn
-                .computeIfAbsent(player1.getId(), ignored -> new ArrayList<>())
-                .add(new GrizzlyBears());
+        enteredEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
 
         advanceToUpkeep(player1);
 

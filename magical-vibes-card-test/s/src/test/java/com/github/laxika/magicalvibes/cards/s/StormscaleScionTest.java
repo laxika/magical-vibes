@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({StormscaleScion.class, TwinmawStormbrood.class, DalkovanPackbeasts.class,
         FangkeepersFamiliar.class})
@@ -46,8 +47,8 @@ class StormscaleScionTest extends BaseCardTest {
     @Test
     @DisplayName("Storm creates token copies for each spell cast before it this turn")
     void stormCreatesTokenCopies() {
-        gd.recordSpellCast(player1.getId(), new DalkovanPackbeasts());
-        gd.recordSpellCast(player2.getId(), new DalkovanPackbeasts());
+        castEarlierThisTurn(gd, player1.getId(), new DalkovanPackbeasts());
+        castEarlierThisTurn(gd, player2.getId(), new DalkovanPackbeasts());
         castScion();
 
         harness.passBothPriorities();
@@ -84,7 +85,7 @@ class StormscaleScionTest extends BaseCardTest {
     @Test
     @DisplayName("Entering without being cast does not trigger storm")
     void enteringWithoutCastingDoesNotTriggerStorm() {
-        gd.recordSpellCast(player1.getId(), new DalkovanPackbeasts());
+        castEarlierThisTurn(gd, player1.getId(), new DalkovanPackbeasts());
 
         harness.enterBattlefieldAndReturn(player1, new StormscaleScion());
 
@@ -112,7 +113,7 @@ class StormscaleScionTest extends BaseCardTest {
     @Test
     @DisplayName("Countering the original before storm resolves does not stop its copies")
     void stormSurvivesCounteringOriginal() {
-        gd.recordSpellCast(player1.getId(), new DalkovanPackbeasts());
+        castEarlierThisTurn(gd, player1.getId(), new DalkovanPackbeasts());
         StormscaleScion original = new StormscaleScion();
         harness.castFromHand(player1, original, "{4}{R}{R}");
         harness.setHand(player2, List.of(new FangkeepersFamiliar()));

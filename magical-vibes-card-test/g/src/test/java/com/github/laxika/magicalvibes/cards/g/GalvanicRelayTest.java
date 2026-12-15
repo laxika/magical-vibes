@@ -14,6 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({GalvanicRelay.class, Shock.class})
 class GalvanicRelayTest extends BaseCardTest {
@@ -38,8 +39,8 @@ class GalvanicRelayTest extends BaseCardTest {
     @Test
     @DisplayName("Storm creates one copy for each spell cast before Galvanic Relay")
     void stormCreatesCopyForEachPriorSpell() {
-        gd.recordSpellCast(player1.getId(), new Shock());
-        gd.recordSpellCast(player2.getId(), new Shock());
+        castEarlierThisTurn(gd, player1.getId(), new Shock());
+        castEarlierThisTurn(gd, player2.getId(), new Shock());
         harness.castFromHand(player1, new GalvanicRelay(), "{2}{R}");
         harness.passBothPriorities();
 
@@ -52,7 +53,7 @@ class GalvanicRelayTest extends BaseCardTest {
         Card first = new Shock();
         Card second = new Shock();
         harness.setLibrary(player1, List.of(first, second));
-        gd.recordSpellCast(player1.getId(), new Shock());
+        castEarlierThisTurn(gd, player1.getId(), new Shock());
         harness.castFromHand(player1, new GalvanicRelay(), "{2}{R}");
         resolveAllTriggers();
 
@@ -118,8 +119,8 @@ class GalvanicRelayTest extends BaseCardTest {
     void stormWithInsufficientLibrary() {
         Card top = new Shock();
         harness.setLibrary(player1, List.of(top));
-        gd.recordSpellCast(player1.getId(), new Shock());
-        gd.recordSpellCast(player2.getId(), new Shock());
+        castEarlierThisTurn(gd, player1.getId(), new Shock());
+        castEarlierThisTurn(gd, player2.getId(), new Shock());
         harness.castFromHand(player1, new GalvanicRelay(), "{2}{R}");
         resolveAllTriggers();
 

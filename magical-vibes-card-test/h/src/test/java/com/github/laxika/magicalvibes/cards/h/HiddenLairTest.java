@@ -106,8 +106,7 @@ class HiddenLairTest extends BaseCardTest {
 
     @Test
     void previousTurnsEntryDoesNotEnableColoredMana() {
-        Permanent lair = harness.enterBattlefieldAndReturn(player1, new HiddenLair());
-        gd.permanentsEnteredBattlefieldThisTurn.clear();
+        Permanent lair = harness.addToBattlefieldAndReturn(player1, new HiddenLair());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)

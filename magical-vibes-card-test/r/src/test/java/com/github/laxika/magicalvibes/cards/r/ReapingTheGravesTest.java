@@ -14,6 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({ReapingTheGraves.class, GoblinBrigand.class, LongTermPlans.class})
 class ReapingTheGravesTest extends BaseCardTest {
@@ -57,8 +58,8 @@ class ReapingTheGravesTest extends BaseCardTest {
 
     @Test
     void stormCopiesForEachSpellCastBeforeItThisTurn() {
-        gd.recordSpellCast(player1.getId(), new GoblinBrigand());
-        gd.recordSpellCast(player2.getId(), new GoblinBrigand());
+        castEarlierThisTurn(gd, player1.getId(), new GoblinBrigand());
+        castEarlierThisTurn(gd, player2.getId(), new GoblinBrigand());
 
         Card creature = new GoblinBrigand();
         harness.setGraveyard(player1, List.of(creature));
@@ -75,7 +76,7 @@ class ReapingTheGravesTest extends BaseCardTest {
         Card originalTarget = new GoblinBrigand();
         Card newTarget = new GoblinBrigand();
         harness.setGraveyard(player1, List.of(originalTarget, newTarget));
-        gd.recordSpellCast(player1.getId(), new GoblinBrigand());
+        castEarlierThisTurn(gd, player1.getId(), new GoblinBrigand());
 
         castReapingTheGraves(originalTarget.getId());
 
@@ -100,7 +101,7 @@ class ReapingTheGravesTest extends BaseCardTest {
     void keepingCopyTargetReturnsCreatureOnlyOnce() {
         Card creature = new GoblinBrigand();
         harness.setGraveyard(player1, List.of(creature));
-        gd.recordSpellCast(player2.getId(), new GoblinBrigand());
+        castEarlierThisTurn(gd, player2.getId(), new GoblinBrigand());
         castReapingTheGraves(creature.getId());
 
         harness.passBothPriorities();
@@ -122,7 +123,7 @@ class ReapingTheGravesTest extends BaseCardTest {
         Card opposingCreature = new GoblinBrigand();
         harness.setGraveyard(player1, List.of(creature, instant));
         harness.setGraveyard(player2, List.of(opposingCreature));
-        gd.recordSpellCast(player1.getId(), new GoblinBrigand());
+        castEarlierThisTurn(gd, player1.getId(), new GoblinBrigand());
         castReapingTheGraves(creature.getId());
 
         harness.passBothPriorities();
@@ -139,7 +140,7 @@ class ReapingTheGravesTest extends BaseCardTest {
         Card creature = new GoblinBrigand();
         harness.setGraveyard(player1, List.of(creature));
         castReapingTheGraves(creature.getId());
-        gd.recordSpellCast(player2.getId(), new GoblinBrigand());
+        castEarlierThisTurn(gd, player2.getId(), new GoblinBrigand());
 
         harness.passBothPriorities();
 

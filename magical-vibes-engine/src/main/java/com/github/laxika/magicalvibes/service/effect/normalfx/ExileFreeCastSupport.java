@@ -573,7 +573,6 @@ public class ExileFreeCastSupport {
         if (grantHaste && card.hasType(CardType.CREATURE)) {
             gameData.spellsGrantedHasteOnEntry.add(exileCardId);
         }
-        gameData.recordCardPlayedFromExile(playerId);
         if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, stackEntry)) return;
         CastOfferRounds.cast(gameData, stackEntry);
         gameData.stack.add(stackEntry);

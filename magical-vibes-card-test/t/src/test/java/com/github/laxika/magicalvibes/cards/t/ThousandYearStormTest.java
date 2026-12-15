@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({ThousandYearStorm.class, Divination.class, RuneclawBear.class, LightningBolt.class,
         Redirect.class, CallToMind.class, Cancel.class})
@@ -26,10 +27,10 @@ class ThousandYearStormTest extends BaseCardTest {
     @DisplayName("Copies an instant or sorcery once for each prior matching spell cast by its controller")
     void copiesForEachPriorInstantOrSorcery() {
         harness.addToBattlefield(player1, new ThousandYearStorm());
-        gd.recordSpellCast(player1.getId(), new LightningBolt());
-        gd.recordSpellCast(player1.getId(), new Divination());
-        gd.recordSpellCast(player1.getId(), new RuneclawBear());
-        gd.recordSpellCast(player2.getId(), new LightningBolt());
+        castEarlierThisTurn(gd, player1.getId(), new LightningBolt());
+        castEarlierThisTurn(gd, player1.getId(), new Divination());
+        castEarlierThisTurn(gd, player1.getId(), new RuneclawBear());
+        castEarlierThisTurn(gd, player2.getId(), new LightningBolt());
 
         harness.castFromHand(player1, new Divination(), "{2}{U}");
 
@@ -44,8 +45,8 @@ class ThousandYearStormTest extends BaseCardTest {
     @DisplayName("Does not count creature spells or spells cast by another player")
     void ignoresOtherSpellTypesAndPlayers() {
         harness.addToBattlefield(player1, new ThousandYearStorm());
-        gd.recordSpellCast(player1.getId(), new RuneclawBear());
-        gd.recordSpellCast(player2.getId(), new LightningBolt());
+        castEarlierThisTurn(gd, player1.getId(), new RuneclawBear());
+        castEarlierThisTurn(gd, player2.getId(), new LightningBolt());
 
         harness.castFromHand(player1, new Divination(), "{2}{U}");
 
@@ -89,7 +90,7 @@ class ThousandYearStormTest extends BaseCardTest {
     @Test
     void copiesTargetsAsTheyExistWhenTheTriggerResolves() {
         harness.addToBattlefield(player1, new ThousandYearStorm());
-        gd.recordSpellCast(player1.getId(), new Divination());
+        castEarlierThisTurn(gd, player1.getId(), new Divination());
         LightningBolt bolt = new LightningBolt();
         harness.setHand(player1, List.of(bolt));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -113,7 +114,7 @@ class ThousandYearStormTest extends BaseCardTest {
     @Test
     void mayRetargetCopyWithoutChangingOriginal() {
         harness.addToBattlefield(player1, new ThousandYearStorm());
-        gd.recordSpellCast(player1.getId(), new Divination());
+        castEarlierThisTurn(gd, player1.getId(), new Divination());
         harness.setHand(player1, List.of(new LightningBolt()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, player2.getId());
@@ -132,7 +133,7 @@ class ThousandYearStormTest extends BaseCardTest {
     @Test
     void untargetedCopiesResolveAndDoNotCountAsCasts() {
         harness.addToBattlefield(player1, new ThousandYearStorm());
-        gd.recordSpellCast(player1.getId(), new LightningBolt());
+        castEarlierThisTurn(gd, player1.getId(), new LightningBolt());
         harness.setLibrary(player1, List.of(new Divination(), new Divination(),
                 new Divination(), new Divination(), new Divination()));
         harness.castFromHand(player1, new Divination(), "{2}{U}");
@@ -148,7 +149,7 @@ class ThousandYearStormTest extends BaseCardTest {
     @Test
     void stillCopiesOriginalAfterItIsCountered() {
         harness.addToBattlefield(player1, new ThousandYearStorm());
-        gd.recordSpellCast(player1.getId(), new Divination());
+        castEarlierThisTurn(gd, player1.getId(), new Divination());
         LightningBolt bolt = new LightningBolt();
         harness.setHand(player1, List.of(bolt));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -171,7 +172,7 @@ class ThousandYearStormTest extends BaseCardTest {
     @Test
     void opponentsInstantDoesNotTriggerStorm() {
         harness.addToBattlefield(player1, new ThousandYearStorm());
-        gd.recordSpellCast(player2.getId(), new Divination());
+        castEarlierThisTurn(gd, player2.getId(), new Divination());
         harness.setHand(player2, List.of(new LightningBolt()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castAndResolveInstant(player2, 0, player1.getId());
@@ -184,7 +185,7 @@ class ThousandYearStormTest extends BaseCardTest {
     @DisplayName("An instant cast in response to the ability adds no copy of the spell cast before it")
     void spellCastInResponseIsNotCountedForAnEarlierSpell() {
         harness.addToBattlefield(player1, new ThousandYearStorm());
-        gd.recordSpellCast(player1.getId(), new Divination());
+        castEarlierThisTurn(gd, player1.getId(), new Divination());
         harness.setHand(player1, List.of(new LightningBolt(), new LightningBolt()));
         harness.addMana(player1, ManaColor.RED, 2);
 

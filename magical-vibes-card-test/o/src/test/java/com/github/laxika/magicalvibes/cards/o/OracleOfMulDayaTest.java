@@ -116,7 +116,7 @@ class OracleOfMulDayaTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromLibraryTop(player1))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(2);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(2);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(top);
     }
 
@@ -132,7 +132,7 @@ class OracleOfMulDayaTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromLibraryTop(player1))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(3);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(3);
     }
 
     @Test
@@ -147,7 +147,7 @@ class OracleOfMulDayaTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.playLand(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

@@ -168,6 +168,7 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.DamageLifeFloorEffect;
 import com.github.laxika.magicalvibes.model.effect.LifeFloorCondition;
@@ -429,13 +430,13 @@ class GameQueryServiceTest {
         fourth.setName("Fourth Instant");
         fourth.setType(CardType.INSTANT);
 
-        gd.recordSpellCast(player1Id, first);
-        gd.recordSpellCast(player1Id, second);
-        gd.recordSpellCast(player1Id, third);
+        castEarlierThisTurn(gd, player1Id, first);
+        castEarlierThisTurn(gd, player1Id, second);
+        castEarlierThisTurn(gd, player1Id, third);
         assertThat(gqs.hasControllerCastFourOrMoreSpellsThisTurn(gd, player1Id, new CardTruePredicate()))
                 .isFalse();
 
-        gd.recordSpellCast(player1Id, fourth);
+        castEarlierThisTurn(gd, player1Id, fourth);
 
         assertThat(gqs.hasControllerCastFourOrMoreSpellsThisTurn(gd, player1Id, new CardTruePredicate()))
                 .isTrue();

@@ -131,7 +131,7 @@ class ShatteredAngelTest extends BaseCardTest {
         harness.assertLife(player1, 23);
 
         // Reset for new turn
-        gd.landsPlayedThisTurn.put(player2.getId(), 0);
+        harness.allowAnotherLandPlay(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 

@@ -951,7 +951,7 @@ public class ResolutionCostPaymentService {
                 if (!hasLandDropLeft(gameData, payerId)) {
                     yield Outcome.NOT_PAID;
                 }
-                gameData.landsPlayedThisTurn.merge(payerId, 1, Integer::sum);
+                gameData.payLandDrop(payerId);
                 yield Outcome.PAID;
             }
             case SacrificeCreaturesWithTotalPowerCost power -> {
@@ -1671,7 +1671,7 @@ public class ResolutionCostPaymentService {
     /** Whether {@code playerId} could give up a land drop now ({D}): on their own turn, with one left. */
     private boolean hasLandDropLeft(GameData gameData, UUID playerId) {
         return playerId.equals(gameData.activePlayerId)
-                && gameData.landsPlayedThisTurn.getOrDefault(playerId, 0)
+                && gameData.landDropsUsedThisTurn(playerId)
                 < gameQueryService.getMaxLandsThisTurn(gameData, playerId);
     }
 

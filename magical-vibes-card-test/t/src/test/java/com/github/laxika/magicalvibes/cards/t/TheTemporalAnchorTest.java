@@ -138,7 +138,7 @@ class TheTemporalAnchorTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Island");
         assertThat(gd.getCardsExiledByPermanent(anchor.getId())).containsExactly(second);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThatThrownBy(() -> harness.castFromExile(player1, second.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.findExiledCard(second.getId())).isNotNull();

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({StormForceOfNature.class, DarkRitual.class, GrizzlyBears.class, SacredNectar.class})
 class StormForceOfNatureTest extends BaseCardTest {
@@ -23,8 +24,8 @@ class StormForceOfNatureTest extends BaseCardTest {
     @DisplayName("Combat damage gives the next instant Storm for each prior spell")
     void combatDamageGivesNextInstantStorm() {
         addStormReady();
-        gd.recordSpellCast(player1.getId(), lifeGainInstant());
-        gd.recordSpellCast(player2.getId(), lifeGainInstant());
+        castEarlierThisTurn(gd, player1.getId(), lifeGainInstant());
+        castEarlierThisTurn(gd, player2.getId(), lifeGainInstant());
 
         declareAttackers(List.of(0));
         resolveCombat();

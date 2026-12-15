@@ -164,7 +164,7 @@ class ClivesHideawayTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Plains");
         assertThat(gd.findExiledCard(land.getId())).isNull();
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -185,7 +185,7 @@ class ClivesHideawayTest extends BaseCardTest {
 
         assertThat(gd.findExiledCard(land.getId())).isNotNull();
         assertThat(gd.getImprintedCard(hideaway.getCard())).isSameAs(land);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard().getId().equals(land.getId()));
     }

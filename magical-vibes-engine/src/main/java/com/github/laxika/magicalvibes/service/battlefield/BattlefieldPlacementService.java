@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.rules.AttachmentEvent;
 import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
+import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.Card;
@@ -500,7 +501,32 @@ public class BattlefieldPlacementService {
         // CR 400.7: the entering permanent is a new object, so it forgets mana noted by its previous object.
         gameData.notedMana.remove(permanent.getCard().getId());
         gameData.playerBattlefields.get(controllerId).add(permanent);
-        gameData.rulesEvents.entered(permanent, gameData.ownerOf(permanent.getOriginalCard()), controllerId);
+        // Its characteristics as it entered, which the turn history keeps ("a creature entered this turn").
+        Card enteredCharacteristics = permanent.getCard().createRuntimeCopy();
+        java.util.Set<CardType> entryTypes = gameQueryService.getEffectiveCardTypes(gameData, permanent);
+        enteredCharacteristics.setType(entryTypes.stream().findFirst().orElse(null));
+        enteredCharacteristics.setAdditionalTypes(entryTypes.stream()
+                .filter(type -> type != enteredCharacteristics.getType())
+                .collect(java.util.stream.Collectors.toSet()));
+        enteredCharacteristics.setSubtypes(java.util.Arrays.stream(CardSubtype.values())
+                .filter(subtype -> gameQueryService.hasEffectiveSubtype(gameData, permanent, subtype))
+                .toList());
+        enteredCharacteristics.setKeywords(java.util.Arrays.stream(Keyword.values())
+                .filter(keyword -> gameQueryService.hasKeyword(gameData, permanent, keyword))
+                .collect(java.util.stream.Collectors.toCollection(() -> EnumSet.noneOf(Keyword.class))));
+        enteredCharacteristics.freeze();
+        boolean token = permanent.getCard().isToken();
+        // A copy of a permanent spell becomes a token but is never "created" (CR 608.3f).
+        boolean copiedPermanentSpellToken = token && request.sourceStackEntry() != null
+                && request.sourceStackEntry().isCopy();
+        // The player who creates a token is its owner (CR 111.2), as is the player who put a copied spell on the stack.
+        UUID enteringOwnerId = token ? puttingPlayerId : gameData.ownerOf(permanent.getOriginalCard());
+        ZoneChangeCause previousCause = copiedPermanentSpellToken
+                ? gameData.rulesEvents.setCause(permanent.getId(), ZoneChangeCause.OTHER) : null;
+        gameData.rulesEvents.entered(permanent, enteringOwnerId, controllerId, enteredCharacteristics);
+        if (copiedPermanentSpellToken) {
+            gameData.rulesEvents.restoreCause(permanent.getId(), previousCause);
+        }
         if (creaturePositioningSupport != null) {
             creaturePositioningSupport.applyChosenPosition(gameData, controllerId, permanent);
         }
@@ -532,19 +558,6 @@ public class BattlefieldPlacementService {
             PlayerSourceDamagePrevention prevention = (PlayerSourceDamagePrevention) fe.effect();
             if (prevention.sourceIds().contains(spellCardId)) {
                 gameData.reduceShield(fe, prevention.alsoNaming(permanent.getId()));
-            }
-        }
-        if (permanent.getCard().isToken()) {
-            gameData.playersWhoCreatedTokensThisTurn.add(puttingPlayerId);
-            if (permanent.getCard().getSubtypes().contains(CardSubtype.TREASURE)) {
-                gameData.recordTreasureTokenCreated(puttingPlayerId);
-            }
-            // A copy of a permanent spell becomes a token but is never "created" (Thalisse, Reverent
-            // Medium ruling, 2020-11-10), so it doesn't count toward "tokens you created this turn".
-            boolean copiedPermanentSpellToken = request.sourceStackEntry() != null
-                    && request.sourceStackEntry().isCopy();
-            if (!copiedPermanentSpellToken) {
-                gameData.tokensCreatedThisTurn.merge(puttingPlayerId, 1, Integer::sum);
             }
         }
         if (permanent.getCard().isAura() && permanent.getAttachedTo() != null) {
@@ -622,19 +635,6 @@ public class BattlefieldPlacementService {
                         gameData, permanent, count, placingPlayerId);
             }
         }));
-        Card enteredCharacteristics = permanent.getCard().createRuntimeCopy();
-        java.util.Set<CardType> entryTypes = gameQueryService.getEffectiveCardTypes(gameData, permanent);
-        enteredCharacteristics.setType(entryTypes.stream().findFirst().orElse(null));
-        enteredCharacteristics.setAdditionalTypes(entryTypes.stream()
-                .filter(type -> type != enteredCharacteristics.getType())
-                .collect(java.util.stream.Collectors.toSet()));
-        enteredCharacteristics.setSubtypes(java.util.Arrays.stream(CardSubtype.values())
-                .filter(subtype -> gameQueryService.hasEffectiveSubtype(gameData, permanent, subtype))
-                .toList());
-        enteredCharacteristics.setKeywords(java.util.Arrays.stream(Keyword.values())
-                .filter(keyword -> gameQueryService.hasKeyword(gameData, permanent, keyword))
-                .collect(java.util.stream.Collectors.toCollection(() -> EnumSet.noneOf(Keyword.class))));
-        enteredCharacteristics.freeze();
         for (Map.Entry<CounterType, Integer> counter : permanent.getCounters().entrySet()) {
             int ownCounters = counter.getValue() - putByOthers.getOrDefault(counter.getKey(), 0);
             if (ownCounters > 0) {
@@ -643,9 +643,6 @@ public class BattlefieldPlacementService {
             }
         }
         permanent.setEnteredBattlefieldTurnNumber(gameData.turnNumber);
-        gameData.permanentsEnteredBattlefieldThisTurn
-                .computeIfAbsent(controllerId, k -> new ArrayList<>())
-                .add(enteredCharacteristics);
         for (UUID playerId : gameData.playerIds) {
             Set<UUID> enteredSinceTurnEnded = gameData.permanentsEnteredSincePlayerLastTurnEnded
                     .computeIfAbsent(playerId, k -> ConcurrentHashMap.newKeySet());
@@ -653,17 +650,7 @@ public class BattlefieldPlacementService {
             enteredSinceTurnEnded.add(permanent.getCard().getId());
             enteredSinceTurnEnded.add(permanent.getOriginalCard().getId());
         }
-        if (permanent.isFaceDown()) {
-            gameData.faceDownPermanentsEnteredBattlefieldThisTurn
-                    .computeIfAbsent(controllerId, k -> new ArrayList<>())
-                    .add(permanent.getCard());
-        }
         gameData.recordNontokenPermanentPutOntoBattlefield(puttingPlayerId, permanent.getCard());
-        if (permanent.isFaceDown() && permanent.getFaceDownCardTypes().contains(CardType.CREATURE)) {
-            gameData.faceDownCreaturesEnteredBattlefieldThisTurn
-                    .computeIfAbsent(controllerId, k -> new ArrayList<>())
-                    .add(permanent.getCard());
-        }
         // Delayed "sacrifice this token at the beginning of the next end step" (Choreographed Sparks).
         if (permanent.getCard().isSacrificeAtEndStep()) {
             // A non-token card cast this way (Strago and Relm) gains "At the beginning of the end step,

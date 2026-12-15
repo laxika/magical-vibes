@@ -35,7 +35,7 @@ class CourserOfKruphixTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Forest");
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(forest);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         harness.assertLife(player1, 21);
     }
 
@@ -63,7 +63,7 @@ class CourserOfKruphixTest extends BaseCardTest {
                 .filter(permanent -> permanent.getOriginalCard().getId().equals(awakening.getId()))
                 .findFirst().orElseThrow();
         assertThat(land.getCard()).isInstanceOf(AgadeemTheUndercrypt.class);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
         harness.assertLife(player1, 21);
         assertThatThrownBy(() -> harness.castFromLibraryTop(player1))
@@ -241,8 +241,7 @@ class CourserOfKruphixTest extends BaseCardTest {
         harness.castFromLibraryTop(player1);
 
         assertThat(gd.stack).hasSize(1);
-        gd.landsPlayedThisTurn.put(player1.getId(), 0);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isZero();
+        harness.allowAnotherLandPlay(player1);
         assertThatThrownBy(() -> harness.castFromLibraryTop(player1))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nextLand);

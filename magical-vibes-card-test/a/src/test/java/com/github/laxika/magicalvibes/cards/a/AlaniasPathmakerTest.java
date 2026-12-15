@@ -70,7 +70,7 @@ class AlaniasPathmakerTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Mountain");
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(topCard);
-        assertThat(gd.landsPlayedThisTurn).containsEntry(player1.getId(), 1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -83,7 +83,7 @@ class AlaniasPathmakerTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromExile(player1, topCard.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
-        assertThat(gd.landsPlayedThisTurn).containsEntry(player1.getId(), 1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

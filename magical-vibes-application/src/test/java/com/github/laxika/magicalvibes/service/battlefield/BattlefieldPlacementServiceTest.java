@@ -80,6 +80,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 @ExtendWith(MockitoExtension.class)
 class BattlefieldPlacementServiceTest {
@@ -566,7 +567,7 @@ class BattlefieldPlacementServiceTest {
         landOne.setType(CardType.LAND);
         Card landTwo = new Card();
         landTwo.setType(CardType.LAND);
-        gd.permanentsEnteredBattlefieldThisTurn.put(player1Id,
+        enteredEarlierThisTurn(gd, player1Id,
                 new ArrayList<>(List.of(landOne, landTwo)));
 
         Card enteringCard = new Card();

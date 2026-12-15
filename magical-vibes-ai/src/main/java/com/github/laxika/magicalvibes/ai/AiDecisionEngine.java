@@ -798,7 +798,7 @@ public abstract class AiDecisionEngine {
     // ===== Land Playing =====
 
     protected boolean tryPlayLand(GameData gameData) {
-        int landsPlayed = gameData.landsPlayedThisTurn.getOrDefault(aiPlayer.getId(), 0);
+        int landsPlayed = gameData.landDropsUsedThisTurn(aiPlayer.getId());
         if (landsPlayed >= gameQueryService.getMaxLandsThisTurn(gameData, aiPlayer.getId())) {
             return false;
         }

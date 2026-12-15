@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({RalCracklingWit.class, Divination.class, GrizzlyBears.class, ShoreUp.class, ShortBow.class, ShrikeForce.class})
 class RalCracklingWitTest extends BaseCardTest {
@@ -92,8 +93,8 @@ class RalCracklingWitTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
 
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
-        gd.recordSpellCast(player2.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player2.getId(), new GrizzlyBears());
         harness.setHand(player1, List.of(new Divination()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);

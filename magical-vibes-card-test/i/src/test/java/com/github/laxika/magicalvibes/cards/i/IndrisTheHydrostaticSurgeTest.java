@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({IndrisTheHydrostaticSurge.class, Divination.class, GrizzlyBears.class, LightningBolt.class})
 class IndrisTheHydrostaticSurgeTest extends BaseCardTest {
@@ -44,7 +45,7 @@ class IndrisTheHydrostaticSurgeTest extends BaseCardTest {
                 .orElseThrow();
         gd.playerDecks.get(player1.getId()).remove(conjuredBolt);
         harness.setHand(player1, List.of(conjuredBolt));
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castAndResolveInstant(player1, 0, player2.getId());

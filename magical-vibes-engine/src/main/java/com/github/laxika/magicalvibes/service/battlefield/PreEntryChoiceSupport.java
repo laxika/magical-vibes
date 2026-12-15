@@ -588,7 +588,7 @@ public class PreEntryChoiceSupport {
             return;
         }
         battlefieldEntryService.processLandETBEffects(gameData, request.controllerId(), entering.getCard());
-        if (request.landPlayZone() != null && !gameData.interaction.isAwaitingInput()) {
+        if (request.landPlayZone() != null) {
             ActionEvents.landPlayed(gameData, request.controllerId(), entering.getCard(), request.landPlayZone());
         }
     }

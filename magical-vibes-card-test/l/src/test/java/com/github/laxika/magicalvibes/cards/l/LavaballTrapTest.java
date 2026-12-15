@@ -16,6 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 @CardUsed({LavaballTrap.class, Mountain.class, Forest.class, GrizzlyBears.class,
         TerritorialBaloth.class, VastwoodGorger.class})
@@ -45,7 +46,7 @@ class LavaballTrapTest extends BaseCardTest {
     void castsForAlternateCostAfterTwoOpponentLandsEnter() {
         Permanent firstLand = harness.addToBattlefieldAndReturn(player2, new Mountain());
         Permanent secondLand = harness.addToBattlefieldAndReturn(player2, new Forest());
-        gd.permanentsEnteredBattlefieldThisTurn.put(player2.getId(),
+        enteredEarlierThisTurn(gd, player2.getId(),
                 List.of(firstLand.getCard(), secondLand.getCard()));
         harness.setHand(player1, List.of(new LavaballTrap()));
         harness.addMana(player1, ManaColor.RED, 2);
@@ -64,7 +65,7 @@ class LavaballTrapTest extends BaseCardTest {
     void alternateCostRequiresTwoOpponentLands() {
         Permanent ownLand = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent opponentLand = harness.addToBattlefieldAndReturn(player2, new Mountain());
-        gd.permanentsEnteredBattlefieldThisTurn.put(player2.getId(), List.of(opponentLand.getCard()));
+        enteredEarlierThisTurn(gd, player2.getId(), List.of(opponentLand.getCard()));
         harness.setHand(player1, List.of(new LavaballTrap()));
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -144,9 +145,8 @@ class LavaballTrapTest extends BaseCardTest {
     void ownLandEntriesDoNotEnableAlternateCost() {
         Permanent firstLand = harness.addToBattlefieldAndReturn(player1, new Mountain());
         Permanent secondLand = harness.addToBattlefieldAndReturn(player1, new Forest());
-        gd.permanentsEnteredBattlefieldThisTurn.put(player1.getId(),
+        enteredEarlierThisTurn(gd, player1.getId(),
                 List.of(firstLand.getCard(), secondLand.getCard()));
-        gd.permanentsEnteredBattlefieldThisTurn.remove(player2.getId());
         harness.setHand(player1, List.of(new LavaballTrap()));
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);

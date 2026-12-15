@@ -545,6 +545,14 @@ public class GameTestHarness {
         gameService.playCard(gameData, player, cardIndex, 0, null, null);
     }
 
+    /**
+     * Lets {@code player} play one more land this turn: a land played stays played for the rest of the turn, so a test
+     * that plays a land again within one turn grants the extra land play instead of forgetting the first.
+     */
+    public void allowAnotherLandPlay(Player player) {
+        gameData.additionalLandsThisTurn.merge(player.getId(), 1, Integer::sum);
+    }
+
     public void playLandFromGraveyard(Player player, int cardIndex) {
         playGraveyardLand(player, cardIndex);
     }

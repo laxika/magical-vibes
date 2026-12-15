@@ -122,7 +122,7 @@ class UroTitanOfNaturesWrathTest extends BaseCardTest {
         Forest drawn = new Forest();
         harness.setLibrary(player1, List.of(drawn));
         harness.setHand(player1, List.of());
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
@@ -132,7 +132,7 @@ class UroTitanOfNaturesWrathTest extends BaseCardTest {
         assertThat(gd.getLife(player1.getId())).isEqualTo(23);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(findPermanent(player1, "Forest").getCard()).isSameAs(drawn);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
     }
 
 }

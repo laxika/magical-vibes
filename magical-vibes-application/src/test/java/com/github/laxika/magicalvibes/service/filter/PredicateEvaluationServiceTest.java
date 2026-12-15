@@ -229,6 +229,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 /**
  * Unit tests for {@link PredicateEvaluationService} — the single evaluation point for the
@@ -3982,7 +3984,7 @@ class PredicateEvaluationServiceTest {
     void enteredBattlefieldThisTurnPredicateWorksInStaticFilterEvaluation() {
         Permanent entered = addPermanent(player1Id, createCreature("Entered", 2, 2, CardColor.GREEN));
         Permanent older = addPermanent(player1Id, createCreature("Older", 2, 2, CardColor.GREEN));
-        gd.permanentsEnteredBattlefieldThisTurn.put(player1Id, new ArrayList<>(List.of(entered.getCard())));
+        enteredEarlierThisTurn(gd, player1Id, new ArrayList<>(List.of(entered.getCard())));
         PermanentEnteredBattlefieldThisTurnPredicate predicate = new PermanentEnteredBattlefieldThisTurnPredicate();
 
         assertThat(evaluator.matchesPermanentPredicate(gd, entered, predicate)).isTrue();
@@ -4043,7 +4045,7 @@ class PredicateEvaluationServiceTest {
         var predicate = new com.github.laxika.magicalvibes.model.filter.CardSharesNameWithSpellCastThisTurnPredicate();
 
         assertThat(evaluator.matchesCardPredicate(inHand, predicate, null, gd, player1Id)).isFalse();
-        gd.recordSpellCast(player2Id, cast);
+        castEarlierThisTurn(gd, player2Id, cast);
 
         assertThat(evaluator.matchesCardPredicate(inHand, predicate, null, gd, player1Id)).isTrue();
         assertThat(evaluator.matchesCardPredicate(other, predicate, null, gd, player1Id)).isFalse();

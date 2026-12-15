@@ -13,6 +13,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 @CardUsed({PermafrostTrap.class, ArborElf.class, PilgrimsEye.class, TectonicEdge.class})
 class PermafrostTrapTest extends BaseCardTest {
@@ -53,7 +54,7 @@ class PermafrostTrapTest extends BaseCardTest {
     @DisplayName("Alternate cost requires an opponent green creature to have entered this turn")
     void alternateCostRequiresOpponentGreenCreature() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new PilgrimsEye());
-        gd.permanentsEnteredBattlefieldThisTurn.put(player2.getId(), List.of(creature.getCard()));
+        enteredEarlierThisTurn(gd, player2.getId(), List.of(creature.getCard()));
         harness.setHand(player1, List.of(new PermafrostTrap()));
         harness.addMana(player1, ManaColor.BLUE, 1);
 

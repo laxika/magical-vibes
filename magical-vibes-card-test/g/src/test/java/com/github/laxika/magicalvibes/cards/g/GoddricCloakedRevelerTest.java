@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 @CardUsed({GoddricCloakedReveler.class, DragonEgg.class, DressDown.class, Forest.class, GrizzlyBears.class})
 class GoddricCloakedRevelerTest extends BaseCardTest {
@@ -103,9 +104,7 @@ class GoddricCloakedRevelerTest extends BaseCardTest {
         Permanent goddric = castGoddric();
         int powerBeforeLand = gqs.getEffectivePower(gd, goddric);
         int toughnessBeforeLand = gqs.getEffectiveToughness(gd, goddric);
-        gd.permanentsEnteredBattlefieldThisTurn
-                .computeIfAbsent(player1.getId(), ignored -> new ArrayList<>())
-                .add(new Forest());
+        enteredEarlierThisTurn(gd, player1.getId(), new Forest());
 
         assertThat(gqs.getEffectivePower(gd, goddric)).isEqualTo(powerBeforeLand);
         assertThat(gqs.getEffectiveToughness(gd, goddric)).isEqualTo(toughnessBeforeLand);

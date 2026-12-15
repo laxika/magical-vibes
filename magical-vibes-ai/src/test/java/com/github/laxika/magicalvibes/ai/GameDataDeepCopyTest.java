@@ -1634,6 +1634,7 @@ class GameDataDeepCopyTest {
         FloatingCombatRules.skipNext(gd, p1, SkipKind.COMBAT_PHASE, 2);
         gd.lastClashWonByController.put(p1, true);
         gd.permanentTypesCastFromGraveyardThisTurn.put(p1, new HashSet<>(Set.of(CardType.CREATURE)));
+        gd.payLandDrop(p1);
 
         GameData copy = gd.simulationCopy();
 
@@ -1642,11 +1643,14 @@ class GameDataDeepCopyTest {
         assertThat(copy.skipNextCount(p1, SkipKind.COMBAT_PHASE)).isEqualTo(2);
         assertThat(copy.lastClashWonByController).containsEntry(p1, true);
         assertThat(copy.permanentTypesCastFromGraveyardThisTurn.get(p1)).containsExactly(CardType.CREATURE);
+        assertThat(copy.landDropsUsedThisTurn(p1)).isEqualTo(1);
 
         // Independent — simulating a turn must not write back into the real game.
         copy.lifeLostThisTurn.put(p1, 99);
         copy.permanentTypesCastFromGraveyardThisTurn.get(p1).add(CardType.LAND);
+        copy.payLandDrop(p1);
         assertThat(gd.lifeLostThisTurn).containsEntry(p1, 6);
+        assertThat(gd.landDropsUsedThisTurn(p1)).isEqualTo(1);
         assertThat(gd.permanentTypesCastFromGraveyardThisTurn.get(p1)).containsExactly(CardType.CREATURE);
     }
 

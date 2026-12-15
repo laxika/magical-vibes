@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({AeveProgenitorOoze.class, PredatorOoze.class, GrizzlyBears.class, Quasiduplicate.class})
 class AeveProgenitorOozeTest extends BaseCardTest {
@@ -36,7 +37,7 @@ class AeveProgenitorOozeTest extends BaseCardTest {
     @DisplayName("Storm creates nonlegendary Ooze token copies with current Ooze-count counters")
     void stormCreatesNonlegendaryTokenCopyWithCounters() {
         harness.addToBattlefield(player1, new PredatorOoze());
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
 
         castAeve();
 
@@ -62,8 +63,8 @@ class AeveProgenitorOozeTest extends BaseCardTest {
 
     @Test
     void stormCountsBothPlayersSpellsAndEachCopyCountsEarlierOozes() {
-        gd.recordSpellCast(player1.getId(), new AeveProgenitorOoze());
-        gd.recordSpellCast(player2.getId(), new AeveProgenitorOoze());
+        castEarlierThisTurn(gd, player1.getId(), new AeveProgenitorOoze());
+        castEarlierThisTurn(gd, player2.getId(), new AeveProgenitorOoze());
 
         castAeve();
 

@@ -127,7 +127,7 @@ class SwellOfGrowthTest extends BaseCardTest {
         Forest chosen = new Forest();
         Forest remaining = new Forest();
         harness.forceActivePlayer(player2);
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
         harness.setHand(player1, List.of(new SwellOfGrowth(), chosen, remaining));
         addMana();
 
@@ -139,7 +139,7 @@ class SwellOfGrowthTest extends BaseCardTest {
 
         assertThat(countPermanents(player1, "Forest")).isEqualTo(1);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(remaining);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(2);
         assertThat(PermanentGrants.toughnessBoostOf(gd, target)).isEqualTo(2);

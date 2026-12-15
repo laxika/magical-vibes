@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
+import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.model.rules.TurnHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
@@ -177,13 +179,58 @@ class GameDataTurnHistoryTest {
     }
 
     @Test
-    @DisplayName("An event recorded directly is part of the turn's history, with the active player, without a batch")
-    void recordInTurnHistoryAppendsWithTheActivePlayer() {
-        gd.recordInTurnHistory(new TurnEvent.Began(playerId));
+    @DisplayName("Events recorded while no player is active are part of the history, pending and drained")
+    void eventWithNoActivePlayerIsRecorded() {
+        gd.activePlayerId = null;
+        gd.beginTurnRecords();
+        sacrifice(new Card());
+
+        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), playerId)).isTrue();
+        gd.drainRulesEvents();
+        assertThat(gd.turnHistory().entries()).singleElement()
+                .extracting(TurnHistory.Entry::activePlayerId).isNull();
+    }
+
+    @Test
+    @DisplayName("A token entry held back is already part of the turn's history")
+    void heldTokenEntryIsInTheHistory() {
+        Card token = new Card();
+        token.setToken(true);
+        gd.rulesEvents.holdTokenEntries();
+        gd.rulesEvents.entered(new Permanent(token), playerId, playerId);
+
+        assertThat(EntryHistory.createdToken(gd.turnHistory(), playerId)).isTrue();
+        gd.rulesEvents.releaseTokenEntries();
+        gd.drainRulesEvents();
+        assertThat(EntryHistory.countTokensCreatedBy(gd.turnHistory(), playerId)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Land drops used count the lands played and the land drops paid for a cost")
+    void landDropsUsedCountsPlaysAndPayments() {
+        Card land = new Card();
+        gd.rulesEvents.emit(new SpellEvent.LandPlayed(playerId, land, Zone.HAND, null));
+        gd.payLandDrop(playerId);
+
+        assertThat(gd.landsPlayedThisTurn(playerId)).isEqualTo(1);
+        assertThat(gd.landCardsPlayedThisTurn(playerId)).containsExactly(land);
+        assertThat(gd.landDropsUsedThisTurn(playerId)).isEqualTo(2);
+        assertThat(gd.landDropsUsedThisTurn(opponentId)).isZero();
+
+        gd.beginTurnRecords();
+        assertThat(gd.landDropsUsedThisTurn(playerId)).isZero();
+    }
+
+    @Test
+    @DisplayName("An event recorded as earlier this turn is in the history, stamped with the active player")
+    void recordEarlierThisTurnAppendsToTheHistory() {
+        Card spell = new Card();
+        gd.recordEarlierThisTurn(new SpellEvent.Cast(spell, playerId, Zone.HAND, null));
 
         assertThat(gd.turnHistory().entries())
-                .containsExactly(new TurnHistory.Entry(new TurnEvent.Began(playerId), playerId));
-        assertThat(gd.rulesEvents.pending()).isEmpty();
+                .containsExactly(new TurnHistory.Entry(new SpellEvent.Cast(spell, playerId, Zone.HAND, null), playerId));
+        assertThat(gd.getSpellsCastThisTurnCount(playerId)).isEqualTo(1);
+        assertThat(gd.wasSpellCastFromHandThisTurn(spell.getId())).isTrue();
     }
 
     private Permanent sacrifice(Card card) {

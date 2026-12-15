@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 @CardUsed({SmugglersShare.class, GrizzlyBears.class, Forest.class})
 class SmugglersShareTest extends BaseCardTest {
@@ -27,7 +28,7 @@ class SmugglersShareTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
         gd.cardsDrawnThisTurn.put(player2.getId(), 2);
-        gd.permanentsEnteredBattlefieldThisTurn.put(player2.getId(),
+        enteredEarlierThisTurn(gd, player2.getId(),
                 List.of(new Forest(), new Forest()));
 
         advanceToEndStep(player1);
@@ -42,7 +43,7 @@ class SmugglersShareTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SmugglersShare());
         harness.setHand(player1, List.of());
         gd.cardsDrawnThisTurn.put(player2.getId(), 1);
-        gd.permanentsEnteredBattlefieldThisTurn.put(player2.getId(),
+        enteredEarlierThisTurn(gd, player2.getId(),
                 List.of(new Forest()));
 
         advanceToEndStep(player1);
@@ -58,7 +59,7 @@ class SmugglersShareTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         gd.cardsDrawnThisTurn.put(player2.getId(), 4);
-        gd.permanentsEnteredBattlefieldThisTurn.put(player2.getId(), List.of(new Forest()));
+        enteredEarlierThisTurn(gd, player2.getId(), List.of(new Forest()));
 
         advanceToEndStep(player2);
         harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
@@ -72,7 +73,7 @@ class SmugglersShareTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SmugglersShare());
         harness.setHand(player1, List.of());
         gd.cardsDrawnThisTurn.put(player2.getId(), 1);
-        gd.permanentsEnteredBattlefieldThisTurn.put(player2.getId(),
+        enteredEarlierThisTurn(gd, player2.getId(),
                 List.of(new Forest(), new Forest(), new Forest()));
 
         advanceToEndStep(player2);
@@ -88,9 +89,9 @@ class SmugglersShareTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest()));
         gd.cardsDrawnThisTurn.put(player1.getId(), 3);
-        gd.permanentsEnteredBattlefieldThisTurn.put(player1.getId(),
+        enteredEarlierThisTurn(gd, player1.getId(),
                 List.of(new Forest(), new Forest()));
-        gd.permanentsEnteredBattlefieldThisTurn.put(player2.getId(),
+        enteredEarlierThisTurn(gd, player2.getId(),
                 List.of(new Forest(), new GrizzlyBears(), new GrizzlyBears()));
 
         advanceToEndStep(player1);
@@ -106,12 +107,12 @@ class SmugglersShareTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest()));
         gd.cardsDrawnThisTurn.put(player2.getId(), 1);
-        gd.permanentsEnteredBattlefieldThisTurn.put(player2.getId(), List.of(new Forest()));
+        enteredEarlierThisTurn(gd, player2.getId(), List.of(new Forest()));
 
         advanceToEndStep(player2);
         assertThat(gd.stack).hasSize(1);
         gd.cardsDrawnThisTurn.put(player2.getId(), 2);
-        gd.permanentsEnteredBattlefieldThisTurn.put(player2.getId(),
+        enteredEarlierThisTurn(gd, player2.getId(),
                 List.of(new Forest(), new Forest()));
         harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
 
@@ -125,7 +126,7 @@ class SmugglersShareTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest()));
         gd.cardsDrawnThisTurn.put(player2.getId(), 2);
-        gd.permanentsEnteredBattlefieldThisTurn.put(player2.getId(),
+        enteredEarlierThisTurn(gd, player2.getId(),
                 List.of(new Forest(), new Forest()));
 
         advanceToEndStep(player1);

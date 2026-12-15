@@ -149,7 +149,7 @@ class CollectorsCageTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Forest");
         assertThat(gd.findExiledCard(imprinted.getId())).isNull();
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -181,7 +181,7 @@ class CollectorsCageTest extends BaseCardTest {
         addCreatureReady(player1, new HillGiant());
         addCreatureReady(player1, new AirElemental());
         harness.forceActivePlayer(player1);
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, target.getId());
@@ -193,6 +193,6 @@ class CollectorsCageTest extends BaseCardTest {
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isOne();
         harness.assertNotOnBattlefield(player1, "Forest");
         assertThat(gd.findExiledCard(imprinted.getId())).isNotNull();
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
     }
 }

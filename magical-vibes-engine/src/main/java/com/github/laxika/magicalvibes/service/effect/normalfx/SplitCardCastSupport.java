@@ -858,9 +858,7 @@ public class SplitCardCastSupport {
             gameData.spendPlayFromOutsideGame(cardId);
         } else if (cast.sourceZone() == Zone.EXILE) {
             clearExileCastCostChanges(gameData, cardId);
-            if (gameData.removeFromExile(cardId) && (cast.exileCast() == null || !cast.exileCast().copy())) {
-                gameData.recordCardPlayedFromExile(cast.controllerId());
-            }
+            gameData.removeFromExile(cardId);
         }
     }
 

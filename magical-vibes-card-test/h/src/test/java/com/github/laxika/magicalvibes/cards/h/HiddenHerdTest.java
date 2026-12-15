@@ -89,7 +89,7 @@ class HiddenHerdTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.isCreature(gd, hiddenHerd)).isTrue();
 
-        gd.landsPlayedThisTurn.put(player2.getId(), 0);
+        harness.allowAnotherLandPlay(player2);
         harness.clearPriorityPassed();
         harness.setHand(player2, List.of(new TolarianAcademy()));
         harness.playLand(player2, 0);

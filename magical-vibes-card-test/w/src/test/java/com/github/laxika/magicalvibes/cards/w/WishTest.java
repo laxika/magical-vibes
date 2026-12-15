@@ -65,7 +65,7 @@ class WishTest extends BaseCardTest {
 
         assertThat(gd.playerSideboards.get(player1.getId())).isEmpty();
         assertThat(gd.mayPlayFromOutsideGame(land.getId())).isFalse();
-        assertThat(gd.landsPlayedThisTurn).containsEntry(player1.getId(), 1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         harness.assertOnBattlefield(player1, "Forest");
     }
 

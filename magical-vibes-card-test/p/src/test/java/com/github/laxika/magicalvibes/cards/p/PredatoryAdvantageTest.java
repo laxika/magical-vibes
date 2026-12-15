@@ -15,6 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({PredatoryAdvantage.class, GrizzlyBears.class, Shock.class, WingedCoatl.class, TrueBeliever.class})
 class PredatoryAdvantageTest extends BaseCardTest {
@@ -54,7 +55,7 @@ class PredatoryAdvantageTest extends BaseCardTest {
     @DisplayName("No token when the end-step opponent cast a creature spell this turn")
     void noTokenWhenOpponentCastCreatureSpell() {
         harness.addToBattlefield(player1, new PredatoryAdvantage());
-        gd.recordSpellCast(player2.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player2.getId(), new GrizzlyBears());
 
         advanceToEndStepTrigger(player2);
 
@@ -65,7 +66,7 @@ class PredatoryAdvantageTest extends BaseCardTest {
     @DisplayName("A noncreature spell cast by the opponent still yields a token")
     void noncreatureSpellStillCreatesToken() {
         harness.addToBattlefield(player1, new PredatoryAdvantage());
-        gd.recordSpellCast(player2.getId(), new Shock());
+        castEarlierThisTurn(gd, player2.getId(), new Shock());
 
         advanceToEndStepTrigger(player2);
 

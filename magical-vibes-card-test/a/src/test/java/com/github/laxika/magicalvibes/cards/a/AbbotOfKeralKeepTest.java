@@ -102,7 +102,7 @@ class AbbotOfKeralKeepTest extends BaseCardTest {
         harness.castFromExile(player1, top.getId());
 
         harness.assertOnBattlefield(player1, "Mountain");
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
         var abbot = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(gqs.getEffectivePower(gd, abbot)).isEqualTo(2);

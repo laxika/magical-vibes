@@ -81,7 +81,7 @@ class ValueTownTest extends BaseCardTest {
         assertThat(findPermanent(player1, "Value Town").isTapped()).isTrue();
         assertThat(gd.findExiledCard(town.getId())).isNull();
         assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(town.getId());
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isOne();
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isOne();
         assertThat(gd.stack).isEmpty();
     }
 

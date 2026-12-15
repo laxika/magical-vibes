@@ -955,6 +955,8 @@ public class LayerSystemService {
             }
         }
         h = mix(h, gameData.activePlayerId == null ? 0 : gameData.activePlayerId.hashCode());
+        // Static abilities read the turn history ("as long as a creature entered under your control this turn").
+        h = mix(h, gameData.turnHistoryFingerprint());
         // The board's provenance names a face-down source to the player controlling its controller too (CR 724.4).
         h = mix(h, java.util.Objects.hashCode(gameData.mindControllerPlayerId()));
         h = mix(h, java.util.Objects.hashCode(gameData.mindControlledPlayerId()));
@@ -971,13 +973,6 @@ public class LayerSystemService {
             h = mix(h, gameData.turnsTakenByPlayer.getOrDefault(playerId, 0));
             h = mix(h, gameData.commanderCastsFromCommandZoneThisGame.getOrDefault(playerId, 0));
             h = mix(h, gameData.cardsDrawnThisTurn.getOrDefault(playerId, 0));
-            List<Card> enteredThisTurn = gameData.permanentsEnteredBattlefieldThisTurn.get(playerId);
-            h = mix(h, enteredThisTurn == null ? -1 : enteredThisTurn.size());
-            if (enteredThisTurn != null) {
-                for (Card card : enteredThisTurn) {
-                    h = mix(h, System.identityHashCode(card));
-                }
-            }
             List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
             if (battlefield != null) {
                 h = mix(h, battlefield.size());

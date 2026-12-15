@@ -109,7 +109,7 @@ class ElkinBottleTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(top);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(top.getId()));
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(top.getId());
     }
 
@@ -216,6 +216,6 @@ class ElkinBottleTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(top);
         assertThat(gd.exilePlayPermissionHolders()).containsEntry(top.getId(), player1.getId());
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 }

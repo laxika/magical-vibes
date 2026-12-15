@@ -175,7 +175,7 @@ class OraclesVaultTest extends BaseCardTest {
         harness.castFromExile(player1, first.getId());
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(p -> p.getCard().getId().equals(first.getId()) && p.isTapped());
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
 
         vault.untap();
         harness.activateAbility(player1, vaultIndex(player1, vault), 1, null, null);

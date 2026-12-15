@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({SproutingVines.class, Plains.class, Forest.class, Island.class, GrizzlyBears.class})
 class SproutingVinesTest extends BaseCardTest {
@@ -52,8 +53,8 @@ class SproutingVinesTest extends BaseCardTest {
         Card forest = new Forest();
         Card island = new Island();
         harness.setLibrary(player1, List.of(plains, forest, island, new GrizzlyBears()));
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
-        gd.recordSpellCast(player2.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player2.getId(), new GrizzlyBears());
 
         castSproutingVines();
         harness.passBothPriorities();
@@ -86,8 +87,8 @@ class SproutingVinesTest extends BaseCardTest {
     @Test
     @DisplayName("Storm creates one copy for each spell cast before Sprouting Vines")
     void stormCopiesForEachPriorSpell() {
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
-        gd.recordSpellCast(player2.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player2.getId(), new GrizzlyBears());
         castSproutingVines();
 
         harness.passBothPriorities();
@@ -129,10 +130,10 @@ class SproutingVinesTest extends BaseCardTest {
     @Test
     @DisplayName("Spells cast after Sprouting Vines do not increase its storm count")
     void laterSpellsDoNotIncreaseStormCount() {
-        gd.recordSpellCast(player2.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player2.getId(), new GrizzlyBears());
         harness.setLibrary(player1, List.of(new Forest(), new Plains()));
         castSproutingVines();
-        gd.recordSpellCast(player2.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player2.getId(), new GrizzlyBears());
 
         harness.passBothPriorities();
 
@@ -151,7 +152,7 @@ class SproutingVinesTest extends BaseCardTest {
         Card forest = new Forest();
         Card nonLand = new GrizzlyBears();
         harness.setLibrary(player1, List.of(forest, nonLand));
-        gd.recordSpellCast(player2.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player2.getId(), new GrizzlyBears());
         castSproutingVines();
         harness.passBothPriorities();
         resolveSearchFromTopOfStack();

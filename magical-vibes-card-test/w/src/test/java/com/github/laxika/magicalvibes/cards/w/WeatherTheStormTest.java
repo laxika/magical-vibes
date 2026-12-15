@@ -8,6 +8,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 import com.github.laxika.magicalvibes.model.StackEntry;
 
 
@@ -32,8 +33,8 @@ class WeatherTheStormTest extends BaseCardTest {
     @DisplayName("Storm gains 3 life for each copy")
     void stormCopiesGainLife() {
         harness.setLife(player1, 10);
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
-        gd.recordSpellCast(player2.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player2.getId(), new GrizzlyBears());
         castWeatherTheStorm();
 
         harness.passBothPriorities();
@@ -113,8 +114,8 @@ class Mh1WeatherTheStormTest extends BaseCardTest {
     @Test
     @DisplayName("Storm creates one copy for each spell cast before Weather the Storm")
     void stormCreatesCopiesForEachPriorSpell() {
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
-        gd.recordSpellCast(player2.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player2.getId(), new GrizzlyBears());
         harness.setLife(player1, 20);
         castWeatherTheStorm();
 

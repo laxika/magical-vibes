@@ -58,7 +58,7 @@ public class LookAtTopCardMayPlayLandOrCastFreeEffectHandler implements NormalEf
 
         Card topCard = deck.getFirst();
         if (topCard.hasType(CardType.LAND)) {
-            int landsPlayed = gameData.landsPlayedThisTurn.getOrDefault(controllerId, 0);
+            int landsPlayed = gameData.landDropsUsedThisTurn(controllerId);
             if (!controllerId.equals(gameData.activePlayerId)
                     || landsPlayed >= gameQueryService.getMaxLandsThisTurn(gameData, controllerId)) {
                 putTopCardIntoHand(gameData, controllerId, deck, topCard, playerName);

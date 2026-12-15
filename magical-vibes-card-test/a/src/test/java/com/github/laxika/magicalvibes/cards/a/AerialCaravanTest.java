@@ -69,7 +69,7 @@ class AerialCaravanTest extends BaseCardTest {
         harness.castFromExile(player1, topCard.getId());
 
         harness.assertOnBattlefield(player1, "Island");
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -119,7 +119,7 @@ class AerialCaravanTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromExile(player1, topCard.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

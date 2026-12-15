@@ -168,7 +168,7 @@ class SwordOfForgeAndFrontierTest extends BaseCardTest {
         Card first = new Forest();
         Card second = new Forest();
         harness.setLibrary(player1, List.of(first, second));
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
         creature.setAttacking(true);
         resolveCombat();
         resolveAllTriggers();
@@ -179,7 +179,7 @@ class SwordOfForgeAndFrontierTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(first.getId()));
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(2);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(2);
         assertThatThrownBy(() -> harness.castFromExile(player1, second.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }

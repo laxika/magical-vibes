@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.rules.PermanentChange;
 import com.github.laxika.magicalvibes.model.rules.PermanentChangeEvent;
+import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
@@ -206,7 +207,7 @@ public class ZoneChangeRequests {
             return true;
         }
         if (trigger.causes().contains(ZoneChangeCause.CREATE)) {
-            return gameData.tokensCreatedThisTurn.getOrDefault(controllerId, 0) <= events.size();
+            return EntryHistory.countTokensCreatedBy(gameData.turnHistory(), controllerId) <= events.size();
         }
         if (trigger.to() == Zone.GRAVEYARD && Triggers.LAND_CARD.equals(trigger.filter())) {
             return ZoneMoveHistory.countArrivals(gameData.turnHistory(), controllerId, Zone.GRAVEYARD,

@@ -193,14 +193,14 @@ class WindbriskHeightsTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Plains");
         assertThat(gd.findExiledCard(plains.getId())).isNull();
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
     void cannotPlayHiddenLandAfterUsingTheLandPlay() {
         Plains plains = new Plains();
         prepareActivation(plains);
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         if (gd.interaction.activeInteraction() != null) {
@@ -209,7 +209,7 @@ class WindbriskHeightsTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Plains");
         assertThat(gd.findExiledCard(plains.getId())).isNotNull();
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

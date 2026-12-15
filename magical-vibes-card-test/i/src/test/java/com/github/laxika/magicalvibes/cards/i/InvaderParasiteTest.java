@@ -170,7 +170,7 @@ class InvaderParasiteTest extends BaseCardTest {
         harness.assertLife(player2, 18);
 
         // Reset lands-played-this-turn tracking for a new turn
-        gd.landsPlayedThisTurn.put(player2.getId(), 0);
+        harness.allowAnotherLandPlay(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 

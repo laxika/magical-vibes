@@ -39,6 +39,7 @@ import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.OnlyMatchingCreaturesCanAttackThisCombatEffect;
+import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -142,9 +143,7 @@ public class AttackLegalityService {
         }
         if (permissions.isEmpty()) return false;
         if (permissions.stream().anyMatch(permission -> !permission.unlessEnteredThisTurn())) return true;
-        return gameData.permanentsEnteredBattlefieldThisTurn.values().stream()
-                .flatMap(List::stream)
-                .noneMatch(card -> card.getId().equals(creature.getCard().getId()));
+        return !EntryHistory.entered(gameData.turnHistory(), creature.getCard().getId());
     }
 
     /**

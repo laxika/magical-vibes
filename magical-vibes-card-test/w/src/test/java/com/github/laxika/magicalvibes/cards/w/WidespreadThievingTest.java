@@ -152,7 +152,7 @@ class WidespreadThievingTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Forest");
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(imprinted);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -174,7 +174,7 @@ class WidespreadThievingTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(imprinted);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard().getId().equals(imprinted.getId()));
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

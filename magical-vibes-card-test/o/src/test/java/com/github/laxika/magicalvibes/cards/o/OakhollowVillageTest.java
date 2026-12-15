@@ -19,6 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 @CardUsed({OakhollowVillage.class, Frogmite.class, HareApparent.class, RaccoonRallier.class,
         SquirrelMob.class, GrizzlyBears.class, ThornvaultForager.class, HeapedHarvest.class})
@@ -55,10 +56,10 @@ class OakhollowVillageTest extends BaseCardTest {
         Permanent newBear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentFrog = harness.addToBattlefieldAndReturn(player2, new Frogmite());
 
-        gd.permanentsEnteredBattlefieldThisTurn.put(
+        enteredEarlierThisTurn(gd, 
                 player1.getId(), new ArrayList<>(List.of(
                         newFrog.getCard(), newRabbit.getCard(), newRaccoon.getCard(), newSquirrel.getCard())));
-        gd.permanentsEnteredBattlefieldThisTurn.put(
+        enteredEarlierThisTurn(gd, 
                 player2.getId(), new ArrayList<>(List.of(opponentFrog.getCard())));
 
         harness.addMana(player1, ManaColor.GREEN, 1);

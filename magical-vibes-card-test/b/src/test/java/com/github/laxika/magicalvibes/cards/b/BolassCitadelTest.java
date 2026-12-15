@@ -75,7 +75,7 @@ class BolassCitadelTest extends BaseCardTest {
         harness.castFromLibraryTop(player1);
 
         harness.assertOnBattlefield(player1, "Forest");
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -153,7 +153,7 @@ class BolassCitadelTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromLibraryTop(player1))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(secondLand);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

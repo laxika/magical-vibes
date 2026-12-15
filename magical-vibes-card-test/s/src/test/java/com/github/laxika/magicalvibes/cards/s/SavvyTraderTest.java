@@ -85,7 +85,7 @@ class SavvyTraderTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Island");
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(land);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

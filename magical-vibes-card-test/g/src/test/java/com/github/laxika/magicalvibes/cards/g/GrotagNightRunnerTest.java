@@ -93,19 +93,19 @@ class GrotagNightRunnerTest extends BaseCardTest {
         Card top = new Mountain();
         exileThroughCombat(top);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
 
         assertThatThrownBy(() -> harness.castFromExile(player1, top.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(top);
 
-        gd.landsPlayedThisTurn.put(player1.getId(), 0);
+        harness.allowAnotherLandPlay(player1);
         harness.castFromExile(player1, top.getId());
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(top);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(top.getId()));
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

@@ -46,7 +46,7 @@ class PetrifiedHamletTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Petrified Hamlet");
         harness.handleListChoice(player1, "Forest");
         assertThat(findPermanent(player1, "Petrified Hamlet").getChosenName()).isEqualTo("Forest");
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

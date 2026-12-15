@@ -97,7 +97,7 @@ class MagusOfTheFutureTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(second);
         assertThat(countPermanents(player1, "Horizon Canopy")).isEqualTo(1);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -130,7 +130,7 @@ class MagusOfTheFutureTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Horizon Canopy");
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(land);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

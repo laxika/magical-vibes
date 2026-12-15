@@ -203,6 +203,6 @@ class UrbanRetreatTest extends BaseCardTest {
                 .filteredOn(p -> p.getCard() == second).singleElement()
                 .satisfies(p -> assertThat(p.isTapped()).isTrue());
         assertThat(gd.playerHands.get(player1.getId())).contains(third, creature.getCard()).doesNotContain(second);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 }

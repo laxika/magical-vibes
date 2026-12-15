@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.n.NuisanceEngine;
+import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -36,7 +37,7 @@ class IdolOfOblivionTest extends BaseCardTest {
         harness.activateAbility(player1, 1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.playersWhoCreatedTokensThisTurn).contains(player1.getId());
+        assertThat(EntryHistory.createdToken(gd.turnHistory(), player1.getId())).isTrue();
         int handSizeBeforeDraw = gd.playerHands.get(player1.getId()).size();
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();

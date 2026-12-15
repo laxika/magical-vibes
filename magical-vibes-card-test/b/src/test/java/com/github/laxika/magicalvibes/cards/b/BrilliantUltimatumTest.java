@@ -262,7 +262,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
         // The land is on the battlefield and used the land play
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(p -> p.getCard().getId().equals(forest.getId()));
-        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
 
         // The creature was cast for free — it is on the stack; resolve it
         assertThat(gd.stack).anyMatch(e -> e.getCard().getId().equals(bears.getId()));
@@ -325,7 +325,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BrilliantUltimatum()));
         addCastingMana();
         // Controller has already played their land for the turn
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
@@ -337,7 +337,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
         assertThat(gd.findExiledCard(forest.getId())).isNotNull();
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(p -> p.getCard().getId().equals(forest.getId()));
-        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -422,7 +422,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
                 .anyMatch(p -> p.getCard().getId().equals(forest.getId()))
                 .noneMatch(p -> p.getCard().getId().equals(swamp.getId()));
         assertThat(gd.findExiledCard(swamp.getId())).isNotNull();
-        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

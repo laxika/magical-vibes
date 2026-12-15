@@ -19,6 +19,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({EtherswornCanonist.class, GrizzlyBears.class, Ornithopter.class,
         TurnToFrog.class, VoidSnare.class, EncroachingMycosynth.class, Naturalize.class})
@@ -122,7 +123,7 @@ class EtherswornCanonistTest extends BaseCardTest {
     @DisplayName("Counts nonartifact spells cast before Canonist entered")
     void countsSpellsCastBeforeCanonistEntered() {
         // Ruling: takes into account spells cast earlier in the turn before it ETB'd.
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
         harness.addToBattlefield(player1, new EtherswornCanonist());
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 2);

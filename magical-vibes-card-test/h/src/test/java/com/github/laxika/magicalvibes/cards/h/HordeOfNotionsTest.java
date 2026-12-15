@@ -78,7 +78,7 @@ class HordeOfNotionsTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(p -> p.getCard() == land);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -87,7 +87,7 @@ class HordeOfNotionsTest extends BaseCardTest {
         addReadyHorde();
         Forest land = elementalLand();
         harness.setGraveyard(player1, List.of(land));
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
         addWubrg(1);
 
         harness.activateAbility(player1, 0, 0, null, land.getId(), Zone.GRAVEYARD);

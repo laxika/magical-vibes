@@ -68,6 +68,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 /**
  * Spec for {@link CombatAttackService}, the declare-attackers step itself: which creatures the
@@ -250,7 +251,7 @@ class CombatAttackServiceTest extends BaseCardTest {
 
             assertThat(service().getAttackableCreatureIndices(gd, player1.getId())).hasSize(1);
 
-            gd.recordSpellCast(player1.getId(), new GrizzlyBears());
+            castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
 
             assertThat(service().getAttackableCreatureIndices(gd, player1.getId())).isEmpty();
         }

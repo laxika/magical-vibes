@@ -88,7 +88,7 @@ class ZiatorasEnvoyTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         harness.assertOnBattlefield(player1, "Forest");
-        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(forest);
     }
 
@@ -112,7 +112,7 @@ class ZiatorasEnvoyTest extends BaseCardTest {
         Forest forest = new Forest();
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(forest));
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
         addAttackingEnvoy();
 
         resolveCombatAndTrigger();
@@ -134,7 +134,7 @@ class ZiatorasEnvoyTest extends BaseCardTest {
 
         harness.assertInHand(player1, "Forest");
         harness.assertNotOnBattlefield(player1, "Forest");
-        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isZero();
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(forest);
     }
 

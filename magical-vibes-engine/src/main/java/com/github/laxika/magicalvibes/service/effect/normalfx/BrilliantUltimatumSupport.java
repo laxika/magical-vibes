@@ -148,7 +148,7 @@ public class BrilliantUltimatumSupport {
     public void playLandFromExile(GameData gameData, UUID playerId, Card card) {
         String playerName = gameData.playerIdToName.get(playerId);
         boolean isControllersTurn = playerId.equals(gameData.activePlayerId);
-        int landsPlayed = gameData.landsPlayedThisTurn.getOrDefault(playerId, 0);
+        int landsPlayed = gameData.landDropsUsedThisTurn(playerId);
         if (!isControllersTurn || landsPlayed >= gameQueryService.getMaxLandsThisTurn(gameData, playerId)) {
             String reason = !isControllersTurn ? "not your turn" : "land already played this turn";
             gameLogService.append(gameData, GameLog.builder().card(card).text(" can't be played (" + reason + ") and stays exiled.").build());
@@ -159,11 +159,12 @@ public class BrilliantUltimatumSupport {
         Permanent permanent = new Permanent(card);
         permanent.setEnteredFromExile(true);
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, playerId, permanent);
-        gameData.recordLandPlayedThisTurn(playerId, card);
+        boolean landEntered = !gameData.interaction.isAwaitingInput()
+                || gameData.playerBattlefields.getOrDefault(playerId, List.of()).contains(permanent);
         gameLogService.append(gameData, GameLog.playerPlays(playerName, card, " without paying its mana cost."));
         log.info("Game {} - {} plays land {} from exile", gameData.id, playerName, card.getName());
         battlefieldEntryService.processLandETBEffects(gameData, playerId, card);
-        if (!gameData.interaction.isAwaitingInput()) {
+        if (landEntered) {
             ActionEvents.landPlayed(gameData, playerId, card, true);
         }
     }

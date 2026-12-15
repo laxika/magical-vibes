@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({IllTemperedLoner.class, HowlpackAvenger.class, Shock.class, GrizzlyBears.class, JaceBeleren.class})
 class IllTemperedLonerTest extends BaseCardTest {
@@ -87,8 +88,8 @@ class IllTemperedLonerTest extends BaseCardTest {
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
         assertThat(loner.getCard()).isInstanceOf(HowlpackAvenger.class);
 
-        gd.recordSpellCast(player2.getId(), new Shock());
-        gd.recordSpellCast(player2.getId(), new Shock());
+        castEarlierThisTurn(gd, player2.getId(), new Shock());
+        castEarlierThisTurn(gd, player2.getId(), new Shock());
         advanceToNextTurn(player2);
         assertThat(gd.dayNight).isEqualTo(DayNight.DAY);
         assertThat(loner.getCard()).isInstanceOf(IllTemperedLoner.class);
@@ -118,8 +119,8 @@ class IllTemperedLonerTest extends BaseCardTest {
     void nonactivePlayersSpellsDoNotCreateAnUpkeepTransformTrigger() {
         gd.dayNight = DayNight.NIGHT;
         Permanent loner = harness.enterBattlefieldAndReturn(player1, new IllTemperedLoner());
-        gd.recordSpellCast(player1.getId(), new Shock());
-        gd.recordSpellCast(player1.getId(), new Shock());
+        castEarlierThisTurn(gd, player1.getId(), new Shock());
+        castEarlierThisTurn(gd, player1.getId(), new Shock());
 
         harness.withAutoStop(TurnStep.UPKEEP, () -> advanceToNextTurn(player2));
 

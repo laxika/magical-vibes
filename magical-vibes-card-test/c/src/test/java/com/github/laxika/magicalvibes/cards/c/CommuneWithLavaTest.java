@@ -328,7 +328,7 @@ class CommuneWithLavaTest extends BaseCardTest {
         assertThat(land.getCard()).isInstanceOf(AgadeemTheUndercrypt.class);
         assertThat(land.getOriginalCard().getId()).isEqualTo(awakening.getId());
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(forest);
         assertThat(harness.publishedGameState(player1).playableExileCards()).isEmpty();
         assertThatThrownBy(() -> harness.castFromExile(player1, forest.getId()))
@@ -395,7 +395,7 @@ class CommuneWithLavaTest extends BaseCardTest {
         harness.castFromHand(player1, new Friarball(), "{3}{W}");
         resolveAllTriggers();
 
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard().isToken())
                 .hasSize(3);

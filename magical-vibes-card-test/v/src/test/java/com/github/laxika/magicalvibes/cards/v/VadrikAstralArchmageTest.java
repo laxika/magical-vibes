@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({VadrikAstralArchmage.class, Divination.class, SecretsOfTheKey.class})
 class VadrikAstralArchmageTest extends BaseCardTest {
@@ -74,8 +75,8 @@ class VadrikAstralArchmageTest extends BaseCardTest {
     @Test
     void putsCounterOnItWhenNightBecomesDay() {
         gd.dayNight = DayNight.NIGHT;
-        gd.recordSpellCast(player1.getId(), new SecretsOfTheKey());
-        gd.recordSpellCast(player1.getId(), new SecretsOfTheKey());
+        castEarlierThisTurn(gd, player1.getId(), new SecretsOfTheKey());
+        castEarlierThisTurn(gd, player1.getId(), new SecretsOfTheKey());
         Permanent vadrik = harness.addToBattlefieldAndReturn(player1, new VadrikAstralArchmage());
 
         finishTurnAndResolveTrigger();

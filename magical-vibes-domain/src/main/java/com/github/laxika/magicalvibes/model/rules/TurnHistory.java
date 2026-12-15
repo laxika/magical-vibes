@@ -1,8 +1,12 @@
 package com.github.laxika.magicalvibes.model.rules;
 
+import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.Deque;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -24,6 +28,11 @@ import java.util.stream.Stream;
  * holds the batches not yet drained ({@link #withPending}). Under sequential phases a player's cleanup step ends the
  * part recorded while that player was active ({@link #withoutActivePlayer}): those entries go, and later batches
  * stamped with that player are not taken in either.
+ *
+ * <p>Questions asked often (by the layered pass, the land-play budget) read a {@link Fold}: its result is computed
+ * once for a drained history and kept on that history, so asking again, or asking after a few more events, folds
+ * only the events added since. A view's pending entries are folded on top of its drained history's kept result and
+ * are never kept themselves.
  */
 public final class TurnHistory implements Iterable<TurnHistory.Entry> {
 
@@ -40,25 +49,49 @@ public final class TurnHistory implements Iterable<TurnHistory.Entry> {
         }
     }
 
+    /**
+     * A question over the entries of a history whose answer is built one entry at a time, oldest first: the answers
+     * {@link #fold} keeps are shared, so {@link #add} only ever changes the copy {@link #copy} made.
+     *
+     * @param <A> the answer
+     */
+    public interface Fold<A> {
+
+        /** The answer for a history with nothing recorded. */
+        A empty();
+
+        /** A copy of {@code answer} that {@link #add} may change without changing {@code answer}. */
+        A copy(A answer);
+
+        /** Adds {@code entry}, the next entry oldest first, to {@code answer}. */
+        void add(A answer, Entry entry);
+    }
+
     /** A history with nothing recorded. */
-    public static final TurnHistory EMPTY = new TurnHistory(null, null, 0, Set.of());
+    public static final TurnHistory EMPTY = new TurnHistory(null, null, 0, Set.of(), false);
 
     private final Entry head;
     private final TurnHistory tail;
     private final int size;
     /** The players whose part of the turn has ended ({@link #withoutActivePlayer}); shared down the list. */
     private final Set<UUID> endedActivePlayers;
+    /** Whether this node is a view's pending entry ({@link #withPending}), whose fold results are never kept. */
+    private final boolean pendingView;
+    /** The fold results kept on this node, by fold; replaced, never changed, so readers on any thread see a whole map. */
+    private volatile Map<Fold<?>, Object> folded = Map.of();
 
-    private TurnHistory(Entry head, TurnHistory tail, int size, Set<UUID> endedActivePlayers) {
+    private TurnHistory(Entry head, TurnHistory tail, int size, Set<UUID> endedActivePlayers, boolean pendingView) {
         this.head = head;
         this.tail = tail;
         this.size = size;
         this.endedActivePlayers = endedActivePlayers;
+        this.pendingView = pendingView;
     }
 
     /** This history with {@code event}, recorded while {@code activePlayerId} was active, added as its newest entry. */
     public TurnHistory append(RulesEvent event, UUID activePlayerId) {
-        return new TurnHistory(new Entry(event.deepCopy(), activePlayerId), this, size + 1, endedActivePlayers);
+        return new TurnHistory(new Entry(event.deepCopy(), activePlayerId), this, size + 1, endedActivePlayers,
+                false);
     }
 
     /**
@@ -88,16 +121,21 @@ public final class TurnHistory implements Iterable<TurnHistory.Entry> {
             if (belongs(batch, turnSerial)) {
                 for (RulesEvent event : batch.events()) {
                     history = new TurnHistory(new Entry(event, batch.stamp().activePlayerId()), history,
-                            history.size + 1, endedActivePlayers);
+                            history.size + 1, endedActivePlayers, true);
                 }
             }
         }
         return history;
     }
 
+    /**
+     * Whether {@code batch} is part of this turn's history: stamped with this turn and not with a player whose part
+     * of the turn has ended. A batch stamped with no active player (before the first turn) has no part to end.
+     */
     private boolean belongs(RulesEventBatch batch, long turnSerial) {
+        UUID activePlayerId = batch.stamp().activePlayerId();
         return batch.stamp().turnSerial() == turnSerial
-                && !endedActivePlayers.contains(batch.stamp().activePlayerId());
+                && (activePlayerId == null || !endedActivePlayers.contains(activePlayerId));
     }
 
     /**
@@ -111,13 +149,62 @@ public final class TurnHistory implements Iterable<TurnHistory.Entry> {
         }
         Set<UUID> ended = Stream.concat(endedActivePlayers.stream(), Stream.of(activePlayerId))
                 .collect(Collectors.toUnmodifiableSet());
-        TurnHistory history = new TurnHistory(null, null, 0, ended);
+        TurnHistory history = new TurnHistory(null, null, 0, ended, false);
         for (Entry entry : this) {
             if (!activePlayerId.equals(entry.activePlayerId())) {
-                history = new TurnHistory(entry, history, history.size + 1, ended);
+                history = new TurnHistory(entry, history, history.size + 1, ended, false);
             }
         }
         return history;
+    }
+
+    /**
+     * The answer of {@code fold} for this history. A drained history keeps it, so the next question folds only the
+     * entries appended since the newest history that has one; a view folds its pending entries on top of its drained
+     * history's answer. The answer is shared: never change it.
+     */
+    @SuppressWarnings("unchecked")
+    public <A> A fold(Fold<A> fold) {
+        Object kept = folded.get(fold);
+        if (kept != null) {
+            return (A) kept;
+        }
+        Deque<Entry> unfolded = new ArrayDeque<>();
+        TurnHistory node = this;
+        while (node.pendingView) {
+            unfolded.push(node.head);
+            node = node.tail;
+        }
+        A base = null;
+        if (node != this) {
+            // A view starts from its drained history's answer, which that history keeps for the next view.
+            base = node.fold(fold);
+        } else {
+            while (node.size > 0) {
+                Object nodeKept = node.folded.get(fold);
+                if (nodeKept != null) {
+                    base = (A) nodeKept;
+                    break;
+                }
+                unfolded.push(node.head);
+                node = node.tail;
+            }
+        }
+        A answer = base == null ? fold.empty() : fold.copy(base);
+        for (Entry entry : unfolded) {
+            fold.add(answer, entry);
+        }
+        if (!pendingView) {
+            Map<Fold<?>, Object> next = new IdentityHashMap<>(folded);
+            next.put(fold, answer);
+            folded = next;
+        }
+        return answer;
+    }
+
+    /** The newest entry, or {@code null} when nothing is recorded. */
+    public Entry newest() {
+        return head;
     }
 
     /** How many events are recorded. */

@@ -152,7 +152,7 @@ class ArbiterOfTheIdealTest extends BaseCardTest {
         assertThat(entered.getCounterCount(CounterType.MANIFESTATION)).isEqualTo(1);
         assertThat(gqs.isEnchantment(gd, entered)).isTrue();
         assertThat(gqs.isLand(gd, entered)).isTrue();
-        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isZero();
     }
 
     @Test

@@ -35,7 +35,7 @@ class AudaciousSwapTest extends BaseCardTest {
                 .containsExactly("Forest");
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
-        assertThat(gd.landsPlayedThisTurn.getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(gd.landsPlayedThisTurn(player2.getId())).isZero();
     }
 
     @Test

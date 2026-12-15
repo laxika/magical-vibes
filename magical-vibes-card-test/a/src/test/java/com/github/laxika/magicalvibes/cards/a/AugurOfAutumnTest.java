@@ -40,7 +40,7 @@ class AugurOfAutumnTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Forest");
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(forest);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -120,7 +120,7 @@ class AugurOfAutumnTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromLibraryTop(player1))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(second);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

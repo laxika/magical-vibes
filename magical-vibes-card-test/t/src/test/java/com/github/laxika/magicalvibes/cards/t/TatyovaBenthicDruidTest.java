@@ -108,7 +108,7 @@ class TatyovaBenthicDruidTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
 
         // Reset for new turn
-        gd.landsPlayedThisTurn.put(player1.getId(), 0);
+        harness.allowAnotherLandPlay(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 

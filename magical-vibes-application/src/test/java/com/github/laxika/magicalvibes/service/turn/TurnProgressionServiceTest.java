@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.effect.SkipStepOrPhaseKind;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -54,6 +55,8 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 @ExtendWith(MockitoExtension.class)
 class TurnProgressionServiceTest {
@@ -738,10 +741,10 @@ class TurnProgressionServiceTest {
         @Test
         @DisplayName("Clears per-turn tracking maps")
         void clearsPerTurnTracking() {
-            gd.landsPlayedThisTurn.put(player1Id, 1);
-            gd.recordSpellCast(player1Id, newNamedCard());
-            gd.recordSpellCast(player1Id, newNamedCard());
-            gd.recordSpellCast(player1Id, newNamedCard());
+            gd.payLandDrop(player1Id);
+            castEarlierThisTurn(gd, player1Id, newNamedCard());
+            castEarlierThisTurn(gd, player1Id, newNamedCard());
+            castEarlierThisTurn(gd, player1Id, newNamedCard());
             gd.playersDeclaredAttackersThisTurn.add(player1Id);
             gd.activatedAbilityUsesThisTurn.put(player1Id, new HashMap<>());
             TurnHistoryFixtures.creaturesDied(gd, player1Id, 2);
@@ -758,7 +761,7 @@ class TurnProgressionServiceTest {
 
             turnProgressionService.advanceTurn(gd);
 
-            assertThat(gd.landsPlayedThisTurn).isEmpty();
+            assertThat(gd.landDropsUsedThisTurn(player1Id)).isZero();
             assertThat(gd.isSpellsCastThisTurnEmpty()).isTrue();
             assertThat(gd.playersDeclaredAttackersThisTurn).isEmpty();
             assertThat(gd.activatedAbilityUsesThisTurn).isEmpty();
@@ -778,9 +781,9 @@ class TurnProgressionServiceTest {
         @Test
         @DisplayName("Snapshots spellsCastThisTurn into spellsCastLastTurn before clearing")
         void snapshotsSpellsCastLastTurn() {
-            gd.recordSpellCast(player1Id, newNamedCard());
-            gd.recordSpellCast(player1Id, newNamedCard());
-            gd.recordSpellCast(player2Id, newNamedCard());
+            castEarlierThisTurn(gd, player1Id, newNamedCard());
+            castEarlierThisTurn(gd, player1Id, newNamedCard());
+            castEarlierThisTurn(gd, player2Id, newNamedCard());
             gd.spellsCastLastTurn.put(player1Id, 99); // old data should be replaced
 
             turnProgressionService.advanceTurn(gd);
@@ -871,13 +874,15 @@ class TurnProgressionServiceTest {
         }
 
         @Test
-        @DisplayName("Sets permanentsEnteredBattlefieldThisTurn to empty")
+        @DisplayName("Keeps this turn's entries as last turn's and starts the new turn with none")
         void clearsPermanentsEnteredThisTurn() {
-            gd.permanentsEnteredBattlefieldThisTurn.put(player1Id, new ArrayList<>());
+            Card entered = newNamedCard();
+            enteredEarlierThisTurn(gd, player1Id, entered);
 
             turnProgressionService.advanceTurn(gd);
 
-            assertThat(gd.permanentsEnteredBattlefieldThisTurn).isEmpty();
+            assertThat(EntryHistory.cardsEntered(gd.turnHistory())).isEmpty();
+            assertThat(gd.permanentsEnteredBattlefieldLastTurn.get(player1Id)).containsExactly(entered);
         }
 
         @Test

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -98,6 +99,72 @@ class TurnHistoryTest {
                 new RulesEventBatch(8, List.of(new TurnEvent.Cleanup(bob)), new TurnStamp(4, bob))), 4);
         assertThat(later.events()).containsExactly(new TurnEvent.Began(bob), new TurnEvent.Cleanup(bob));
         assertThat(history.size()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A batch stamped with no active player is taken in, drained or pending, even after a player's part ended")
+    void batchWithNoActivePlayerIsTakenIn() {
+        RulesEventBatch beforeTheFirstTurn = new RulesEventBatch(1, List.of(new TurnEvent.Began(alice)),
+                new TurnStamp(1, null));
+
+        TurnHistory drained = TurnHistory.EMPTY.appendDrained(List.of(beforeTheFirstTurn), 1);
+        TurnHistory ended = TurnHistory.EMPTY.withoutActivePlayer(alice);
+
+        assertThat(drained.entries()).containsExactly(new TurnHistory.Entry(new TurnEvent.Began(alice), null));
+        assertThat(TurnHistory.EMPTY.withPending(List.of(beforeTheFirstTurn), 1).size()).isEqualTo(1);
+        assertThat(ended.appendDrained(List.of(beforeTheFirstTurn), 1).size()).isEqualTo(1);
+        assertThat(ended.withPending(List.of(beforeTheFirstTurn), 1).size()).isEqualTo(1);
+        assertThat(drained.withoutActivePlayer(null)).isSameAs(drained);
+    }
+
+    @Test
+    @DisplayName("A fold's answer is kept on a drained history and extended only by the entries appended since")
+    void foldIsKeptAndExtended() {
+        CountingFold fold = new CountingFold();
+        TurnHistory one = TurnHistory.EMPTY.append(new TurnEvent.Began(alice), alice);
+        TurnHistory two = one.append(new TurnEvent.Cleanup(alice), alice);
+
+        assertThat(one.fold(fold)).containsExactly(new TurnEvent.Began(alice));
+        assertThat(one.fold(fold)).containsExactly(new TurnEvent.Began(alice));
+        assertThat(two.fold(fold)).containsExactly(new TurnEvent.Began(alice), new TurnEvent.Cleanup(alice));
+
+        assertThat(fold.added).isEqualTo(2);
+        assertThat(one.fold(fold)).containsExactly(new TurnEvent.Began(alice));
+    }
+
+    @Test
+    @DisplayName("A view folds its pending entries on top of its drained history's answer and keeps none of them")
+    void viewFoldsPendingEntriesWithoutKeepingThem() {
+        CountingFold fold = new CountingFold();
+        TurnHistory drained = TurnHistory.EMPTY.append(new TurnEvent.Began(alice), alice);
+        TurnHistory view = drained.withPending(
+                List.of(new RulesEventBatch(1, List.of(new TurnEvent.Cleanup(alice)), new TurnStamp(1, alice))), 1);
+
+        assertThat(view.fold(fold)).containsExactly(new TurnEvent.Began(alice), new TurnEvent.Cleanup(alice));
+        assertThat(drained.fold(fold)).containsExactly(new TurnEvent.Began(alice));
+        assertThat(view.fold(fold)).hasSize(2);
+
+        assertThat(fold.added).isEqualTo(3);
+    }
+
+    private static final class CountingFold implements TurnHistory.Fold<List<RulesEvent>> {
+        private int added;
+
+        @Override
+        public List<RulesEvent> empty() {
+            return new ArrayList<>();
+        }
+
+        @Override
+        public List<RulesEvent> copy(List<RulesEvent> answer) {
+            return new ArrayList<>(answer);
+        }
+
+        @Override
+        public void add(List<RulesEvent> answer, TurnHistory.Entry entry) {
+            added++;
+            answer.add(entry.event());
+        }
     }
 
     private ZoneChangeEvent departure(Card card, ZoneChangeCause cause) {

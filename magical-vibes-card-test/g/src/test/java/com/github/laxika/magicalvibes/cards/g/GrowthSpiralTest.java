@@ -70,7 +70,7 @@ class GrowthSpiralTest extends BaseCardTest {
     void puttingLandDoesNotUseOrRequireAnAvailableLandPlay() {
         harness.setHand(player1, List.of(new GrowthSpiral(), new Forest(), new SimicGuildgate()));
         harness.setLibrary(player1, List.of(new SauroformHybrid()));
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
         addManaForGrowthSpiral();
 
         harness.castAndResolveInstant(player1, 0);
@@ -82,7 +82,7 @@ class GrowthSpiralTest extends BaseCardTest {
         harness.assertInHand(player1, "Simic Guildgate");
         harness.assertInHand(player1, "Sauroform Hybrid");
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
         harness.assertInGraveyard(player1, "Growth Spiral");
     }
 

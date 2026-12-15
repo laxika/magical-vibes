@@ -107,7 +107,7 @@ class RabbleRousingTest extends BaseCardTest {
         for (int i = 0; i < 9; i++) {
             addReadyCreature(new GrizzlyBears());
         }
-        gd.landsPlayedThisTurn.put(player1.getId(), 0);
+        harness.allowAnotherLandPlay(player1);
 
         declareAttackers(List.of(1));
         harness.passBothPriorities();
@@ -115,7 +115,7 @@ class RabbleRousingTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Plains")).hasSize(1);
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(imprinted);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -126,7 +126,7 @@ class RabbleRousingTest extends BaseCardTest {
         for (int i = 0; i < 9; i++) {
             addReadyCreature(new GrizzlyBears());
         }
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
 
         declareAttackers(List.of(1));
         harness.passBothPriorities();
@@ -138,7 +138,7 @@ class RabbleRousingTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Plains")).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(imprinted);
         assertThat(gd.getImprintedCard(source.getCard())).isSameAs(imprinted);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

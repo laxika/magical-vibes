@@ -120,7 +120,7 @@ class AminatousAuguryTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
 
         assertThat(countPermanents(player1, "Forest")).isEqualTo(2);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.pendingEffectResolutionEntry).isNull();
     }

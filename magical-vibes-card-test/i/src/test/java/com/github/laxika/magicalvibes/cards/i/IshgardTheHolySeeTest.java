@@ -60,7 +60,7 @@ class IshgardTheHolySeeTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(ishgard.getId()));
         assertThat(findPermanent(player1, "Ishgard, the Holy See").isTapped()).isTrue();
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

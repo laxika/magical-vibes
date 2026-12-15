@@ -2581,7 +2581,7 @@ class MediumAiDecisionEngineTest {
 
         assertThat(ai.prepareModalSpellCast(gd, disruption).modeIndex()).isEqualTo(1);
 
-        gd.landsPlayedThisTurn.put(aiPlayer.getId(), 1);
+        gd.payLandDrop(aiPlayer.getId());
 
         assertThat(ai.prepareModalSpellCast(gd, disruption)).isNull();
     }

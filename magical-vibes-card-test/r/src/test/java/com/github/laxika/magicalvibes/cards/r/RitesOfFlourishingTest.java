@@ -75,7 +75,7 @@ class RitesOfFlourishingTest extends BaseCardTest {
         harness.playLand(player1, 0);
         harness.playLand(player1, 0);
 
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(2);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(2);
         assertThatThrownBy(() -> harness.playLand(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);

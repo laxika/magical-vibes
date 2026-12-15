@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({GideonOfTheTrials.class, DuneBeetle.class, Shock.class,
         LuxiorGiadasGift.class, ApproachOfTheSecondSun.class})
@@ -237,7 +238,7 @@ class GideonOfTheTrialsTest extends BaseCardTest {
         addReadyGideon(player1);
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
-        gd.recordSpellCast(player2.getId(), new ApproachOfTheSecondSun());
+        castEarlierThisTurn(gd, player2.getId(), new ApproachOfTheSecondSun());
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

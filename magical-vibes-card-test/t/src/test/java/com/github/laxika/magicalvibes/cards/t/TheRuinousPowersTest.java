@@ -63,7 +63,7 @@ class TheRuinousPowersTest extends BaseCardTest {
         harness.castFromExile(player1, topCard.getId());
 
         harness.assertOnBattlefield(player1, "Forest");
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

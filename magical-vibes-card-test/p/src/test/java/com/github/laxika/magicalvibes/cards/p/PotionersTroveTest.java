@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({PotionersTrove.class, Cancel.class, GrizzlyBears.class, Tidings.class})
 class PotionersTroveTest extends BaseCardTest {
@@ -45,7 +46,7 @@ class PotionersTroveTest extends BaseCardTest {
     @DisplayName("A creature spell does not enable the life ability")
     void creatureSpellDoesNotEnableLifeAbility() {
         addReadyTrove();
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -56,7 +57,7 @@ class PotionersTroveTest extends BaseCardTest {
     @DisplayName("The life ability gains two life after casting an instant")
     void gainsTwoLifeAfterCastingInstant() {
         Permanent trove = addReadyTrove();
-        gd.recordSpellCast(player1.getId(), new Cancel());
+        castEarlierThisTurn(gd, player1.getId(), new Cancel());
         harness.setLife(player1, 18);
 
         harness.activateAbility(player1, 0, 1, null, null);
@@ -89,7 +90,7 @@ class PotionersTroveTest extends BaseCardTest {
     @DisplayName("An opponent's instant does not enable the life ability")
     void opponentsInstantDoesNotEnableLifeAbility() {
         Permanent trove = addReadyTrove();
-        gd.recordSpellCast(player2.getId(), new Cancel());
+        castEarlierThisTurn(gd, player2.getId(), new Cancel());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -101,7 +102,7 @@ class PotionersTroveTest extends BaseCardTest {
     @DisplayName("An instant cast last turn does not enable the life ability")
     void lastTurnsInstantDoesNotEnableLifeAbility() {
         addReadyTrove();
-        gd.recordSpellCast(player1.getId(), new Cancel());
+        castEarlierThisTurn(gd, player1.getId(), new Cancel());
         gd.recordSpellCastsAsLastTurn();
         gd.beginTurnRecords();
 
@@ -114,7 +115,7 @@ class PotionersTroveTest extends BaseCardTest {
     @DisplayName("Using the mana ability prevents paying the life ability's tap cost")
     void manaAndLifeAbilitiesShareTapCost() {
         addReadyTrove();
-        gd.recordSpellCast(player1.getId(), new Cancel());
+        castEarlierThisTurn(gd, player1.getId(), new Cancel());
         harness.activateAbility(player1, 0, 0, null, null);
         harness.handleListChoice(player1, "BLUE");
 

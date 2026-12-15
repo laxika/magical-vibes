@@ -163,7 +163,7 @@ class FightRiggingTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Forest");
         assertThat(gd.findExiledCard(imprinted.getId())).isNull();
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -181,7 +181,7 @@ class FightRiggingTest extends BaseCardTest {
         }
 
         assertThat(findPermanents(player1, "Forest")).hasSize(1);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.findExiledCard(imprinted.getId())).isNotNull();
         assertThat(gd.getImprintedCard(source.getCard())).isSameAs(imprinted);
     }

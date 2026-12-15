@@ -110,8 +110,7 @@ class TrainingCompoundTest extends BaseCardTest {
     @Test
     @DisplayName("The entered-this-turn permission expires on a later turn")
     void enteredThisTurnPermissionExpires() {
-        Permanent compound = harness.enterBattlefieldAndReturn(player1, new TrainingCompound());
-        gd.permanentsEnteredBattlefieldThisTurn.clear();
+        Permanent compound = harness.addToBattlefieldAndReturn(player1, new TrainingCompound());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)

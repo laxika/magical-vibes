@@ -352,12 +352,10 @@ public final class ActionEvents {
     public static void landPlayed(GameData gameData, UUID playingPlayerId, Card landCard,
                                                  Zone playZone, ExiledCardEntry exiledFrom) {
         // A land played from another player's hand (Sen Triplets) was played from somewhere other than its player's.
-        if (playZone != Zone.HAND || gameData.isForeignHandPlay(playingPlayerId)) {
-            gameData.playersWhoPlayedOrCastFromOutsideHandThisTurn.add(playingPlayerId);
-        }
+        boolean fromAnotherPlayersHand = playZone == Zone.HAND && gameData.isForeignHandPlay(playingPlayerId);
         SpellEvent.LandPlayed event = new SpellEvent.LandPlayed(playingPlayerId, landCard, playZone,
                 exiledFrom == null ? null : exiledFrom.sourcePermanentId(),
-                exiledFrom == null ? null : exiledFrom.copyScopeId());
+                exiledFrom == null ? null : exiledFrom.copyScopeId(), fromAnotherPlayersHand);
         gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(event));
     }
 }

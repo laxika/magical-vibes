@@ -574,9 +574,7 @@ public class PermanentChoiceSpellHandlerService {
             }
             entry.setSuspendHasteOnEntry(gameData.spellsGrantedSuspendHasteOnEntry.remove(ect.cardToCast().getId()));
             if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
-            if (gameData.removeFromExile(entry.getPhysicalCard().getId()) && !ect.copy()) {
-                gameData.recordCardPlayedFromExile(ect.controllerId());
-            }
+            gameData.removeFromExile(entry.getPhysicalCard().getId());
             CastOfferRounds.cast(gameData, entry);
             gameData.stack.add(entry);
 
@@ -879,9 +877,7 @@ public class PermanentChoiceSpellHandlerService {
         }
         entry.setSuspendHasteOnEntry(gameData.spellsGrantedSuspendHasteOnEntry.remove(card.getId()));
         if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
-        if (gameData.removeFromExile(entry.getPhysicalCard().getId()) && !ect.copy()) {
-            gameData.recordCardPlayedFromExile(ect.controllerId());
-        }
+        gameData.removeFromExile(entry.getPhysicalCard().getId());
         CastOfferRounds.cast(gameData, entry);
         gameData.stack.add(entry);
 

@@ -62,7 +62,7 @@ class JadziTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         harness.assertOnBattlefield(player1, topLand.getName());
-        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isZero();
     }
 
     @Test

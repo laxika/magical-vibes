@@ -410,7 +410,7 @@ class FutureSightTest extends BaseCardTest {
         harness.castFromHand(player1, new Friarball(), "{3}{W}");
         resolveAllTriggers();
 
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(permanent -> permanent.getCard().isToken())
                 .hasSize(2);

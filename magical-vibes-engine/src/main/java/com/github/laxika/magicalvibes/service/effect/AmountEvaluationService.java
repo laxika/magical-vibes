@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
+import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.model.rules.TurnHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
@@ -691,8 +692,7 @@ public class AmountEvaluationService {
                     ctx.stackEntry() == null || ctx.stackEntry().getDyingPermanentManaValue() == null
                             ? 0 : ctx.stackEntry().getDyingPermanentManaValue();
             case LandsEnteredBattlefieldThisTurn ignored ->
-                    (int) gameData.permanentsEnteredBattlefieldThisTurn
-                            .getOrDefault(ctx.controllerId(), List.of()).stream()
+                    (int) EntryHistory.cardsEnteredUnder(gameData.turnHistory(), ctx.controllerId()).stream()
                             .filter(card -> card.hasType(CardType.LAND))
                             .count();
             case OpponentsWithAtLeastLandsEnteredBattlefieldThisTurn c ->
@@ -790,8 +790,7 @@ public class AmountEvaluationService {
                     : attacked.wholeGame() ? ctx.sourcePermanent().getAttacksThisGame()
                     : ctx.sourcePermanent().getAttacksThisTurn();
             case TokensCreatedThisTurn ignored ->
-                    ctx.controllerId() == null ? 0
-                            : gameData.tokensCreatedThisTurn.getOrDefault(ctx.controllerId(), 0);
+                    EntryHistory.countTokensCreatedBy(gameData.turnHistory(), ctx.controllerId());
             case TimesSourceMutated ignored -> {
                 Permanent source = ctx.sourcePermanent();
                 if (source == null && ctx.stackEntry() != null) {
@@ -4346,8 +4345,7 @@ public class AmountEvaluationService {
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            total += gameData.permanentsEnteredBattlefieldThisTurn
-                    .getOrDefault(playerId, List.of())
+            total += EntryHistory.cardsEnteredUnder(gameData.turnHistory(), playerId)
                     .stream()
                     .filter(card -> card.hasType(CardType.CREATURE))
                     .mapToInt(ignored -> 1)
@@ -4373,8 +4371,7 @@ public class AmountEvaluationService {
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            total += (int) gameData.permanentsEnteredBattlefieldThisTurn
-                    .getOrDefault(playerId, List.of())
+            total += (int) EntryHistory.cardsEnteredUnder(gameData.turnHistory(), playerId)
                     .stream()
                     .filter(card -> !count.stillOnBattlefield()
                             || gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
@@ -4489,7 +4486,7 @@ public class AmountEvaluationService {
                 manaValues.add(gameData.getSpellCastStackManaValue(spell));
             }
         }
-        for (Card land : gameData.landCardsPlayedThisTurn.getOrDefault(ctx.controllerId(), List.of())) {
+        for (Card land : gameData.landCardsPlayedThisTurn(ctx.controllerId())) {
             manaValues.add(gameData.manaValueOf(land));
         }
         return manaValues.size();
@@ -4648,8 +4645,7 @@ public class AmountEvaluationService {
         int qualifyingOpponents = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (playerId.equals(ctx.controllerId())) continue;
-            long landsEntered = gameData.permanentsEnteredBattlefieldThisTurn
-                    .getOrDefault(playerId, List.of()).stream()
+            long landsEntered = EntryHistory.cardsEnteredUnder(gameData.turnHistory(), playerId).stream()
                     .filter(card -> card.hasType(CardType.LAND))
                     .count();
             if (landsEntered >= count.minimum()) {

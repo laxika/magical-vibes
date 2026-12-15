@@ -270,7 +270,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         gd.playerEnergyCounters.put(player1.getId(), 1);
 
         triggerChapter();
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 1);
         harness.handleMultipleCardsChosen(player1, List.of(land.getId()));

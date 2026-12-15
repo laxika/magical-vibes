@@ -1112,6 +1112,9 @@ class TriggerRouteRecordTest extends BaseCardTest {
                         (test, cards) -> {
                             test.mainPhaseOf(test.player1);
                             for (Card card : cards) {
+                                // Each card is cast as the turn's first spell, so their places among the turn's
+                                // spells (recorded on the trigger) compare equal.
+                                test.gd.beginTurnRecords();
                                 test.gd.stack.add(new StackEntry(card, test.player1.getId()));
                                 test.collect(collection ->
                                         collection.cast(test.gd, card, test.player1.getId()));

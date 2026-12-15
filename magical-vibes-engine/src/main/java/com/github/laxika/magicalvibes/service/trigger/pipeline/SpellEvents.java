@@ -111,9 +111,9 @@ public class SpellEvents {
     /**
      * {@code spellCard} became cast (CR 601.2i) by {@code castingPlayerId} from {@code castZone} ({@code
      * exiledFrom} its exile entry as it left exile, naming the permanent and copy effect it was exiled with, if any),
-     * face down when {@code castFaceDown}. The cast
-     * is recorded first (the turn's casts by zone), so the abilities the event triggers see it among the turn's
-     * spells, and the effects that last until such a spell is cast end as the event is matched; the records of its payment are cleared once they
+     * face down when {@code castFaceDown}. The turn's casts are read from the turn history, which holds the event
+     * as soon as it is emitted, so the abilities it triggers see it among the turn's spells; the effects that last
+     * until such a spell is cast end as the event is matched, and the records of its payment are cleared once they
      * have triggered.
      */
     public void cast(GameData gameData, Card spellCard, UUID castingPlayerId, Zone castZone,
@@ -166,22 +166,8 @@ public class SpellEvents {
                 spellEntry = spell;
             }
         }
-        if (!fromAnotherPlayersHand) {
-            // The turn's casts by zone are its caster's "from your [zone]" casts.
-            gameData.recordSpellCastFromZone(castingPlayerId, castZone, spellCard);
-        }
         gameData.recordSpellColorsWhenCast(spellCard.getId(), castFaceDown ? Set.of()
                 : gameQueryService.getEffectiveCardColors(gameData, spellCard));
-        if (castZone == Zone.EXILE && !spellCard.isToken()) {
-            gameData.recordCardPlayedFromExile(castingPlayerId);
-        }
-        if (castZone == Zone.HAND) {
-            gameData.recordSpellCastFromHand(spellCard);
-        }
-        if (castZone != Zone.HAND || fromAnotherPlayersHand) {
-            gameData.recordSpellCastFromOutsideHand(castingPlayerId);
-            gameData.playersWhoPlayedOrCastFromOutsideHandThisTurn.add(castingPlayerId);
-        }
 
         boolean firstSpellOfGame = gameData.playersWhoCastFirstSpellInGame.add(castingPlayerId);
         Integer conspireCopies = gameData.conspiredSpellCopyCounts.remove(spellCard.getId());

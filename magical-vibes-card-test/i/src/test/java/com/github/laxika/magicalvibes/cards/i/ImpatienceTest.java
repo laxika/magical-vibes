@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({GrizzlyBears.class, GiantGrowth.class, Impatience.class})
 class ImpatienceTest extends BaseCardTest {
@@ -45,7 +46,7 @@ class ImpatienceTest extends BaseCardTest {
     void noDamageWhenSpellCast() {
         harness.addToBattlefield(player1, new Impatience());
         harness.setLife(player1, 20);
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
 
         advanceToEndStepAndResolve(player1);
 

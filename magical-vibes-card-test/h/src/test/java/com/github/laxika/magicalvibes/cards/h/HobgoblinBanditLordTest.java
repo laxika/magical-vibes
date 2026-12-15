@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 @CardUsed({HobgoblinBanditLord.class, GoblinPiker.class, GrizzlyBears.class})
 class HobgoblinBanditLordTest extends BaseCardTest {
@@ -40,8 +41,8 @@ class HobgoblinBanditLordTest extends BaseCardTest {
     void dealsDamageEqualToOwnGoblinsThatEnteredThisTurn() {
         List<Card> ownEntries = new ArrayList<>(List.of(
                 new GoblinPiker(), new GoblinPiker(), new GrizzlyBears()));
-        gd.permanentsEnteredBattlefieldThisTurn.put(player1.getId(), ownEntries);
-        gd.permanentsEnteredBattlefieldThisTurn.put(player2.getId(), List.of(new GoblinPiker()));
+        enteredEarlierThisTurn(gd, player1.getId(), ownEntries);
+        enteredEarlierThisTurn(gd, player2.getId(), List.of(new GoblinPiker()));
 
         Permanent lord = addCreatureReady(player1, new HobgoblinBanditLord());
         harness.setLife(player2, 20);

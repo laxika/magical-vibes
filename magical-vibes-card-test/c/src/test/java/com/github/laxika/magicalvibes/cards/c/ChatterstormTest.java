@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({Chatterstorm.class, GrizzlyBears.class, Counterspell.class})
 class ChatterstormTest extends BaseCardTest {
@@ -34,8 +35,8 @@ class ChatterstormTest extends BaseCardTest {
     @DisplayName("Storm copies Chatterstorm once for each spell cast before it this turn")
     void stormCopiesForEachPriorSpell() {
         GameData gd = harness.getGameData();
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
-        gd.recordSpellCast(player2.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player2.getId(), new GrizzlyBears());
 
         castChatterstorm();
 

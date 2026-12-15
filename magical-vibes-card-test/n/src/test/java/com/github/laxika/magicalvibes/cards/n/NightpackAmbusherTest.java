@@ -15,6 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({NightpackAmbusher.class, HeartWolf.class, GatstafShepherd.class, GrizzlyBears.class})
 class NightpackAmbusherTest extends BaseCardTest {
@@ -96,7 +97,7 @@ class NightpackAmbusherTest extends BaseCardTest {
     @DisplayName("Does not create a token if you cast a spell this turn")
     void doesNotCreateWolfTokenWhenSpellWasCast() {
         harness.addToBattlefield(player1, new NightpackAmbusher());
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
 
         advanceToEndStep(player1);
 

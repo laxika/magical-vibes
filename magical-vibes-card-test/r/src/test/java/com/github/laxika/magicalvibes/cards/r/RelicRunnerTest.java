@@ -18,6 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({RelicRunner.class, GrizzlyBears.class, Ornithopter.class,
         KwendePrideOfFemeref.class, HistoryOfBenalia.class, MerfolkTrickster.class})
@@ -60,7 +61,7 @@ class RelicRunnerTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
 
         // Simulate that player1 cast a historic spell (artifact) this turn
-        gd.recordSpellCast(player1.getId(), new Ornithopter());
+        castEarlierThisTurn(gd, player1.getId(), new Ornithopter());
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -121,7 +122,7 @@ class RelicRunnerTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
 
         // Player1 has cast a non-historic spell (spellsCastThisTurn > 0 but not historic)
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
         // No historic spells in the list — GrizzlyBears is not an artifact, legendary, or Saga
 
         harness.forceActivePlayer(player1);
@@ -157,7 +158,7 @@ class RelicRunnerTest extends BaseCardTest {
     @DisplayName("Historic tracking is cleared at turn start")
     void historicTrackingClearedAtTurnStart() {
         // Simulate that player1 cast a historic spell
-        gd.recordSpellCast(player1.getId(), new Ornithopter());
+        castEarlierThisTurn(gd, player1.getId(), new Ornithopter());
         assertThat(gd.getSpellsCastThisTurnCount(player1.getId())).isGreaterThan(0);
 
         // Advance to next turn
@@ -200,7 +201,7 @@ class RelicRunnerTest extends BaseCardTest {
     void opponentHistoricSpellDoesNotPreventBlocking() {
         Permanent runner = harness.addToBattlefieldAndReturn(player1, new RelicRunner());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.recordSpellCast(player2.getId(), new Ornithopter());
+        castEarlierThisTurn(gd, player2.getId(), new Ornithopter());
 
         prepareBlockers(runner);
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
@@ -236,7 +237,7 @@ class RelicRunnerTest extends BaseCardTest {
         Permanent runner = harness.addToBattlefieldAndReturn(player1, new RelicRunner());
         runner.setSummoningSick(false);
         harness.addToBattlefield(player2, new GrizzlyBears());
-        gd.recordSpellCast(player1.getId(), new Ornithopter());
+        castEarlierThisTurn(gd, player1.getId(), new Ornithopter());
         harness.setHand(player2, List.of(new MerfolkTrickster()));
         harness.addMana(player2, ManaColor.BLUE, 2);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(player1, List.of(0)));

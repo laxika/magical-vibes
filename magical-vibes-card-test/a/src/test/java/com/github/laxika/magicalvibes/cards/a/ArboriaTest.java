@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({Arboria.class, DurkwoodBoars.class})
 class ArboriaTest extends BaseCardTest {
@@ -38,7 +39,7 @@ class ArboriaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Arboria());
         addCreatureReady(player1, new DurkwoodBoars());
         gd.activePlayerId = player2.getId();
-        gd.recordSpellCast(player2.getId(), new DurkwoodBoars());
+        castEarlierThisTurn(gd, player2.getId(), new DurkwoodBoars());
         gd.snapshotPlayerActionsForLastTurn(player2.getId());
 
         declareAttackers(List.of(1));
@@ -92,7 +93,7 @@ class ArboriaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Arboria());
         addCreatureReady(player1, new DurkwoodBoars());
         gd.activePlayerId = player1.getId();
-        gd.recordSpellCast(player2.getId(), new DurkwoodBoars());
+        castEarlierThisTurn(gd, player2.getId(), new DurkwoodBoars());
         gd.snapshotPlayerActionsForLastTurn(player2.getId());
 
         assertThatThrownBy(() -> declareAttackers(List.of(1)))
@@ -129,7 +130,7 @@ class ArboriaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Arboria());
         addCreatureReady(player1, new DurkwoodBoars());
         harness.forceActivePlayer(player2);
-        gd.recordSpellCast(player2.getId(), new DurkwoodBoars());
+        castEarlierThisTurn(gd, player2.getId(), new DurkwoodBoars());
         gd.snapshotPlayerActionsForLastTurn(player2.getId());
         gd.snapshotPlayerActionsForLastTurn(player2.getId());
 

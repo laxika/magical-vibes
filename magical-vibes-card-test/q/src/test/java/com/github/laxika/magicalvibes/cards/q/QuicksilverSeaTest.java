@@ -139,7 +139,7 @@ class QuicksilverSeaTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         harness.assertOnBattlefield(player1, "Forest");
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
     }
 
@@ -147,7 +147,7 @@ class QuicksilverSeaTest extends BaseCardTest {
     void chaosCannotPlayLandAfterLandPlayIsUsed() {
         Card land = new Forest();
         harness.setLibrary(player1, List.of(land));
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.passBothPriorities();
 

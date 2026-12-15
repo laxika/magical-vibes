@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 @CardUsed({EmergentSequence.class, Forest.class, RecklessAmplimancer.class, PrismariCampus.class,
         SoulWarden.class})
@@ -27,7 +28,7 @@ class EmergentSequenceTest extends BaseCardTest {
     void searchesForABasicLandAnimatesItAndCountsLandsEnteredThisTurn() {
         harness.setHand(player1, List.of(new EmergentSequence()));
         harness.setLibrary(player1, List.of(new Forest(), new RecklessAmplimancer()));
-        gd.permanentsEnteredBattlefieldThisTurn.put(player1.getId(),
+        enteredEarlierThisTurn(gd, player1.getId(),
                 new ArrayList<>(List.of(new Forest(), new RecklessAmplimancer())));
         harness.addMana(player1, ManaColor.GREEN, 2);
 

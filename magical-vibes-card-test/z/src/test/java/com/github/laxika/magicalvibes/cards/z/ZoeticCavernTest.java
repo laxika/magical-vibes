@@ -68,13 +68,13 @@ class ZoeticCavernTest extends BaseCardTest {
         assertThat(faceDownCavern.isFaceDown()).isTrue();
         assertThat(gqs.getEffectivePower(gd, faceDownCavern)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, faceDownCavern)).isEqualTo(2);
-        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
 
         harness.playLand(player1, 0);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.playerBattlefields.get(player1.getId()).get(1).isFaceDown()).isFalse();
         assertThat(gd.stack).isEmpty();
     }
@@ -94,7 +94,7 @@ class ZoeticCavernTest extends BaseCardTest {
         assertThat(gqs.isLand(gd, cavern)).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(cavern);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
-        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isZero();
         assertThat(gd.stack).isEmpty();
     }
 

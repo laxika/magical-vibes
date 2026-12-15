@@ -121,7 +121,7 @@ class BraidsConjurerAdeptTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Urborg, Tomb of Yawgmoth");
         harness.assertNotOnBattlefield(player1, "Urborg, Tomb of Yawgmoth");
         assertThat(findPermanent(player2, "Urborg, Tomb of Yawgmoth").isTapped()).isFalse();
-        assertThat(gd.landsPlayedThisTurn.getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(gd.landsPlayedThisTurn(player2.getId())).isZero();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 

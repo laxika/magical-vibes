@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
 
@@ -13,9 +14,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Sets up what already happened this turn: records departures of stand-in permanents in the turn history
- * ({@link GameData#turnHistory()}) without matching them against triggers, so "if a creature died this turn" and
- * "for each creature that died this turn" read them as they read real ones.
+ * Sets up what already happened this turn in a test game, without performing it or triggering anything: records
+ * casts, entries and departures of stand-in objects in the turn history ({@link GameData#turnHistory()}), so "this
+ * turn" conditions and counts read them as they read real ones.
  */
 public final class TurnHistoryFixtures {
 
@@ -50,7 +51,7 @@ public final class TurnHistoryFixtures {
                 new Permanent(card), controllerId);
         // What already happened (a card added to a graveyard by the test) comes first: drained, it precedes this.
         gd.drainRulesEvents();
-        gd.recordInTurnHistory(departure);
+        gd.recordEarlierThisTurn(departure);
         return departure;
     }
 
@@ -62,5 +63,45 @@ public final class TurnHistoryFixtures {
         card.setPower(1);
         card.setToughness(1);
         return card;
+    }
+
+    /**
+     * Records that {@code playerId} cast {@code spell} earlier this turn, from no particular zone: the turn's casts count
+     * it, while the casts from a zone ("from your hand", "from anywhere other than your hand") don't.
+     */
+    public static void castEarlierThisTurn(GameData gameData, UUID playerId, Card spell) {
+        gameData.recordSpellCast(playerId, spell);
+        gameData.recordEarlierThisTurn(new SpellEvent.Cast(spell, playerId, null, null));
+    }
+
+    /** Records that {@code playerId} cast {@code spell} from their {@code zone} earlier this turn. */
+    public static void castEarlierThisTurn(GameData gameData, UUID playerId, Card spell,
+                                           Zone zone) {
+        gameData.recordSpellCast(playerId, spell);
+        gameData.recordEarlierThisTurn(new SpellEvent.Cast(spell, playerId, zone, null));
+    }
+
+    /**
+     * Records that {@code card} entered the battlefield under {@code controllerId}'s control earlier this turn, as
+     * itself: created if it is a token, from no particular zone otherwise.
+     */
+    public static void enteredEarlierThisTurn(GameData gameData, UUID controllerId, Card card) {
+        enteredEarlierThisTurn(gameData, controllerId, new Permanent(card));
+    }
+
+    /** Records that {@code permanent} entered the battlefield under {@code controllerId}'s control earlier this turn. */
+    public static void enteredEarlierThisTurn(GameData gameData, UUID controllerId, Permanent permanent) {
+        Card card = permanent.getOriginalCard();
+        ZoneChangeCause cause = card.isToken() ? ZoneChangeCause.CREATE : ZoneChangeCause.OTHER;
+        UUID ownerId = card.isToken() ? controllerId : gameData.ownerOf(card);
+        gameData.recordEarlierThisTurn(new ZoneChangeEvent(card, ownerId == null ? controllerId : ownerId, null,
+                Zone.BATTLEFIELD, cause, new Permanent(permanent), controllerId).withEnteredAs(permanent.getCard()));
+    }
+
+    /** Records that each of {@code cards} entered the battlefield under {@code controllerId}'s control earlier this turn. */
+    public static void enteredEarlierThisTurn(GameData gameData, UUID controllerId, Iterable<? extends Card> cards) {
+        for (Card card : cards) {
+            enteredEarlierThisTurn(gameData, controllerId, card);
+        }
     }
 }

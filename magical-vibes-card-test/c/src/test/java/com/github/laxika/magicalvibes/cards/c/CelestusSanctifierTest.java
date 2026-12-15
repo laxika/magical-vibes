@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({CelestusSanctifier.class})
 class CelestusSanctifierTest extends BaseCardTest {
@@ -101,8 +102,8 @@ class CelestusSanctifierTest extends BaseCardTest {
         Card opponentTop = new CelestusSanctifier();
         harness.setLibrary(player2, List.of(first, second, third));
         harness.setLibrary(player1, List.of(opponentTop));
-        gd.recordSpellCast(player1.getId(), new CelestusSanctifier());
-        gd.recordSpellCast(player1.getId(), new CelestusSanctifier());
+        castEarlierThisTurn(gd, player1.getId(), new CelestusSanctifier());
+        castEarlierThisTurn(gd, player1.getId(), new CelestusSanctifier());
 
         advanceToDayNightTrigger();
         harness.withAutoStop(TurnStep.UPKEEP, () -> harness.handleCardChosen(player2, 1));

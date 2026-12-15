@@ -212,7 +212,7 @@ class FireLordOzaiTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Mountain");
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.getPlayerExiledCards(player2.getId())).doesNotContain(topCard);
     }
 

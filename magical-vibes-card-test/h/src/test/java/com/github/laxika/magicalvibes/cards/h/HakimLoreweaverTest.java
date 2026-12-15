@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -206,8 +207,7 @@ class HakimLoreweaverTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Pacifism");
         harness.assertNotOnBattlefield(player1, "Pacifism");
-        assertThat(gd.permanentsEnteredBattlefieldThisTurn.getOrDefault(player1.getId(), List.of()))
-                .doesNotContain(aura);
+        assertThat(EntryHistory.entered(gd.turnHistory(), aura.getId())).isFalse();
     }
 
     @Test

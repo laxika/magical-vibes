@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.cards.n.NumbingDose;
 import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
+import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.trigger.AbilityTrigger;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -38,6 +39,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 import com.github.laxika.magicalvibes.model.CounterType;
 
 @CardUsed({KarnLiberated.class, GrizzlyBears.class, Forest.class})
@@ -487,7 +489,7 @@ class KarnLiberatedTest extends BaseCardTest {
             assertThat(gd.playerBattlefields.get(player1.getId()))
                     .anyMatch(permanent -> permanent.getCard() == forest);
             assertThat(gd.getPlayerExiledCards(player2.getId())).doesNotContain(forest);
-            assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+            assertThat(gd.landsPlayedThisTurn(player1.getId())).isZero();
         }
 
         @Test
@@ -499,7 +501,7 @@ class KarnLiberatedTest extends BaseCardTest {
             gd.endStepsThisTurn = 1;
             gd.lifeLostThisTurn.put(player2.getId(), 3);
             gd.lifeGainedThisTurn.put(player1.getId(), 2);
-            gd.recordSpellCast(player1.getId(), new GrizzlyBears());
+            castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
 
             harness.activateAbility(player1, 0, 2, null, null);
             assertThat(gd.playersWhoActivatedLoyaltyAbilityThisTurn).contains(player1.getId());
@@ -549,7 +551,7 @@ class KarnLiberatedTest extends BaseCardTest {
 
             harness.assertOnBattlefield(player1, "Grizzly Bears");
             assertThat(gd.turnHistory().events(ZoneChangeEvent.class)).noneMatch(ZoneChangeEvent::enteredBattlefield);
-            assertThat(gd.permanentsEnteredBattlefieldThisTurn.getOrDefault(player1.getId(), List.of())).isEmpty();
+            assertThat(EntryHistory.cardsEnteredUnder(gd.turnHistory(), player1.getId())).isEmpty();
         }
     }
 

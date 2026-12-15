@@ -14,6 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({SpreadingInsurrection.class, GrizzlyBears.class})
 class SpreadingInsurrectionTest extends BaseCardTest {
@@ -64,8 +65,8 @@ class SpreadingInsurrectionTest extends BaseCardTest {
     @DisplayName("Storm creates one copy for each spell cast before it")
     void stormCopiesForEachPriorSpell() {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
-        gd.recordSpellCast(player2.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player2.getId(), new GrizzlyBears());
         harness.setHand(player1, List.of(new SpreadingInsurrection()));
         addMana();
 
@@ -85,8 +86,8 @@ class SpreadingInsurrectionTest extends BaseCardTest {
         originalTarget.tap();
         firstCopyTarget.tap();
         secondCopyTarget.tap();
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
-        gd.recordSpellCast(player2.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player2.getId(), new GrizzlyBears());
         harness.setHand(player1, List.of(new SpreadingInsurrection()));
         addMana();
         harness.castSorcery(player1, 0, originalTarget.getId());
@@ -115,7 +116,7 @@ class SpreadingInsurrectionTest extends BaseCardTest {
     @DisplayName("The original cannot untap a creature already stolen by its storm copy")
     void originalTargetBecomesIllegalAfterCopyStealsIt() {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
         harness.setHand(player1, List.of(new SpreadingInsurrection()));
         addMana();
         harness.castSorcery(player1, 0, target.getId());
@@ -137,11 +138,11 @@ class SpreadingInsurrectionTest extends BaseCardTest {
     @DisplayName("Storm ignores spells cast after Spreading Insurrection")
     void stormCountIsFixedAtCastTime() {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
         harness.setHand(player1, List.of(new SpreadingInsurrection()));
         addMana();
         harness.castSorcery(player1, 0, target.getId());
-        gd.recordSpellCast(player2.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player2.getId(), new GrizzlyBears());
 
         harness.passBothPriorities();
 

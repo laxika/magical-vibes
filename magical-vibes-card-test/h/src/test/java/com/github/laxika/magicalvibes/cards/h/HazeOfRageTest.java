@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({HazeOfRage.class, NessianCourser.class})
 class HazeOfRageTest extends BaseCardTest {
@@ -58,8 +59,8 @@ class HazeOfRageTest extends BaseCardTest {
     @Test
     @DisplayName("Storm creates one copy for each spell cast before Haze of Rage")
     void stormCopiesForEachPriorSpell() {
-        gd.recordSpellCast(player1.getId(), new NessianCourser());
-        gd.recordSpellCast(player2.getId(), new NessianCourser());
+        castEarlierThisTurn(gd, player1.getId(), new NessianCourser());
+        castEarlierThisTurn(gd, player2.getId(), new NessianCourser());
         Permanent ownCourser = addCreatureReady(player1, new NessianCourser());
         harness.setHand(player1, List.of(new HazeOfRage()));
         addMana(2);
@@ -77,7 +78,7 @@ class HazeOfRageTest extends BaseCardTest {
     @Test
     @DisplayName("Storm copies boost creatures but do not return extra cards with buyback")
     void stormWithBuybackReturnsOnlyOriginalCard() {
-        gd.recordSpellCast(player2.getId(), new NessianCourser());
+        castEarlierThisTurn(gd, player2.getId(), new NessianCourser());
         Permanent courser = addCreatureReady(player1, new NessianCourser());
         harness.setHand(player1, List.of(new HazeOfRage()));
         addMana(4);

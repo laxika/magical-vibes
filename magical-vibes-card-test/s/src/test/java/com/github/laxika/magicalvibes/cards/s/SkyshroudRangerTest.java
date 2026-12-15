@@ -89,7 +89,7 @@ class SkyshroudRangerTest extends BaseCardTest {
     void canPutLandEvenAfterLandPlay() {
         addReadyRanger(player1);
         harness.setHand(player1, List.of(new Forest()));
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -202,7 +202,7 @@ class SkyshroudRangerTest extends BaseCardTest {
         Forest opponentsLand = new Forest();
         harness.setHand(player1, List.of(chosen, remaining));
         harness.setHand(player2, List.of(opponentsLand));
-        gd.landsPlayedThisTurn.put(player1.getId(), 0);
+        harness.allowAnotherLandPlay(player1);
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -215,7 +215,7 @@ class SkyshroudRangerTest extends BaseCardTest {
                 .extracting(Permanent::getCard).containsExactly(chosen);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(remaining);
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(opponentsLand);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isZero();
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isZero();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 

@@ -25,17 +25,17 @@ class FastbondTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Forest(), new Forest(), new Forest()));
         harness.playLand(player1, 0);
         harness.passBothPriorities();
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         harness.assertLife(player1, 20);
 
         harness.playLand(player1, 0);
         harness.passBothPriorities();
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(2);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(2);
         harness.assertLife(player1, 19);
 
         harness.playLand(player1, 0);
         harness.passBothPriorities();
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(3);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(3);
         harness.assertLife(player1, 18);
     }
 
@@ -57,7 +57,7 @@ class FastbondTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Fastbond());
         harness.enterBattlefieldAndReturn(player1, new Forest());
         harness.assertLife(player1, 20);
-        assertThat(gd.landsPlayedThisTurn).doesNotContainKey(player1.getId());
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isZero();
         assertThat(gd.stack).isEmpty();
     }
 

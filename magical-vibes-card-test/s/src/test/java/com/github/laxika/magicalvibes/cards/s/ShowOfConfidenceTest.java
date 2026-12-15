@@ -17,6 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({ShowOfConfidence.class, CampusGuide.class, StudyBreak.class, ExpandedAnatomy.class, StrixhavenStadium.class})
 class ShowOfConfidenceTest extends BaseCardTest {
@@ -47,9 +48,9 @@ class ShowOfConfidenceTest extends BaseCardTest {
     @DisplayName("Copies once for each prior instant or sorcery cast by its controller")
     void copiesForPriorInstantSorceriesOnly() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new CampusGuide());
-        gd.recordSpellCast(player1.getId(), new StudyBreak());
-        gd.recordSpellCast(player1.getId(), new CampusGuide());
-        gd.recordSpellCast(player2.getId(), new StudyBreak());
+        castEarlierThisTurn(gd, player1.getId(), new StudyBreak());
+        castEarlierThisTurn(gd, player1.getId(), new CampusGuide());
+        castEarlierThisTurn(gd, player2.getId(), new StudyBreak());
         harness.setHand(player1, List.of(new ShowOfConfidence()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -104,8 +105,8 @@ class ShowOfConfidenceTest extends BaseCardTest {
     @Test
     void instantAndSorceryCopiesResolveWithUnchangedTargets() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new CampusGuide());
-        gd.recordSpellCast(player1.getId(), new StudyBreak());
-        gd.recordSpellCast(player1.getId(), new ExpandedAnatomy());
+        castEarlierThisTurn(gd, player1.getId(), new StudyBreak());
+        castEarlierThisTurn(gd, player1.getId(), new ExpandedAnatomy());
         harness.setHand(player1, List.of(new ShowOfConfidence()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -127,7 +128,7 @@ class ShowOfConfidenceTest extends BaseCardTest {
     void copyCanTargetAnOpponentsCreatureIndependently() {
         Permanent originalTarget = harness.addToBattlefieldAndReturn(player1, new CampusGuide());
         Permanent copyTarget = harness.addToBattlefieldAndReturn(player2, new CampusGuide());
-        gd.recordSpellCast(player1.getId(), new StudyBreak());
+        castEarlierThisTurn(gd, player1.getId(), new StudyBreak());
         harness.setHand(player1, List.of(new ShowOfConfidence()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -148,7 +149,7 @@ class ShowOfConfidenceTest extends BaseCardTest {
     void copyCanChooseNewTargetWhenOriginalTargetHasLeftBattlefield() {
         Permanent originalTarget = harness.addToBattlefieldAndReturn(player1, new CampusGuide());
         Permanent copyTarget = harness.addToBattlefieldAndReturn(player2, new CampusGuide());
-        gd.recordSpellCast(player1.getId(), new StudyBreak());
+        castEarlierThisTurn(gd, player1.getId(), new StudyBreak());
         harness.setHand(player1, List.of(new ShowOfConfidence()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);

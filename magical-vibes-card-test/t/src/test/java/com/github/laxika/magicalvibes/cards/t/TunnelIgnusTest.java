@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 @CardUsed({TunnelIgnus.class, Forest.class, Mountain.class, CopperMyr.class})
 class TunnelIgnusTest extends BaseCardTest {
@@ -46,9 +47,7 @@ class TunnelIgnusTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         // Simulate a land having already entered the battlefield this turn (e.g. via Skyshroud Ranger)
-        gd.permanentsEnteredBattlefieldThisTurn
-                .computeIfAbsent(player2.getId(), k -> new ArrayList<>())
-                .add(new Forest());
+        enteredEarlierThisTurn(gd, player2.getId(), new Forest());
 
         // Play a land from hand — this is the second land entering
         harness.setHand(player2, List.of(new Mountain()));
@@ -72,9 +71,7 @@ class TunnelIgnusTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         // Simulate a land having already entered the battlefield this turn for controller
-        gd.permanentsEnteredBattlefieldThisTurn
-                .computeIfAbsent(player1.getId(), k -> new ArrayList<>())
-                .add(new Forest());
+        enteredEarlierThisTurn(gd, player1.getId(), new Forest());
 
         // Play a land from hand — this is the second land for controller
         harness.setHand(player1, List.of(new Forest()));
@@ -97,9 +94,7 @@ class TunnelIgnusTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         // Simulate a land having already entered this turn
-        gd.permanentsEnteredBattlefieldThisTurn
-                .computeIfAbsent(player2.getId(), k -> new ArrayList<>())
-                .add(new Forest());
+        enteredEarlierThisTurn(gd, player2.getId(), new Forest());
 
         // Play second land
         harness.setHand(player2, List.of(new Mountain()));
@@ -125,7 +120,7 @@ class TunnelIgnusTest extends BaseCardTest {
 
         // Simulate two lands having already entered this turn
         List<Forest> priorLands = List.of(new Forest(), new Forest());
-        gd.permanentsEnteredBattlefieldThisTurn.put(player2.getId(), new ArrayList<>(priorLands));
+        enteredEarlierThisTurn(gd, player2.getId(), new ArrayList<>(priorLands));
 
         // Play a third land
         harness.setHand(player2, List.of(new Forest()));
@@ -149,9 +144,7 @@ class TunnelIgnusTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         // Simulate a creature (non-land) having entered this turn
-        gd.permanentsEnteredBattlefieldThisTurn
-                .computeIfAbsent(player2.getId(), k -> new ArrayList<>())
-                .add(new CopperMyr());
+        enteredEarlierThisTurn(gd, player2.getId(), new CopperMyr());
 
         // Play a land — this is only the first LAND entering
         harness.setHand(player2, List.of(new Forest()));

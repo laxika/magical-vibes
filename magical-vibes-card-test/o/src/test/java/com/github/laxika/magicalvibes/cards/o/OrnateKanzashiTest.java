@@ -190,7 +190,7 @@ class OrnateKanzashiTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.activateAbility(player1, 0, 0, null, player2.getId());
         harness.passBothPriorities();
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
 
         assertThatThrownBy(() -> harness.castFromExile(player1, top.getId()))
                 .isInstanceOf(IllegalStateException.class);

@@ -139,7 +139,7 @@ class ActOnImpulseTest extends BaseCardTest {
         harness.castFromExile(player1, exiled.getId());
 
         harness.assertOnBattlefield(player1, "Mountain");
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(exiled);
     }
@@ -155,7 +155,7 @@ class ActOnImpulseTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromExile(player1, exiled.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(exiled);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

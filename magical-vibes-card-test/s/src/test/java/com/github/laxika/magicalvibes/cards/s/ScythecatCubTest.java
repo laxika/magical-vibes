@@ -90,7 +90,7 @@ class ScythecatCubTest extends BaseCardTest {
         assertThat(newCub.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
     private void triggerLandfall(Permanent target) {
-        gd.landsPlayedThisTurn.put(player1.getId(), 0);
+        harness.allowAnotherLandPlay(player1);
         harness.setHand(player1, List.of(new Forest()));
         harness.playLand(player1, 0);
         harness.handlePermanentChosen(player1, target.getId());

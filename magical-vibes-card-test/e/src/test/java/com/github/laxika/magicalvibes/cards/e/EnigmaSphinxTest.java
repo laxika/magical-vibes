@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
+import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -122,7 +123,7 @@ class EnigmaSphinxTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
         assertThat(gd.stack).hasSize(2);
         assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(hit.getId());
-        assertThat(gd.playersWhoPlayedCardFromExileThisTurn).contains(player1.getId());
+        assertThat(CastHistory.playedCardFromExile(gd.turnHistory(), player1.getId())).isTrue();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(below, land);
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Esper Stormblade");

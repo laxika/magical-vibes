@@ -101,7 +101,7 @@ class KonaRescueBeastieTest extends BaseCardTest {
         Permanent kona = harness.addToBattlefieldAndReturn(player1, new KonaRescueBeastie());
         Card land = new Forest();
         harness.setHand(player1, List.of(land));
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
         kona.tap();
 
         advanceToPostcombatMain();
@@ -113,7 +113,7 @@ class KonaRescueBeastieTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() == land && !permanent.isTapped());
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

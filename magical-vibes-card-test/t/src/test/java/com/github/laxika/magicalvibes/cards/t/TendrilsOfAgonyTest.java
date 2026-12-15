@@ -12,6 +12,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({TendrilsOfAgony.class, ScornfulEgotist.class})
 class TendrilsOfAgonyTest extends BaseCardTest {
@@ -32,8 +33,8 @@ class TendrilsOfAgonyTest extends BaseCardTest {
     @Test
     @DisplayName("Storm creates one copy for each spell cast before Tendrils of Agony")
     void stormCreatesCopiesForEachPriorSpell() {
-        gd.recordSpellCast(player1.getId(), new TendrilsOfAgony());
-        gd.recordSpellCast(player2.getId(), new TendrilsOfAgony());
+        castEarlierThisTurn(gd, player1.getId(), new TendrilsOfAgony());
+        castEarlierThisTurn(gd, player2.getId(), new TendrilsOfAgony());
 
         castTendrilsOfAgony(player2.getId());
         harness.passBothPriorities();
@@ -47,7 +48,7 @@ class TendrilsOfAgonyTest extends BaseCardTest {
     void stormCopyResolvesLifeDrain() {
         harness.setLife(player1, 10);
         harness.setLife(player2, 20);
-        gd.recordSpellCast(player2.getId(), new TendrilsOfAgony());
+        castEarlierThisTurn(gd, player2.getId(), new TendrilsOfAgony());
 
         castTendrilsOfAgony(player2.getId());
 
@@ -64,7 +65,7 @@ class TendrilsOfAgonyTest extends BaseCardTest {
     void stormCopyMayBeRetargeted() {
         harness.setLife(player1, 10);
         harness.setLife(player2, 20);
-        gd.recordSpellCast(player2.getId(), new TendrilsOfAgony());
+        castEarlierThisTurn(gd, player2.getId(), new TendrilsOfAgony());
 
         castTendrilsOfAgony(player2.getId());
 

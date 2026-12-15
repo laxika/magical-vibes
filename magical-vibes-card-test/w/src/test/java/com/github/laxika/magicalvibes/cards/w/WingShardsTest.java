@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({WingShards.class, SilverKnight.class})
 class WingShardsTest extends BaseCardTest {
@@ -44,7 +45,7 @@ class WingShardsTest extends BaseCardTest {
     void stormCreatesAdditionalSacrificeChoices() {
         Permanent firstAttacker = addCreatureReady(player2, new SilverKnight());
         addCreatureReady(player2, new SilverKnight());
-        gd.recordSpellCast(player1.getId(), new SilverKnight());
+        castEarlierThisTurn(gd, player1.getId(), new SilverKnight());
 
         castWingShards(player2.getId());
         harness.passBothPriorities();
@@ -74,7 +75,7 @@ class WingShardsTest extends BaseCardTest {
     void stormCopyMayChooseNewTarget() {
         addCreatureReady(player1, new SilverKnight());
         Permanent nonattacker = addCreatureReady(player2, new SilverKnight());
-        gd.recordSpellCast(player1.getId(), new SilverKnight());
+        castEarlierThisTurn(gd, player1.getId(), new SilverKnight());
 
         castWingShards(player2.getId(), player1, List.of(0));
         harness.passBothPriorities();
@@ -94,11 +95,11 @@ class WingShardsTest extends BaseCardTest {
         Permanent secondAttacker = addCreatureReady(player2, new SilverKnight());
         Permanent thirdAttacker = addCreatureReady(player2, new SilverKnight());
         Permanent fourthAttacker = addCreatureReady(player2, new SilverKnight());
-        gd.recordSpellCast(player1.getId(), new SilverKnight());
-        gd.recordSpellCast(player2.getId(), new SilverKnight());
+        castEarlierThisTurn(gd, player1.getId(), new SilverKnight());
+        castEarlierThisTurn(gd, player2.getId(), new SilverKnight());
 
         castWingShards(player2.getId(), player2, List.of(0, 1, 2, 3));
-        gd.recordSpellCast(player2.getId(), new SilverKnight());
+        castEarlierThisTurn(gd, player2.getId(), new SilverKnight());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
         harness.handleMayAbilityChosen(player1, false);

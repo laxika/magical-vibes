@@ -201,7 +201,7 @@ class RagavanNimblePilfererTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Wizard")).hasSize(1);
         assertThat(gd.findExiledCard(town.getId())).isNotNull();
         assertThat(gd.exilePlayPermissionHolder(town.getId())).isEqualTo(player1.getId());
-        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isZero();
     }
 
     @Test

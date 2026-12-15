@@ -174,7 +174,7 @@ class ShelldockIsleTest extends BaseCardTest {
         addIsleWithImprint(plains);
         harness.setLibrary(player1, libraryOf(20));
         harness.forceActivePlayer(player1);
-        harness.getGameData().landsPlayedThisTurn.put(player1.getId(), 1);
+        harness.getGameData().payLandDrop(player1.getId());
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();

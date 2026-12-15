@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({EdgarMoonlitSovereign.class, GrizzlyBears.class})
 class EdgarMoonlitSovereignTest extends BaseCardTest {
@@ -43,7 +44,7 @@ class EdgarMoonlitSovereignTest extends BaseCardTest {
         @DisplayName("Does nothing if you cast a spell this turn")
         void noCountersWhenSpellCast() {
             Permanent edgar = harness.addToBattlefieldAndReturn(player1, new EdgarMoonlitSovereign());
-            gd.recordSpellCast(player1.getId(), new GrizzlyBears());
+            castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
 
             advanceToEndStepAndResolve(player1);
 

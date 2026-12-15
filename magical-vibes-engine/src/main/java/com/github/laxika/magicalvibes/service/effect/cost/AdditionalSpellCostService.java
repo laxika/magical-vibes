@@ -1270,7 +1270,7 @@ public class AdditionalSpellCostService {
     private boolean canPayLandDropCost(GameData gameData, UUID playerId) {
         return playerId != null
                 && playerId.equals(gameData.activePlayerId)
-                && gameData.landsPlayedThisTurn.getOrDefault(playerId, 0)
+                && gameData.landDropsUsedThisTurn(playerId)
                 < gameQueryService.getMaxLandsThisTurn(gameData, playerId);
     }
 

@@ -24,6 +24,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 @CardUsed({VaziKeenNegotiator.class, WilyGoblin.class, GiantGrowth.class,
         GrizzlyBears.class, ForswornPaladin.class, WitchbaneOrb.class, ForsakeTheWorldly.class})
@@ -97,8 +98,8 @@ class VaziKeenNegotiatorTest extends BaseCardTest {
     @DisplayName("X counts the Treasure tokens Vazi's controller created this turn, not the opponent's")
     void countsTheControllersTreasuresNotTheOpponents() {
         addCreatureReady(player1, new VaziKeenNegotiator());
-        gd.treasureTokensCreatedThisTurn.put(player1.getId(), 1);
-        gd.treasureTokensCreatedThisTurn.put(player2.getId(), 3);
+        enteredEarlierThisTurn(gd, player1.getId(), treasureToken());
+        enteredEarlierThisTurn(gd, player2.getId(), List.of(treasureToken(), treasureToken(), treasureToken()));
 
         harness.activateAbility(player1, 0, null, player2.getId());
         resolveAllTriggers();
@@ -269,5 +270,12 @@ class VaziKeenNegotiatorTest extends BaseCardTest {
                 List.of(new SacrificeSelfCost(), new AwardAnyColorManaEffect()),
                 "{T}, Sacrifice this artifact: Add one mana of any color."));
         return addCreatureReady(player, treasureCard);
+    }
+
+    private static Card treasureToken() {
+        Card treasure = new Card();
+        treasure.setToken(true);
+        treasure.setSubtypes(List.of(CardSubtype.TREASURE));
+        return treasure;
     }
 }

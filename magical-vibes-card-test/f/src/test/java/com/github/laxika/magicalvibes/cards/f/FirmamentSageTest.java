@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({FirmamentSage.class, Forest.class})
 class FirmamentSageTest extends BaseCardTest {
@@ -53,8 +54,8 @@ class FirmamentSageTest extends BaseCardTest {
         Card drawn = new Forest();
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(drawn));
-        gd.recordSpellCast(player1.getId(), new FirmamentSage());
-        gd.recordSpellCast(player1.getId(), new FirmamentSage());
+        castEarlierThisTurn(gd, player1.getId(), new FirmamentSage());
+        castEarlierThisTurn(gd, player1.getId(), new FirmamentSage());
 
         advanceToNextUpkeepAndResolveTriggers();
 
@@ -102,8 +103,8 @@ class FirmamentSageTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FirmamentSage());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest()));
-        gd.recordSpellCast(player2.getId(), new FirmamentSage());
-        gd.recordSpellCast(player2.getId(), new FirmamentSage());
+        castEarlierThisTurn(gd, player2.getId(), new FirmamentSage());
+        castEarlierThisTurn(gd, player2.getId(), new FirmamentSage());
 
         advanceToNextUpkeepAndResolveTriggers();
 

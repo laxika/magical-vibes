@@ -148,7 +148,7 @@ class NissaResurgentAnimistTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(found));
         harness.setHand(player1, List.of());
         resolveLandfall(new Forest());
-        gd.landsPlayedThisTurn.put(player1.getId(), 0);
+        harness.allowAnotherLandPlay(player1);
         harness.setHand(player1, List.of(new Forest()));
         harness.playLand(player1, 0);
 
@@ -199,7 +199,7 @@ class NissaResurgentAnimistTest extends BaseCardTest {
     }
 
     private void resolveLandfall(Card land) {
-        gd.landsPlayedThisTurn.put(player1.getId(), 0);
+        harness.allowAnotherLandPlay(player1);
         gd.playerHands.get(player1.getId()).add(land);
         harness.playLand(player1, gd.playerHands.get(player1.getId()).size() - 1);
         harness.passBothPriorities();

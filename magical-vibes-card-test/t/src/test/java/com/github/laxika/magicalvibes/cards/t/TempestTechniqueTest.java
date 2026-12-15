@@ -14,6 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({TempestTechnique.class, BloodMoon.class, GrizzlyBears.class, DarkRitual.class})
 class TempestTechniqueTest extends BaseCardTest {
@@ -41,7 +42,7 @@ class TempestTechniqueTest extends BaseCardTest {
     @DisplayName("Storm creates token copies for each spell cast before Tempest Technique")
     void stormCreatesTokenCopies() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
         castTechnique(player1, creature);
 
         harness.passBothPriorities();

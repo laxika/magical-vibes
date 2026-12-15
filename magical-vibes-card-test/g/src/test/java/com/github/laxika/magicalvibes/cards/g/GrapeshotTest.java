@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({Grapeshot.class, AshcoatBear.class, StormKilnArtist.class, AegisSculptor.class})
 class GrapeshotTest extends BaseCardTest {
@@ -43,8 +44,8 @@ class GrapeshotTest extends BaseCardTest {
     @Test
     @DisplayName("Storm creates one copy for each spell cast before Grapeshot")
     void stormCreatesCopiesForEachPriorSpell() {
-        gd.recordSpellCast(player1.getId(), new AshcoatBear());
-        gd.recordSpellCast(player2.getId(), new AshcoatBear());
+        castEarlierThisTurn(gd, player1.getId(), new AshcoatBear());
+        castEarlierThisTurn(gd, player2.getId(), new AshcoatBear());
         castGrapeshot(player2.getId());
 
         harness.passBothPriorities();
@@ -57,8 +58,8 @@ class GrapeshotTest extends BaseCardTest {
     @DisplayName("Storm copies deal damage when their targets are unchanged")
     void stormCopiesDealDamageToOriginalTarget() {
         harness.setLife(player2, 20);
-        gd.recordSpellCast(player1.getId(), new AshcoatBear());
-        gd.recordSpellCast(player2.getId(), new AshcoatBear());
+        castEarlierThisTurn(gd, player1.getId(), new AshcoatBear());
+        castEarlierThisTurn(gd, player2.getId(), new AshcoatBear());
         castGrapeshot(player2.getId());
 
         harness.passBothPriorities();
@@ -77,7 +78,7 @@ class GrapeshotTest extends BaseCardTest {
     void stormCopyMayChooseNewTargetPlayer() {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
-        gd.recordSpellCast(player1.getId(), new AshcoatBear());
+        castEarlierThisTurn(gd, player1.getId(), new AshcoatBear());
         castGrapeshot(player2.getId());
 
         harness.passBothPriorities();
@@ -95,9 +96,9 @@ class GrapeshotTest extends BaseCardTest {
     @Test
     @DisplayName("Storm ignores spells cast after Grapeshot")
     void stormCountIsFixedWhenGrapeshotIsCast() {
-        gd.recordSpellCast(player1.getId(), new AshcoatBear());
+        castEarlierThisTurn(gd, player1.getId(), new AshcoatBear());
         castGrapeshot(player2.getId());
-        gd.recordSpellCast(player2.getId(), new AshcoatBear());
+        castEarlierThisTurn(gd, player2.getId(), new AshcoatBear());
 
         harness.passBothPriorities();
 
@@ -113,7 +114,7 @@ class GrapeshotTest extends BaseCardTest {
     @DisplayName("A Storm copy may target a creature independently of the original spell")
     void stormCopyMayChooseNewTargetCreature() {
         UUID creatureId = harness.addToBattlefieldAndReturn(player2, new AshcoatBear()).getId();
-        gd.recordSpellCast(player1.getId(), new AshcoatBear());
+        castEarlierThisTurn(gd, player1.getId(), new AshcoatBear());
         castGrapeshot(player2.getId());
 
         harness.passBothPriorities();
@@ -129,8 +130,8 @@ class GrapeshotTest extends BaseCardTest {
     @Test
     @DisplayName("Abilities the storm copies trigger go on the stack only once every copy's targets are decided")
     void copyTriggersWaitForEveryCopy() {
-        gd.recordSpellCast(player1.getId(), new AshcoatBear());
-        gd.recordSpellCast(player2.getId(), new AshcoatBear());
+        castEarlierThisTurn(gd, player1.getId(), new AshcoatBear());
+        castEarlierThisTurn(gd, player2.getId(), new AshcoatBear());
         castGrapeshot(player2.getId());
         // Added after the cast, so only the copies trigger its "whenever you copy" ability.
         harness.addToBattlefield(player1, new StormKilnArtist());
@@ -152,8 +153,8 @@ class GrapeshotTest extends BaseCardTest {
     @DisplayName("Ward triggers from storm copies retargeted at a ward creature go on the stack above every copy")
     void wardTriggersFromRetargetedCopiesWaitForEveryCopy() {
         UUID sculptorId = harness.addToBattlefieldAndReturn(player2, new AegisSculptor()).getId();
-        gd.recordSpellCast(player1.getId(), new AshcoatBear());
-        gd.recordSpellCast(player2.getId(), new AshcoatBear());
+        castEarlierThisTurn(gd, player1.getId(), new AshcoatBear());
+        castEarlierThisTurn(gd, player2.getId(), new AshcoatBear());
         castGrapeshot(player2.getId());
 
         harness.passBothPriorities();

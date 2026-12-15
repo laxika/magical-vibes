@@ -934,7 +934,7 @@ public class GameSimulator {
     private boolean tryOpponentPlayLand(GameData gd, Player opponent) {
         UUID opponentId = opponent.getId();
         try {
-            if (gd.landsPlayedThisTurn.getOrDefault(opponentId, 0) != 0) return false;
+            if (gd.landDropsUsedThisTurn(opponentId) != 0) return false;
             List<Card> hand = gd.playerHands.get(opponentId);
             if (hand == null) return false;
             for (int i = 0; i < hand.size(); i++) {

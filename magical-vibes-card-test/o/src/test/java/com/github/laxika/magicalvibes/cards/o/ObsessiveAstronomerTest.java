@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({ObsessiveAstronomer.class, Forest.class, Island.class, Mountain.class})
 class ObsessiveAstronomerTest extends BaseCardTest {
@@ -58,8 +59,8 @@ class ObsessiveAstronomerTest extends BaseCardTest {
     @Test
     void triggersWhenNightBecomesDayAndMayDiscardZero() {
         gd.dayNight = DayNight.NIGHT;
-        gd.recordSpellCast(player1.getId(), new ObsessiveAstronomer());
-        gd.recordSpellCast(player1.getId(), new ObsessiveAstronomer());
+        castEarlierThisTurn(gd, player1.getId(), new ObsessiveAstronomer());
+        castEarlierThisTurn(gd, player1.getId(), new ObsessiveAstronomer());
         harness.addToBattlefield(player1, new ObsessiveAstronomer());
         harness.setHand(player1, List.of(new Island()));
         harness.setLibrary(player1, List.of(new Mountain()));
@@ -143,8 +144,8 @@ class ObsessiveAstronomerTest extends BaseCardTest {
     @Test
     void opponentsSpellsDoNotMakeNightBecomeDay() {
         gd.dayNight = DayNight.NIGHT;
-        gd.recordSpellCast(player2.getId(), new ObsessiveAstronomer());
-        gd.recordSpellCast(player2.getId(), new ObsessiveAstronomer());
+        castEarlierThisTurn(gd, player2.getId(), new ObsessiveAstronomer());
+        castEarlierThisTurn(gd, player2.getId(), new ObsessiveAstronomer());
         harness.addToBattlefield(player1, new ObsessiveAstronomer());
         harness.setHand(player1, List.of(new Island()));
 

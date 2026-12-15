@@ -19,6 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({Prahv.class, GrizzlyBears.class, Shock.class})
 class PrahvTest extends BaseCardTest {
@@ -40,7 +41,7 @@ class PrahvTest extends BaseCardTest {
     void controllerCannotAttackAfterCastingASpell() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         creature.setSummoningSick(false);
-        gd.recordSpellCast(player1.getId(), new Shock());
+        castEarlierThisTurn(gd, player1.getId(), new Shock());
 
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.beginAttackerDeclarationInput();

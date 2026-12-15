@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({SunriseCavalier.class, CandlegroveWitch.class})
 class SunriseCavalierTest extends BaseCardTest {
@@ -58,8 +59,8 @@ class SunriseCavalierTest extends BaseCardTest {
         gd.dayNight = DayNight.NIGHT;
         harness.addToBattlefield(player1, new SunriseCavalier());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new CandlegroveWitch());
-        gd.recordSpellCast(player1.getId(), new CandlegroveWitch());
-        gd.recordSpellCast(player1.getId(), new CandlegroveWitch());
+        castEarlierThisTurn(gd, player1.getId(), new CandlegroveWitch());
+        castEarlierThisTurn(gd, player1.getId(), new CandlegroveWitch());
 
         makeItDay();
 
@@ -106,8 +107,8 @@ class SunriseCavalierTest extends BaseCardTest {
     void twoSpellsByTheNonactivePlayerDoNotMakeItDay() {
         gd.dayNight = DayNight.NIGHT;
         Permanent cavalier = harness.addToBattlefieldAndReturn(player1, new SunriseCavalier());
-        gd.recordSpellCast(player2.getId(), new CandlegroveWitch());
-        gd.recordSpellCast(player2.getId(), new CandlegroveWitch());
+        castEarlierThisTurn(gd, player2.getId(), new CandlegroveWitch());
+        castEarlierThisTurn(gd, player2.getId(), new CandlegroveWitch());
 
         makeItDay();
 

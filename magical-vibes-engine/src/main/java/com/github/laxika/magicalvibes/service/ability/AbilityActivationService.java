@@ -147,6 +147,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.replacement.LandManaEvent;
 import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
+import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
@@ -6565,9 +6566,7 @@ public class AbilityActivationService {
         }
         ManaCost cost = new ManaCost(abilityManaCost);
         if (ability.isPowerUpAbility()
-                && gameData.permanentsEnteredBattlefieldThisTurn.values().stream()
-                .flatMap(List::stream)
-                .anyMatch(card -> card.getId().equals(permanent.getCard().getId()))
+                && EntryHistory.entered(gameData.turnHistory(), permanent.getCard().getId())
                 && gameQueryService.getPermanentManaCost(gameData, permanent) != null) {
             cost = cost.reducedBy(gameQueryService.getPermanentManaCost(gameData, permanent));
         }

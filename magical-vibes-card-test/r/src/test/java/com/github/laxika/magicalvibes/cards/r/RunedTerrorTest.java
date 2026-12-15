@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 
 import com.github.laxika.magicalvibes.model.effect.OutsideGamePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipDrawStepEffect;
+import com.github.laxika.magicalvibes.model.rules.CastHistory;
+import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import com.github.laxika.magicalvibes.model.effect.DoubleControllerDamageToOpponentsAndTheirPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -1541,8 +1543,7 @@ class RunedTerrorTest extends BaseCardTest {
         regenerated.setTimesRegeneratedThisTurn(regenerated.getTimesRegeneratedThisTurn() + 1);
         gd.playersWhoForetoldThisTurn.add(player2.getId());
         gd.playersWhoseSpeedIncreasedThisTurn.add(player2.getId());
-        gd.playersWhoPlayedCardFromExileThisTurn.add(player2.getId());
-        gd.playersWhoPlayedOrCastFromOutsideHandThisTurn.add(player2.getId());
+        gd.recordEarlierThisTurn(new SpellEvent.Cast(new GrizzlyBears(), player2.getId(), Zone.EXILE, null));
         exileFromGraveyard(player2, new GrizzlyBears());
         exileFromGraveyard(player2, new Card());
         exileFromGraveyard(player2, new Card());
@@ -1556,8 +1557,8 @@ class RunedTerrorTest extends BaseCardTest {
         assertThat(regenerated.getTimesRegeneratedThisTurn()).isEqualTo(1);
         assertThat(gd.playersWhoForetoldThisTurn).containsExactly(player2.getId());
         assertThat(gd.playersWhoseSpeedIncreasedThisTurn).containsExactly(player2.getId());
-        assertThat(gd.playersWhoPlayedCardFromExileThisTurn).containsExactly(player2.getId());
-        assertThat(gd.playersWhoPlayedOrCastFromOutsideHandThisTurn).containsExactly(player2.getId());
+        assertThat(CastHistory.playedCardFromExile(gd.turnHistory(), player2.getId())).isTrue();
+        assertThat(CastHistory.playedOrCastFromOutsideHand(gd.turnHistory(), player2.getId())).isTrue();
         assertThat(ZoneMoveHistory.departures(gd.turnHistory(), null, Zone.GRAVEYARD))
                 .extracting(ZoneMoveHistory.CardMove::ownerId).containsOnly(player2.getId()).hasSize(3);
         assertThat(ZoneMoveHistory.departures(gd.turnHistory(), player2.getId(), Zone.GRAVEYARD))
@@ -1572,8 +1573,8 @@ class RunedTerrorTest extends BaseCardTest {
         assertThat(regenerated.getTimesRegeneratedThisTurn()).isZero();
         assertThat(gd.playersWhoForetoldThisTurn).isEmpty();
         assertThat(gd.playersWhoseSpeedIncreasedThisTurn).isEmpty();
-        assertThat(gd.playersWhoPlayedCardFromExileThisTurn).isEmpty();
-        assertThat(gd.playersWhoPlayedOrCastFromOutsideHandThisTurn).isEmpty();
+        assertThat(CastHistory.playedCardFromExile(gd.turnHistory(), player2.getId())).isFalse();
+        assertThat(CastHistory.playedOrCastFromOutsideHand(gd.turnHistory(), player2.getId())).isFalse();
         assertThat(ZoneMoveHistory.departures(gd.turnHistory(), null, Zone.GRAVEYARD)).isEmpty();
         assertThat(ZoneMoveHistory.countArrivals(gd.turnHistory(), null, Zone.EXILE, move -> true)).isZero();
         assertThat(DepartureHistory.countCreaturesExiledUnder(gd.turnHistory(), player1.getId())).isZero();

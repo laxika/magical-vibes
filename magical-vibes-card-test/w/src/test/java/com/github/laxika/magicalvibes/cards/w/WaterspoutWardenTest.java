@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 @CardUsed({WaterspoutWarden.class, ThreeTreeMascot.class, Island.class})
 class WaterspoutWardenTest extends BaseCardTest {
@@ -104,8 +105,6 @@ class WaterspoutWardenTest extends BaseCardTest {
     }
 
     private void recordEntry(UUID controllerId, Card card) {
-        gd.permanentsEnteredBattlefieldThisTurn
-                .computeIfAbsent(controllerId, ignored -> new ArrayList<>())
-                .add(card);
+        enteredEarlierThisTurn(gd, controllerId, card);
     }
 }

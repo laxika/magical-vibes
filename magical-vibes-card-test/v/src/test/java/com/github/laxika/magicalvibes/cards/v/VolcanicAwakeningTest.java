@@ -15,6 +15,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({VolcanicAwakening.class, Forest.class, BenalishCavalry.class})
 class VolcanicAwakeningTest extends BaseCardTest {
@@ -47,8 +48,8 @@ class VolcanicAwakeningTest extends BaseCardTest {
     @DisplayName("Storm creates one copy for each spell cast before Volcanic Awakening")
     void stormCreatesCopiesForEachPriorSpell() {
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
-        gd.recordSpellCast(player1.getId(), new BenalishCavalry());
-        gd.recordSpellCast(player2.getId(), new BenalishCavalry());
+        castEarlierThisTurn(gd, player1.getId(), new BenalishCavalry());
+        castEarlierThisTurn(gd, player2.getId(), new BenalishCavalry());
 
         castVolcanicAwakening(forest.getId());
         harness.passBothPriorities();
@@ -62,7 +63,7 @@ class VolcanicAwakeningTest extends BaseCardTest {
     void stormCopyMayBeRetargetedToAnotherLand() {
         Permanent originalTarget = harness.addToBattlefieldAndReturn(player2, new Forest());
         Permanent newTarget = harness.addToBattlefieldAndReturn(player2, new Forest());
-        gd.recordSpellCast(player1.getId(), new BenalishCavalry());
+        castEarlierThisTurn(gd, player1.getId(), new BenalishCavalry());
 
         castVolcanicAwakening(originalTarget.getId());
         harness.passBothPriorities();
@@ -107,7 +108,7 @@ class VolcanicAwakeningTest extends BaseCardTest {
     void stormCopyKeepsOriginalTargetWhenDeclined() {
         Permanent originalTarget = harness.addToBattlefieldAndReturn(player2, new Forest());
         Permanent otherLand = harness.addToBattlefieldAndReturn(player2, new Forest());
-        gd.recordSpellCast(player1.getId(), new BenalishCavalry());
+        castEarlierThisTurn(gd, player1.getId(), new BenalishCavalry());
 
         castVolcanicAwakening(originalTarget.getId());
         harness.passBothPriorities();
@@ -125,10 +126,10 @@ class VolcanicAwakeningTest extends BaseCardTest {
     @DisplayName("Spells cast after Volcanic Awakening do not increase its storm count")
     void laterSpellsDoNotIncreaseStormCount() {
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
-        gd.recordSpellCast(player2.getId(), new BenalishCavalry());
+        castEarlierThisTurn(gd, player2.getId(), new BenalishCavalry());
 
         castVolcanicAwakening(forest.getId());
-        gd.recordSpellCast(player2.getId(), new BenalishCavalry());
+        castEarlierThisTurn(gd, player2.getId(), new BenalishCavalry());
         harness.passBothPriorities();
 
         // The copies wait off the stack until their targets are decided (CR 707.10c).

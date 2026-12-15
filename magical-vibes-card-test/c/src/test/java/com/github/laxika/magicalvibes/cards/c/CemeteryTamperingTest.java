@@ -153,7 +153,7 @@ class CemeteryTamperingTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new AirElemental(), new AirElemental(), new AirElemental()));
 
         advanceToUpkeep(player1);
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         if (gd.interaction.activeInteraction() != null) {
@@ -162,7 +162,7 @@ class CemeteryTamperingTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Forest");
         assertThat(gd.findExiledCard(imprinted.getId())).isNotNull();
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.enteredEarlierThisTurn;
 
 @CardUsed({PrematureBurial.class, AshcoatBear.class, DrudgeReavers.class, Island.class})
 class PrematureBurialTest extends BaseCardTest {
@@ -25,7 +26,7 @@ class PrematureBurialTest extends BaseCardTest {
     @DisplayName("Destroys a nonblack creature that entered this turn")
     void destroysCreatureThatEnteredThisTurn() {
         Card creature = new AshcoatBear();
-        addEligibleCreature(creature, gd.permanentsEnteredBattlefieldThisTurn);
+        addCreatureEnteredThisTurn(creature);
 
         castPrematureBurial(creature);
 
@@ -47,7 +48,7 @@ class PrematureBurialTest extends BaseCardTest {
     @DisplayName("Cannot target a black creature")
     void cannotTargetBlackCreature() {
         Card creature = new DrudgeReavers();
-        addEligibleCreature(creature, gd.permanentsEnteredBattlefieldThisTurn);
+        addCreatureEnteredThisTurn(creature);
 
         assertThatThrownBy(() -> castPrematureBurial(creature))
                 .isInstanceOf(IllegalStateException.class)
@@ -70,7 +71,7 @@ class PrematureBurialTest extends BaseCardTest {
     void cannotTargetNoncreaturePermanent() {
         Card land = new Island();
         harness.addToBattlefield(player2, land);
-        gd.permanentsEnteredBattlefieldThisTurn.put(player2.getId(), new ArrayList<>(List.of(land)));
+        enteredEarlierThisTurn(gd, player2.getId(), new ArrayList<>(List.of(land)));
 
         assertThatThrownBy(() -> castPrematureBurial(land))
                 .isInstanceOf(IllegalStateException.class)
@@ -83,7 +84,7 @@ class PrematureBurialTest extends BaseCardTest {
     @DisplayName("Cannot target a creature before your first turn ends")
     void cannotTargetCreatureBeforeYourFirstTurnEnds() {
         Card creature = new AshcoatBear();
-        addEligibleCreature(creature, gd.permanentsEnteredBattlefieldThisTurn);
+        addCreatureEnteredThisTurn(creature);
 
         assertThatThrownBy(() -> castPrematureBurial(creature, 1))
                 .isInstanceOf(IllegalStateException.class)
@@ -158,6 +159,14 @@ class PrematureBurialTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player1, List.of(new Island(), new Island(), new Island(), new Island()));
         harness.setLibrary(player2, List.of(new Island(), new Island(), new Island(), new Island()));
+    }
+
+    private void addCreatureEnteredThisTurn(Card creature) {
+        harness.addToBattlefield(player2, creature);
+        enteredEarlierThisTurn(gd, player2.getId(), creature);
+        gd.permanentsEnteredSincePlayerLastTurnEnded
+                .computeIfAbsent(player1.getId(), id -> new java.util.HashSet<>())
+                .add(creature.getId());
     }
 
     private void addEligibleCreature(Card creature,

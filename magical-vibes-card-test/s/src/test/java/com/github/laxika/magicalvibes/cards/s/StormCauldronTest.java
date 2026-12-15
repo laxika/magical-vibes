@@ -160,7 +160,7 @@ class StormCauldronTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.playLand(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(2);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(2);
         harness.assertOnBattlefield(player1, "Forest");
     }
 
@@ -217,7 +217,7 @@ class StormCauldronTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.playLand(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "Forest");
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(2);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(2);
     }
 
     @Test

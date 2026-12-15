@@ -5649,7 +5649,6 @@ public class SpellCastingService {
             Card landFace = selectedModalDoubleFacedLandFace(card, effectiveXValue);
             Permanent permanent = new Permanent(playingModalBackLand ? preparedCard : card);
             permanent.setCard(landFace);
-            gameData.recordLandPlayedThisTurn(playerId, landFace);
             gameLogService.append(gameData, GameLog.playerPlays(player.getUsername(), landFace));
             log.info("Game {} - {} plays {}", gameData.id, player.getUsername(), landFace.getName());
             if (cloneService.prepareCloneReplacementEffect(gameData, playerId, landFace, null, effectiveXValue, true)) {
@@ -5660,14 +5659,19 @@ public class SpellCastingService {
 
             // A land whose entry is replaced by "sacrifice an untapped [land] instead" (Balduvian
             // Trading Post) parks the entry on a permanent choice; ETB effects and auto-pass must
-            // wait until that choice resumes the entry.
+            // wait until that choice resumes the entry, which is when that land is played. Playing a land puts it onto
+            // the battlefield (CR 305.1): a land on it is played even while its entering still asks for a choice.
+            boolean landEntered = !gameData.interaction.isAwaitingInput()
+                || gameData.playerBattlefields.getOrDefault(playerId, List.of()).contains(permanent);
             if (!gameData.interaction.isAwaitingInput()) {
                 // Process ETB effects for lands (e.g. Glimmerpost)
                 battlefieldEntryService.processLandETBEffects(gameData, playerId, landFace);
-                if (!gameData.interaction.isAwaitingInput()) {
-                    ActionEvents.landPlayed(gameData, playerId, landFace);
-                    turnProgressionService.resolveAutoPass(gameData);
-                }
+            }
+            if (landEntered) {
+                ActionEvents.landPlayed(gameData, playerId, landFace);
+            }
+            if (!gameData.interaction.isAwaitingInput()) {
+                turnProgressionService.resolveAutoPass(gameData);
             }
         } else if (castingFaceDown
                 || castCharacteristics.hasType(CardType.CREATURE)
@@ -7283,7 +7287,7 @@ public class SpellCastingService {
         }
         if (costs.landDropCost()) {
             additionalSpellCostService.validateLandDropCost(gameData, player, card);
-            gameData.recordLandPlayedThisTurn(player.getId(), card);
+            gameData.payLandDrop(player.getId());
         }
         if (costs.payLifeCost() != null) {
             paySpellLifeCost(gameData, player, card, costs.payLifeCost(), resolvedXValue);
@@ -10119,19 +10123,23 @@ public class SpellCastingService {
             permanent.tap();
         }
         battlefieldEntryService.putLandOntoBattlefield(gameData, playerId, permanent, Zone.GRAVEYARD);
-        gameData.recordLandPlayedThisTurn(playerId, landFace);
 
         gameLogService.append(gameData,
                 GameLog.playerPlays(player.getUsername(), landFace, " from graveyard."));
 
         log.info("Game {} - {} plays {} from graveyard", gameData.id, player.getUsername(), landFace.getName());
 
+        // Playing a land puts it onto the battlefield (CR 305.1): it is played even while its entering still asks
+        // for a choice, and a land whose entry waits on one is played as that choice completes the entry.
+        boolean landEntered = !gameData.interaction.isAwaitingInput()
+                || gameData.playerBattlefields.getOrDefault(playerId, List.of()).contains(permanent);
         if (!gameData.interaction.isAwaitingInput()) {
             battlefieldEntryService.processLandETBEffects(gameData, playerId, landFace);
         }
+        if (landEntered) {
+            ActionEvents.landPlayed(gameData, playerId, landFace, Zone.GRAVEYARD);
+        }
         if (!gameData.interaction.isAwaitingInput()) {
-            ActionEvents.landPlayed(
-                    gameData, playerId, landFace, Zone.GRAVEYARD);
             turnProgressionService.resolveAutoPass(gameData);
         }
     }
@@ -10185,7 +10193,6 @@ public class SpellCastingService {
             permanent.tap();
         }
         permanent.setEnteredFromExile(true);
-        gameData.recordLandPlayedThisTurn(player.getId(), landFace);
         gameLogService.append(gameData,
                 GameLog.playerPlays(player.getUsername(), landFace,
                         " from exile."));
@@ -10193,12 +10200,15 @@ public class SpellCastingService {
                 gameData.id, player.getUsername(), landFace.getName());
         battlefieldEntryService.putLandOntoBattlefield(gameData, player.getId(), permanent, Zone.EXILE);
 
+        // Playing a land puts it onto the battlefield (CR 305.1): it is played even while its entering still asks
+        // for a choice, and a land whose entry waits on one is played as that choice completes the entry.
+        boolean landEntered = !gameData.interaction.isAwaitingInput()
+                || gameData.playerBattlefields.getOrDefault(player.getId(), List.of()).contains(permanent);
         if (!gameData.interaction.isAwaitingInput()) {
             battlefieldEntryService.processLandETBEffects(gameData, player.getId(), landFace);
         }
-        if (!gameData.interaction.isAwaitingInput()) {
-            ActionEvents.landPlayed(
-                    gameData, player.getId(), landFace, Zone.EXILE, exiledEntry);
+        if (landEntered) {
+            ActionEvents.landPlayed(gameData, player.getId(), landFace, Zone.EXILE, exiledEntry);
         }
         return true;
     }
@@ -10299,7 +10309,6 @@ public class SpellCastingService {
             permanent.tap();
         }
         permanent.setEnteredFromExile(!fromOutsideGame);
-        gameData.recordLandPlayedThisTurn(playerId, landFace);
         gameLogService.append(gameData, GameLog.playerPlays(player.getUsername(), landFace,
                 fromOutsideGame ? " from outside the game." : " from exile."));
         log.info("Game {} - {} plays {} from {}", gameData.id, player.getUsername(), landFace.getName(),
@@ -10311,11 +10320,17 @@ public class SpellCastingService {
         // A sideboard card is outside the game (CR 400.11a): it enters from there, not from exile.
         battlefieldEntryService.putLandOntoBattlefield(gameData, playerId, permanent,
                 fromOutsideGame ? Zone.OUTSIDE_GAME : Zone.EXILE);
+        // Playing a land puts it onto the battlefield (CR 305.1): it is played even while its entering still asks
+        // for a choice, and a land whose entry waits on one is played as that choice completes the entry.
+        boolean landEntered = !gameData.interaction.isAwaitingInput()
+                || gameData.playerBattlefields.getOrDefault(playerId, List.of()).contains(permanent);
         if (!gameData.interaction.isAwaitingInput()) {
             battlefieldEntryService.processLandETBEffects(gameData, playerId, landFace);
         }
-        if (!gameData.interaction.isAwaitingInput()) {
+        if (landEntered) {
             ActionEvents.landPlayed(gameData, playerId, landFace, sourceZone, copy ? null : entry);
+        }
+        if (!gameData.interaction.isAwaitingInput()) {
             turnProgressionService.resolveAutoPass(gameData);
         }
     }
@@ -11165,9 +11180,6 @@ public class SpellCastingService {
             throw new IllegalStateException("Exile play limit has been reached");
         }
         gameData.removeFromExile(exileCardId);
-        if (!copy) {
-            gameData.recordCardPlayedFromExile(playerId);
-        }
     }
 
     /**
@@ -11499,7 +11511,6 @@ public class SpellCastingService {
         landFace = selectedModalDoubleFacedLandFace(physicalCard, modeEncoding);
         Permanent permanent = new Permanent(physicalCard);
         permanent.setCard(landFace);
-        gameData.recordLandPlayedThisTurn(playerId, landFace);
         gameLogService.append(gameData,
                 GameLog.playerPlays(player.getUsername(), landFace, " from the top of their library."));
         log.info("Game {} - {} plays {} from library top", gameData.id, player.getUsername(), landFace.getName());
@@ -11513,11 +11524,17 @@ public class SpellCastingService {
                 && gameData.playerBattlefields.getOrDefault(playerId, List.of()).contains(permanent)) {
             graveyardReturnSupport.trackStolenCreature(gameData, permanent.getId(), playerId, libraryOwnerId);
         }
+        // Playing a land puts it onto the battlefield (CR 305.1): it is played even while its entering still asks
+        // for a choice, and a land whose entry waits on one is played as that choice completes the entry.
+        boolean landEntered = !gameData.interaction.isAwaitingInput()
+                || gameData.playerBattlefields.getOrDefault(playerId, List.of()).contains(permanent);
         if (!gameData.interaction.isAwaitingInput()) {
             battlefieldEntryService.processLandETBEffects(gameData, playerId, landFace);
         }
-        if (!gameData.interaction.isAwaitingInput()) {
+        if (landEntered) {
             ActionEvents.landPlayed(gameData, playerId, landFace, Zone.LIBRARY);
+        }
+        if (!gameData.interaction.isAwaitingInput()) {
             turnProgressionService.resolveAutoPass(gameData);
         }
     }

@@ -88,7 +88,7 @@ class ParcelbeastTest extends BaseCardTest {
         addCreatureReady(player1, new Parcelbeast());
         Forest forest = new Forest();
         harness.setLibrary(player1, List.of(forest));
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, null);
@@ -96,7 +96,7 @@ class ParcelbeastTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(findPermanent(player1, "Forest").getCard()).isSameAs(forest);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

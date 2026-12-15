@@ -72,7 +72,7 @@ class GixYawgmothPraetorTest extends BaseCardTest {
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == bears
                 && entry.getControllerId().equals(player1.getId()));
         harness.assertOnBattlefield(player1, "Swamp");
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.exiledCards).isEmpty();
     }
 
@@ -109,7 +109,7 @@ class GixYawgmothPraetorTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(swamp));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.BLACK, 3);
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
 
         harness.activateAbility(player1, 0, 0, 1, player2.getId());
         harness.handleCardChosen(player1, 0);
@@ -118,7 +118,7 @@ class GixYawgmothPraetorTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Swamp");
         assertThat(gd.exiledCards).extracting(exiled -> exiled.card()).containsExactly(swamp);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

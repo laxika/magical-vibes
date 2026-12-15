@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.rules.SagaEvent;
 import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.Card;
@@ -148,8 +149,7 @@ public class SagaChapterService {
     public void triggerSagaChapter(GameData gameData, Permanent sagaPermanent, Card card,
                                    UUID controllerId, int loreCount) {
         if (sagaPermanent != null && loreCount != sagaPermanent.getCounterCount(CounterType.LORE)
-                && gameData.permanentsEnteredBattlefieldThisTurn.values().stream()
-                .flatMap(List::stream).anyMatch(entered -> entered.getId().equals(card.getId()))
+                && EntryHistory.entered(gameData.turnHistory(), card.getId())
                 && hasReadAhead(gameData, controllerId, sagaPermanent)) {
             return;
         }

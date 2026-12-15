@@ -148,7 +148,7 @@ class OmnathLocusOfCreationTest extends BaseCardTest {
     }
 
     private void resolveLandfall(Card land) {
-        gd.landsPlayedThisTurn.put(player1.getId(), 0);
+        harness.allowAnotherLandPlay(player1);
         harness.setHand(player1, List.of(land));
         harness.playLand(player1, 0);
         harness.passBothPriorities();

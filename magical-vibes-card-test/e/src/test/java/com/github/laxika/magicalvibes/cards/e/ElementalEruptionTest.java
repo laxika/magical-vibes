@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({ElementalEruption.class, GrizzlyBears.class})
 class ElementalEruptionTest extends BaseCardTest {
@@ -40,8 +41,8 @@ class ElementalEruptionTest extends BaseCardTest {
     @DisplayName("Storm creates one copy for each spell cast before Elemental Eruption")
     void stormCopiesForEachPriorSpell() {
         GameData gd = harness.getGameData();
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
-        gd.recordSpellCast(player2.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player2.getId(), new GrizzlyBears());
 
         castElementalEruption();
 
@@ -79,9 +80,9 @@ class ElementalEruptionTest extends BaseCardTest {
     @Test
     @DisplayName("Storm counts are fixed when cast and exclude spells recorded afterward")
     void stormDoesNotCountLaterSpells() {
-        gd.recordSpellCast(player2.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player2.getId(), new GrizzlyBears());
         castElementalEruption();
-        gd.recordSpellCast(player2.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player2.getId(), new GrizzlyBears());
 
         harness.passBothPriorities();
 

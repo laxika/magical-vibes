@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({FieryEncore.class, GuardianAugmenter.class, SolemnSimulacrum.class, MyriadLandscape.class,
         DarettiScrapSavant.class})
@@ -71,8 +72,8 @@ class FieryEncoreTest extends BaseCardTest {
     @Test
     @DisplayName("Storm creates one copy for each spell cast before Fiery Encore")
     void stormCopiesForEachPriorSpell() {
-        gd.recordSpellCast(player1.getId(), new GuardianAugmenter());
-        gd.recordSpellCast(player2.getId(), new GuardianAugmenter());
+        castEarlierThisTurn(gd, player1.getId(), new GuardianAugmenter());
+        castEarlierThisTurn(gd, player2.getId(), new GuardianAugmenter());
         harness.setHand(player1, List.of(new FieryEncore(), new SolemnSimulacrum(), new SolemnSimulacrum(), new SolemnSimulacrum()));
         harness.addMana(player1, ManaColor.RED, 5);
 
@@ -137,8 +138,8 @@ class FieryEncoreTest extends BaseCardTest {
     @Test
     @DisplayName("Every storm copy and the original discard and draw independently")
     void stormCopiesEachDiscardAndDraw() {
-        gd.recordSpellCast(player1.getId(), new GuardianAugmenter());
-        gd.recordSpellCast(player2.getId(), new GuardianAugmenter());
+        castEarlierThisTurn(gd, player1.getId(), new GuardianAugmenter());
+        castEarlierThisTurn(gd, player2.getId(), new GuardianAugmenter());
         Card firstDiscard = new MyriadLandscape();
         Card secondDiscard = new MyriadLandscape();
         Card thirdDiscard = new MyriadLandscape();

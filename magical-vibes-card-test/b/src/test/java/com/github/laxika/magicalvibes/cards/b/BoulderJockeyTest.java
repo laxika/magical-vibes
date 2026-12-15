@@ -27,7 +27,7 @@ class BoulderJockeyTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
 
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }
 
@@ -35,7 +35,7 @@ class BoulderJockeyTest extends BaseCardTest {
     @DisplayName("It can't be cast without a land drop left")
     void cannotCastWithoutAnAvailableLandDrop() {
         harness.setHand(player1, List.of(new BoulderJockey()));
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -59,7 +59,7 @@ class BoulderJockeyTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().isToken())
                 .findFirst()
                 .orElseThrow();
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(boulder.isTapped()).isTrue();
         // Auto-pass has already cleared combat state; Jockey and its attacking
         // Boulder dealt 4 and 3 damage before this assertion.
@@ -83,7 +83,7 @@ class BoulderJockeyTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isZero();
         assertThat(findPermanents(player1, "Boulder")).isEmpty();
     }
 
@@ -98,13 +98,13 @@ class BoulderJockeyTest extends BaseCardTest {
     @DisplayName("A player with no land drop left isn't asked to pay {D}, and no Boulder is made (CR 118.3)")
     void playerWithoutARemainingLandDropIsNotAsked() {
         addCreatureReady(player1);
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(findPermanents(player1, "Boulder")).isEmpty();
     }
 
@@ -121,7 +121,7 @@ class BoulderJockeyTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         harness.passBothPriorities();
 
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(findPermanents(player1, "Boulder")).hasSize(1);
         harness.assertLife(player2, 9);
     }

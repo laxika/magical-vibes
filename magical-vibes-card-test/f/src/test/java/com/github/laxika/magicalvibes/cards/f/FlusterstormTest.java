@@ -17,6 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({Flusterstorm.class, GrizzlyBears.class, MightOfOaks.class, CounselOfTheSoratami.class, Island.class})
 class FlusterstormTest extends BaseCardTest {
@@ -119,8 +120,8 @@ class FlusterstormTest extends BaseCardTest {
     @Test
     @DisplayName("Storm creates one copy for each spell cast before Flusterstorm")
     void stormCreatesCopiesForEachPriorSpell() {
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
-        gd.recordSpellCast(player2.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player2.getId(), new GrizzlyBears());
 
         CounselOfTheSoratami counsel = new CounselOfTheSoratami();
         harness.setHand(player1, List.of(counsel));

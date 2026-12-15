@@ -1265,7 +1265,7 @@ class EasyAiDecisionEngineTest {
 
             assertThat(easyAi.prepareModalSpellCast(testGd, disruption).modeIndex()).isEqualTo(1);
 
-            testGd.landsPlayedThisTurn.put(aiTestPlayer.getId(), 1);
+            testGd.payLandDrop(aiTestPlayer.getId());
 
             assertThat(easyAi.prepareModalSpellCast(testGd, disruption)).isNull();
         }

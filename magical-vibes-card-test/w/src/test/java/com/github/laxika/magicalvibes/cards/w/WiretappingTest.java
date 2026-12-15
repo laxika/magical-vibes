@@ -186,7 +186,7 @@ class WiretappingTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(p -> p.getCard() instanceof Island).hasSize(1);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(List.of(firstLand, secondLand).stream()
                 .filter(card -> gd.findExiledCard(card.getId()) != null).count()).isEqualTo(1);
     }

@@ -66,7 +66,7 @@ class FollowTheTracksTest extends BaseCardTest {
 
     @Test
     void conjuringAGateDoesNotUseOrRequireALandPlay() {
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
         harness.castFromHand(player1, new FollowTheTracks(), "{2}{G}");
         harness.passBothPriorities();
         PendingInteraction.SpellbookDraftChoice choice =
@@ -76,7 +76,7 @@ class FollowTheTracksTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 
         harness.assertOnBattlefield(player1, chosen.getName());
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

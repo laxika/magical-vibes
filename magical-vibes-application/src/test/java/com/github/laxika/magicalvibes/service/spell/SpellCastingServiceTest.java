@@ -1122,11 +1122,11 @@ class SpellCastingServiceTest {
             Card land = createLand("Test Plains");
             setHand(player1Id, List.of(land));
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
-            int beforeCount = gd.landsPlayedThisTurn.getOrDefault(player1Id, 0);
+            int beforeCount = gd.landsPlayedThisTurn(player1Id);
 
             svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
-            assertThat(gd.landsPlayedThisTurn.get(player1Id)).isEqualTo(beforeCount + 1);
+            assertThat(gd.landsPlayedThisTurn(player1Id)).isEqualTo(beforeCount + 1);
             // Land-play special action fires "when you play a land" triggers, not spell-cast ones
             assertThat(rulesEvents(gd)).anySatisfy(event -> assertThat(event)
                     .isEqualTo(new SpellEvent.LandPlayed(player1Id, land, Zone.HAND, null)));
@@ -1204,17 +1204,16 @@ class SpellCastingServiceTest {
         }
 
         @Test
-        @DisplayName("Creature casting increments spellsCastThisTurn")
+        @DisplayName("Casting a creature announces it as cast once (the turn history counts the cast)")
         void creatureIncrementsSpellCount() {
             Card creature = createCreature("Test Bear", "{1}{G}");
             setHand(player1Id, List.of(creature));
             addMana(player1Id, ManaColor.GREEN, 2);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
-            int beforeCount = gd.getSpellsCastThisTurnCount(player1Id);
 
             svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
-            assertThat(gd.getSpellsCastThisTurnCount(player1Id)).isEqualTo(beforeCount + 1);
+            assertThat(castAnnouncements()).isEqualTo(1);
         }
     }
 
@@ -1985,15 +1984,13 @@ class SpellCastingServiceTest {
     class FinishSpellCast {
 
         @Test
-        @DisplayName("Increments spellsCastThisTurn counter")
+        @DisplayName("Announces the spell as cast from the hand (the turn history counts the cast)")
         void incrementsSpellCount() {
-            int before = gd.getSpellsCastThisTurnCount(player1Id);
             Card dummy = createCreature("Dummy", "{G}");
 
             svc.finishSpellCast(gd, player1Id, player1,
                     gd.playerHands.get(player1Id), dummy);
 
-            assertThat(gd.getSpellsCastThisTurnCount(player1Id)).isEqualTo(before + 1);
             verify(gameLogService).append(eq(gd), any(GameLogEntry.class));
             verify(mutationCoordinator).invalidateAllPlayerViews(gd);
             verify(spellEvents).cast(eq(gd), eq(dummy), eq(player1Id), eq(Zone.HAND), isNull(), anyBoolean());
@@ -2302,18 +2299,17 @@ class SpellCastingServiceTest {
         }
 
         @Test
-        @DisplayName("Playing from exile increments spellsCastThisTurn")
+        @DisplayName("Casting from exile announces the spell as cast once (the turn history counts the cast)")
         void exilePlayIncrementsSpellCount() {
             Card creature = createCreature("Exiled Bear", "{G}");
             gd.addToExile(player1Id, creature);
             gd.grantExilePlayPermission(creature.getId(), player1Id, Duration.PERMANENT);
             when(castingPermissionService.exilePlayPermissionAdmits(gd, player1Id, creature.getId(), creature, false)).thenReturn(true);
             addMana(player1Id, ManaColor.GREEN, 1);
-            int before = gd.getSpellsCastThisTurnCount(player1Id);
 
             svc.playCardFromExile(gd, player1, CastRequest.forCard(creature.getId()).build());
 
-            assertThat(gd.getSpellsCastThisTurnCount(player1Id)).isEqualTo(before + 1);
+            assertThat(castAnnouncements()).isEqualTo(1);
         }
     }
 
@@ -2684,5 +2680,12 @@ class SpellCastingServiceTest {
             assertThat(SpellCastingService.asksForUnnamedSourceCastCost(
                     new com.github.laxika.magicalvibes.cards.g.GrizzlyBears())).isFalse();
         }
+    }
+
+    /** How many times the mocked {@code SpellEvents} was told a spell became cast, through any of its overloads. */
+    private long castAnnouncements() {
+        return org.mockito.Mockito.mockingDetails(spellEvents).getInvocations().stream()
+                .filter(invocation -> invocation.getMethod().getName().equals("cast"))
+                .count();
     }
 }

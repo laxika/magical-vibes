@@ -216,7 +216,7 @@ class ScoutsWarningTest extends BaseCardTest {
         harness.playLand(player1, 0);
 
         assertThat(countPermanents(player1, "Dryad Arbor")).isEqualTo(1);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }
 

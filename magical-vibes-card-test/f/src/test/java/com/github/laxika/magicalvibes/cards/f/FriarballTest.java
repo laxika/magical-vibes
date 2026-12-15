@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({Friarball.class, Forest.class, GrizzlyBears.class, Shock.class, Blaze.class,
         GladeOfThePumpSpells.class, CivicWayfinder.class})
@@ -34,9 +35,9 @@ class FriarballTest extends BaseCardTest {
     @Test
     @DisplayName("Coststorm copies for each distinct prior spell and land mana value")
     void coststormCopiesForDistinctManaValues() {
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
-        gd.recordSpellCast(player1.getId(), new GrizzlyBears());
-        gd.recordSpellCast(player1.getId(), new Shock());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
+        castEarlierThisTurn(gd, player1.getId(), new Shock());
         harness.setHand(player1, List.of(new Forest()));
         harness.playLand(player1, 0);
 
@@ -65,7 +66,7 @@ class FriarballTest extends BaseCardTest {
 
     @Test
     void doesNotCountOpponentsSpells() {
-        gd.recordSpellCast(player2.getId(), new Shock());
+        castEarlierThisTurn(gd, player2.getId(), new Shock());
 
         castFriarball();
 
@@ -80,7 +81,7 @@ class FriarballTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.playLand(player1, 0);
         resolveAllTriggers();
-        gd.recordSpellCast(player1.getId(), new CivicWayfinder());
+        castEarlierThisTurn(gd, player1.getId(), new CivicWayfinder());
 
         castFriarball();
 

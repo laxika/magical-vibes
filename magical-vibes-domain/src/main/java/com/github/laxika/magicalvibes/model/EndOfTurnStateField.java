@@ -16,9 +16,9 @@ package com.github.laxika.magicalvibes.model;
  *   <li>the delayed and global triggered abilities that end this turn ({@link Kind#LIST}, so one used in between
  *       is not restored), Stolen Uniform's "when you lose control of that Equipment this turn" ones included, which
  *       {@code GameData.endControlLossDelayedAbilitiesOfThisTurn} ends only after control is recomputed;</li>
- *   <li>the game's turn-history records: the speed, play-from-exile, cast-from-outside-hand, foretell and
- *       first-non-draw-step-draw records, the exiled-card count, and the left-the-graveyard and creature-exile
- *       records ({@link Kind#COUNTS} by player for the counts).</li>
+ *   <li>the game's turn-history records: the speed, foretell and first-non-draw-step-draw records, the
+ *       exiled-card count, and the left-the-graveyard and creature-exile records ({@link Kind#COUNTS} by player
+ *       for the counts).</li>
  * </ul>
  *
  * <p>A "this turn" record read from the turn's rules events ({@code GameData.turnHistory()}) gets no constant either:
@@ -48,8 +48,6 @@ public enum EndOfTurnStateField {
     CREATURES_THAT_CREWED(Kind.SET),
     GAME_TEMPORARY_GLOBAL_TRIGGERED_ABILITIES_THIS_TURN(Kind.LIST),
     GAME_PLAYERS_WHOSE_SPEED_INCREASED(Kind.SET),
-    GAME_PLAYERS_WHO_PLAYED_CARD_FROM_EXILE(Kind.SET),
-    GAME_PLAYERS_WHO_PLAYED_OR_CAST_FROM_OUTSIDE_HAND(Kind.SET),
     GAME_PLAYERS_WHO_FORETOLD(Kind.SET),
     GAME_FIRST_NON_DRAW_STEP_DRAW_REPLACEMENTS_USED(Kind.SET);
 

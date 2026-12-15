@@ -182,7 +182,7 @@ class DjinnOfWishesTest extends BaseCardTest {
         // Removed from library
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(forest);
         // Land play was consumed
-        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -203,7 +203,7 @@ class DjinnOfWishesTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Forest");
         assertThat(gd.getPlayerExiledCards(player1.getId())).noneMatch(c -> c.getName().equals("Forest"));
-        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isEqualTo(1);
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -221,7 +221,7 @@ class DjinnOfWishesTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).anyMatch(c -> c.getName().equals("Forest"));
-        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isZero();
     }
 
     // ===== Land already played — land gets exiled =====
@@ -234,7 +234,7 @@ class DjinnOfWishesTest extends BaseCardTest {
         gd.playerDecks.get(player1.getId()).addFirst(forest);
 
         // Simulate having already played a land
-        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+        gd.payLandDrop(player1.getId());
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -329,7 +329,7 @@ class DjinnOfWishesTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(forest);
         harness.assertNotOnBattlefield(player1, "Forest");
-        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(gd.landDropsUsedThisTurn(player1.getId())).isZero();
     }
 
     @Test

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPerman
 import com.github.laxika.magicalvibes.model.effect.EsixFractalBloomEffect;
 import com.github.laxika.magicalvibes.model.effect.FirstTokenCreationCopiesAttachedPermanentEffect;
 import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
+import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -158,7 +159,7 @@ public class EsixTokenReplacementSupport {
     }
 
     private Permanent availableAttachedCopy(GameData gameData, UUID controllerId) {
-        if (gameData.playersWhoCreatedTokensThisTurn.contains(controllerId)) {
+        if (EntryHistory.createdToken(gameData.turnHistory(), controllerId)) {
             return null;
         }
         for (var active : gameQueryService.activeStaticEffects(gameData, controllerId,
@@ -175,7 +176,7 @@ public class EsixTokenReplacementSupport {
 
     private Permanent availableEsix(GameData gameData, UUID controllerId) {
         if (!controllerId.equals(gameData.activePlayerId)
-                || gameData.playersWhoCreatedTokensThisTurn.contains(controllerId)) {
+                || EntryHistory.createdToken(gameData.turnHistory(), controllerId)) {
             return null;
         }
         List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);

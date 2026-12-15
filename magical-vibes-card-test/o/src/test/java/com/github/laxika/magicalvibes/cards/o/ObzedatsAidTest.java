@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -161,8 +162,7 @@ class ObzedatsAidTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Unflinching Courage");
         harness.assertNotOnBattlefield(player1, "Unflinching Courage");
-        assertThat(gd.permanentsEnteredBattlefieldThisTurn.getOrDefault(player1.getId(), List.of()))
-                .noneMatch(card -> card.getId().equals(aura.getId()));
+        assertThat(EntryHistory.entered(gd.turnHistory(), aura.getId())).isFalse();
     }
 
     private void prepareReturn(Card card) {

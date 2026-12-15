@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({ApproachOfTheSecondSun.class, HazeOfPollen.class})
 class ApproachOfTheSecondSunTest extends BaseCardTest {
@@ -44,7 +45,7 @@ class ApproachOfTheSecondSunTest extends BaseCardTest {
     @DisplayName("Wins the game when casting a second same-named spell from hand this game")
     void secondCastFromHandWinsGame() {
         // A prior Approach was cast earlier this game.
-        gd.recordSpellCast(player1.getId(), new ApproachOfTheSecondSun());
+        castEarlierThisTurn(gd, player1.getId(), new ApproachOfTheSecondSun());
 
         harness.castFromHand(player1, new ApproachOfTheSecondSun(), "{6}{W}");
         harness.passBothPriorities();
@@ -108,7 +109,7 @@ class ApproachOfTheSecondSunTest extends BaseCardTest {
 
     @Test
     void opponentsPriorCastDoesNotSatisfyWinCondition() {
-        gd.recordSpellCast(player2.getId(), new ApproachOfTheSecondSun());
+        castEarlierThisTurn(gd, player2.getId(), new ApproachOfTheSecondSun());
         harness.setLife(player1, 20);
 
         harness.castFromHand(player1, new ApproachOfTheSecondSun(), "{6}{W}");
@@ -138,7 +139,7 @@ class ApproachOfTheSecondSunTest extends BaseCardTest {
 
     @Test
     void castFromExileCannotWinEvenAfterPriorCast() {
-        gd.recordSpellCast(player1.getId(), new ApproachOfTheSecondSun());
+        castEarlierThisTurn(gd, player1.getId(), new ApproachOfTheSecondSun());
         ApproachOfTheSecondSun exiled = new ApproachOfTheSecondSun();
         harness.setExile(player1, List.of(exiled));
         gd.grantExilePlayPermission(exiled.getId(), player1.getId(), Duration.PERMANENT);
@@ -216,7 +217,7 @@ class ApproachOfTheSecondSunTest extends BaseCardTest {
     @Test
     @CardUsed({SwarmIntelligence.class, Cancel.class})
     void copyOfSecondCastCannotWinWhenOriginalIsCountered() {
-        gd.recordSpellCast(player1.getId(), new ApproachOfTheSecondSun());
+        castEarlierThisTurn(gd, player1.getId(), new ApproachOfTheSecondSun());
         harness.addToBattlefield(player1, new SwarmIntelligence());
         harness.setLibrary(player1, List.of());
         harness.setLife(player1, 20);

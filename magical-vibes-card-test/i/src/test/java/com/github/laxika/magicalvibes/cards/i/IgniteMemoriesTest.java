@@ -14,6 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({IgniteMemories.class, CoalStoker.class, Conflagrate.class, Mountain.class})
 class IgniteMemoriesTest extends BaseCardTest {
@@ -52,8 +53,8 @@ class IgniteMemoriesTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setHand(player1, List.of(new IgniteMemories()));
         harness.setHand(player2, List.of(new IgniteMemories()));
-        gd.recordSpellCast(player1.getId(), new IgniteMemories());
-        gd.recordSpellCast(player2.getId(), new IgniteMemories());
+        castEarlierThisTurn(gd, player1.getId(), new IgniteMemories());
+        castEarlierThisTurn(gd, player2.getId(), new IgniteMemories());
         addIgniteMemoriesMana();
 
         harness.castSorcery(player1, 0, player2.getId());
@@ -69,7 +70,7 @@ class IgniteMemoriesTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setHand(player1, List.of(new IgniteMemories(), new IgniteMemories()));
         harness.setHand(player2, List.of(new IgniteMemories()));
-        gd.recordSpellCast(player1.getId(), new IgniteMemories());
+        castEarlierThisTurn(gd, player1.getId(), new IgniteMemories());
         addIgniteMemoriesMana();
 
         harness.castSorcery(player1, 0, player2.getId());

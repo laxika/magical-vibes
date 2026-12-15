@@ -71,7 +71,7 @@ class EchoingDeepsTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().isTapped()).isFalse();
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -116,7 +116,7 @@ class EchoingDeepsTest extends BaseCardTest {
         assertThat(entered.isTapped()).isTrue();
         assertThat(gqs.effectiveLandTypes(gd, entered)).contains(CardSubtype.FOREST, CardSubtype.CAVE);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(forest);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -163,7 +163,7 @@ class EchoingDeepsTest extends BaseCardTest {
         Permanent entered = findPermanent(player1, "Forest");
         assertThat(entered.isTapped()).isTrue();
         assertThat(gqs.effectiveLandTypes(gd, entered)).contains(CardSubtype.FOREST, CardSubtype.CAVE);
-        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isZero();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player1, "Cosmium Confluence");
@@ -208,7 +208,7 @@ class EchoingDeepsTest extends BaseCardTest {
         assertThat(entered.isTapped()).isTrue();
         assertThat(gqs.effectiveLandTypes(gd, entered)).contains(CardSubtype.FOREST, CardSubtype.CAVE);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(deeps);
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

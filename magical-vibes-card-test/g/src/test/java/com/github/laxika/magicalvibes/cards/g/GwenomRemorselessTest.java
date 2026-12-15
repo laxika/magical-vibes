@@ -71,7 +71,7 @@ class GwenomRemorselessTest extends BaseCardTest {
         harness.castFromLibraryTop(player1);
 
         harness.assertOnBattlefield(player1, "Forest");
-        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

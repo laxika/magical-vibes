@@ -38,7 +38,7 @@ class FrontierExplorerTest extends BaseCardTest {
         prepareMainPhase();
         harness.castFromExile(player1, plains.getId());
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(forest);
-        assertThat(gd.landsPlayedThisTurn).containsEntry(player1.getId(), 1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
 
         prepareMainPhase();
         assertThatThrownBy(() -> harness.castFromExile(player1, forest.getId()))
@@ -84,7 +84,7 @@ class FrontierExplorerTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromExile(player1, second.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(second);
-        assertThat(gd.landsPlayedThisTurn).containsEntry(player1.getId(), 1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -109,7 +109,7 @@ class FrontierExplorerTest extends BaseCardTest {
         harness.castFromExile(player1, second.getId());
 
         assertThat(gd.playerSideboards.get(player1.getId())).isEmpty();
-        assertThat(gd.landsPlayedThisTurn).containsEntry(player1.getId(), 2);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(2);
     }
 
     @Test
@@ -129,7 +129,7 @@ class FrontierExplorerTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromExile(player1, plains.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(plains);
-        assertThat(gd.landsPlayedThisTurn).containsEntry(player1.getId(), 1);
+        assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
     }
 
     @Test

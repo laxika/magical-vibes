@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures.castEarlierThisTurn;
 
 @CardUsed({TemporalFissure.class, GoblinBrigand.class})
 class TemporalFissureTest extends BaseCardTest {
@@ -32,8 +33,8 @@ class TemporalFissureTest extends BaseCardTest {
     @DisplayName("Storm creates one copy for each spell cast before Temporal Fissure")
     void stormCreatesCopiesForEachPriorSpell() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GoblinBrigand());
-        gd.recordSpellCast(player1.getId(), new GoblinBrigand());
-        gd.recordSpellCast(player2.getId(), new GoblinBrigand());
+        castEarlierThisTurn(gd, player1.getId(), new GoblinBrigand());
+        castEarlierThisTurn(gd, player2.getId(), new GoblinBrigand());
 
         castTemporalFissure(target.getId());
         harness.passBothPriorities();
@@ -46,7 +47,7 @@ class TemporalFissureTest extends BaseCardTest {
     @DisplayName("Storm copy returns the original target when it is not retargeted")
     void stormCopyReturnsOriginalTargetWhenNotRetargeted() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GoblinBrigand());
-        gd.recordSpellCast(player1.getId(), new GoblinBrigand());
+        castEarlierThisTurn(gd, player1.getId(), new GoblinBrigand());
 
         castTemporalFissure(target.getId());
         harness.passBothPriorities();
@@ -65,7 +66,7 @@ class TemporalFissureTest extends BaseCardTest {
     void stormCopyMayBeRetargetedToAnotherPermanent() {
         Permanent originalTarget = harness.addToBattlefieldAndReturn(player2, new GoblinBrigand());
         Permanent alternateTarget = harness.addToBattlefieldAndReturn(player1, new GoblinBrigand());
-        gd.recordSpellCast(player1.getId(), new GoblinBrigand());
+        castEarlierThisTurn(gd, player1.getId(), new GoblinBrigand());
 
         castTemporalFissure(originalTarget.getId());
         harness.passBothPriorities();
