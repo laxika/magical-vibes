@@ -42,6 +42,9 @@ class SimulationCopyCompletenessTest {
      * an entry without one is a bug being hidden rather than a decision being recorded.
      */
     private static final Map<String, String> DELIBERATELY_NOT_COPIED = Map.ofEntries(
+            Map.entry("exileZone",
+                    "The list behind exiledCards: the copy fills it through copy.exiledCards, which wraps the copy's "
+                            + "own exileZone."),
             Map.entry("layeredBoardCache",
                     "A simulation copy must start with a cold CR 613 board cache so a simulated board can "
                             + "never be served for the real game or vice versa (documented on the field)."),
