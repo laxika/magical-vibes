@@ -156,6 +156,10 @@ public class ActionTriggers {
             }
             case ActionEvent.CoinsFlipped ignored -> {
             }
+            case ActionEvent.Ventured ignored -> {
+            }
+            case ActionEvent.PileGroupingOrGuessCaused ignored -> {
+            }
             case ActionEvent.CoinFlipWon won -> playerAction(gameData, PlayerAction.WINS_COIN_FLIP, won.playerId(),
                     Facts.NONE);
             case ActionEvent.CoinFlipLost lost -> playerAction(gameData, PlayerAction.LOSES_COIN_FLIP,

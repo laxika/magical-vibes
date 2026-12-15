@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -90,7 +91,7 @@ class CenoteScoutTest extends BaseCardTest {
 
         castCenoteScout();
 
-        assertThat(gd.playersWhoControlledPermanentThatExploredThisTurn).contains(player1.getId());
+        assertThat(KeywordActionHistory.controlledPermanentThatExplored(gd.turnHistory(), player1.getId())).isTrue();
     }
 
     @Test

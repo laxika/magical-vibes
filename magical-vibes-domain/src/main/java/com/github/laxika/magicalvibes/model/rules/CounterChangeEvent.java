@@ -179,6 +179,11 @@ public record CounterChangeEvent(Kind kind, Permanent permanent, List<Permanent>
         LEVEL_REACHED,
         /** {@code playerId} got {@code amount} {E}. */
         ENERGY,
+        /**
+         * {@code playerId} paid or lost {@code amount} {E}, energy counters removed from them (CR 107.14): the turn's
+         * record of energy paid or lost, which nothing triggers on.
+         */
+        ENERGY_PAID_OR_LOST,
         /** {@code playerId} proliferated {@code amount} times. */
         PROLIFERATED,
         /**

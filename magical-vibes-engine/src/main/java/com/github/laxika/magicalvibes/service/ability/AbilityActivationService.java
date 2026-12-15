@@ -2225,7 +2225,6 @@ public class AbilityActivationService {
             }
         }
         gameData.stack.add(stackEntry);
-        gameData.recordActivatedAbilityOfGraveyardCard(playerId);
         ActionEvents.crimeCommitted(gameData, stackEntry);
         stateBasedActionService.performStateBasedActions(gameData);
         flushActivatedAbilityCostTriggers(gameData);

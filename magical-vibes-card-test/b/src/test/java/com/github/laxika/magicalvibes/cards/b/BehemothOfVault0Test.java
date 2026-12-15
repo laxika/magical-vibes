@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.rules.CounterHistory;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.d.DoomBlade;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -58,7 +59,7 @@ class BehemothOfVault0Test extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.energyCountersPaidOrLostThisTurn.get(player1.getId())).isEqualTo(2);
+        assertThat(CounterHistory.energyPaidOrLost(gd.turnHistory(), player1.getId())).isEqualTo(2);
     }
 
     @Test

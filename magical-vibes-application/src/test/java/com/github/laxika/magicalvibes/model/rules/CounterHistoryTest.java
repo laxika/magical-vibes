@@ -122,4 +122,18 @@ class CounterHistoryTest {
         return CounterChangeEvent.of(Kind.GRAVEYARD_PLUS_ONE_ON_CREATURE, creature, placer,
                 CounterType.PLUS_ONE_PLUS_ONE, amount).withController(controller);
     }
+
+    @Test
+    @DisplayName("The energy a player paid or lost adds up, and energy they got doesn't count")
+    void energyPaidOrLost() {
+        TurnHistory history = TurnHistory.EMPTY
+                .append(CounterChangeEvent.ofPlayer(Kind.ENERGY, alice, 5), alice)
+                .append(CounterChangeEvent.ofPlayer(Kind.ENERGY_PAID_OR_LOST, alice, 2), alice)
+                .append(CounterChangeEvent.ofPlayer(Kind.ENERGY_PAID_OR_LOST, bob, 1), alice)
+                .append(CounterChangeEvent.ofPlayer(Kind.ENERGY_PAID_OR_LOST, alice, 3), alice);
+
+        assertThat(CounterHistory.energyPaidOrLost(history, alice)).isEqualTo(5);
+        assertThat(CounterHistory.energyPaidOrLost(history, bob)).isEqualTo(1);
+        assertThat(CounterHistory.energyPaidOrLost(history, null)).isZero();
+    }
 }

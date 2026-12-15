@@ -196,6 +196,13 @@ public final class ActionEvents {
         }
     }
 
+    /** {@code venturingPlayerId} ventured into the dungeon (CR 701.49a). */
+    public static void ventured(GameData gameData, UUID venturingPlayerId) {
+        if (venturingPlayerId != null) {
+            gameData.rulesEvents.occur(new ActionEvent.Ventured(venturingPlayerId));
+        }
+    }
+
     /** {@code bendingPlayerId} bent. */
     public static void bent(GameData gameData, UUID bendingPlayerId, BendingType type) {
         if (bendingPlayerId == null || type == null) {

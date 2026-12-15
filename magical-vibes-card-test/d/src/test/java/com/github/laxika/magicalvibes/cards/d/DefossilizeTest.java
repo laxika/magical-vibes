@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.m.MalametBrawler;
 import com.github.laxika.magicalvibes.cards.a.AncestralReminiscence;
@@ -105,7 +106,7 @@ class DefossilizeTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, creature.getId());
 
         assertThat(findPermanent(player1, creature.getName()).getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
-        assertThat(gd.playersWhoControlledPermanentThatExploredThisTurn).contains(player1.getId());
+        assertThat(KeywordActionHistory.controlledPermanentThatExplored(gd.turnHistory(), player1.getId())).isTrue();
     }
 
     @Test

@@ -42,8 +42,6 @@ public class FightSupport {
         }
         UUID firstControllerId = gameQueryService.findPermanentController(gameData, first.getId());
         UUID secondControllerId = gameQueryService.findPermanentController(gameData, second.getId());
-        gameData.permanentsThatFoughtThisTurn.add(first.getId());
-        gameData.permanentsThatFoughtThisTurn.add(second.getId());
         int firstPower = gameQueryService.getPowerBasedDamage(gameData, first);
         int secondPower = gameQueryService.getPowerBasedDamage(gameData, second);
         dealMutualDamage(gameData, entry, first, second, firstPower);
@@ -77,10 +75,6 @@ public class FightSupport {
         }
         if (fights.isEmpty()) {
             return;
-        }
-        for (Fight fight : fights) {
-            gameData.permanentsThatFoughtThisTurn.add(fight.one().getId());
-            gameData.permanentsThatFoughtThisTurn.add(fight.other().getId());
         }
         damageSupport.dealAtOnce(gameData, () -> {
             for (Fight fight : fights) {

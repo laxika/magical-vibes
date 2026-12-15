@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.rules.CounterHistory;
 import com.github.laxika.magicalvibes.cards.a.AetherRefinery;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -23,7 +24,7 @@ class BlasterHulkTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 1);
 
-        assertThat(gd.energyCountersPaidOrLostThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(CounterHistory.energyPaidOrLost(gd.turnHistory(), player1.getId())).isEqualTo(1);
 
         harness.setHand(player1, List.of(new BlasterHulk()));
         harness.addMana(player1, ManaColor.COLORLESS, 5);
@@ -68,7 +69,7 @@ class BlasterHulkTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isZero();
-        assertThat(gd.energyCountersPaidOrLostThisTurn.get(player1.getId())).isEqualTo(8);
+        assertThat(CounterHistory.energyPaidOrLost(gd.turnHistory(), player1.getId())).isEqualTo(8);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
     }
 
@@ -85,7 +86,7 @@ class BlasterHulkTest extends BaseCardTest {
 
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(10);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.energyCountersPaidOrLostThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(CounterHistory.energyPaidOrLost(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test

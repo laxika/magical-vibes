@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.rules.AbilityResolutionHistory;
 import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.rules.BlockHistory;
@@ -907,9 +908,7 @@ public class ConditionEvaluationService {
             case ControllerCreatedTokenThisTurn ignored ->
                     EntryHistory.createdToken(gameData.turnHistory(), ctx.controllerId());
             case ControllerControlledPermanentExploredThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && gameData.playersWhoControlledPermanentThatExploredThisTurn
-                                    .contains(ctx.controllerId());
+                    KeywordActionHistory.controlledPermanentThatExplored(gameData.turnHistory(), ctx.controllerId());
             case ControllerSacrificedPermanentsAtLeastThisTurn c ->
                     ctx.controllerId() != null && SacrificeHistory.countSacrificedBy(
                             gameData.turnHistory(), ctx.controllerId(), card -> true) >= c.minimum();
@@ -1662,9 +1661,8 @@ public class ConditionEvaluationService {
             // Exact equality: "if this is the Nth time this ability has resolved this turn"
             // fires on the exact n-th resolution and never on a later one.
             case NthAbilityResolutionThisTurn c ->
-                    ctx.sourcePermanentId() != null
-                            && gameData.permanentAbilityResolutionsThisTurn
-                                    .getOrDefault(ctx.sourcePermanentId(), 0) == c.n();
+                    ctx.sourcePermanentId() != null && AbilityResolutionHistory.countedResolutions(
+                            gameData.turnHistory(), ctx.sourcePermanentId()) == c.n();
             case PermanentEnteredThisTurn c ->
                     countPermanentsEnteredThisTurn(gameData, ctx, c) >= c.minCount();
             case PutCounterOnCreatureThisTurn ignored ->
@@ -1689,8 +1687,8 @@ public class ConditionEvaluationService {
             case ControllerCastSpellFromGraveyardOrActivatedGraveyardAbilityThisTurn ignored ->
                     ctx.controllerId() != null
                             && (gameData.getSpellsCastThisTurnCount(ctx.controllerId(), Zone.GRAVEYARD) > 0
-                            || gameData.playersWhoActivatedAbilityOfGraveyardCardThisTurn
-                            .contains(ctx.controllerId()));
+                            || ActivationHistory.activatedBy(gameData.turnHistory(), ctx.controllerId(),
+                            ActivationHistory.ofGraveyardCard()));
             case ControllerCastFourOrMoreSpellsThisTurn c ->
                     ctx.controllerId() != null && gameQueryService.hasControllerCastFourOrMoreSpellsThisTurn(
                             gameData, ctx.controllerId(), c.filter());
@@ -2246,10 +2244,8 @@ public class ConditionEvaluationService {
                 yield source != null && source.isUntappedAtTurnStart();
             }
             case SourceBlockedOrWasBlockedByColorThisTurn c ->
-                    ctx.sourcePermanentId() != null
-                            && gameData.combatBlockOpponentColorsThisTurn
-                                    .getOrDefault(ctx.sourcePermanentId(), java.util.Set.of())
-                                    .contains(c.color());
+                    BlockHistory.blockedOrWasBlockedBy(gameData.turnHistory(), ctx.sourcePermanentId(),
+                            opponent -> opponent.colors().contains(c.color()));
             case SourceWasBlockedThisTurn ignored ->
                     BlockHistory.wasBlocked(gameData.turnHistory(), ctx.sourcePermanentId());
             case SourceAttackedThisCombat ignored -> {

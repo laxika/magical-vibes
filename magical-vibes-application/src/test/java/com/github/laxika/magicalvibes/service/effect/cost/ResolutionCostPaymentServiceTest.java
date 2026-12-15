@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.cost;
 
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
+import com.github.laxika.magicalvibes.model.rules.CounterHistory;
 import com.github.laxika.magicalvibes.cards.e.ElvishSpiritGuide;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -677,7 +678,7 @@ class ResolutionCostPaymentServiceTest {
             assertThat(service.pay(gd, payer, new PayEnergyCost(2), payment(null)))
                     .isEqualTo(ResolutionCostPaymentService.Outcome.PAID);
             assertThat(gd.playerEnergyCounters.get(payerId)).isZero();
-            assertThat(gd.energyCountersPaidOrLostThisTurn.get(payerId)).isEqualTo(2);
+            assertThat(CounterHistory.energyPaidOrLost(gd.turnHistory(), payerId)).isEqualTo(2);
         }
 
         @Test

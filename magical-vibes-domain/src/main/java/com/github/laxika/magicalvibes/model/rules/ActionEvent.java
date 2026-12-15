@@ -143,6 +143,29 @@ public sealed interface ActionEvent extends RulesEvent {
         }
     }
 
+    /**
+     * {@code playerId} ventured into the dungeon (CR 701.49a), whether or not their venture marker has moved yet (the
+     * dungeon or room they choose).
+     */
+    record Ventured(UUID playerId) implements ActionEvent {
+        @Override
+        public Ventured deepCopy() {
+            return this;
+        }
+    }
+
+    /**
+     * A spell or ability {@code controllerId} controls caused a guess or caused cards or permanents to be separated into
+     * piles, for the first time as it resolves: one event for each spell or ability, however many piles or guesses it
+     * makes.
+     */
+    record PileGroupingOrGuessCaused(UUID controllerId) implements ActionEvent {
+        @Override
+        public PileGroupingOrGuessCaused deepCopy() {
+            return this;
+        }
+    }
+
     /** {@code playerId} waterbent, earthbent, firebent or airbent. */
     record Bent(UUID playerId, BendingType type) implements ActionEvent {
         @Override

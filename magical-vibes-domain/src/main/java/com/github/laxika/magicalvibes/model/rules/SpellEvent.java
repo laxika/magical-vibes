@@ -5,7 +5,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -227,6 +229,26 @@ public sealed interface SpellEvent extends RulesEvent {
         @Override
         public ManaAbilityResolved deepCopy() {
             return new ManaAbilityResolved(new Permanent(source), activatingPlayerId, manaProduced);
+        }
+    }
+
+    /**
+     * An activated or triggered ability resolved: emitted as its resolution begins, once it was found to have a legal
+     * target (CR 608.2b), so its own effects count it ("if this is the third time this ability has resolved this turn").
+     *
+     * @param sourcePermanentId the permanent whose ability it is, or {@code null} for an ability of no permanent
+     * @param controllerId      the ability's controller
+     * @param effects           the ability's effects as it began to resolve
+     */
+    record AbilityResolved(UUID sourcePermanentId, UUID controllerId, List<CardEffect> effects) implements SpellEvent {
+
+        public AbilityResolved {
+            effects = effects == null ? List.of() : List.copyOf(effects);
+        }
+
+        @Override
+        public AbilityResolved deepCopy() {
+            return this;
         }
     }
 }

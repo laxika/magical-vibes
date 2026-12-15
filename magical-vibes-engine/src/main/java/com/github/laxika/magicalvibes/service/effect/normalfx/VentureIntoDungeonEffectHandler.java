@@ -28,6 +28,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -59,11 +60,11 @@ public class VentureIntoDungeonEffectHandler implements NormalEffectHandlerBean 
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         VentureIntoDungeonEffect venture = (VentureIntoDungeonEffect) effect;
         var playerId = entry.getControllerId();
-        if (gameData.playersWhoVenturedIntoDungeonThisTurn.contains(playerId)
+        if (KeywordActionHistory.ventured(gameData.turnHistory(), playerId)
                 && gameQueryService.playerHasDungeonVentureRestriction(gameData, playerId)) {
             return;
         }
-        gameData.playersWhoVenturedIntoDungeonThisTurn.add(playerId);
+        ActionEvents.ventured(gameData, playerId);
         DungeonProgress progress = gameData.playerDungeonProgress.get(playerId);
         if (progress == null) {
             startDungeon(gameData, entry, playerId, venture.dungeon());

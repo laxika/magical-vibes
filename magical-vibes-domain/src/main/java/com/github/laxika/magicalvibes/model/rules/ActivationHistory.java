@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.rules;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
+import com.github.laxika.magicalvibes.model.Zone;
 
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -43,6 +44,15 @@ public final class ActivationHistory {
     /** Matches the activations of an artifact's ability ({@link SpellEvent.Activated#artifactSource}). */
     public static Predicate<SpellEvent.Activated> ofArtifact() {
         return SpellEvent.Activated::artifactSource;
+    }
+
+    /**
+     * Matches the activations of an ability of a card in a graveyard: no permanent's, and its stack entry's source zone
+     * the graveyard.
+     */
+    public static Predicate<SpellEvent.Activated> ofGraveyardCard() {
+        return activation -> activation.activatedPermanent() == null && activation.abilityEntry() != null
+                && activation.abilityEntry().getSourceZone() == Zone.GRAVEYARD;
     }
 
     /**

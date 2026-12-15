@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.cards.a.AlBhedSalvagers;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -56,8 +57,8 @@ class SephirothFabledSoldierTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(sephiroth.isTransformed())
-                .as("resolution counts=%s, player1 life=%s, player2 life=%s, stack=%s, pending=%s",
-                        gd.permanentAbilityResolutionsThisTurn,
+                .as("resolutions=%s, player1 life=%s, player2 life=%s, stack=%s, pending=%s",
+                        gd.turnHistory().events(SpellEvent.AbilityResolved.class).toList(),
                         gd.getLife(player1.getId()), gd.getLife(player2.getId()), gd.stack,
                         gd.pendingInteractions)
                 .isTrue();

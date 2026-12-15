@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.DeclarationReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.model.effect.SetMaximumLifeTotalEffect;
+import com.github.laxika.magicalvibes.model.rules.ActionEvent;
 import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
@@ -338,10 +339,6 @@ public class GameData {
     public final Map<UUID, Set<Dungeon>> completedDungeonsByPlayer = new ConcurrentHashMap<>();
     /** The current dungeon and room marked by each player's venture marker. */
     public final Map<UUID, DungeonProgress> playerDungeonProgress = new ConcurrentHashMap<>();
-    /** Players who ventured into a dungeon at least once this turn. */
-    public final Set<UUID> playersWhoVenturedIntoDungeonThisTurn = ConcurrentHashMap.newKeySet();
-    /** Players who controlled a permanent that explored at least once this turn. */
-    public final Set<UUID> playersWhoControlledPermanentThatExploredThisTurn = ConcurrentHashMap.newKeySet();
     /**
      * Spells cast this turn that were artifact spells at the time they were cast, whether printed or
      * through a static grant such as Encroaching Mycosynth's. A grant that later ends doesn't
@@ -442,8 +439,6 @@ public class GameData {
      * chosen for it during the current combat. */
     /** Card identities that were made tokens by a continuous effect and are awaiting zone cleanup. */
     public final Set<UUID> dynamicTokenCardIds = ConcurrentHashMap.newKeySet();
-    /** Permanent IDs of creatures that have fought at least once this turn. */
-    public final Set<UUID> permanentsThatFoughtThisTurn = ConcurrentHashMap.newKeySet();
     /**
      * Result of each player's most recent clash, keyed by the clashing player's id. Written by the
      * clash-source effect ({@code ClashEffect}) and read within the same spell/ability resolution by
@@ -614,8 +609,6 @@ public class GameData {
     /** Players for whom Melira's poison replacement effect has already applied this turn. */
     public final Set<UUID> playersAffectedByMeliraPoisonReplacementThisTurn = ConcurrentHashMap.newKeySet();
     public final Map<UUID, Integer> playerEnergyCounters = new ConcurrentHashMap<>();
-    /** Energy counters each player has paid or lost during the current turn. */
-    public final Map<UUID, Integer> energyCountersPaidOrLostThisTurn = new ConcurrentHashMap<>();
     /** Spark counters are held by players and pay for spark abilities. */
     public final Map<UUID, Integer> playerSparkCounters = new ConcurrentHashMap<>();
     public final Map<UUID, Integer> playerExperienceCounters = new ConcurrentHashMap<>();
@@ -802,8 +795,6 @@ public class GameData {
     public int castSourceGraveyardIndex;
     /** Greatest mana value noted by each permanent that observes cards entering exile this turn. */
     public final Map<UUID, Integer> greatestManaValueNotedForPermanentThisTurn = new ConcurrentHashMap<>();
-    /** Number of distinct spells or abilities that caused a guess or pile grouping this turn. */
-    public int pileGroupingOrGuessCountThisTurn;
     /** Exiled haunting card UUID -> the permanent UUID it haunts. */
     public final Map<UUID, UUID> hauntingCardToPermanentId = new ConcurrentHashMap<>();
     /** Exiled Cosima card UUID → controller of the ability that exiled it. */
@@ -1152,8 +1143,6 @@ public class GameData {
     /** Source permanents whose first eligible non-draw-step draw replacement has been used this turn. */
     public final Set<UUID> firstNonDrawStepDrawReplacementsUsedThisTurn = ConcurrentHashMap.newKeySet();
     public final Map<UUID, Map<Integer, Integer>> activatedAbilityUsesThisTurn = new ConcurrentHashMap<>();
-    /** Players who activated an ability of a card in a graveyard this turn. */
-    public final Set<UUID> playersWhoActivatedAbilityOfGraveyardCardThisTurn = ConcurrentHashMap.newKeySet();
     /** Per-permanent, per-ability-index count of activations for the whole game, backing "Activate
      *  only once" ({@code ActivatedAbility.maxActivationsPerGame}, e.g. Goblin Ski Patrol). Keyed by
      *  permanent id, so a permanent that leaves and re-enters the battlefield is a new object and may
@@ -1165,11 +1154,6 @@ public class GameData {
      *  {@link #activatedAbilityUsesThisGame}. Kept for the whole game so a key never moves to another
      *  ability when an earlier granted ability goes away. */
     public final Map<UUID, Map<String, Integer>> nonPrintedAbilityUseKeys = new ConcurrentHashMap<>();
-     /** Per-permanent count of how many times its resolution-counting ability has resolved
-     *  this turn (the {@code NthAbilityResolutionThisTurn} condition, e.g. Ashling the Pilgrim or
-     *  Nissa, Resurgent Animist).
-     *  Keyed by source permanent id; reset at the start of each turn. */
-    public final Map<UUID, Integer> permanentAbilityResolutionsThisTurn = new ConcurrentHashMap<>();
     /** Maps a permanent that is not controlled by its owner to that owner (recorded on the first
      *  control change away from the owner, removed when control reverts to the owner or the
      *  permanent leaves the battlefield). This is the OWNERSHIP record used to route cards to the
@@ -3068,21 +3052,6 @@ public class GameData {
 
 
 
-
-    /** Tracks, per creature that participated in a block this turn, the union of subtypes the creatures it
-     *  blocked or was blocked by had at the moment of the block (recorded at declare-blockers time). Used by
-     *  "target creature that blocked or was blocked by a [subtype] this turn" spells (Time to Reflect). */
-    public final Map<UUID, Set<CardSubtype>> combatBlockOpponentSubtypesThisTurn = new ConcurrentHashMap<>();
-
-    /** Tracks, per creature that participated in a block this turn, the union of colors the creatures it
-     *  blocked or was blocked by had at the moment of the block (recorded at declare-blockers time). Used by
-     *  "activate only if this creature blocked or was blocked by a [color] creature this turn" abilities
-     *  (Sea Troll). */
-    public final Map<UUID, Set<CardColor>> combatBlockOpponentColorsThisTurn = new ConcurrentHashMap<>();
-
-    /** Tracks creatures that blocked or were blocked by a Changeling creature this turn (which counts as
-     *  every creature subtype). Complements {@link #combatBlockOpponentSubtypesThisTurn}. */
-    public final Set<UUID> creaturesInCombatWithChangelingThisTurn = ConcurrentHashMap.newKeySet();
 
 
 
@@ -5885,12 +5854,16 @@ public class GameData {
         this.status = GameStatus.WAITING;
     }
 
-    /** Updates a player's energy total and records any counters removed by the update. */
+    /**
+     * Updates a player's energy total; counters the update removes were paid or lost (CR 107.14), an event of its own
+     * the turn's history records.
+     */
     public void setPlayerEnergyCounters(UUID playerId, int amount) {
         int updated = Math.max(0, amount);
         int current = playerEnergyCounters.getOrDefault(playerId, 0);
         if (updated < current) {
-            energyCountersPaidOrLostThisTurn.merge(playerId, current - updated, Integer::sum);
+            rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.ENERGY_PAID_OR_LOST, playerId,
+                    current - updated));
         }
         playerEnergyCounters.put(playerId, updated);
     }
@@ -6894,11 +6867,6 @@ public class GameData {
         return CastHistory.spellsCastFrom(turnHistory(), playerId, sourceZone);
     }
 
-    /** Records that a player activated an ability of a card in a graveyard this turn. */
-    public void recordActivatedAbilityOfGraveyardCard(UUID playerId) {
-        if (playerId != null) playersWhoActivatedAbilityOfGraveyardCardThisTurn.add(playerId);
-    }
-
     /** How many spells the player cast this turn from their {@code sourceZone}. */
     public int getSpellsCastThisTurnCount(UUID playerId, Zone sourceZone) {
         return getSpellsCastThisTurn(playerId, sourceZone).size();
@@ -7231,11 +7199,14 @@ public class GameData {
         }
     }
 
-    /** Counts a spell or ability once when it causes a guess or causes cards/permanents to be piled. */
+    /**
+     * Records, once for each spell or ability, that {@code entry} caused a guess or caused cards or permanents to be
+     * separated into piles.
+     */
     public void recordPileGroupingOrGuess(StackEntry entry) {
         if (entry != null && !entry.isCausedPileGroupingOrGuessThisTurn()) {
             entry.setCausedPileGroupingOrGuessThisTurn(true);
-            pileGroupingOrGuessCountThisTurn++;
+            rulesEvents.occur(new ActionEvent.PileGroupingOrGuessCaused(entry.getControllerId()));
         }
     }
 
@@ -7892,31 +7863,21 @@ public class GameData {
         creaturesAbleToAttackAtDeclareAttackersThisTurn.clear();
         mainPhasesBegunThisTurn = 0;
         postcombatMainPhasesBegunThisTurn = 0;
-        pileGroupingOrGuessCountThisTurn = 0;
         additionalUpkeepsRemaining = 0;
         currentUpkeepIsAdditional = false;
         playersWhoWereWayBehindThisTurn.clear();
         additionalLandsThisTurn.clear();
         landDropsPaidThisTurn.clear();
-        energyCountersPaidOrLostThisTurn.clear();
         crimeCandidatesThisTurn.clear();
-        playersWhoVenturedIntoDungeonThisTurn.clear();
-        playersWhoControlledPermanentThatExploredThisTurn.clear();
         permanentTypesCastFromGraveyardThisTurn.clear();
-        playersWhoActivatedAbilityOfGraveyardCardThisTurn.clear();
         oncePerTurnGraveyardCastPermissionsUsedThisTurn.clear();
         oncePerTurnGraveyardLandPermissionsUsedThisTurn.clear();
         oncePerTurnGraveyardSpellPermissionsUsedThisTurn.clear();
-        permanentsThatFoughtThisTurn.clear();
         activatedAbilityUsesThisTurn.clear();
         playersWhoUsedMaxSpeedFreeUnearthThisTurn.clear();
-        permanentAbilityResolutionsThisTurn.clear();
         playersWhoseCreatureSpellsWereCounteredByOpponentsThisTurn.clear();
         unreplacedDrawnCards.clear();
         playersAttackedThisCombat.clear();
-        combatBlockOpponentSubtypesThisTurn.clear();
-        combatBlockOpponentColorsThisTurn.clear();
-        creaturesInCombatWithChangelingThisTurn.clear();
         untappedLandsAtTurnStart.clear();
         freeCastPermanentUsedThisTurn.clear();
         oncePerTurnExileCastPermissionsUsedThisTurn.clear();
@@ -10242,7 +10203,6 @@ public class GameData {
         copy.turnUntapStepSkipped = this.turnUntapStepSkipped;
         copy.extraTurnSkipsAllUntapSteps = this.extraTurnSkipsAllUntapSteps;
         copy.drawStepSkippedThisStep = this.drawStepSkippedThisStep;
-        copy.pileGroupingOrGuessCountThisTurn = this.pileGroupingOrGuessCountThisTurn;
         copy.currentExtraTurnSequence = this.currentExtraTurnSequence;
         copy.nextExtraTurnSequence = this.nextExtraTurnSequence;
         copy.additionalUpkeepsRemaining = this.additionalUpkeepsRemaining;
@@ -10465,8 +10425,6 @@ public class GameData {
         copy.resolvingDeclinedAllCreatureDamageRedirect = this.resolvingDeclinedAllCreatureDamageRedirect;
         copy.playersDealtCombatDamageSinceTheirLastTurn.addAll(this.playersDealtCombatDamageSinceTheirLastTurn);
         copy.playersDealtCombatDamageLastTurn.addAll(this.playersDealtCombatDamageLastTurn);
-        copy.playersWhoActivatedAbilityOfGraveyardCardThisTurn
-                .addAll(this.playersWhoActivatedAbilityOfGraveyardCardThisTurn);
         copy.temporaryGlobalTriggeredAbilities.addAll(this.temporaryGlobalTriggeredAbilities);
         copy.sourceRedirectShieldsUsedInOpenEvent.addAll(this.sourceRedirectShieldsUsedInOpenEvent);
         copy.playerSourceShieldsUsedInOpenEvent.addAll(this.playerSourceShieldsUsedInOpenEvent);
@@ -10597,22 +10555,17 @@ public class GameData {
             copy.completedDungeonsByPlayer.put(playerId, copiedDungeons);
         });
         copy.playerDungeonProgress.putAll(this.playerDungeonProgress);
-        copy.playersWhoVenturedIntoDungeonThisTurn.addAll(this.playersWhoVenturedIntoDungeonThisTurn);
-        copy.playersWhoControlledPermanentThatExploredThisTurn
-                .addAll(this.playersWhoControlledPermanentThatExploredThisTurn);
         copy.playersWhoWereWayBehindThisTurn.addAll(this.playersWhoWereWayBehindThisTurn);
         copy.playersAttackedThisCombat.addAll(this.playersAttackedThisCombat);
         copy.declaredAttackerIdsThisCombat.addAll(this.declaredAttackerIdsThisCombat);
         copy.creaturesThatEnlistedThisCombat.addAll(this.creaturesThatEnlistedThisCombat);
         copy.dynamicTokenCardIds.addAll(this.dynamicTokenCardIds);
-        copy.permanentsThatFoughtThisTurn.addAll(this.permanentsThatFoughtThisTurn);
         copy.playerLifeTotals.putAll(this.playerLifeTotals);
         copy.playerPoisonCounters.putAll(this.playerPoisonCounters);
         copy.playerRadCounters.putAll(this.playerRadCounters);
         copy.playersAffectedByMeliraPoisonReplacementThisTurn
                 .addAll(this.playersAffectedByMeliraPoisonReplacementThisTurn);
         copy.playerEnergyCounters.putAll(this.playerEnergyCounters);
-        copy.energyCountersPaidOrLostThisTurn.putAll(this.energyCountersPaidOrLostThisTurn);
         copy.playerSparkCounters.putAll(this.playerSparkCounters);
         copy.playerExperienceCounters.putAll(this.playerExperienceCounters);
         copy.playerCoolness.putAll(this.playerCoolness);
@@ -10697,11 +10650,6 @@ public class GameData {
         copy.simultaneousDyingTriggerKeywordInstances.putAll(this.simultaneousDyingTriggerKeywordInstances);
         this.simultaneousDyingGrantedZoneChangeAbilities.forEach((permanentId, abilities) ->
                 copy.simultaneousDyingGrantedZoneChangeAbilities.put(permanentId, List.copyOf(abilities)));
-        this.combatBlockOpponentSubtypesThisTurn.forEach((k, v) ->
-                copy.combatBlockOpponentSubtypesThisTurn.put(k, new HashSet<>(v)));
-        this.combatBlockOpponentColorsThisTurn.forEach((k, v) ->
-                copy.combatBlockOpponentColorsThisTurn.put(k, new HashSet<>(v)));
-        copy.creaturesInCombatWithChangelingThisTurn.addAll(this.creaturesInCombatWithChangelingThisTurn);
         this.combatBlockOpponentIdsThisCombat.forEach((k, v) ->
                 copy.combatBlockOpponentIdsThisCombat.put(k, new HashSet<>(v)));
 
@@ -11069,7 +11017,6 @@ public class GameData {
                 copy.activatedAbilityUsesThisGame.put(k, new HashMap<>(v)));
         this.nonPrintedAbilityUseKeys.forEach((k, v) ->
                 copy.nonPrintedAbilityUseKeys.put(k, new ConcurrentHashMap<>(v)));
-        copy.permanentAbilityResolutionsThisTurn.putAll(this.permanentAbilityResolutionsThisTurn);
 
         // --- Deques ---
         IdentityHashMap<PendingInteraction, PendingInteraction> copiedInteractions = new IdentityHashMap<>();

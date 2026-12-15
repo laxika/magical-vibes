@@ -180,6 +180,7 @@ import com.github.laxika.magicalvibes.model.rules.CounterHistory;
 import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.model.rules.TurnHistory;
 import com.github.laxika.magicalvibes.model.trigger.SpellTrigger;
@@ -2309,10 +2310,8 @@ public class PredicateEvaluationService {
                 if (gameData == null) {
                     yield false;
                 }
-                UUID id = permanent.getId();
-                yield gameData.creaturesInCombatWithChangelingThisTurn.contains(id)
-                        || gameData.combatBlockOpponentSubtypesThisTurn
-                                .getOrDefault(id, java.util.Set.of()).contains(p.subtype());
+                yield BlockHistory.blockedOrWasBlockedBy(gameData.turnHistory(), permanent.getId(),
+                        opponent -> opponent.hasSubtype(p.subtype()));
             }
             // The null-GameData branches of the P/T leaves are the recursion-safe path taken
             // from inside the layered pass. They no longer read the permanent's printed numbers:
@@ -3059,7 +3058,7 @@ public class PredicateEvaluationService {
             case PermanentFoughtThisTurnPredicate ignored ->
                     gameData != null
                             && gameQueryService.isCreature(gameData, permanent)
-                            && gameData.permanentsThatFoughtThisTurn.contains(permanent.getId());
+                            && KeywordActionHistory.fought(gameData.turnHistory(), permanent.getId());
             case PermanentCastFromZonePredicate castFrom -> permanent.wasCastFrom(castFrom.zone());
             case PermanentEnteredOrCastFromZonePredicate cameFrom -> (cameFrom.zone() == Zone.GRAVEYARD
                     ? permanent.getEnteredFromGraveyardOwnerId() != null
@@ -4127,7 +4126,7 @@ public class PredicateEvaluationService {
                 GameData gameData = context == null ? null : context.gameData();
                 yield gameData != null
                         && gameQueryService.isCreature(gameData, permanent)
-                        && gameData.permanentsThatFoughtThisTurn.contains(permanent.getId());
+                        && KeywordActionHistory.fought(gameData.turnHistory(), permanent.getId());
             }
             case PermanentDealtCombatDamageToSourceControllerThisTurnPredicate ignored -> {
                 GameData gameData = context == null ? null : context.gameData();

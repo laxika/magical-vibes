@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.rules.CounterHistory;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
@@ -231,6 +233,30 @@ class GameDataTurnHistoryTest {
                 .containsExactly(new TurnHistory.Entry(new SpellEvent.Cast(spell, playerId, Zone.HAND, null), playerId));
         assertThat(gd.getSpellsCastThisTurnCount(playerId)).isEqualTo(1);
         assertThat(gd.wasSpellCastFromHandThisTurn(spell.getId())).isTrue();
+    }
+
+    @Test
+    @DisplayName("Energy counters an update removes are paid or lost, and energy gained is not")
+    void energyRemovedIsPaidOrLost() {
+        gd.setPlayerEnergyCounters(playerId, 5);
+        gd.setPlayerEnergyCounters(playerId, 3);
+        assertThat(gd.removePlayerEnergyCounters(playerId, 10)).isEqualTo(3);
+
+        assertThat(CounterHistory.energyPaidOrLost(gd.turnHistory(), playerId)).isEqualTo(5);
+        assertThat(CounterHistory.energyPaidOrLost(gd.turnHistory(), opponentId)).isZero();
+    }
+
+    @Test
+    @DisplayName("A spell or ability that causes piles or guesses again is counted once")
+    void pileGroupingOrGuessCountsEachSpellOrAbilityOnce() {
+        StackEntry first = new StackEntry(new Card(), playerId);
+        StackEntry second = new StackEntry(new Card(), opponentId);
+
+        gd.recordPileGroupingOrGuess(first);
+        gd.recordPileGroupingOrGuess(first);
+        gd.recordPileGroupingOrGuess(second);
+
+        assertThat(KeywordActionHistory.pileGroupingOrGuessCount(gd.turnHistory())).isEqualTo(2);
     }
 
     private Permanent sacrifice(Card card) {

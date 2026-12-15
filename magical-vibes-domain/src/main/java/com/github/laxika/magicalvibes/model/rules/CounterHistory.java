@@ -13,7 +13,8 @@ import java.util.stream.Stream;
 /**
  * The counters a {@link TurnHistory} records being put on and removed from permanents: who put counters on what
  * ({@link Kind#PUT}), a permanent entering with counters among them (CR 122.6), and the counter events the abilities
- * trigger on, which also say which placement was a permanent's first this turn.
+ * trigger on, which also say which placement was a permanent's first this turn; and the energy counters players paid
+ * or lost (CR 107.14).
  *
  * <p>The questions the layered pass asks ("a permanent you put a +1/+1 counter on this turn") are answered from
  * {@link TurnHistory#fold}s, so they cost one look-up once the history has answered them.
@@ -146,6 +147,17 @@ public final class CounterHistory {
         return controllerId != null && events(history, Kind.REMOVED)
                 .anyMatch(event -> controllerId.equals(event.controllerId())
                         && event.removedCount(CounterType.OIL) > 0);
+    }
+
+    /** How many energy counters {@code playerId} paid or lost ({@link Kind#ENERGY_PAID_OR_LOST}). */
+    public static int energyPaidOrLost(TurnHistory history, UUID playerId) {
+        if (playerId == null) {
+            return 0;
+        }
+        return events(history, Kind.ENERGY_PAID_OR_LOST)
+                .filter(event -> playerId.equals(event.playerId()))
+                .mapToInt(CounterChangeEvent::amount)
+                .sum();
     }
 
     /** Whether {@code event} records a player putting +1/+1 counters on a permanent. */

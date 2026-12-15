@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.cards.d.DireWolfProwler;
 import com.github.laxika.magicalvibes.cards.s.Stifle;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -30,7 +31,7 @@ class AcererakTheArchlichTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).anyMatch(card -> card instanceof AcererakTheArchlich);
-        assertThat(gd.playersWhoVenturedIntoDungeonThisTurn).contains(player1.getId());
+        assertThat(KeywordActionHistory.ventured(gd.turnHistory(), player1.getId())).isTrue();
     }
 
     @Test
@@ -99,7 +100,7 @@ class AcererakTheArchlichTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).anyMatch(card -> card instanceof AcererakTheArchlich);
-        assertThat(gd.playersWhoVenturedIntoDungeonThisTurn).contains(player1.getId());
+        assertThat(KeywordActionHistory.ventured(gd.turnHistory(), player1.getId())).isTrue();
     }
 
     @Test
@@ -152,7 +153,7 @@ class AcererakTheArchlichTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() instanceof AcererakTheArchlich);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.playersWhoVenturedIntoDungeonThisTurn).doesNotContain(player1.getId());
+        assertThat(KeywordActionHistory.ventured(gd.turnHistory(), player1.getId())).isFalse();
     }
 
     private void castAcererak(Player player) {

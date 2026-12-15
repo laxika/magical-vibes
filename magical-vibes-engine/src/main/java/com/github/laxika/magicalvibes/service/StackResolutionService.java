@@ -1493,27 +1493,20 @@ public class StackResolutionService {
     }
 
     /**
-     * Counts this resolution in {@code GameData.permanentAbilityResolutionsThisTurn} when the
-     * entry is an activated or triggered ability whose effects branch on a resolution count
-     * (explicitly through {@code NthAbilityResolutionThisTurn} or through a dynamic amount such as
-     * Bronze Cudgels' "where X is the number of times this ability has resolved this turn").
-     * Counted at resolution (not activation), so copies of the ability count but activations
-     * countered on the stack do not; fizzled abilities never reach this point. Incremented before
-     * effect dispatch so the condition sees the count including the current resolution, and only
+     * Emits the {@link SpellEvent.AbilityResolved} of an activated or triggered ability as it resolves, which
+     * "if this is the third time this ability has resolved this turn" ({@code NthAbilityResolutionThisTurn}) and
+     * Bronze Cudgels' "where X is the number of times this ability has resolved this turn" count. Emitted at resolution
+     * (not activation), so copies of the ability count but activations countered on the stack do not; fizzled abilities
+     * never reach this point. Emitted before effect dispatch so the count includes the current resolution, and only
      * here (not on async resume) so each resolution counts exactly once.
      */
     private void countAbilityResolution(GameData gameData, StackEntry entry) {
-        if ((entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY
-                && entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY)
-                || resolutionSourcePermanentId(entry) == null) {
+        if (entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY
+                && entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY) {
             return;
         }
-        boolean countsResolutions = entry.getEffectsToResolve().stream()
-                .anyMatch(CardEffect::hasAbilityResolutionCondition);
-        if (countsResolutions) {
-            gameData.permanentAbilityResolutionsThisTurn.merge(
-                    resolutionSourcePermanentId(entry), 1, Integer::sum);
-        }
+        gameData.rulesEvents.occur(new SpellEvent.AbilityResolved(resolutionSourcePermanentId(entry),
+                entry.getControllerId(), entry.getEffectsToResolve()));
     }
 
     private UUID resolutionSourcePermanentId(StackEntry entry) {

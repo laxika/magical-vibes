@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
@@ -101,7 +102,8 @@ class PitilessFistsTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, opponentGiant.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.permanentsThatFoughtThisTurn).contains(giant.getId(), opponentGiant.getId());
+        assertThat(KeywordActionHistory.fought(gd.turnHistory(), giant.getId())).isTrue();
+        assertThat(KeywordActionHistory.fought(gd.turnHistory(), opponentGiant.getId())).isTrue();
     }
 
     @Test

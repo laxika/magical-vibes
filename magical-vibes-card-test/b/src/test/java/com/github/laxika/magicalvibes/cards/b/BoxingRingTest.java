@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.rules.ActionEvent;
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.cards.g.GiantTortoise;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -52,7 +54,7 @@ class BoxingRingTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent grizzly = findPermanent(player1, "Grizzly Bears");
-        assertThat(gd.permanentsThatFoughtThisTurn).contains(grizzly.getId());
+        assertThat(KeywordActionHistory.fought(gd.turnHistory(), grizzly.getId())).isTrue();
 
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(ring), null, null);
         harness.passBothPriorities();
@@ -88,7 +90,7 @@ class BoxingRingTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(opponent.getMarkedDamage()).isZero();
-        assertThat(gd.permanentsThatFoughtThisTurn).isEmpty();
+        assertThat(gd.turnHistory().events(ActionEvent.Fought.class).toList()).isEmpty();
         assertThatThrownBy(() -> harness.activateAbility(player1,
                 gd.playerBattlefields.get(player1.getId()).indexOf(ring), null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -106,7 +108,7 @@ class BoxingRingTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(opponent.getMarkedDamage()).isZero();
-        assertThat(gd.permanentsThatFoughtThisTurn).isEmpty();
+        assertThat(gd.turnHistory().events(ActionEvent.Fought.class).toList()).isEmpty();
     }
 
     @Test

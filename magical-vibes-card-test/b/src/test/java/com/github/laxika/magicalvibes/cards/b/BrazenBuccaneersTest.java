@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -140,8 +141,8 @@ class BrazenBuccaneersTest extends BaseCardTest {
 
         castBuccaneers();
 
-        assertThat(gd.playersWhoControlledPermanentThatExploredThisTurn)
-                .contains(player1.getId());
+        assertThat(KeywordActionHistory.controlledPermanentThatExplored(gd.turnHistory(), player1.getId()))
+                .isTrue();
     }
 
     @Test

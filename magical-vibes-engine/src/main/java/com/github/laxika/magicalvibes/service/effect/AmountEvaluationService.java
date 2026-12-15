@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
+import com.github.laxika.magicalvibes.model.rules.AbilityResolutionHistory;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LastKnownCardStats;
@@ -11,6 +12,7 @@ import com.github.laxika.magicalvibes.model.rules.CounterHistory;
 import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
@@ -582,7 +584,7 @@ public class AmountEvaluationService {
             case TreasuresCreatedThisTurn ignored -> gameData.getTreasureTokensCreatedThisTurn(
                     ctx.stackEntry() != null ? ctx.stackEntry().getControllerId() : ctx.controllerId());
             case PileGroupingOrGuessCountThisTurn ignored ->
-                    gameData.pileGroupingOrGuessCountThisTurn;
+                    KeywordActionHistory.pileGroupingOrGuessCount(gameData.turnHistory());
             case UnlockedRoomDoorsCount c ->
                     countUnlockedRoomDoors(gameData, c, ctx);
             case PermanentCounterSum s ->
@@ -810,8 +812,7 @@ public class AmountEvaluationService {
                         && ctx.stackEntry().getSourcePermanentSnapshot() != null) {
                     sourceId = ctx.stackEntry().getSourcePermanentSnapshot().getId();
                 }
-                yield sourceId == null
-                        ? 0 : gameData.permanentAbilityResolutionsThisTurn.getOrDefault(sourceId, 0);
+                yield AbilityResolutionHistory.countedResolutions(gameData.turnHistory(), sourceId);
             }
             case CreaturesDevoured ignored ->
                     ctx.sourcePermanent() == null ? 0 : ctx.sourcePermanent().getDevouredCreatures().size();
@@ -1004,7 +1005,7 @@ public class AmountEvaluationService {
                             : gameData.playerEnergyCounters.getOrDefault(ctx.controllerId(), 0);
             case EnergyCountersPaidOrLostThisTurn ignored ->
                     ctx.controllerId() == null ? 0
-                            : gameData.energyCountersPaidOrLostThisTurn.getOrDefault(ctx.controllerId(), 0);
+                            : CounterHistory.energyPaidOrLost(gameData.turnHistory(), ctx.controllerId());
             case ControllerExperienceCounters ignored ->
                     ctx.controllerId() == null ? 0
                             : gameData.playerExperienceCounters.getOrDefault(ctx.controllerId(), 0);

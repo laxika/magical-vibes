@@ -606,9 +606,7 @@ public class CombatBlockService {
 
         combatCostPaymentService.payBlockCosts(gameData, defenderId, attackerBattlefield, declaredBlockers);
 
-        // Mark creatures as blocking, and record turn-scoped combat-block opponent subtypes so
-        // "target creature that blocked or was blocked by a [subtype] this turn" spells (Time to
-        // Reflect) can find their targets even after combat ends.
+        // Mark creatures as blocking.
         for (BlockerAssignment assignment : blockerAssignments) {
             Permanent blocker = defenderBattlefield.get(assignment.blockerIndex());
             Permanent attacker = attackerBattlefield.get(assignment.attackerIndex());
@@ -616,7 +614,7 @@ public class CombatBlockService {
             blocker.setBlockedThisTurn(true);
             blocker.addBlockingTarget(assignment.attackerIndex());
             blocker.addBlockingTargetId(attacker.getId());
-            recordCombatBlockOpponentSubtypes(gameData, blocker, attacker);
+            recordCombatOpponents(gameData, blocker, attacker);
         }
 
         // CR 702.22h: when a blocker blocks one member of an attacking band, every other creature in
@@ -651,9 +649,9 @@ public class CombatBlockService {
         // Every block, becomes-blocked and unblocked ability triggers on the declaration (CR 509.2a, 509.3), matched by
         // the trigger pipeline as one occurrence.
         emitBlockEvent(gameData, BlockEvent.Kind.DECLARED, activeId, defenderId,
-                blockerAssignments.stream().map(assignment -> new BlockEvent.Block(
-                        defenderBattlefield.get(assignment.blockerIndex()).getId(),
-                        attackerBattlefield.get(assignment.attackerIndex()).getId())).toList(),
+                blockerAssignments.stream().map(assignment -> block(gameData,
+                        defenderBattlefield.get(assignment.blockerIndex()),
+                        attackerBattlefield.get(assignment.attackerIndex()))).toList(),
                 blockedAttackerIndices.stream().map(index -> attackerBattlefield.get(index).getId()).toList(),
                 unblockedAttackers.stream().map(Permanent::getId).toList(), true, false);
 
@@ -719,13 +717,13 @@ public class CombatBlockService {
         blocker.addBlockingTarget(attackerIndex);
         blocker.addBlockingTargetId(attacker.getId());
         attacker.setBlockedWithoutBlockers(false);
-        recordCombatBlockOpponentSubtypes(gameData, blocker, attacker);
+        recordCombatOpponents(gameData, blocker, attacker);
 
         BlockerAssignment assignment = new BlockerAssignment(blockerIndex, attackerIndex);
         List<BlockerAssignment> assignments = List.of(assignment);
         int stackSizeBeforeTriggers = gameData.stack.size();
         emitBlockEvent(gameData, BlockEvent.Kind.EFFECT, activeId, defenderId,
-                List.of(new BlockEvent.Block(blocker.getId(), attacker.getId())),
+                List.of(block(gameData, blocker, attacker)),
                 attackerWasBlocked ? List.of() : List.of(attacker.getId()), List.of(), !attackerWasBlocked,
                 blockerWasBlocking);
         if (gameQueryService.hasKeyword(gameData, attacker, Keyword.FLANKING)
@@ -881,7 +879,7 @@ public class CombatBlockService {
                     blocker.addBlockingTargetId(member.getId());
                     member.setBlockedOrWasBlockedSinceLastUpkeep(true);
                     member.setAttackedOrBlockedSinceLastUpkeep(true);
-                    recordCombatBlockOpponentSubtypes(gameData, blocker, member);
+                    recordCombatOpponents(gameData, blocker, member);
                     effectiveAssignments.add(new BlockerAssignment(
                             assignment.blockerIndex(), memberIdx));
                 }
@@ -954,9 +952,9 @@ public class CombatBlockService {
                 token.addBlockingTarget(attackerIndex);
             }
         }
-        recordCombatBlockOpponentSubtypes(gameData, token, attacker);
+        recordCombatOpponents(gameData, token, attacker);
         emitBlockEvent(gameData, BlockEvent.Kind.ENTERED_BLOCKING, attackerControllerId, tokenControllerId,
-                List.of(new BlockEvent.Block(token.getId(), attacker.getId())), List.of(attacker.getId()), List.of(),
+                List.of(block(gameData, token, attacker)), List.of(attacker.getId()), List.of(),
                 newlyBlocked, false);
 
     }
@@ -2618,34 +2616,34 @@ public class CombatBlockService {
      */
 
     /**
-     * Records, for both creatures in a declared block, the subtypes of the other creature at block time
-     * into the turn-scoped {@link GameData#combatBlockOpponentSubtypesThisTurn} map (plus the Changeling
-     * set). The blocker "blocked" the attacker and the attacker "was blocked by" the blocker, so both
-     * directions are recorded. Time to Reflect reads this to target a creature that blocked or was
-     * blocked by a Zombie this turn, even after combat ends or the other creature leaves / changes types.
-     * Which creatures blocked or were blocked by which, and who controlled them, is read from the block's
-     * {@code BlockEvent} in the turn history ({@code BlockHistory}).
+     * Records, for both creatures in a block, that they blocked or were blocked since their controllers' last upkeeps,
+     * and the other creature among their opponents in this combat. Which creatures blocked or were blocked by which,
+     * who controlled them and what they were as the block happened ("blocked or was blocked by a Zombie this turn") are
+     * read from the block's {@code BlockEvent} in the turn history ({@code BlockHistory}).
      */
-    private void recordCombatBlockOpponentSubtypes(GameData gameData, Permanent blocker, Permanent attacker) {
-        recordCombatOpponentSubtypes(gameData, blocker, attacker);
-        recordCombatOpponentSubtypes(gameData, attacker, blocker);
+    private void recordCombatOpponents(GameData gameData, Permanent blocker, Permanent attacker) {
+        recordCombatOpponent(gameData, blocker, attacker);
+        recordCombatOpponent(gameData, attacker, blocker);
     }
 
-    private void recordCombatOpponentSubtypes(GameData gameData, Permanent creature, Permanent opponent) {
+    private void recordCombatOpponent(GameData gameData, Permanent creature, Permanent opponent) {
         creature.setBlockedOrWasBlockedSinceLastUpkeep(true);
         creature.setAttackedOrBlockedSinceLastUpkeep(true);
-        Set<CardSubtype> subtypes = gameData.combatBlockOpponentSubtypesThisTurn
-                .computeIfAbsent(creature.getId(), k -> ConcurrentHashMap.newKeySet());
-        subtypes.addAll(gameQueryService.getEffectiveSubtypes(gameData, opponent));
-        gameData.combatBlockOpponentColorsThisTurn
-                .computeIfAbsent(creature.getId(), k -> ConcurrentHashMap.newKeySet())
-                .addAll(gameQueryService.getEffectiveColors(gameData, opponent));
         gameData.combatBlockOpponentIdsThisCombat
                 .computeIfAbsent(creature.getId(), k -> ConcurrentHashMap.newKeySet())
                 .add(opponent.getId());
-        if (gameQueryService.hasKeyword(gameData, opponent, Keyword.CHANGELING)) {
-            gameData.creaturesInCombatWithChangelingThisTurn.add(creature.getId());
-        }
+    }
+
+    /** {@code blocker} blocking {@code attacker}, each with its characteristics as the block happens. */
+    private BlockEvent.Block block(GameData gameData, Permanent blocker, Permanent attacker) {
+        return new BlockEvent.Block(blocker.getId(), attacker.getId(), combatant(gameData, blocker),
+                combatant(gameData, attacker));
+    }
+
+    private BlockEvent.Combatant combatant(GameData gameData, Permanent creature) {
+        return new BlockEvent.Combatant(gameQueryService.getEffectiveSubtypes(gameData, creature),
+                gameQueryService.getEffectiveColors(gameData, creature),
+                gameQueryService.hasKeyword(gameData, creature, Keyword.CHANGELING));
     }
 
 }

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model.rules;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -28,16 +29,19 @@ public final class BlockHistory {
      * @param blockerControllerId the blocking creature's controller as it blocked
      * @param attackerControllerId the attacking creature's controller as it was blocked
      * @param enteredBlocking     whether the blocking creature entered the battlefield blocking
+     * @param blocker             the blocking creature's characteristics as it blocked, or {@code null}
+     * @param attacker            the attacking creature's characteristics as it was blocked, or {@code null}
      */
     public record Block(UUID blockerId, UUID attackerId, UUID blockerControllerId, UUID attackerControllerId,
-                        boolean enteredBlocking) {
+                        boolean enteredBlocking, BlockEvent.Combatant blocker, BlockEvent.Combatant attacker) {
     }
 
     /** Every block, oldest first. */
     public static Stream<Block> blocks(TurnHistory history) {
         return history.events(BlockEvent.class).flatMap(event -> event.blocks().stream()
                 .map(block -> new Block(block.blockerId(), block.attackerId(), event.defendingPlayerId(),
-                        event.attackingPlayerId(), event.kind() == BlockEvent.Kind.ENTERED_BLOCKING)));
+                        event.attackingPlayerId(), event.kind() == BlockEvent.Kind.ENTERED_BLOCKING, block.blocker(),
+                        block.attacker())));
     }
 
     /** The attacking creatures {@code blockerId} blocked, in the order it blocked them. */
@@ -85,6 +89,23 @@ public final class BlockHistory {
     /** Whether {@code creatureId} blocked or was blocked by a creature. */
     public static boolean blockedOrWasBlocked(TurnHistory history, UUID creatureId) {
         return !combatOpponents(history, creatureId).isEmpty();
+    }
+
+    /**
+     * Whether {@code creatureId} blocked or was blocked by a creature whose characteristics, as that block happened,
+     * match {@code filter}: the creature's characteristics then, not now, so it still answers after the creature changed
+     * or left the battlefield.
+     */
+    public static boolean blockedOrWasBlockedBy(TurnHistory history, UUID creatureId,
+                                                Predicate<BlockEvent.Combatant> filter) {
+        if (creatureId == null) {
+            return false;
+        }
+        return blocks(history).anyMatch(block -> {
+            BlockEvent.Combatant opponent = creatureId.equals(block.blockerId()) ? block.attacker()
+                    : creatureId.equals(block.attackerId()) ? block.blocker() : null;
+            return opponent != null && filter.test(opponent);
+        });
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
@@ -43,7 +44,7 @@ class TheCelestialToymakerTest extends BaseCardTest {
             assertThat(exiled.card()).isSameAs(faceDown);
             assertThat(exiled.faceDown()).isTrue();
         });
-        assertThat(gd.pileGroupingOrGuessCountThisTurn).isEqualTo(1);
+        assertThat(KeywordActionHistory.pileGroupingOrGuessCount(gd.turnHistory())).isEqualTo(1);
     }
 
     @Test
@@ -126,7 +127,7 @@ class TheCelestialToymakerTest extends BaseCardTest {
             assertThat(exiled.card()).isSameAs(card);
             assertThat(exiled.faceDown()).isTrue();
         });
-        assertThat(gd.pileGroupingOrGuessCountThisTurn).isEqualTo(1);
+        assertThat(KeywordActionHistory.pileGroupingOrGuessCount(gd.turnHistory())).isEqualTo(1);
     }
 
     @Test

@@ -161,6 +161,8 @@ public class SpellTriggers {
             case SpellEvent.LandPlayed landPlayed -> landPlayed(gameData, landPlayed);
             case SpellEvent.Activated activated -> activated(gameData, activated);
             case SpellEvent.ManaAbilityResolved resolved -> manaAbilityResolved(gameData, resolved);
+            case SpellEvent.AbilityResolved ignored -> {
+            }
         }
     }
 

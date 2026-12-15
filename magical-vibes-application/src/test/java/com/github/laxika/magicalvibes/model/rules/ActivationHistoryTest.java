@@ -1,6 +1,11 @@
 package com.github.laxika.magicalvibes.model.rules;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.Zone;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -51,6 +56,25 @@ class ActivationHistoryTest {
 
         assertThat(ActivationHistory.activatedBy(history, activator, ActivationHistory.ofArtifact())).isTrue();
         assertThat(ActivationHistory.activatedBy(history, other, ActivationHistory.ofArtifact())).isFalse();
+    }
+
+    @Test
+    @DisplayName("An ability of a card in a graveyard is one activated from a graveyard card, not a permanent's")
+    void graveyardCardAbility() {
+        ActivatedAbility ability = new ActivatedAbility(false, null, List.of(), "Do nothing.");
+        StackEntry fromGraveyard = new StackEntry(StackEntryType.ACTIVATED_ABILITY, new Card(), activator,
+                "ability", List.of());
+        fromGraveyard.setSourceZone(Zone.GRAVEYARD);
+        StackEntry fromBattlefield = new StackEntry(StackEntryType.ACTIVATED_ABILITY, new Card(), other, "ability",
+                List.of());
+        TurnHistory history = TurnHistory.EMPTY
+                .append(new SpellEvent.Activated(activator, fromGraveyard, ability, null, activator, false, 0,
+                        false), activator)
+                .append(new SpellEvent.Activated(other, fromBattlefield, ability, new Permanent(new Card()), other,
+                        false, 0, false), activator);
+
+        assertThat(ActivationHistory.activatedBy(history, activator, ActivationHistory.ofGraveyardCard())).isTrue();
+        assertThat(ActivationHistory.activatedBy(history, other, ActivationHistory.ofGraveyardCard())).isFalse();
     }
 
     private static SpellEvent.Activated activated(UUID playerId, ActivatedAbility ability, boolean artifact) {

@@ -109,17 +109,11 @@ public class ExploreEffectHandler implements NormalEffectHandlerBean {
             gameLogService.append(gameData, GameLog.builder().text(playerName + "'s library is empty (")
                     .text(sourceName).text(" explores).").build());
             putExploreCounter(gameData, entry, exploringPermanent, controllerId);
-            gameData.playersWhoControlledPermanentThatExploredThisTurn.add(controllerId);
             ActionEvents.explored(gameData, controllerId, null);
             return;
         }
 
         Card topCard = deck.getFirst();
-        // The explore event happened even when its revealed card is later handled by the land or
-        // nonland branch. Remember the controller for cards that check this history this turn.
-        if (controllerId != null) {
-            gameData.playersWhoControlledPermanentThatExploredThisTurn.add(controllerId);
-        }
 
         // Reveal the top card to all players
         gameLogService.append(gameData, GameLog.builder().text(sourceName)
