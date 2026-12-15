@@ -43,7 +43,6 @@ class EvolutionaryEscalationTest extends BaseCardTest {
         harness.addToBattlefield(player1, new EvolutionaryEscalation());
 
         advanceToUpkeep(player1);
-        harness.handlePermanentChosen(player1, ownCreature.getId());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(ownCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
