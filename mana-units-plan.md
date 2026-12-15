@@ -1,0 +1,105 @@
+# Mana units plan (refactors-to-do.md entry 67)
+
+Working plan for re-modelling `ManaPool` as mana units. Each step is done by one agent, reviewed, committed and
+pushed. This file is deleted in the last step.
+
+## Rules facts (verified with the rules MCP, 2026-12-15)
+
+- CR 106.6: a restriction or rider is a property of the mana and doesn't change its type. Its Doubling Cube example
+  says mana *added by doubling* is unrestricted ("{R}{G} of which can be spent on anything"). The engine's
+  `DoubleManaPoolEffect` already adds plain mana; keep it that way.
+- CR 106.6a: a replacement effect that increases production gives every produced mana the same restrictions and
+  riders; a delayed "when this mana is spent" trigger is one per mana.
+- CR 106.13: Drain Power moves mana keeping its producers, restrictions and riders (`ManaPool.addManaFrom`).
+- CR 609.4b: "spend mana as though it were mana of any color/type" only changes how a cost may be paid, not the
+  mana. It is a payment permission, not a property of mana.
+- CR 601.2h: the player pays the total cost. The engine chooses the mana automatically (unchanged by this plan).
+
+## Target model
+
+- `ManaUnit(color, restriction, riders, provenance, expiry)`: an immutable record (domain, `model/`). The pool is a
+  count per unit (a multiset, e.g. `LinkedHashMap<ManaUnit, Integer>`); equal units are interchangeable. A field
+  that needs identity carries it (the spell-cast trigger's source id, the exiled card's id).
+  - `restriction`: a `ManaRestriction` (or `null`/`NONE` for unrestricted). In the end it is a predicate over what
+    is being paid for, parameterized (`Spells(CardPredicate, CastCondition)`, `Abilities(AbilityKind,
+    CardPredicate source)`, `AnyOf`, `Not`, `Payments(CostShape)`, ...), not one record per card. Cards keep
+    static factories so card classes barely change.
+  - `riders`: `Set<ManaRider>` (haste, uncounterable, counters, riot, copy, ...); usually empty.
+  - `provenance`: what produced the mana (snow, cave, desert, Treasure, artifact source, basic land, multicolored
+    source, legendary source, creature, life-loss ability, spell-cast-trigger source id).
+  - `expiry`: `STEP` (empties at each step/phase end), `END_OF_COMBAT`, `END_OF_TURN`.
+- `ManaSpendContext`: built once per payment by the engine: spell or ability, the spell's card and cast facts
+  (kicked, X, zone/method cast from, commander, face-down, ...), the ability's kind and source, plus the spending
+  permissions (CR 609.4b). The engine evaluates each restriction present in the pool against it (with
+  `PredicateEvaluationService` for card predicates) and hands the domain solver only which unit kinds it accepts,
+  so `ManaCost` needs no engine services.
+- Solver (domain): a min-cost flow from unit kinds to cost symbols. Edge where the restriction accepts the payment,
+  the color can pay the symbol (spending permissions included), the symbol's source requirement holds ({S},
+  creature-only, basic-land-only, legendary-source) and any symbol scope holds (colored symbols only, X only).
+  Preference (cost): rider fires for this payment < narrower restriction < unrestricted < rider can't fire; ties by
+  expiry, shortest-lived first. Result `ManaPayment` lists the spent units; riders and "mana spent from a snow /
+  Treasure / creature source" facts are read from it, not from before/after pool diffs.
+- Public read API `get(color)`, `getTotal()` stays throughout. Bucket getters used by tests may stay as thin views
+  over the units until the last step decides their fate.
+
+## Steps
+
+Each step deletes the stores it migrates (and their `promoted…` twins, promote/restore pairs, clamps, and
+before/after diffs), with the rules behaviour unchanged unless a bug is found (then fixed, tested and reported).
+
+1. **Foundation + expiry.** `ManaUnit`, the multiset store replacing the plain `pool` map, copy/merge/clear/drain
+   over units, `ManaPoolTest`. Expiry family: `persistentMana`, `combatMana` (powerstone's persistent bucket moves
+   in step 6).
+2. **Provenance.** `snowMana`, `caveMana`, `desertMana`, `treasureMana`, `artifactSourceMana`, `basicLandMana`,
+   `multicoloredSourceMana`, `legendarySourceMana`, `creatureMana`, `spellCastTriggerMana`, `lifeLossAbilityMana`.
+   Fixes `remove(color)` lowering every tag of that colour independently (a snow {G} and a Treasure {G}: spending
+   one {G} clears both tags). Spent-unit records replace the before/after diffs.
+3. **`ManaSpendContext` + solver.** Replace `ManaCost`'s greedy core and its boolean-flag overloads' internals with
+   the solver; buckets not yet migrated are still promoted into plain units around it.
+4. **Riders.** haste ×3 (`hasteGrantingMana`, `permanentHasteGrantingMana`, `subtypeHasteGrantingMana`),
+   `uncounterableGrantingMana` (+ `spentUncounterableGrantingMana`), counters ×4 (`additionalCounterGrantingMana`,
+   `nonHumanAdditionalCounterGrantingMana`, `creatureAdditionalCounterGrantingMana`,
+   `commanderCounterGrantingMana`), `riotGrantingMana`, copy (`copyGrantingMana`, `spentCopyGrantingMana`,
+   `copyGrantingManaHeldBack`), and the restriction+rider combos `uncounterableLegendarySpellMana`,
+   `uncounterableSubtypeCreatureMana`.
+5. **Spells vs abilities.** `spellOnlyMana`, `abilityOnlyMana`, `spellProhibitedMana`, `powerUpAbilityOnlyMana`,
+   `landAbilityOnlyMana`, `commanderOnlyMana` (+ promoted twins).
+6. **Artifact.** `artifactOnlyColorless`, `artifactOnlyMana`, `artifactSpellOnlyMana`/`Colorless`,
+   `artifactAbilityOnlyMana`/`Colorless`, `artifactSpellOrAbilityOnlyMana`, `nonartifactSpellProhibitedMana`,
+   `powerstoneOnlyColorless`, `persistentPowerstoneOnlyColorless`, `myrOnlyColorless` (+ promoted twins).
+7. **Card characteristics.** creature, creature without abilities, blue creature, noncreature, creature or
+   enchantment, creature-source creature spell, creature spell or ability, creature ability, instant/sorcery
+   (colorless + colored), instant/sorcery or Class level (+ its flag), instant/sorcery or subtype, `restrictedRed`,
+   legendary spell (colorless + colored), exactly three colors, multicolored, monocolored, colorless spell,
+   colorless spell or permanent ability, colored spell without X, devoid, mana value ≥ 4, ≥ 5 or X, creature spell
+   mana value ≥ 4 or X.
+8. **Subtype.** `subtypeCreatureMana`, `subtypeOrLegendaryCreatureMana`, `subtypeSpellOrAbilityMana`,
+   `anyZoneAbilitySourceSubtypes`, `subtypeSetSpellOrAbilityMana`, `subtypeSpellOnlyMana`,
+   `subtypeCreatureSourceSpellOrAbilityMana`, `subtypeOrPlaneswalkerSpellMana`, `colorlessSubtypeSpellOrAbilityMana`,
+   `partySpellOrAbilityMana`.
+9. **Cost shape.** X cost (colorless + colored), X spell, `kickedOnlyGreen`, `kickedOnlyMana`, kicked or
+   instant/sorcery (colorless + colored + its two flags), colored cost only (mana + colorless), cumulative upkeep
+   (colorless + colored).
+10. **Cast zone / method.** flashback, graveyard, non-hand (+ ability-prohibited), non-owned, outside starting deck,
+    exiled card (by id), exiled spell, foretell (colorless + colored), foretell or instant/sorcery, disturb or
+    instant/sorcery (+ promoted twins and the `…State`/`…PaymentState` records).
+11. **Face-down / Rooms.** face-down spells or turn face up, face-down spells or turn creatures face up, enchantment
+    or Room unlock or turn face up, Room spells or unlocks, turn permanents face up.
+12. **Spending permissions leave the pool** for `ManaSpendContext` (CR 609.4b): `whiteSpendableAsRed`,
+    `whiteSpendableAsAnyColor`(+`WithoutRestriction`), `allManaSpendableAsAnyColor`,
+    `blueSpendableAsAnyColorForActivatedAbilities`, `allManaSpendableAsAnyColorForActivatedAbilities`,
+    `snowManaSpendableAsAnyColor`.
+13. **Cleanup.** Delete the boolean-flag `canPay`/`pay` overloads and any promote/restore left, decide the bucket
+    getters' fate, update `agent-docs` (casting-stack topic, `ManaRestriction` Javadoc), remove entry 67 and this
+    file.
+
+## Ledger
+
+(Filled in by the orchestrator after each step: commit, what moved, bugs found, follow-ups.)
+
+- **Step 1.** `ManaUnit(color, expiry)`, `ManaExpiry`, package-private `ManaUnitStore` (insertion-ordered multiset;
+  `spend` takes shortest-lived first, oldest first within an expiry, and throws when the colour is short instead of
+  going negative). `pool`, `persistentMana`, `combatMana` deleted; `clearPersistentMana`/`clearCombatMana` shorten
+  the expiry to `STEP` so the next drain empties it. Spend order changed from combat → step → turn to step → combat →
+  turn (better automatic choice, not a rules fix). `ManaUnitStore.count(color, expiry)` builds a key: must filter
+  once units gain fields.

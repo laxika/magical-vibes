@@ -66,6 +66,8 @@ import com.github.laxika.magicalvibes.model.effect.RegisterDelayedControllerSpel
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaExpiry;
+import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
@@ -1225,6 +1227,25 @@ class GameDataDeepCopyTest {
 
         // Original unchanged
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps how long each mana lasts, independently of the original")
+    void deepCopyKeepsManaExpiry() {
+        gd.playerManaPools.get(player1.getId()).addPersistentMana(ManaColor.GREEN, 2);
+        gd.playerManaPools.get(player1.getId()).addManaUntilEndOfCombat(ManaColor.GREEN, 1);
+
+        GameData copy = gd.simulationCopy();
+        ManaPool copiedPool = copy.playerManaPools.get(player1.getId());
+
+        assertThat(copiedPool.get(ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isEqualTo(2);
+        assertThat(copiedPool.get(ManaColor.GREEN, ManaExpiry.END_OF_COMBAT)).isEqualTo(1);
+
+        copiedPool.clearPersistentMana();
+        copiedPool.drainNonPersistent();
+
+        assertThat(copiedPool.get(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getPersistentMana(ManaColor.GREEN)).isEqualTo(2);
     }
 
     @Test

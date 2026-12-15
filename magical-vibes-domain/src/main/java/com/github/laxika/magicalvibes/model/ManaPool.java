@@ -13,7 +13,8 @@ import java.util.UUID;
 
 public class ManaPool {
 
-    private final EnumMap<ManaColor, Integer> pool = new EnumMap<>(ManaColor.class);
+    /** The mana units in this pool: plain mana with its expiry. */
+    private final ManaUnitStore units;
     /** Snow mana is a tag on regular mana, like creature mana, and is not a separate mana type. */
     private final EnumMap<ManaColor, Integer> snowMana = new EnumMap<>(ManaColor.class);
     /** Mana produced by a Cave source, tracked as a tag for cast-time effects. */
@@ -73,10 +74,6 @@ public class ManaPool {
     private final EnumMap<ManaColor, Integer> nonartifactSpellProhibitedMana = new EnumMap<>(ManaColor.class);
     /** Nonartifact-spell-prohibited mana temporarily promoted during a resolution-time cost payment. */
     private final EnumMap<ManaColor, Integer> promotedNonartifactSpellProhibitedMana = new EnumMap<>(ManaColor.class);
-    /** Mana that doesn't drain at step/phase transitions until end of turn (e.g. Grand Warlord Radha). */
-    private final EnumMap<ManaColor, Integer> persistentMana = new EnumMap<>(ManaColor.class);
-    /** Mana that remains in the pool through combat steps until the current combat ends. */
-    private final EnumMap<ManaColor, Integer> combatMana = new EnumMap<>(ManaColor.class);
     /**
      * Mana carrying the rider "if that mana is spent on a creature spell, it gains haste until end of
      * turn" (Generator Servant). Like {@link #creatureMana} this is a tag on a subset of the regular
@@ -344,8 +341,8 @@ public class ManaPool {
     private boolean allManaSpendableAsAnyColorForActivatedAbilities;
 
     public ManaPool() {
+        units = new ManaUnitStore();
         for (ManaColor color : ManaColor.values()) {
-            pool.put(color, 0);
             snowMana.put(color, 0);
             caveMana.put(color, 0);
             desertMana.put(color, 0);
@@ -368,8 +365,6 @@ public class ManaPool {
             promotedArtifactSpellOrAbilityOnlyMana.put(color, 0);
             nonartifactSpellProhibitedMana.put(color, 0);
             promotedNonartifactSpellProhibitedMana.put(color, 0);
-            persistentMana.put(color, 0);
-            combatMana.put(color, 0);
             hasteGrantingMana.put(color, 0);
             permanentHasteGrantingMana.put(color, 0);
             uncounterableGrantingMana.put(color, 0);
@@ -422,7 +417,7 @@ public class ManaPool {
     /** Merges mana with its restrictions, original sources and associated effects (CR 106.13). */
     public void addManaFrom(ManaPool source) {
         if (source == this) return;
-        mergeMana(pool, source.pool);
+        units.addAll(source.units);
         mergeMana(creatureSpellManaValueAtLeastFourOrXOnlyMana, source.creatureSpellManaValueAtLeastFourOrXOnlyMana);
         mergeMana(snowMana, source.snowMana);
         mergeMana(caveMana, source.caveMana);
@@ -446,8 +441,6 @@ public class ManaPool {
         mergeMana(promotedArtifactSpellOrAbilityOnlyMana, source.promotedArtifactSpellOrAbilityOnlyMana);
         mergeMana(nonartifactSpellProhibitedMana, source.nonartifactSpellProhibitedMana);
         mergeMana(promotedNonartifactSpellProhibitedMana, source.promotedNonartifactSpellProhibitedMana);
-        mergeMana(persistentMana, source.persistentMana);
-        mergeMana(combatMana, source.combatMana);
         mergeMana(hasteGrantingMana, source.hasteGrantingMana);
         mergeMana(permanentHasteGrantingMana, source.permanentHasteGrantingMana);
         mergeMana(uncounterableGrantingMana, source.uncounterableGrantingMana);
@@ -555,7 +548,7 @@ public class ManaPool {
 
     /** Copy constructor for deep-copying game state during AI simulation. */
     public ManaPool(ManaPool source) {
-        pool.putAll(source.pool);
+        units = new ManaUnitStore(source.units);
         snowMana.putAll(source.snowMana);
         caveMana.putAll(source.caveMana);
         desertMana.putAll(source.desertMana);
@@ -581,8 +574,6 @@ public class ManaPool {
         promotedArtifactSpellOrAbilityOnlyMana.putAll(source.promotedArtifactSpellOrAbilityOnlyMana);
         nonartifactSpellProhibitedMana.putAll(source.nonartifactSpellProhibitedMana);
         promotedNonartifactSpellProhibitedMana.putAll(source.promotedNonartifactSpellProhibitedMana);
-        persistentMana.putAll(source.persistentMana);
-        combatMana.putAll(source.combatMana);
         hasteGrantingMana.putAll(source.hasteGrantingMana);
         permanentHasteGrantingMana.putAll(source.permanentHasteGrantingMana);
         for (Map.Entry<CardSubtype, EnumMap<ManaColor, Integer>> entry
@@ -805,11 +796,11 @@ public class ManaPool {
     }
 
     public void add(ManaColor color) {
-        pool.merge(color, 1, Integer::sum);
+        units.adjust(color, 1);
     }
 
     public void add(ManaColor color, int amount) {
-        pool.merge(color, amount, Integer::sum);
+        units.adjust(color, amount);
     }
 
     /** Copies a basic-land provenance tag onto mana already present in this pool. */
@@ -932,7 +923,7 @@ public class ManaPool {
      */
     public void capSnowManaTags(EnumMap<ManaColor, Integer> tags) {
         for (ManaColor color : ManaColor.values()) {
-            snowMana.put(color, Math.min(tags.getOrDefault(color, 0), Math.max(0, pool.getOrDefault(color, 0))));
+            snowMana.put(color, Math.min(tags.getOrDefault(color, 0), Math.max(0, units.count(color))));
         }
     }
 
@@ -1144,8 +1135,8 @@ public class ManaPool {
     }
 
     public void clear() {
+        units.clear();
         for (ManaColor color : ManaColor.values()) {
-            pool.put(color, 0);
             snowMana.put(color, 0);
             caveMana.put(color, 0);
             desertMana.put(color, 0);
@@ -1170,7 +1161,6 @@ public class ManaPool {
             promotedNonartifactSpellProhibitedMana.put(color, 0);
             hasteGrantingMana.put(color, 0);
             permanentHasteGrantingMana.put(color, 0);
-            combatMana.put(color, 0);
             uncounterableGrantingMana.put(color, 0);
             additionalCounterGrantingMana.put(color, 0);
             nonHumanAdditionalCounterGrantingMana.put(color, 0);
@@ -1276,15 +1266,11 @@ public class ManaPool {
     }
 
     public int get(ManaColor color) {
-        return pool.getOrDefault(color, 0);
+        return units.count(color);
     }
 
     public int getTotal() {
-        int total = 0;
-        for (int value : pool.values()) {
-            total += value;
-        }
-        return total;
+        return units.total();
     }
 
     public int getColoredCostOnlyMana(ManaColor color) {
@@ -1340,8 +1326,8 @@ public class ManaPool {
      * Used to snapshot mana before/after spell payment to compute mana spent.
      */
     public int getTotalAllMana() {
-        // NOTE: creatureMana, persistentMana, and combatMana are tags on a subset of the regular pool, not
-        // separate buckets, so they are already counted by getTotal() and must not be added again.
+        // NOTE: creatureMana is a tag on a subset of the regular pool, not a separate bucket, so it is
+        // already counted by getTotal() and must not be added again.
         int total = getTotal();
         total += getCommanderOnlyManaTotal();
         total += getAbilityOnlyManaTotal();
@@ -1490,7 +1476,7 @@ public class ManaPool {
             return new EnumMap<>(ManaColor.class);
         }
         for (Map.Entry<ManaColor, Integer> entry : reserved.entrySet()) {
-            pool.merge(entry.getKey(), entry.getValue(), Integer::sum);
+            units.adjust(entry.getKey(), entry.getValue());
         }
         return reserved;
     }
@@ -1506,7 +1492,7 @@ public class ManaPool {
             if (amount <= 0) {
                 continue;
             }
-            pool.merge(entry.getKey(), -amount, Integer::sum);
+            units.adjust(entry.getKey(), -amount);
             addExiledCardOnlyMana(exiledCardId, entry.getKey(), amount);
         }
     }
@@ -1535,7 +1521,7 @@ public class ManaPool {
             int amount = exiledSpellOnlyMana.getOrDefault(color, 0);
             if (amount > 0) {
                 promoted.put(color, amount);
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 exiledSpellOnlyMana.put(color, 0);
             }
         }
@@ -1549,7 +1535,7 @@ public class ManaPool {
             if (amount <= 0) {
                 continue;
             }
-            pool.merge(entry.getKey(), -amount, Integer::sum);
+            units.adjust(entry.getKey(), -amount);
             exiledSpellOnlyMana.merge(entry.getKey(), amount, Integer::sum);
         }
     }
@@ -1573,11 +1559,11 @@ public class ManaPool {
         EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
         EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, pool.getOrDefault(color, 0));
+            regularBefore.put(color, units.count(color));
             int amount = getDevoidSpellOnlyMana(color);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 devoidSpellOnlyMana.put(color, 0);
             }
         }
@@ -1589,10 +1575,10 @@ public class ManaPool {
         for (ManaColor color : ManaColor.values()) {
             int promoted = state.promoted().getOrDefault(color, 0);
             int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promoted - pool.getOrDefault(color, 0));
+                    + promoted - units.count(color));
             int remaining = Math.max(0, promoted - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 devoidSpellOnlyMana.merge(color, remaining, Integer::sum);
             }
         }
@@ -1617,15 +1603,9 @@ public class ManaPool {
     }
 
     public void remove(ManaColor color) {
-        pool.merge(color, -1, Integer::sum);
-        persistentMana.put(color, Math.min(persistentMana.getOrDefault(color, 0),
-                Math.max(0, pool.getOrDefault(color, 0))));
+        units.spend(color, 1);
         if (color == ManaColor.COLORLESS && promotedColorlessSpellOrPermanentAbilityMana > 0) {
             promotedColorlessSpellOrPermanentAbilityMana--;
-        }
-        int combat = combatMana.getOrDefault(color, 0);
-        if (combat > 0) {
-            combatMana.put(color, combat - 1);
         }
         int snow = snowMana.getOrDefault(color, 0);
         if (snow > 0) {
@@ -1746,13 +1726,13 @@ public class ManaPool {
         for (Map.Entry<ManaCopyRider, EnumMap<ManaColor, Integer>> entry : copyGrantingMana.entrySet()) {
             int copyGranting = entry.getValue().getOrDefault(color, 0);
             if (copyGranting > 0 && !(copyGrantingManaHeldBack.contains(entry.getKey())
-                    && copyGranting <= pool.getOrDefault(color, 0))) {
+                    && copyGranting <= units.count(color))) {
                 entry.getValue().put(color, copyGranting - 1);
                 spentCopyGrantingMana.merge(entry.getKey(), 1, Integer::sum);
             }
         }
         // Clamp creature mana so it never exceeds total for this color
-        int total = pool.getOrDefault(color, 0);
+        int total = units.count(color);
         int creature = creatureMana.getOrDefault(color, 0);
         if (creature > total) {
             creatureMana.put(color, total);
@@ -2015,9 +1995,9 @@ public class ManaPool {
             int amount = spellOnlyMana.getOrDefault(color, 0);
             if (amount > 0) {
                 withdrawn.put(color, amount);
-                pool.merge(color, -amount, Integer::sum);
+                units.adjust(color, -amount);
                 spellOnlyMana.put(color, 0);
-                int total = pool.getOrDefault(color, 0);
+                int total = units.count(color);
                 int basicLand = basicLandMana.getOrDefault(color, 0);
                 basicLandMana.put(color, Math.min(basicLand, total));
                 if (creatureMana.getOrDefault(color, 0) > total) {
@@ -2031,7 +2011,7 @@ public class ManaPool {
     /** Re-adds mana previously removed by {@link #withdrawSpellOnlyMana()}. */
     public void restoreSpellOnlyMana(Map<ManaColor, Integer> withdrawn) {
         for (Map.Entry<ManaColor, Integer> entry : withdrawn.entrySet()) {
-            pool.merge(entry.getKey(), entry.getValue(), Integer::sum);
+            units.adjust(entry.getKey(), entry.getValue());
             spellOnlyMana.merge(entry.getKey(), entry.getValue(), Integer::sum);
             basicLandMana.merge(entry.getKey(), entry.getValue(), Integer::sum);
         }
@@ -2058,7 +2038,7 @@ public class ManaPool {
             int amount = getCommanderOnlyMana(color);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 commanderOnlyMana.put(color, 0);
             }
         }
@@ -2073,7 +2053,7 @@ public class ManaPool {
                     + promoted - get(color));
             int remaining = Math.max(0, promoted - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 commanderOnlyMana.merge(color, remaining, Integer::sum);
             }
         }
@@ -2120,7 +2100,7 @@ public class ManaPool {
         for (ManaColor color : ManaColor.values()) {
             int amount = landAbilityOnlyMana.getOrDefault(color, 0);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 landAbilityOnlyMana.put(color, 0);
                 promotedLandAbilityOnlyMana.merge(color, amount, Integer::sum);
                 promoted += amount;
@@ -2134,8 +2114,8 @@ public class ManaPool {
         for (ManaColor color : ManaColor.values()) {
             int amount = promotedLandAbilityOnlyMana.getOrDefault(color, 0);
             if (amount > 0) {
-                int returned = Math.min(amount, pool.getOrDefault(color, 0));
-                pool.merge(color, -returned, Integer::sum);
+                int returned = Math.min(amount, units.count(color));
+                units.adjust(color, -returned);
                 landAbilityOnlyMana.merge(color, returned, Integer::sum);
             }
             promotedLandAbilityOnlyMana.put(color, 0);
@@ -2173,14 +2153,14 @@ public class ManaPool {
         for (ManaColor color : ManaColor.values()) {
             int amount = abilityOnlyMana.getOrDefault(color, 0);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 abilityOnlyMana.put(color, 0);
                 promotedAbilityOnlyMana.merge(color, amount, Integer::sum);
                 promoted += amount;
             }
             int artifactSpellOrAbilityAmount = artifactSpellOrAbilityOnlyMana.getOrDefault(color, 0);
             if (artifactSpellOrAbilityAmount > 0) {
-                pool.merge(color, artifactSpellOrAbilityAmount, Integer::sum);
+                units.adjust(color, artifactSpellOrAbilityAmount);
                 artifactSpellOrAbilityOnlyMana.put(color, 0);
                 promotedArtifactSpellOrAbilityOnlyMana.merge(color, artifactSpellOrAbilityAmount, Integer::sum);
                 promoted += artifactSpellOrAbilityAmount;
@@ -2194,8 +2174,8 @@ public class ManaPool {
         for (ManaColor color : ManaColor.values()) {
             int amount = promotedAbilityOnlyMana.getOrDefault(color, 0);
             if (amount > 0) {
-                int returned = Math.min(amount, pool.getOrDefault(color, 0));
-                pool.merge(color, -returned, Integer::sum);
+                int returned = Math.min(amount, units.count(color));
+                units.adjust(color, -returned);
                 abilityOnlyMana.merge(color, returned, Integer::sum);
             }
             promotedAbilityOnlyMana.put(color, 0);
@@ -2203,8 +2183,8 @@ public class ManaPool {
 
             int artifactSpellOrAbilityAmount = promotedArtifactSpellOrAbilityOnlyMana.getOrDefault(color, 0);
             if (artifactSpellOrAbilityAmount > 0) {
-                int returned = Math.min(artifactSpellOrAbilityAmount, pool.getOrDefault(color, 0));
-                pool.merge(color, -returned, Integer::sum);
+                int returned = Math.min(artifactSpellOrAbilityAmount, units.count(color));
+                units.adjust(color, -returned);
                 artifactSpellOrAbilityOnlyMana.merge(color, returned, Integer::sum);
             }
             promotedArtifactSpellOrAbilityOnlyMana.put(color, 0);
@@ -2237,7 +2217,7 @@ public class ManaPool {
         for (ManaColor color : ManaColor.values()) {
             int amount = powerUpAbilityOnlyMana.getOrDefault(color, 0);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 powerUpAbilityOnlyMana.put(color, 0);
                 promotedPowerUpAbilityOnlyMana.merge(color, amount, Integer::sum);
                 promoted += amount;
@@ -2251,8 +2231,8 @@ public class ManaPool {
         for (ManaColor color : ManaColor.values()) {
             int amount = promotedPowerUpAbilityOnlyMana.getOrDefault(color, 0);
             if (amount > 0) {
-                int returned = Math.min(amount, pool.getOrDefault(color, 0));
-                pool.merge(color, -returned, Integer::sum);
+                int returned = Math.min(amount, units.count(color));
+                units.adjust(color, -returned);
                 powerUpAbilityOnlyMana.merge(color, returned, Integer::sum);
             }
             promotedPowerUpAbilityOnlyMana.put(color, 0);
@@ -2317,25 +2297,25 @@ public class ManaPool {
         EnumMap<ManaColor, Integer> nonartifactSpellProhibited = new EnumMap<>(ManaColor.class);
         EnumMap<ManaColor, Integer> spellProhibited = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, pool.getOrDefault(color, 0));
+            regularBefore.put(color, units.count(color));
             int nonartifact = getNonartifactSpellProhibitedMana(color);
             nonartifactSpellProhibited.put(color, nonartifact);
             if (nonartifact > 0) {
-                pool.merge(color, nonartifact, Integer::sum);
+                units.adjust(color, nonartifact);
                 artifactSpellOrAbilityOnlyMana.merge(color, -nonartifact, Integer::sum);
                 nonartifactSpellProhibitedMana.merge(color, -nonartifact, Integer::sum);
             }
             int anySpell = getSpellProhibitedMana(color);
             spellProhibited.put(color, anySpell);
             if (anySpell > 0) {
-                pool.merge(color, anySpell, Integer::sum);
+                units.adjust(color, anySpell);
                 abilityOnlyMana.merge(color, -anySpell, Integer::sum);
                 spellProhibitedMana.merge(color, -anySpell, Integer::sum);
             }
         }
         SpecialActionManaState state = new SpecialActionManaState(regularBefore, nonartifactSpellProhibited,
                 spellProhibited, powerstoneOnlyColorless, persistentPowerstoneOnlyColorless);
-        pool.merge(ManaColor.COLORLESS, powerstoneOnlyColorless, Integer::sum);
+        units.adjust(ManaColor.COLORLESS, powerstoneOnlyColorless);
         powerstoneOnlyColorless = 0;
         persistentPowerstoneOnlyColorless = 0;
         return state;
@@ -2354,9 +2334,9 @@ public class ManaPool {
             int anySpell = state.spellProhibited().getOrDefault(color, 0);
             int promoted = powerstone + nonartifact + anySpell;
             int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promoted - pool.getOrDefault(color, 0));
+                    + promoted - units.count(color));
             int remaining = Math.max(0, promoted - spent);
-            pool.merge(color, -remaining, Integer::sum);
+            units.adjust(color, -remaining);
 
             int keptPersistentPowerstone = Math.min(remaining, persistentPowerstone);
             remaining -= keptPersistentPowerstone;
@@ -2564,7 +2544,7 @@ public class ManaPool {
         int amount = getColorlessSpellOrPermanentAbilityMana();
         if (amount > 0) {
             colorlessSubtypeSpellOrAbilityMana.remove(null);
-            pool.merge(ManaColor.COLORLESS, amount, Integer::sum);
+            units.adjust(ManaColor.COLORLESS, amount);
             promotedColorlessSpellOrPermanentAbilityMana += amount;
         }
         return amount;
@@ -2575,7 +2555,7 @@ public class ManaPool {
         if (promotedColorlessSpellOrPermanentAbilityMana <= 0) {
             return;
         }
-        pool.merge(ManaColor.COLORLESS, -promotedColorlessSpellOrPermanentAbilityMana, Integer::sum);
+        units.adjust(ManaColor.COLORLESS, -promotedColorlessSpellOrPermanentAbilityMana);
         colorlessSubtypeSpellOrAbilityMana.merge(null, promotedColorlessSpellOrPermanentAbilityMana, Integer::sum);
         promotedColorlessSpellOrPermanentAbilityMana = 0;
     }
@@ -2593,9 +2573,9 @@ public class ManaPool {
     /** Temporarily exposes colorless-spell-only mana to the ordinary spell payment algorithm. */
     public ColorlessSpellOnlyManaState promoteColorlessSpellOnlyMana() {
         int promoted = colorlessSpellOnlyColorless;
-        int regularBefore = pool.getOrDefault(ManaColor.COLORLESS, 0);
+        int regularBefore = units.count(ManaColor.COLORLESS);
         colorlessSpellOnlyColorless = 0;
-        pool.merge(ManaColor.COLORLESS, promoted, Integer::sum);
+        units.adjust(ManaColor.COLORLESS, promoted);
         promotedColorlessSpellOnlyColorless += promoted;
         return new ColorlessSpellOnlyManaState(regularBefore, promoted);
     }
@@ -2603,10 +2583,10 @@ public class ManaPool {
     /** Restores unspent colorless-spell-only mana after an eligible spell payment. */
     public void restorePromotedColorlessSpellOnlyMana(ColorlessSpellOnlyManaState state) {
         int spent = Math.max(0, state.regularBefore() + state.promoted()
-                - pool.getOrDefault(ManaColor.COLORLESS, 0));
+                - units.count(ManaColor.COLORLESS));
         int remaining = Math.max(0, state.promoted() - spent);
         if (remaining > 0) {
-            pool.merge(ManaColor.COLORLESS, -remaining, Integer::sum);
+            units.adjust(ManaColor.COLORLESS, -remaining);
             colorlessSpellOnlyColorless += remaining;
         }
         promotedColorlessSpellOnlyColorless = Math.max(0, promotedColorlessSpellOnlyColorless - remaining - spent);
@@ -2809,7 +2789,7 @@ public class ManaPool {
             int amount = getFlashbackOnlyMana(color);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 flashbackOnlyMana.put(color, 0);
             }
         }
@@ -2826,7 +2806,7 @@ public class ManaPool {
             int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0) + promoted - get(color));
             int remaining = Math.max(0, promoted - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 flashbackOnlyMana.merge(color, remaining, Integer::sum);
             }
         }
@@ -2853,7 +2833,7 @@ public class ManaPool {
                     + (color == ManaColor.COLORLESS ? disturbOrInstantSorceryOnlyColorless : 0);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 disturbOrInstantSorceryOnlyColored.put(color, 0);
             }
         }
@@ -2871,7 +2851,7 @@ public class ManaPool {
             int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0) + promoted - get(color));
             int remaining = Math.max(0, promoted - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 if (color == ManaColor.COLORLESS) {
                     disturbOrInstantSorceryOnlyColorless += remaining;
                 } else {
@@ -2938,7 +2918,7 @@ public class ManaPool {
             int amount = getGraveyardOnlyMana(color);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 graveyardOnlyMana.put(color, 0);
                 promotedGraveyardOnlyMana.put(color, amount);
             }
@@ -2954,7 +2934,7 @@ public class ManaPool {
                     + promoted - get(color));
             int remaining = Math.max(0, promoted - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 graveyardOnlyMana.merge(color, remaining, Integer::sum);
             }
             promotedGraveyardOnlyMana.put(color, 0);
@@ -3008,7 +2988,7 @@ public class ManaPool {
             promoted.put(color, amount);
             promotedAbilityProhibited.put(color, includeAbilityProhibited ? abilityProhibited : 0);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 nonHandSpellOnlyMana.put(color, kept);
                 promotedNonHandSpellOnlyMana.put(color, amount);
             }
@@ -3030,7 +3010,7 @@ public class ManaPool {
                     + promoted - get(color));
             int remaining = Math.max(0, promoted - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 nonHandSpellOnlyMana.merge(color, remaining, Integer::sum);
                 int abilityProhibited = Math.max(0,
                         state.promotedAbilityProhibited().getOrDefault(color, 0) - spent);
@@ -3068,7 +3048,7 @@ public class ManaPool {
             int amount = getNonOwnedSpellOnlyMana(color);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 nonOwnedSpellOnlyMana.put(color, 0);
                 promotedNonOwnedSpellOnlyMana.put(color, amount);
             }
@@ -3084,7 +3064,7 @@ public class ManaPool {
                     + promoted - get(color));
             int remaining = Math.max(0, promoted - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 nonOwnedSpellOnlyMana.merge(color, remaining, Integer::sum);
             }
             promotedNonOwnedSpellOnlyMana.put(color, 0);
@@ -3116,7 +3096,7 @@ public class ManaPool {
             int amount = getOutsideStartingDeckSpellOnlyMana(color);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 outsideStartingDeckSpellOnlyMana.put(color, 0);
                 promotedOutsideStartingDeckSpellOnlyMana.put(color, amount);
             }
@@ -3133,7 +3113,7 @@ public class ManaPool {
                     + promoted - get(color));
             int remaining = Math.max(0, promoted - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 outsideStartingDeckSpellOnlyMana.merge(color, remaining, Integer::sum);
             }
             promotedOutsideStartingDeckSpellOnlyMana.put(color, 0);
@@ -3260,13 +3240,13 @@ public class ManaPool {
         EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
         EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, pool.getOrDefault(color, 0));
+            regularBefore.put(color, units.count(color));
             int amount = color == ManaColor.COLORLESS
                     ? foretellSpellOnlyColorless
                     : foretellSpellOnlyColored.getOrDefault(color, 0);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
             }
         }
         foretellSpellOnlyColorless = 0;
@@ -3279,10 +3259,10 @@ public class ManaPool {
         for (ManaColor color : ManaColor.values()) {
             int promotedAmount = state.promoted().getOrDefault(color, 0);
             int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promotedAmount - pool.getOrDefault(color, 0));
+                    + promotedAmount - units.count(color));
             int remaining = Math.max(0, promotedAmount - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 if (color == ManaColor.COLORLESS) {
                     foretellSpellOnlyColorless += remaining;
                 } else {
@@ -3473,12 +3453,12 @@ public class ManaPool {
         EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
         EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, pool.getOrDefault(color, 0));
+            regularBefore.put(color, units.count(color));
             int amount = color == ManaColor.COLORLESS
                     ? getXSpellOnlyColorless() : getXSpellOnlyMana(color);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 if (color == ManaColor.COLORLESS) {
                     xSpellOnlyColorless = 0;
                 } else {
@@ -3494,10 +3474,10 @@ public class ManaPool {
         for (ManaColor color : ManaColor.values()) {
             int promoted = state.promoted().getOrDefault(color, 0);
             int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promoted - pool.getOrDefault(color, 0));
+                    + promoted - units.count(color));
             int remaining = Math.max(0, promoted - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 if (color == ManaColor.COLORLESS) {
                     xSpellOnlyColorless += remaining;
                 } else {
@@ -3524,19 +3504,19 @@ public class ManaPool {
     /** Temporarily exposes Titans' Nest mana to the ordinary payment algorithm for a matching spell. */
     public ColoredSpellWithoutXManaState promoteColoredSpellWithoutXOnlyMana() {
         int promoted = coloredSpellWithoutXOnlyColorless;
-        int regularBefore = pool.getOrDefault(ManaColor.COLORLESS, 0);
+        int regularBefore = units.count(ManaColor.COLORLESS);
         coloredSpellWithoutXOnlyColorless = 0;
-        pool.merge(ManaColor.COLORLESS, promoted, Integer::sum);
+        units.adjust(ManaColor.COLORLESS, promoted);
         return new ColoredSpellWithoutXManaState(regularBefore, promoted);
     }
 
     /** Restores unspent Titans' Nest mana after the matching spell payment. */
     public void restorePromotedColoredSpellWithoutXOnlyMana(ColoredSpellWithoutXManaState state) {
         int spent = Math.max(0, state.regularBefore() + state.promoted()
-                - pool.getOrDefault(ManaColor.COLORLESS, 0));
+                - units.count(ManaColor.COLORLESS));
         int remaining = Math.max(0, state.promoted() - spent);
         if (remaining > 0) {
-            pool.merge(ManaColor.COLORLESS, -remaining, Integer::sum);
+            units.adjust(ManaColor.COLORLESS, -remaining);
             coloredSpellWithoutXOnlyColorless += remaining;
         }
     }
@@ -3867,7 +3847,7 @@ public class ManaPool {
                     .getOrDefault(color, 0);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 instantSorceryOrSubtypeSpellOnlyMana.get(key).put(color, 0);
             }
         }
@@ -3883,7 +3863,7 @@ public class ManaPool {
                     + promoted - get(color));
             int remaining = Math.max(0, promoted - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 addInstantSorceryOrSubtypeSpellOnlyMana(state.subtypes(), color, remaining);
             }
         }
@@ -4128,11 +4108,11 @@ public class ManaPool {
         EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
         EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, pool.getOrDefault(color, 0));
+            regularBefore.put(color, units.count(color));
             int amount = getCreatureSpellWithoutAbilitiesOnlyMana(color);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 creatureSpellWithoutAbilitiesOnlyMana.put(color, 0);
             }
         }
@@ -4145,10 +4125,10 @@ public class ManaPool {
         for (ManaColor color : ManaColor.values()) {
             int promoted = state.promoted().getOrDefault(color, 0);
             int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promoted - pool.getOrDefault(color, 0));
+                    + promoted - units.count(color));
             int remaining = Math.max(0, promoted - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 creatureSpellWithoutAbilitiesOnlyMana.merge(color, remaining, Integer::sum);
             }
         }
@@ -4176,11 +4156,11 @@ public class ManaPool {
         EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
         EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, pool.getOrDefault(color, 0));
+            regularBefore.put(color, units.count(color));
             int amount = getBlueCreatureSpellOnlyMana(color);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 blueCreatureSpellOnlyMana.put(color, 0);
             }
         }
@@ -4192,10 +4172,10 @@ public class ManaPool {
         for (ManaColor color : ManaColor.values()) {
             int promoted = state.promoted().getOrDefault(color, 0);
             int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promoted - pool.getOrDefault(color, 0));
+                    + promoted - units.count(color));
             int remaining = Math.max(0, promoted - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 blueCreatureSpellOnlyMana.merge(color, remaining, Integer::sum);
             }
         }
@@ -4281,11 +4261,11 @@ public class ManaPool {
         EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
         EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
         for (ManaColor manaColor : ManaColor.values()) {
-            regularBefore.put(manaColor, pool.getOrDefault(manaColor, 0));
+            regularBefore.put(manaColor, units.count(manaColor));
             int amount = manaColor == color ? getMonocoloredSpellOnlyMana(manaColor) : 0;
             promoted.put(manaColor, amount);
             if (amount > 0) {
-                pool.merge(manaColor, amount, Integer::sum);
+                units.adjust(manaColor, amount);
                 monocoloredSpellOnlyMana.put(manaColor, 0);
             }
         }
@@ -4297,10 +4277,10 @@ public class ManaPool {
         for (ManaColor color : ManaColor.values()) {
             int promoted = state.promoted().getOrDefault(color, 0);
             int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promoted - pool.getOrDefault(color, 0));
+                    + promoted - units.count(color));
             int remaining = Math.max(0, promoted - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 monocoloredSpellOnlyMana.merge(color, remaining, Integer::sum);
             }
         }
@@ -4315,11 +4295,11 @@ public class ManaPool {
         EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
         EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, pool.getOrDefault(color, 0));
+            regularBefore.put(color, units.count(color));
             int amount = getMulticoloredSpellOnlyMana(color);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 multicoloredSpellOnlyMana.put(color, 0);
             }
         }
@@ -4331,10 +4311,10 @@ public class ManaPool {
         for (ManaColor color : ManaColor.values()) {
             int promoted = state.promoted().getOrDefault(color, 0);
             int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promoted - pool.getOrDefault(color, 0));
+                    + promoted - units.count(color));
             int remaining = Math.max(0, promoted - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 multicoloredSpellOnlyMana.merge(color, remaining, Integer::sum);
             }
         }
@@ -4348,11 +4328,11 @@ public class ManaPool {
         EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
         EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, pool.getOrDefault(color, 0));
+            regularBefore.put(color, units.count(color));
             int amount = getNoncreatureSpellOnlyMana(color);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 noncreatureSpellOnlyMana.put(color, 0);
             }
         }
@@ -4363,10 +4343,10 @@ public class ManaPool {
         for (ManaColor color : ManaColor.values()) {
             int promoted = state.promoted().getOrDefault(color, 0);
             int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promoted - pool.getOrDefault(color, 0));
+                    + promoted - units.count(color));
             int remaining = Math.max(0, promoted - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 noncreatureSpellOnlyMana.merge(color, remaining, Integer::sum);
             }
         }
@@ -4394,11 +4374,11 @@ public class ManaPool {
         EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
         EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, pool.getOrDefault(color, 0));
+            regularBefore.put(color, units.count(color));
             int amount = getExactlyThreeColorSpellOnlyMana(color);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 exactlyThreeColorSpellOnlyMana.put(color, 0);
             }
         }
@@ -4409,10 +4389,10 @@ public class ManaPool {
         for (ManaColor color : ManaColor.values()) {
             int promoted = state.promoted().getOrDefault(color, 0);
             int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promoted - pool.getOrDefault(color, 0));
+                    + promoted - units.count(color));
             int remaining = Math.max(0, promoted - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 exactlyThreeColorSpellOnlyMana.merge(color, remaining, Integer::sum);
             }
         }
@@ -4445,11 +4425,11 @@ public class ManaPool {
         EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
         EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, pool.getOrDefault(color, 0));
+            regularBefore.put(color, units.count(color));
             int amount = getCreatureOrEnchantmentSpellOnlyMana(color);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 creatureOrEnchantmentSpellOnlyMana.put(color, 0);
             }
         }
@@ -4504,7 +4484,7 @@ public class ManaPool {
                 int amount = bucket.getOrDefault(color, 0);
                 amounts.put(color, amount);
                 if (amount > 0) {
-                    pool.merge(color, amount, Integer::sum);
+                    units.adjust(color, amount);
                     bucket.put(color, 0);
                 }
             }
@@ -4526,7 +4506,7 @@ public class ManaPool {
             if (remaining == 0) {
                 continue;
             }
-            pool.merge(color, -remaining, Integer::sum);
+            units.adjust(color, -remaining);
             for (Map.Entry<CardSubtype, EnumMap<ManaColor, Integer>> entry : state.promoted().entrySet()) {
                 if (remaining == 0) {
                     break;
@@ -4551,10 +4531,10 @@ public class ManaPool {
         for (ManaColor color : ManaColor.values()) {
             int promoted = state.promoted().getOrDefault(color, 0);
             int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promoted - pool.getOrDefault(color, 0));
+                    + promoted - units.count(color));
             int remaining = Math.max(0, promoted - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 creatureOrEnchantmentSpellOnlyMana.merge(color, remaining, Integer::sum);
             }
         }
@@ -4590,7 +4570,7 @@ public class ManaPool {
             int amount = getCreatureSpellOrAbilityMana(color);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 creatureSpellOrAbilityMana.put(color, 0);
             }
         }
@@ -4605,7 +4585,7 @@ public class ManaPool {
             int spent = Math.max(0, regularBefore.getOrDefault(color, 0) + promotedAmount - get(color));
             int remaining = Math.max(0, promotedAmount - spent);
             if (remaining > 0) {
-                pool.put(color, get(color) - remaining);
+                units.setCount(color, get(color) - remaining);
                 creatureSpellOrAbilityMana.merge(color, remaining, Integer::sum);
             }
         }
@@ -4620,7 +4600,7 @@ public class ManaPool {
                     : instantSorceryOrClassLevelOnlyColored.getOrDefault(color, 0);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 if (color == ManaColor.COLORLESS) {
                     instantSorceryOrClassLevelOnlyColorless = 0;
                 } else {
@@ -4641,7 +4621,7 @@ public class ManaPool {
             if (remaining <= 0) {
                 continue;
             }
-            pool.put(color, get(color) - remaining);
+            units.setCount(color, get(color) - remaining);
             if (color == ManaColor.COLORLESS) {
                 instantSorceryOrClassLevelOnlyColorless += remaining;
             } else {
@@ -4668,7 +4648,7 @@ public class ManaPool {
                     : instantSorceryOnlyColored.getOrDefault(color, 0);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 if (color == ManaColor.COLORLESS) {
                     instantSorceryOnlyColorless = 0;
                 } else {
@@ -4688,7 +4668,7 @@ public class ManaPool {
             if (remaining <= 0) {
                 continue;
             }
-            pool.put(color, get(color) - remaining);
+            units.setCount(color, get(color) - remaining);
             if (color == ManaColor.COLORLESS) {
                 instantSorceryOnlyColorless += remaining;
             } else {
@@ -4724,7 +4704,7 @@ public class ManaPool {
             int amount = creatureAbilityOnlyMana.getOrDefault(color, 0);
             creatureAbilityOnly.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 creatureAbilityOnlyMana.put(color, 0);
             }
         }
@@ -4741,7 +4721,7 @@ public class ManaPool {
             int spent = Math.max(0, regularBefore.getOrDefault(color, 0) + promoted - get(color));
             int remaining = Math.max(0, promoted - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 int firstRemaining = Math.min(firstPromoted, remaining);
                 int secondRemaining = remaining - firstRemaining;
                 creatureSpellOrAbilityMana.merge(color, firstRemaining, Integer::sum);
@@ -4845,11 +4825,11 @@ public class ManaPool {
         EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
         EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, pool.getOrDefault(color, 0));
+            regularBefore.put(color, units.count(color));
             int amount = getManaValueAtLeastFiveOrXOnlyMana(color);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 manaValueAtLeastFiveOrXOnlyMana.put(color, 0);
             }
         }
@@ -4861,10 +4841,10 @@ public class ManaPool {
         for (ManaColor color : ManaColor.values()) {
             int promoted = state.promoted().getOrDefault(color, 0);
             int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promoted - pool.getOrDefault(color, 0));
+                    + promoted - units.count(color));
             int remaining = Math.max(0, promoted - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 manaValueAtLeastFiveOrXOnlyMana.merge(color, remaining, Integer::sum);
             }
         }
@@ -4891,17 +4871,17 @@ public class ManaPool {
         EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
         EnumMap<ManaColor, Integer> promotedCreatures = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, pool.getOrDefault(color, 0));
+            regularBefore.put(color, units.count(color));
             int amount = includeMorphOnly ? faceDownSpellsOrTurnFaceUpMana.getOrDefault(color, 0) : 0;
             int creatureAmount = faceDownSpellsOrTurnCreaturesFaceUpMana.getOrDefault(color, 0);
             promoted.put(color, amount);
             promotedCreatures.put(color, creatureAmount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 faceDownSpellsOrTurnFaceUpMana.put(color, 0);
             }
             if (creatureAmount > 0) {
-                pool.merge(color, creatureAmount, Integer::sum);
+                units.adjust(color, creatureAmount);
                 faceDownSpellsOrTurnCreaturesFaceUpMana.put(color, 0);
             }
         }
@@ -4918,10 +4898,10 @@ public class ManaPool {
             int promotedCreatureAmount = state.promotedCreatures().getOrDefault(color, 0);
             int promotedTotal = promotedAmount + promotedCreatureAmount;
             int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promotedTotal - pool.getOrDefault(color, 0));
+                    + promotedTotal - units.count(color));
             int remaining = Math.max(0, promotedTotal - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 int toCreatures = Math.min(remaining, promotedCreatureAmount);
                 if (toCreatures > 0) {
                     faceDownSpellsOrTurnCreaturesFaceUpMana.merge(color, toCreatures, Integer::sum);
@@ -4963,11 +4943,11 @@ public class ManaPool {
         EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
         EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, pool.getOrDefault(color, 0));
+            regularBefore.put(color, units.count(color));
             int amount = enchantmentOrRoomUnlockOrTurnFaceUpMana.getOrDefault(color, 0);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 enchantmentOrRoomUnlockOrTurnFaceUpMana.put(color, 0);
             }
         }
@@ -4980,10 +4960,10 @@ public class ManaPool {
         for (ManaColor color : ManaColor.values()) {
             int promotedAmount = state.promoted().getOrDefault(color, 0);
             int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promotedAmount - pool.getOrDefault(color, 0));
+                    + promotedAmount - units.count(color));
             int remaining = Math.max(0, promotedAmount - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 enchantmentOrRoomUnlockOrTurnFaceUpMana.merge(color, remaining, Integer::sum);
             }
         }
@@ -5014,11 +4994,11 @@ public class ManaPool {
         EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
         EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, pool.getOrDefault(color, 0));
+            regularBefore.put(color, units.count(color));
             int amount = roomSpellsOrUnlocksMana.getOrDefault(color, 0);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 roomSpellsOrUnlocksMana.put(color, 0);
             }
         }
@@ -5030,10 +5010,10 @@ public class ManaPool {
         for (ManaColor color : ManaColor.values()) {
             int promotedAmount = state.promoted().getOrDefault(color, 0);
             int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promotedAmount - pool.getOrDefault(color, 0));
+                    + promotedAmount - units.count(color));
             int remaining = Math.max(0, promotedAmount - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 roomSpellsOrUnlocksMana.merge(color, remaining, Integer::sum);
             }
         }
@@ -5064,11 +5044,11 @@ public class ManaPool {
         EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
         EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, pool.getOrDefault(color, 0));
+            regularBefore.put(color, units.count(color));
             int amount = turnPermanentsFaceUpMana.getOrDefault(color, 0);
             promoted.put(color, amount);
             if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
+                units.adjust(color, amount);
                 turnPermanentsFaceUpMana.put(color, 0);
             }
         }
@@ -5080,10 +5060,10 @@ public class ManaPool {
         for (ManaColor color : ManaColor.values()) {
             int promotedAmount = state.promoted().getOrDefault(color, 0);
             int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promotedAmount - pool.getOrDefault(color, 0));
+                    + promotedAmount - units.count(color));
             int remaining = Math.max(0, promotedAmount - spent);
             if (remaining > 0) {
-                pool.merge(color, -remaining, Integer::sum);
+                units.adjust(color, -remaining);
                 turnPermanentsFaceUpMana.merge(color, remaining, Integer::sum);
             }
         }
@@ -5093,24 +5073,30 @@ public class ManaPool {
                                                 Map<ManaColor, Integer> promoted) {
     }
 
-    /**
-     * Adds mana that persists through step/phase transitions until end of turn.
-     * The mana is added to both the regular pool and the persistent tracker.
-     */
+    /** Adds {@code amount} units of {@code unit} to the regular pool. */
+    public void add(ManaUnit unit, int amount) {
+        units.add(unit, amount);
+    }
+
+    /** Amount of regular mana of {@code color} that expires at {@code expiry}. */
+    public int get(ManaColor color, ManaExpiry expiry) {
+        return units.count(color, expiry);
+    }
+
+    /** Every unit of regular mana in this pool with its count, in the order the units arrived. */
+    public Map<ManaUnit, Integer> getUnits() {
+        return units.asMap();
+    }
+
+    /** Adds mana that survives step and phase ends until the end of the turn. */
     public void addPersistentMana(ManaColor color, int amount) {
-        pool.merge(color, amount, Integer::sum);
-        persistentMana.merge(color, amount, Integer::sum);
+        add(new ManaUnit(color, ManaExpiry.END_OF_TURN), amount);
     }
 
-    /** Adds mana that survives step and phase transitions until the current combat ends. */
+    /** Adds mana that survives step and phase ends until the current combat ends. */
     public void addManaUntilEndOfCombat(ManaColor color, int amount) {
-        pool.merge(color, amount, Integer::sum);
-        combatMana.merge(color, amount, Integer::sum);
+        add(new ManaUnit(color, ManaExpiry.END_OF_COMBAT), amount);
     }
-
-
-
-
 
     /**
      * Like {@link #convertNonPersistentManaTo(ManaColor)}, except that mana of the given colors is
@@ -5122,16 +5108,12 @@ public class ManaPool {
             if (unconvertedColors.contains(color)) {
                 continue;
             }
-            int current = pool.getOrDefault(color, 0);
-            int persistent = persistentMana.getOrDefault(color, 0)
-                    + combatMana.getOrDefault(color, 0);
-            int amount = Math.max(0, current - persistent);
+            int amount = units.take(ManaUnit.plain(color), Integer.MAX_VALUE);
             if (amount == 0) {
                 continue;
             }
 
-            pool.put(color, current - amount);
-            pool.merge(ManaColor.COLORLESS, amount, Integer::sum);
+            units.add(ManaUnit.plain(ManaColor.COLORLESS), amount);
             moveTaggedManaToColorless(snowMana, color, amount);
             moveTaggedManaToColorless(caveMana, color, amount);
             moveTaggedManaToColorless(desertMana, color, amount);
@@ -5167,8 +5149,8 @@ public class ManaPool {
         artifactOnlyColorless += moveColoredManaToColorless(artifactOnlyMana);
         artifactSpellOnlyColorless += moveColoredManaToColorless(artifactSpellOnlyMana);
         artifactAbilityOnlyColorless += moveColoredManaToColorless(artifactAbilityOnlyMana);
-        pool.merge(ManaColor.COLORLESS, restrictedRed + kickedOnlyGreen
-                + kickedOnlyMana.values().stream().mapToInt(Integer::intValue).sum(), Integer::sum);
+        units.adjust(ManaColor.COLORLESS, restrictedRed + kickedOnlyGreen
+                + kickedOnlyMana.values().stream().mapToInt(Integer::intValue).sum());
         restrictedRed = 0;
         kickedOnlyGreen = 0;
         kickedOnlyMana.clear();
@@ -5234,15 +5216,11 @@ public class ManaPool {
             if (color == replacementColor || unconvertedColors.contains(color)) {
                 continue;
             }
-            int current = pool.getOrDefault(color, 0);
-            int persistent = persistentMana.getOrDefault(color, 0)
-                    + combatMana.getOrDefault(color, 0);
-            int amount = Math.max(0, current - persistent);
+            int amount = units.take(ManaUnit.plain(color), Integer.MAX_VALUE);
             if (amount == 0) {
                 continue;
             }
-            pool.put(color, current - amount);
-            pool.merge(replacementColor, amount, Integer::sum);
+            units.add(ManaUnit.plain(replacementColor), amount);
             moveTaggedMana(snowMana, color, replacementColor, amount);
             moveTaggedMana(treasureMana, color, replacementColor, amount);
             moveTaggedMana(artifactSourceMana, color, replacementColor, amount);
@@ -5374,7 +5352,7 @@ public class ManaPool {
 
     private void moveManaToPool(ManaColor replacementColor, int amount) {
         if (amount > 0) {
-            pool.merge(replacementColor, amount, Integer::sum);
+            units.adjust(replacementColor, amount);
         }
     }
 
@@ -5488,8 +5466,8 @@ public class ManaPool {
     }
 
     /**
-     * Drains all non-persistent mana. For each color, the pool is reduced to
-     * at most the persistent amount. Persistent mana survives step/phase transitions.
+     * Empties the mana that expires at the end of the current step or phase (CR 106.4). Mana that
+     * lasts until end of combat or end of turn stays.
      *
      * @return whether any mana was drained
      */
@@ -5498,7 +5476,8 @@ public class ManaPool {
     }
 
     /**
-     * Drains all non-persistent mana except mana of the given colors.
+     * Empties the mana that expires at the end of the current step or phase (CR 106.4), except mana
+     * of the given colors.
      *
      * @param protectedColors colors that remain in every mana bucket
      * @return whether any mana was drained
@@ -5506,19 +5485,9 @@ public class ManaPool {
     public boolean drainNonPersistent(Set<ManaColor> protectedColors) {
         int totalBefore = getTotalAllMana();
         for (ManaColor color : ManaColor.values()) {
-            int persistent = persistentMana.getOrDefault(color, 0)
-                    + combatMana.getOrDefault(color, 0);
-            int current = pool.getOrDefault(color, 0);
             if (!protectedColors.contains(color)) {
-                // Keep the lesser of current pool and persistent amount
-                pool.put(color, Math.min(current, persistent));
+                units.take(ManaUnit.plain(color), Integer.MAX_VALUE);
             }
-            // Clamp duration trackers to not exceed what's in the pool.
-            int retained = protectedColors.contains(color) ? current : Math.min(current, persistent);
-            int persistentAmount = Math.min(current, persistentMana.getOrDefault(color, 0));
-            persistentMana.put(color, persistentAmount);
-            combatMana.put(color, Math.min(combatMana.getOrDefault(color, 0),
-                    Math.max(0, retained - persistentAmount)));
         }
 
         clampColorTag(creatureMana, protectedColors);
@@ -5658,7 +5627,7 @@ public class ManaPool {
                                Set<ManaColor> protectedColors) {
         for (ManaColor color : ManaColor.values()) {
             if (!protectedColors.contains(color)) {
-                bucket.put(color, Math.min(bucket.getOrDefault(color, 0), pool.getOrDefault(color, 0)));
+                bucket.put(color, Math.min(bucket.getOrDefault(color, 0), units.count(color)));
             }
         }
     }
@@ -5679,31 +5648,35 @@ public class ManaPool {
     }
 
     /**
-     * Clears all persistent mana tracking. Called during end-of-turn cleanup
-     * so subsequent drains will empty the pool normally.
+     * Ends the "until end of turn" duration of the mana in this pool: it now empties at the end of the
+     * current step like ordinary mana, so the cleanup step's drain removes it.
      */
     public void clearPersistentMana() {
-        for (ManaColor color : ManaColor.values()) {
-            persistentMana.put(color, 0);
-        }
+        shortenExpiry(ManaExpiry.END_OF_TURN);
         persistentPowerstoneOnlyColorless = 0;
     }
 
-    /** Clears the tracking for mana whose duration ends with the current combat. */
+    /**
+     * Ends the "until end of combat" duration of the mana in this pool: it now empties at the end of
+     * the current step like ordinary mana, so the end of combat step's drain removes it.
+     */
     public void clearCombatMana() {
-        for (ManaColor color : ManaColor.values()) {
-            combatMana.put(color, 0);
-        }
+        shortenExpiry(ManaExpiry.END_OF_COMBAT);
     }
 
+    private void shortenExpiry(ManaExpiry ended) {
+        units.replaceUnits(unit -> unit.expiry() == ended ? unit.withExpiry(ManaExpiry.STEP) : unit);
+    }
+
+    /** Amount of regular mana of {@code color} that lasts until end of turn. */
     public int getPersistentMana(ManaColor color) {
-        return persistentMana.getOrDefault(color, 0);
+        return get(color, ManaExpiry.END_OF_TURN);
     }
 
     public Map<String, Integer> toMap() {
         Map<String, Integer> map = new LinkedHashMap<>();
         for (ManaColor color : ManaColor.values()) {
-            int amount = pool.getOrDefault(color, 0);
+            int amount = units.count(color);
             if (color == ManaColor.COLORLESS) {
                 amount += artifactOnlyColorless + artifactSpellOnlyColorless + artifactAbilityOnlyColorless + myrOnlyColorless
                         + powerstoneOnlyColorless + colorlessSpellOnlyColorless + legendarySpellOnlyColorless + instantSorceryOnlyColorless
@@ -5802,7 +5775,7 @@ public class ManaPool {
             if (color == ManaColor.COLORLESS) {
                 continue;
             }
-            int amount = pool.getOrDefault(color, 0);
+            int amount = units.count(color);
             amount += instantSorceryOnlyColored.getOrDefault(color, 0)
                     + foretellOrInstantSorceryOnlyColored.getOrDefault(color, 0);
             amount += instantSorceryOrClassLevelOnlyColored.getOrDefault(color, 0);
