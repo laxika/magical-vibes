@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({KaervekThePunisher.class, BogRats.class, DrainLife.class, GrizzlyBears.class, Shock.class, TragicSlip.class})
 class KaervekThePunisherTest extends BaseCardTest {
@@ -168,6 +170,15 @@ class KaervekThePunisherTest extends BaseCardTest {
         assertThat(gd.interaction.permanentChoiceContext())
                 .isInstanceOf(PermanentChoiceContext.ExileCastSpellTarget.class);
         harness.handlePermanentChosen(player1, creature.getId());
+
+        // Casting the copy at an opponent's creature is itself a crime (CR 700.13): Kaervek triggers again, and
+        // that trigger goes on the stack above the copy (CR 603.3), with no black card left to target.
+        assertThat(gd.stack).extracting(entry -> entry.getEntryType(), entry -> entry.getCard().getName())
+                .containsExactly(
+                        tuple(StackEntryType.INSTANT_SPELL, "Shock"),
+                        tuple(StackEntryType.INSTANT_SPELL, "Tragic Slip"),
+                        tuple(StackEntryType.TRIGGERED_ABILITY, "Kaervek, the Punisher"));
+        harness.passBothPriorities();
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBeforeCopy - 2);
