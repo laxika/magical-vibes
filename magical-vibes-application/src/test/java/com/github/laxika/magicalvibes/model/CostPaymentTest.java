@@ -128,8 +128,8 @@ class CostPaymentTest {
 
             assertThat(payment.as(CostId.BEHOLD_SELECTION))
                     .isEqualTo(CostPayment.of(CostId.BEHOLD_SELECTION, List.of(FIRST), List.of(1), List.of()));
-            assertThat(CostPayment.handCard(CostId.DISCARD, 1).as(CostId.ALTERNATIVE_COST_DISCARD))
-                    .isEqualTo(CostPayment.handCard(CostId.ALTERNATIVE_COST_DISCARD, 1));
+            assertThat(CostPayment.handCard(CostId.DISCARD, 1).as(CostId.DISCARDS))
+                    .isEqualTo(CostPayment.handCard(CostId.DISCARDS, 1));
         }
     }
 
@@ -238,7 +238,7 @@ class CostPaymentTest {
             assertThatThrownBy(() -> CostPayment.permanent(CostId.DISCARD, FIRST))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("no permanent");
-            assertThatThrownBy(() -> CostPayment.graveyardCards(CostId.ALTERNATIVE_COST, List.of(0)))
+            assertThatThrownBy(() -> CostPayment.graveyardCards(CostId.ADDITIONAL_COST_SACRIFICE, List.of(0)))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("no graveyard card");
         }
@@ -251,7 +251,7 @@ class CostPaymentTest {
                     .hasMessageContaining("SACRIFICE takes one permanent, not 2");
             assertThatThrownBy(() -> CostPayment.handCards(CostId.DISCARD, List.of(1, 2)))
                     .isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> CostPayment.handCards(CostId.ALTERNATIVE_COST_DISCARD, List.of(1, 2)))
+            assertThatThrownBy(() -> CostPayment.handCards(CostId.BEHOLD, List.of(1, 2)))
                     .isInstanceOf(IllegalArgumentException.class);
         }
 
@@ -277,7 +277,7 @@ class CostPaymentTest {
         @Test
         @DisplayName("Moving a payment to a cost that doesn't take its objects is refused")
         void asRefusesMisfit() {
-            CostPayment tapped = CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of(FIRST, SECOND));
+            CostPayment tapped = CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(FIRST, SECOND));
 
             assertThat(tapped.as(CostId.CONSPIRE).permanentIds()).containsExactly(FIRST, SECOND);
             assertThatThrownBy(() -> tapped.as(CostId.SACRIFICE)).isInstanceOf(IllegalArgumentException.class);

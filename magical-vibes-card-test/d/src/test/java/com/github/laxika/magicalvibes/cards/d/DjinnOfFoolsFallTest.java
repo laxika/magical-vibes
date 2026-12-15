@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.v.VedalkenOrrery;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -13,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({DjinnOfFoolsFall.class, VedalkenOrrery.class})
+@CardUsed({DjinnOfFoolsFall.class, VedalkenOrrery.class, GrizzlyBears.class})
 class DjinnOfFoolsFallTest extends BaseCardTest {
 
     @Test
@@ -44,6 +47,39 @@ class DjinnOfFoolsFallTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Djinn of Fool's Fall");
+    }
+
+    @Test
+    @DisplayName("A request flagged to plot plots the Djinn as a special action, paying its plot cost")
+    void plotFlagPlotsTheDjinn() {
+        DjinnOfFoolsFall djinn = new DjinnOfFoolsFall();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(djinn));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.ensurePriority(player1);
+
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0).plot(true).build());
+
+        assertThat(gd.plottedCardIds).contains(djinn.getId());
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("A card without plot can't be plotted")
+    void cardWithoutPlotCannotBePlotted() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        assertThatThrownBy(() -> harness.plot(player1, 0)).hasMessageContaining("does not have plot");
+
+        harness.assertInHand(player1, "Grizzly Bears");
+        assertThat(gd.plottedCardIds).isEmpty();
     }
 
     @Test
@@ -118,7 +154,7 @@ class DjinnOfFoolsFallTest extends BaseCardTest {
     }
 
     @Test
-    @CardUsed({DjinnOfFoolsFall.class, VedalkenOrrery.class})
+    @CardUsed({DjinnOfFoolsFall.class, VedalkenOrrery.class, GrizzlyBears.class})
     void flashPermissionDoesNotAllowCastingPlottedCardDuringOpponentsTurn() {
         DjinnOfFoolsFall djinn = new DjinnOfFoolsFall();
         harness.forceActivePlayer(player1);

@@ -679,7 +679,9 @@ describe('TargetingChoiceService hand Adventure cast', () => {
 
   const discardOption = (id: string) => ({ id, label: 'Discard', manaCost: null, lifePayment: 0, sacrificeCount: 0,
     tapCount: 0, returnCount: 0, exileHandCount: 1, exileHandLabel: 'a card that shares a color',
-    discardsHandCard: true, revealsHandCard: false });
+    discardsHandCard: true, revealsHandCard: false,
+    parts: [{ key: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, label: 'Discard', action: 'DISCARD', count: 1,
+      permanents: 'NONE', handCards: 'ONE', graveyardCards: 'NONE' }] as CostPartView[] });
 
   function adventurerWithDiscard(): Card {
     return adventurer({ hasAlternateCastingCost: true, alternateCostSacrificeCount: 0, alternateCostLifePayment: 0,
@@ -715,7 +717,7 @@ describe('TargetingChoiceService hand Adventure cast', () => {
     expect(service.selectingAlternateCostHandCard).toBe(true);
     service.selectAlternateCostHandCard(1);
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, adventure: true,
-      costPayments: [{ costId: 'ALTERNATIVE_COST_DISCARD', handCardIndices: [1] }] });
+      costPayments: [{ costId: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, handCardIndices: [1] }] });
   });
 
   it('names the Adventure\'s alternative cost chosen among several with the Adventure cast', () => {
@@ -821,6 +823,10 @@ describe('TargetingChoiceService alternative cost choice', () => {
     ({ key: { group, part, alternative: -1 }, label: action, action, count: 1, permanents: 'NONE', handCards: 'NONE',
       graveyardCards: 'NONE', ...slots });
 
+  const alternativePart = (part: number, action: CostAction, slots: Partial<CostPartView> = {}): CostPartView =>
+    ({ key: { group: 'ALTERNATIVE', part, alternative: -1 }, label: action, action, count: 1, permanents: 'NONE',
+      handCards: 'NONE', graveyardCards: 'NONE', ...slots });
+
   function handService(alternativeCosts: AlternativeCostView[], overrides: Partial<Card> = {},
                        game: Partial<Game> = {}, strictlyPlayable = false) {
     const card = { id: 'bears', name: 'Grizzly Bears', type: 'CREATURE', manaCost: '{1}{G}', keywords: [],
@@ -880,13 +886,22 @@ describe('TargetingChoiceService alternative cost choice', () => {
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, alternativeCostId: 'printed' });
   });
 
-  it('plots a card by naming its alternative cost with no objects', () => {
-    const plot = option('plot', 'Plot', '{1}{R}');
+  it('plots a card with a request flagged to plot, naming no alternative cost or payment', () => {
+    const plot = option('printed', 'Plot', '{1}{R}');
     const { service, sent } = handService([plot], { keywords: ['PLOT'] });
     service.playCard(0, () => true);
     service.choosePayAlternativeCostOption(plot);
-    expect(sent[sent.length - 1]).toEqual({ type: MessageType.PLAY_CARD, cardIndex: 0, alternateCost: true,
-      morph: false, alternativeCostId: 'plot', costPayments: [{ costId: 'ALTERNATIVE_COST', permanentIds: [] }] });
+    expect(sent[sent.length - 1]).toEqual({ type: MessageType.PLAY_CARD, cardIndex: 0, plot: true });
+  });
+
+  it('casts a plot card for another alternative cost it is offered rather than plotting it', () => {
+    const granted = option('perpetual-0', 'Alternative cost', '{W/B}');
+    const { service, sent } = handService([option('printed', 'Plot', '{1}{R}'), granted], { keywords: ['PLOT'] });
+    service.playCard(0, () => true);
+    service.choosePayAlternativeCostOption(granted);
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0,
+      alternativeCostId: 'perpetual-0', alternateCost: true });
+    expect(sent[sent.length - 1].plot).toBeUndefined();
   });
 
   it('describes what each alternative cost takes on its button', () => {
@@ -947,7 +962,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
 
   it('asks for the kicker of a card cast for an alternative cost discarding a hand card, and sends both', () => {
     const discard = { ...option('granted-discard', 'Discard', null as unknown as string), exileHandCount: 1,
-      discardsHandCard: true };
+      discardsHandCard: true, parts: [alternativePart(0, 'DISCARD', { handCards: 'ONE' })] };
     const { service, sent } = handService([discard], { kickerCost: '{4}', alternateCostManaCost: null,
       alternateCostExileHandCount: 1, alternateCostDiscardsHandCard: true } as Partial<Card>);
     service.playCard(0, () => true);
@@ -957,7 +972,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
     expect(sent.filter(message => message.type === MessageType.PLAY_CARD)).toEqual([]);
     service.confirmKicker();
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0,
-      costPayments: [{ costId: 'ALTERNATIVE_COST_DISCARD', handCardIndices: [1] }], kicked: true });
+      costPayments: [{ costId: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, handCardIndices: [1] }], kicked: true });
   });
 
   it('asks for the buyback of a card cast for an alternative cost', () => {
@@ -1006,7 +1021,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
 
   it('asks for the target of a card cast for an alternative cost returning a permanent, and sends both', () => {
     const { service, sent } = handService([], { alternateCostManaCost: null, alternateCostReturnCount: 1,
-      needsTarget: true } as Partial<Card>);
+      needsTarget: true, costParts: [alternativePart(0, 'RETURN_TO_HAND', { permanents: 'ANY' })] } as Partial<Card>);
     service.playCard(0, () => true);
     service.choosePayAlternateCost();
     expect(service.selectingAlternateCostCreatures).toBe(true);
@@ -1018,12 +1033,12 @@ describe('TargetingChoiceService alternative cost choice', () => {
     chooseOnlyTarget(service, 'ogre');
 
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, targetId: 'ogre',
-      costPayments: [{ costId: 'ALTERNATIVE_COST', permanentIds: ['island'] }] });
+      alternateCost: true, costPayments: [{ costId: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, permanentIds: ['island'] }] });
   });
 
   it('asks for the kicker of a card cast for an alternative cost sacrificing a permanent, and sends both', () => {
     const { service, sent } = handService([], { alternateCostManaCost: null, alternateCostSacrificeCount: 1,
-      kickerCost: '{1}{R}' } as Partial<Card>);
+      kickerCost: '{1}{R}', costParts: [alternativePart(0, 'SACRIFICE', { permanents: 'ANY' })] } as Partial<Card>);
     service.playCard(0, () => true);
     service.choosePayAlternateCost();
     service.toggleAlternateCostCreature('goblin');
@@ -1034,7 +1049,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
     service.confirmKicker();
 
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0,
-      costPayments: [{ costId: 'ALTERNATIVE_COST', permanentIds: ['goblin'] }], kicked: true });
+      costPayments: [{ costId: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, permanentIds: ['goblin'] }], kicked: true });
   });
 
   it('asks for the kicker and the target of a card cast for an alternative cost with a sacrifice, and sends all', () => {
@@ -1057,7 +1072,9 @@ describe('TargetingChoiceService alternative cost choice', () => {
 
   it('asks for the kicker and the target of a card cast by collecting evidence, without asking for X', () => {
     const { service, sent } = handService([{ ...option('granted-collect-evidence', 'Collect evidence', ''),
-      manaCost: null, collectEvidenceAmount: 2 }], { manaCost: '{X}{R}', alternateCostManaCost: null, kickerCost: '{1}',
+      manaCost: null, collectEvidenceAmount: 2,
+      parts: [alternativePart(0, 'EXILE_FROM_GRAVEYARD', { graveyardCards: 'ANY', count: 0 })] }],
+      { manaCost: '{X}{R}', alternateCostManaCost: null, kickerCost: '{1}',
       needsTarget: true } as Partial<Card>,
       { graveyards: [[{ id: 'ogre-card', name: 'Gray Ogre', manaCost: '{2}{R}' }], []] } as unknown as Partial<Game>);
     service.playCard(0, () => true);
@@ -1074,8 +1091,8 @@ describe('TargetingChoiceService alternative cost choice', () => {
 
     const cast = sent[sent.length - 1];
     expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, targetId: 'ogre',
-      costPayments: [{ costId: 'GRAVEYARD_EXILE', graveyardCardIndices: [0] }], kicked: true,
-      alternativeCostId: 'granted-collect-evidence' });
+      costPayments: [{ costId: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, graveyardCardIndices: [0] }],
+      kicked: true, alternativeCostId: 'granted-collect-evidence' });
     expect(cast.xValue).toBeUndefined();
   });
 
@@ -1112,14 +1129,15 @@ describe('TargetingChoiceService alternative cost choice', () => {
 
   it('doesn\'t ask for the X of an {X} spell cast for an alternative cost discarding a hand card', () => {
     const { service, sent } = handService([], { manaCost: '{X}{R}', alternateCostManaCost: null,
-      alternateCostExileHandCount: 1, alternateCostDiscardsHandCard: true } as Partial<Card>,
+      alternateCostExileHandCount: 1, alternateCostDiscardsHandCard: true,
+      costParts: [alternativePart(0, 'DISCARD', { handCards: 'ONE' })] } as Partial<Card>,
       { hand: [plainCard('discarded')] });
     service.playCard(0, () => true);
     service.choosePayAlternateCost();
     service.selectAlternateCostHandCard(1);
     expect(service.choosingXValue).toBe(false);
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD,
-      costPayments: [{ costId: 'ALTERNATIVE_COST_DISCARD', handCardIndices: [1] }] });
+      costPayments: [{ costId: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, handCardIndices: [1] }] });
     expect(sent[sent.length - 1].xValue).toBeUndefined();
   });
 
@@ -1147,8 +1165,40 @@ describe('TargetingChoiceService alternative cost choice', () => {
     const cast = sent[sent.length - 1];
     expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 2 });
     expect(cast.kicked).toBeUndefined();
-    expect(paymentOf(cast, 'ALTERNATIVE_COST_DISCARD')).toBeUndefined();
+    expect(cast.costPayments).toBeUndefined();
     expect(paymentOf(cast, 'DISCARD')).toBeUndefined();
+  });
+
+  it('names the permanents an alternative cost takes under the part of each, in the order of its parts', () => {
+    const { service, sent } = handService([], { alternateCostManaCost: null, alternateCostSacrificeCount: 1,
+      alternateCostTapCount: 2, costParts: [alternativePart(0, 'SACRIFICE', { permanents: 'ANY' }),
+        alternativePart(1, 'TAP', { permanents: 'ANY', count: 2 })] } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayAlternateCost();
+    service.toggleAlternateCostCreature('goblin');
+    service.toggleAlternateCostCreature('elf');
+    service.toggleAlternateCostCreature('ogre');
+    service.confirmAlternateCost();
+
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, alternateCost: true,
+      costPayments: [{ costId: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, permanentIds: ['goblin'] },
+        { costId: { group: 'ALTERNATIVE', part: 1, alternative: -1 }, permanentIds: ['elf', 'ogre'] }] });
+  });
+
+  it('names every hand card a pitch cost exiles under its part', () => {
+    const pitch = { ...option('printed', 'Alternative cost', null as unknown as string), exileHandCount: 2,
+      exileHandLabel: 'white', parts: [alternativePart(0, 'EXILE_FROM_HAND', { handCards: 'ANY', count: 2 })] };
+    const { service, sent } = handService([pitch], { alternateCostManaCost: null, alternateCostExileHandCount: 2 } as Partial<Card>,
+      { hand: [plainCard('first'), plainCard('second')] });
+    service.playCard(0, () => true);
+    service.choosePayAlternateCost();
+    service.selectAlternateCostHandCard(1);
+    service.selectAlternateCostHandCard(2);
+    service.confirmAlternateCostHandCards();
+
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0,
+      alternativeCostId: 'printed',
+      costPayments: [{ costId: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, handCardIndices: [1, 2] }] });
   });
 
   it('forgets the sacrificed permanent of a cast abandoned at its target', () => {
@@ -1164,7 +1214,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
 
     const cast = sent[sent.length - 1];
     expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 1 });
-    expect(paymentOf(cast, 'ALTERNATIVE_COST')).toBeUndefined();
+    expect(cast.costPayments).toBeUndefined();
   });
 
   it('asks for the buyback of a kicked card after the kicker answer, and sends both', () => {
@@ -1308,7 +1358,8 @@ describe('TargetingChoiceService alternative cost choice', () => {
 
   it('sends the sacrificed permanent and the target of a convoke card cast for an alternative cost', () => {
     const { service, sent } = handService([], { alternateCostManaCost: null, alternateCostSacrificeCount: 1,
-      keywords: ['CONVOKE'], hasConvoke: true, needsTarget: true, kickerCost: '{1}' } as Partial<Card>);
+      keywords: ['CONVOKE'], hasConvoke: true, needsTarget: true, kickerCost: '{1}',
+      costParts: [alternativePart(0, 'SACRIFICE', { permanents: 'ANY' })] } as Partial<Card>);
     service.playCard(0, () => true);
     service.choosePayAlternateCost();
     service.toggleAlternateCostCreature('goblin');
@@ -1320,7 +1371,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
     service.skipConvoke();
 
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, targetId: 'ogre',
-      costPayments: [{ costId: 'ALTERNATIVE_COST', permanentIds: ['goblin'] }], kicked: true });
+      costPayments: [{ costId: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, permanentIds: ['goblin'] }], kicked: true });
     expect(service.convoking).toBe(false);
   });
   const lifeOrMana = { additionalCostLifePayment: 2, additionalCostManaCost: '{2}' } as Partial<Card>;
@@ -2841,7 +2892,7 @@ describe('TargetingChoiceService permission costs', () => {
     const cast = sent[sent.length - 1];
     expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, flashback: true });
     expect(paymentOf(cast, firstPart)?.permanentIds).toEqual(['bear']);
-    expect(paymentOf(cast, 'ALTERNATIVE_COST')).toBeUndefined();
+    expect(cast.costPayments).toHaveLength(1);
   });
 
   it('sends the creatures a cast from exile removes counters from under the key of its counter-removal part', () => {

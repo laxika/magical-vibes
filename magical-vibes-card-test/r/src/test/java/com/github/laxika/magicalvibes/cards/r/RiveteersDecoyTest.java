@@ -93,7 +93,7 @@ class RiveteersDecoyTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RiveteersDecoy()));
         harness.setHand(player2, List.of());
         harness.castNaming(HandAlternativeCost.Source.GRANTED_COLLECT_EVIDENCE.id(),
-                () -> harness.castCreatureWithMultipleGraveyardExile(player1, 0, List.of(0, 1, 2, 3, 4)));
+                () -> harness.castWithAlternativeGraveyardExile(player1, 0, List.of(0, 1, 2, 3, 4)));
         assertThat(gd.stack.getLast().getAlternativeCost()).isNotNull();
         assertThat(gd.stack.getLast().isGrantedAlternativeCost()).isTrue();
         harness.passBothPriorities();

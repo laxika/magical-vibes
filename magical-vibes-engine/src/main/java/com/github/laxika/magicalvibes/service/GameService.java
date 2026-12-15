@@ -870,6 +870,21 @@ public class GameService {
         }
     }
 
+    /**
+     * Plots the card at {@code cardIndex} of {@code player}'s hand (CR 116.2k): a special action, so it announces no
+     * costs or targets.
+     */
+    public void plotCard(GameData gameData, Player player, int cardIndex) {
+        Player actionPlayer = player;
+        if (runAsActionIfNeeded(gameData, () -> plotCard(gameData, actionPlayer, cardIndex))) return;
+        synchronized (gameData) {
+            requireNotControlledByAnotherPlayer(gameData, player);
+            player = resolveActingPlayer(gameData, player);
+            requirePriority(gameData, player);
+            spellCastingService.plotCard(gameData, player, cardIndex);
+        }
+    }
+
     public void playCardWithAdventure(GameData gameData, Player player, int cardIndex, Integer xValue,
                                       UUID targetId, Map<UUID, Integer> damageAssignments,
                                       List<UUID> targetIds) {
@@ -943,22 +958,16 @@ public class GameService {
 
     public void playCardWithMorph(GameData gameData, Player player, int cardIndex, Integer xValue,
                                   UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds) {
-        playCardWithMorph(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, null);
-    }
-
-    public void playCardWithMorph(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                  UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
-                                  Integer revealedHandCardIndex) {
         Player actionPlayer = player;
         if (runAsActionIfNeeded(gameData,
                 () -> playCardWithMorph(gameData, actionPlayer, cardIndex, xValue, targetId,
-                        damageAssignments, targetIds, revealedHandCardIndex))) return;
+                        damageAssignments, targetIds))) return;
         synchronized (gameData) {
             requireNotControlledByAnotherPlayer(gameData, player);
             player = resolveActingPlayer(gameData, player);
             requirePriority(gameData, player);
             spellCastingService.playCardWithMorph(gameData, player, cardIndex, xValue, targetId,
-                    damageAssignments, targetIds != null ? targetIds : List.of(), revealedHandCardIndex);
+                    damageAssignments, targetIds != null ? targetIds : List.of());
         }
     }
 

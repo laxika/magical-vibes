@@ -9,15 +9,19 @@ import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.DiscardXCardsCastingCost;
+import com.github.laxika.magicalvibes.model.ExileCardFromGraveyardCastingCost;
+import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.ExilePermanentCastingCost;
 import com.github.laxika.magicalvibes.model.ExileXCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreaturesCastingCost;
 import com.github.laxika.magicalvibes.model.RemoveXCountersFromControlledPermanentsCastingCost;
 import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
+import com.github.laxika.magicalvibes.model.RevealCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.SacrificeXPermanentsCastingCost;
 import com.github.laxika.magicalvibes.model.Takes;
@@ -25,6 +29,7 @@ import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastSpellsFromGraveyardPermission;
+import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
@@ -48,20 +53,22 @@ import java.util.function.Predicate;
  * its objects travel under a {@code CostId} and are not listed.
  *
  * <p>Listed so far: the {@link CostKey.Group#KICKER}, {@link CostKey.Group#BUYBACK} and
- * {@link CostKey.Group#REPEATED} costs of the spell's optional costs ({@link #optionalCosts}), and the
- * {@link CostKey.Group#PERMISSION} costs of the permission a spell is cast through from a graveyard, from exile or
+ * {@link CostKey.Group#REPEATED} costs of the spell's optional costs ({@link #optionalCosts}), the
+ * {@link CostKey.Group#ALTERNATIVE} costs of the alternative cost the cast pays ({@link #alternativeCostParts}), and
+ * the {@link CostKey.Group#PERMISSION} costs of the permission a spell is cast through from a graveyard, from exile or
  * from the top of a library ({@link #permissionCosts}).
  */
 @Service
 @RequiredArgsConstructor
 public class CastCosts {
 
-    /** The groups of a spell's optional costs, whose objects no other payment of the cast may name. */
+    /** What a cost does that moves its objects, so a permanent tapped for an earlier cost may still pay it. */
     private static final Set<CostAction> MOVES = EnumSet.of(CostAction.SACRIFICE, CostAction.EXILE_PERMANENT,
             CostAction.RETURN_TO_HAND, CostAction.DISCARD, CostAction.EXILE_FROM_GRAVEYARD, CostAction.FORAGE);
 
-    private static final Set<CostKey.Group> OPTIONAL_GROUPS = EnumSet.of(CostKey.Group.KICKER,
-            CostKey.Group.BUYBACK, CostKey.Group.REPEATED);
+    /** The groups whose objects no other payment of the cast may name. */
+    private static final Set<CostKey.Group> EXCLUSIVE_GROUPS = EnumSet.of(CostKey.Group.KICKER,
+            CostKey.Group.BUYBACK, CostKey.Group.REPEATED, CostKey.Group.ALTERNATIVE);
 
     private final CastingPermissionService castingPermissionService;
 
@@ -92,13 +99,13 @@ public class CastCosts {
     }
 
     /**
-     * The choices of a cast that decide which costs it has (CR 601.2b): the alternative cost it names ({@code null}
-     * when none), where it is cast from with the permission it uses ({@code source}: {@code null} for a cast from hand
-     * or the command zone), whether it announces its kicker and its buyback, and the payments of its repeatable costs
-     * it announces, one entry per payment ({@code repeatedPayments}: {@code null} offers every payment option, as a
-     * view does).
+     * The choices of a cast that decide which costs it has (CR 601.2b): the alternative cost it pays
+     * ({@code alternativeCost}: the one it names, or the only one a forced cast pays; {@code null} when none), where it
+     * is cast from with the permission it uses ({@code source}: {@code null} for a cast from hand or the command zone),
+     * whether it announces its kicker and its buyback, and the payments of its repeatable costs it announces, one entry
+     * per payment ({@code repeatedPayments}: {@code null} offers every payment option, as a view does).
      */
-    public record CastChoices(String alternativeCostId, CastSource source, boolean kicked, boolean buyback,
+    public record CastChoices(HandAlternativeCost alternativeCost, CastSource source, boolean kicked, boolean buyback,
                               List<String> repeatedPayments) {
 
         public CastChoices {
@@ -106,8 +113,9 @@ public class CastCosts {
         }
 
         /** The choices of a cast announcing no repeatable cost's payment. */
-        public CastChoices(String alternativeCostId, CastSource source, boolean kicked, boolean buyback) {
-            this(alternativeCostId, source, kicked, buyback, List.of());
+        public CastChoices(HandAlternativeCost alternativeCost, CastSource source, boolean kicked,
+                           boolean buyback) {
+            this(alternativeCost, source, kicked, buyback, List.of());
         }
 
         /**
@@ -115,20 +123,23 @@ public class CastCosts {
          * announced and every repeatable payment option offered, as a view offers each cost a cast could name objects
          * for.
          */
-        public static CastChoices offering(String alternativeCostId, CastSource source) {
-            return new CastChoices(alternativeCostId, source, true, true, null);
+        public static CastChoices offering(HandAlternativeCost alternativeCost, CastSource source) {
+            return new CastChoices(alternativeCost, source, true, true, null);
         }
     }
 
     /**
      * The costs {@code playerId}'s cast of {@code face}, the face or Adventure being cast, may name objects for, with
      * {@code choices}: those of the spell's own additional costs, of its kicker and buyback when announced and of its
-     * repeatable costs' payments ({@link #optionalCosts}), of the alternative cost or permission named, and those
-     * imposed on it.
+     * repeatable costs' payments ({@link #optionalCosts}), of the alternative cost it pays
+     * ({@link #alternativeCostParts}) and of the permission it uses, and those imposed on it.
      */
     public List<PayableCost> payableCosts(GameData gameData, UUID playerId, Card face, CastChoices choices) {
         List<PayableCost> costs = new ArrayList<>(optionalCosts(gameData, face, choices.kicked(), choices.buyback(),
                 choices.repeatedPayments()));
+        if (choices.alternativeCost() != null) {
+            costs.addAll(alternativeCostParts(choices.alternativeCost()));
+        }
         if (choices.source() != null) {
             costs.addAll(permissionCosts(gameData, playerId, face, choices.source()));
         }
@@ -288,6 +299,57 @@ public class CastCosts {
     }
 
     /**
+     * The costs of {@code alternative}, an alternative cost a cast pays rather than the mana cost (CR 118.9a), that
+     * take objects, in the order it lists them, each under the {@link CostKey.Group#ALTERNATIVE} key of its position
+     * among them: its sacrifice (emerge's creature among them, CR 702.119a), tap and return of permanents, each
+     * discard, the cards it exiles from hand (a pitch cost), a card it reveals from hand, a card it exiles from the
+     * graveyard; then the graveyard cards collect evidence exiles when a permanent offers that rather than the mana
+     * cost, and the artifacts and creatures a permission's waterbend {X} taps to cast an exiled card. Mana, life, the
+     * whole hand revealed and the top cards of a graveyard take none and have no part.
+     */
+    public static List<PayableCost> alternativeCostParts(HandAlternativeCost alternative) {
+        List<PayableCost> parts = new ArrayList<>();
+        for (CastingCost cost : alternative.cast().costs()) {
+            CostKey key = CostKey.alternativeCost(parts.size());
+            PayableCost part = switch (cost) {
+                case SacrificePermanentsCost sacrifice -> permanents(key, "Sacrifice " + count(sacrifice.count()),
+                        cost, CostAction.SACRIFICE, sacrifice.count());
+                case TapUntappedPermanentsCost tap -> permanents(key, "Tap " + count(tap.count()), cost,
+                        CostAction.TAP, tap.count());
+                case ReturnPermanentsCost returned -> permanents(key, "Return " + count(returned.count()), cost,
+                        CostAction.RETURN_TO_HAND, returned.count());
+                case DiscardCardCastingCost discard -> new PayableCost(key,
+                        "Discard " + (discard.label() != null ? discard.label() : "a card"), cost,
+                        CostAction.DISCARD, discard.count(), Takes.NONE, discard.count() == 1 ? Takes.ONE : Takes.ANY,
+                        Takes.NONE);
+                case ExileCardsFromHandCastingCost exile -> new PayableCost(key, "Exile " + exile.count() + " "
+                        + (exile.label() != null ? exile.label() + " " : "") + (exile.count() == 1 ? "card" : "cards")
+                        + " from your hand", cost, CostAction.EXILE_FROM_HAND, exile.count(), Takes.NONE,
+                        exile.count() == 1 ? Takes.ONE : Takes.ANY, Takes.NONE);
+                case RevealCardsFromHandCastingCost reveal when !reveal.revealEntireHand() -> new PayableCost(key,
+                        "Reveal " + (reveal.label() != null ? reveal.label() + " card" : "a card"), cost,
+                        CostAction.REVEAL, 1, Takes.NONE, Takes.ONE, Takes.NONE);
+                case ExileCardFromGraveyardCastingCost exile -> new PayableCost(key,
+                        "Exile " + (exile.label() != null ? exile.label() : "a card") + " from your graveyard", cost,
+                        CostAction.EXILE_FROM_GRAVEYARD, 1, Takes.NONE, Takes.NONE, Takes.ONE);
+                default -> null;
+            };
+            if (part != null) {
+                parts.add(part);
+            }
+        }
+        if (alternative.nonManaCost() instanceof CollectEvidenceCost evidence) {
+            parts.add(graveyardCards(CostKey.alternativeCost(parts.size()), "Collect evidence " + evidence.minimumManaValue(),
+                    evidence, 0));
+        }
+        if (alternative.source() == HandAlternativeCost.Source.EXILE_WATERBEND) {
+            parts.add(new PayableCost(CostKey.alternativeCost(parts.size()), "Tap artifacts and creatures to waterbend",
+                    alternative, CostAction.TAP, 0, Takes.ANY, Takes.NONE, Takes.NONE));
+        }
+        return List.copyOf(parts);
+    }
+
+    /**
      * The costs beyond its mana of the permission {@code playerId} casts {@code face} through from {@code source}, in
      * the order the permission lists them, each under the {@link CostKey.Group#PERMISSION} key of its position:
      * <ul>
@@ -317,12 +379,13 @@ public class CastCosts {
     /**
      * Refuses the cast unless each of {@code payments} keyed by a {@link CostKey} pays one of the costs
      * {@link #payableCosts} lists for it and names only the objects that cost takes, before anything is paid
-     * (CR 601.2h), and unless each object a kicker's, a buyback's or a repeated payment's names pays no other
-     * cost: an object sacrificed, returned, discarded or exiled for one cost has left for another, and one tapped for
-     * one cost can't be tapped for another, so such a cast couldn't pay its total cost (CR 601.2h). A behold only
-     * looks at its object, which may pay another cost too, and a permanent a kicker taps may be moved by a cost paid
-     * after it ({@link #tapPaidBeforeMove}). An object named twice within one payment is refused by that cost's own
-     * validator. Payments under a {@code CostId} are left to the routes that read them.
+     * (CR 601.2h), and unless each object an alternative cost's, a kicker's, a buyback's or a repeated payment's names
+     * pays no other cost: an object sacrificed, returned, discarded or exiled for one cost has left for another, and one
+     * tapped for one cost can't be tapped for another, so such a cast couldn't pay its total cost (CR 601.2h). A behold
+     * only looks at its object, which may pay another cost too, and a permanent a kicker taps may be moved by a cost
+     * paid after it ({@link #tapPaidBeforeMove}); a permanent an alternative cost taps pays no other cost, as no cost is
+     * known to be paid after it that could still move it. An object named twice within one payment is refused by that
+     * cost's own validator. Payments under a {@code CostId} are left to the routes that read them.
      *
      * @throws IllegalArgumentException naming the first payment that pays no listed cost, doesn't fit its cost or
      *                                  names an object another payment names
@@ -342,7 +405,7 @@ public class CastCosts {
             payment.requireFits(cost.permanents(), cost.handCards(), cost.graveyardCards());
         }
         for (CostPayment payment : keyed) {
-            if (OPTIONAL_GROUPS.contains(((CostKey) payment.costId()).group())) {
+            if (EXCLUSIVE_GROUPS.contains(((CostKey) payment.costId()).group())) {
                 requireNamedByNoOther(payment, payments, payable);
             }
         }
@@ -563,7 +626,8 @@ public class CastCosts {
             case CounterRemoval ignored -> permanents(key, "Remove counters", cost, CostAction.REMOVE_COUNTERS, 0);
             case HarmonizeTap ignored -> new PayableCost(key, "Tap up to one untapped creature", cost, CostAction.TAP,
                     0, Takes.ONE, Takes.NONE, Takes.NONE);
-            case DiscardCardCastingCost discard -> new PayableCost(key, "Discard " + discard.label(), cost,
+            case DiscardCardCastingCost discard -> new PayableCost(key,
+                        "Discard " + (discard.label() != null ? discard.label() : "a card"), cost,
                     CostAction.DISCARD, discard.count(), Takes.NONE, discard.count() == 1 ? Takes.ONE : Takes.ANY,
                     Takes.NONE);
             case DiscardXCardsCastingCost discard -> new PayableCost(key, "Discard " + discard.label(), cost,

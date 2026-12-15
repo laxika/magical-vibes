@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.cards.g.GarrukWildspeaker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -53,7 +53,8 @@ class FuryTest extends BaseCardTest {
 
         harness.castDeclaringEtbTargets(player1, 0, null, List.of(target.getId()), (targetId, targetIds) ->
                 gs.playCard(gd, player1, CastRequest.forCard(0).targetId(targetId).targetIds(targetIds)
-                        .pay(CostPayment.handCard(CostId.DISCARD, 1)).build()));
+                        .forceAlternateCost(true)
+                        .pay(CostPayment.handCard(CostKey.alternativeCost(0), 1)).build()));
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -113,7 +114,8 @@ class FuryTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Fury(), new GrizzlyBears()));
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.handCard(CostId.DISCARD, 1))
+                .forceAlternateCost(true)
+                        .pay(CostPayment.handCard(CostKey.alternativeCost(0), 1))
                 .build()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertNotOnBattlefield(player1, "Fury");
@@ -126,7 +128,8 @@ class FuryTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Fury()));
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.handCard(CostId.DISCARD, 0))
+                .forceAlternateCost(true)
+                        .pay(CostPayment.handCard(CostKey.alternativeCost(0), 0))
                 .build()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertNotOnBattlefield(player1, "Fury");

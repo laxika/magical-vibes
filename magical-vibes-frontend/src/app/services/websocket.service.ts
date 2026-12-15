@@ -105,6 +105,8 @@ export interface PlayCardMessage {
   payLifeForAdditionalCost?: boolean;
   adventure?: boolean;
   alternateCost?: boolean;
+  /** Plots the card from hand, a special action rather than a cast, naming no cost (CR 116.2k). */
+  plot?: boolean;
   giftPromised?: boolean;
   chosenAdditionalCostObjectId?: string;
   commandCardId?: string;

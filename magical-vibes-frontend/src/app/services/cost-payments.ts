@@ -4,8 +4,8 @@ import type { CostPartView } from './websocket.service';
  * A kind of cost of a cast a {@link CostPayment} pays, which each cast route maps onto its own costs; the server's
  * `CostId`.
  */
-export type CostId = 'SACRIFICE' | 'ALTERNATIVE_COST' | 'GRAVEYARD_EXILE' | 'DISCARD' | 'DISCARDS'
-  | 'IMPOSED_SACRIFICE' | 'ADDITIONAL_COST_SACRIFICE' | 'ALTERNATIVE_COST_DISCARD' | 'BEHOLD' | 'BEHOLD_SELECTION'
+export type CostId = 'SACRIFICE' | 'GRAVEYARD_EXILE' | 'DISCARD' | 'DISCARDS'
+  | 'IMPOSED_SACRIFICE' | 'ADDITIONAL_COST_SACRIFICE' | 'BEHOLD' | 'BEHOLD_SELECTION'
   | 'CASUALTY' | 'CONSPIRE' | 'SPLICE';
 
 /** The group a {@link CostKey}'s part counts within; the server's `CostKey.Group`. */
@@ -28,7 +28,7 @@ export type CostRef = CostId | CostKey;
 
 /** What a cost does with the objects its payment names; the server's `CostAction`. */
 export type CostAction = 'SACRIFICE' | 'EXILE_PERMANENT' | 'TAP' | 'RETURN_TO_HAND' | 'REMOVE_COUNTERS' | 'DISCARD'
-  | 'EXILE_FROM_GRAVEYARD' | 'FORAGE';
+  | 'EXILE_FROM_GRAVEYARD' | 'FORAGE' | 'EXILE_FROM_HAND' | 'REVEAL';
 
 /** How many objects of one kind a cost's payment may name; the server's `Takes`. */
 export type Takes = 'NONE' | 'ONE' | 'ANY';
@@ -58,8 +58,7 @@ export interface PaysCosts {
 
 /**
  * Names {@code objects} in the {@code slot} of the payment of {@code costId} on {@code message}, in place of what that
- * slot named before. An empty list still names the cost, as an empty ALTERNATIVE_COST asks for a plot or warp cast;
- * null or undefined names nothing there, and a payment left naming nothing is removed, as is an empty `costPayments`.
+ * slot named before. An empty list still names the cost; null or undefined names nothing there, and a payment left naming nothing is removed, as is an empty `costPayments`.
  */
 export function nameCostObjects<S extends keyof CostObjectSlots>(message: PaysCosts, costId: CostRef, slot: S,
                                                                  objects: CostObjectSlots[S] | null | undefined): void {
@@ -106,4 +105,28 @@ export function partsOf(parts: CostPartView[] | null | undefined, group: CostKey
 export function partFor(parts: CostPartView[], action: CostAction): CostPartView | undefined {
   const matching = parts.filter(part => part.action === action);
   return matching.length === 1 ? matching[0] : undefined;
+}
+
+/** Which {@link Takes} of a {@link CostPartView} says how many objects of a slot's kind the part's payment names. */
+const SLOT_TAKES: Record<keyof CostObjectSlots, 'permanents' | 'handCards' | 'graveyardCards'> = {
+  permanentIds: 'permanents',
+  handCardIndices: 'handCards',
+  graveyardCardIndices: 'graveyardCards'
+};
+
+/**
+ * Names {@code objects}, collected in one prompt, across those of {@code parts} that take objects of the {@code slot}'s
+ * kind, in the order of the parts: a part asking for a count takes that many (one when it takes one), a part asking
+ * for any number takes the rest. Objects left over name nothing.
+ */
+export function spreadCostObjects<S extends keyof CostObjectSlots>(message: PaysCosts, parts: CostPartView[], slot: S,
+                                                                   objects: CostObjectSlots[S]): void {
+  let next = 0;
+  for (const part of parts) {
+    const takes = part[SLOT_TAKES[slot]];
+    if (takes === 'NONE' || next >= objects.length) continue;
+    const wanted = takes === 'ONE' ? 1 : part.count > 0 ? part.count : objects.length - next;
+    nameCostObjects(message, part.key, slot, objects.slice(next, next + wanted) as CostObjectSlots[S]);
+    next += wanted;
+  }
 }

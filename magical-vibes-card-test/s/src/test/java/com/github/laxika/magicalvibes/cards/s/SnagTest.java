@@ -22,7 +22,7 @@ class SnagTest extends BaseCardTest {
     void canBeCastByDiscardingForest() {
         harness.setHand(player1, List.of(new Snag(), new Forest()));
 
-        harness.castInstantWithDiscard(player1, 0, null, 1);
+        harness.castInstantWithAlternateDiscards(player1, 0, null, 1, List.of());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Snag");
@@ -34,7 +34,7 @@ class SnagTest extends BaseCardTest {
     void alternateCostRequiresForest() {
         harness.setHand(player1, List.of(new Snag(), new GrizzlyBears()));
 
-        assertThatThrownBy(() -> harness.castInstantWithDiscard(player1, 0, null, 1))
+        assertThatThrownBy(() -> harness.castInstantWithAlternateDiscards(player1, 0, null, 1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -54,7 +54,7 @@ class SnagTest extends BaseCardTest {
                 gd.playerBattlefields.get(player1.getId()).indexOf(blockedAttacker))));
 
         harness.setHand(player1, List.of(new Snag(), new Forest()));
-        harness.castInstantWithDiscard(player1, 0, null, 1);
+        harness.castInstantWithAlternateDiscards(player1, 0, null, 1, List.of());
         harness.passBothPriorities();
         resolveCombat();
 

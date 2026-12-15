@@ -7,7 +7,8 @@ import {
 } from './websocket.service';
 import { isPermanentArtifact, isPermanentCreature } from '../components/game/battlefield.utils';
 import {
-  addCostObjects, CostAction, CostId, CostKey, CostRef, nameCostObjects, partFor, partsOf, paymentOf, permissionParts
+  addCostObjects, CostAction, CostId, CostKey, CostRef, nameCostObjects, partFor, partsOf, paymentOf, permissionParts,
+  spreadCostObjects
 } from './cost-payments';
 
 /** One graveyard-exile or discard prompt of a graveyard cast: the cost it collects for and how many objects. */
@@ -627,8 +628,8 @@ export class TargetingChoiceService {
   /** A hand or command-zone cast pays the alternative cost it was offered, which no other field of its request
       names: the request is sent with `alternateCost`. */
   private pendingAlternateCost = false;
-  /** The permanents a hand or command-zone cast sacrifices, taps or returns for its alternative cost, sent as
-      the ALTERNATIVE_COST payment. */
+  /** The permanents a hand or command-zone cast sacrifices, taps or returns for its alternative cost, sent under
+      the ALTERNATIVE keys of the parts that take them. */
   private pendingAlternateCostPermanentIds: string[] = [];
   /** A hand or command-zone cast pays an alternative cost without {X}, so X can only be 0 and isn't asked
       (CR 107.3b). */
@@ -2727,20 +2728,16 @@ export class TargetingChoiceService {
     const permission = this.pendingPermissionParts(cardIndex);
     // The cost of the permission that does `action`, else the id the spell's own cost of that kind is named by.
     const costFor = (action: CostAction, ownCost: CostId): CostRef => partFor(permission, action)?.key ?? ownCost;
+    // Each object the alternative cost takes is named under the ALTERNATIVE key of the part that takes it
+    const alternativeParts = () => this.alternativeCostParts(cardIndex);
+    let namesAlternativeObjects = false;
     if (this.pendingAlternateExileHandIndex != null) {
-      const alternateHandCardIndices = [this.pendingAlternateExileHandIndex,
-        ...this.pendingAlternateHandCardIndices];
-      if (this.pendingAlternateHandCardDiscards || this.alternateCostDiscardsHandCard) {
-        nameCostObjects(msg, 'ALTERNATIVE_COST_DISCARD', 'handCardIndices', [alternateHandCardIndices[0]]);
-        if (alternateHandCardIndices.length > 1) {
-          nameCostObjects(msg, 'DISCARDS', 'handCardIndices', alternateHandCardIndices.slice(1));
-        }
-      } else {
-        nameCostObjects(msg, 'DISCARD', 'handCardIndices', [alternateHandCardIndices[0]]);
-        if (this.pendingAlternateExileHandIndices.length > 1) {
-          nameCostObjects(msg, 'DISCARDS', 'handCardIndices', this.pendingAlternateExileHandIndices);
-        }
-      }
+      const alternateHandCardIndices = this.pendingAlternateHandCardDiscards || this.alternateCostDiscardsHandCard
+          || this.pendingAlternateExileHandIndices.length === 0
+        ? [this.pendingAlternateExileHandIndex, ...this.pendingAlternateHandCardIndices]
+        : this.pendingAlternateExileHandIndices;
+      spreadCostObjects(msg, alternativeParts(), 'handCardIndices', alternateHandCardIndices);
+      namesAlternativeObjects = true;
       if (this.castingCard(cardIndex)?.keywords?.includes('MORPH')) {
         msg.morph = true;
       }
@@ -2752,12 +2749,14 @@ export class TargetingChoiceService {
     // Evidence collected for an alternative cost pays it instead of the mana cost (CR 118.9)
     const collectsEvidence = this.pendingAlternateExileGraveyardIndices.length > 0;
     if (collectsEvidence) {
-      nameCostObjects(msg, 'GRAVEYARD_EXILE', 'graveyardCardIndices', this.pendingAlternateExileGraveyardIndices);
+      spreadCostObjects(msg, alternativeParts(), 'graveyardCardIndices', this.pendingAlternateExileGraveyardIndices);
       this.pendingAlternateExileGraveyardIndices = [];
+      namesAlternativeObjects = true;
     }
     if (this.pendingAlternateCostPermanentIds.length > 0) {
-      nameCostObjects(msg, 'ALTERNATIVE_COST', 'permanentIds', this.pendingAlternateCostPermanentIds);
+      spreadCostObjects(msg, alternativeParts(), 'permanentIds', this.pendingAlternateCostPermanentIds);
       this.pendingAlternateCostPermanentIds = [];
+      namesAlternativeObjects = true;
     }
     this.pendingAlternativeCostWithoutX = false;
     for (const discard of this.pendingGraveyardCastDiscards) {
@@ -2813,7 +2812,8 @@ export class TargetingChoiceService {
       this.pendingFlashback = false;
     }
     if (this.pendingHarmonizePermanentId != null) {
-      nameCostObjects(msg, costFor('TAP', 'ALTERNATIVE_COST'), 'permanentIds', [this.pendingHarmonizePermanentId]);
+      const harmonizeTap = partFor(permission, 'TAP');
+      if (harmonizeTap) nameCostObjects(msg, harmonizeTap.key, 'permanentIds', [this.pendingHarmonizePermanentId]);
       this.pendingHarmonizePermanentId = null;
     }
     if (this.pendingCommandCardId != null) {
@@ -2845,7 +2845,9 @@ export class TargetingChoiceService {
       this.pendingExileCounterCostPermanentIds = [];
     }
     this.pendingZoneCard = null;
-    if (this.pendingAlternateCost) {
+    // A cast pays an alternative cost it names, else the one it is forced onto: its card's only one
+    if (this.pendingAlternateCost || (namesAlternativeObjects && this.pendingAlternativeCostId == null
+        && msg.fromExileCardId == null)) {
       msg.alternateCost = true;
       this.pendingAlternateCost = false;
     }
@@ -2893,9 +2895,7 @@ export class TargetingChoiceService {
     const isZonePlay = msg.flashback || msg.commandCardId != null || msg.handOwnerId != null
         || msg.fromExileCardId != null || msg.fromLibraryTop
         || (paymentOf(msg, 'DISCARD') != null && costAlternative?.kind !== 'DISCARD')
-        || paymentOf(msg, 'ALTERNATIVE_COST_DISCARD') != null
-        || msg.morph === true || msg.alternateCost === true || collectsEvidence
-        || (paymentOf(msg, 'ALTERNATIVE_COST')?.permanentIds?.length ?? 0) > 0;
+        || msg.morph === true || msg.alternateCost === true || namesAlternativeObjects;
     const additionalManaCost = costAlternative?.kind === 'PAY_MANA' ? costAlternative.manaCost : null;
     if (holdForPayment && !isZonePlay && this.beginCastPaymentIfUnaffordable(msg, additionalManaCost)) {
       this.pendingModalTargeting = false;
@@ -2906,6 +2906,14 @@ export class TargetingChoiceService {
   }
 
   // ========== MTGO-style cast payment ==========
+
+  /** The parts of the alternative cost the cast of the card at {@code cardIndex} pays, each under its ALTERNATIVE key:
+      those of the alternative cost it names, else those its card view lists for the one it is forced onto. */
+  private alternativeCostParts(cardIndex: number): CostPartView[] {
+    const card = this.castingCard(cardIndex);
+    const named = card?.alternativeCosts?.find(cost => cost.id === this.pendingAlternativeCostId);
+    return partsOf(named?.parts ?? card?.costParts, 'ALTERNATIVE');
+  }
 
   /** The "[A] or [B]" alternative announced for the card at {@code cardIndex}, now spent; null when none was. */
   private takePendingCostAlternative(cardIndex: number): PendingCostAlternative | null {
@@ -4593,10 +4601,18 @@ export class TargetingChoiceService {
       }
       return;
     }
-    // Alternate cost with no permanent or hand payment. A face-down spell and a plotted card announce nothing more;
-    // any other cast still announces its kicker and buyback and makes its choices (CR 601.2b).
+    // Plotting, the card's printed alternative, is a special action rather than a cast: the request asks for it alone
+    // and names no cost (CR 116.2k)
+    if (this.alternateCostIsPlot && (this.pendingAlternativeCostId ?? 'printed') === 'printed') {
+      this.pendingAlternativeCostId = null;
+      this.sendMessage({ type: MessageType.PLAY_CARD, cardIndex: savedIndex, plot: true });
+      this.resetAlternateCostState();
+      return;
+    }
+    // Alternate cost with no permanent or hand payment. A face-down spell announces nothing more; any other cast
+    // still announces its kicker and buyback and makes its choices (CR 601.2b).
     const morph = this.castingCard(this.alternateCostCardIndex)?.keywords?.includes('MORPH') ?? false;
-    if (!morph && !this.alternateCostIsPlot) {
+    if (!morph) {
       const withoutX = this.alternativeCostHasNoX();
       this.resetAlternateCostState();
       this.pendingAlternateCost = true;
@@ -4607,7 +4623,6 @@ export class TargetingChoiceService {
     const msg: PlayCardMessage = {
       type: MessageType.PLAY_CARD,
       cardIndex: this.alternateCostCardIndex,
-      costPayments: [{ costId: 'ALTERNATIVE_COST', permanentIds: [] }],
       alternateCost: true,
       morph
     };

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import java.util.UUID;
 import com.github.laxika.magicalvibes.cards.f.FlailingSoldier;
 import com.github.laxika.magicalvibes.cards.g.GerrardsIrregulars;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -47,7 +48,7 @@ class CaveInTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.addToBattlefield(player2, new CrenellatedWall());
         harness.setHand(player1, List.of(new CaveIn(), new FlailingSoldier()));
-        harness.castSorceryWithDiscard(player1, 0, 1);
+        harness.castInstantWithAlternateExileFromHand(player1, 0, (UUID) null, 1);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Crenellated Wall");
@@ -64,7 +65,7 @@ class CaveInTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CaveIn(), new CloudSprite()));
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> harness.castSorceryWithDiscard(player1, 0, 1))
+        assertThatThrownBy(() -> harness.castInstantWithAlternateExileFromHand(player1, 0, (UUID) null, 1))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Exiled card must be red card");
 
@@ -97,7 +98,7 @@ class CaveInTest extends BaseCardTest {
         CaveIn spell = new CaveIn();
         harness.setHand(player1, List.of(payment, spell, new CloudSprite()));
 
-        harness.castSorceryWithDiscard(player1, 1, 0);
+        harness.castInstantWithAlternateExileFromHand(player1, 1, (UUID) null, 0);
 
         assertThat(gd.exiledCards).extracting(e -> e.card()).containsExactly(payment);
         assertThat(gd.playerHands.get(player1.getId())).extracting(card -> card.getName())
@@ -118,7 +119,7 @@ class CaveInTest extends BaseCardTest {
     void cannotExileTheSpellItself() {
         harness.setHand(player1, List.of(new CaveIn(), new FlailingSoldier()));
 
-        assertThatThrownBy(() -> harness.castSorceryWithDiscard(player1, 0, 0))
+        assertThatThrownBy(() -> harness.castInstantWithAlternateExileFromHand(player1, 0, (UUID) null, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(card -> card.getName())

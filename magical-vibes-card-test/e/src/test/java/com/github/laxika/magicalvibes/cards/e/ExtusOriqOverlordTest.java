@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.cards.c.ConspiracyUnraveler;
 import com.github.laxika.magicalvibes.cards.d.DailyBugleReporters;
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
@@ -13,7 +14,6 @@ import com.github.laxika.magicalvibes.cards.t.TeachByExample;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
@@ -477,7 +477,7 @@ class ExtusOriqOverlordTest extends BaseCardTest {
 
             harness.castNaming(HandAlternativeCost.Source.GRANTED_COLLECT_EVIDENCE.id(),
                     () -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1)
-                            .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1))).build()));
+                            .pay(CostPayment.graveyardCards(CostKey.alternativeCost(0), List.of(0, 1))).build()));
 
             assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Awaken the Blood Avatar");
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
@@ -509,7 +509,9 @@ class ExtusOriqOverlordTest extends BaseCardTest {
             harness.ensurePriority(player1);
             gs.castForAlternativeCost(gd, alternativeCostId, () -> gs.playCard(gd, player1, CastRequest.forCard(0)
                     .xValue(1)
-                    .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, alternativeCostPermanentIds)).build()));
+                    .pay(alternativeCostPermanentIds.isEmpty() ? null
+                            : CostPayment.permanents(CostKey.alternativeCost(0), alternativeCostPermanentIds))
+                    .build()));
         }
 
         private CardView handView(int index) {

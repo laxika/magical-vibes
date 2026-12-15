@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -190,6 +190,7 @@ class FlameshotTest extends BaseCardTest {
 
     private void castWithDiscard(Map<UUID, Integer> damageAssignments, int discardHandCardIndex) {
         gs.playCard(gd, player1, CastRequest.forCard(0).damageAssignments(damageAssignments)
-                .pay(CostPayment.handCard(CostId.DISCARD, discardHandCardIndex)).build());
+                .forceAlternateCost(true)
+                .pay(CostPayment.handCard(CostKey.alternativeCost(0), discardHandCardIndex)).build());
     }
 }

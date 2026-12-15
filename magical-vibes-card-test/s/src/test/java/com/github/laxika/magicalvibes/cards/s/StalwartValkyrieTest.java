@@ -28,7 +28,7 @@ class StalwartValkyrieTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castCreatureWithGraveyardExile(player1, 0, 0);
+        harness.castWithAlternativeGraveyardExile(player1, 0, List.of(0));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -47,7 +47,7 @@ class StalwartValkyrieTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.castCreatureWithGraveyardExile(player1, 0, 0))
+        assertThatThrownBy(() -> harness.castWithAlternativeGraveyardExile(player1, 0, List.of(0)))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(noncreature);
@@ -88,7 +88,7 @@ class StalwartValkyrieTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castCreatureWithGraveyardExile(player1, 0, 1);
+        harness.castWithAlternativeGraveyardExile(player1, 0, List.of(1));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first);
@@ -113,7 +113,7 @@ class StalwartValkyrieTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.castCreatureWithGraveyardExile(player1, 0, 0))
+        assertThatThrownBy(() -> harness.castWithAlternativeGraveyardExile(player1, 0, List.of(0)))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(valkyrie);
@@ -133,7 +133,7 @@ class StalwartValkyrieTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, white);
         harness.addMana(player1, ManaColor.COLORLESS, colorless);
 
-        assertThatThrownBy(() -> harness.castCreatureWithGraveyardExile(player1, 0, 0))
+        assertThatThrownBy(() -> harness.castWithAlternativeGraveyardExile(player1, 0, List.of(0)))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(valkyrie);

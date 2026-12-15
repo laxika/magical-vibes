@@ -30,6 +30,8 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostKey;
+import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
@@ -941,7 +943,7 @@ class SpellCastingServiceTest {
 
             svc.playCard(gd, player1, CastRequest.forCard(0).targetId(player2Id).forceAlternateCost(true)
                     .convokeCreatureIds(List.of(convoker)).phyrexianLifeCount(2).kicked(true).buyback(true)
-                    .pay(CostPayment.handCard(CostId.ALTERNATIVE_COST_DISCARD, 1)).waterbendPaid(true)
+                    .pay(CostPayment.handCard(CostKey.alternativeCost(0), 1)).waterbendPaid(true)
                     .chosenAdditionalCostObjectId(chosenObject).giftPromised(true).build());
 
             assertThat(gd.interaction.permanentChoiceContext())
@@ -955,7 +957,7 @@ class SpellCastingServiceTest {
                         assertThat(cast.request().buyback()).isTrue();
                         assertThat(cast.request().waterbendPaid()).isTrue();
                         assertThat(cast.request().chosenAdditionalCostObjectId()).isEqualTo(chosenObject);
-                        assertThat(cast.request().payment(CostId.ALTERNATIVE_COST_DISCARD).handCardIndex())
+                        assertThat(cast.request().payment(CostKey.alternativeCost(0)).handCardIndex())
                                 .isEqualTo(1);
                         assertThat(cast.request().forceAlternateCost()).isTrue();
                         assertThat(cast.request().giftPromised()).isTrue();
@@ -1041,8 +1043,10 @@ class SpellCastingServiceTest {
         @DisplayName("Exiles every selected card for a multi-card hand alternate cost")
         void exilesMultipleCardsForAlternateCost() {
             Card spell = createSorcery("Multi-exile Spell", "{5}{W}{W}");
-            spell.addCastingOption(new AlternateHandCast(List.of(
-                    new ExileCardsFromHandCastingCost(new CardColorPredicate(CardColor.WHITE), "white", 2))));
+            AlternateHandCast alternate = new AlternateHandCast(List.of(
+                    new ExileCardsFromHandCastingCost(new CardColorPredicate(CardColor.WHITE), "white", 2)));
+            spell.addCastingOption(alternate);
+            offersPrintedAlternativeCost(alternate);
             Card firstWhiteCard = createInstant("White Card One", "{W}");
             firstWhiteCard.setColor(CardColor.WHITE);
             firstWhiteCard.setColors(List.of(CardColor.WHITE));
@@ -1052,8 +1056,8 @@ class SpellCastingServiceTest {
             setHand(player1Id, List.of(spell, firstWhiteCard, secondWhiteCard));
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
-            svc.playCard(gd, player1, CastRequest.forCard(0).pay(CostPayment.handCard(CostId.DISCARD, 1))
-                    .pay(CostPayment.handCards(CostId.DISCARDS, List.of(1, 2))).build());
+            svc.playCard(gd, player1, CastRequest.forCard(0).forceAlternateCost(true)
+                    .pay(CostPayment.handCards(CostKey.alternativeCost(0), List.of(1, 2))).build());
 
             verify(exileService, times(2)).exileCard(eq(gd), eq(player1Id), any(Card.class));
             assertThat(gd.playerHands.get(player1Id)).isEmpty();
@@ -2496,8 +2500,10 @@ class SpellCastingServiceTest {
         @DisplayName("Paying an opponent's tax with an alternative cost that exiles a card tells that a tax was paid")
         void paidTaxIsNotified() {
             Card spell = createSorcery("Alternate Spell", "{5}{W}{W}");
-            spell.addCastingOption(new AlternateHandCast(List.of(
-                    new ExileCardsFromHandCastingCost(new CardColorPredicate(CardColor.WHITE), "white"))));
+            AlternateHandCast alternate = new AlternateHandCast(List.of(
+                    new ExileCardsFromHandCastingCost(new CardColorPredicate(CardColor.WHITE), "white")));
+            spell.addCastingOption(alternate);
+            offersPrintedAlternativeCost(alternate);
             Card whiteCard = createInstant("White Card", "{W}");
             whiteCard.setColor(CardColor.WHITE);
             whiteCard.setColors(List.of(CardColor.WHITE));
@@ -2510,13 +2516,18 @@ class SpellCastingServiceTest {
                     eq(gd), eq(player1Id), eq(spell), anyInt(), eq(Zone.HAND), anyBoolean(), anyBoolean()))
                     .thenReturn(Map.of(player2Id, 1));
 
-            svc.playCard(gd, player1, CastRequest.forCard(0).pay(CostPayment.handCard(CostId.DISCARD, 1))
-                    .pay(CostPayment.handCards(CostId.DISCARDS, List.of(1)))
-                    .build());
+            svc.playCard(gd, player1, CastRequest.forCard(0).forceAlternateCost(true)
+                    .pay(CostPayment.handCard(CostKey.alternativeCost(0), 1)).build());
 
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
             assertThat(rulesEvents(gd)).contains(new ActionEvent.TaxPaid(player1Id, player2Id, 1));
         }
+    }
+
+    /** Has the mocked query service offer {@code alternate} as player 1's cast's printed alternative cost. */
+    private void offersPrintedAlternativeCost(AlternateHandCast alternate) {
+        when(gameQueryService.handAlternativeCosts(eq(gd), eq(player1Id), any(), any()))
+                .thenReturn(List.of(HandAlternativeCost.printed(alternate)));
     }
 
     /** The rules events the game emitted so far, in order. */

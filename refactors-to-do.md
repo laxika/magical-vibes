@@ -373,7 +373,8 @@ offered cost, and the dispatch stops renaming. One casting pipeline reads the pa
   `KICKER`, `BUYBACK`, `REPEATED`, `ALTERNATIVE`, `PERMISSION`, `IMPOSED`, `CASUALTY`, `CONSPIRE`, `SPLICE`. `part` is the
   cost effect's position within its group; `alternative` is the chosen side of an "[A] or [B]" cost, -1 otherwise.
   `ALTERNATIVE` parts are relative to the request's `alternativeCostId` (one alternative cost per spell, CR 118.9a),
-  so the key never repeats that id. `PERMISSION` parts are relative to the permission the cast uses: from a graveyard
+  or, for a cast forced onto its alternative cost that names none, to the only one there is, so the key never repeats
+  that id. An alternative cost is paid only when named or forced, never inferred from the payments (step 4). `PERMISSION` parts are relative to the permission the cast uses: from a graveyard
   the request's `castPermissionId` or the only one that applies; from a library's top or exile the one
   `CastingPermissionService` finds, which the request doesn't name. `CastCosts.CastChoices` therefore carries the
   cast's `CastSource`, not a `castPermissionId` (step 2).
@@ -406,6 +407,10 @@ offered cost, and the dispatch stops renaming. One casting pipeline reads the pa
      `sourceHandRequest`'s moves; kicker and buyback stop sharing `sacrificePermanentId` with the spell's costs.
   4. Alternative costs: `ALTERNATIVE_COST`, `ALTERNATIVE_COST_DISCARD` → `ALTERNATIVE`, plus the plot/warp change. Ends
      the count-based sacrifice/tap/return split of the alternative permanents and the pitch split of `DISCARDS`.
+     Done with these deviations: a cost reduction's sacrifices (Torgaar, Dargo) moved to `ADDITIONAL_COST_SACRIFICE`,
+     not `ALTERNATIVE`, as they aren't an alternative cost; a Dream Halls cast from the graveyard names
+     `granted-discard` with `fromGraveyard`; the engine keeps its forced-cast plot route (the harness and a wire
+     `alternateCost` on a plot card still plot through it) beside the wire's `plot` flag (`GameService.plotCard`).
   5. The spell's own additional costs: `SACRIFICE`, `DISCARD`, `DISCARDS`, `GRAVEYARD_EXILE`,
      `ADDITIONAL_COST_SACRIFICE`, `BEHOLD`, `BEHOLD_SELECTION` → `ADDITIONAL`; `CostSelection` fed from keyed payments;
      an "[A] or [B]" cost takes its side from the key, not from which slot is filled (`chosenAlternative`).

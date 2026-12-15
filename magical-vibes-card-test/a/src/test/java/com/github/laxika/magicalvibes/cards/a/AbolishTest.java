@@ -24,7 +24,7 @@ class AbolishTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new TripNoose());
         harness.setHand(player1, List.of(new Abolish(), new Plains()));
 
-        harness.castInstantWithDiscard(player1, 0, target.getId(), 1);
+        harness.castInstantWithAlternateDiscards(player1, 0, target.getId(), 1, List.of());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Abolish");
@@ -38,7 +38,7 @@ class AbolishTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Crusade());
         harness.setHand(player1, List.of(new Abolish(), new Plains()));
 
-        harness.castInstantWithDiscard(player1, 0, target.getId(), 1);
+        harness.castInstantWithAlternateDiscards(player1, 0, target.getId(), 1, List.of());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Crusade");
@@ -64,7 +64,7 @@ class AbolishTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Island());
         harness.setHand(player1, List.of(new Abolish(), new Plains()));
 
-        assertThatThrownBy(() -> harness.castInstantWithDiscard(player1, 0, target.getId(), 1))
+        assertThatThrownBy(() -> harness.castInstantWithAlternateDiscards(player1, 0, target.getId(), 1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Abolish");
@@ -77,7 +77,7 @@ class AbolishTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new TripNoose());
         harness.setHand(player1, List.of(new Abolish(), new Island()));
 
-        assertThatThrownBy(() -> harness.castInstantWithDiscard(player1, 0, target.getId(), 1))
+        assertThatThrownBy(() -> harness.castInstantWithAlternateDiscards(player1, 0, target.getId(), 1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -87,7 +87,7 @@ class AbolishTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new TripNoose());
         harness.setHand(player1, List.of(new Plains(), new Abolish()));
 
-        harness.castInstantWithDiscard(player1, 1, target.getId(), 0);
+        harness.castInstantWithAlternateDiscards(player1, 1, target.getId(), 0, List.of());
 
         harness.assertInGraveyard(player1, "Plains");
         harness.assertNotInHand(player1, "Plains");
@@ -121,7 +121,7 @@ class AbolishTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new TripNoose());
         harness.setHand(player1, List.of(new Abolish(), new Plains()));
 
-        harness.castInstantWithDiscard(player1, 0, target.getId(), 1);
+        harness.castInstantWithAlternateDiscards(player1, 0, target.getId(), 1, List.of());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Trip Noose");

@@ -7,9 +7,9 @@ package com.github.laxika.magicalvibes.model;
  * and what each takes, the card view publishes them, and a {@link CostPayment} names the objects the cost it keys
  * takes, announced with the cast (CR 601.2b).
  *
- * <p>An {@link Group#ALTERNATIVE} part counts within the alternative cost the cast request names
- * ({@code alternativeCostId}); a spell is cast for one alternative cost at most (CR 118.9a), so the key doesn't repeat
- * that id. A {@link Group#PERMISSION} part counts within the costs of the permission the cast uses: from a graveyard
+ * <p>An {@link Group#ALTERNATIVE} part counts within the alternative cost the cast pays: the one the request names
+ * ({@code alternativeCostId}), else the only one a cast forced onto an alternative cost can pay; a spell is cast for one
+ * alternative cost at most (CR 118.9a), so the key doesn't repeat that id. A {@link Group#PERMISSION} part counts within the costs of the permission the cast uses: from a graveyard
  * the one the request names ({@code castPermissionId}) or the only one that applies, from the top of a library or
  * from exile the one that lets the card be cast there, which the request doesn't name.
  */
@@ -33,7 +33,11 @@ public record CostKey(Group group, int part, int alternative) implements CostRef
          */
         REPEATED,
 
-        /** The costs of the alternative cost the cast request names, in place of the mana cost (CR 118.9a). */
+        /**
+         * The costs of the alternative cost the cast pays in place of the mana cost (CR 118.9a): the one its request
+         * names, or the only one a cast forced onto an alternative cost, or a cast from a zone that offers one alone,
+         * pays.
+         */
         ALTERNATIVE,
 
         /**
@@ -75,6 +79,14 @@ public record CostKey(Group group, int part, int alternative) implements CostRef
     /** The cost at position {@code part} of the costs of the permission the cast uses ({@link Group#PERMISSION}). */
     public static CostKey permission(int part) {
         return of(Group.PERMISSION, part);
+    }
+
+    /**
+     * The cost at position {@code part} of the alternative cost the cast pays ({@link Group#ALTERNATIVE}): the one its
+     * request names, or the only one a cast forced onto an alternative cost can pay.
+     */
+    public static CostKey alternativeCost(int part) {
+        return of(Group.ALTERNATIVE, part);
     }
 
     /** The cost at position {@code part} of the kicker the cast announces ({@link Group#KICKER}). */

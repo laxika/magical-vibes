@@ -24,6 +24,12 @@ public enum CostAction {
     /** Discards hand cards. */
     DISCARD,
 
+    /** Exiles cards from its caster's hand (a pitch cost such as Force of Will's). */
+    EXILE_FROM_HAND,
+
+    /** Reveals a card from its caster's hand, which stays there. */
+    REVEAL,
+
     /** Exiles cards from its caster's graveyard (escape, a flashback's exiles). */
     EXILE_FROM_GRAVEYARD,
 

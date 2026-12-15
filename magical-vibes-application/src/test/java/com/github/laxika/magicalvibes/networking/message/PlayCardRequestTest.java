@@ -88,7 +88,7 @@ class PlayCardRequestTest {
         @DisplayName("A copy keeps every component, the payments too")
         void toBuilderKeepsEverything() {
             PlayCardRequest request = PlayCardRequest.forCard(4).xValue(2).targetId(FIRST).kicked(true)
-                    .alternativeCostId("evoke").commandCardId(SECOND)
+                    .alternativeCostId("evoke").commandCardId(SECOND).plot(true)
                     .pay(CostPayment.permanent(CostId.SACRIFICE, FIRST)).build();
 
             assertThat(request.toBuilder().build()).isEqualTo(request);
@@ -115,10 +115,10 @@ class PlayCardRequestTest {
         @DisplayName("A payment naming no object still names its cost")
         void emptyPaymentStillNames() {
             PlayCardRequest request = PlayCardRequest.forCard(0)
-                    .pay(CostPayment.none(CostId.ALTERNATIVE_COST)).build();
+                    .pay(CostPayment.none(CostId.GRAVEYARD_EXILE)).build();
 
-            assertThat(request.names(CostId.ALTERNATIVE_COST)).isTrue();
-            assertThat(request.payment(CostId.ALTERNATIVE_COST).isEmpty()).isTrue();
+            assertThat(request.names(CostId.GRAVEYARD_EXILE)).isTrue();
+            assertThat(request.payment(CostId.GRAVEYARD_EXILE).isEmpty()).isTrue();
         }
 
         @Test
@@ -126,8 +126,8 @@ class PlayCardRequestTest {
         void missingPaymentIsNotNamed() {
             PlayCardRequest request = PlayCardRequest.forCard(0).build();
 
-            assertThat(request.names(CostId.ALTERNATIVE_COST)).isFalse();
-            assertThat(request.payment(CostId.ALTERNATIVE_COST)).isEqualTo(CostPayment.none(CostId.ALTERNATIVE_COST));
+            assertThat(request.names(CostId.GRAVEYARD_EXILE)).isFalse();
+            assertThat(request.payment(CostId.GRAVEYARD_EXILE)).isEqualTo(CostPayment.none(CostId.GRAVEYARD_EXILE));
         }
     }
 
@@ -158,12 +158,23 @@ class PlayCardRequestTest {
         @DisplayName("A cost sent with no objects stays named")
         void bindsEmptyPayment() {
             String json = """
-                    {"cardIndex":0,"costPayments":[{"costId":"ALTERNATIVE_COST","permanentIds":[]}]}""";
+                    {"cardIndex":0,"costPayments":[{"costId":"GRAVEYARD_EXILE","graveyardCardIndices":[]}]}""";
 
             PlayCardRequest request = objectMapper.readValue(json, PlayCardRequest.class);
 
-            assertThat(request.names(CostId.ALTERNATIVE_COST)).isTrue();
-            assertThat(request.payment(CostId.ALTERNATIVE_COST).isEmpty()).isTrue();
+            assertThat(request.names(CostId.GRAVEYARD_EXILE)).isTrue();
+            assertThat(request.payment(CostId.GRAVEYARD_EXILE).isEmpty()).isTrue();
+        }
+
+        @Test
+        @DisplayName("A request to plot a card binds its plot flag")
+        void bindsPlotFlag() {
+            PlayCardRequest request = objectMapper.readValue("""
+                    {"cardIndex":1,"plot":true}""", PlayCardRequest.class);
+
+            assertThat(request.cardIndex()).isEqualTo(1);
+            assertThat(request.plot()).isTrue();
+            assertThat(request.costPayments()).isEmpty();
         }
 
         @Test

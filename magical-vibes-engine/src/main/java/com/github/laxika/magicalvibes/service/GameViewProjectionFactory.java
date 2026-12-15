@@ -1227,9 +1227,31 @@ public class GameViewProjectionFactory {
                 withAdditionalCostAlternatives(gameData, playerId, card, inGameCardView(gameData, card)));
         int counterCost = castingPermissionService.findAdditionalCounterCostFromSource(
                 gameData, playerId, card.getId()).orElse(0);
+        if (castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(gameData, playerId,
+                card.getId())) {
+            view = withAlternativeCostParts(view, HandAlternativeCost.exileMana(
+                    HandAlternativeCost.Source.EXILE_WATERBEND, "{" + gameData.manaValueOf(card) + "}"));
+        }
         return withOptionalCostParts(gameData, card, counterCost == 0 ? view
                 : withSourcePermissionParts(gameData, playerId, card, new CastSource.Exile(card.getId(), Zone.EXILE),
                         view.toBuilder().exileCastCounterCost(counterCost).build()));
+    }
+
+    /**
+     * {@code view} with the costs of {@code alternative} a cast names objects for among its
+     * {@link CardView#costParts}, each under its {@code ALTERNATIVE} key: an alternative cost a cast from exile is
+     * forced onto by the request's answer rather than naming it from the view's alternative costs (waterbend {X}).
+     */
+    private static CardView withAlternativeCostParts(CardView view, HandAlternativeCost alternative) {
+        List<CostPartView> parts = CastCosts.alternativeCostParts(alternative).stream()
+                .map(GameViewProjectionFactory::costPartView)
+                .toList();
+        if (parts.isEmpty()) {
+            return view;
+        }
+        List<CostPartView> costParts = new ArrayList<>(view.costParts());
+        costParts.addAll(parts);
+        return view.toBuilder().costParts(costParts).build();
     }
 
     /**
@@ -1799,7 +1821,7 @@ public class GameViewProjectionFactory {
                                     .withFaces(facesByCostId.get(cost.id()))
                                     .withParts(costParts(gameData, playerId,
                                             faces.get(facesByCostId.get(cost.id()).getFirst()),
-                                            CastCosts.CastChoices.offering(cost.id(), null),
+                                            CastCosts.CastChoices.offering(cost, null),
                                             CostKey.Group.ALTERNATIVE)))
                             .toList())
                     .build();

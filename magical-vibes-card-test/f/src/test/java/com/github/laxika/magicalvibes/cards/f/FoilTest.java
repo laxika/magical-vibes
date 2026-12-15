@@ -71,7 +71,9 @@ class FoilTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstantWithAlternateDiscards(
                 player2, 0, bears.getId(), 1, List.of(1)))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("can't both be paid with one object");
+        harness.assertInHand(player2, "Foil");
     }
 
     @Test

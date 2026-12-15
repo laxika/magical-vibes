@@ -908,6 +908,32 @@ public class GameTestHarness {
                 .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, exileGraveyardCardIndices)).build());
     }
 
+    /**
+     * Casts the card at {@code cardIndex} of the player's hand for its alternative cost (the one the cast names,
+     * {@link #castNaming}, else its only one), exiling the graveyard cards at {@code exileGraveyardCardIndices} for
+     * the parts of that cost that exile graveyard cards (a graveyard exile, collected evidence), spread in order.
+     */
+    public void castWithAlternativeGraveyardExile(Player player, int cardIndex,
+                                                  List<Integer> exileGraveyardCardIndices) {
+        castWithAlternativeGraveyardExile(player, cardIndex, null, exileGraveyardCardIndices);
+    }
+
+    /** As {@link #castWithAlternativeGraveyardExile(Player, int, List)}, targeting {@code targetId}. */
+    public void castWithAlternativeGraveyardExile(Player player, int cardIndex, UUID targetId,
+                                                  List<Integer> exileGraveyardCardIndices) {
+        ensurePriority(player);
+        CastRequest.Builder cast = CastRequest.forCard(cardIndex).targetId(targetId).forceAlternateCost(true);
+        java.util.function.Predicate<CastCosts.PayableCost> exiles = part -> part.graveyardCards() != Takes.NONE;
+        List<CastCosts.PayableCost> parts = alternativeCostParts(player, cardIndex);
+        if (parts.stream().noneMatch(exiles)) {
+            cast.pay(CostPayment.graveyardCards(CostKey.alternativeCost(0), exileGraveyardCardIndices));
+        } else {
+            spread(parts, exiles, CastCosts.PayableCost::graveyardCards, exileGraveyardCardIndices)
+                    .forEach((key, indices) -> cast.pay(CostPayment.graveyardCards(key, indices)));
+        }
+        gameService.playCard(gameData, player, cast.build());
+    }
+
     public void castFromGraveyard(Player player, int graveyardCardIndex) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, graveyardCardIndex, null, null);
@@ -1139,11 +1165,15 @@ public class GameTestHarness {
                 .convokeCreatureIds(convokeCreatureIds).build());
     }
 
+    /**
+     * Casts the exiled card {@code exileCardId} for the waterbend {X} a permission offers, tapping
+     * {@code waterbendPermanentIds} for it (that alternative cost's only part).
+     */
     public void castFromExileWithWaterbend(Player player, UUID exileCardId, List<UUID> waterbendPermanentIds) {
         ensurePriority(player);
         gameService.playCardFromExile(gameData, player, CastRequest.forCard(exileCardId)
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
-                        waterbendPermanentIds)).waterbendPaid(true).build());
+                .pay(CostPayment.permanents(CostKey.alternativeCost(0), waterbendPermanentIds))
+                .waterbendPaid(true).build());
     }
 
     public void castFromExile(Player player, UUID exileCardId, UUID targetId) {
@@ -1212,6 +1242,12 @@ public class GameTestHarness {
                 List.of(), null);
     }
 
+    /** Plots the card at {@code cardIndex} of the player's hand, a special action (CR 116.2k). */
+    public void plot(Player player, int cardIndex) {
+        ensurePriority(player);
+        gameService.plotCard(gameData, player, cardIndex);
+    }
+
     public void foretell(Player player, int cardIndex) {
         ensurePriority(player);
         gameService.foretellCard(gameData, player, cardIndex);
@@ -1223,13 +1259,7 @@ public class GameTestHarness {
     }
 
     public void castCreatureWithAlternateCost(Player player, int cardIndex, List<UUID> sacrificePermanentIds) {
-        ensurePriority(player);
-        if (sacrificePermanentIds == null || sacrificePermanentIds.isEmpty()) {
-            gameService.playCardWithAlternateCost(gameData, player, cardIndex, 0, null, null, List.of());
-        } else {
-            gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                    .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, sacrificePermanentIds)).build());
-        }
+        castWithAlternateCost(player, cardIndex, sacrificePermanentIds);
     }
 
     /**
@@ -1249,11 +1279,6 @@ public class GameTestHarness {
         gameService.playCardWithMorph(gameData, player, cardIndex, 0, null, null, List.of());
     }
 
-    public void castCreatureWithMorph(Player player, int cardIndex, int revealedHandCardIndex) {
-        ensurePriority(player);
-        gameService.playCardWithMorph(gameData, player, cardIndex, 0, null, null, List.of(), revealedHandCardIndex);
-    }
-
     public void turnFaceUp(Player player, int permanentIndex) {
         ensurePriority(player);
         gameService.turnFaceUp(gameData, player, permanentIndex);
@@ -1269,14 +1294,63 @@ public class GameTestHarness {
         gameService.turnFaceUp(gameData, player, permanentIndex, null, morphAdditionalCostPermanentIds);
     }
 
-    /** Cast any spell (creature, artifact, etc.) using its alternate hand cost, paying the given permanent IDs. */
+    /**
+     * Cast any spell (creature, artifact, etc.) using its alternate hand cost, paying the given permanent IDs: each
+     * keyed to the part of that cost that sacrifices, taps or returns it ({@link #payAlternativeCostPermanents}).
+     */
     public void castWithAlternateCost(Player player, int cardIndex, List<UUID> alternateCostPermanentIds) {
         ensurePriority(player);
         if (alternateCostPermanentIds == null || alternateCostPermanentIds.isEmpty()) {
             gameService.playCardWithAlternateCost(gameData, player, cardIndex, 0, null, null, List.of());
         } else {
-            gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                    .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, alternateCostPermanentIds)).build());
+            CastRequest.Builder cast = CastRequest.forCard(cardIndex).forceAlternateCost(true);
+            payAlternativeCostPermanents(cast, player, cardIndex, alternateCostPermanentIds);
+            gameService.playCard(gameData, player, cast.build());
+        }
+    }
+
+    /**
+     * The {@code ALTERNATIVE} parts of the alternative cost {@code player}'s forced cast of the card at
+     * {@code cardIndex} pays: the one the cast names ({@link #castNaming}), else the card's only one; none when that
+     * isn't decided.
+     */
+    public List<CastCosts.PayableCost> alternativeCostParts(Player player, int cardIndex) {
+        List<Card> cards = gameData.castingSourceCards(player.getId());
+        if (cards == null || cardIndex < 0 || cardIndex >= cards.size()) {
+            return List.of();
+        }
+        List<HandAlternativeCost> costs = gameQueryService.handAlternativeCosts(gameData, player.getId(),
+                cards.get(cardIndex), null);
+        String named = gameData.announcedAlternativeCostId;
+        return costs.stream()
+                .filter(cost -> named == null ? costs.size() == 1 : cost.id().equals(named))
+                .findFirst()
+                .map(CastCosts::alternativeCostParts)
+                .orElse(List.of());
+    }
+
+    /**
+     * Names {@code permanentIds} on {@code cast} for the parts of the alternative cost {@code player}'s forced cast of
+     * the card at {@code cardIndex} pays that take permanents ({@link #alternativeCostParts}), spread in order over
+     * them; under the first {@code ALTERNATIVE} part when no part takes any, which the cast refuses.
+     */
+    private void payAlternativeCostPermanents(CastRequest.Builder cast, Player player, int cardIndex,
+                                              List<UUID> permanentIds) {
+        if (!payPermissionPermanents(cast, alternativeCostParts(player, cardIndex),
+                part -> part.permanents() != Takes.NONE, permanentIds)) {
+            cast.pay(CostPayment.permanents(CostKey.alternativeCost(0), permanentIds));
+        }
+    }
+
+    /**
+     * Names {@code handCardIndices} on {@code cast} for the parts of the alternative cost {@code player}'s forced cast
+     * of the card at {@code cardIndex} pays that take hand cards (its discards, the cards it exiles from hand), spread
+     * in order over them; under the first {@code ALTERNATIVE} part when no part takes any, which the cast refuses.
+     */
+    private void payAlternativeCostHandCards(CastRequest.Builder cast, Player player, int cardIndex,
+                                             List<Integer> handCardIndices) {
+        if (!payPermissionHandCards(cast, alternativeCostParts(player, cardIndex), handCardIndices)) {
+            cast.pay(CostPayment.handCards(CostKey.alternativeCost(0), handCardIndices));
         }
     }
 
@@ -1331,10 +1405,10 @@ public class GameTestHarness {
                 gameService.playCardWithAlternateCost(gameData, player, cardIndex, 0, castTargetId, null,
                         castTargetIds);
             } else {
-                gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(castTargetId)
-                        .targetIds(castTargetIds)
-                        .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, alternateCostPermanentIds))
-                        .build());
+                CastRequest.Builder cast = CastRequest.forCard(cardIndex).targetId(castTargetId)
+                        .targetIds(castTargetIds).forceAlternateCost(true);
+                payAlternativeCostPermanents(cast, player, cardIndex, alternateCostPermanentIds);
+                gameService.playCard(gameData, player, cast.build());
             }
         });
     }
@@ -1370,18 +1444,27 @@ public class GameTestHarness {
         gameService.playCardWithOverload(gameData, player, cardIndex, xValue);
     }
 
+    /**
+     * Casts a creature that may sacrifice creatures as an additional cost to reduce its cost (Torgaar), sacrificing
+     * {@code sacrificePermanentIds}.
+     */
     public void castCreatureWithSacrificeForReduction(Player player, int cardIndex, UUID targetId, List<UUID> sacrificePermanentIds) {
         castPermanentFromHand(player, cardIndex, targetId, null, 0, false, (castTargetId, castTargetIds) ->
                 gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(castTargetId)
                         .targetIds(castTargetIds)
-                        .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, sacrificePermanentIds)).build()));
+                        .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, sacrificePermanentIds))
+                        .build()));
     }
 
+    /**
+     * Casts a spell that may remove counters from permanents as an additional cost to reduce its cost, removing them
+     * from {@code permanentIds}.
+     */
     public void castCreatureWithCounterCostReduction(Player player, int cardIndex,
                                                       List<UUID> permanentIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, permanentIds)).build());
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, permanentIds)).build());
     }
 
     public void castEnchantment(Player player, int cardIndex) {
@@ -1623,24 +1706,28 @@ public class GameTestHarness {
     }
 
     /**
-     * Casts the card at {@code cardIndex} (from the graveyard when {@code fromGraveyard}), discarding the hand card at
-     * {@code alternativeCostDiscardHandCardIndex} for a discard alternative cost, and the hand cards at
-     * {@code discardHandCardIndex} or {@code discardHandCardIndices} for its other costs. Doesn't give the player
-     * priority first.
+     * Casts the card at {@code cardIndex} (from the graveyard when {@code fromGraveyard}) for a discard alternative
+     * cost, discarding the hand card at {@code alternativeCostDiscardHandCardIndex} for that cost's first part, and the
+     * hand cards at {@code discardHandCardIndex} or {@code discardHandCardIndices} for its own costs. A cast from the
+     * hand pays the alternative cost it names ({@link #castNaming}), else its only one; a cast from the graveyard
+     * names a permanent's discard (Dream Halls) unless it names another. Doesn't give the player priority first.
      */
     public void playCardWithAlternativeCostDiscard(Player player, int cardIndex, Integer xValue, UUID targetId,
                                                    boolean fromGraveyard, Integer discardHandCardIndex,
                                                    List<Integer> discardHandCardIndices,
                                                    int alternativeCostDiscardHandCardIndex) {
         CastRequest request = CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
+                .forceAlternateCost(!fromGraveyard)
                 .pay(CostPayment.handCard(CostId.DISCARD, discardHandCardIndex))
                 .pay(CostPayment.handCards(CostId.DISCARDS, discardHandCardIndices))
-                .pay(CostPayment.handCard(CostId.ALTERNATIVE_COST_DISCARD,
-                        alternativeCostDiscardHandCardIndex)).build();
-        if (fromGraveyard) {
-            gameService.playFlashbackSpell(gameData, player, request);
-        } else {
+                .pay(CostPayment.handCard(CostKey.alternativeCost(0), alternativeCostDiscardHandCardIndex)).build();
+        if (!fromGraveyard) {
             gameService.playCard(gameData, player, request);
+        } else if (gameData.announcedAlternativeCostId == null) {
+            castNaming(HandAlternativeCost.Source.GRANTED_DISCARD.id(),
+                    () -> gameService.playFlashbackSpell(gameData, player, request));
+        } else {
+            gameService.playFlashbackSpell(gameData, player, request);
         }
     }
 
@@ -1652,45 +1739,37 @@ public class GameTestHarness {
                         .pay(CostPayment.handCard(CostId.DISCARD, discardHandCardIndex)).build()));
     }
 
-    /** Casts a targeted instant with multiple hand cards paying its alternate discard cost. */
+    /**
+     * Casts a targeted instant with multiple hand cards paying its alternate discard cost, one per discard of that
+     * cost in order.
+     */
     public void castInstantWithAlternateDiscards(Player player, int cardIndex, UUID targetId,
                                                   int firstDiscardHandCardIndex,
                                                   List<Integer> additionalDiscardHandCardIndices) {
-        castHandCard(player, cardIndex, targetId, null, 0, false,
-                (castTargetId, castTargetIds) ->
-                        gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                                .targetId(castTargetId)
-                                .pay(CostPayment.handCard(CostId.DISCARD, firstDiscardHandCardIndex))
-                                .pay(CostPayment.handCards(CostId.DISCARDS,
-                                        additionalDiscardHandCardIndices)).build()));
+        List<Integer> discarded = new ArrayList<>(List.of(firstDiscardHandCardIndex));
+        discarded.addAll(additionalDiscardHandCardIndices);
+        castInstantPayingAlternativeHandCards(player, cardIndex, 0, targetId, null, discarded);
     }
 
     /**
      * Cast a targeted instant using an exile-from-hand alternate casting cost
-     * ({@code discardHandCardIndex} is the pre-removal hand index of the card to exile).
+     * ({@code exileHandCardIndex} is the pre-removal hand index of the card to exile).
      */
     public void castInstantWithAlternateExileFromHand(Player player, int cardIndex, UUID targetId,
                                                       int exileHandCardIndex) {
-        castInstantWithDiscard(player, cardIndex, targetId, exileHandCardIndex);
+        castInstantPayingAlternativeHandCards(player, cardIndex, 0, targetId, null, List.of(exileHandCardIndex));
     }
 
     /** Cast a targeted instant using an exile-from-hand alternate cost with multiple cards. */
     public void castInstantWithAlternateExileFromHand(Player player, int cardIndex, UUID targetId,
                                                       List<Integer> exileHandCardIndices) {
-        castHandCard(player, cardIndex, targetId, null, 0, false, (castTargetId, castTargetIds) ->
-                gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(castTargetId)
-                        .targetIds(castTargetIds)
-                        .pay(CostPayment.handCard(CostId.DISCARD, exileHandCardIndices.getFirst()))
-                        .pay(CostPayment.handCards(CostId.DISCARDS, exileHandCardIndices)).build()));
+        castInstantPayingAlternativeHandCards(player, cardIndex, 0, targetId, null, exileHandCardIndices);
     }
 
     /** Cast a multi-target instant using an exile-from-hand alternate casting cost. */
     public void castInstantWithAlternateExileFromHand(Player player, int cardIndex, List<UUID> targetIds,
                                                       int exileHandCardIndex) {
-        castHandCard(player, cardIndex, null, targetIds, 0, false, (castTargetId, castTargetIds) ->
-                gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(castTargetId)
-                        .targetIds(castTargetIds)
-                        .pay(CostPayment.handCard(CostId.DISCARD, exileHandCardIndex)).build()));
+        castInstantPayingAlternativeHandCards(player, cardIndex, 0, null, targetIds, List.of(exileHandCardIndex));
     }
 
     /**
@@ -1699,11 +1778,8 @@ public class GameTestHarness {
      */
     public void castInstantWithAlternateExileFromHand(Player player, int cardIndex, int xValue, UUID targetId,
                                                       int exileHandCardIndex) {
-        castHandCard(player, cardIndex, targetId, null, xValue, false,
-                (castTargetId, castTargetIds) ->
-                        gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue)
-                                .targetId(castTargetId)
-                                .pay(CostPayment.handCard(CostId.DISCARD, exileHandCardIndex)).build()));
+        castInstantPayingAlternativeHandCards(player, cardIndex, xValue, targetId, null,
+                List.of(exileHandCardIndex));
     }
 
     /**
@@ -1714,9 +1790,25 @@ public class GameTestHarness {
                                                       Map<UUID, Integer> damageAssignments,
                                                       int exileHandCardIndex) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                .damageAssignments(damageAssignments)
-                .pay(CostPayment.handCard(CostId.DISCARD, exileHandCardIndex)).build());
+        CastRequest.Builder cast = CastRequest.forCard(cardIndex).damageAssignments(damageAssignments)
+                .forceAlternateCost(true);
+        payAlternativeCostHandCards(cast, player, cardIndex, List.of(exileHandCardIndex));
+        gameService.playCard(gameData, player, cast.build());
+    }
+
+    /**
+     * Casts the instant at {@code cardIndex} for its alternative cost with X {@code xValue}, at {@code targetId} or
+     * {@code targetIds}, naming {@code handCardIndices} (pre-removal hand indices) for the parts of that cost that
+     * discard or exile hand cards, in order.
+     */
+    private void castInstantPayingAlternativeHandCards(Player player, int cardIndex, int xValue, UUID targetId,
+                                                       List<UUID> targetIds, List<Integer> handCardIndices) {
+        castHandCard(player, cardIndex, targetId, targetIds, xValue, false, (castTargetId, castTargetIds) -> {
+            CastRequest.Builder cast = CastRequest.forCard(cardIndex).xValue(xValue).targetId(castTargetId)
+                    .targetIds(castTargetIds).forceAlternateCost(true);
+            payAlternativeCostHandCards(cast, player, cardIndex, handCardIndices);
+            gameService.playCard(gameData, player, cast.build());
+        });
     }
 
     public void castSorceryWithSacrifice(Player player, int cardIndex, UUID targetId, UUID sacrificePermanentId) {
@@ -2397,6 +2489,7 @@ public class GameTestHarness {
     /**
      * {@code objects} spread in order over the parts among {@code parts} that {@code matches} accepts: one to each
      * part whose {@code slot} takes one, the rest to a part that takes any number (leaving one for each later part).
+     * Objects no part takes go to the last part, whose cost then refuses them.
      */
     private static <T> Map<CostKey, List<T>> spread(List<CastCosts.PayableCost> parts,
                                                     java.util.function.Predicate<CastCosts.PayableCost> matches,
@@ -2410,6 +2503,11 @@ public class GameTestHarness {
             int take = slot.apply(matching.get(i)) == Takes.ONE ? 1 : Math.max(1, left - (matching.size() - i - 1));
             spread.put(matching.get(i).key(), List.copyOf(objects.subList(next, next + Math.min(take, left))));
             next += Math.min(take, left);
+        }
+        if (next < objects.size() && !matching.isEmpty()) {
+            List<T> last = new ArrayList<>(spread.getOrDefault(matching.getLast().key(), List.of()));
+            last.addAll(objects.subList(next, objects.size()));
+            spread.put(matching.getLast().key(), List.copyOf(last));
         }
         return spread;
     }

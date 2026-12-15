@@ -333,7 +333,7 @@ class TorgaarFamineIncarnateTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         gs.castCommander(gd, player1, torgaar.getId(), () -> gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST,
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
                         List.of(zombie.getId(), scholar.getId()))).build()));
 
         var choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);

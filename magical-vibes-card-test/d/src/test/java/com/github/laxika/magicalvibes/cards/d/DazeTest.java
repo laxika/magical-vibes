@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.c.CaptainEberhart;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -104,7 +106,8 @@ class DazeTest extends BaseCardTest {
         harness.passPriority(player1);
         new PlayCardRequestDispatchService(gs).dispatch(gd, player2, PlayCardRequest.forCard(0)
                 .targetId(elemental.getId())
-                .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of(island.getId()))).build());
+                .alternativeCostId(HandAlternativeCost.PRINTED_ID)
+                .pay(CostPayment.permanents(CostKey.alternativeCost(0), List.of(island.getId()))).build());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Air Elemental");

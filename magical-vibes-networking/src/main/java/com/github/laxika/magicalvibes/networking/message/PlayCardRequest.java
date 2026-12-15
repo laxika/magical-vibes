@@ -18,15 +18,19 @@ import java.util.UUID;
  *
  * <p>{@code costPayments} name the objects each cost of the cast uses, one entry per cost ({@link CostRef},
  * {@link #payment}): under a {@link CostId} the cast route the request takes decides which of its own costs each pays;
- * under a {@code CostKey} the payment pays the one cost the card view lists under that key, on every route. A payment named with no object differs
- * from none named ({@link #names}): an empty {@link CostId#ALTERNATIVE_COST} asks for a plot or warp cast, and an
- * empty {@link CostId#GRAVEYARD_EXILE} on a cast from a graveyard exiles none. The objects a kicker, a buyback or a
- * repeatable cost's payments take (squad) are named under their {@code KICKER}, {@code BUYBACK} and {@code REPEATED}
- * keys on every route, apart from the spell's own costs (CR 601.2b). A graveyard index on a cast from a graveyard
+ * under a {@code CostKey} the payment pays the one cost the card view lists under that key, on every route. A payment
+ * named with no object differs from none named ({@link #names}): an empty {@link CostId#GRAVEYARD_EXILE} on a cast from
+ * a graveyard exiles none. The objects a kicker, a buyback or a repeatable cost's payments take (squad) are named under
+ * their {@code KICKER}, {@code BUYBACK} and {@code REPEATED} keys, and those the alternative cost the cast pays takes
+ * under its {@code ALTERNATIVE} keys, on every route, apart from the spell's own costs (CR 601.2b). A warp cast names
+ * its warp cost as its {@code alternativeCostId}, as any other alternative cost. A graveyard index on a cast from a graveyard
  * counts that graveyard without the card being cast.
  *
  * <p>{@code grantedAdventure} on an {@code adventure} cast from the player's own hand casts the Adventure a static
  * effect grants the card (Starting Town NPC) rather than its printed one, the one the caster chooses (CR 716.3).
+ *
+ * <p>{@code plot} plots the card at {@code cardIndex} of the player's own hand rather than casting it: a special action
+ * (CR 116.2k), so the request names no cost payment, target or other cast choice.
  */
 public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments,
                               List<UUID> targetIds, List<UUID> convokeCreatureIds, Boolean fromGraveyard,
@@ -38,7 +42,7 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
                               Boolean giftPromised, UUID chosenAdditionalCostObjectId, UUID commandCardId,
                               UUID handOwnerId, UUID libraryOwnerId, String alternativeCostId,
                               String castPermissionId, Integer modalXValue, Boolean grantedAdventure,
-                              List<CostPayment> costPayments) {
+                              Boolean plot, List<CostPayment> costPayments) {
 
     public PlayCardRequest {
         costPayments = CostPayment.normalize(costPayments);
@@ -156,6 +160,7 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
         private String castPermissionId;
         private Integer modalXValue;
         private Boolean grantedAdventure;
+        private Boolean plot;
         private List<CostPayment> costPayments = List.of();
 
         private Builder() {
@@ -194,6 +199,7 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
             castPermissionId = request.castPermissionId;
             modalXValue = request.modalXValue;
             grantedAdventure = request.grantedAdventure;
+            plot = request.plot;
             costPayments = request.costPayments;
         }
 
@@ -357,6 +363,11 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
             return this;
         }
 
+        public Builder plot(Boolean plot) {
+            this.plot = plot;
+            return this;
+        }
+
         /** Names {@code costPayments} in place of every payment named so far. */
         public Builder costPayments(List<CostPayment> costPayments) {
             this.costPayments = costPayments == null ? List.of() : costPayments;
@@ -378,7 +389,7 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
                     chosenGraveyardType, repeatedAdditionalCosts, buyback, beholdCreatureType, morph,
                     chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost,
                     giftPromised, chosenAdditionalCostObjectId, commandCardId, handOwnerId, libraryOwnerId,
-                    alternativeCostId, castPermissionId, modalXValue, grantedAdventure, costPayments);
+                    alternativeCostId, castPermissionId, modalXValue, grantedAdventure, plot, costPayments);
         }
     }
 }

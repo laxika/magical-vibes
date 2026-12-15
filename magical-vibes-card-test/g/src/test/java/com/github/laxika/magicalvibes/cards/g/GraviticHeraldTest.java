@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.cards.h.HinterlandHarbor;
 import com.github.laxika.magicalvibes.cards.h.HydroponicsArchitect;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -182,7 +183,7 @@ class GraviticHeraldTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0).kicked(true)
-                .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of())).build());
+                .alternativeCostId(HandAlternativeCost.Source.GRANTED_WARP.id()).build());
         harness.passBothPriorities();
 
         Permanent titan = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Kavu Titan"));

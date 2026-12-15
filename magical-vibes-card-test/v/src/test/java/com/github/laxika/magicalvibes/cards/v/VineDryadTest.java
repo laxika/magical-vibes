@@ -1,9 +1,9 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.r.RushwoodDryad;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -160,7 +160,8 @@ class VineDryadTest extends BaseCardTest {
     private void castWithAlternateExileFromHand(com.github.laxika.magicalvibes.model.Player player,
                                                  int cardIndex, int exileHandCardIndex) {
         gs.playCard(gd, player, CastRequest.forCard(cardIndex)
-                .pay(CostPayment.handCard(CostId.DISCARD, exileHandCardIndex))
+                .forceAlternateCost(true)
+                .pay(CostPayment.handCard(CostKey.alternativeCost(0), exileHandCardIndex))
                 .build());
     }
 }

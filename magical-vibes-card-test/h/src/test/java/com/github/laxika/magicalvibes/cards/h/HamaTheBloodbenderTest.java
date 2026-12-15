@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -126,8 +126,8 @@ class HamaTheBloodbenderTest extends BaseCardTest {
     private void castKickedByWaterbending(Card exiledCard, Permanent contributor) {
         harness.ensurePriority(player1);
         gs.playCardFromExile(gd, player1, CastRequest.forCard(exiledCard.getId()).targetId(player2.getId())
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
-                        List.of(contributor.getId()))).waterbendPaid(true)
+                .pay(CostPayment.permanents(CostKey.alternativeCost(0), List.of(contributor.getId())))
+                .waterbendPaid(true)
                 .costChoices(CastCostChoices.paying(true, List.of())).build());
     }
 

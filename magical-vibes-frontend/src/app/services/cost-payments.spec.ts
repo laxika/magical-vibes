@@ -1,6 +1,6 @@
 import {
   addCostObjects, CostAction, CostKey, CostKeyGroup, nameCostObjects, partFor, partsOf, paymentOf, PaysCosts,
-  permissionParts, sameCost
+  permissionParts, sameCost, spreadCostObjects, Takes
 } from './cost-payments';
 import type { CostPartView } from './websocket.service';
 
@@ -45,12 +45,27 @@ describe('nameCostObjects', () => {
     expect(paymentOf(message, 'DISCARDS')).toEqual({ costId: 'DISCARDS', handCardIndices: [5] });
   });
 
-  it('keeps a cost named with no object, as a plot or warp cast names its alternative cost', () => {
+  it('keeps a cost named with no object', () => {
     const message: PaysCosts = {};
 
-    nameCostObjects(message, 'ALTERNATIVE_COST', 'permanentIds', []);
+    nameCostObjects(message, 'DISCARDS', 'handCardIndices', []);
 
-    expect(message.costPayments).toEqual([{ costId: 'ALTERNATIVE_COST', permanentIds: [] }]);
+    expect(message.costPayments).toEqual([{ costId: 'DISCARDS', handCardIndices: [] }]);
+  });
+
+  it('spreads objects collected at once over the parts taking their kind, each its count, any number the rest', () => {
+    const part = (index: number, count: number, permanents: Takes, handCards: Takes = 'NONE'): CostPartView =>
+      ({ key: { group: 'ALTERNATIVE', part: index }, label: '', action: 'SACRIFICE', count, permanents, handCards,
+        graveyardCards: 'NONE' });
+    const message: PaysCosts = {};
+
+    spreadCostObjects(message, [part(0, 1, 'ONE'), part(1, 0, 'NONE', 'ONE'), part(2, 2, 'ANY'), part(3, 0, 'ANY')],
+      'permanentIds', ['a', 'b', 'c', 'd', 'e']);
+
+    expect(message.costPayments).toEqual([
+      { costId: { group: 'ALTERNATIVE', part: 0 }, permanentIds: ['a'] },
+      { costId: { group: 'ALTERNATIVE', part: 2 }, permanentIds: ['b', 'c'] },
+      { costId: { group: 'ALTERNATIVE', part: 3 }, permanentIds: ['d', 'e'] }]);
   });
 
   it('names nothing for null and adds no payments', () => {

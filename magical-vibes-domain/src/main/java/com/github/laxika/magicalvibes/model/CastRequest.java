@@ -26,8 +26,9 @@ import java.util.UUID;
  *
  * <p>How it is cast: {@code xValue}, the X it announces (0 by default), or a modal spell's mode selection or a modal
  * double-faced card's face, and
- * {@code modalXValue}, the X of a modal spell with {X} in its cost; {@code forceAlternateCost} casts it for an
- * alternative cost no other component names (evoke, prowl, warp); {@code adventure} as its Adventure (CR 716.3);
+ * {@code modalXValue}, the X of a modal spell with {X} in its cost; {@code forceAlternateCost} casts it for its only
+ * alternative cost when the cast names none (evoke, prowl, warp), whose {@link CostKey.Group#ALTERNATIVE} parts its
+ * payments then name; {@code adventure} as its Adventure (CR 716.3);
  * {@code overloaded} for its overload cost (CR 702.96a); {@code castFaceDown} face down (CR 708.4);
  * {@code flashforwardCast} for a cast from exile its flashforward cost permits.
  *

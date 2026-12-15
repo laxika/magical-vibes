@@ -78,7 +78,7 @@ class OutbreakTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new Outbreak(), new Swamp()));
 
-        harness.castSorceryWithDiscard(player1, 0, 1);
+        harness.castInstantWithAlternateDiscards(player1, 0, null, 1, List.of());
         harness.passBothPriorities();
         harness.handleListChoice(player1, "BEAR");
 
@@ -92,7 +92,7 @@ class OutbreakTest extends BaseCardTest {
     void alternateCostRequiresSwamp() {
         harness.setHand(player1, List.of(new Outbreak(), new Mountain()));
 
-        assertThatThrownBy(() -> harness.castSorceryWithDiscard(player1, 0, 1))
+        assertThatThrownBy(() -> harness.castInstantWithAlternateDiscards(player1, 0, null, 1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -144,7 +144,7 @@ class OutbreakTest extends BaseCardTest {
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new Swamp(), new Outbreak()));
 
-        harness.castSorceryWithDiscard(player1, 1, 0);
+        harness.castInstantWithAlternateDiscards(player1, 1, null, 0, List.of());
 
         harness.assertInGraveyard(player1, "Swamp");
         harness.assertNotInHand(player1, "Swamp");

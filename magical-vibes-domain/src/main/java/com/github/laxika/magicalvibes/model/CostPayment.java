@@ -29,8 +29,7 @@ import java.util.UUID;
  *
  * <p>The factories that take one list or one object return {@code null} when given {@code null}, and a request
  * builder's {@code pay(null)} names nothing. A payment naming no object is the same as none ({@link #dropEmpty}), save
- * where a request says otherwise: a cast from a graveyard tells an empty {@link CostId#GRAVEYARD_EXILE} from none, and
- * a wire request an empty {@link CostId#ALTERNATIVE_COST}.
+ * where a request says otherwise: a cast from a graveyard tells an empty {@link CostId#GRAVEYARD_EXILE} from none.
  */
 public record CostPayment(CostRef costId, List<UUID> permanentIds, List<Integer> handCardIndices,
                           List<Integer> graveyardCardIndices) {

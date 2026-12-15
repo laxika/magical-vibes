@@ -55,14 +55,14 @@ public record HandAlternativeCost(String id, Source source, AlternateHandCast ca
         GRANTED_FREERUNNING("granted-freerunning"),
         /**
          * A discard a permanent lets the spell's controller make rather than pay its mana cost
-         * ({@code AlternativeCostForSpellsEffect.discardCard}); the cast request carries the discarded card in its
-         * alternative-cost discard field.
+         * ({@code AlternativeCostForSpellsEffect.discardCard}); the cast request pays the discarded card under the
+         * cost's {@code CostKey.alternativeCost(0)} part.
          */
         GRANTED_DISCARD("granted-discard"),
         /**
          * Web-slinging a permanent its caster controls gives the spell
          * ({@code AlternativeCostForSpellsEffect.webSlinging}): its mana and a tapped creature returned to its owner's
-         * hand (CR 702.188a); the cast request carries the returned creature with its alternative-cost permanents.
+         * hand (CR 702.188a); the cast request pays the returned creature under its return's {@code ALTERNATIVE} part.
          */
         GRANTED_WEB_SLINGING("granted-web-slinging"),
         /** The card's own bestow cost (CR 702.103a): the cast is the Aura spell, which targets a creature. */
@@ -89,8 +89,8 @@ public record HandAlternativeCost(String id, Source source, AlternateHandCast ca
         FLASHFORWARD("flashforward"),
         /**
          * Waterbending {X}, X its mana value, that a permission to cast a card exiled with a permanent lets its caster
-         * pay rather than its mana cost; the cast request names the permanents it taps with its alternative-cost
-         * permanents.
+         * pay rather than its mana cost; the cast request pays the permanents it taps under the cost's
+         * {@code CostKey.alternativeCost(0)} part.
          */
         EXILE_WATERBEND("exile-waterbend"),
         /**
@@ -126,7 +126,8 @@ public record HandAlternativeCost(String id, Source source, AlternateHandCast ca
         GRANTED_WARP("granted-warp"),
         /**
          * Collecting evidence a permanent lets its controller do rather than pay the spell's mana cost (Conspiracy
-         * Unraveler); the cast request carries the exiled graveyard cards in its graveyard-exile field.
+         * Unraveler); the cast request pays the exiled graveyard cards under the cost's
+         * {@code CostKey.alternativeCost(0)} part.
          */
         GRANTED_COLLECT_EVIDENCE("granted-collect-evidence");
 

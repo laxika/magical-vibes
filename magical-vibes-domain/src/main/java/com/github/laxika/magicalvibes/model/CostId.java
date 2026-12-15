@@ -17,14 +17,8 @@ import static com.github.laxika.magicalvibes.model.Takes.ONE;
  */
 public enum CostId implements CostRef {
 
-    /** The one permanent an additional or alternative cost sacrifices, a blight's creature or a forage's Food. */
+    /** The one permanent an additional cost sacrifices, a blight's creature or a forage's Food. */
     SACRIFICE(ONE, NONE, NONE),
-
-    /**
-     * The permanents an alternative cost sacrifices, taps or returns. Named with none, a wire request asks for a
-     * plot or warp cast of a hand card that has that keyword.
-     */
-    ALTERNATIVE_COST(ANY, NONE, NONE),
 
     /**
      * The graveyard cards a cost exiles (escape, delve-like costs, collect evidence, a forage). Named with none, a
@@ -41,11 +35,11 @@ public enum CostId implements CostRef {
     /** The permanents a sacrifice tax a permanent on the battlefield imposes on the spell sacrifices. */
     IMPOSED_SACRIFICE(ANY, NONE, NONE),
 
-    /** The permanents an optional or repeatable additional cost sacrifices, taps or returns, or a waterbend taps. */
+    /**
+     * The permanents an optional or repeatable additional cost sacrifices, taps or returns, those a spell sacrifices
+     * to reduce its cost, or a waterbend taps.
+     */
     ADDITIONAL_COST_SACRIFICE(ANY, NONE, NONE),
-
-    /** The one hand card an alternative cost discards. */
-    ALTERNATIVE_COST_DISCARD(NONE, ONE, NONE),
 
     /** The one permanent or hand card a behold cost names: one object in all, never one of each. */
     BEHOLD(ONE, ONE, NONE, true),

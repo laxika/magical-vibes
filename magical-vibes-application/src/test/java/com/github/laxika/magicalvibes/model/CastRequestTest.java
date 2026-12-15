@@ -207,10 +207,10 @@ class CastRequestTest {
         @DisplayName("Naming the payments replaces those named before")
         void costPaymentsReplacesEarlierPayments() {
             CastRequest request = CastRequest.forCard(0).pay(CostPayment.handCard(CostId.DISCARD, 1))
-                    .costPayments(List.of(CostPayment.handCard(CostId.ALTERNATIVE_COST_DISCARD, 2))).build();
+                    .costPayments(List.of(CostPayment.handCard(CostKey.alternativeCost(0), 2))).build();
 
             assertThat(request.names(CostId.DISCARD)).isFalse();
-            assertThat(request.payment(CostId.ALTERNATIVE_COST_DISCARD).handCardIndex()).isEqualTo(2);
+            assertThat(request.payment(CostKey.alternativeCost(0)).handCardIndex()).isEqualTo(2);
         }
     }
 
@@ -251,14 +251,14 @@ class CastRequestTest {
                     .flashforwardCast(true).libraryOwnerId(UUID.randomUUID())
                     .convokeCreatureIds(List.of(UUID.randomUUID())).phyrexianLifeCount(1).waterbendPaid(true)
                     .pay(CostPayment.permanent(CostId.SACRIFICE, UUID.randomUUID()))
-                    .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of(UUID.randomUUID())))
+                    .pay(CostPayment.permanents(CostKey.alternativeCost(0), List.of(UUID.randomUUID())))
                     .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1))).kicked(true)
                     .pay(CostPayment.handCard(CostId.DISCARD, 2))
                     .pay(CostPayment.handCards(CostId.DISCARDS, List.of(3)))
                     .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, List.of(UUID.randomUUID())))
                     .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(UUID.randomUUID())))
                     .repeatedAdditionalCosts(List.of("{1}")).buyback(true)
-                    .pay(CostPayment.handCard(CostId.ALTERNATIVE_COST_DISCARD, 5))
+                    .pay(CostPayment.handCard(CostKey.alternativeCost(1), 5))
                     .pay(CostPayment.handCard(CostId.BEHOLD, 6))
                     .pay(CostPayment.permanents(CostId.BEHOLD_SELECTION, List.of(UUID.randomUUID())))
                     .pay(CostPayment.handCards(CostId.BEHOLD_SELECTION, List.of(7)))

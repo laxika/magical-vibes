@@ -1,6 +1,12 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ExileCardFromGraveyardCastingCost;
+import com.github.laxika.magicalvibes.model.ExileCardsFromHandCastingCost;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
+import com.github.laxika.magicalvibes.model.LifeCastingCost;
+import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
@@ -61,7 +67,7 @@ class CastCostsTest {
     @DisplayName("A card with no optional costs lists nothing for a cast from hand")
     void listsNothingForHandCast() {
         assertThat(new CastCosts(null).payableCosts(gameData, UUID.randomUUID(), card,
-                CastCosts.CastChoices.offering("evoke", null))).isEmpty();
+                CastCosts.CastChoices.offering(null, null))).isEmpty();
     }
 
     @Test
@@ -359,5 +365,90 @@ class CastCostsTest {
         assertThatThrownBy(() -> ONE_KICKER_PERMANENT.validate(gameData, UUID.randomUUID(), null, CHOICES,
                 List.of(CostPayment.permanent(KICKER, PERMANENT))))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("An alternative cost lists each of its costs that takes objects as its own part, in order")
+    void alternativeCostListsItsObjectCostsInOrder() {
+        HandAlternativeCost alternative = HandAlternativeCost.printed(new AlternateHandCast(List.of(
+                new ManaCastingCost("{1}"), new SacrificePermanentsCost(2, null), new LifeCastingCost(2),
+                new ExileCardsFromHandCastingCost(null, "blue", 2), new DiscardCardCastingCost(),
+                new DiscardCardCastingCost(), new ExileCardFromGraveyardCastingCost(null, null))));
+
+        assertThat(CastCosts.alternativeCostParts(alternative))
+                .extracting(CastCosts.PayableCost::key, CastCosts.PayableCost::action, CastCosts.PayableCost::count,
+                        CastCosts.PayableCost::permanents, CastCosts.PayableCost::handCards,
+                        CastCosts.PayableCost::graveyardCards)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple(CostKey.alternativeCost(0), CostAction.SACRIFICE, 2,
+                                Takes.ANY, Takes.NONE, Takes.NONE),
+                        org.assertj.core.groups.Tuple.tuple(CostKey.alternativeCost(1), CostAction.EXILE_FROM_HAND, 2,
+                                Takes.NONE, Takes.ANY, Takes.NONE),
+                        org.assertj.core.groups.Tuple.tuple(CostKey.alternativeCost(2), CostAction.DISCARD, 1,
+                                Takes.NONE, Takes.ONE, Takes.NONE),
+                        org.assertj.core.groups.Tuple.tuple(CostKey.alternativeCost(3), CostAction.DISCARD, 1,
+                                Takes.NONE, Takes.ONE, Takes.NONE),
+                        org.assertj.core.groups.Tuple.tuple(CostKey.alternativeCost(4),
+                                CostAction.EXILE_FROM_GRAVEYARD, 1, Takes.NONE, Takes.NONE, Takes.ONE));
+    }
+
+    @Test
+    @DisplayName("Collecting evidence and a permission's waterbend each take their objects as an alternative cost part")
+    void evidenceAndWaterbendAreAlternativeParts() {
+        HandAlternativeCost evidence = HandAlternativeCost.granted(
+                HandAlternativeCost.Source.GRANTED_COLLECT_EVIDENCE, new AlternateHandCast(List.of()),
+                new CollectEvidenceCost(4));
+        HandAlternativeCost waterbend = HandAlternativeCost.exileMana(HandAlternativeCost.Source.EXILE_WATERBEND,
+                "{3}");
+
+        assertThat(CastCosts.alternativeCostParts(evidence)).singleElement().satisfies(part -> {
+            assertThat(part.key()).isEqualTo(CostKey.alternativeCost(0));
+            assertThat(part.action()).isEqualTo(CostAction.EXILE_FROM_GRAVEYARD);
+            assertThat(part.graveyardCards()).isEqualTo(Takes.ANY);
+        });
+        assertThat(CastCosts.alternativeCostParts(waterbend)).singleElement().satisfies(part -> {
+            assertThat(part.action()).isEqualTo(CostAction.TAP);
+            assertThat(part.permanents()).isEqualTo(Takes.ANY);
+        });
+        assertThat(CastCosts.alternativeCostParts(HandAlternativeCost.exileMana(
+                HandAlternativeCost.Source.FORETELL, "{1}"))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A cast lists the parts of the alternative cost it pays, and none when it pays none")
+    void castListsThePaidAlternativeCostsParts() {
+        HandAlternativeCost alternative = HandAlternativeCost.printed(new AlternateHandCast(List.of(
+                new TapUntappedPermanentsCost(1, null))));
+        CastCosts castCosts = new CastCosts(null);
+
+        assertThat(castCosts.payableCosts(gameData, UUID.randomUUID(), card,
+                new CastCosts.CastChoices(alternative, null, false, false)))
+                .extracting(CastCosts.PayableCost::key).containsExactly(CostKey.alternativeCost(0));
+        assertThatThrownBy(() -> castCosts.validate(gameData, UUID.randomUUID(), card,
+                new CastCosts.CastChoices(null, null, false, false),
+                List.of(CostPayment.permanent(CostKey.alternativeCost(0), PERMANENT))))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("An object an alternative cost takes pays no other cost, a permanent it taps included")
+    void alternativeCostObjectNamedTwiceIsRefused() {
+        card.addStaticEffect(new KickerEffect(new PermanentIsLandPredicate(), "a land"));
+        HandAlternativeCost alternative = HandAlternativeCost.printed(new AlternateHandCast(List.of(
+                new TapUntappedPermanentsCost(1, null))));
+        CastCosts.CastChoices choices = new CastCosts.CastChoices(alternative, null, true, false);
+        CastCosts castCosts = new CastCosts(null);
+        CostPayment tapped = CostPayment.permanent(CostKey.alternativeCost(0), PERMANENT);
+
+        assertThatThrownBy(() -> castCosts.validate(gameData, UUID.randomUUID(), card, choices,
+                List.of(tapped, CostPayment.permanent(CostId.SACRIFICE, PERMANENT))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The costs ALTERNATIVE 0 and SACRIFICE can't both be paid with one object");
+        assertThatThrownBy(() -> castCosts.validate(gameData, UUID.randomUUID(), card, choices,
+                List.of(tapped, CostPayment.permanent(KICKER, PERMANENT))))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatCode(() -> castCosts.validate(gameData, UUID.randomUUID(), card, choices,
+                List.of(tapped, CostPayment.permanent(CostId.BEHOLD, PERMANENT))))
+                .doesNotThrowAnyException();
     }
 }

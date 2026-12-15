@@ -10,7 +10,10 @@ import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
+import com.github.laxika.magicalvibes.model.CostAction;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
+import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -2931,6 +2934,10 @@ public abstract class AiDecisionEngine {
     /**
      * Builds the common spell cast request, including selected objects for behold and additional costs.
      * The other additional-cost fields mirror the request shape used by all AI spell paths.
+     * {@code costReductionPermanentIds} are those sacrificed or rid of counters to reduce the spell's cost, an optional
+     * additional cost named with {@code additionalCostSacrificePermanentIds}' cost. A {@code discardHandCardIndex}
+     * for a card with no discard cost of its own is the card its printed alternative cost exiles or reveals from hand
+     * ({@link #chooseDiscardCostIndex}): the request then names that alternative cost and keys the card to its part.
      */
     protected PlayCardRequest buildSpellPlayCardRequest(
             GameData gameData,
@@ -2941,7 +2948,7 @@ public abstract class AiDecisionEngine {
             Map<UUID, Integer> damageAssignments,
             List<UUID> targetIds,
             List<UUID> convokeCreatureIds,
-            List<UUID> alternateCostSacrificePermanentIds,
+            List<UUID> costReductionPermanentIds,
             UUID sacrificePermanentId,
             List<Integer> exileGraveyardCardIndices,
             Integer discardHandCardIndex,
@@ -2968,6 +2975,9 @@ public abstract class AiDecisionEngine {
         if (chosenAdditionalCostObjectId == null) {
             chosenAdditionalCostObjectId = chooseCreatureOrWarpedCard(gameData, card);
         }
+        CostKey alternativeHandCardKey = discardHandCardIndex == null ? null
+                : alternativeCostHandCardKey(gameData, card);
+        boolean reducesCost = costReductionPermanentIds != null && !costReductionPermanentIds.isEmpty();
         return PlayCardRequest.forCard(cardIndex).xValue(effectiveXValue)
                 .targetId(collectEvidencePlan.targetId()).damageAssignments(damageAssignments)
                 .targetIds(collectEvidencePlan.targetIds()).convokeCreatureIds(convokeCreatureIds)
@@ -2977,10 +2987,11 @@ public abstract class AiDecisionEngine {
                 .payLifeForAdditionalCost(payLifeForManaReductions(gameData, card))
                 .chosenAdditionalCostObjectId(chosenAdditionalCostObjectId)
                 .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId))
-                .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, alternateCostSacrificePermanentIds))
+                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, costReductionPermanentIds))
                 .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE,
                         collectEvidencePlan.graveyardCardIndices()))
-                .pay(CostPayment.handCard(CostId.DISCARD, discardHandCardIndex))
+                .pay(CostPayment.handCard(alternativeHandCardKey != null ? alternativeHandCardKey : CostId.DISCARD,
+                        discardHandCardIndex))
                 .pay(CostPayment.handCards(CostId.DISCARDS, discardHandCardIndices))
                 .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, imposedSacrificePermanentIds))
                 .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
@@ -2988,9 +2999,28 @@ public abstract class AiDecisionEngine {
                 .pay(selection.payment())
                 .build()
                 .withModalXValue(announcedModalXValue(card, xValue))
-                .withAlternativeCostId(discardHandCardIndex == null
-                        && (alternateCostSacrificePermanentIds == null || alternateCostSacrificePermanentIds.isEmpty())
+                .withAlternativeCostId(alternativeHandCardKey != null ? HandAlternativeCost.PRINTED_ID
+                        : discardHandCardIndex == null && !reducesCost
                         ? permanentAlternativeCostToName(gameData, card, xValue) : null);
+    }
+
+    /**
+     * The key of the part of {@code card}'s printed alternative cost that exiles or reveals the hand card
+     * {@link #chooseDiscardCostIndex} chose when the card has no discard cost of its own, so that card pays that
+     * alternative cost; {@code null} when the card pays its own discard cost or the AI doesn't encode its alternative.
+     */
+    private CostKey alternativeCostHandCardKey(GameData gameData, Card card) {
+        if (castingCostService.validDiscardCostIndices(gameData, aiPlayer.getId(), card) != null) {
+            return null;
+        }
+        return card.getCastingOption(AlternateHandCast.class)
+                .filter(this::isAlternateHandCastSupportedByAi)
+                .flatMap(alternate -> CastCosts.alternativeCostParts(HandAlternativeCost.printed(alternate)).stream()
+                        .filter(part -> part.action() == CostAction.EXILE_FROM_HAND
+                                || part.action() == CostAction.REVEAL)
+                        .findFirst())
+                .map(CastCosts.PayableCost::key)
+                .orElse(null);
     }
 
     /**

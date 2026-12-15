@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.CostPayment;
+import com.github.laxika.magicalvibes.model.CostKey;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
@@ -82,8 +85,7 @@ class AquaticSubtletyTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(firstBottom.getId(), secondBottom.getId()));
 
         harness.addMana(player1, ManaColor.BLUE, 3);
-        harness.inMutationScope(() -> harness.getSpellCastingService().playCardWithAlternateCost(
-                gd, player1, 1, 0, null, null, List.of(), 2));
+        castForEvoke(1, 2);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -126,8 +128,7 @@ class AquaticSubtletyTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(firstBottom.getId(), secondBottom.getId()));
         harness.ensurePriority(player1);
         harness.castNaming(HandAlternativeCost.Source.PERPETUAL.id() + "-0",
-                () -> harness.inMutationScope(() -> harness.getSpellCastingService().playCardWithAlternateCost(
-                        gd, player1, 0, 0, null, null, List.of(), 1)));
+                () -> castForEvoke(0, 1));
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -150,12 +151,9 @@ class AquaticSubtletyTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMultipleCardsChosen(player1, List.of(firstBottom.getId(), secondBottom.getId()));
         harness.ensurePriority(player1);
-        assertThatThrownBy(() -> harness.inMutationScope(() ->
-                harness.getSpellCastingService().playCardWithAlternateCost(
-                        gd, player1, 0, 0, null, null, List.of(), 1)))
+        assertThatThrownBy(() -> castForEvoke(0, 1))
                 .isInstanceOf(IllegalStateException.class);
-        harness.inMutationScope(() -> harness.getSpellCastingService().playCardWithAlternateCost(
-                gd, player1, 1, 0, null, null, List.of(), 0));
+        castForEvoke(1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -197,9 +195,7 @@ class AquaticSubtletyTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(otherBottom, bottomed);
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCards(gd, player1.getId(), 2));
         harness.ensurePriority(player1);
-        assertThatThrownBy(() -> harness.inMutationScope(() ->
-                harness.getSpellCastingService().playCardWithAlternateCost(
-                        gd, player1, 4, 0, null, null, List.of(), 0)))
+        assertThatThrownBy(() -> castForEvoke(4, 0))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -216,13 +212,9 @@ class AquaticSubtletyTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMultipleCardsChosen(player1, List.of(firstBottom.getId(), secondBottom.getId()));
         harness.ensurePriority(player1);
-        assertThatThrownBy(() -> harness.inMutationScope(() ->
-                harness.getSpellCastingService().playCardWithAlternateCost(
-                        gd, player1, 0, 0, null, null, List.of(), 0)))
+        assertThatThrownBy(() -> castForEvoke(0, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.inMutationScope(() ->
-                harness.getSpellCastingService().playCardWithAlternateCost(
-                        gd, player1, 0, 0, null, null, List.of(), 1)))
+        assertThatThrownBy(() -> castForEvoke(0, 1))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerHands.get(player1.getId())).contains(evoked, nonblue);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
@@ -247,13 +239,22 @@ class AquaticSubtletyTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Zephyr Sprite"));
         harness.assertInHand(player1, "Zephyr Sprite");
         harness.ensurePriority(player1);
-        harness.inMutationScope(() -> harness.getSpellCastingService().playCardWithAlternateCost(
-                gd, player1, 3, 0, null, null, List.of(), 0));
+        castForEvoke(3, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(payment);
         harness.assertInGraveyard(player1, "Zephyr Sprite");
         harness.assertNotOnBattlefield(player1, "Zephyr Sprite");
+    }
+
+    /**
+     * Casts the hand card at {@code cardIndex} for its only alternative cost, the granted evoke, exiling the hand
+     * card at {@code exiledHandCardIndex} for it.
+     */
+    private void castForEvoke(int cardIndex, int exiledHandCardIndex) {
+        harness.inMutationScope(() -> harness.getSpellCastingService().playCard(gd, player1,
+                CastRequest.forCard(cardIndex).xValue(0).forceAlternateCost(true)
+                        .pay(CostPayment.handCard(CostKey.alternativeCost(0), exiledHandCardIndex)).build()));
     }
 }

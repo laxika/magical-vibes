@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.FurtiveCourier;
@@ -11,7 +12,6 @@ import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -48,7 +48,7 @@ class ConspiracyUnravelerTest extends BaseCardTest {
         harness.setHand(player1, List.of(spell));
 
         castCollectingEvidence(
-                () -> harness.castCreatureWithMultipleGraveyardExile(player1, 0, List.of(0, 1, 2, 3, 4)));
+                () -> harness.castWithAlternativeGraveyardExile(player1, 0, List.of(0, 1, 2, 3, 4)));
 
         assertThat(gd.stack.getLast().getAlternativeCost()).isNotNull();
         assertThat(gd.stack.getLast().isGrantedAlternativeCost()).isTrue();
@@ -83,7 +83,7 @@ class ConspiracyUnravelerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FurtiveCourier()));
 
         assertThatThrownBy(() -> castCollectingEvidence(
-                () -> harness.castCreatureWithMultipleGraveyardExile(player1, 0, List.of(0))))
+                () -> harness.castWithAlternativeGraveyardExile(player1, 0, List.of(0))))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(evidence);
         assertThat(gd.stack).isEmpty();
@@ -98,7 +98,7 @@ class ConspiracyUnravelerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FurtiveCourier()));
 
         assertThatThrownBy(() -> castCollectingEvidence(
-                () -> harness.castCreatureWithMultipleGraveyardExile(player1, 0, List.of(0, 1))))
+                () -> harness.castWithAlternativeGraveyardExile(player1, 0, List.of(0, 1))))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
@@ -114,7 +114,7 @@ class ConspiracyUnravelerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CrimestopperSprite()));
 
         castCollectingEvidence(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1))).build()));
+                .pay(CostPayment.graveyardCards(CostKey.alternativeCost(0), List.of(0, 1))).build()));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -133,7 +133,7 @@ class ConspiracyUnravelerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> castCollectingEvidence(() -> gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1)
                 .targetId(source.getId())
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1))).build())))
+                .pay(CostPayment.graveyardCards(CostKey.alternativeCost(0), List.of(0, 1))).build())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
     }
@@ -147,7 +147,7 @@ class ConspiracyUnravelerTest extends BaseCardTest {
         harness.setGraveyard(player1, evidence);
         harness.setHand(player1, List.of(new LightningBolt()));
 
-        assertThatThrownBy(() -> castCollectingEvidence(() -> harness.castInstantWithMultipleGraveyardExile(
+        assertThatThrownBy(() -> castCollectingEvidence(() -> harness.castWithAlternativeGraveyardExile(
                 player1, 0, player2.getId(), List.of(0, 1))))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
@@ -155,7 +155,7 @@ class ConspiracyUnravelerTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         castCollectingEvidence(
-                () -> harness.castInstantWithMultipleGraveyardExile(player1, 0, player2.getId(), List.of(0, 1)));
+                () -> harness.castWithAlternativeGraveyardExile(player1, 0, player2.getId(), List.of(0, 1)));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
@@ -172,14 +172,14 @@ class ConspiracyUnravelerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new LightningBolt()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> castCollectingEvidence(() -> harness.castInstantWithMultipleGraveyardExile(
+        assertThatThrownBy(() -> castCollectingEvidence(() -> harness.castWithAlternativeGraveyardExile(
                 player1, 0, merfolk.getId(), List.of(0, 1))))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         castCollectingEvidence(
-                () -> harness.castInstantWithMultipleGraveyardExile(player1, 0, merfolk.getId(), List.of(0, 1)));
+                () -> harness.castWithAlternativeGraveyardExile(player1, 0, merfolk.getId(), List.of(0, 1)));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
