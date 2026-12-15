@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CastingCost;
 import com.github.laxika.magicalvibes.model.CostAction;
+import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
@@ -21,15 +22,24 @@ import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.SacrificeXPermanentsCastingCost;
 import com.github.laxika.magicalvibes.model.Takes;
 import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastSpellsFromGraveyardPermission;
+import com.github.laxika.magicalvibes.model.effect.KickerEffect;
+import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * The one list of the costs a cast may name objects for, each under the {@link CostKey} a {@link CostPayment} names it
@@ -37,12 +47,21 @@ import java.util.UUID;
  * it for the client to echo the keys back. A cost group lists its costs here once its payments are keyed; until then
  * its objects travel under a {@code CostId} and are not listed.
  *
- * <p>Listed so far: the {@link CostKey.Group#PERMISSION} costs of the permission a spell is cast through from a
- * graveyard, from exile or from the top of a library ({@link #permissionCosts}).
+ * <p>Listed so far: the {@link CostKey.Group#KICKER}, {@link CostKey.Group#BUYBACK} and
+ * {@link CostKey.Group#REPEATED} costs of the spell's optional costs ({@link #optionalCosts}), and the
+ * {@link CostKey.Group#PERMISSION} costs of the permission a spell is cast through from a graveyard, from exile or
+ * from the top of a library ({@link #permissionCosts}).
  */
 @Service
 @RequiredArgsConstructor
 public class CastCosts {
+
+    /** The groups of a spell's optional costs, whose objects no other payment of the cast may name. */
+    private static final Set<CostAction> MOVES = EnumSet.of(CostAction.SACRIFICE, CostAction.EXILE_PERMANENT,
+            CostAction.RETURN_TO_HAND, CostAction.DISCARD, CostAction.EXILE_FROM_GRAVEYARD, CostAction.FORAGE);
+
+    private static final Set<CostKey.Group> OPTIONAL_GROUPS = EnumSet.of(CostKey.Group.KICKER,
+            CostKey.Group.BUYBACK, CostKey.Group.REPEATED);
 
     private final CastingPermissionService castingPermissionService;
 
@@ -75,26 +94,197 @@ public class CastCosts {
     /**
      * The choices of a cast that decide which costs it has (CR 601.2b): the alternative cost it names ({@code null}
      * when none), where it is cast from with the permission it uses ({@code source}: {@code null} for a cast from hand
-     * or the command zone), and whether it announces its kicker and its buyback.
+     * or the command zone), whether it announces its kicker and its buyback, and the payments of its repeatable costs
+     * it announces, one entry per payment ({@code repeatedPayments}: {@code null} offers every payment option, as a
+     * view does).
      */
-    public record CastChoices(String alternativeCostId, CastSource source, boolean kicked, boolean buyback) {
+    public record CastChoices(String alternativeCostId, CastSource source, boolean kicked, boolean buyback,
+                              List<String> repeatedPayments) {
+
+        public CastChoices {
+            repeatedPayments = repeatedPayments == null ? null : List.copyOf(repeatedPayments);
+        }
+
+        /** The choices of a cast announcing no repeatable cost's payment. */
+        public CastChoices(String alternativeCostId, CastSource source, boolean kicked, boolean buyback) {
+            this(alternativeCostId, source, kicked, buyback, List.of());
+        }
 
         /**
          * The choices of a cast that might be made: the alternative cost or the source named, every optional cost
-         * announced, as a view offers each cost a cast could name objects for.
+         * announced and every repeatable payment option offered, as a view offers each cost a cast could name objects
+         * for.
          */
         public static CastChoices offering(String alternativeCostId, CastSource source) {
-            return new CastChoices(alternativeCostId, source, true, true);
+            return new CastChoices(alternativeCostId, source, true, true, null);
         }
     }
 
     /**
      * The costs {@code playerId}'s cast of {@code face}, the face or Adventure being cast, may name objects for, with
-     * {@code choices}: those of the spell's own additional costs, of its kicker and buyback when announced, of the
-     * alternative cost or permission named, and those imposed on it.
+     * {@code choices}: those of the spell's own additional costs, of its kicker and buyback when announced and of its
+     * repeatable costs' payments ({@link #optionalCosts}), of the alternative cost or permission named, and those
+     * imposed on it.
      */
     public List<PayableCost> payableCosts(GameData gameData, UUID playerId, Card face, CastChoices choices) {
-        return choices.source() == null ? List.of() : permissionCosts(gameData, playerId, face, choices.source());
+        List<PayableCost> costs = new ArrayList<>(optionalCosts(gameData, face, choices.kicked(), choices.buyback(),
+                choices.repeatedPayments()));
+        if (choices.source() != null) {
+            costs.addAll(permissionCosts(gameData, playerId, face, choices.source()));
+        }
+        return List.copyOf(costs);
+    }
+
+    /**
+     * The costs of {@code face}'s optional costs a cast names objects for, each group's parts in order and counted
+     * among the parts of their group that take objects:
+     * <ul>
+     *   <li>{@link CostKey.Group#KICKER}, when {@code kicked}: the kicker's sacrifice, tap, return, discard and forage
+     *       (CR 702.33a, 701.61a), of its own kicker or a perpetually granted offspring's ({@link GameData#kickerOf});</li>
+     *   <li>{@link CostKey.Group#BUYBACK}, when {@code buyback}: its sacrifice and its chosen discards (CR 702.27a);
+     *       a random discard names none;</li>
+     *   <li>{@link CostKey.Group#REPEATED}: one part per payment option of its repeatable costs (squad, CR 702.157a),
+     *       at the option's position among them as the card view offers them, for an option whose payments take hand
+     *       or graveyard cards and that {@code repeatedPayments} pays (every one when it is {@code null}), its count
+     *       the cards a payment takes times the payments announced.</li>
+     * </ul>
+     */
+    public List<PayableCost> optionalCosts(GameData gameData, Card face, boolean kicked, boolean buyback,
+                                           List<String> repeatedPayments) {
+        if (face == null) {
+            return List.of();
+        }
+        List<PayableCost> costs = new ArrayList<>();
+        KickerEffect kicker = kicked ? gameData.kickerOf(face) : null;
+        if (kicker != null) {
+            costs.addAll(kickerCosts(kicker));
+        }
+        BuybackEffect buybackEffect = buyback ? buybackOf(face) : null;
+        if (buybackEffect != null) {
+            costs.addAll(buybackCosts(buybackEffect));
+        }
+        costs.addAll(repeatedCosts(gameData, face, repeatedPayments));
+        return List.copyOf(costs);
+    }
+
+    private static List<PayableCost> kickerCosts(KickerEffect kicker) {
+        List<PayableCost> parts = new ArrayList<>();
+        if (kicker.hasSacrificeCost()) {
+            int count = Math.max(1, kicker.sacrificeCount());
+            parts.add(permanents(CostKey.kicker(parts.size()), "Sacrifice " + kicker.sacrificeDescription(), kicker,
+                    CostAction.SACRIFICE, count));
+        }
+        if (kicker.hasTapCost()) {
+            parts.add(permanents(CostKey.kicker(parts.size()), "Tap " + kicker.tapDescription(), kicker,
+                    CostAction.TAP, 1));
+        }
+        if (kicker.hasReturnCost()) {
+            parts.add(permanents(CostKey.kicker(parts.size()), "Return " + kicker.returnDescription(), kicker,
+                    CostAction.RETURN_TO_HAND, 1));
+        }
+        if (kicker.hasDiscardCost()) {
+            parts.add(new PayableCost(CostKey.kicker(parts.size()), "Discard " + kicker.discardDescription(), kicker,
+                    CostAction.DISCARD, 1, Takes.NONE, Takes.ONE, Takes.NONE));
+        }
+        if (kicker.hasForageCost()) {
+            parts.add(new PayableCost(CostKey.kicker(parts.size()), "Forage", kicker, CostAction.FORAGE, 0,
+                    Takes.ONE, Takes.NONE, Takes.ANY));
+        }
+        return parts;
+    }
+
+    private static List<PayableCost> buybackCosts(BuybackEffect buyback) {
+        List<PayableCost> parts = new ArrayList<>();
+        if (buyback.hasSacrificeCost()) {
+            parts.add(permanents(CostKey.buyback(parts.size()), "Sacrifice " + buyback.sacrificeDescription(),
+                    buyback, CostAction.SACRIFICE, buyback.sacrificeCount()));
+        }
+        if (buyback.hasDiscardCost() && !buyback.hasRandomDiscardCost()) {
+            int count = buyback.discardCount();
+            parts.add(new PayableCost(CostKey.buyback(parts.size()),
+                    count == 1 ? "Discard a card" : "Discard " + count + " cards", buyback, CostAction.DISCARD, count,
+                    Takes.NONE, count == 1 ? Takes.ONE : Takes.ANY, Takes.NONE));
+        }
+        return parts;
+    }
+
+    /**
+     * The {@link CostKey.Group#REPEATED} parts of {@code face}'s repeatable costs, its printed ones then those
+     * perpetually granted to it, their payment options merged as the card view offers them: one option per mana cost
+     * and the cards each payment takes.
+     */
+    private static List<PayableCost> repeatedCosts(GameData gameData, Card face, List<String> repeatedPayments) {
+        List<RepeatableAdditionalManaCost> costs = new ArrayList<>();
+        face.getCastingCosts().stream().filter(RepeatableAdditionalManaCost.class::isInstance)
+                .map(RepeatableAdditionalManaCost.class::cast).forEach(costs::add);
+        for (CardEffect effect : gameData.perpetualStaticEffects(face.getId())) {
+            if (effect instanceof RepeatableAdditionalManaCost repeatable) {
+                costs.add(repeatable);
+            }
+        }
+        if (costs.isEmpty()) {
+            return List.of();
+        }
+        Map<List<Object>, RepeatedOption> merged = new LinkedHashMap<>();
+        for (RepeatableAdditionalManaCost cost : costs) {
+            for (RepeatableAdditionalManaCost.PaymentOption option : cost.paymentOptions()) {
+                merged.merge(List.of(option.manaCost(), cost.repeatedGraveyardCardCount(),
+                                cost.repeatedHandCardCount()),
+                        new RepeatedOption(option.manaCost(), option.maxPayments(), cost.repeatedGraveyardCardCount(),
+                                cost.repeatedHandCardCount()),
+                        (first, added) -> new RepeatedOption(first.manaCost(),
+                                (int) Math.min(Integer.MAX_VALUE, (long) first.maxPayments() + added.maxPayments()),
+                                first.graveyardCardsPerPayment(), first.handCardsPerPayment()));
+            }
+        }
+        List<RepeatedOption> options = List.copyOf(merged.values());
+        int[] payments = new int[options.size()];
+        for (String payment : repeatedPayments == null ? List.<String>of() : repeatedPayments) {
+            for (int i = 0; i < options.size(); i++) {
+                if (options.get(i).manaCost().equals(payment) && payments[i] < options.get(i).maxPayments()) {
+                    payments[i]++;
+                    break;
+                }
+            }
+        }
+        List<PayableCost> parts = new ArrayList<>();
+        for (int i = 0; i < options.size(); i++) {
+            RepeatedOption option = options.get(i);
+            if (option.graveyardCardsPerPayment() == 0 && option.handCardsPerPayment() == 0
+                    || repeatedPayments != null && payments[i] == 0) {
+                continue;
+            }
+            CostKey key = CostKey.repeated(i);
+            if (option.graveyardCardsPerPayment() > 0) {
+                parts.add(new PayableCost(key, "Exile " + option.graveyardCardsPerPayment()
+                        + " cards from your graveyard for each payment", option, CostAction.EXILE_FROM_GRAVEYARD,
+                        option.graveyardCardsPerPayment() * payments[i], Takes.NONE,
+                        option.handCardsPerPayment() > 0 ? Takes.ANY : Takes.NONE, Takes.ANY));
+            } else {
+                parts.add(new PayableCost(key, "Discard " + option.handCardsPerPayment()
+                        + " card" + (option.handCardsPerPayment() == 1 ? "" : "s") + " for each payment", option,
+                        CostAction.DISCARD, option.handCardsPerPayment() * payments[i], Takes.NONE, Takes.ANY,
+                        Takes.NONE));
+            }
+        }
+        return parts;
+    }
+
+    /**
+     * One payment option of a card's repeatable costs: its mana cost, how many times it may be paid, and the
+     * graveyard and hand cards each payment takes.
+     */
+    public record RepeatedOption(String manaCost, int maxPayments, int graveyardCardsPerPayment,
+                                 int handCardsPerPayment) {
+    }
+
+    private static BuybackEffect buybackOf(Card face) {
+        for (CardEffect effect : face.getStaticEffects()) {
+            if (effect instanceof BuybackEffect buyback) {
+                return buyback;
+            }
+        }
+        return null;
     }
 
     /**
@@ -127,9 +317,15 @@ public class CastCosts {
     /**
      * Refuses the cast unless each of {@code payments} keyed by a {@link CostKey} pays one of the costs
      * {@link #payableCosts} lists for it and names only the objects that cost takes, before anything is paid
-     * (CR 601.2h). Payments under a {@code CostId} are left to the routes that read them.
+     * (CR 601.2h), and unless each object a kicker's, a buyback's or a repeated payment's names pays no other
+     * cost: an object sacrificed, returned, discarded or exiled for one cost has left for another, and one tapped for
+     * one cost can't be tapped for another, so such a cast couldn't pay its total cost (CR 601.2h). A behold only
+     * looks at its object, which may pay another cost too, and a permanent a kicker taps may be moved by a cost paid
+     * after it ({@link #tapPaidBeforeMove}). An object named twice within one payment is refused by that cost's own
+     * validator. Payments under a {@code CostId} are left to the routes that read them.
      *
-     * @throws IllegalArgumentException naming the first payment that pays no listed cost or doesn't fit its cost
+     * @throws IllegalArgumentException naming the first payment that pays no listed cost, doesn't fit its cost or
+     *                                  names an object another payment names
      */
     public void validate(GameData gameData, UUID playerId, Card face, CastChoices choices,
                          List<CostPayment> payments) {
@@ -145,6 +341,57 @@ public class CastCosts {
                             "The spell has no cost " + payment.costId() + " to pay"));
             payment.requireFits(cost.permanents(), cost.handCards(), cost.graveyardCards());
         }
+        for (CostPayment payment : keyed) {
+            if (OPTIONAL_GROUPS.contains(((CostKey) payment.costId()).group())) {
+                requireNamedByNoOther(payment, payments, payable);
+            }
+        }
+    }
+
+    private static void requireNamedByNoOther(CostPayment payment, List<CostPayment> payments,
+                                              List<PayableCost> payable) {
+        for (CostPayment other : payments) {
+            if (other == payment || other.costId() == CostId.BEHOLD
+                    || other.costId() == CostId.BEHOLD_SELECTION
+                    || tapPaidBeforeMove(payment, other, payable) || tapPaidBeforeMove(other, payment, payable)) {
+                continue;
+            }
+            if (other.permanentIds().stream().anyMatch(payment.permanentIds()::contains)
+                    || other.handCardIndices().stream().anyMatch(payment.handCardIndices()::contains)
+                    || other.graveyardCardIndices().stream().anyMatch(payment.graveyardCardIndices()::contains)) {
+                throw new IllegalArgumentException("The costs " + payment.costId() + " and " + other.costId()
+                        + " can't both be paid with one object");
+            }
+        }
+    }
+
+    /**
+     * Whether {@code tap} is a kicker's tap and {@code move} a cost that moves its objects and is paid after the
+     * kicker, so one permanent can be tapped for the one and then sacrificed, exiled or returned for the other, the
+     * costs being paid in that order (CR 601.2h): a buyback's or a repeated payment's, a permission's move, or the
+     * spell's own sacrifice, discard, graveyard exile, casualty or imposed sacrifice. An alternative cost is paid
+     * before the kicker, and {@link CostId#ADDITIONAL_COST_SACRIFICE}, {@link CostId#CONSPIRE} and
+     * {@link CostId#SPLICE} may tap, so a permanent the kicker taps can't pay them.
+     */
+    private static boolean tapPaidBeforeMove(CostPayment tap, CostPayment move, List<PayableCost> payable) {
+        if (!(tap.costId() instanceof CostKey tapKey) || tapKey.group() != CostKey.Group.KICKER
+                || actionOf(tapKey, payable) != CostAction.TAP) {
+            return false;
+        }
+        return switch (move.costId()) {
+            case CostKey key -> switch (key.group()) {
+                case BUYBACK, REPEATED -> true;
+                case PERMISSION -> MOVES.contains(actionOf(key, payable));
+                default -> false;
+            };
+            case CostId id -> id == CostId.SACRIFICE || id == CostId.DISCARD || id == CostId.DISCARDS
+                    || id == CostId.GRAVEYARD_EXILE || id == CostId.CASUALTY || id == CostId.IMPOSED_SACRIFICE;
+        };
+    }
+
+    private static CostAction actionOf(CostKey key, List<PayableCost> payable) {
+        return payable.stream().filter(cost -> cost.key().equals(key)).map(PayableCost::action).findFirst()
+                .orElse(null);
     }
 
     /**
@@ -154,15 +401,34 @@ public class CastCosts {
      */
     public static PartObjects objectsFor(List<PayableCost> parts, List<CostPayment> payments,
                                          Class<?>... costTypes) {
+        return objectsWhere(parts, payments, part -> {
+            for (Class<?> type : costTypes) {
+                if (type.isInstance(part.cost())) {
+                    return true;
+                }
+            }
+            return false;
+        });
+    }
+
+    /**
+     * The objects {@code payments} name for the parts of {@code group} among {@code parts} that do {@code action},
+     * joined in the order of the parts, as {@link #objectsFor} joins them: those a kicker's, a buyback's or the
+     * repeated payments' validator and payer read for one kind of cost.
+     */
+    public static PartObjects objectsFor(List<PayableCost> parts, List<CostPayment> payments, CostKey.Group group,
+                                         CostAction action) {
+        return objectsWhere(parts, payments, part -> part.key().group() == group && part.action() == action);
+    }
+
+    /** The objects {@code payments} name for the parts among {@code parts} that {@code matches} accepts, joined. */
+    public static PartObjects objectsWhere(List<PayableCost> parts, List<CostPayment> payments,
+                                            Predicate<PayableCost> matches) {
         List<UUID> permanents = new ArrayList<>();
         List<Integer> handCards = new ArrayList<>();
         List<Integer> graveyardCards = new ArrayList<>();
         for (PayableCost part : parts) {
-            boolean matches = false;
-            for (Class<?> type : costTypes) {
-                matches |= type.isInstance(part.cost());
-            }
-            if (!matches) {
+            if (!matches.test(part)) {
                 continue;
             }
             CostPayment payment = CostPayment.findOrEmpty(payments, part.key());

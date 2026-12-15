@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.j.JayaVeneratedFiremage;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -47,7 +47,7 @@ class ChocoboKickTest extends BaseCardTest {
         addMana();
 
         gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(source.getId(), target.getId()))
-                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId())).kicked(true).build());
+                .pay(CostPayment.permanent(CostKey.kicker(0), land.getId())).kicked(true).build());
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Forest");
@@ -78,7 +78,7 @@ class ChocoboKickTest extends BaseCardTest {
         addMana();
 
         gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(source.getId(), target.getId()))
-                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId())).kicked(true).build());
+                .pay(CostPayment.permanent(CostKey.kicker(0), land.getId())).kicked(true).build());
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isEqualTo(4);
@@ -153,7 +153,7 @@ class ChocoboKickTest extends BaseCardTest {
         addMana();
 
         gs.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(source.getId(), target.getId()))
-                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId())).kicked(true).build());
+                .pay(CostPayment.permanent(CostKey.kicker(0), land.getId())).kicked(true).build());
         harness.assertInHand(player1, "Forest");
         harness.assertNotOnBattlefield(player1, "Forest");
         harness.getPermanentRemovalService().removePermanentToHand(gd, source);
@@ -174,7 +174,7 @@ class ChocoboKickTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
                 .targetIds(List.of(source.getId(), target.getId()))
-                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId())).kicked(true)
+                .pay(CostPayment.permanent(CostKey.kicker(0), land.getId())).kicked(true)
                 .build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("you control");
@@ -190,7 +190,7 @@ class ChocoboKickTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
                 .targetIds(List.of(source.getId(), target.getId()))
-                .pay(CostPayment.permanent(CostId.SACRIFICE, source.getId())).kicked(true)
+                .pay(CostPayment.permanent(CostKey.kicker(0), source.getId())).kicked(true)
                 .build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("return cost");

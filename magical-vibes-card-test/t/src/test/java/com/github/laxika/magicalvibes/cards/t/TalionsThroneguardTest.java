@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -182,7 +182,7 @@ class TalionsThroneguardTest extends BaseCardTest {
     private void castBargained(UUID sacrificeId) {
         harness.ensurePriority(player1);
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificeId)).kicked(true)
+                .pay(CostPayment.permanent(CostKey.kicker(0), sacrificeId)).kicked(true)
                 .build());
     }
 

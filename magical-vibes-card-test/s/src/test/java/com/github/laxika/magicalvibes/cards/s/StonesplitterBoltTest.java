@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.cards.c.CandyTrail;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.u.UpTheBeanstalk;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -48,7 +48,7 @@ class StonesplitterBoltTest extends BaseCardTest {
 
         harness.getGameService().playCard(harness.getGameData(), player1, CastRequest.forCard(0).xValue(3)
                 .targetId(target.getId())
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrifice.getId())).kicked(true).build());
+                .pay(CostPayment.permanent(CostKey.kicker(0), sacrifice.getId())).kicked(true).build());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Hill Giant");
@@ -187,7 +187,7 @@ class StonesplitterBoltTest extends BaseCardTest {
 
     private void castBargainedBolt(int xValue, java.util.UUID targetId, java.util.UUID sacrificeId) {
         gs.playCard(gd, player1, CastRequest.forCard(0).xValue(xValue).targetId(targetId)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificeId)).kicked(true).build());
+                .pay(CostPayment.permanent(CostKey.kicker(0), sacrificeId)).kicked(true).build());
     }
 
     private void castBolt(java.util.UUID targetId) {

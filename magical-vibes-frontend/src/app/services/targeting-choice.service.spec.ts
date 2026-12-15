@@ -1,7 +1,7 @@
 import { signal, WritableSignal } from '@angular/core';
 import { TargetingChoiceService } from './targeting-choice.service';
-import { ActivatedAbilityView, AdditionalCostAlternativeView, AlternativeCostView, Card, Game, MessageType, Permanent, StackEntry, ValidTargetsResponse, WebsocketService } from './websocket.service';
-import { paymentOf } from './cost-payments';
+import { ActivatedAbilityView, AdditionalCostAlternativeView, AlternativeCostView, Card, CostPartView, Game, MessageType, Permanent, StackEntry, ValidTargetsResponse, WebsocketService } from './websocket.service';
+import { CostAction, paymentOf } from './cost-payments';
 
 const ME = 'me';
 
@@ -816,6 +816,10 @@ describe('TargetingChoiceService alternative cost choice', () => {
   const option = (id: string, label: string, manaCost: string) => ({ id, label, manaCost, lifePayment: 0,
     sacrificeCount: 0, tapCount: 0, returnCount: 0, exileHandCount: 0, exileHandLabel: null,
     discardsHandCard: false, revealsHandCard: false });
+  const handPart = (group: 'KICKER' | 'BUYBACK' | 'REPEATED', part: number, action: CostAction,
+                    slots: Partial<CostPartView> = {}): CostPartView =>
+    ({ key: { group, part, alternative: -1 }, label: action, action, count: 1, permanents: 'NONE', handCards: 'NONE',
+      graveyardCards: 'NONE', ...slots });
 
   function handService(alternativeCosts: AlternativeCostView[], overrides: Partial<Card> = {},
                        game: Partial<Game> = {}, strictlyPlayable = false) {
@@ -1191,7 +1195,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
   it('asks for the buyback of a card whose kicker taps a permanent after that permanent is chosen', () => {
     const { service, sent } = handService([option('printed', 'Alternative cost', '{W/B}')],
       { kickerCost: 'Tap an untapped creature you control', kickerRequiresTap: true,
-        buybackCost: '{3}' } as Partial<Card>);
+        buybackCost: '{3}', costParts: [handPart('KICKER', 0, 'TAP', { permanents: 'ONE' })] } as Partial<Card>);
     service.playCard(0, () => true);
     service.choosePayAlternateCost();
     service.confirmKicker();
@@ -1204,8 +1208,78 @@ describe('TargetingChoiceService alternative cost choice', () => {
 
     const cast = sent[sent.length - 1];
     expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, alternateCost: true, kicked: true,
-      costPayments: [{ costId: 'SACRIFICE', permanentIds: ['elf'] }] });
+      costPayments: [{ costId: { group: 'KICKER', part: 0, alternative: -1 }, permanentIds: ['elf'] }] });
     expect(cast.buyback).toBeUndefined();
+  });
+
+  it('names the permanent a hand cast\'s kicker sacrifices under its KICKER part', () => {
+    const { service, sent } = handService([option('printed', 'Alternative cost', '{W/B}')],
+      { kickerCost: 'Sacrifice a land', costParts: [handPart('KICKER', 0, 'SACRIFICE', { permanents: 'ONE' })] } as
+        Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayAlternateCost();
+    service.confirmKicker();
+    expect(service.pickingOptionalCostObjects?.permanents).toBe(1);
+    service.toggleOptionalCostPermanent({ id: 'forest', tapped: false } as Permanent);
+    service.confirmOptionalCostObjects();
+
+    const cast = sent[sent.length - 1];
+    expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, kicked: true,
+      costPayments: [{ costId: { group: 'KICKER', part: 0, alternative: -1 }, permanentIds: ['forest'] }] });
+    expect(paymentOf(cast, 'SACRIFICE')).toBeUndefined();
+  });
+
+  it('names the permanents a buyback sacrifices under its BUYBACK part', () => {
+    const { service, sent } = handService([option('printed', 'Alternative cost', '{W/B}')],
+      { buybackCost: 'Sacrifice two lands', buybackRequiresSacrifice: true, buybackSacrificeCount: 2,
+        costParts: [handPart('BUYBACK', 0, 'SACRIFICE', { count: 2, permanents: 'ANY' })] } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayAlternateCost();
+    service.confirmBuyback();
+    service.toggleBuybackSacrifice('forest');
+    service.toggleBuybackSacrifice('island');
+    service.confirmBuybackSacrifice();
+
+    const cast = sent[sent.length - 1];
+    expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, buyback: true,
+      costPayments: [{ costId: { group: 'BUYBACK', part: 0, alternative: -1 }, permanentIds: ['forest', 'island'] }] });
+    expect(paymentOf(cast, 'ADDITIONAL_COST_SACRIFICE')).toBeUndefined();
+  });
+
+  it('names the hand cards a buyback discards under its BUYBACK part', () => {
+    const { service, sent } = handService([option('printed', 'Alternative cost', '{W/B}')],
+      { buybackCost: 'Discard two cards', buybackDiscardCount: 2,
+        costParts: [handPart('BUYBACK', 0, 'DISCARD', { count: 2, handCards: 'ANY' })] } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayAlternateCost();
+    service.confirmBuyback();
+    service.toggleBuybackDiscard(1);
+    service.toggleBuybackDiscard(2);
+    service.confirmBuybackDiscard();
+
+    const cast = sent[sent.length - 1];
+    expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, buyback: true,
+      costPayments: [{ costId: { group: 'BUYBACK', part: 0, alternative: -1 }, handCardIndices: [1, 2] }] });
+    expect(paymentOf(cast, 'DISCARDS')).toBeUndefined();
+  });
+
+  it('names the hand cards squad discards on a hand cast under its REPEATED part', () => {
+    const { service, sent } = handService([option('printed', 'Alternative cost', '{W/B}')],
+      { repeatableCostOptions: [{ manaCost: '{1}', maxPayments: 2147483647, multikicker: false,
+        graveyardCardsPerPayment: 0, handCardsPerPayment: 1 }],
+        costParts: [handPart('REPEATED', 0, 'DISCARD', { count: 0, handCards: 'ANY' })] } as Partial<Card>);
+    service.playCard(0, () => true);
+    service.choosePayAlternateCost();
+    service.changeRepeatedCostCount(0, 1);
+    service.confirmRepeatedCosts();
+    expect(service.isOptionalCostHandCardSelectable(0)).toBe(false);
+    service.toggleOptionalCostHandCard(2);
+    service.confirmOptionalCostObjects();
+
+    const cast = sent[sent.length - 1];
+    expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, repeatedAdditionalCosts: ['{1}'],
+      costPayments: [{ costId: { group: 'REPEATED', part: 0, alternative: -1 }, handCardIndices: [2] }] });
+    expect(paymentOf(cast, 'DISCARDS')).toBeUndefined();
   });
 
   it('asks for the kicker of a card after how its Phyrexian mana is paid', () => {
@@ -2305,11 +2379,16 @@ describe('TargetingChoiceService kicker and repeatable costs outside the hand', 
 
   const sacrificeLandKicker = { label: 'Sacrifice a land', permanentCount: 1, tapsPermanents: false,
     handCardCount: 0, graveyardCardCount: 0, forage: false };
+  const optionalPart = (group: 'KICKER' | 'BUYBACK' | 'REPEATED', part: number, action: CostAction,
+                        slots: Partial<CostPartView> = {}): CostPartView =>
+    ({ key: { group, part, alternative: -1 }, label: action === 'SACRIFICE' ? 'Sacrifice a land' : action, action,
+      count: 1, permanents: 'NONE', handCards: 'NONE', graveyardCards: 'NONE', ...slots });
+  const kickerSacrifice = optionalPart('KICKER', 0, 'SACRIFICE', { permanents: 'ONE' });
 
   it('offers a kicker that sacrifices a permanent on a graveyard cast and sends it apart from the cast\'s costs', () => {
     const { service, sent } = zoneService();
     service.announceOptionalCosts(warcaller({ kickerCost: 'Sacrifice a land', kickerObjects: sacrificeLandKicker,
-      repeatableCostOptions: [] }), () => service.playFromGraveyard(0), 0);
+      repeatableCostOptions: [], costParts: [kickerSacrifice] }), () => service.playFromGraveyard(0), 0);
     expect(service.choosingKicker).toBe(true);
     service.confirmKicker();
     expect(service.pickingOptionalCostObjects?.permanents).toBe(1);
@@ -2319,25 +2398,26 @@ describe('TargetingChoiceService kicker and repeatable costs outside the hand', 
     service.confirmOptionalCostObjects();
 
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, flashback: true, kicked: true,
-      costPayments: [{ costId: 'KICKER', permanentIds: ['land'] }] });
+      costPayments: [{ costId: kickerSacrifice.key, permanentIds: ['land'] }] });
     expect(paymentOf(sent[sent.length - 1], 'SACRIFICE')).toBeUndefined();
   });
 
   it('asks for no kicker objects when the kicker is declined', () => {
     const { service, sent } = zoneService();
     service.startExilePlay(warcaller({ kickerCost: 'Sacrifice a land', kickerObjects: sacrificeLandKicker,
-      repeatableCostOptions: [] }));
+      repeatableCostOptions: [], costParts: [kickerSacrifice] }));
     service.skipKicker();
 
     expect(service.pickingOptionalCostObjects).toBeNull();
     expect(sent[sent.length - 1].kicked).toBeUndefined();
-    expect(paymentOf(sent[sent.length - 1], 'KICKER')).toBeUndefined();
+    expect(paymentOf(sent[sent.length - 1], kickerSacrifice.key)).toBeUndefined();
   });
 
   it('asks for the graveyard cards each squad payment exiles, shifted past the card cast from the graveyard', () => {
     const { service, sent } = zoneService();
     service.announceOptionalCosts(warcaller({ repeatableCostOptions: [{ manaCost: '{0}', maxPayments: 2147483647,
-      multikicker: false, graveyardCardsPerPayment: 2, handCardsPerPayment: 0 }] }),
+      multikicker: false, graveyardCardsPerPayment: 2, handCardsPerPayment: 0 }],
+      costParts: [optionalPart('REPEATED', 0, 'EXILE_FROM_GRAVEYARD', { count: 0, graveyardCards: 'ANY' })] }),
       () => service.playFromGraveyard(1), 1);
     service.changeRepeatedCostCount(0, 1);
     service.confirmRepeatedCosts();
@@ -2349,27 +2429,29 @@ describe('TargetingChoiceService kicker and repeatable costs outside the hand', 
     service.confirmOptionalCostObjects();
 
     expect(sent[sent.length - 1]).toMatchObject({ flashback: true, repeatedAdditionalCosts: ['{0}'],
-      costPayments: [{ costId: 'REPEATED_COST', graveyardCardIndices: [0, 1] }] });
+      costPayments: [{ costId: { group: 'REPEATED', part: 0, alternative: -1 }, graveyardCardIndices: [0, 1] }] });
   });
 
   it('asks for the hand cards squad discards on a cast from exile', () => {
     const { service, sent } = zoneService();
     service.startExilePlay(warcaller({ repeatableCostOptions: [{ manaCost: '{1}', maxPayments: 2147483647,
-      multikicker: false, graveyardCardsPerPayment: 0, handCardsPerPayment: 1 }] }));
+      multikicker: false, graveyardCardsPerPayment: 0, handCardsPerPayment: 1 }],
+      costParts: [optionalPart('REPEATED', 0, 'DISCARD', { count: 0, handCards: 'ANY' })] }));
     service.changeRepeatedCostCount(0, 1);
     service.confirmRepeatedCosts();
     service.toggleOptionalCostHandCard(3);
     service.confirmOptionalCostObjects();
 
     expect(sent[sent.length - 1]).toMatchObject({ fromExileCardId: 'warcaller',
-      costPayments: [{ costId: 'REPEATED_COST', handCardIndices: [3] }] });
+      costPayments: [{ costId: { group: 'REPEATED', part: 0, alternative: -1 }, handCardIndices: [3] }] });
   });
 
   it('a forage kicker takes either one Food or all its graveyard cards', () => {
     const { service } = zoneService();
     service.startExilePlay(warcaller({ kickerCost: 'Forage', repeatableCostOptions: [], kickerObjects: {
       label: 'Forage', permanentCount: 1, tapsPermanents: false, handCardCount: 0, graveyardCardCount: 3,
-      forage: true } }));
+      forage: true },
+      costParts: [optionalPart('KICKER', 0, 'FORAGE', { count: 0, permanents: 'ONE', graveyardCards: 'ANY' })] }));
     service.confirmKicker();
 
     service.toggleOptionalCostGraveyardCard(0);
@@ -2382,14 +2464,14 @@ describe('TargetingChoiceService kicker and repeatable costs outside the hand', 
   it('cancelling the object choice sends nothing and forgets the announced costs', () => {
     const { service, sent } = zoneService();
     service.startExilePlay(warcaller({ kickerCost: 'Sacrifice a land', kickerObjects: sacrificeLandKicker,
-      repeatableCostOptions: [] }));
+      repeatableCostOptions: [], costParts: [kickerSacrifice] }));
     service.confirmKicker();
     service.cancelOptionalCostObjects();
     expect(sent).toEqual([]);
 
     service.startExilePlay(warcaller({ repeatableCostOptions: [] }));
     expect(sent[sent.length - 1].kicked).toBeUndefined();
-    expect(paymentOf(sent[sent.length - 1], 'KICKER')).toBeUndefined();
+    expect(paymentOf(sent[sent.length - 1], kickerSacrifice.key)).toBeUndefined();
   });
 });
 

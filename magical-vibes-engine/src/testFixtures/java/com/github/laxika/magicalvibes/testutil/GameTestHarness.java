@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
+import com.github.laxika.magicalvibes.model.CostRef;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
 import com.github.laxika.magicalvibes.model.Takes;
@@ -655,6 +656,46 @@ public class GameTestHarness {
         return hand != null && cardIndex >= 0 && cardIndex < hand.size() ? hand.get(cardIndex) : null;
     }
 
+    /**
+     * The costs of the kicker, the buyback and the repeatable payments {@code repeatedAdditionalCosts} of the card at
+     * {@code cardIndex} of {@code player}'s hand a cast names objects for, each under its key ({@link CostKey#kicker},
+     * {@link CostKey#buyback}, {@link CostKey#repeated}), as the cast finds them.
+     */
+    public List<CastCosts.PayableCost> optionalCostParts(Player player, int cardIndex,
+                                                         List<String> repeatedAdditionalCosts) {
+        Card card = handCard(player, cardIndex);
+        return card == null ? List.of()
+                : castCosts.optionalCosts(gameData, card, true, true, repeatedAdditionalCosts);
+    }
+
+    /**
+     * The key of the kicker part of the hand card at {@code cardIndex} that takes permanents (a sacrifice, tap or
+     * return), or {@code otherwise} when its kicker takes none, as a spell's own sacrifice is named.
+     */
+    private CostRef kickerPermanentKey(Player player, int cardIndex, CostId otherwise) {
+        return optionalCostParts(player, cardIndex, List.of()).stream()
+                .filter(part -> part.key().group() == CostKey.Group.KICKER && part.permanents() != Takes.NONE)
+                .<CostRef>map(CastCosts.PayableCost::key).findFirst().orElse(otherwise);
+    }
+
+    /** The key of the buyback part of the hand card at {@code cardIndex} that does {@code action}, else {@code otherwise}. */
+    private CostRef buybackKey(Player player, int cardIndex, CostAction action, CostId otherwise) {
+        return optionalCostParts(player, cardIndex, List.of()).stream()
+                .filter(part -> part.key().group() == CostKey.Group.BUYBACK && part.action() == action)
+                .<CostRef>map(CastCosts.PayableCost::key).findFirst().orElse(otherwise);
+    }
+
+    /**
+     * The key of the repeated part of the hand card at {@code cardIndex} that does {@code action} for the payments
+     * {@code repeatedAdditionalCosts}, else {@code otherwise}.
+     */
+    private CostRef repeatedKey(Player player, int cardIndex, List<String> repeatedAdditionalCosts, CostAction action,
+                                CostId otherwise) {
+        return optionalCostParts(player, cardIndex, repeatedAdditionalCosts).stream()
+                .filter(part -> part.key().group() == CostKey.Group.REPEATED && part.action() == action)
+                .<CostRef>map(CastCosts.PayableCost::key).findFirst().orElse(otherwise);
+    }
+
     public void castCreatureWithRepeatedCosts(Player player, int cardIndex, UUID targetId,
                                                List<String> repeatedAdditionalCosts) {
         castPermanentFromHand(player, cardIndex, targetId, null, 0, false, (castTargetId, castTargetIds) ->
@@ -674,8 +715,8 @@ public class GameTestHarness {
                                                           List<Integer> discardHandCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                .pay(CostPayment.handCards(CostId.DISCARDS,
-                        discardHandCardIndices)).repeatedAdditionalCosts(repeatedAdditionalCosts)
+                .pay(CostPayment.handCards(repeatedKey(player, cardIndex, repeatedAdditionalCosts, CostAction.DISCARD,
+                        CostId.DISCARDS), discardHandCardIndices)).repeatedAdditionalCosts(repeatedAdditionalCosts)
                 .build());
     }
 
@@ -684,8 +725,9 @@ public class GameTestHarness {
             List<Integer> exileGraveyardCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE,
-                        exileGraveyardCardIndices)).repeatedAdditionalCosts(repeatedAdditionalCosts)
+                .pay(CostPayment.graveyardCards(repeatedKey(player, cardIndex, repeatedAdditionalCosts,
+                        CostAction.EXILE_FROM_GRAVEYARD, CostId.GRAVEYARD_EXILE), exileGraveyardCardIndices))
+                .repeatedAdditionalCosts(repeatedAdditionalCosts)
                 .build());
     }
 
@@ -731,7 +773,8 @@ public class GameTestHarness {
     public void castKickedCreatureWithPermanent(Player player, int cardIndex, UUID permanentId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, permanentId)).kicked(true).build());
+                .pay(CostPayment.permanent(kickerPermanentKey(player, cardIndex, CostId.SACRIFICE), permanentId))
+                .kicked(true).build());
     }
 
     public void castKickedInstant(Player player, int cardIndex) {
@@ -748,7 +791,8 @@ public class GameTestHarness {
     public void castKickedInstantWithSacrifice(Player player, int cardIndex, UUID targetId, UUID sacrificePermanentId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId)).kicked(true).build());
+                .pay(CostPayment.permanent(kickerPermanentKey(player, cardIndex, CostId.SACRIFICE),
+                        sacrificePermanentId)).kicked(true).build());
     }
 
     public void castKickedInstantWithSacrifices(Player player, int cardIndex, UUID targetId,
@@ -757,7 +801,8 @@ public class GameTestHarness {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
                 .targetIds(additionalTargetIds).kicked(true)
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, sacrificePermanentIds))
+                .pay(CostPayment.permanents(kickerPermanentKey(player, cardIndex, CostId.ADDITIONAL_COST_SACRIFICE),
+                        sacrificePermanentIds))
                 .waterbendPaid(false).build());
     }
 
@@ -776,27 +821,30 @@ public class GameTestHarness {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
                 .targetIds(List.of(kickerTargetId))
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId)).kicked(true).build());
+                .pay(CostPayment.permanent(kickerPermanentKey(player, cardIndex, CostId.SACRIFICE),
+                        sacrificePermanentId)).kicked(true).build());
     }
 
     public void castKickedSorceryWithSacrificeNoKickerTarget(Player player, int cardIndex, UUID targetId, UUID sacrificePermanentId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId)).kicked(true).build());
+                .pay(CostPayment.permanent(kickerPermanentKey(player, cardIndex, CostId.SACRIFICE),
+                        sacrificePermanentId)).kicked(true).build());
     }
 
     public void castKickedSorceryWithSacrifices(Player player, int cardIndex, UUID targetId,
                                                 List<UUID> sacrificePermanentIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId).kicked(true)
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
+                .pay(CostPayment.permanents(kickerPermanentKey(player, cardIndex, CostId.ADDITIONAL_COST_SACRIFICE),
                         sacrificePermanentIds)).waterbendPaid(false).build());
     }
 
     public void castKickedSorceryWithTap(Player player, int cardIndex, UUID targetId, UUID tappedPermanentId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, tappedPermanentId)).kicked(true).build());
+                .pay(CostPayment.permanent(kickerPermanentKey(player, cardIndex, CostId.SACRIFICE),
+                        tappedPermanentId)).kicked(true).build());
     }
 
     public void castInstantWithBuyback(Player player, int cardIndex, UUID targetId) {
@@ -809,14 +857,19 @@ public class GameTestHarness {
                                               List<Integer> discardHandCardIndices) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .pay(CostPayment.handCards(CostId.DISCARDS, discardHandCardIndices)).buyback(true).build());
+                .pay(CostPayment.handCards(buybackKey(player, cardIndex, CostAction.DISCARD, CostId.DISCARDS),
+                        discardHandCardIndices)).buyback(true).build());
     }
 
-    /** Cast an instant paying both buyback and a sacrifice additional cost (Worthy Cause). */
+    /**
+     * Cast an instant paying buyback, naming {@code sacrificePermanentId} for buyback's sacrifice when it has one,
+     * else for the spell's own sacrifice (Worthy Cause).
+     */
     public void castInstantWithSacrificeAndBuyback(Player player, int cardIndex, UUID targetId, UUID sacrificePermanentId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId)).buyback(true).build());
+                .pay(CostPayment.permanent(buybackKey(player, cardIndex, CostAction.SACRIFICE, CostId.SACRIFICE),
+                        sacrificePermanentId)).buyback(true).build());
     }
 
     public void castSorceryWithBuyback(Player player, int cardIndex, UUID targetId) {
@@ -825,18 +878,24 @@ public class GameTestHarness {
                 .build());
     }
 
+    /**
+     * Casts a sorcery paying buyback, naming {@code sacrificePermanentId} for buyback's sacrifice when it has one,
+     * else for the spell's own sacrifice.
+     */
     public void castSorceryWithSacrificeAndBuyback(Player player, int cardIndex, UUID sacrificePermanentId) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId)).buyback(true).build());
+                .pay(CostPayment.permanent(buybackKey(player, cardIndex, CostAction.SACRIFICE, CostId.SACRIFICE),
+                        sacrificePermanentId)).buyback(true).build());
     }
 
     public void castSorceryWithSacrificesAndBuyback(Player player, int cardIndex, UUID targetId,
                                                      List<UUID> sacrificePermanentIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
-                        sacrificePermanentIds)).buyback(true).waterbendPaid(false).build());
+                .pay(CostPayment.permanents(buybackKey(player, cardIndex, CostAction.SACRIFICE,
+                        CostId.ADDITIONAL_COST_SACRIFICE), sacrificePermanentIds)).buyback(true).waterbendPaid(false)
+                .build());
     }
 
     public void castCreatureWithGraveyardExile(Player player, int cardIndex, int exileGraveyardCardIndex) {

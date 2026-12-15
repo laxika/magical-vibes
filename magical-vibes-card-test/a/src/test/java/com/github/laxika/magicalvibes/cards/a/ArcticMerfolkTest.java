@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.ForsakenCity;
 import com.github.laxika.magicalvibes.cards.w.WildEvocation;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -179,7 +179,7 @@ class ArcticMerfolkTest extends BaseCardTest {
 
             new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
                     .fromExileCardId(merfolk.getId()).kicked(true)
-                    .pay(CostPayment.permanent(CostId.SACRIFICE, spider.getId())).build());
+                    .pay(CostPayment.permanent(CostKey.kicker(0), spider.getId())).build());
             harness.passBothPriorities();
 
             harness.assertInHand(player1, "Ancient Spider");

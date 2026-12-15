@@ -6,7 +6,7 @@ import type { CostPartView } from './websocket.service';
  */
 export type CostId = 'SACRIFICE' | 'ALTERNATIVE_COST' | 'GRAVEYARD_EXILE' | 'DISCARD' | 'DISCARDS'
   | 'IMPOSED_SACRIFICE' | 'ADDITIONAL_COST_SACRIFICE' | 'ALTERNATIVE_COST_DISCARD' | 'BEHOLD' | 'BEHOLD_SELECTION'
-  | 'CASUALTY' | 'CONSPIRE' | 'SPLICE' | 'KICKER' | 'REPEATED_COST';
+  | 'CASUALTY' | 'CONSPIRE' | 'SPLICE';
 
 /** The group a {@link CostKey}'s part counts within; the server's `CostKey.Group`. */
 export type CostKeyGroup = 'ADDITIONAL' | 'KICKER' | 'BUYBACK' | 'REPEATED' | 'ALTERNATIVE' | 'PERMISSION' | 'IMPOSED'
@@ -91,7 +91,12 @@ export function paymentOf(message: PaysCosts, costId: CostRef): CostPayment | un
 
 /** The parts of {@code parts} that pay the costs of the permission a cast uses: those under a PERMISSION key. */
 export function permissionParts(parts: CostPartView[] | null | undefined): CostPartView[] {
-  return (parts ?? []).filter(part => part.key.group === 'PERMISSION');
+  return partsOf(parts, 'PERMISSION');
+}
+
+/** The parts of {@code parts} under a key of {@code group}, such as a kicker's, a buyback's or the repeated payments'. */
+export function partsOf(parts: CostPartView[] | null | undefined, group: CostKeyGroup): CostPartView[] {
+  return (parts ?? []).filter(part => part.key.group === group);
 }
 
 /**

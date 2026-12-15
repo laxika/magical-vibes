@@ -7,7 +7,7 @@ import {
 } from './websocket.service';
 import { isPermanentArtifact, isPermanentCreature } from '../components/game/battlefield.utils';
 import {
-  addCostObjects, CostAction, CostId, CostRef, nameCostObjects, partFor, paymentOf, permissionParts
+  addCostObjects, CostAction, CostId, CostKey, CostRef, nameCostObjects, partFor, partsOf, paymentOf, permissionParts
 } from './cost-payments';
 
 /** One graveyard-exile or discard prompt of a graveyard cast: the cost it collects for and how many objects. */
@@ -19,12 +19,13 @@ interface GraveyardCastStep {
 
 /** The alternative of an "[A] or [B]" additional cost a hand cast pays, and what was picked to pay it. */
 /**
- * One step of naming what a kicker or the repeated payments of a repeatable cost pay with: the permanents, hand cards
- * and graveyard cards it takes. A forage step takes one Food or {@code graveyardCards} graveyard cards.
+ * One step of naming what one part of a kicker or of the repeated payments of a repeatable cost pays with: the
+ * permanents, hand cards and graveyard cards it takes, named under that part's {@code key}. A forage step takes one
+ * Food or {@code graveyardCards} graveyard cards.
  */
 export interface OptionalCostObjectsStep {
   prompt: string;
-  forKicker: boolean;
+  key: CostKey;
   permanents: number;
   tapsPermanents: boolean;
   handCards: number;
@@ -32,15 +33,25 @@ export interface OptionalCostObjectsStep {
   forage: boolean;
 }
 
-/** The objects named for a cast's kicker and repeated payments, in the indices the cast request names them by. */
+/** The objects named for one part of a cast's kicker or repeated payments, under that part's key. */
+interface NamedPartObjects {
+  key: CostKey;
+  permanentIds: string[];
+  handCardIndices: number[];
+  graveyardCardIndices: number[];
+}
+
+/** The objects named for a cast's kicker and repeated payments, part by part, in the indices the client shows. */
 interface PendingOptionalCostObjects {
-  kickerPermanentIds: string[];
-  kickerHandCardIndex: number | null;
-  kickerGraveyardCardIndices: number[];
-  repeatedHandCardIndices: number[];
-  repeatedGraveyardCardIndices: number[];
+  parts: NamedPartObjects[];
   /** The graveyard slot of a card cast from its owner's graveyard, which shifts the graveyard indices sent. */
   castGraveyardIndex: number;
+}
+
+/** Permanents named for a kicker's or a buyback's part, under that part's key. */
+interface PendingPartPermanents {
+  key: CostKey;
+  permanentIds: string[];
 }
 
 /** The alternativeCostId a cast names to pay its mana cost, declining a free cast (HandAlternativeCost.MANA_COST_ID). */
@@ -160,7 +171,7 @@ export class TargetingChoiceService {
     this.kickerPermanentCardIndex = -1;
     this.kickerPermanentDescription = '';
     this.kickerPermanentSelectedId.set(null);
-    this.pendingKickerPermanentId = null;
+    this.pendingKickerPermanent = null;
     this.kickerContinuation = null;
     this.resetFreeCastChoice();
     this.clearRepeatedCostPrompt();
@@ -168,6 +179,7 @@ export class TargetingChoiceService {
     this.pendingOptionalCostObjects = null;
     this.pendingRepeatedAdditionalCosts = [];
     this.repeatedCostsAnnouncedFor = null;
+    this.optionalCostObjectsAskedFor = null;
     // Buyback
     this.choosingBuyback = false;
     this.buybackCardIndex = -1;
@@ -180,12 +192,11 @@ export class TargetingChoiceService {
     this.buybackSacrificeCardIndex = -1;
     this.buybackSacrificeDescription = '';
     this.buybackSacrificeSelectedIds.set([]);
-    this.pendingBuybackSacrificePermanentId = null;
-    this.pendingBuybackSacrificePermanentIds = [];
+    this.pendingBuybackSacrifice = null;
     this.choosingBuybackDiscard = false;
     this.buybackDiscardCardIndex = -1;
     this.buybackDiscardSelectedIndices.set([]);
-    this.pendingBuybackDiscardHandIndices = null;
+    this.pendingBuybackDiscard = null;
     this.pendingBuyback = false;
     // Modal mode picker
     this.pendingModalXValue = null;
@@ -454,7 +465,8 @@ export class TargetingChoiceService {
   kickerPermanentCardIndex = -1;
   kickerPermanentDescription = '';
   kickerPermanentSelectedId = signal<string | null>(null);
-  private pendingKickerPermanentId: string | null = null;
+  /** The permanent a hand cast's kicker taps or returns, under that kicker part's key. */
+  private pendingKickerPermanent: PendingPartPermanents | null = null;
   /** Goes on with a cast from a graveyard, exile or a library top once its kicker is paid or declined. */
   private kickerContinuation: (() => void) | null = null;
   /** The step of naming what a kicker or repeated payments pay with, while one is asked. */
@@ -475,6 +487,8 @@ export class TargetingChoiceService {
   repeatedCostCounts: number[] = [];
   private pendingRepeatedAdditionalCosts: string[] = [];
   private repeatedCostsAnnouncedFor: string | null = null;
+  /** The card a cast from hand has asked its kicker's and repeated payments' objects for, once per cast. */
+  private optionalCostObjectsAskedFor: string | null = null;
   private repeatedCostContinuation: (() => void) | null = null;
 
   choosingBuyback = false;
@@ -488,12 +502,13 @@ export class TargetingChoiceService {
   buybackSacrificeCardIndex = -1;
   buybackSacrificeDescription = '';
   buybackSacrificeSelectedIds = signal<string[]>([]);
-  private pendingBuybackSacrificePermanentId: string | null = null;
-  private pendingBuybackSacrificePermanentIds: string[] = [];
+  /** The permanents a buyback sacrifices, under its BUYBACK part's key. */
+  private pendingBuybackSacrifice: PendingPartPermanents | null = null;
   choosingBuybackDiscard = false;
   buybackDiscardCardIndex = -1;
   buybackDiscardSelectedIndices = signal<number[]>([]);
-  private pendingBuybackDiscardHandIndices: number[] | null = null;
+  /** The hand cards a buyback discards, under its BUYBACK part's key. */
+  private pendingBuybackDiscard: { key: CostKey; handCardIndices: number[] } | null = null;
   private pendingBuyback = false;
 
   // --- Flashback state ---
@@ -894,6 +909,7 @@ export class TargetingChoiceService {
       this.pendingFreeCast = false;
       this.pendingRepeatedAdditionalCosts = [];
       this.repeatedCostsAnnouncedFor = null;
+      this.optionalCostObjectsAskedFor = null;
       this.pendingCastFace = null;
       this.pendingHandAdventure = false;
       this.resetAlternateCostState();
@@ -1067,9 +1083,17 @@ export class TargetingChoiceService {
     const card = this.castingCard(index);
     if (!card) return;
 
-    if (this.offerRepeatedCosts(card, () => this.pickOptionalCostObjects(card, false, -1,
-      this.pendingCommandCardId == null && this.pendingHandOwnerId == null ? index : -1,
-      () => this.continuePlayCard(index)))) return;
+    const askOptionalCostObjects = () => {
+      this.optionalCostObjectsAskedFor = card.id ?? card.name;
+      this.pickOptionalCostObjects(card, false, -1,
+        this.pendingCommandCardId == null && this.pendingHandOwnerId == null ? index : -1,
+        () => this.continuePlayCard(index));
+    };
+    if (this.offerRepeatedCosts(card, askOptionalCostObjects)) return;
+    if (this.optionalCostObjectsAskedFor !== (card.id ?? card.name)) {
+      askOptionalCostObjects();
+      return;
+    }
 
     // "[A] or [B]" additional cost — announce which alternative is paid, and pick what pays it
     if ((this.castFaceView(card).additionalCostAlternatives?.length ?? 0) > 0
@@ -1238,7 +1262,7 @@ export class TargetingChoiceService {
     this.kickerCardName = '';
     this.kickerCost = '';
     this.pendingKicked = false;
-    this.pendingKickerPermanentId = null;
+    this.pendingKickerPermanent = null;
     this.pendingAlternativeCostId = null;
     this.resetAlternateCostState();
   }
@@ -1269,6 +1293,7 @@ export class TargetingChoiceService {
     this.pendingFreeCast = false;
     this.pendingRepeatedAdditionalCosts = [];
     this.repeatedCostsAnnouncedFor = null;
+    this.optionalCostObjectsAskedFor = null;
     this.pendingOptionalCostObjects = null;
     const afterRepeatedCosts = () => this.pickOptionalCostObjects(card, true, graveyardIndex, -1, continueCast);
     const afterKicker = () => {
@@ -1276,7 +1301,7 @@ export class TargetingChoiceService {
     };
     const face = this.castFaceView(card);
     const manaKicker = face.kickerCost?.startsWith('{') && !face.kickerRequiresTap && !face.kickerRequiresReturn;
-    if (manaKicker || face.kickerObjects) {
+    if (manaKicker || face.kickerObjects || partsOf(face.costParts, 'KICKER').length > 0) {
       this.choosingKicker = true;
       this.kickerCardIndex = -1;
       this.kickerCardName = card.name;
@@ -1288,55 +1313,69 @@ export class TargetingChoiceService {
   }
 
   /**
-   * Asks, one step at a time, what the kicker of a kicked cast outside the hand ({@code zoneCast}) and the
-   * announced repeated payments name, then goes on with {@code continueCast}. {@code castGraveyardIndex} and
-   * {@code castHandIndex} are the slots of the card being cast, which can't pay for itself.
+   * Asks, one step at a time, what each part of the kicker of a kicked cast and of the announced repeated payments
+   * names, under the part's key the card view lists ({@code CardView.costParts}), then goes on with {@code continueCast}.
+   * On a cast from hand ({@code zoneCast} false) a kicker's tap or return is asked on its own prompt instead. A
+   * repeated part is the payment option of the same index in {@code repeatableCostOptions}; a part the view doesn't
+   * list isn't asked. {@code castGraveyardIndex} and {@code castHandIndex} are the slots of the card being cast, which
+   * can't pay for itself.
    */
   private pickOptionalCostObjects(card: Card, zoneCast: boolean, castGraveyardIndex: number, castHandIndex: number,
                                   continueCast: () => void): void {
     const steps: OptionalCostObjectsStep[] = [];
-    const kicker = this.castFaceView(card).kickerObjects;
-    if (zoneCast && this.pendingKicked && kicker) {
-      steps.push({
-        prompt: kicker.forage
-          ? `Kicker: choose a Food to sacrifice or ${kicker.graveyardCardCount} cards to exile from your graveyard`
-          : `Kicker: ${kicker.label}`,
-        forKicker: true, permanents: kicker.permanentCount, tapsPermanents: kicker.tapsPermanents,
-        handCards: kicker.handCardCount, graveyardCards: kicker.graveyardCardCount, forage: kicker.forage
-      });
+    const face = this.castFaceView(card);
+    if (this.pendingKicked) {
+      for (const part of partsOf(face.costParts, 'KICKER')) {
+        if (!zoneCast && (part.action === 'TAP' || part.action === 'RETURN_TO_HAND')) continue;
+        steps.push(this.kickerStep(part, face));
+      }
     }
-    let repeatedHandCards = 0;
-    let repeatedGraveyardCards = 0;
-    for (const option of this.castFaceView(card).repeatableCostOptions ?? []) {
+    const repeatedParts = partsOf(face.costParts, 'REPEATED');
+    (face.repeatableCostOptions ?? []).forEach((option, index) => {
+      const part = repeatedParts.find(repeated => repeated.key.part === index);
+      if (!part) return;
       const payments = this.pendingRepeatedAdditionalCosts.filter(cost => cost === option.manaCost).length;
-      repeatedHandCards += payments * (option.handCardsPerPayment ?? 0);
-      repeatedGraveyardCards += payments * (option.graveyardCardsPerPayment ?? 0);
-    }
-    if (repeatedHandCards > 0) {
-      steps.push({
-        prompt: `${card.name}: choose ${repeatedHandCards} card(s) to discard`, forKicker: false, permanents: 0,
-        tapsPermanents: false, handCards: repeatedHandCards, graveyardCards: 0, forage: false
-      });
-    }
-    if (repeatedGraveyardCards > 0) {
-      steps.push({
-        prompt: `${card.name}: choose ${repeatedGraveyardCards} card(s) to exile from your graveyard`,
-        forKicker: false, permanents: 0, tapsPermanents: false, handCards: 0, graveyardCards: repeatedGraveyardCards,
-        forage: false
-      });
-    }
+      const handCards = payments * (option.handCardsPerPayment ?? 0);
+      const graveyardCards = payments * (option.graveyardCardsPerPayment ?? 0);
+      if (graveyardCards > 0) {
+        steps.push({
+          prompt: `${card.name}: choose ${graveyardCards} card(s) to exile from your graveyard`, key: part.key,
+          permanents: 0, tapsPermanents: false, handCards: 0, graveyardCards, forage: false
+        });
+      } else if (handCards > 0) {
+        steps.push({
+          prompt: `${card.name}: choose ${handCards} card(s) to discard`, key: part.key, permanents: 0,
+          tapsPermanents: false, handCards, graveyardCards: 0, forage: false
+        });
+      }
+    });
     if (steps.length === 0) {
       continueCast();
       return;
     }
-    this.pendingOptionalCostObjects = {
-      kickerPermanentIds: [], kickerHandCardIndex: null, kickerGraveyardCardIndices: [],
-      repeatedHandCardIndices: [], repeatedGraveyardCardIndices: [], castGraveyardIndex
-    };
+    this.pendingOptionalCostObjects = { parts: [], castGraveyardIndex };
     this.optionalCostSteps = steps;
     this.optionalCostContinuation = continueCast;
     this.optionalCostCastHandIndex = castHandIndex;
     this.nextOptionalCostStep();
+  }
+
+  /** The step naming what the kicker part {@code part} of {@code face}'s kicker takes. */
+  private kickerStep(part: CostPartView, face: Card): OptionalCostObjectsStep {
+    const forage = part.action === 'FORAGE';
+    const graveyardCards = forage ? (face.kickerObjects?.graveyardCardCount || 3) : 0;
+    const count = Math.max(1, part.count);
+    return {
+      prompt: forage
+        ? `Kicker: choose a Food to sacrifice or ${graveyardCards} cards to exile from your graveyard`
+        : `Kicker: ${part.label}`,
+      key: part.key,
+      permanents: forage ? 1 : part.permanents === 'NONE' ? 0 : count,
+      tapsPermanents: part.action === 'TAP',
+      handCards: part.handCards === 'NONE' ? 0 : count,
+      graveyardCards,
+      forage
+    };
   }
 
   private nextOptionalCostStep(): void {
@@ -1354,14 +1393,11 @@ export class TargetingChoiceService {
 
   /** Graveyard and hand cards already named for another step of this cast, which can't pay twice. */
   private optionalCostNamedHandIndices(): number[] {
-    const named = this.pendingOptionalCostObjects;
-    if (!named) return [];
-    return [...named.repeatedHandCardIndices, ...(named.kickerHandCardIndex != null ? [named.kickerHandCardIndex] : [])];
+    return (this.pendingOptionalCostObjects?.parts ?? []).flatMap(part => part.handCardIndices);
   }
 
   private optionalCostNamedGraveyardIndices(): number[] {
-    const named = this.pendingOptionalCostObjects;
-    return named ? [...named.kickerGraveyardCardIndices, ...named.repeatedGraveyardCardIndices] : [];
+    return (this.pendingOptionalCostObjects?.parts ?? []).flatMap(part => part.graveyardCardIndices);
   }
 
   isOptionalCostPermanentChoosable(permanent: Permanent): boolean {
@@ -1452,15 +1488,12 @@ export class TargetingChoiceService {
     const step = this.pickingOptionalCostObjects;
     const named = this.pendingOptionalCostObjects;
     if (!step || !named || !this.canConfirmOptionalCostObjects()) return;
-    if (step.forKicker) {
-      named.kickerPermanentIds = this.optionalCostSelectedPermanentIds();
-      named.kickerHandCardIndex = this.optionalCostSelectedHandIndices()[0] ?? null;
-      named.kickerGraveyardCardIndices = this.optionalCostSelectedGraveyardIndices();
-    } else {
-      named.repeatedHandCardIndices = [...named.repeatedHandCardIndices, ...this.optionalCostSelectedHandIndices()];
-      named.repeatedGraveyardCardIndices = [...named.repeatedGraveyardCardIndices,
-        ...this.optionalCostSelectedGraveyardIndices()];
-    }
+    named.parts.push({
+      key: step.key,
+      permanentIds: this.optionalCostSelectedPermanentIds(),
+      handCardIndices: this.optionalCostSelectedHandIndices(),
+      graveyardCardIndices: this.optionalCostSelectedGraveyardIndices()
+    });
     this.nextOptionalCostStep();
   }
 
@@ -1470,8 +1503,9 @@ export class TargetingChoiceService {
     this.pendingOptionalCostObjects = null;
     this.pendingRepeatedAdditionalCosts = [];
     this.repeatedCostsAnnouncedFor = null;
+    this.optionalCostObjectsAskedFor = null;
     this.pendingKicked = false;
-    this.pendingKickerPermanentId = null;
+    this.pendingKickerPermanent = null;
     this.pendingCommandCardId = null;
     this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
@@ -1489,40 +1523,20 @@ export class TargetingChoiceService {
   }
 
   /**
-   * Names the objects chosen for the kicker and the repeated payments on {@code message}: in fields of their own
-   * on a cast from a graveyard, exile or a library top, and in the cast's discard and graveyard exile fields on a
-   * cast from hand, whose kicker names its permanent on the existing prompt. Graveyard indices of a card cast from
-   * its owner's graveyard are those after the spell leaves it, like its other graveyard costs.
+   * Names the objects chosen for each part of the kicker and the repeated payments on {@code message}, under the
+   * part's key, on every cast route alike. Graveyard indices of a card cast from its owner's graveyard are those after
+   * the spell leaves it, like its other graveyard costs.
    */
   private addOptionalCostObjectsToMsg(message: PlayCardMessage, named: PendingOptionalCostObjects): void {
     const slot = named.castGraveyardIndex;
     const graveyardIndices = (indices: number[]) =>
       slot >= 0 ? indices.map(index => index > slot ? index - 1 : index) : indices;
-    const zoneCast = message.flashback || message.fromExileCardId != null || message.fromLibraryTop;
-    if (!zoneCast) {
-      if (named.repeatedHandCardIndices.length > 0) {
-        addCostObjects(message, 'DISCARDS', 'handCardIndices', named.repeatedHandCardIndices);
+    for (const part of named.parts) {
+      if (part.permanentIds.length > 0) addCostObjects(message, part.key, 'permanentIds', part.permanentIds);
+      if (part.handCardIndices.length > 0) addCostObjects(message, part.key, 'handCardIndices', part.handCardIndices);
+      if (part.graveyardCardIndices.length > 0) {
+        addCostObjects(message, part.key, 'graveyardCardIndices', graveyardIndices(part.graveyardCardIndices));
       }
-      if (named.repeatedGraveyardCardIndices.length > 0) {
-        addCostObjects(message, 'GRAVEYARD_EXILE', 'graveyardCardIndices', named.repeatedGraveyardCardIndices);
-      }
-      return;
-    }
-    if (named.kickerPermanentIds.length > 0) {
-      nameCostObjects(message, 'KICKER', 'permanentIds', named.kickerPermanentIds);
-    }
-    if (named.kickerHandCardIndex != null) {
-      nameCostObjects(message, 'KICKER', 'handCardIndices', [named.kickerHandCardIndex]);
-    }
-    if (named.kickerGraveyardCardIndices.length > 0) {
-      nameCostObjects(message, 'KICKER', 'graveyardCardIndices', graveyardIndices(named.kickerGraveyardCardIndices));
-    }
-    if (named.repeatedHandCardIndices.length > 0) {
-      nameCostObjects(message, 'REPEATED_COST', 'handCardIndices', named.repeatedHandCardIndices);
-    }
-    if (named.repeatedGraveyardCardIndices.length > 0) {
-      nameCostObjects(message, 'REPEATED_COST', 'graveyardCardIndices',
-        graveyardIndices(named.repeatedGraveyardCardIndices));
     }
   }
 
@@ -1564,8 +1578,9 @@ export class TargetingChoiceService {
     this.clearRepeatedCostPrompt();
     this.pendingRepeatedAdditionalCosts = [];
     this.repeatedCostsAnnouncedFor = null;
+    this.optionalCostObjectsAskedFor = null;
     this.pendingKicked = false;
-    this.pendingKickerPermanentId = null;
+    this.pendingKickerPermanent = null;
     this.pendingCommandCardId = null;
     this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
@@ -1608,7 +1623,10 @@ export class TargetingChoiceService {
     const selectedId = this.kickerPermanentSelectedId();
     if (!this.choosingKickerPermanent || selectedId == null) return;
     const savedIndex = this.kickerPermanentCardIndex;
-    this.pendingKickerPermanentId = selectedId;
+    const castCard = this.castingCard(savedIndex);
+    const face = castCard ? this.castFaceView(castCard) : undefined;
+    const part = partFor(partsOf(face?.costParts, 'KICKER'), face?.kickerRequiresReturn ? 'RETURN_TO_HAND' : 'TAP');
+    this.pendingKickerPermanent = part ? { key: part.key, permanentIds: [selectedId] } : null;
     this.choosingKickerPermanent = false;
     this.kickerPermanentCardIndex = -1;
     this.kickerPermanentDescription = '';
@@ -1625,7 +1643,7 @@ export class TargetingChoiceService {
     this.kickerPermanentDescription = '';
     this.kickerPermanentSelectedId.set(null);
     this.pendingKicked = false;
-    this.pendingKickerPermanentId = null;
+    this.pendingKickerPermanent = null;
   }
 
   confirmBuyback(): void {
@@ -1667,7 +1685,7 @@ export class TargetingChoiceService {
     this.buybackSacrificeCount = 0;
     this.buybackDiscardCount = 0;
     this.buybackDiscardSelectedIndices.set([]);
-    this.pendingBuybackDiscardHandIndices = null;
+    this.pendingBuybackDiscard = null;
     this.continuePlayCard(savedIndex);
   }
 
@@ -1683,7 +1701,7 @@ export class TargetingChoiceService {
     this.buybackSacrificeCount = 0;
     this.buybackDiscardCount = 0;
     this.buybackDiscardSelectedIndices.set([]);
-    this.pendingBuybackDiscardHandIndices = null;
+    this.pendingBuybackDiscard = null;
     this.pendingBuyback = false;
     this.pendingAlternativeCostId = null;
     this.resetAlternateCostState();
@@ -1707,13 +1725,8 @@ export class TargetingChoiceService {
     const selectedIds = this.buybackSacrificeSelectedIds();
     if (!this.choosingBuybackSacrifice || selectedIds.length !== this.buybackSacrificeCount) return;
     const savedIndex = this.buybackSacrificeCardIndex;
-    if (this.buybackSacrificeCount === 1) {
-      this.pendingBuybackSacrificePermanentId = selectedIds[0];
-      this.pendingBuybackSacrificePermanentIds = [];
-    } else {
-      this.pendingBuybackSacrificePermanentId = null;
-      this.pendingBuybackSacrificePermanentIds = [...selectedIds];
-    }
+    const part = partFor(this.buybackParts(savedIndex), 'SACRIFICE');
+    this.pendingBuybackSacrifice = part ? { key: part.key, permanentIds: [...selectedIds] } : null;
     this.choosingBuybackSacrifice = false;
     this.buybackSacrificeCardIndex = -1;
     this.buybackSacrificeDescription = '';
@@ -1745,12 +1758,19 @@ export class TargetingChoiceService {
     const selected = this.buybackDiscardSelectedIndices();
     if (!this.choosingBuybackDiscard || selected.length !== this.buybackDiscardCount) return;
     const savedIndex = this.buybackDiscardCardIndex;
-    this.pendingBuybackDiscardHandIndices = [...selected];
+    const part = partFor(this.buybackParts(savedIndex), 'DISCARD');
+    this.pendingBuybackDiscard = part ? { key: part.key, handCardIndices: [...selected] } : null;
     this.choosingBuybackDiscard = false;
     this.buybackDiscardCardIndex = -1;
     this.buybackDiscardSelectedIndices.set([]);
     this.buybackDiscardCount = 0;
     this.continuePlayCard(savedIndex);
+  }
+
+  /** The BUYBACK parts the view of the card at {@code index} lists for the face being cast. */
+  private buybackParts(index: number): CostPartView[] {
+    const card = this.castingCard(index);
+    return card ? partsOf(this.castFaceView(card).costParts, 'BUYBACK') : [];
   }
 
   cancelBuybackDiscard(): void {
@@ -1761,7 +1781,7 @@ export class TargetingChoiceService {
     this.buybackDiscardCardIndex = -1;
     this.buybackDiscardSelectedIndices.set([]);
     this.buybackDiscardCount = 0;
-    this.pendingBuybackDiscardHandIndices = null;
+    this.pendingBuybackDiscard = null;
     this.pendingBuyback = false;
   }
 
@@ -1775,12 +1795,11 @@ export class TargetingChoiceService {
     this.buybackSacrificeSelectedIds.set([]);
     this.buybackSacrificeCount = 0;
     this.pendingBuyback = false;
-    this.pendingBuybackSacrificePermanentId = null;
-    this.pendingBuybackSacrificePermanentIds = [];
+    this.pendingBuybackSacrifice = null;
     this.choosingBuybackDiscard = false;
     this.buybackDiscardCardIndex = -1;
     this.buybackDiscardSelectedIndices.set([]);
-    this.pendingBuybackDiscardHandIndices = null;
+    this.pendingBuybackDiscard = null;
   }
 
   // ========== Modal mode picker ==========
@@ -2438,6 +2457,7 @@ export class TargetingChoiceService {
       }
       this.pendingRepeatedAdditionalCosts = [];
       this.repeatedCostsAnnouncedFor = null;
+      this.optionalCostObjectsAskedFor = null;
     }
     this.websocketService.send(message);
   }
@@ -2833,25 +2853,21 @@ export class TargetingChoiceService {
       msg.kicked = true;
       this.pendingKicked = false;
     }
-    if (this.pendingKickerPermanentId != null) {
-      nameCostObjects(msg, 'SACRIFICE', 'permanentIds', [this.pendingKickerPermanentId]);
-      this.pendingKickerPermanentId = null;
+    if (this.pendingKickerPermanent != null) {
+      nameCostObjects(msg, this.pendingKickerPermanent.key, 'permanentIds', this.pendingKickerPermanent.permanentIds);
+      this.pendingKickerPermanent = null;
     }
     if (this.pendingBuyback) {
       msg.buyback = true;
       this.pendingBuyback = false;
     }
-    if (this.pendingBuybackDiscardHandIndices != null) {
-      nameCostObjects(msg, 'DISCARDS', 'handCardIndices', this.pendingBuybackDiscardHandIndices);
-      this.pendingBuybackDiscardHandIndices = null;
+    if (this.pendingBuybackDiscard != null) {
+      nameCostObjects(msg, this.pendingBuybackDiscard.key, 'handCardIndices', this.pendingBuybackDiscard.handCardIndices);
+      this.pendingBuybackDiscard = null;
     }
-    if (this.pendingBuybackSacrificePermanentId != null) {
-      nameCostObjects(msg, 'SACRIFICE', 'permanentIds', [this.pendingBuybackSacrificePermanentId]);
-      this.pendingBuybackSacrificePermanentId = null;
-    }
-    if (this.pendingBuybackSacrificePermanentIds.length > 0) {
-      nameCostObjects(msg, 'ADDITIONAL_COST_SACRIFICE', 'permanentIds', this.pendingBuybackSacrificePermanentIds);
-      this.pendingBuybackSacrificePermanentIds = [];
+    if (this.pendingBuybackSacrifice != null) {
+      nameCostObjects(msg, this.pendingBuybackSacrifice.key, 'permanentIds', this.pendingBuybackSacrifice.permanentIds);
+      this.pendingBuybackSacrifice = null;
     }
     if (this.pendingAdditionalSacrificePermanentId != null) {
       nameCostObjects(msg, 'SACRIFICE', 'permanentIds', [this.pendingAdditionalSacrificePermanentId]);

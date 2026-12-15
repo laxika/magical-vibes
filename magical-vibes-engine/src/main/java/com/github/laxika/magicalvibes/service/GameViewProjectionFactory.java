@@ -549,20 +549,21 @@ public class GameViewProjectionFactory {
      * {@code view} of {@code card} in its viewer's graveyard with the ways the viewer may cast it, for them to name the
      * one they use (CR 601.2b, 118.9a), when there is more than one to choose among, each with the costs of it the
      * cast names objects for ({@link CastPermissionView#parts}); when only one applies, a cast that names none uses it,
-     * and its costs are the view's {@link CardView#costParts}.
+     * and its costs are the view's {@link CardView#costParts}, followed by those of the card's optional costs
+     * ({@link #withOptionalCostParts}).
      */
     private CardView withGraveyardCastPermissions(GameData data, UUID viewerId, Card card, CardView view) {
         List<GraveyardCastPermission> permissions =
                 castingPermissionService.graveyardCastPermissions(data, viewerId, card);
         if (permissions.size() == 1) {
-            return view.toBuilder()
+            return withOptionalCostParts(data, card, view.toBuilder()
                     .costParts(permissionParts(data, viewerId, card, permissions.getFirst()))
-                    .build();
+                    .build());
         }
         if (permissions.size() < 2) {
-            return view;
+            return withOptionalCostParts(data, card, view);
         }
-        return view.toBuilder()
+        return withOptionalCostParts(data, card, view).toBuilder()
                 .castPermissions(permissions.stream()
                         .map(permission -> new CastPermissionView(permission.id(), permission.label(),
                                 permission.manaCost(), permissionParts(data, viewerId, card, permission)))
@@ -1226,9 +1227,27 @@ public class GameViewProjectionFactory {
                 withAdditionalCostAlternatives(gameData, playerId, card, inGameCardView(gameData, card)));
         int counterCost = castingPermissionService.findAdditionalCounterCostFromSource(
                 gameData, playerId, card.getId()).orElse(0);
-        return counterCost == 0 ? view : withSourcePermissionParts(gameData, playerId, card,
-                new CastSource.Exile(card.getId(), Zone.EXILE),
-                view.toBuilder().exileCastCounterCost(counterCost).build());
+        return withOptionalCostParts(gameData, card, counterCost == 0 ? view
+                : withSourcePermissionParts(gameData, playerId, card, new CastSource.Exile(card.getId(), Zone.EXILE),
+                        view.toBuilder().exileCastCounterCost(counterCost).build()));
+    }
+
+    /**
+     * {@code view} of {@code face}, castable from a graveyard, from exile or from the top of a library, with the costs
+     * of its kicker, its buyback and its repeatable costs' payment options a cast names objects for after its
+     * {@link CardView#costParts}, each under its {@code KICKER}, {@code BUYBACK} or {@code REPEATED} key, offered as
+     * a view offers them: every optional cost announced. A view of a hand card lists them with its other costs.
+     */
+    private CardView withOptionalCostParts(GameData gameData, Card face, CardView view) {
+        List<CostPartView> parts = castCosts.optionalCosts(gameData, face, true, true, null).stream()
+                .map(GameViewProjectionFactory::costPartView)
+                .toList();
+        if (parts.isEmpty()) {
+            return view;
+        }
+        List<CostPartView> costParts = new ArrayList<>(view.costParts());
+        costParts.addAll(parts);
+        return view.toBuilder().costParts(costParts).build();
     }
 
     /**
@@ -1414,6 +1433,9 @@ public class GameViewProjectionFactory {
             }
             topCardView = withSourcePermissionParts(gameData, playerId, topCard,
                     new CastSource.LibraryTop(libraryOwnerId), topCardView);
+        }
+        if (!castFaceDown) {
+            topCardView = withOptionalCostParts(gameData, topCard, topCardView);
         }
         if (freeTopPlay || canPayLifeAlternative || alternativeZeroCost) {
             return topCardView;

@@ -20,12 +20,10 @@ import java.util.UUID;
  * {@link #payment}): under a {@link CostId} the cast route the request takes decides which of its own costs each pays;
  * under a {@code CostKey} the payment pays the one cost the card view lists under that key, on every route. A payment named with no object differs
  * from none named ({@link #names}): an empty {@link CostId#ALTERNATIVE_COST} asks for a plot or warp cast, and an
- * empty {@link CostId#GRAVEYARD_EXILE} on a cast from a graveyard exiles none. A cast from a graveyard, from exile or
- * from the top of a library names the objects its kicker's costs use (sacrificed, tapped or returned, or a forage's
- * Food; discarded; a forage's exiles) in {@link CostId#KICKER}, and those its repeated payments use (squad) in
- * {@link CostId#REPEATED_COST}, so they don't share entries with the costs of the way it is cast (CR 601.2b). A
- * graveyard index on a cast from a graveyard counts that graveyard without the card being cast. Left empty, a kicker's
- * objects may come in the shared entries when the cast's own costs name none there.
+ * empty {@link CostId#GRAVEYARD_EXILE} on a cast from a graveyard exiles none. The objects a kicker, a buyback or a
+ * repeatable cost's payments take (squad) are named under their {@code KICKER}, {@code BUYBACK} and {@code REPEATED}
+ * keys on every route, apart from the spell's own costs (CR 601.2b). A graveyard index on a cast from a graveyard
+ * counts that graveyard without the card being cast.
  *
  * <p>{@code grantedAdventure} on an {@code adventure} cast from the player's own hand casts the Adventure a static
  * effect grants the card (Starting Town NPC) rather than its printed one, the one the caster chooses (CR 716.3).

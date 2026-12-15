@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HallarTheFirefletcher;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -150,7 +150,7 @@ class DiminisherWitchTest extends BaseCardTest {
         harness.castDeclaringEtbTargets(player1, 0, targetId, null, true, (castTargetId, castTargetIds) ->
                 gs.playCard(gd, player1, CastRequest.forCard(0).targetId(castTargetId)
                         .targetIds(castTargetIds)
-                        .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificeId)).kicked(true).build()));
+                        .pay(CostPayment.permanent(CostKey.kicker(0), sacrificeId)).kicked(true).build()));
     }
 
     private void addMana() {

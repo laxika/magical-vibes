@@ -65,8 +65,8 @@ class CostPaymentTest {
             assertThat(CostPayment.handCards(CostId.DISCARDS, List.of(1, 2)).handCardIndices()).containsExactly(1, 2);
             assertThat(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 4)).graveyardCardIndices())
                     .containsExactly(0, 4);
-            assertThat(CostPayment.of(CostId.KICKER, List.of(FIRST), List.of(1), List.of(2)))
-                    .isEqualTo(new CostPayment(CostId.KICKER, List.of(FIRST), List.of(1), List.of(2)));
+            assertThat(CostPayment.of(CostKey.kicker(0), List.of(FIRST), List.of(1), List.of(2)))
+                    .isEqualTo(new CostPayment(CostKey.kicker(0), List.of(FIRST), List.of(1), List.of(2)));
         }
 
         @Test
@@ -96,7 +96,7 @@ class CostPaymentTest {
         @Test
         @DisplayName("The one permanent and hand card are read when exactly one is named")
         void readsTheOnlyObject() {
-            CostPayment payment = CostPayment.of(CostId.KICKER, List.of(FIRST), List.of(5), List.of());
+            CostPayment payment = CostPayment.of(CostId.SPLICE, List.of(FIRST), List.of(5), List.of());
 
             assertThat(payment.permanentId()).isEqualTo(FIRST);
             assertThat(payment.handCardIndex()).isEqualTo(5);
@@ -116,9 +116,9 @@ class CostPaymentTest {
         @Test
         @DisplayName("A payment names something as soon as any slot does")
         void notEmptyWithAnyObject() {
-            assertThat(CostPayment.graveyardCards(CostId.KICKER, List.of(0)).isEmpty()).isFalse();
-            assertThat(CostPayment.handCard(CostId.KICKER, 0).isEmpty()).isFalse();
-            assertThat(CostPayment.permanent(CostId.KICKER, FIRST).isEmpty()).isFalse();
+            assertThat(CostPayment.graveyardCards(CostKey.kicker(0), List.of(0)).isEmpty()).isFalse();
+            assertThat(CostPayment.handCard(CostKey.kicker(0), 0).isEmpty()).isFalse();
+            assertThat(CostPayment.permanent(CostKey.kicker(0), FIRST).isEmpty()).isFalse();
         }
 
         @Test
@@ -140,7 +140,7 @@ class CostPaymentTest {
         @Test
         @DisplayName("Normalizing sorts the payments by cost, whatever order they came in")
         void normalizeSortsByCost() {
-            CostPayment kicker = CostPayment.permanent(CostId.KICKER, FIRST);
+            CostPayment kicker = CostPayment.permanent(CostKey.kicker(0), FIRST);
             CostPayment sacrifice = CostPayment.permanent(CostId.SACRIFICE, SECOND);
             CostPayment discard = CostPayment.handCard(CostId.DISCARD, 0);
 
@@ -244,16 +244,6 @@ class CostPaymentTest {
         }
 
         @Test
-        @DisplayName("A repeated cost's payment can't name a permanent")
-        void repeatedCostRefusesPermanents() {
-            assertThatThrownBy(() -> CostPayment.of(CostId.REPEATED_COST, List.of(FIRST), List.of(1), List.of()))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("REPEATED_COST");
-            assertThat(CostPayment.of(CostId.REPEATED_COST, List.of(), List.of(1, 2), List.of(3, 4)).handCardIndices())
-                    .containsExactly(1, 2);
-        }
-
-        @Test
         @DisplayName("Several objects where the cost takes one are refused")
         void severalWhereOneRefused() {
             assertThatThrownBy(() -> CostPayment.permanents(CostId.SACRIFICE, List.of(FIRST, SECOND)))
@@ -270,16 +260,6 @@ class CostPaymentTest {
         void oneObjectAccepted() {
             assertThat(CostPayment.permanents(CostId.SACRIFICE, List.of(FIRST)).permanentId()).isEqualTo(FIRST);
             assertThat(CostPayment.handCards(CostId.DISCARD, List.of(4)).handCardIndex()).isEqualTo(4);
-        }
-
-        @Test
-        @DisplayName("The kicker takes any number of permanents and graveyard cards but one hand card")
-        void kickerTakesOneHandCard() {
-            assertThat(CostPayment.of(CostId.KICKER, List.of(FIRST, SECOND), List.of(1), List.of(2, 3)).permanentIds())
-                    .containsExactly(FIRST, SECOND);
-            assertThatThrownBy(() -> CostPayment.of(CostId.KICKER, List.of(), List.of(1, 2), List.of()))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("KICKER takes one hand card");
         }
 
         @Test

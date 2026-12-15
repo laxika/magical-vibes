@@ -27,7 +27,10 @@ public record CostKey(Group group, int part, int alternative) implements CostRef
         /** The costs of the buyback the cast announces (CR 702.27a). */
         BUYBACK,
 
-        /** The payments of a cost the cast may pay any number of times (multikicker, squad, offspring). */
+        /**
+         * The objects the payments of a cost the cast may pay any number of times take (squad's discards and
+         * graveyard exiles), one part per payment option, naming the objects of all that option's payments.
+         */
         REPEATED,
 
         /** The costs of the alternative cost the cast request names, in place of the mana cost (CR 118.9a). */
@@ -72,6 +75,23 @@ public record CostKey(Group group, int part, int alternative) implements CostRef
     /** The cost at position {@code part} of the costs of the permission the cast uses ({@link Group#PERMISSION}). */
     public static CostKey permission(int part) {
         return of(Group.PERMISSION, part);
+    }
+
+    /** The cost at position {@code part} of the kicker the cast announces ({@link Group#KICKER}). */
+    public static CostKey kicker(int part) {
+        return of(Group.KICKER, part);
+    }
+
+    /** The cost at position {@code part} of the buyback the cast announces ({@link Group#BUYBACK}). */
+    public static CostKey buyback(int part) {
+        return of(Group.BUYBACK, part);
+    }
+
+    /**
+     * The objects every payment of the repeatable cost option at position {@code part} takes ({@link Group#REPEATED}).
+     */
+    public static CostKey repeated(int part) {
+        return of(Group.REPEATED, part);
     }
 
     /** The side {@code alternative} of the "[A] or [B]" cost at position {@code part} of {@code group}. */

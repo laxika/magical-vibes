@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -86,7 +86,7 @@ class TraverseValleyTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2)))
+                .pay(CostPayment.graveyardCards(CostKey.kicker(0), List.of(0, 1, 2)))
                 .kicked(true).build());
         harness.passBothPriorities();
 

@@ -20,7 +20,9 @@ import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CastingCost;
+import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CostRef;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -3363,7 +3365,9 @@ public class SpellCastingService {
      * ({@link com.github.laxika.magicalvibes.model.CostKey}) pays no cost the cast has or names objects its cost doesn't
      * take ({@link CastCosts#validate}). Every cast, from any zone, passes here: the face is the one the request casts
      * (an Adventure, a modal double-faced card's back face), with the alternative cost it names and the source it is
-     * cast from, whose permission's costs are listed under their {@code PERMISSION} keys.
+     * cast from, whose permission's costs are listed under their {@code PERMISSION} keys, and the kicker, buyback and
+     * repeatable payments it announces, whose costs are listed under their {@code KICKER}, {@code BUYBACK} and
+     * {@code REPEATED} keys.
      */
     private void validateKeyedCostPayments(GameData gameData, Player player, CastRequest request) {
         List<Card> sourceCards = gameData.castingSourceCards(player.getId());
@@ -3372,7 +3376,7 @@ public class SpellCastingService {
                 ? sourceCards.get(cardIndex) : null;
         castCosts.validate(gameData, player.getId(), castFace(gameData, player.getId(), request, card),
                 new CastCosts.CastChoices(gameData.announcedAlternativeCostId, gameData.castSourceOf(player.getId()),
-                        request.kicked(), request.buyback()),
+                        request.kicked(), request.buyback(), request.repeatedAdditionalCosts()),
                 request.costPayments());
     }
 
@@ -5575,6 +5579,8 @@ public class SpellCastingService {
                     commanderTaxLife(gameData, card) > 0 ? 1 : 0);
         }
         hand.remove(cardIndex);
+        OptionalCostObjects optionalObjects = optionalCostObjects(gameData, playerId, card, castRequest, kicked,
+                buyback, repeatedAdditionalCosts, handCostIndex);
         if (commandCast) gameData.pendingCommandCasts.put(card.getId(), gameData.commandCastCardId);
         if (commandCast) {
             payCommanderTaxWithLife(gameData, playerId, card);
@@ -5582,16 +5588,13 @@ public class SpellCastingService {
         int stackBeforeCastingCosts = gameData.stack.size();
         if (buyback && buybackEffect != null && buybackEffect.hasDiscardCost()) {
             if (buybackEffect.hasRandomDiscardCost()) {
-                if (discardHandCardIndices != null && !discardHandCardIndices.isEmpty()) {
-                    throw new IllegalStateException("Random buyback discard does not accept a card choice");
-                }
                 if (gameData.playerHands.get(playerId).size() < buybackEffect.discardCount()) {
                     throw new IllegalStateException("Must discard a card at random to pay buyback cost");
                 }
             } else {
                 additionalSpellCostService.validateDiscardXCardsCost(
                         gameData, player, card, new DiscardXCardsCost(), buybackEffect.discardCount(),
-                        discardHandCardIndices, handCostIndex);
+                        optionalObjects.buybackDiscards(gameData), -1);
             }
         }
         AdditionalSpellCostService.CostSelection paymentCostSelection = usingGrantedDiscardAlternativeCost
@@ -5676,10 +5679,10 @@ public class SpellCastingService {
                     waterbendCostPaid, collectEvidenceMinimumManaValue, ownManaCostUnpaid);
             additionalSpellCostService.validateRepeatableGraveyardExileCost(
                     gameData, player, card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts,
-                    costSelection.exileGraveyardCardIndices());
+                    optionalObjects.repeatedExiles(gameData));
             additionalSpellCostService.validateRepeatableHandDiscardCost(
                     gameData, player, card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts,
-                    costSelection.discardHandCardIndices(), handCostIndex);
+                    optionalObjects.repeatedDiscards(gameData), -1);
             AdditionalSpellCostService.ChosenCreatureOrWarpedCard chosenObject =
                     additionalCosts.chosenCreatureOrWarpedCardCost() == null ? null
                             : additionalSpellCostService.validateChosenCreatureOrWarpedCard(
@@ -5694,36 +5697,35 @@ public class SpellCastingService {
                 additionalSpellCostService.validateForageCost(
                         gameData, player, card, kickerEffect.forageCost(),
                         new AdditionalSpellCostService.CostSelection(
-                                sacrificePermanentId, exileGraveyardCardIndices, null, null,
-                                0, handCostIndex, additionalCostSacrificePermanentIds), -1);
+                                optionalObjects.forageFood(), optionalObjects.forageExiles(gameData), null, null,
+                                0, -1, List.of()), -1);
             }
             if (kicked && kickerEffect != null && kickerEffect.hasSacrificeCost()) {
-                validateKickerSacrificeCost(gameData, player, card, kickerEffect, sacrificePermanentId,
-                        additionalCostSacrificePermanentIds);
+                validateKickerSacrificeCost(gameData, player, card, kickerEffect, optionalObjects.kickerSacrifice(),
+                        optionalObjects.kickerSacrifices());
             }
             if (kicked && kickerEffect != null && kickerEffect.hasTapCost()) {
                 additionalSpellCostService.validateSingleTapCost(gameData, player, card,
-                        kickerEffect.tapPredicate(), sacrificePermanentId);
+                        kickerEffect.tapPredicate(), optionalObjects.kickerTap());
             }
             if (kicked && kickerEffect != null && kickerEffect.hasReturnCost()) {
                 additionalSpellCostService.validateReturnPermanentToHandCost(gameData, player, card,
-                        new ReturnPermanentToHandCost(kickerEffect.returnPredicate()), sacrificePermanentId);
+                        new ReturnPermanentToHandCost(kickerEffect.returnPredicate()), optionalObjects.kickerReturn());
             }
             if (kicked && kickerEffect != null && kickerEffect.hasDiscardCost()) {
                 additionalSpellCostService.validateDiscardCost(gameData, player, card,
                         new DiscardCardTypeCost(kickerEffect.discardPredicate(), kickerEffect.discardDescription()),
-                        discardHandCardIndex, handCostIndex);
+                        optionalObjects.kickerDiscard(gameData), -1);
             }
             if (buyback && buybackEffect != null && buybackEffect.hasSacrificeCost()) {
-                validateBuybackSacrificeCost(gameData, player, card, buybackEffect, sacrificePermanentId,
-                        additionalCostSacrificePermanentIds);
+                validateBuybackSacrificeCost(gameData, player, card, buybackEffect, optionalObjects.buybackSacrifice(),
+                        optionalObjects.buybackSacrifices());
             }
 
             askCastCostSacrificesFirst(gameData, player, castStart, withSourceSacrifices(
                     sourceUse, castCostSacrificeIds(
                     gameData, player, card, additionalCosts, paymentCostSelection,
-                    kicked ? kickerEffect : null, buyback ? buybackEffect : null, sacrificePermanentId,
-                    additionalCostSacrificePermanentIds,
+                    optionalObjects,
                     hasSacrificeForCostReduction ? costReductionSacrificeIds : List.of(),
                     usingAlternateCost && !usingBestowCost
                             && !usingGrantedDiscardAlternativeCost && !usingCollectEvidenceAlternativeCost
@@ -5777,8 +5779,7 @@ public class SpellCastingService {
                     costSelection.exileGraveyardCardIndices());
             ManaPool preManaPaymentPool = (kicked && kickerEffect != null && kickerEffect.hasManaCost())
                     || (kicked && kickerEffect != null && kickerEffect.hasForageCost()
-                    && sacrificePermanentId == null
-                    && (exileGraveyardCardIndices == null || exileGraveyardCardIndices.isEmpty()))
+                    && optionalObjects.forageFood() == null && optionalObjects.forageExiles().isEmpty())
                     || (buyback && buybackEffect != null)
                     || additionalCosts.lifeOrManaCost() != null
                     || additionalCosts.additionalManaCost() != null
@@ -5857,13 +5858,10 @@ public class SpellCastingService {
             if (kicked && kickerEffect != null) {
                 payKickerCost(gameData, player, card,
                         kickerManaFoldedIntoSpellCost ? kickerEffect.withoutManaCost() : kickerEffect,
-                        sacrificePermanentId, discardHandCardIndex,
-                        additionalCostSacrificePermanentIds, exileGraveyardCardIndices, handCostIndex,
-                        preManaPaymentPool, effectiveXValue);
+                        optionalObjects, preManaPaymentPool, effectiveXValue);
             }
             if (buyback && buybackEffect != null && buybackManaFoldedIntoSpellCost.isEmpty()) {
-                payBuybackCost(gameData, player, card, buybackEffect, sacrificePermanentId,
-                        additionalCostSacrificePermanentIds, discardHandCardIndices, handCostIndex, preManaPaymentPool);
+                payBuybackCost(gameData, player, card, buybackEffect, optionalObjects, preManaPaymentPool);
             }
             AdditionalCostPayment additionalCostPayment = payAdditionalCosts(
                     gameData, player, card, additionalCosts, paymentCostSelection, 0, preManaPaymentPool,
@@ -5883,10 +5881,10 @@ public class SpellCastingService {
             }
             payRepeatableGraveyardExileCost(
                     gameData, player, card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts,
-                    paymentCostSelection.exileGraveyardCardIndices());
+                    optionalObjects.repeatedExiles(gameData));
             payRepeatableHandDiscardCost(
                     gameData, player, card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts,
-                    paymentCostSelection.discardHandCardIndices(), handCostIndex);
+                    optionalObjects.repeatedDiscards(gameData), -1);
             addCreatureSpellAdditionalCounters(gameData, card, repeatedAdditionalCosts,
                     hasCreatureSpellAdditionalCountersCost);
             BeheldCardPayment beholdPayment = payBeholdCost(
@@ -6126,7 +6124,7 @@ public class SpellCastingService {
                     waterbendCostPaid, collectEvidenceMinimumManaValue, ownManaCostUnpaid);
             additionalSpellCostService.validateRepeatableGraveyardExileCost(
                     gameData, player, card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts,
-                    costSelection.exileGraveyardCardIndices());
+                    optionalObjects.repeatedExiles(gameData));
             AdditionalSpellCostService.ChosenCreatureOrWarpedCard chosenObject =
                     additionalCosts.chosenCreatureOrWarpedCardCost() == null ? null
                             : additionalSpellCostService.validateChosenCreatureOrWarpedCard(
@@ -6156,36 +6154,35 @@ public class SpellCastingService {
                 additionalSpellCostService.validateForageCost(
                         gameData, player, card, kickerEffect.forageCost(),
                         new AdditionalSpellCostService.CostSelection(
-                                sacrificePermanentId, exileGraveyardCardIndices, null, null,
-                                0, handCostIndex, additionalCostSacrificePermanentIds), -1);
+                                optionalObjects.forageFood(), optionalObjects.forageExiles(gameData), null, null,
+                                0, -1, List.of()), -1);
             }
             if (kicked && kickerEffect != null && kickerEffect.hasSacrificeCost()) {
-                validateKickerSacrificeCost(gameData, player, card, kickerEffect, sacrificePermanentId,
-                        additionalCostSacrificePermanentIds);
+                validateKickerSacrificeCost(gameData, player, card, kickerEffect, optionalObjects.kickerSacrifice(),
+                        optionalObjects.kickerSacrifices());
             }
             if (kicked && kickerEffect != null && kickerEffect.hasTapCost()) {
                 additionalSpellCostService.validateSingleTapCost(gameData, player, card,
-                        kickerEffect.tapPredicate(), sacrificePermanentId);
+                        kickerEffect.tapPredicate(), optionalObjects.kickerTap());
             }
             if (kicked && kickerEffect != null && kickerEffect.hasReturnCost()) {
                 additionalSpellCostService.validateReturnPermanentToHandCost(gameData, player, card,
-                        new ReturnPermanentToHandCost(kickerEffect.returnPredicate()), sacrificePermanentId);
+                        new ReturnPermanentToHandCost(kickerEffect.returnPredicate()), optionalObjects.kickerReturn());
             }
             if (kicked && kickerEffect != null && kickerEffect.hasDiscardCost()) {
                 additionalSpellCostService.validateDiscardCost(gameData, player, card,
                         new DiscardCardTypeCost(kickerEffect.discardPredicate(), kickerEffect.discardDescription()),
-                        discardHandCardIndex, handCostIndex);
+                        optionalObjects.kickerDiscard(gameData), -1);
             }
             if (buyback && buybackEffect != null && buybackEffect.hasSacrificeCost()) {
-                validateBuybackSacrificeCost(gameData, player, card, buybackEffect, sacrificePermanentId,
-                        additionalCostSacrificePermanentIds);
+                validateBuybackSacrificeCost(gameData, player, card, buybackEffect, optionalObjects.buybackSacrifice(),
+                        optionalObjects.buybackSacrifices());
             }
 
             askCastCostSacrificesFirst(gameData, player, castStart, withSourceSacrifices(
                     sourceUse, castCostSacrificeIds(
                     gameData, player, card, additionalCosts, paymentCostSelection,
-                    kicked ? kickerEffect : null, buyback ? buybackEffect : null, sacrificePermanentId,
-                    additionalCostSacrificePermanentIds,
+                    optionalObjects,
                     hasSacrificeForCostReduction ? costReductionSacrificeIds : List.of(),
                     usingAlternateCost && !usingBestowCost
                             && !usingGrantedDiscardAlternativeCost && !usingCollectEvidenceAlternativeCost
@@ -6224,8 +6221,7 @@ public class SpellCastingService {
             }
             ManaPool preManaPaymentPool = (kicked && kickerEffect != null && kickerEffect.hasManaCost())
                     || (kicked && kickerEffect != null && kickerEffect.hasForageCost()
-                    && sacrificePermanentId == null
-                    && (exileGraveyardCardIndices == null || exileGraveyardCardIndices.isEmpty()))
+                    && optionalObjects.forageFood() == null && optionalObjects.forageExiles().isEmpty())
                     || (buyback && buybackEffect != null)
                     || !pendingSpliceCosts.isEmpty()
                     || additionalCosts.lifeOrManaCost() != null
@@ -6301,13 +6297,10 @@ public class SpellCastingService {
             if (kicked && kickerEffect != null) {
                 payKickerCost(gameData, player, card,
                         kickerManaFoldedIntoSpellCost ? kickerEffect.withoutManaCost() : kickerEffect,
-                        sacrificePermanentId, discardHandCardIndex,
-                        additionalCostSacrificePermanentIds, exileGraveyardCardIndices, handCostIndex,
-                        preManaPaymentPool, resolvedXValue);
+                        optionalObjects, preManaPaymentPool, resolvedXValue);
             }
             if (buyback && buybackEffect != null && buybackManaFoldedIntoSpellCost.isEmpty()) {
-                payBuybackCost(gameData, player, card, buybackEffect, sacrificePermanentId,
-                        additionalCostSacrificePermanentIds, discardHandCardIndices, handCostIndex, preManaPaymentPool);
+                payBuybackCost(gameData, player, card, buybackEffect, optionalObjects, preManaPaymentPool);
             }
             paySpliceCosts(gameData, player, card, pendingSpliceCosts, spliceCostPermanentIds, preManaPaymentPool,
                     spliceManaPaidWithSpellCost);
@@ -6318,10 +6311,10 @@ public class SpellCastingService {
                     !usingAlternateCost);
             payRepeatableGraveyardExileCost(
                     gameData, player, card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts,
-                    paymentCostSelection.exileGraveyardCardIndices());
+                    optionalObjects.repeatedExiles(gameData));
             payRepeatableHandDiscardCost(
                     gameData, player, card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts,
-                    paymentCostSelection.discardHandCardIndices(), handCostIndex);
+                    optionalObjects.repeatedDiscards(gameData), -1);
             resolvedXValue = additionalCostPayment.resolvedXValue();
             payCasualtyCosts(gameData, player, card, casualtyValues, casualtyCreatureIds);
             if (!casualtyCreatureIds.isEmpty()) {
@@ -9154,14 +9147,15 @@ public class SpellCastingService {
 
     /**
      * The permanents a validated cast will sacrifice to pay its costs, read from the same request fields its
-     * payments read: its additional costs ({@link #payAdditionalCosts}), kicker and buyback sacrifices, creatures sacrificed to reduce its cost, an alternative cost's
+     * payments read: its additional costs ({@link #payAdditionalCosts}), the kicker's and buyback's sacrifices and a
+     * forage kicker's Food named under their own keys ({@link OptionalCostObjects}), creatures sacrificed to reduce
+     * its cost, an alternative cost's
      * sacrifices, casualty, a sacrifice tax imposed by a permanent (Drought) and splice sacrifices.
      */
     private Set<UUID> castCostSacrificeIds(GameData gameData, Player player, Card card,
                                            AdditionalSpellCostService.ExtractedCosts extractedCosts,
-                                           AdditionalSpellCostService.CostSelection selection, KickerEffect kicker,
-                                           BuybackEffect buybackEffect, UUID sacrificePermanentId,
-                                           List<UUID> additionalCostSacrificePermanentIds,
+                                           AdditionalSpellCostService.CostSelection selection,
+                                           OptionalCostObjects optionalObjects,
                                            List<UUID> costReductionSacrificeIds, AlternateHandCast alternateCast,
                                            List<UUID> alternateCostSacrificePermanentIds,
                                            List<UUID> casualtyCreatureIds, List<UUID> imposedSacrificePermanentIds,
@@ -9190,23 +9184,7 @@ public class SpellCastingService {
                                 card, chosenCosts.escalateCost(), selection.escalateModeCount()) > 0) {
             ids.addAll(chosenIds);
         }
-        if (kicker != null && kicker.hasSacrificeCost()) {
-            if (kicker.sacrificeCount() == 1) {
-                if (sacrificePermanentId != null) ids.add(sacrificePermanentId);
-            } else if (additionalCostSacrificePermanentIds != null) {
-                ids.addAll(additionalCostSacrificePermanentIds);
-            }
-        }
-        if (kicker != null && kicker.hasForageCost() && sacrificePermanentId != null) {
-            ids.add(sacrificePermanentId);
-        }
-        if (buybackEffect != null && buybackEffect.hasSacrificeCost()) {
-            if (buybackEffect.sacrificeCount() == 1) {
-                if (sacrificePermanentId != null) ids.add(sacrificePermanentId);
-            } else if (additionalCostSacrificePermanentIds != null) {
-                ids.addAll(additionalCostSacrificePermanentIds);
-            }
-        }
+        ids.addAll(optionalObjects.sacrificedPermanents());
         ids.addAll(costReductionSacrificeIds);
         if (alternateCast != null && alternateCast.getCost(SacrificePermanentsCost.class).isPresent()
                 && alternateCostSacrificePermanentIds != null) {
@@ -11443,8 +11421,8 @@ public class SpellCastingService {
      * exile or from a graveyard: the card at index 0 of the cards the cast reads, face down as the card's own
      * alternative cost, and the choices the request names in its {@link CastCostChoices} moved onto the fields a hand
      * cast names them with. A single permanent of {@link CostId#ADDITIONAL_COST_SACRIFICE} pays the spell's own single
-     * sacrifice when the request names no {@link CostId#SACRIFICE}. The payments keyed to its permission's costs pass
-     * through as they are.
+     * sacrifice when the request names no {@link CostId#SACRIFICE}. The payments keyed to its permission's, its
+     * kicker's, its buyback's and its repeated payments' costs pass through as they are.
      */
     private CastRequest sourceHandRequest(GameData gameData, UUID playerId, Card face, CastRequest request) {
         CastCostChoices choices = request.costChoices();
@@ -11463,18 +11441,6 @@ public class SpellCastingService {
         payIfUnnamed(cast, request, choices.payment(CostId.SACRIFICE));
         payIfUnnamed(cast, request, choices.payment(CostId.GRAVEYARD_EXILE));
         payIfUnnamed(cast, request, choices.payment(CostId.DISCARD));
-        CostPayment kicker = choices.payment(CostId.KICKER);
-        if (kicker.permanentIds().size() == 1) {
-            payIfUnnamed(cast, request, CostPayment.permanent(CostId.SACRIFICE, kicker.permanentIds().getFirst()));
-        }
-        payIfUnnamed(cast, request, CostPayment.handCard(CostId.DISCARD, kicker.handCardIndex()));
-        payIfUnnamed(cast, request, CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE,
-                kicker.graveyardCardIndices().isEmpty() ? null : kicker.graveyardCardIndices()));
-        CostPayment repeated = choices.payment(CostId.REPEATED_COST);
-        payIfUnnamed(cast, request, CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE,
-                repeated.graveyardCardIndices().isEmpty() ? null : repeated.graveyardCardIndices()));
-        payIfUnnamed(cast, request, CostPayment.handCards(CostId.DISCARDS,
-                repeated.handCardIndices().isEmpty() ? null : repeated.handCardIndices()));
         List<UUID> sacrificed = request.payment(CostId.ADDITIONAL_COST_SACRIFICE).permanentIds();
         AdditionalSpellCostService.ExtractedCosts ownCosts = additionalSpellCostService.peek(gameData, playerId, face);
         if (sacrificed.size() == 1 && !request.names(CostId.SACRIFICE) && ownCosts.sacrificePermanentCost() != null
@@ -15091,9 +15057,7 @@ public class SpellCastingService {
      * payment).
      */
     private void payBuybackCost(GameData gameData, Player player, Card card, BuybackEffect buybackEffect,
-                                UUID sacrificePermanentId, List<UUID> additionalCostSacrificePermanentIds,
-                                List<Integer> discardHandCardIndices,
-                                int spellCardIndex, ManaPool preManaPaymentPool) {
+                                OptionalCostObjects objects, ManaPool preManaPaymentPool) {
         try {
             int manaSpent = 0;
             if (buybackEffect.hasManaCost()) {
@@ -15111,15 +15075,15 @@ public class SpellCastingService {
                 payBuybackLifeCost(gameData, player, card, buybackEffect.lifeCost());
             }
             if (buybackEffect.hasSacrificeCost()) {
-                payBuybackSacrificeCost(gameData, player, card, buybackEffect, sacrificePermanentId,
-                        additionalCostSacrificePermanentIds);
+                payBuybackSacrificeCost(gameData, player, card, buybackEffect, objects.buybackSacrifice(),
+                        objects.buybackSacrifices());
             }
             if (buybackEffect.hasDiscardCost()) {
                 if (buybackEffect.hasRandomDiscardCost()) {
                     payRandomBuybackDiscardCost(gameData, player, card, buybackEffect.discardCount());
                 } else {
                     payDiscardXCardsCost(gameData, player, card, new DiscardXCardsCost(),
-                            buybackEffect.discardCount(), discardHandCardIndices, spellCardIndex);
+                            buybackEffect.discardCount(), objects.buybackDiscards(gameData), -1);
                 }
             }
             gameData.addSpellCastManaSpent(card.getId(), manaSpent);
@@ -15503,55 +15467,64 @@ public class SpellCastingService {
     }
 
     /**
-     * The hand and graveyard cards an optional cost of a cast outside the hand names, as they are when the cast is
-     * announced (CR 601.2b). A cost paid before it moves cards, so it is paid with their indices found again.
+     * The objects a cast names for the costs of its kicker, its buyback and its repeatable costs' payments, each read
+     * from its own part's payment ({@link CastCosts#optionalCosts}) on every route. The hand and graveyard cards are
+     * kept as the cards named when the cast is announced (CR 601.2b): a cost paid before theirs may move cards, so
+     * each is validated and paid at the index it then has in its zone, never counting the card being cast.
      */
-    private record NamedCostCards(UUID playerId, List<Card> handCards, List<Card> graveyardCards) {
+    private record OptionalCostObjects(UUID playerId, List<UUID> kickerSacrifices, UUID kickerTap, UUID kickerReturn,
+                                       List<Card> kickerDiscards, UUID forageFood, List<Card> forageExiles,
+                                       List<UUID> buybackSacrifices, List<Card> buybackDiscards,
+                                       List<Card> repeatedDiscards, List<Card> repeatedExiles) {
 
-        static NamedCostCards none(UUID playerId) {
-            return new NamedCostCards(playerId, List.of(), List.of());
+        /** The one permanent the kicker's sacrifice names, or {@code null} when it names none or several. */
+        UUID kickerSacrifice() {
+            return kickerSacrifices.size() == 1 ? kickerSacrifices.getFirst() : null;
         }
 
-        /**
-         * The cards {@code objects} names in {@code playerId}'s hand and graveyard, a graveyard index counting the
-         * graveyard without {@code excludedGraveyardIndex}, the card being cast (-1 when it isn't there). The indices
-         * are validated before.
-         */
-        static NamedCostCards of(GameData gameData, UUID playerId, CostPayment objects,
-                                 int excludedGraveyardIndex) {
-            return of(gameData, playerId, objects.handCardIndices(), objects.graveyardCardIndices(),
-                    excludedGraveyardIndex);
+        /** The one permanent buyback's sacrifice names, or {@code null} when it names none or several. */
+        UUID buybackSacrifice() {
+            return buybackSacrifices.size() == 1 ? buybackSacrifices.getFirst() : null;
         }
 
-        /** As {@link #of(GameData, UUID, CostPayment, int)}, for the hand and graveyard indices named. */
-        static NamedCostCards of(GameData gameData, UUID playerId, List<Integer> handCardIndices,
-                                 List<Integer> graveyardCardIndices, int excludedGraveyardIndex) {
-            List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
-            List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
-            return new NamedCostCards(playerId,
-                    handCardIndices.stream()
-                            .filter(index -> index >= 0 && index < hand.size())
-                            .map(hand::get).toList(),
-                    graveyardCardIndices.stream()
-                            .map(index -> excludedGraveyardIndex >= 0 && index >= excludedGraveyardIndex
-                                    ? index + 1 : index)
-                            .filter(index -> index >= 0 && index < graveyard.size())
-                            .map(graveyard::get).toList());
+        /** Where the hand card the kicker's discard names is now, or {@code null} when it names none. */
+        Integer kickerDiscard(GameData gameData) {
+            List<Integer> indices = indicesIn(gameData.playerHands.getOrDefault(playerId, List.of()),
+                    kickerDiscards);
+            return indices.isEmpty() ? null : indices.getFirst();
         }
 
-        List<Integer> handIndices(GameData gameData) {
-            return indicesIn(gameData.playerHands.getOrDefault(playerId, List.of()), handCards);
+        List<Integer> forageExiles(GameData gameData) {
+            return indicesIn(gameData.playerGraveyards.getOrDefault(playerId, List.of()), forageExiles);
         }
 
-        List<Integer> graveyardIndices(GameData gameData) {
-            return indicesIn(gameData.playerGraveyards.getOrDefault(playerId, List.of()), graveyardCards);
+        List<Integer> buybackDiscards(GameData gameData) {
+            return indicesIn(gameData.playerHands.getOrDefault(playerId, List.of()), buybackDiscards);
+        }
+
+        List<Integer> repeatedDiscards(GameData gameData) {
+            return indicesIn(gameData.playerHands.getOrDefault(playerId, List.of()), repeatedDiscards);
+        }
+
+        List<Integer> repeatedExiles(GameData gameData) {
+            return indicesIn(gameData.playerGraveyards.getOrDefault(playerId, List.of()), repeatedExiles);
+        }
+
+        /** The kicker's and buyback's permanents that leave the battlefield to pay them. */
+        List<UUID> sacrificedPermanents() {
+            List<UUID> ids = new ArrayList<>(kickerSacrifices);
+            if (forageFood != null) {
+                ids.add(forageFood);
+            }
+            ids.addAll(buybackSacrifices);
+            return ids;
         }
 
         private static List<Integer> indicesIn(List<Card> zone, List<Card> cards) {
             List<Integer> indices = new ArrayList<>();
             for (Card named : cards) {
                 for (int i = 0; i < zone.size(); i++) {
-                    if (zone.get(i).getId().equals(named.getId())) {
+                    if (zone.get(i) == named) {
                         indices.add(i);
                         break;
                     }
@@ -15559,40 +15532,72 @@ public class SpellCastingService {
             }
             return indices;
         }
-
-        /** Whether this and {@code other} name a common hand or graveyard card. */
-        boolean overlaps(NamedCostCards other) {
-            return handCards.stream().anyMatch(card -> other.handCards.stream()
-                    .anyMatch(o -> o.getId().equals(card.getId())))
-                    || graveyardCards.stream().anyMatch(card -> other.graveyardCards.stream()
-                    .anyMatch(o -> o.getId().equals(card.getId())));
-        }
     }
 
     /**
-     * The objects a graveyard cast's own costs name through the request's shared fields: the permanents they may
-     * sacrifice or return ({@code consumedPermanentIds}) and those they only tap ({@code tappedPermanentIds}), the
-     * hand cards they discard and the graveyard cards they exile, those counted without the card being cast;
-     * {@code exilesCountingTheCastCard} when some of its costs exile graveyard cards counted with it (delve,
-     * flashback's exile-X, the card's own graveyard cast costs).
+     * The objects {@code request} names for the costs of {@code card}'s kicker when {@code kicked}, its buyback when
+     * {@code buyback} and its repeatable costs' {@code repeatedAdditionalCosts}, under their {@code KICKER},
+     * {@code BUYBACK} and {@code REPEATED} keys. A hand index counts the hand with the card being cast at
+     * {@code spellHandIndex} in it (-1 when it isn't), which has left it by now; an index naming that card or no card
+     * names nothing, which the cost's validation refuses.
      */
-    private record GraveyardRouteObjects(List<UUID> consumedPermanentIds, List<UUID> tappedPermanentIds,
-                                         List<Integer> handCardIndices, List<Integer> graveyardCardIndices,
-                                         boolean exilesCountingTheCastCard) {
+    private OptionalCostObjects optionalCostObjects(GameData gameData, UUID playerId, Card card, CastRequest request,
+                                                    boolean kicked, boolean buyback,
+                                                    List<String> repeatedAdditionalCosts, int spellHandIndex) {
+        List<CastCosts.PayableCost> parts = castCosts.optionalCosts(gameData, card, kicked, buyback,
+                repeatedAdditionalCosts);
+        List<CostPayment> payments = request == null ? List.of() : request.costPayments();
+        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
+        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
+        CastCosts.PartObjects forage = CastCosts.objectsFor(parts, payments, CostKey.Group.KICKER, CostAction.FORAGE);
+        CastCosts.PartObjects repeated = CastCosts.objectsWhere(parts, payments,
+                part -> part.key().group() == CostKey.Group.REPEATED);
+        return new OptionalCostObjects(playerId,
+                CastCosts.objectsFor(parts, payments, CostKey.Group.KICKER, CostAction.SACRIFICE).permanents(),
+                first(CastCosts.objectsFor(parts, payments, CostKey.Group.KICKER, CostAction.TAP).permanents()),
+                first(CastCosts.objectsFor(parts, payments, CostKey.Group.KICKER, CostAction.RETURN_TO_HAND)
+                        .permanents()),
+                handCards(hand, CastCosts.objectsFor(parts, payments, CostKey.Group.KICKER, CostAction.DISCARD)
+                        .handCards(), spellHandIndex),
+                first(forage.permanents()), graveyardCards(graveyard, forage.graveyardCards()),
+                CastCosts.objectsFor(parts, payments, CostKey.Group.BUYBACK, CostAction.SACRIFICE).permanents(),
+                handCards(hand, CastCosts.objectsFor(parts, payments, CostKey.Group.BUYBACK, CostAction.DISCARD)
+                        .handCards(), spellHandIndex),
+                handCards(hand, repeated.handCards(), spellHandIndex),
+                graveyardCards(graveyard, repeated.graveyardCards()));
+    }
 
-        static final GraveyardRouteObjects NONE = new GraveyardRouteObjects(List.of(), List.of(), List.of(),
-                List.of(), false);
+    private static UUID first(List<UUID> ids) {
+        return ids.isEmpty() ? null : ids.getFirst();
+    }
+
+    /**
+     * The cards of {@code hand}, from which the card being cast at {@code spellHandIndex} has been removed, that
+     * {@code indices}, counted with it, name; an index naming that card or no card is left out.
+     */
+    private static List<Card> handCards(List<Card> hand, List<Integer> indices, int spellHandIndex) {
+        List<Card> cards = new ArrayList<>();
+        for (int index : indices) {
+            if (index == spellHandIndex) {
+                continue;
+            }
+            int position = spellHandIndex >= 0 && index > spellHandIndex ? index - 1 : index;
+            if (position >= 0 && position < hand.size()) {
+                cards.add(hand.get(position));
+            }
+        }
+        return cards;
+    }
+
+    private static List<Card> graveyardCards(List<Card> graveyard, List<Integer> indices) {
+        return indices.stream().filter(index -> index >= 0 && index < graveyard.size()).map(graveyard::get).toList();
     }
 
     private void payKickerCost(GameData gameData, Player player, Card card, KickerEffect kickerEffect,
-                               UUID sacrificePermanentId, Integer discardHandCardIndex,
-                               List<UUID> sacrificePermanentIds, List<Integer> exileGraveyardCardIndices,
-                               int spellCardIndex,
-                               ManaPool preManaPaymentPool, int kickerXValue) {
+                               OptionalCostObjects objects, ManaPool preManaPaymentPool, int kickerXValue) {
         try {
             gameData.addSpellCastManaSpent(card.getId(), computeKickerManaPayment(gameData, player, card, kickerEffect,
-                    sacrificePermanentId, discardHandCardIndex, sacrificePermanentIds, exileGraveyardCardIndices,
-                    spellCardIndex, kickerXValue));
+                    objects, kickerXValue));
         } catch (IllegalStateException e) {
             if (preManaPaymentPool != null) {
                 gameData.playerManaPools.put(player.getId(), preManaPaymentPool);
@@ -15602,10 +15607,7 @@ public class SpellCastingService {
     }
 
     private int computeKickerManaPayment(GameData gameData, Player player, Card card, KickerEffect kickerEffect,
-                                         UUID sacrificePermanentId, Integer discardHandCardIndex,
-                                         List<UUID> sacrificePermanentIds, List<Integer> exileGraveyardCardIndices,
-                                         int spellCardIndex,
-                                         int kickerXValue) {
+                                         OptionalCostObjects objects, int kickerXValue) {
         UUID playerId = player.getId();
         int manaSpent = 0;
 
@@ -15683,18 +15685,18 @@ public class SpellCastingService {
         // Pay sacrifice cost if any
         if (kickerEffect.hasSacrificeCost()) {
             if (kickerEffect.sacrificeCount() == 1) {
-                paySingleSacrificeCost(gameData, player, card, sacrificePermanentId,
+                paySingleSacrificeCost(gameData, player, card, objects.kickerSacrifice(),
                         kickerEffect.sacrificeDescription(),
                         p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, kickerEffect.sacrificePredicate()));
             } else {
                 payMultipleSacrificeCost(gameData, player, card,
                         SacrificePermanentCost.of(kickerEffect.sacrificeCount(), kickerEffect.sacrificePredicate()),
-                        sacrificePermanentIds);
+                        objects.kickerSacrifices());
             }
         }
         if (kickerEffect.hasTapCost()) {
             Permanent tapped = additionalSpellCostService.validateSingleTapCost(
-                    gameData, player, card, kickerEffect.tapPredicate(), sacrificePermanentId);
+                    gameData, player, card, kickerEffect.tapPredicate(), objects.kickerTap());
             tapped.tap();
             gameData.rulesEvents.occur(new TapEvent.BecameTapped(tapped, null, true));
             gameLogService.append(gameData, GameLog.builder()
@@ -15707,18 +15709,17 @@ public class SpellCastingService {
         }
         if (kickerEffect.hasReturnCost()) {
             payReturnPermanentToHandCost(gameData, player, card,
-                    new ReturnPermanentToHandCost(kickerEffect.returnPredicate()), sacrificePermanentId);
+                    new ReturnPermanentToHandCost(kickerEffect.returnPredicate()), objects.kickerReturn());
         }
         if (kickerEffect.hasDiscardCost()) {
             payDiscardCost(gameData, player, card,
                     new DiscardCardTypeCost(kickerEffect.discardPredicate(), kickerEffect.discardDescription()),
-                    discardHandCardIndex, spellCardIndex);
+                    objects.kickerDiscard(gameData), -1);
         }
         if (kickerEffect.hasForageCost()) {
             payForageCost(gameData, player, card, kickerEffect.forageCost(),
                     new AdditionalSpellCostService.CostSelection(
-                            sacrificePermanentId, exileGraveyardCardIndices, null, null,
-                            0, spellCardIndex, sacrificePermanentIds));
+                            objects.forageFood(), objects.forageExiles(gameData), null, null, 0, -1, List.of()));
         }
         return manaSpent;
     }

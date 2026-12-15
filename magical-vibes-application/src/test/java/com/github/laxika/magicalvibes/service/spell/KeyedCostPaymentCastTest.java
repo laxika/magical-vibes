@@ -1,17 +1,27 @@
 package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MaestrosAscendancy;
 import com.github.laxika.magicalvibes.cards.s.SweetOblivion;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.KickerEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,9 +35,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * A cast naming objects for a cost under a {@link CostKey} the cast doesn't list is refused before anything is paid
- * (CR 601.2h), whichever zone it is cast from.
+ * (CR 601.2h), whichever zone it is cast from; a kicker's and a buyback's objects are named apart from the spell's
+ * own, so each cost is paid with its own objects.
  */
-@CardUsed({BonecrusherGiant.class, GrizzlyBears.class, MaestrosAscendancy.class, SweetOblivion.class,
+@CardUsed({BonecrusherGiant.class, Forest.class, GrizzlyBears.class, MaestrosAscendancy.class, SweetOblivion.class,
         ThinkTwice.class})
 @DisplayName("Casts naming a keyed cost payment")
 class KeyedCostPaymentCastTest extends BaseCardTest {
@@ -116,5 +127,119 @@ class KeyedCostPaymentCastTest extends BaseCardTest {
                 assertThat(entry.getCard().getName()).isEqualTo("Stomp"));
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(creature);
         harness.assertInGraveyard(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A spell sacrificing a land for its own cost and another for its kicker sacrifices each land named")
+    void ownAndKickerSacrificesPayWithTheirOwnLands() {
+        Permanent ownLand = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent kickerLand = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.setHand(player1, List.of(landSacrificingSorcery(
+                new KickerEffect(new PermanentIsLandPredicate(), "a land"))));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        gs.playCard(gd, player1, CastRequest.forCard(0).kicked(true)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, ownLand.getId()))
+                .pay(CostPayment.permanent(CostKey.kicker(0), kickerLand.getId())).build());
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isKicked()).isTrue());
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(ownLand, kickerLand);
+        assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getName)
+                .containsExactly("Forest", "Forest");
+    }
+
+    @Test
+    @DisplayName("One land tapped for the kicker is then sacrificed for the spell's own cost (CR 601.2h)")
+    void oneLandTappedForKickerThenSacrificedForOwnCost() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.setHand(player1, List.of(landSacrificingSorcery(
+                KickerEffect.tap(new PermanentIsLandPredicate(), "an untapped land"))));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        gs.playCard(gd, player1, CastRequest.forCard(0).kicked(true)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId()))
+                .pay(CostPayment.permanent(CostKey.kicker(0), land.getId())).build());
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isKicked()).isTrue());
+        assertThat(land.isTapped()).isTrue();
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(land);
+        assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getName).containsExactly("Forest");
+    }
+
+    @Test
+    @DisplayName("Naming one land for both the spell's own sacrifice and its kicker's is refused and pays nothing")
+    void oneLandForOwnAndKickerSacrificeIsRefused() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.setHand(player1, List.of(landSacrificingSorcery(
+                new KickerEffect(new PermanentIsLandPredicate(), "a land"))));
+        harness.addMana(player1, ManaColor.RED, 1);
+        CastRequest request = CastRequest.forCard(0).kicked(true)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId()))
+                .pay(CostPayment.permanent(CostKey.kicker(0), land.getId())).build();
+
+        assertThatThrownBy(() -> gs.playCard(gd, player1, request))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The costs KICKER 0 and SACRIFICE can't both be paid with one object");
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(land);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A spell sacrificing a land for its own cost and another for its buyback sacrifices each land named")
+    void ownAndBuybackSacrificesPayWithTheirOwnLands() {
+        Permanent ownLand = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent buybackLand = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.setHand(player1, List.of(landSacrificingSorcery(
+                new BuybackEffect(new PermanentIsLandPredicate(), "a land"))));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        gs.playCard(gd, player1, CastRequest.forCard(0).buyback(true)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, ownLand.getId()))
+                .pay(CostPayment.permanent(CostKey.buyback(0), buybackLand.getId())).build());
+
+        assertThat(gd.stack).singleElement().satisfies(entry ->
+                assertThat(entry.getCard().getName()).isEqualTo("Land Offering"));
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(ownLand, buybackLand);
+        assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getName)
+                .containsExactly("Forest", "Forest");
+    }
+
+    @Test
+    @DisplayName("A kicker's sacrifice named under the spell's own sacrifice no longer pays the kicker")
+    void kickerSacrificeUnderTheSpellsOwnIdIsRefused() {
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Card spell = new Card();
+        spell.setName("Kicked Gift");
+        spell.setType(CardType.SORCERY);
+        spell.setManaCost("{R}");
+        spell.addStaticEffect(new KickerEffect(new PermanentIsLandPredicate(), "a land"));
+        spell.addSpellEffect(new GainLifeEffect(1));
+        harness.setHand(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.RED, 1);
+        CastRequest request = CastRequest.forCard(0).kicked(true)
+                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId())).build();
+
+        assertThatThrownBy(() -> gs.playCard(gd, player1, request)).isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(land);
+    }
+
+    /**
+     * A sorcery, {R}: "As an additional cost to cast this spell, sacrifice a land. You gain 1 life.", with
+     * {@code optionalCost}, a kicker or a buyback.
+     */
+    private static Card landSacrificingSorcery(CardEffect optionalCost) {
+        Card spell = new Card();
+        spell.setName("Land Offering");
+        spell.setType(CardType.SORCERY);
+        spell.setManaCost("{R}");
+        spell.addCastingCost(new SacrificePermanentCost(new PermanentIsLandPredicate(), "a land"));
+        spell.addStaticEffect(optionalCost);
+        spell.addSpellEffect(new GainLifeEffect(1));
+        return spell;
     }
 }

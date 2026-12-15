@@ -60,19 +60,7 @@ public enum CostId implements CostRef {
     CONSPIRE(ANY, NONE, NONE),
 
     /** The hand cards spliced onto the spell, and the permanents their splice costs name (CR 702.47a). */
-    SPLICE(ANY, ANY, NONE),
-
-    /**
-     * The objects a kicker's costs use on a cast from a graveyard, from exile or from the top of a library: the
-     * permanents it sacrifices, taps or returns, the one hand card it discards and the graveyard cards a forage exiles.
-     */
-    KICKER(ANY, ONE, ANY),
-
-    /**
-     * The objects the payments of a repeatable cost use (squad's discards and exiles) on a cast from a graveyard, from
-     * exile or from the top of a library: hand and graveyard cards, never permanents.
-     */
-    REPEATED_COST(NONE, ANY, ANY);
+    SPLICE(ANY, ANY, NONE);
 
     private final Takes permanents;
     private final Takes handCards;

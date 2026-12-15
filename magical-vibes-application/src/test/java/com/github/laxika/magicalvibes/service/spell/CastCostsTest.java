@@ -10,6 +10,12 @@ import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
+import com.github.laxika.magicalvibes.model.effect.KickerEffect;
+import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostId;
@@ -34,7 +40,7 @@ import static org.mockito.Mockito.when;
 class CastCostsTest {
 
     private static final UUID PERMANENT = UUID.randomUUID();
-    private static final CostKey KICKER = CostKey.of(CostKey.Group.KICKER, 0);
+    private static final CostKey KICKER = CostKey.kicker(0);
     private static final CastCosts.CastChoices CHOICES = new CastCosts.CastChoices(null, null, true, false);
 
     private final GameData gameData = new GameData(UUID.randomUUID(), "test", UUID.randomUUID(), "creator");
@@ -52,7 +58,7 @@ class CastCostsTest {
     };
 
     @Test
-    @DisplayName("No cost is listed yet for a cast from hand")
+    @DisplayName("A card with no optional costs lists nothing for a cast from hand")
     void listsNothingForHandCast() {
         assertThat(new CastCosts(null).payableCosts(gameData, UUID.randomUUID(), card,
                 CastCosts.CastChoices.offering("evoke", null))).isEmpty();
@@ -146,6 +152,136 @@ class CastCostsTest {
             assertThat(part.action()).isEqualTo(CostAction.REMOVE_COUNTERS);
             assertThat(part.permanents()).isEqualTo(Takes.ANY);
         });
+    }
+
+    @Test
+    @DisplayName("A kicked cast lists the kicker's sacrifice, with how many permanents it asks for")
+    void kickedCastListsTheKickerSacrifice() {
+        card.addStaticEffect(new KickerEffect(2, new PermanentIsLandPredicate(), "two lands"));
+
+        List<CastCosts.PayableCost> parts = new CastCosts(null).payableCosts(gameData, UUID.randomUUID(), card,
+                CHOICES);
+
+        assertThat(parts).singleElement().satisfies(part -> {
+            assertThat(part.key()).isEqualTo(CostKey.kicker(0));
+            assertThat(part.action()).isEqualTo(CostAction.SACRIFICE);
+            assertThat(part.count()).isEqualTo(2);
+            assertThat(part.permanents()).isEqualTo(Takes.ANY);
+        });
+        assertThat(new CastCosts(null).payableCosts(gameData, UUID.randomUUID(), card,
+                new CastCosts.CastChoices(null, null, false, false))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A kicker's discard takes one hand card and its forage a Food or graveyard cards, each its own part")
+    void kickerDiscardAndForageParts() {
+        Card discarding = new Card();
+        discarding.addStaticEffect(KickerEffect.discarding("{2}{B}", new CardTypePredicate(CardType.CREATURE), "creature"));
+        Card foraging = new Card();
+        foraging.addStaticEffect(KickerEffect.forage());
+
+        assertThat(new CastCosts(null).optionalCosts(gameData, discarding, true, false, List.of()))
+                .singleElement().satisfies(part -> {
+                    assertThat(part.action()).isEqualTo(CostAction.DISCARD);
+                    assertThat(part.handCards()).isEqualTo(Takes.ONE);
+                    assertThat(part.permanents()).isEqualTo(Takes.NONE);
+                });
+        assertThat(new CastCosts(null).optionalCosts(gameData, foraging, true, false, List.of()))
+                .singleElement().satisfies(part -> {
+                    assertThat(part.action()).isEqualTo(CostAction.FORAGE);
+                    assertThat(part.permanents()).isEqualTo(Takes.ONE);
+                    assertThat(part.graveyardCards()).isEqualTo(Takes.ANY);
+                });
+    }
+
+    @Test
+    @DisplayName("A buyback lists its sacrifice and its chosen discards, a random discard none")
+    void buybackParts() {
+        Card sacrificing = new Card();
+        sacrificing.addStaticEffect(new BuybackEffect(new PermanentIsLandPredicate(), "a land"));
+        Card discarding = new Card();
+        discarding.addStaticEffect(new BuybackEffect(2));
+        Card randomDiscard = new Card();
+        randomDiscard.addStaticEffect(new BuybackEffect(1, true));
+        CastCosts castCosts = new CastCosts(null);
+
+        assertThat(castCosts.optionalCosts(gameData, sacrificing, false, true, List.of()))
+                .extracting(CastCosts.PayableCost::key, CastCosts.PayableCost::action)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(CostKey.buyback(0), CostAction.SACRIFICE));
+        assertThat(castCosts.optionalCosts(gameData, discarding, false, true, List.of())).singleElement()
+                .satisfies(part -> {
+                    assertThat(part.key()).isEqualTo(CostKey.buyback(0));
+                    assertThat(part.count()).isEqualTo(2);
+                    assertThat(part.handCards()).isEqualTo(Takes.ANY);
+                });
+        assertThat(castCosts.optionalCosts(gameData, randomDiscard, false, true, List.of())).isEmpty();
+        assertThat(castCosts.optionalCosts(gameData, sacrificing, false, false, List.of())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A repeatable cost's option is listed once paid, asking for its cards times the payments")
+    void repeatedPartCountsThePayments() {
+        card.addCastingCost(RepeatableAdditionalManaCost.withDiscard(List.of("{1}")));
+        CastCosts castCosts = new CastCosts(null);
+
+        assertThat(castCosts.optionalCosts(gameData, card, false, false, List.of("{1}", "{1}"))).singleElement()
+                .satisfies(part -> {
+                    assertThat(part.key()).isEqualTo(CostKey.repeated(0));
+                    assertThat(part.action()).isEqualTo(CostAction.DISCARD);
+                    assertThat(part.count()).isEqualTo(2);
+                });
+        assertThat(castCosts.optionalCosts(gameData, card, false, false, List.of())).isEmpty();
+        assertThat(castCosts.optionalCosts(gameData, card, false, false, null)).singleElement()
+                .satisfies(part -> assertThat(part.count()).isZero());
+    }
+
+    @Test
+    @DisplayName("A repeatable option's part is numbered by its place among the options, those taking no cards too")
+    void repeatedPartIsNumberedAmongAllOptions() {
+        card.addCastingCost(new RepeatableAdditionalManaCost(List.of("{2}")));
+        card.addCastingCost(RepeatableAdditionalManaCost.graveyardExile(4));
+
+        assertThat(new CastCosts(null).optionalCosts(gameData, card, false, false, List.of("{0}"))).singleElement()
+                .satisfies(part -> {
+                    assertThat(part.key()).isEqualTo(CostKey.repeated(1));
+                    assertThat(part.action()).isEqualTo(CostAction.EXILE_FROM_GRAVEYARD);
+                    assertThat(part.count()).isEqualTo(4);
+                });
+    }
+
+    @Test
+    @DisplayName("A kicker's object named for another cost too is refused, a behold's look aside")
+    void optionalCostObjectNamedTwiceIsRefused() {
+        card.addStaticEffect(new KickerEffect(new PermanentIsLandPredicate(), "a land"));
+        CastCosts castCosts = new CastCosts(null);
+
+        assertThatThrownBy(() -> castCosts.validate(gameData, UUID.randomUUID(), card, CHOICES,
+                List.of(CostPayment.permanent(CostId.SACRIFICE, PERMANENT), CostPayment.permanent(KICKER, PERMANENT))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The costs KICKER 0 and SACRIFICE can't both be paid with one object");
+        assertThatCode(() -> castCosts.validate(gameData, UUID.randomUUID(), card, CHOICES,
+                List.of(CostPayment.permanent(CostId.BEHOLD, PERMANENT), CostPayment.permanent(KICKER, PERMANENT))))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> castCosts.validate(gameData, UUID.randomUUID(), card, CHOICES,
+                List.of(CostPayment.permanent(CostId.SACRIFICE, UUID.randomUUID()),
+                        CostPayment.permanent(KICKER, PERMANENT))))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("A permanent a kicker taps may be sacrificed for a cost paid after it, but not tapped again")
+    void kickerTappedPermanentMayBeMovedLater() {
+        card.addStaticEffect(KickerEffect.tap(new PermanentIsLandPredicate(), "an untapped land"));
+        CastCosts castCosts = new CastCosts(null);
+
+        assertThatCode(() -> castCosts.validate(gameData, UUID.randomUUID(), card, CHOICES,
+                List.of(CostPayment.permanent(CostId.SACRIFICE, PERMANENT), CostPayment.permanent(KICKER, PERMANENT))))
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> castCosts.validate(gameData, UUID.randomUUID(), card, CHOICES,
+                List.of(CostPayment.permanents(CostId.CONSPIRE, List.of(PERMANENT)),
+                        CostPayment.permanent(KICKER, PERMANENT))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("The costs KICKER 0 and CONSPIRE can't both be paid with one object");
     }
 
     @Test

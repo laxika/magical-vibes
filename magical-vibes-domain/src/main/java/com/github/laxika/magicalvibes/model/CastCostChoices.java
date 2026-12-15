@@ -15,11 +15,10 @@ import java.util.List;
  * instance of offspring (CR 702.175b), one entry per payment, as a hand cast
  * names them. A payment naming no object is dropped.
  *
- * <p>The objects the kicker's costs name are {@link CostId#KICKER}'s, and those the repeated payments name (the
- * graveyard cards squad exiles, the hand cards it discards) are {@link CostId#REPEATED_COST}'s: entries of their own,
- * so they combine with the spell's own costs named through the entries above. The costs of the permission the
- * spell is cast through (retrace, jump-start, escape, flashback) are paid under {@link CostKey.Group#PERMISSION} keys
- * on the request, not here.
+ * <p>The objects its kicker, its buyback and its repeated payments take, and those of the permission the spell is
+ * cast through (retrace, jump-start, escape, flashback), are paid under their {@link CostKey}s
+ * ({@link CostKey.Group#KICKER}, {@link CostKey.Group#BUYBACK}, {@link CostKey.Group#REPEATED},
+ * {@link CostKey.Group#PERMISSION}) on the request, as a cast from hand names them, not here.
  *
  * <p>{@code modalXValue} is the X announced for a modal spell with {@code {X}} in its mana cost, whose mode selection
  * the cast's {@code xValue} carries instead (CR 601.2b); null announces none, which is X = 0.

@@ -62,12 +62,12 @@ class PlayCardRequestTest {
         @DisplayName("A payment named afterwards replaces the one of the same cost")
         void withPaymentReplaces() {
             PlayCardRequest request = PlayCardRequest.forCard(0)
-                    .pay(CostPayment.permanent(CostId.KICKER, FIRST))
+                    .pay(CostPayment.permanent(CostId.SPLICE, FIRST))
                     .pay(CostPayment.handCard(CostId.DISCARD, 1))
                     .build()
-                    .withPayment(CostPayment.permanent(CostId.KICKER, SECOND));
+                    .withPayment(CostPayment.permanent(CostId.SPLICE, SECOND));
 
-            assertThat(request.payment(CostId.KICKER).permanentIds()).containsExactly(SECOND);
+            assertThat(request.payment(CostId.SPLICE).permanentIds()).containsExactly(SECOND);
             assertThat(request.payment(CostId.DISCARD).handCardIndex()).isEqualTo(1);
             assertThat(request.withPayment(null)).isEqualTo(request);
         }
@@ -76,7 +76,7 @@ class PlayCardRequestTest {
         @DisplayName("Setting the payment list replaces every payment")
         void costPaymentsReplaces() {
             PlayCardRequest request = PlayCardRequest.forCard(0)
-                    .pay(CostPayment.permanent(CostId.KICKER, FIRST))
+                    .pay(CostPayment.permanent(CostId.SPLICE, FIRST))
                     .costPayments(List.of(CostPayment.handCard(CostId.DISCARD, 1)))
                     .build();
 
@@ -142,7 +142,7 @@ class PlayCardRequestTest {
         void bindsCostPayments() {
             String json = """
                     {"cardIndex":2,"kicked":true,"costPayments":[\
-                    {"costId":"KICKER","permanentIds":["11111111-2222-3333-4444-555555555555"],"handCardIndices":[1]},\
+                    {"costId":"SPLICE","permanentIds":["11111111-2222-3333-4444-555555555555"],"handCardIndices":[1]},\
                     {"costId":"DISCARD","handCardIndices":[3]}]}""";
 
             PlayCardRequest request = objectMapper.readValue(json, PlayCardRequest.class);
@@ -151,7 +151,7 @@ class PlayCardRequestTest {
             assertThat(request.kicked()).isTrue();
             assertThat(request.costPayments()).containsExactly(
                     CostPayment.handCard(CostId.DISCARD, 3),
-                    CostPayment.of(CostId.KICKER, List.of(FIRST), List.of(1), List.of()));
+                    CostPayment.of(CostId.SPLICE, List.of(FIRST), List.of(1), List.of()));
         }
 
         @Test
@@ -178,14 +178,14 @@ class PlayCardRequestTest {
         }
 
         @Test
-        @DisplayName("A repeated cost sent with a permanent is refused instead of dropping it")
-        void refusesRepeatedCostPermanent() {
+        @DisplayName("A graveyard exile sent with a permanent is refused instead of dropping it")
+        void refusesGraveyardExilePermanent() {
             String json = """
-                    {"cardIndex":0,"costPayments":[{"costId":"REPEATED_COST",\
-                    "permanentIds":["11111111-2222-3333-4444-555555555555"],"handCardIndices":[1]}]}""";
+                    {"cardIndex":0,"costPayments":[{"costId":"GRAVEYARD_EXILE",\
+                    "permanentIds":["11111111-2222-3333-4444-555555555555"],"graveyardCardIndices":[1]}]}""";
 
             assertThatThrownBy(() -> objectMapper.readValue(json, PlayCardRequest.class))
-                    .hasRootCauseMessage("The cost REPEATED_COST takes no permanent");
+                    .hasRootCauseMessage("The cost GRAVEYARD_EXILE takes no permanent");
         }
 
         @Test

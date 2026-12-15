@@ -32,8 +32,9 @@ import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
  * <p>A payment keyed to a cost of the spell ({@link CostKey}) goes through to the cast unrenamed on every route that
  * casts through the hand's pipeline, which checks it against the costs the cast has; a route that carries no cost
  * payments (a face-down or plotted card, foretelling, a land played from a graveyard) refuses one rather than
- * dropping it. The costs of the permission a graveyard, exile or library-top cast uses come keyed to their parts
- * ({@code PERMISSION} keys) and pass through like every other key.
+ * dropping it. The costs of the permission a graveyard, exile or library-top cast uses and those of the spell's kicker,
+ * buyback and repeated payments come keyed to their parts ({@code PERMISSION}, {@code KICKER}, {@code BUYBACK} and
+ * {@code REPEATED} keys) and pass through like every other key, the same on every route.
  *
  * <p>Validation failures surface as {@link IllegalArgumentException}/{@link IllegalStateException}
  * from the engine; callers decide whether to report them to a connection (backend) or swallow
@@ -141,20 +142,17 @@ public class PlayCardRequestDispatchService {
             // The Adventure is announced with every other cost and choice of the cast (CR 601.2b, 716.3), an
             // alternative cost it pays included (CR 118.9): with the Adventure already named, `alternateCost` can't
             // mean "cast the other face" as it does for a request that doesn't name it.
-            requireNoOptionalCostObjectsApart(request);
             castFromHand(gameData, player, request, Boolean.TRUE.equals(request.alternateCost()), true);
             return;
         }
         if (Boolean.TRUE.equals(request.fromLibraryTop())) {
             // A cast from the top of a library goes through the hand's cast pipeline, so it announces every cost and
-            // choice a cast from hand does (CR 601.2b), its permission's costs among its keyed payments, and its
-            // kicker's and repeated payments' objects in payments of their own.
+            // choice a cast from hand does (CR 601.2b), its permission's, kicker's, buyback's and repeated payments'
+            // costs among its keyed payments.
             gameService.playCardFromLibraryTop(gameData, player, handCastRequest(request,
                     Boolean.TRUE.equals(request.alternateCost()), Boolean.TRUE.equals(request.adventure()))
                     .castFaceDown(Boolean.TRUE.equals(request.morph()))
                     .libraryOwnerId(request.libraryOwnerId())
-                    .costChoices(CastCostChoices.naming(List.of(request.payment(CostId.KICKER),
-                            request.payment(CostId.REPEATED_COST))))
                     .build());
             return;
         }
@@ -191,7 +189,6 @@ public class PlayCardRequestDispatchService {
             }
             return;
         }
-        requireNoOptionalCostObjectsApart(request);
         // A cast forced onto its alternative cost announces every other choice with it (CR 601.2b, 118.9d), so it
         // takes the main route below; that route also casts an adventurer or Omen card's other face and plots.
         boolean alternateCost = Boolean.TRUE.equals(request.alternateCost());
@@ -288,16 +285,14 @@ public class PlayCardRequestDispatchService {
 
     /**
      * The cast from exile {@code request} makes, through the hand's cast pipeline as a cast from the top of a library
-     * does: every cost and choice a cast from hand announces (CR 601.2b), its permission's counter-removal cost among
-     * its keyed payments, and its kicker's and repeated payments' objects in payments of their own; as an adventurer card's
-     * Adventure when {@code adventure} (CR 716.3). Forcing the alternative cost casts it for its flashforward cost.
+     * does: every cost and choice a cast from hand announces (CR 601.2b), its permission's, kicker's, buyback's and
+     * repeated payments' costs among its keyed payments; as an adventurer card's Adventure when {@code adventure}
+     * (CR 716.3). Forcing the alternative cost casts it for its flashforward cost.
      */
     private static CastRequest exileCast(PlayCardRequest request, boolean adventure) {
         return handCastRequest(request, false, adventure)
                 .cardIndex(-1).cardId(request.fromExileCardId())
                 .flashforwardCast(Boolean.TRUE.equals(request.alternateCost()))
-                .costChoices(CastCostChoices.naming(List.of(request.payment(CostId.KICKER),
-                        request.payment(CostId.REPEATED_COST))))
                 .build();
     }
 
@@ -308,14 +303,14 @@ public class PlayCardRequestDispatchService {
      * alike (CR 601.2b): the permanent of {@link CostId#SACRIFICE}, those of {@link CostId#ALTERNATIVE_COST} as the
      * ones a tap alternative taps (named with a multi-permanent cost's, {@link CostId#ADDITIONAL_COST_SACRIFICE}, as a
      * cast from hand names them), the graveyard cards of {@link CostId#GRAVEYARD_EXILE} and the hand card of
-     * {@link CostId#DISCARD}. The objects its kicker and its repeated payments name come from payments of
-     * their own.
+     * {@link CostId#DISCARD}. The objects its kicker, its buyback and its repeated payments take come keyed to their
+     * parts, with the other keyed payments.
      */
     private static CastCostChoices costChoices(PlayCardRequest request) {
         return new CastCostChoices(List.of(request.payment(CostId.SACRIFICE),
                 request.payment(CostId.ALTERNATIVE_COST).as(CostId.ADDITIONAL_COST_SACRIFICE),
                 request.payment(CostId.GRAVEYARD_EXILE),
-                request.payment(CostId.DISCARD), request.payment(CostId.KICKER), request.payment(CostId.REPEATED_COST)),
+                request.payment(CostId.DISCARD)),
                 Boolean.TRUE.equals(request.payLifeForAdditionalCost()), Boolean.TRUE.equals(request.kicked()),
                 listOrEmpty(request.repeatedAdditionalCosts()), request.modalXValue());
     }
@@ -326,16 +321,6 @@ public class PlayCardRequestDispatchService {
      */
     private static CostPayment named(PlayCardRequest request, CostId costId) {
         return request.names(costId) ? request.payment(costId) : null;
-    }
-
-    /**
-     * Refuses a cast from hand that names its kicker's or its repeated payments' objects in the payments a cast from
-     * a graveyard, from exile or from the top of a library uses for them, which a cast from hand doesn't read.
-     */
-    private static void requireNoOptionalCostObjectsApart(PlayCardRequest request) {
-        if (!request.payment(CostId.KICKER).isEmpty() || !request.payment(CostId.REPEATED_COST).isEmpty()) {
-            throw new IllegalArgumentException("A cast from hand names its optional costs' objects with its other costs");
-        }
     }
 
     /** The request's payments keyed to a cost of the spell, which every cast route passes on as they are. */

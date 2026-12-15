@@ -1,6 +1,6 @@
 import {
-  addCostObjects, CostAction, CostKey, CostKeyGroup, nameCostObjects, partFor, paymentOf, PaysCosts, permissionParts,
-  sameCost
+  addCostObjects, CostAction, CostKey, CostKeyGroup, nameCostObjects, partFor, partsOf, paymentOf, PaysCosts,
+  permissionParts, sameCost
 } from './cost-payments';
 import type { CostPartView } from './websocket.service';
 
@@ -30,12 +30,10 @@ describe('nameCostObjects', () => {
   it('puts the objects of one cost of different kinds into one payment', () => {
     const message: PaysCosts = {};
 
-    nameCostObjects(message, 'KICKER', 'permanentIds', ['land']);
-    nameCostObjects(message, 'KICKER', 'handCardIndices', [1]);
-    nameCostObjects(message, 'KICKER', 'graveyardCardIndices', [4]);
+    nameCostObjects(message, 'BEHOLD', 'permanentIds', ['elf']);
+    nameCostObjects(message, 'BEHOLD', 'handCardIndices', [1]);
 
-    expect(message.costPayments).toEqual(
-      [{ costId: 'KICKER', permanentIds: ['land'], handCardIndices: [1], graveyardCardIndices: [4] }]);
+    expect(message.costPayments).toEqual([{ costId: 'BEHOLD', permanentIds: ['elf'], handCardIndices: [1] }]);
   });
 
   it('replaces what the slot named before', () => {
@@ -169,7 +167,7 @@ describe('sameCost', () => {
     expect(sameCost({ group: 'SPLICE', part: 1 }, { group: 'SPLICE', part: 2 })).toBe(false);
     expect(sameCost({ group: 'SPLICE', part: 1 }, { group: 'CONSPIRE', part: 1 })).toBe(false);
     expect(sameCost({ group: 'ADDITIONAL', part: 0, alternative: 0 }, { group: 'ADDITIONAL', part: 0 })).toBe(false);
-    expect(sameCost('KICKER', { group: 'KICKER', part: 0 })).toBe(false);
+    expect(sameCost('SACRIFICE', { group: 'KICKER', part: 0 })).toBe(false);
   });
 });
 
@@ -183,6 +181,16 @@ describe('permission parts', () => {
 
     expect(permissionParts(parts)).toEqual(parts.slice(0, 2));
     expect(permissionParts(undefined)).toEqual([]);
+  });
+
+  it('keeps only the parts of one group', () => {
+    const kicker = part(0, 'SACRIFICE', 'KICKER');
+    const buyback = part(0, 'DISCARD', 'BUYBACK');
+    const parts = [part(0, 'SACRIFICE'), kicker, buyback, part(0, 'DISCARD', 'REPEATED')];
+
+    expect(partsOf(parts, 'KICKER')).toEqual([kicker]);
+    expect(partsOf(parts, 'BUYBACK')).toEqual([buyback]);
+    expect(partsOf(null, 'REPEATED')).toEqual([]);
   });
 
   it('finds the one part that does an action, and none when no part or several parts do it', () => {

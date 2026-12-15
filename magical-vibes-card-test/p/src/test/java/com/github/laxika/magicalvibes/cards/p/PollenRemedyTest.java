@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.cards.s.StandardBearer;
 import com.github.laxika.magicalvibes.cards.v.VoiceOfAll;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -51,7 +51,7 @@ class PollenRemedyTest extends BaseCardTest {
 
         gs.playCard(gd, player1, CastRequest.forCard(0)
                 .damageAssignments(Map.of(spider.getId(), 3, player2.getId(), 3))
-                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId()))
+                .pay(CostPayment.permanent(CostKey.kicker(0), land.getId()))
                 .kicked(true).build());
         harness.passBothPriorities();
 
@@ -82,7 +82,7 @@ class PollenRemedyTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
                 .damageAssignments(Map.of(player2.getId(), 6))
-                .pay(CostPayment.permanent(CostId.SACRIFICE, nonland.getId())).kicked(true)
+                .pay(CostPayment.permanent(CostKey.kicker(0), nonland.getId())).kicked(true)
                 .build()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -203,7 +203,7 @@ class PollenRemedyTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
                 .damageAssignments(Map.of(player2.getId(), 3))
-                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId())).kicked(true).build()))
+                .pay(CostPayment.permanent(CostKey.kicker(0), land.getId())).kicked(true).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Prevention assignments must sum to 6");
     }
@@ -216,7 +216,7 @@ class PollenRemedyTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0)
                 .damageAssignments(Map.of(player2.getId(), 6))
-                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId())).kicked(true).build()))
+                .pay(CostPayment.permanent(CostKey.kicker(0), land.getId())).kicked(true).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.m.MeteorCrater;
 import com.github.laxika.magicalvibes.cards.m.MerfolkLooter;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -51,7 +51,7 @@ class DralnusPetTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         gs.playCard(gd, player1, CastRequest.forCard(0).kicked(true)
-                .pay(CostPayment.handCard(CostId.DISCARD, 1)).build());
+                .pay(CostPayment.handCard(CostKey.kicker(0), 1)).build());
         harness.passBothPriorities();
 
         Permanent pet = findPermanent(player1, "Dralnu's Pet");
@@ -70,7 +70,7 @@ class DralnusPetTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).kicked(true)
-                .pay(CostPayment.handCard(CostId.DISCARD, 1)).build()))
+                .pay(CostPayment.handCard(CostKey.kicker(0), 1)).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(pet, discarded);
     }
@@ -83,7 +83,7 @@ class DralnusPetTest extends BaseCardTest {
         addBaseMana();
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).kicked(true)
-                .pay(CostPayment.handCard(CostId.DISCARD, 1)).build()))
+                .pay(CostPayment.handCard(CostKey.kicker(0), 1)).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(pet, discarded);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(discarded);
@@ -99,7 +99,7 @@ class DralnusPetTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).kicked(true)
-                .pay(CostPayment.handCard(CostId.DISCARD, 0)).build()))
+                .pay(CostPayment.handCard(CostKey.kicker(0), 0)).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(pet);
         assertThat(gd.stack).isEmpty();
@@ -118,7 +118,7 @@ class DralnusPetTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         gs.playCard(gd, player1, CastRequest.forCard(0).kicked(true)
-                .pay(CostPayment.handCard(CostId.DISCARD, 1)).build());
+                .pay(CostPayment.handCard(CostKey.kicker(0), 1)).build());
         harness.activateAbility(player2, 0, null, null);
         harness.passBothPriorities();
         harness.handleCardChosen(player2, 0);

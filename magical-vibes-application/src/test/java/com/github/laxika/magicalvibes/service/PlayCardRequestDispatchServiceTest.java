@@ -664,42 +664,38 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
-    @DisplayName("A kicked graveyard cast routes with its kicker's and its repeated payments' objects apart")
-    void graveyardCastRoutesWithTheOptionalCostObjectsApart() {
-        UUID kickerLand = UUID.randomUUID();
+    @DisplayName("A kicked graveyard cast routes with its kicker's and its repeated payments' keyed payments as named")
+    void graveyardCastRoutesWithTheOptionalCostPaymentsAsNamed() {
+        CostPayment kicker = CostPayment.permanent(CostKey.kicker(0), UUID.randomUUID());
+        CostPayment repeated = CostPayment.of(CostKey.repeated(0), List.of(), List.of(1), List.of(3, 4));
         PlayCardRequest request = PlayCardRequest.forCard(0).flashback(true).kicked(true)
                 .repeatedAdditionalCosts(List.of("{0}"))
                 .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2)))
-                .pay(CostPayment.of(CostId.KICKER, List.of(kickerLand), List.of(2), List.of(5)))
-                .pay(CostPayment.of(CostId.REPEATED_COST, List.of(), List.of(1), List.of(3, 4))).build();
+                .pay(kicker).pay(repeated).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(0)
+                .pay(kicker).pay(repeated)
                 .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2)))
                 .costChoices(CastCostChoices.paying(true, List.of("{0}"))
-                        .with(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2)))
-                        .with(CostPayment.of(CostId.KICKER, List.of(kickerLand), List.of(2), List.of(5)))
-                        .with(CostPayment.of(CostId.REPEATED_COST, List.of(), List.of(1), List.of(3, 4))))
+                        .with(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))))
                 .build());
         verifyNoMoreInteractions(gameService);
     }
 
     @Test
-    @DisplayName("A cast from exile naming its repeated payments' objects routes with them in a payment of their own")
+    @DisplayName("A cast from exile naming its repeated payments' objects routes with their keyed payment as named")
     void exileCastNamingRepeatedPaymentObjectsRoutesWithThem() {
         UUID exileCardId = UUID.randomUUID();
+        CostPayment repeated = CostPayment.handCards(CostKey.repeated(0), List.of(0));
         PlayCardRequest request = PlayCardRequest.forCard(0).fromExileCardId(exileCardId)
-                .repeatedAdditionalCosts(List.of("{1}"))
-                .pay(CostPayment.handCards(CostId.REPEATED_COST, List.of(0))).build();
+                .repeatedAdditionalCosts(List.of("{1}")).pay(repeated).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId)
-                .repeatedAdditionalCosts(List.of("{1}"))
-                .costChoices(CastCostChoices.naming(
-                        List.of(CostPayment.handCards(CostId.REPEATED_COST, List.of(0)))))
-                .build());
+                .repeatedAdditionalCosts(List.of("{1}")).pay(repeated).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -829,7 +825,7 @@ class PlayCardRequestDispatchServiceTest {
     @Test
     @DisplayName("A payment keyed to a cost of the spell reaches a hand cast as it is named")
     void keyedPaymentReachesHandCast() {
-        CostPayment keyed = CostPayment.permanent(CostKey.of(CostKey.Group.KICKER, 0), UUID.randomUUID());
+        CostPayment keyed = CostPayment.permanent(CostKey.kicker(0), UUID.randomUUID());
 
         dispatchService.dispatch(gameData, player, plainCast(1).withPayment(keyed));
 
@@ -889,17 +885,6 @@ class PlayCardRequestDispatchServiceTest {
 
         verify(gameService).playAdventureCardFromGraveyard(eq(gameData), eq(player), eq(1), isNull(), isNull(),
                 eq(List.of()), isNull(), any(), eq(List.of(keyed)));
-        verifyNoMoreInteractions(gameService);
-    }
-
-    @Test
-    @DisplayName("A cast from hand naming its optional costs' objects apart is refused")
-    void handCastNamingOptionalCostObjectsApartIsRefused() {
-        PlayCardRequest request = plainCast(0)
-                .withPayment(CostPayment.permanents(CostId.KICKER, List.of(UUID.randomUUID())));
-
-        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, request))
-                .isInstanceOf(IllegalArgumentException.class);
         verifyNoMoreInteractions(gameService);
     }
 
@@ -1060,21 +1045,18 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
-    @DisplayName("A cast from library top routes its permission's counters and sacrifice and its kicker's objects apart")
-    void libraryTopCastRoutesPermissionAndKickerPaymentsApart() {
+    @DisplayName("A cast from library top routes its permission's counters and sacrifice and its kicker's keyed payments")
+    void libraryTopCastRoutesPermissionAndKickerPayments() {
         CostPayment permissionSacrifice = CostPayment.permanent(CostKey.permission(0), UUID.randomUUID());
         CostPayment counters = CostPayment.permanents(CostKey.permission(1), List.of(UUID.randomUUID()));
-        UUID kickerSacrificed = UUID.randomUUID();
+        CostPayment kicker = CostPayment.permanents(CostKey.kicker(0), List.of(UUID.randomUUID()));
         PlayCardRequest request = PlayCardRequest.forCard(0).fromLibraryTop(true).kicked(true).morph(true)
-                .pay(counters).pay(permissionSacrifice)
-                .pay(CostPayment.permanents(CostId.KICKER, List.of(kickerSacrificed))).build();
+                .pay(counters).pay(permissionSacrifice).pay(kicker).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromLibraryTop(gameData, player, CastRequest.forCard(0).kicked(true)
-                .castFaceDown(true).pay(counters).pay(permissionSacrifice)
-                .costChoices(CastCostChoices.naming(
-                        List.of(CostPayment.permanents(CostId.KICKER, List.of(kickerSacrificed))))).build());
+                .castFaceDown(true).pay(counters).pay(permissionSacrifice).pay(kicker).build());
         verifyNoMoreInteractions(gameService);
     }
 
