@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.SureStrike;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -64,7 +64,7 @@ class GraviticPunchTest extends BaseCardTest {
 
         UUID giantId = harness.getPermanentId(player1, "Hill Giant");
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetIds(List.of(giantId, player2.getId()))
-                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, 0)).build());
+                .pay(CostPayment.handCard(CostKey.permission(0), 0)).build());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 17);
@@ -181,7 +181,7 @@ class GraviticPunchTest extends BaseCardTest {
 
         UUID giantId = harness.getPermanentId(player1, "Hill Giant");
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetIds(List.of(giantId, player2.getId()))
-                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, 0)).build());
+                .pay(CostPayment.handCard(CostKey.permission(0), 0)).build());
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .extracting(card -> card.getId()).contains(discarded.getId()).doesNotContain(spell.getId());

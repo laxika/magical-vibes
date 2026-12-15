@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.n.NyxbornColossus;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -46,7 +46,7 @@ class EscapeVelocityTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId())
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2))).build());
+                .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1))).build());
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .containsExactlyInAnyOrder(first, second);
 
@@ -68,7 +68,7 @@ class EscapeVelocityTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId())
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1))).build()))
+                .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0))).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -91,20 +91,22 @@ class EscapeVelocityTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Escape cannot exile Escape Velocity itself as one of the two other cards")
-    void escapeCannotExileItself() {
+    @DisplayName("Escape's exiles count the graveyard without the spell, so its former index names the next card")
+    void escapeExileIndicesCountTheGraveyardWithoutTheSpell() {
         Permanent creature = addCreatureReady(player1, new NyxbornColossus());
         Card aura = new EscapeVelocity();
         Card first = new NyxbornColossus();
         Card second = new NyxbornColossus();
-        harness.setGraveyard(player1, List.of(aura, first, second));
+        Card third = new NyxbornColossus();
+        harness.setGraveyard(player1, List.of(first, aura, second, third));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(creature.getId())
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1))).build()))
-                .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(aura, first, second);
-        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(1).targetId(creature.getId())
+                .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(1, 2))).build());
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(second, third);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first);
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(aura));
     }
 }

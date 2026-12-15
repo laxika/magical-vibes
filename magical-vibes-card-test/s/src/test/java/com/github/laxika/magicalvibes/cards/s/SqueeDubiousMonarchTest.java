@@ -3,6 +3,9 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.g.GoblinPicker;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostKey;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -76,17 +79,23 @@ class SqueeDubiousMonarchTest extends BaseCardTest {
     }
 
     @Test
-    void cannotExileSqueeForItsOwnCastingCost() {
-        harness.setGraveyard(player1, List.of(new SqueeDubiousMonarch(),
-                new GoblinPicker(), new GoblinPicker(), new GoblinPicker(), new GoblinPicker()));
+    @DisplayName("Graveyard cast exiles count the graveyard without Squee, so its former index names the next card")
+    void graveyardCastExileIndicesCountTheGraveyardWithoutSquee() {
+        GoblinPicker before = new GoblinPicker();
+        SqueeDubiousMonarch squee = new SqueeDubiousMonarch();
+        List<GoblinPicker> after = List.of(new GoblinPicker(), new GoblinPicker(), new GoblinPicker(),
+                new GoblinPicker());
+        harness.setGraveyard(player1, List.of(before, squee, after.get(0), after.get(1), after.get(2), after.get(3)));
         harness.addMana(player1, ManaColor.RED, 4);
+        harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0, List.of(0, 1, 2, 3)))
-                .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        harness.assertInGraveyard(player1, "Squee, Dubious Monarch");
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(1)
+                .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(1, 2, 3, 4))).build());
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrderElementsOf(after);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(before);
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(squee));
     }
-
     @Test
     void cannotExileTheSameCardMoreThanOnce() {
         harness.setGraveyard(player1, List.of(new SqueeDubiousMonarch(),

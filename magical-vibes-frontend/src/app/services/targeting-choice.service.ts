@@ -2,11 +2,20 @@ import { Injectable, Signal, signal } from '@angular/core';
 import {
   WebsocketService, Game, MessageType, DelayedTriggerPayment, Card, Permanent, StackEntry, ActivatedAbilityView,
   ValidTargetsResponse, ModalOptionView, AlternativeCostView, AdditionalCostAlternativeView, CastPermissionView,
-  RepeatableCostOptionView, PlayCardMessage,
+  RepeatableCostOptionView, PlayCardMessage, CostPartView,
   AdditionalCostAlternativeKind
 } from './websocket.service';
 import { isPermanentArtifact, isPermanentCreature } from '../components/game/battlefield.utils';
-import { addCostObjects, nameCostObjects, paymentOf } from './cost-payments';
+import {
+  addCostObjects, CostAction, CostId, CostRef, nameCostObjects, partFor, paymentOf, permissionParts
+} from './cost-payments';
+
+/** One graveyard-exile or discard prompt of a graveyard cast: the cost it collects for and how many objects. */
+interface GraveyardCastStep {
+  key: CostRef | null;
+  count: number;
+  prompt: string;
+}
 
 /** The alternative of an "[A] or [B]" additional cost a hand cast pays, and what was picked to pay it. */
 /**
@@ -200,16 +209,13 @@ export class TargetingChoiceService {
     this.selectingGraveyardCastDiscard = false;
     this.graveyardCastDiscardCardIndex = -1;
     this.graveyardCastDiscardCardName = '';
-    this.pendingGraveyardCastDiscardHandIndex = null;
-    this.pendingGraveyardCastDiscardHandIndices = [];
     this.graveyardCastDiscardCount = 0;
     this.selectingGraveyardCastExile = false;
     this.graveyardCastExileCardIndex = -1;
     this.graveyardCastExileCardName = '';
     this.graveyardCastExileCount = 0;
-    this.graveyardCastExileLabel = '';
     this.graveyardCastExileSelectedIndices.set([]);
-    this.pendingGraveyardCastExileIndices = [];
+    this.clearGraveyardCastSteps();
     // Exile / library-top casting
     this.pendingFromExileCardId = null;
     this.pendingFromExileFlashforward = false;
@@ -219,6 +225,7 @@ export class TargetingChoiceService {
     this.pendingLibraryTopOwnerId = null;
     this.pendingZoneCastCardId = null;
     this.pendingZoneCard = null;
+    this.pendingZonePermissionParts = [];
     this.pendingExileCounterCostPermanentIds = [];
     this.selectingExileCounterCost = false;
     this.exileCounterCostCardName = '';
@@ -494,16 +501,32 @@ export class TargetingChoiceService {
   selectingGraveyardCastDiscard = false;
   graveyardCastDiscardCardIndex = -1;
   graveyardCastDiscardCardName = '';
-  private pendingGraveyardCastDiscardHandIndex: number | null = null;
-  private pendingGraveyardCastDiscardHandIndices: number[] = [];
   graveyardCastDiscardCount = 0;
+  /** What the open discard prompt asks for, as the player reads it. */
+  graveyardCastDiscardPrompt = '';
+  /** The hand cards picked so far in the open discard prompt. */
+  private graveyardCastDiscardSelected: number[] = [];
   selectingGraveyardCastExile = false;
   graveyardCastExileCardIndex = -1;
   graveyardCastExileCardName = '';
   graveyardCastExileCount = 0;
-  graveyardCastExileLabel = '';
+  /** What the open graveyard-exile prompt asks for, as the player reads it. */
+  graveyardCastExilePrompt = '';
   graveyardCastExileSelectedIndices = signal<number[]>([]);
-  private pendingGraveyardCastExileIndices: number[] = [];
+  /** The graveyard-exile prompts of the graveyard cast still to open, one per cost; the open one is not in it. */
+  private graveyardCastExileSteps: GraveyardCastStep[] = [];
+  /** The discard prompts of the graveyard cast still to open, one per cost; the open one is not in it. */
+  private graveyardCastDiscardSteps: GraveyardCastStep[] = [];
+  /** The cost the open graveyard-exile prompt collects for. */
+  private graveyardCastExileKey: CostRef | null = null;
+  /** The cost the open discard prompt collects for; null for a discard the cast's parts don't list. */
+  private graveyardCastDiscardKey: CostRef | null = null;
+  /** The graveyard cards earlier exile prompts of the cast took, as the graveyard shows them with the spell in it. */
+  private graveyardCastExileTaken: number[] = [];
+  /** The graveyard cards each finished exile prompt names for its cost, counted without the spell (CR 601.2a). */
+  private pendingGraveyardCastExiles: { key: CostRef; indices: number[] }[] = [];
+  /** The hand cards each finished discard prompt names for its cost; a null key is a discard no part lists. */
+  private pendingGraveyardCastDiscards: { key: CostRef | null; indices: number[] }[] = [];
   selectingGraveyardCastExilePermanent = false;
   graveyardCastExilePermanentCardIndex = -1;
   graveyardCastExilePermanentCardName = '';
@@ -515,7 +538,8 @@ export class TargetingChoiceService {
     const graveyard = playerIndex >= 0 ? game?.graveyards[playerIndex] ?? [] : [];
     return graveyard
       .map((card, index) => ({ card, index }))
-      .filter(entry => entry.index !== this.graveyardCastExileCardIndex);
+      .filter(entry => entry.index !== this.graveyardCastExileCardIndex
+        && !this.graveyardCastExileTaken.includes(entry.index));
   }
 
   // --- Exile / library-top casting state ---
@@ -537,6 +561,8 @@ export class TargetingChoiceService {
   exileCounterCostRequired = 0;
   exileCounterCostSelectedIds = signal<string[]>([]);
   private pendingExileCounterCostPermanentIds: string[] = [];
+  /** The PERMISSION parts the server lists for the permission the pending cast from exile or a library's top uses. */
+  private pendingZonePermissionParts: CostPartView[] = [];
 
   // --- Alternate casting cost state ---
   choosingAlternateCost = false;
@@ -2020,26 +2046,14 @@ export class TargetingChoiceService {
 
   startFlashbackTargeting(graveyardIndex: number, card: Card): void {
     this.pendingFlashback = true;
+    this.planGraveyardCastSteps(graveyardIndex, card);
     if (card.graveyardCastRequiresPermanentExile) {
       this.selectingGraveyardCastExilePermanent = true;
       this.graveyardCastExilePermanentCardIndex = graveyardIndex;
       this.graveyardCastExilePermanentCardName = card.name;
       return;
     }
-    if ((card.graveyardCastExileCount ?? 0) > 0) {
-      this.selectingGraveyardCastExile = true;
-      this.graveyardCastExileCardIndex = graveyardIndex;
-      this.graveyardCastExileCardName = card.name;
-      this.graveyardCastExileCount = card.graveyardCastExileCount ?? 0;
-      this.graveyardCastExileLabel = card.graveyardCastExileLabel ?? 'other cards';
-      this.graveyardCastExileSelectedIndices.set([]);
-      return;
-    }
-    if (card.graveyardCastRequiresDiscard) {
-      this.selectingGraveyardCastDiscard = true;
-      this.graveyardCastDiscardCardIndex = graveyardIndex;
-      this.graveyardCastDiscardCardName = card.name;
-      this.graveyardCastDiscardCount = card.graveyardCastDiscardCount ?? 1;
+    if (this.openNextGraveyardCastStep(graveyardIndex, card)) {
       return;
     }
     if (card.hasHarmonize) {
@@ -2049,36 +2063,107 @@ export class TargetingChoiceService {
     this.continueFlashbackPlay(graveyardIndex, card);
   }
 
-  selectGraveyardCastExilePermanent(permanentId: string): void {
-    if (!this.selectingGraveyardCastExilePermanent) return;
-    const graveyardIndex = this.graveyardCastExilePermanentCardIndex;
-    const game = this.gameSignal();
-    const playerIndex = game?.playerIds.indexOf(this.websocketService.currentUser?.userId ?? '') ?? -1;
-    const card = playerIndex >= 0 ? game?.graveyards[playerIndex]?.[graveyardIndex] : undefined;
-    if (!card) return;
-    this.pendingGraveyardCastExilePermanentId = permanentId;
-    this.selectingGraveyardCastExilePermanent = false;
-    this.graveyardCastExilePermanentCardIndex = -1;
-    this.graveyardCastExilePermanentCardName = '';
-    if ((card.graveyardCastExileCount ?? 0) > 0) {
+  /**
+   * Plans the graveyard-exile and discard prompts of a cast of {@code card} from the graveyard: one prompt for each
+   * EXILE_FROM_GRAVEYARD or DISCARD part of the permission the cast uses that asks for a fixed number of objects, each
+   * naming its own part's key. A card whose parts list no such cost gets one prompt from its exile or discard count.
+   */
+  private planGraveyardCastSteps(graveyardIndex: number, card: Card): void {
+    const parts = this.pendingPermissionParts(graveyardIndex);
+    const steps = (action: CostAction) => parts
+      .filter(part => part.action === action && part.count > 0)
+      .map(part => ({ key: part.key, count: part.count, prompt: part.label }));
+    this.graveyardCastExileSteps = steps('EXILE_FROM_GRAVEYARD');
+    const exileCount = card.graveyardCastExileCount ?? 0;
+    if (this.graveyardCastExileSteps.length === 0 && exileCount > 0) {
+      this.graveyardCastExileSteps = [{
+        key: partFor(parts, 'EXILE_FROM_GRAVEYARD')?.key ?? 'GRAVEYARD_EXILE',
+        count: exileCount,
+        prompt: `Exile ${exileCount} ${card.graveyardCastExileLabel ?? 'other cards'}`
+      }];
+    }
+    this.graveyardCastDiscardSteps = steps('DISCARD');
+    if (this.graveyardCastDiscardSteps.length === 0 && card.graveyardCastRequiresDiscard) {
+      const discardCount = card.graveyardCastDiscardCount ?? 1;
+      this.graveyardCastDiscardSteps = [{
+        key: partFor(parts, 'DISCARD')?.key ?? null,
+        count: discardCount,
+        prompt: `Discard ${discardCount} card${discardCount === 1 ? '' : 's'}`
+      }];
+    }
+  }
+
+  /** Opens the next planned graveyard-exile prompt, else the next discard prompt; false when none is left. */
+  private openNextGraveyardCastStep(graveyardIndex: number, card: Card): boolean {
+    const exile = this.graveyardCastExileSteps.shift();
+    if (exile) {
       this.selectingGraveyardCastExile = true;
       this.graveyardCastExileCardIndex = graveyardIndex;
       this.graveyardCastExileCardName = card.name;
-      this.graveyardCastExileCount = card.graveyardCastExileCount ?? 0;
-      this.graveyardCastExileLabel = card.graveyardCastExileLabel ?? 'other cards';
+      this.graveyardCastExileCount = exile.count;
+      this.graveyardCastExilePrompt = exile.prompt;
+      this.graveyardCastExileKey = exile.key;
       this.graveyardCastExileSelectedIndices.set([]);
-    } else if (card.graveyardCastRequiresDiscard) {
+      return true;
+    }
+    const discard = this.graveyardCastDiscardSteps.shift();
+    if (discard) {
       this.selectingGraveyardCastDiscard = true;
       this.graveyardCastDiscardCardIndex = graveyardIndex;
       this.graveyardCastDiscardCardName = card.name;
-      this.graveyardCastDiscardCount = card.graveyardCastDiscardCount ?? 1;
-    } else if (card.hasHarmonize) {
+      this.graveyardCastDiscardCount = discard.count;
+      this.graveyardCastDiscardPrompt = discard.prompt;
+      this.graveyardCastDiscardKey = discard.key;
+      this.graveyardCastDiscardSelected = [];
+      return true;
+    }
+    return false;
+  }
+
+  /** Goes on with a graveyard cast once a prompt is done: the next planned prompt, harmonize, targets, or sending. */
+  private continueGraveyardCastAfterStep(graveyardIndex: number, card: Card): void {
+    if (this.openNextGraveyardCastStep(graveyardIndex, card)) {
+      return;
+    }
+    if (card.hasHarmonize) {
       this.startHarmonizeSelection(graveyardIndex, card);
     } else if (card.needsTarget || card.additionalBeholdFlashbackOnly) {
       this.continueFlashbackPlay(graveyardIndex, card);
     } else {
       this.sendPlayCardMessage(graveyardIndex, null);
     }
+  }
+
+  /** Drops every planned, open and finished graveyard-exile and discard prompt of a graveyard cast. */
+  private clearGraveyardCastSteps(): void {
+    this.graveyardCastExileSteps = [];
+    this.graveyardCastDiscardSteps = [];
+    this.graveyardCastExileKey = null;
+    this.graveyardCastDiscardKey = null;
+    this.graveyardCastExileTaken = [];
+    this.graveyardCastExilePrompt = '';
+    this.graveyardCastDiscardPrompt = '';
+    this.graveyardCastDiscardSelected = [];
+    this.pendingGraveyardCastExiles = [];
+    this.pendingGraveyardCastDiscards = [];
+  }
+
+  private graveyardCardOfCast(graveyardIndex: number): Card | undefined {
+    const game = this.gameSignal();
+    const playerIndex = game?.playerIds.indexOf(this.websocketService.currentUser?.userId ?? '') ?? -1;
+    return playerIndex >= 0 ? game?.graveyards[playerIndex]?.[graveyardIndex] : undefined;
+  }
+
+  selectGraveyardCastExilePermanent(permanentId: string): void {
+    if (!this.selectingGraveyardCastExilePermanent) return;
+    const graveyardIndex = this.graveyardCastExilePermanentCardIndex;
+    const card = this.graveyardCardOfCast(graveyardIndex);
+    if (!card) return;
+    this.pendingGraveyardCastExilePermanentId = permanentId;
+    this.selectingGraveyardCastExilePermanent = false;
+    this.graveyardCastExilePermanentCardIndex = -1;
+    this.graveyardCastExilePermanentCardName = '';
+    this.continueGraveyardCastAfterStep(graveyardIndex, card);
   }
 
   cancelGraveyardCastExilePermanent(): void {
@@ -2089,11 +2174,13 @@ export class TargetingChoiceService {
     this.graveyardCastExilePermanentCardIndex = -1;
     this.graveyardCastExilePermanentCardName = '';
     this.pendingGraveyardCastExilePermanentId = null;
+    this.clearGraveyardCastSteps();
     this.pendingFlashback = false;
   }
 
   toggleGraveyardCastExile(index: number): void {
-    if (!this.selectingGraveyardCastExile || index === this.graveyardCastExileCardIndex) return;
+    if (!this.selectingGraveyardCastExile || index === this.graveyardCastExileCardIndex
+      || this.graveyardCastExileTaken.includes(index)) return;
     const selected = this.graveyardCastExileSelectedIndices();
     if (selected.includes(index)) {
       this.graveyardCastExileSelectedIndices.set(selected.filter(i => i !== index));
@@ -2107,35 +2194,27 @@ export class TargetingChoiceService {
   }
 
   confirmGraveyardCastExile(): void {
-    if (!this.selectingGraveyardCastExile
+    if (!this.selectingGraveyardCastExile || this.graveyardCastExileKey == null
         || this.graveyardCastExileSelectedIndices().length !== this.graveyardCastExileCount) return;
     const graveyardIndex = this.graveyardCastExileCardIndex;
-    const game = this.gameSignal();
-    const playerIndex = game?.playerIds.indexOf(this.websocketService.currentUser?.userId ?? '') ?? -1;
-    const card = playerIndex >= 0 ? game?.graveyards[playerIndex]?.[graveyardIndex] : undefined;
+    const card = this.graveyardCardOfCast(graveyardIndex);
     if (!card) return;
+    const selected = this.graveyardCastExileSelectedIndices();
     // Graveyard cast requests use indices after the spell itself is removed. The selection UI
     // displays the original graveyard, so shift choices that were below the spell down by one.
-    this.pendingGraveyardCastExileIndices = this.graveyardCastExileSelectedIndices()
-      .map(index => index > graveyardIndex ? index - 1 : index);
+    this.pendingGraveyardCastExiles.push({
+      key: this.graveyardCastExileKey,
+      indices: selected.map(index => index > graveyardIndex ? index - 1 : index)
+    });
+    this.graveyardCastExileTaken = [...this.graveyardCastExileTaken, ...selected];
     this.selectingGraveyardCastExile = false;
     this.graveyardCastExileCardIndex = -1;
     this.graveyardCastExileCardName = '';
     this.graveyardCastExileCount = 0;
-    this.graveyardCastExileLabel = '';
+    this.graveyardCastExilePrompt = '';
+    this.graveyardCastExileKey = null;
     this.graveyardCastExileSelectedIndices.set([]);
-    if (card.graveyardCastRequiresDiscard) {
-      this.selectingGraveyardCastDiscard = true;
-      this.graveyardCastDiscardCardIndex = graveyardIndex;
-      this.graveyardCastDiscardCardName = card.name;
-      this.graveyardCastDiscardCount = card.graveyardCastDiscardCount ?? 1;
-    } else if (card.hasHarmonize) {
-      this.startHarmonizeSelection(graveyardIndex, card);
-    } else if (card.needsTarget || card.additionalBeholdFlashbackOnly) {
-      this.continueFlashbackPlay(graveyardIndex, card);
-    } else {
-      this.sendPlayCardMessage(graveyardIndex, null);
-    }
+    this.continueGraveyardCastAfterStep(graveyardIndex, card);
   }
 
   cancelGraveyardCastExile(): void {
@@ -2146,9 +2225,8 @@ export class TargetingChoiceService {
     this.graveyardCastExileCardIndex = -1;
     this.graveyardCastExileCardName = '';
     this.graveyardCastExileCount = 0;
-    this.graveyardCastExileLabel = '';
     this.graveyardCastExileSelectedIndices.set([]);
-    this.pendingGraveyardCastExileIndices = [];
+    this.clearGraveyardCastSteps();
     this.pendingGraveyardCastExilePermanentId = null;
     this.pendingFlashback = false;
   }
@@ -2156,36 +2234,25 @@ export class TargetingChoiceService {
   selectGraveyardCastDiscardHandCard(handIndex: number): void {
     if (!this.selectingGraveyardCastDiscard) return;
     const graveyardIndex = this.graveyardCastDiscardCardIndex;
-    const game = this.gameSignal();
-    const playerIndex = game?.playerIds.indexOf(this.websocketService.currentUser?.userId ?? '') ?? -1;
-    const card = playerIndex >= 0 ? game?.graveyards[playerIndex]?.[graveyardIndex] : undefined;
+    const card = this.graveyardCardOfCast(graveyardIndex);
     if (!card) return;
-    if (this.pendingGraveyardCastDiscardHandIndex === handIndex
-      || this.pendingGraveyardCastDiscardHandIndices.includes(handIndex)) return;
-    const selectedIndices = [
-      ...(this.pendingGraveyardCastDiscardHandIndex == null
-        ? [] : [this.pendingGraveyardCastDiscardHandIndex]),
-      ...this.pendingGraveyardCastDiscardHandIndices,
-      handIndex
-    ];
-    if (selectedIndices.length < this.graveyardCastDiscardCount) {
-      this.pendingGraveyardCastDiscardHandIndex = selectedIndices[0];
-      this.pendingGraveyardCastDiscardHandIndices = selectedIndices.slice(1);
+    const taken = this.pendingGraveyardCastDiscards.flatMap(discard => discard.indices);
+    if (this.graveyardCastDiscardSelected.includes(handIndex) || taken.includes(handIndex)) return;
+    this.graveyardCastDiscardSelected = [...this.graveyardCastDiscardSelected, handIndex];
+    if (this.graveyardCastDiscardSelected.length < this.graveyardCastDiscardCount) {
       return;
     }
-    this.pendingGraveyardCastDiscardHandIndex = selectedIndices[0];
-    this.pendingGraveyardCastDiscardHandIndices = selectedIndices.slice(1);
+    this.pendingGraveyardCastDiscards.push({
+      key: this.graveyardCastDiscardKey, indices: this.graveyardCastDiscardSelected
+    });
+    this.graveyardCastDiscardSelected = [];
+    this.graveyardCastDiscardKey = null;
+    this.graveyardCastDiscardPrompt = '';
     this.selectingGraveyardCastDiscard = false;
     this.graveyardCastDiscardCardIndex = -1;
     this.graveyardCastDiscardCardName = '';
     this.graveyardCastDiscardCount = 0;
-    if (card.hasHarmonize) {
-      this.startHarmonizeSelection(graveyardIndex, card);
-    } else if (card.needsTarget || card.additionalBeholdFlashbackOnly) {
-      this.continueFlashbackPlay(graveyardIndex, card);
-    } else {
-      this.sendPlayCardMessage(graveyardIndex, null);
-    }
+    this.continueGraveyardCastAfterStep(graveyardIndex, card);
   }
 
   cancelGraveyardCastDiscard(): void {
@@ -2195,9 +2262,8 @@ export class TargetingChoiceService {
     this.selectingGraveyardCastDiscard = false;
     this.graveyardCastDiscardCardIndex = -1;
     this.graveyardCastDiscardCardName = '';
-    this.pendingGraveyardCastDiscardHandIndex = null;
-    this.pendingGraveyardCastDiscardHandIndices = [];
     this.graveyardCastDiscardCount = 0;
+    this.clearGraveyardCastSteps();
     this.pendingGraveyardCastExilePermanentId = null;
     this.pendingFlashback = false;
   }
@@ -2360,6 +2426,9 @@ export class TargetingChoiceService {
       this.pendingCastPermissionId = null;
     }
     if (message.type === MessageType.PLAY_CARD) {
+      this.pendingZonePermissionParts = [];
+    }
+    if (message.type === MessageType.PLAY_CARD) {
       if (this.pendingRepeatedAdditionalCosts.length > 0) {
         message.repeatedAdditionalCosts = this.pendingRepeatedAdditionalCosts;
       }
@@ -2371,6 +2440,23 @@ export class TargetingChoiceService {
       this.repeatedCostsAnnouncedFor = null;
     }
     this.websocketService.send(message);
+  }
+
+  /**
+   * The PERMISSION parts the server lists for the permission the cast being sent uses: for a cast from the caster's
+   * graveyard (the card at {@code cardIndex}), those of the permission it names among the card's ways to be cast, or
+   * the card's own when only one way applies; for a cast from exile or a library's top, those of the card it casts;
+   * none for a cast from hand.
+   */
+  private pendingPermissionParts(cardIndex: number): CostPartView[] {
+    if (this.pendingFlashback) {
+      const game = this.gameSignal();
+      const playerIndex = game?.playerIds.indexOf(this.websocketService.currentUser?.userId ?? '') ?? -1;
+      const card = playerIndex >= 0 ? game?.graveyards?.[playerIndex]?.[cardIndex] : undefined;
+      const named = card?.castPermissions?.find(permission => permission.id === this.pendingCastPermissionId);
+      return permissionParts(named ? named.parts : card?.costParts);
+    }
+    return this.pendingFromLibraryTop || this.pendingFromExileCardId != null ? this.pendingZonePermissionParts : [];
   }
 
   /**
@@ -2461,6 +2547,7 @@ export class TargetingChoiceService {
   /** Starts a cast from exile or the top of a library: a modal double-faced card's face first, whose kicker and free
       cast are that face's (CR 712.8c), then its optional costs and the rest of the cast. */
   private beginZoneCast(card: Card): void {
+    this.pendingZonePermissionParts = permissionParts(card.costParts);
     if (card.modalDoubleFaced && (card.modalOptions?.length ?? 0) > 0) {
       this.pendingCastFace = null;
       this.openZoneModePicker(card);
@@ -2617,6 +2704,9 @@ export class TargetingChoiceService {
       targetId
     };
     const costAlternative = this.takePendingCostAlternative(cardIndex);
+    const permission = this.pendingPermissionParts(cardIndex);
+    // The cost of the permission that does `action`, else the id the spell's own cost of that kind is named by.
+    const costFor = (action: CostAction, ownCost: CostId): CostRef => partFor(permission, action)?.key ?? ownCost;
     if (this.pendingAlternateExileHandIndex != null) {
       const alternateHandCardIndices = [this.pendingAlternateExileHandIndex,
         ...this.pendingAlternateHandCardIndices];
@@ -2650,20 +2740,25 @@ export class TargetingChoiceService {
       this.pendingAlternateCostPermanentIds = [];
     }
     this.pendingAlternativeCostWithoutX = false;
-    if (this.pendingGraveyardCastDiscardHandIndex != null) {
-      nameCostObjects(msg, 'DISCARD', 'handCardIndices', [this.pendingGraveyardCastDiscardHandIndex]);
-      this.pendingGraveyardCastDiscardHandIndex = null;
+    for (const discard of this.pendingGraveyardCastDiscards) {
+      if (discard.key != null) {
+        nameCostObjects(msg, discard.key, 'handCardIndices', discard.indices);
+      } else {
+        // A discard no part lists is the spell's own: one card under DISCARD, any more under DISCARDS
+        nameCostObjects(msg, 'DISCARD', 'handCardIndices', discard.indices.slice(0, 1));
+        if (discard.indices.length > 1) {
+          nameCostObjects(msg, 'DISCARDS', 'handCardIndices', discard.indices.slice(1));
+        }
+      }
     }
-    if (this.pendingGraveyardCastDiscardHandIndices.length > 0) {
-      nameCostObjects(msg, 'DISCARDS', 'handCardIndices', this.pendingGraveyardCastDiscardHandIndices);
-      this.pendingGraveyardCastDiscardHandIndices = [];
+    for (const exile of this.pendingGraveyardCastExiles) {
+      nameCostObjects(msg, exile.key, 'graveyardCardIndices', exile.indices);
     }
-    if (this.pendingGraveyardCastExileIndices.length > 0) {
-      nameCostObjects(msg, 'GRAVEYARD_EXILE', 'graveyardCardIndices', this.pendingGraveyardCastExileIndices);
-      this.pendingGraveyardCastExileIndices = [];
-    }
+    this.pendingGraveyardCastDiscards = [];
+    this.pendingGraveyardCastExiles = [];
     if (this.pendingGraveyardCastExilePermanentId != null) {
-      nameCostObjects(msg, 'SACRIFICE', 'permanentIds', [this.pendingGraveyardCastExilePermanentId]);
+      nameCostObjects(msg, costFor('EXILE_PERMANENT', 'SACRIFICE'), 'permanentIds',
+        [this.pendingGraveyardCastExilePermanentId]);
       this.pendingGraveyardCastExilePermanentId = null;
     }
     if (this.pendingBeholdPermanentId != null) {
@@ -2698,7 +2793,7 @@ export class TargetingChoiceService {
       this.pendingFlashback = false;
     }
     if (this.pendingHarmonizePermanentId != null) {
-      nameCostObjects(msg, 'ALTERNATIVE_COST', 'permanentIds', [this.pendingHarmonizePermanentId]);
+      nameCostObjects(msg, costFor('TAP', 'ALTERNATIVE_COST'), 'permanentIds', [this.pendingHarmonizePermanentId]);
       this.pendingHarmonizePermanentId = null;
     }
     if (this.pendingCommandCardId != null) {
@@ -2723,7 +2818,10 @@ export class TargetingChoiceService {
       this.pendingLibraryTopOwnerId = null;
     }
     if (this.pendingExileCounterCostPermanentIds.length > 0) {
-      nameCostObjects(msg, 'COUNTER_REMOVAL', 'permanentIds', this.pendingExileCounterCostPermanentIds);
+      const counterPart = partFor(permission, 'REMOVE_COUNTERS');
+      if (counterPart) {
+        nameCostObjects(msg, counterPart.key, 'permanentIds', this.pendingExileCounterCostPermanentIds);
+      }
       this.pendingExileCounterCostPermanentIds = [];
     }
     this.pendingZoneCard = null;
@@ -3544,16 +3642,13 @@ export class TargetingChoiceService {
     this.selectingGraveyardCastDiscard = false;
     this.graveyardCastDiscardCardIndex = -1;
     this.graveyardCastDiscardCardName = '';
-    this.pendingGraveyardCastDiscardHandIndex = null;
-    this.pendingGraveyardCastDiscardHandIndices = [];
     this.graveyardCastDiscardCount = 0;
     this.selectingGraveyardCastExile = false;
     this.graveyardCastExileCardIndex = -1;
     this.graveyardCastExileCardName = '';
     this.graveyardCastExileCount = 0;
-    this.graveyardCastExileLabel = '';
     this.graveyardCastExileSelectedIndices.set([]);
-    this.pendingGraveyardCastExileIndices = [];
+    this.clearGraveyardCastSteps();
     this.selectingGraveyardCastExilePermanent = false;
     this.graveyardCastExilePermanentCardIndex = -1;
     this.graveyardCastExilePermanentCardName = '';
@@ -3576,8 +3671,7 @@ export class TargetingChoiceService {
     this.resetTargetingState();
     this.pendingModalTargeting = false;
     this.pendingModalXValue = null;
-    this.pendingGraveyardCastDiscardHandIndex = null;
-    this.pendingGraveyardCastExileIndices = [];
+    this.clearGraveyardCastSteps();
     this.pendingPhyrexianLifeCount = null;
   }
 

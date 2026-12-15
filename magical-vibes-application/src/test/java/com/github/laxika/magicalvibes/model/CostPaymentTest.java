@@ -47,7 +47,7 @@ class CostPaymentTest {
         void listsAreUnmodifiableCopies() {
             List<UUID> permanents = new ArrayList<>(List.of(FIRST));
 
-            CostPayment payment = CostPayment.permanents(CostId.TAP, permanents);
+            CostPayment payment = CostPayment.permanents(CostId.CONSPIRE, permanents);
             permanents.add(SECOND);
 
             assertThat(payment.permanentIds()).containsExactly(FIRST);
@@ -59,7 +59,7 @@ class CostPaymentTest {
         @DisplayName("Each factory fills its own slot")
         void factoriesFillTheirSlot() {
             assertThat(CostPayment.permanent(CostId.SACRIFICE, FIRST).permanentIds()).containsExactly(FIRST);
-            assertThat(CostPayment.permanents(CostId.TAP, List.of(FIRST, SECOND)).permanentIds())
+            assertThat(CostPayment.permanents(CostId.CONSPIRE, List.of(FIRST, SECOND)).permanentIds())
                     .containsExactly(FIRST, SECOND);
             assertThat(CostPayment.handCard(CostId.DISCARD, 3).handCardIndices()).containsExactly(3);
             assertThat(CostPayment.handCards(CostId.DISCARDS, List.of(1, 2)).handCardIndices()).containsExactly(1, 2);
@@ -73,7 +73,7 @@ class CostPaymentTest {
         @DisplayName("A factory given nothing to name returns no payment")
         void factoriesReturnNullForNull() {
             assertThat(CostPayment.permanent(CostId.SACRIFICE, null)).isNull();
-            assertThat(CostPayment.permanents(CostId.TAP, null)).isNull();
+            assertThat(CostPayment.permanents(CostId.CONSPIRE, null)).isNull();
             assertThat(CostPayment.handCard(CostId.DISCARD, null)).isNull();
             assertThat(CostPayment.handCards(CostId.DISCARDS, null)).isNull();
             assertThat(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, null)).isNull();
@@ -128,8 +128,8 @@ class CostPaymentTest {
 
             assertThat(payment.as(CostId.BEHOLD_SELECTION))
                     .isEqualTo(CostPayment.of(CostId.BEHOLD_SELECTION, List.of(FIRST), List.of(1), List.of()));
-            assertThat(CostPayment.handCard(CostId.DISCARD, 1).as(CostId.RETRACE_DISCARD))
-                    .isEqualTo(CostPayment.handCard(CostId.RETRACE_DISCARD, 1));
+            assertThat(CostPayment.handCard(CostId.DISCARD, 1).as(CostId.ALTERNATIVE_COST_DISCARD))
+                    .isEqualTo(CostPayment.handCard(CostId.ALTERNATIVE_COST_DISCARD, 1));
         }
     }
 
@@ -159,18 +159,18 @@ class CostPaymentTest {
         @Test
         @DisplayName("Normalizing refuses a missing entry and two payments of one cost")
         void normalizeRefusesNullAndDuplicates() {
-            assertThatThrownBy(() -> CostPayment.normalize(Arrays.asList(CostPayment.none(CostId.TAP), null)))
+            assertThatThrownBy(() -> CostPayment.normalize(Arrays.asList(CostPayment.none(CostId.CONSPIRE), null)))
                     .isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> CostPayment.normalize(List.of(CostPayment.permanent(CostId.TAP, FIRST),
-                    CostPayment.permanent(CostId.TAP, SECOND))))
+            assertThatThrownBy(() -> CostPayment.normalize(List.of(CostPayment.permanent(CostId.CONSPIRE, FIRST),
+                    CostPayment.permanent(CostId.CONSPIRE, SECOND))))
                     .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("TAP");
+                    .hasMessageContaining("CONSPIRE");
         }
 
         @Test
         @DisplayName("Dropping empties keeps the payments that name something and the costs asked to be kept")
         void dropEmptyKeepsNamedAndKept() {
-            CostPayment tap = CostPayment.permanent(CostId.TAP, FIRST);
+            CostPayment tap = CostPayment.permanent(CostId.CONSPIRE, FIRST);
             List<CostPayment> payments = List.of(CostPayment.none(CostId.SACRIFICE), tap,
                     CostPayment.none(CostId.GRAVEYARD_EXILE));
 
@@ -182,9 +182,9 @@ class CostPaymentTest {
         @Test
         @DisplayName("Finding reads the entry of a cost, or nothing when there is none")
         void findReadsEntry() {
-            CostPayment tap = CostPayment.permanent(CostId.TAP, FIRST);
+            CostPayment tap = CostPayment.permanent(CostId.CONSPIRE, FIRST);
 
-            assertThat(CostPayment.find(List.of(tap), CostId.TAP)).isSameAs(tap);
+            assertThat(CostPayment.find(List.of(tap), CostId.CONSPIRE)).isSameAs(tap);
             assertThat(CostPayment.find(List.of(tap), CostId.SACRIFICE)).isNull();
             assertThat(CostPayment.findOrEmpty(List.of(tap), CostId.SACRIFICE))
                     .isEqualTo(CostPayment.none(CostId.SACRIFICE));
@@ -193,9 +193,9 @@ class CostPaymentTest {
         @Test
         @DisplayName("With replaces the entry of the same cost and adds a new one at the end")
         void withReplacesOrAdds() {
-            CostPayment tap = CostPayment.permanent(CostId.TAP, FIRST);
+            CostPayment tap = CostPayment.permanent(CostId.CONSPIRE, FIRST);
             CostPayment discard = CostPayment.handCard(CostId.DISCARD, 0);
-            CostPayment otherTap = CostPayment.permanent(CostId.TAP, SECOND);
+            CostPayment otherTap = CostPayment.permanent(CostId.CONSPIRE, SECOND);
 
             assertThat(CostPayment.with(List.of(tap, discard), otherTap)).containsExactly(otherTap, discard);
             assertThat(CostPayment.with(List.of(tap), discard)).containsExactly(tap, discard);
@@ -263,8 +263,6 @@ class CostPaymentTest {
                     .isInstanceOf(IllegalArgumentException.class);
             assertThatThrownBy(() -> CostPayment.handCards(CostId.ALTERNATIVE_COST_DISCARD, List.of(1, 2)))
                     .isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> CostPayment.handCards(CostId.RETRACE_DISCARD, List.of(1, 2)))
-                    .isInstanceOf(IllegalArgumentException.class);
         }
 
         @Test
@@ -301,9 +299,9 @@ class CostPaymentTest {
         void asRefusesMisfit() {
             CostPayment tapped = CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of(FIRST, SECOND));
 
-            assertThat(tapped.as(CostId.TAP).permanentIds()).containsExactly(FIRST, SECOND);
+            assertThat(tapped.as(CostId.CONSPIRE).permanentIds()).containsExactly(FIRST, SECOND);
             assertThatThrownBy(() -> tapped.as(CostId.SACRIFICE)).isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> CostPayment.handCard(CostId.DISCARD, 0).as(CostId.TAP))
+            assertThatThrownBy(() -> CostPayment.handCard(CostId.DISCARD, 0).as(CostId.CONSPIRE))
                     .isInstanceOf(IllegalArgumentException.class);
         }
 
@@ -405,7 +403,7 @@ class CostPaymentTest {
         @DisplayName("Finding, replacing, adding, moving and dropping work for keyed payments as for ids")
         void listOperationsWorkForKeys() {
             CostPayment kicked = CostPayment.permanent(kicker, FIRST);
-            CostPayment tap = CostPayment.permanent(CostId.TAP, FIRST);
+            CostPayment tap = CostPayment.permanent(CostId.CONSPIRE, FIRST);
             List<CostPayment> payments = List.of(tap, kicked);
 
             assertThat(CostPayment.find(payments, CostKey.of(CostKey.Group.KICKER, 0))).isSameAs(kicked);
@@ -416,7 +414,7 @@ class CostPaymentTest {
             assertThat(CostPayment.adding(payments, CostPayment.handCard(kicker, 2)))
                     .containsExactly(tap, CostPayment.of(kicker, List.of(FIRST), List.of(2), List.of()));
             assertThat(tap.as(kicker)).isEqualTo(kicked);
-            assertThat(kicked.as(CostId.TAP)).isEqualTo(tap);
+            assertThat(kicked.as(CostId.CONSPIRE)).isEqualTo(tap);
             assertThat(CostPayment.dropEmpty(List.of(CostPayment.none(kicker), CostPayment.none(firstAdditional),
                     tap), firstAdditional)).containsExactly(CostPayment.none(firstAdditional), tap);
         }

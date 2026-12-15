@@ -914,16 +914,29 @@ public class GameService {
     public void playAdventureCardFromGraveyard(GameData gameData, Player player, int cardIndex,
                                                 Integer xValue, UUID targetId, List<UUID> targetIds,
                                                 Map<UUID, Integer> damageAssignments, CastCostChoices costChoices) {
+        playAdventureCardFromGraveyard(gameData, player, cardIndex, xValue, targetId, targetIds, damageAssignments,
+                costChoices, List.of());
+    }
+
+    /**
+     * As the overload without {@code costPayments}, the cast also naming the objects the costs of the permission it
+     * is cast through take, each keyed to its part ({@code CostKey.permission}, CR 601.2b).
+     */
+    public void playAdventureCardFromGraveyard(GameData gameData, Player player, int cardIndex,
+                                                Integer xValue, UUID targetId, List<UUID> targetIds,
+                                                Map<UUID, Integer> damageAssignments, CastCostChoices costChoices,
+                                                List<CostPayment> costPayments) {
         Player actionPlayer = player;
         if (runAsActionIfNeeded(gameData,
                 () -> playAdventureCardFromGraveyard(gameData, actionPlayer, cardIndex, xValue,
-                        targetId, targetIds, damageAssignments, costChoices))) return;
+                        targetId, targetIds, damageAssignments, costChoices, costPayments))) return;
         synchronized (gameData) {
             requireNotControlledByAnotherPlayer(gameData, player);
             player = resolveActingPlayer(gameData, player);
             requirePriority(gameData, player);
             spellCastingService.playFlashbackSpell(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue)
                     .targetId(targetId).targetIds(targetIds).damageAssignments(damageAssignments)
+                    .costPayments(costPayments)
                     .costChoices(costChoices != null ? costChoices : CastCostChoices.NONE).adventure(true).build());
         }
     }

@@ -101,21 +101,6 @@ class UnderworldRageHoundTest extends BaseCardTest {
     }
 
     @Test
-    void escapeCannotExileTheCardBeingCast() {
-        UnderworldRageHound rageHound = new UnderworldRageHound();
-        harness.setGraveyard(player1, List.of(rageHound,
-                new UnderworldRageHound(), new UnderworldRageHound(), new UnderworldRageHound()));
-        harness.addMana(player1, ManaColor.RED, 1);
-        harness.addMana(player1, ManaColor.COLORLESS, 3);
-
-        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0, List.of(0, 1, 2)))
-                .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerGraveyards.get(player1.getId())).contains(rageHound).hasSize(4);
-        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.stack).isEmpty();
-    }
-
-    @Test
     void escapeCannotExileTheSameCardTwice() {
         harness.setGraveyard(player1, List.of(new UnderworldRageHound(),
                 new UnderworldRageHound(), new UnderworldRageHound(), new UnderworldRageHound()));

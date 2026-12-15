@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({UroTitanOfNaturesWrath.class, Forest.class, NyxbornColossus.class})
 class UroTitanOfNaturesWrathTest extends BaseCardTest {
@@ -136,18 +135,4 @@ class UroTitanOfNaturesWrathTest extends BaseCardTest {
         assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
     }
 
-    @Test
-    void cannotCountUroAmongFiveCardsExiledForEscape() {
-        harness.setGraveyard(player1, List.of(new UroTitanOfNaturesWrath(),
-                new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
-        harness.addMana(player1, ManaColor.GREEN, 2);
-        harness.addMana(player1, ManaColor.BLUE, 2);
-
-        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0, List.of(0, 1, 2, 3, 4)))
-                .isInstanceOf(IllegalStateException.class);
-
-        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(6);
-        assertThat(gd.exiledCards).isEmpty();
-        assertThat(gd.stack).isEmpty();
-    }
 }

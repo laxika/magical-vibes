@@ -63,7 +63,7 @@ class UnderworldChargerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0, List.of(0, 1)))
+        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0, List.of(1, 2)))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInGraveyard(player1, "Underworld Charger");
     }
@@ -118,22 +118,6 @@ class UnderworldChargerTest extends BaseCardTest {
         assertThat(permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(permanent.isEscaped()).isFalse();
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-    }
-
-    @Test
-    @DisplayName("Escape cannot exile Underworld Charger itself even with enough other cards")
-    void escapeCannotExileItself() {
-        harness.setGraveyard(player1, List.of(new UnderworldCharger(),
-                new NyxbornMarauder(), new NyxbornMarauder(), new NyxbornMarauder()));
-        harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.addMana(player1, ManaColor.COLORLESS, 4);
-
-        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0, List.of(0, 1, 2)))
-                .isInstanceOf(IllegalStateException.class);
-
-        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
-        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.stack).isEmpty();
     }
 
     @Test

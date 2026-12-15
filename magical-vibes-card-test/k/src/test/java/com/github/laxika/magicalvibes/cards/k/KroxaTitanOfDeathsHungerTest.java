@@ -152,17 +152,6 @@ class KroxaTitanOfDeathsHungerTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Can't exile Kroxa itself to pay its escape cost")
-    void cannotExileKroxaToPayItsOwnEscapeCost() {
-        prepareEscapeGraveyard(5);
-
-        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0, List.of(0, 1, 2, 3, 4)))
-                .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(6);
-        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-    }
-
-    @Test
     @DisplayName("Can't escape by paying only its normal mana cost")
     void cannotEscapeByPayingOnlyItsNormalManaCost() {
         List<Card> graveyard = new ArrayList<>();

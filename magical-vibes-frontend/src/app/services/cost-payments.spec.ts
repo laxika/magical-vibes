@@ -1,4 +1,8 @@
-import { addCostObjects, CostKey, nameCostObjects, paymentOf, PaysCosts, sameCost } from './cost-payments';
+import {
+  addCostObjects, CostAction, CostKey, CostKeyGroup, nameCostObjects, partFor, paymentOf, PaysCosts, permissionParts,
+  sameCost
+} from './cost-payments';
+import type { CostPartView } from './websocket.service';
 
 describe('nameCostObjects', () => {
   it('adds a payment of the cost naming the objects', () => {
@@ -104,7 +108,7 @@ describe('addCostObjects', () => {
 
 describe('paymentOf', () => {
   it('finds no payment for a cost the message does not name', () => {
-    expect(paymentOf({ costPayments: [{ costId: 'TAP', permanentIds: ['x'] }] }, 'SACRIFICE')).toBeUndefined();
+    expect(paymentOf({ costPayments: [{ costId: 'CONSPIRE', permanentIds: ['x'] }] }, 'SACRIFICE')).toBeUndefined();
     expect(paymentOf({}, 'SACRIFICE')).toBeUndefined();
   });
 });
@@ -166,5 +170,27 @@ describe('sameCost', () => {
     expect(sameCost({ group: 'SPLICE', part: 1 }, { group: 'CONSPIRE', part: 1 })).toBe(false);
     expect(sameCost({ group: 'ADDITIONAL', part: 0, alternative: 0 }, { group: 'ADDITIONAL', part: 0 })).toBe(false);
     expect(sameCost('KICKER', { group: 'KICKER', part: 0 })).toBe(false);
+  });
+});
+
+describe('permission parts', () => {
+  const part = (index: number, action: CostAction, group: CostKeyGroup = 'PERMISSION'): CostPartView =>
+    ({ key: { group, part: index, alternative: -1 }, label: action, action, count: 1, permanents: 'ONE',
+      handCards: 'NONE', graveyardCards: 'NONE' });
+
+  it('keeps only the parts under a PERMISSION key', () => {
+    const parts = [part(0, 'SACRIFICE'), part(1, 'REMOVE_COUNTERS'), part(0, 'SACRIFICE', 'KICKER')];
+
+    expect(permissionParts(parts)).toEqual(parts.slice(0, 2));
+    expect(permissionParts(undefined)).toEqual([]);
+  });
+
+  it('finds the one part that does an action, and none when no part or several parts do it', () => {
+    const counters = part(1, 'REMOVE_COUNTERS');
+    const parts = [part(0, 'SACRIFICE'), counters, part(2, 'SACRIFICE')];
+
+    expect(partFor(parts, 'REMOVE_COUNTERS')).toBe(counters);
+    expect(partFor(parts, 'DISCARD')).toBeUndefined();
+    expect(partFor(parts, 'SACRIFICE')).toBeUndefined();
   });
 });

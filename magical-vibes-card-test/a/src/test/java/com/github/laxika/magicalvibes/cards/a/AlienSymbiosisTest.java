@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -50,7 +50,7 @@ class AlienSymbiosisTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId())
-                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, 0))
+                .pay(CostPayment.handCard(CostKey.permission(0), 0))
                 .build());
         harness.passBothPriorities();
 
@@ -118,7 +118,7 @@ class AlienSymbiosisTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId())
-                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, 0)).build()))
+                .pay(CostPayment.handCard(CostKey.permission(0), 0)).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInGraveyard(player1, "Alien Symbiosis");
@@ -138,7 +138,7 @@ class AlienSymbiosisTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId())
-                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, 1))
+                .pay(CostPayment.handCard(CostKey.permission(0), 1))
                 .build());
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -160,7 +160,7 @@ class AlienSymbiosisTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId())
-                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, 0)).build()))
+                .pay(CostPayment.handCard(CostKey.permission(0), 0)).build()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Cannot cast sorcery-speed spell from a graveyard now");
 
@@ -182,7 +182,7 @@ class AlienSymbiosisTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(first.getId())
-                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, 0))
+                .pay(CostPayment.handCard(CostKey.permission(0), 0))
                 .build());
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         gd.playerBattlefields.get(player2.getId()).remove(first);
@@ -194,7 +194,7 @@ class AlienSymbiosisTest extends BaseCardTest {
                 .filter(i -> gd.playerGraveyards.get(player1.getId()).get(i) instanceof AlienSymbiosis)
                 .findFirst().orElseThrow();
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(auraIndex).targetId(second.getId())
-                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, 0)).build());
+                .pay(CostPayment.handCard(CostKey.permission(0), 0)).build());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Alien Symbiosis");

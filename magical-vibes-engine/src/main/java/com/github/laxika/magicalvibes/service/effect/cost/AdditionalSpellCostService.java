@@ -439,7 +439,7 @@ public class AdditionalSpellCostService {
             List<Integer> exiled = choices.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices();
             return new CostSelection(sacrificePermanentId, exiled.isEmpty() ? null : exiled,
                     choices.payment(CostId.DISCARD).handCardIndex(), null, 0, -1,
-                    choices.payment(CostId.TAP).permanentIds(), null, null, List.of(), List.of(), null, null,
+                    choices.payment(CostId.ADDITIONAL_COST_SACRIFICE).permanentIds(), null, null, List.of(), List.of(), null, null,
                     choices.payLifeForAdditionalCost());
         }
 

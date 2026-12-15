@@ -150,20 +150,6 @@ class ElspethSunsNemesisTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
 
-    @Test
-    void escapeCannotExileElspethItself() {
-        ElspethSunsNemesis elspeth = new ElspethSunsNemesis();
-        harness.setGraveyard(player1, List.of(elspeth, new GrizzlyBears(), new GrizzlyBears(),
-                new GrizzlyBears(), new GrizzlyBears()));
-        harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.addMana(player1, ManaColor.COLORLESS, 4);
-        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0, List.of(0, 1, 2, 3)))
-                .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(5).contains(elspeth);
-        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.stack).isEmpty();
-    }
-
     private Permanent addReadyElspeth(int loyalty) {
         Permanent permanent = harness.addToBattlefieldAndReturn(player1, new ElspethSunsNemesis());
         permanent.setCounterCount(CounterType.LOYALTY, loyalty);

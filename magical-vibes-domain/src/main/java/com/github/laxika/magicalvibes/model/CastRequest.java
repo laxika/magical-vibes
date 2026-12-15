@@ -39,7 +39,7 @@ import java.util.UUID;
  * is paid), which also announces the alternative of an "[A] or [B]" cost paid;
  * {@code costChoices} carries them for a cast from a graveyard, exile or the top of a library
  * ({@link CastCostChoices}). {@code chosenCounterTypes} are the kinds of counter a counter-removal cost removes, one
- * per permanent of {@link CostId#COUNTER_REMOVAL} in order, as far as they are chosen: a cast stopped to ask for the
+ * per permanent the permission's counter-removal cost names (its {@link CostKey.Group#PERMISSION} part) in order, as far as they are chosen: a cast stopped to ask for the
  * next kind is made again with it added (CR 601.2h).
  */
 public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalXValue, UUID targetId,

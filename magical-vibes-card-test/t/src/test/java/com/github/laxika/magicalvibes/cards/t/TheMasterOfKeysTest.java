@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -131,7 +131,7 @@ class TheMasterOfKeysTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(target.getId())
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))).build());
+                .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2))).build());
         gd.playerBattlefields.get(player2.getId()).remove(target);
         resolveAllTriggers();
 

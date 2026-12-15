@@ -2728,3 +2728,120 @@ describe('TargetingChoiceService modal double-faced card cast', () => {
     expect(none.casts()).toHaveLength(1);
   });
 });
+
+describe('TargetingChoiceService permission costs', () => {
+  const firstPart = { group: 'PERMISSION', part: 0, alternative: -1 } as const;
+  const bear = { id: 'bear', tapped: false, summoningSick: false, counters: { PLUS_ONE_PLUS_ONE: 1 },
+    card: { id: 'bear-card', name: 'Grizzly Bears', type: 'CREATURE',
+      activatedAbilities: [] } } as unknown as Permanent;
+
+  function service(graveyard: Card[]) {
+    const sent: any[] = [];
+    const ws = { currentUser: { userId: ME },
+      send: (message: any) => sent.push(message) } as unknown as WebsocketService;
+    const targeting = new TargetingChoiceService(ws);
+    targeting.init(signal({ ...gameWithPriority(), graveyards: [graveyard, []] } as unknown as Game),
+      () => [bear], () => [], () => 1);
+    return { targeting, sent };
+  }
+
+  it('sends the creature harmonize taps under the key the server lists for that part', () => {
+    const whisper = { id: 'whisper', name: 'Unending Whisper', type: 'SORCERY', manaCost: '{U}', keywords: [],
+      activatedAbilities: [], needsTarget: false, hasHarmonize: true,
+      costParts: [{ key: firstPart, label: 'Tap up to one untapped creature', action: 'TAP', count: 0,
+        permanents: 'ONE', handCards: 'NONE', graveyardCards: 'NONE' }] } as unknown as Card;
+    const { targeting, sent } = service([whisper]);
+
+    targeting.startHarmonizeSelection(0, whisper);
+    targeting.toggleHarmonizeCreature('bear');
+    targeting.confirmHarmonize();
+
+    const cast = sent[sent.length - 1];
+    expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, flashback: true });
+    expect(paymentOf(cast, firstPart)?.permanentIds).toEqual(['bear']);
+    expect(paymentOf(cast, 'ALTERNATIVE_COST')).toBeUndefined();
+  });
+
+  it('sends the creatures a cast from exile removes counters from under the key of its counter-removal part', () => {
+    const exiled = { id: 'exiled', name: 'Champion of the Weird', type: 'CREATURE', manaCost: '{3}{B}',
+      keywords: [], activatedAbilities: [], needsTarget: false, modalChoicesMax: 0, exileCastCounterCost: 1,
+      costParts: [{ key: firstPart, label: 'Remove counters', action: 'REMOVE_COUNTERS', count: 0, permanents: 'ANY',
+        handCards: 'NONE', graveyardCards: 'NONE' }] } as unknown as Card;
+    const { targeting, sent } = service([]);
+
+    targeting.startExilePlay(exiled);
+    expect(targeting.selectingExileCounterCost).toBe(true);
+    targeting.toggleExileCounterCostPermanent('bear');
+    targeting.confirmExileCounterCost();
+
+    const cast = sent[sent.length - 1];
+    expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, fromExileCardId: 'exiled' });
+    expect(cast.costPayments).toEqual([{ costId: firstPart, permanentIds: ['bear'] }]);
+  });
+
+  it('sends the cards an escape exiles under its part\'s key, counted once the escaping card has left', () => {
+    const exileKey = { group: 'PERMISSION', part: 1, alternative: -1 } as const;
+    const oblivion = { id: 'oblivion', name: 'Sweet Oblivion', type: 'SORCERY', manaCost: '{1}{U}', keywords: [],
+      activatedAbilities: [], needsTarget: false, graveyardCastExileCount: 2, graveyardCastExileLabel: 'other cards',
+      costParts: [{ key: exileKey, label: 'Exile 2 other cards', action: 'EXILE_FROM_GRAVEYARD', count: 2,
+        permanents: 'NONE', handCards: 'NONE', graveyardCards: 'ANY' }] } as unknown as Card;
+    const other = { id: 'other', name: 'Forest', type: 'LAND' } as unknown as Card;
+    const { targeting, sent } = service([other, oblivion, other]);
+
+    targeting.startFlashbackTargeting(1, oblivion);
+    expect(targeting.graveyardCastExilePrompt).toBe('Exile 2 other cards');
+    targeting.toggleGraveyardCastExile(0);
+    targeting.toggleGraveyardCastExile(2);
+    targeting.confirmGraveyardCastExile();
+
+    const cast = sent[sent.length - 1];
+    expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, flashback: true });
+    expect(cast.costPayments).toEqual([{ costId: exileKey, graveyardCardIndices: [0, 1] }]);
+  });
+
+  it('prompts once per graveyard-exile part and per discard part, each sent under its own key', () => {
+    const key = (part: number) => ({ group: 'PERMISSION', part, alternative: -1 }) as const;
+    const part = (index: number, label: string, action: string, count: number, hand: boolean) => ({
+      key: key(index), label, action, count, permanents: 'NONE', handCards: hand ? 'ANY' : 'NONE',
+      graveyardCards: hand ? 'NONE' : 'ANY' });
+    const spell = { id: 'spell', name: 'Granted Spell', type: 'SORCERY', manaCost: '{2}', keywords: [],
+      activatedAbilities: [], needsTarget: false, graveyardCastExileCount: 3, graveyardCastRequiresDiscard: true,
+      graveyardCastDiscardCount: 3,
+      costParts: [part(0, 'Exile 1 creature card', 'EXILE_FROM_GRAVEYARD', 1, false),
+        part(1, 'Discard a card', 'DISCARD', 1, true),
+        part(2, 'Exile 2 other cards', 'EXILE_FROM_GRAVEYARD', 2, false),
+        part(3, 'Discard two cards', 'DISCARD', 2, true)] } as unknown as Card;
+    const other = { id: 'other', name: 'Forest', type: 'LAND' } as unknown as Card;
+    const { targeting, sent } = service([other, spell, other, other]);
+
+    targeting.startFlashbackTargeting(1, spell);
+    expect(targeting.graveyardCastExilePrompt).toBe('Exile 1 creature card');
+    expect(targeting.graveyardCastExileCount).toBe(1);
+    targeting.toggleGraveyardCastExile(3);
+    targeting.confirmGraveyardCastExile();
+
+    expect(targeting.graveyardCastExilePrompt).toBe('Exile 2 other cards');
+    expect(targeting.graveyardCastExileChoices.map(choice => choice.index)).toEqual([0, 2]);
+    targeting.toggleGraveyardCastExile(3);
+    targeting.toggleGraveyardCastExile(0);
+    targeting.toggleGraveyardCastExile(2);
+    targeting.confirmGraveyardCastExile();
+
+    expect(targeting.selectingGraveyardCastDiscard).toBe(true);
+    expect(targeting.graveyardCastDiscardPrompt).toBe('Discard a card');
+    targeting.selectGraveyardCastDiscardHandCard(4);
+    expect(targeting.graveyardCastDiscardPrompt).toBe('Discard two cards');
+    targeting.selectGraveyardCastDiscardHandCard(4);
+    targeting.selectGraveyardCastDiscardHandCard(0);
+    targeting.selectGraveyardCastDiscardHandCard(2);
+
+    const cast = sent[sent.length - 1];
+    expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, flashback: true });
+    expect(cast.costPayments).toEqual([
+      { costId: key(1), handCardIndices: [4] },
+      { costId: key(3), handCardIndices: [0, 2] },
+      { costId: key(0), graveyardCardIndices: [2] },
+      { costId: key(2), graveyardCardIndices: [0, 1] }
+    ]);
+  });
+});

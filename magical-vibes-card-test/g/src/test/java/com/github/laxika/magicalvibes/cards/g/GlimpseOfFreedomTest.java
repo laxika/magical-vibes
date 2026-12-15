@@ -95,21 +95,6 @@ class GlimpseOfFreedomTest extends BaseCardTest {
     }
 
     @Test
-    void cannotExileItselfToPayEscapeCost() {
-        GlimpseOfFreedom glimpse = new GlimpseOfFreedom();
-        harness.setGraveyard(player1, List.of(glimpse,
-                new NyxbornCourser(), new NyxbornCourser(), new NyxbornCourser(),
-                new NyxbornCourser(), new NyxbornCourser()));
-        harness.addMana(player1, ManaColor.BLUE, 1);
-        harness.addMana(player1, ManaColor.COLORLESS, 2);
-
-        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0, List.of(0, 1, 2, 3, 4)))
-                .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(6).contains(glimpse);
-        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-    }
-
-    @Test
     void cannotCountTheSameCardTwiceForEscapeCost() {
         GlimpseOfFreedom glimpse = new GlimpseOfFreedom();
         harness.setGraveyard(player1, List.of(glimpse,

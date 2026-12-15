@@ -132,18 +132,6 @@ class LoathsomeChimeraTest extends BaseCardTest {
     }
 
     @Test
-    void escapeCannotExileTheSpellItself() {
-        harness.setGraveyard(player1, List.of(new LoathsomeChimera(),
-                new LoathsomeChimera(), new LoathsomeChimera(), new LoathsomeChimera()));
-        harness.addMana(player1, ManaColor.GREEN, 1);
-        harness.addMana(player1, ManaColor.COLORLESS, 4);
-
-        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0, List.of(0, 1, 2)))
-                .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-    }
-
-    @Test
     void escapeRequiresItsFiveManaCost() {
         harness.setGraveyard(player1, List.of(new LoathsomeChimera(),
                 new LoathsomeChimera(), new LoathsomeChimera(), new LoathsomeChimera()));

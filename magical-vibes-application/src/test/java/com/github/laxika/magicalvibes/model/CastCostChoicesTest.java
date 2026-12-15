@@ -32,7 +32,7 @@ class CastCostChoicesTest {
         @Test
         @DisplayName("The same payments in another order are the same choices")
         void orderDoesNotMatter() {
-            CostPayment tap = CostPayment.permanent(CostId.TAP, FIRST);
+            CostPayment tap = CostPayment.permanent(CostId.ADDITIONAL_COST_SACRIFICE, FIRST);
             CostPayment discard = CostPayment.handCard(CostId.DISCARD, 1);
 
             assertThat(CastCostChoices.naming(List.of(tap, discard)))
@@ -49,10 +49,11 @@ class CastCostChoicesTest {
         @DisplayName("With replaces the payment of the same cost and leaves the others")
         void withReplaces() {
             CostPayment discard = CostPayment.handCard(CostId.DISCARD, 1);
-            CastCostChoices choices = CastCostChoices.naming(List.of(CostPayment.permanent(CostId.TAP, FIRST), discard))
-                    .with(CostPayment.permanent(CostId.TAP, SECOND));
+            CastCostChoices choices = CastCostChoices.naming(List.of(
+                    CostPayment.permanent(CostId.ADDITIONAL_COST_SACRIFICE, FIRST), discard))
+                    .with(CostPayment.permanent(CostId.ADDITIONAL_COST_SACRIFICE, SECOND));
 
-            assertThat(choices.payment(CostId.TAP).permanentIds()).containsExactly(SECOND);
+            assertThat(choices.payment(CostId.ADDITIONAL_COST_SACRIFICE).permanentIds()).containsExactly(SECOND);
             assertThat(choices.payment(CostId.DISCARD)).isEqualTo(discard);
             assertThat(choices.with(null)).isEqualTo(choices);
         }

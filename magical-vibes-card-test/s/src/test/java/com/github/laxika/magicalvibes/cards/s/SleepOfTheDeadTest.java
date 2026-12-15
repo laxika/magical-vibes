@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.n.NyxbornColossus;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -88,7 +88,7 @@ class SleepOfTheDeadTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(target.getId())
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3))).build());
+                .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2))).build());
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(first, second, third);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -114,7 +114,7 @@ class SleepOfTheDeadTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(target.getId())
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2))).build()))
+                .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1))).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell, first, second);
@@ -122,23 +122,4 @@ class SleepOfTheDeadTest extends BaseCardTest {
         assertThat(target.isTapped()).isFalse();
     }
 
-    @Test
-    void escapeCannotExileTheSpellItselfToPayItsCost() {
-        Permanent target = harness.addToBattlefieldAndReturn(player2, new NyxbornColossus());
-        SleepOfTheDead spell = new SleepOfTheDead();
-        Forest first = new Forest();
-        Forest second = new Forest();
-        Forest third = new Forest();
-        harness.setGraveyard(player1, List.of(spell, first, second, third));
-        harness.addMana(player1, ManaColor.BLUE, 1);
-        harness.addMana(player1, ManaColor.COLORLESS, 2);
-
-        harness.ensurePriority(player1);
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(target.getId())
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))).build()))
-                .isInstanceOf(IllegalStateException.class);
-
-        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell, first, second, third);
-        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-    }
 }

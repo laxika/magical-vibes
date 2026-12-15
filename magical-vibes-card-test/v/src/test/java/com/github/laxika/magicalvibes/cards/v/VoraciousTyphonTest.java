@@ -100,17 +100,6 @@ class VoraciousTyphonTest extends BaseCardTest {
     }
 
     @Test
-    void escapeCannotExileTheCardBeingCast() {
-        harness.setGraveyard(player1, List.of(new VoraciousTyphon(),
-                new NyxbornColossus(), new NyxbornColossus(), new NyxbornColossus(), new NyxbornColossus()));
-        harness.addMana(player1, ManaColor.GREEN, 2);
-        harness.addMana(player1, ManaColor.COLORLESS, 5);
-
-        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0, List.of(0, 1, 2, 3)))
-                .isInstanceOf(IllegalStateException.class);
-    }
-
-    @Test
     void escapeCannotExileTheSameCardMoreThanOnce() {
         harness.setGraveyard(player1, List.of(new VoraciousTyphon(),
                 new NyxbornColossus(), new NyxbornColossus(), new NyxbornColossus(), new NyxbornColossus()));

@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SweetOblivion;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -153,7 +153,7 @@ class GeistOfRegretTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3, 4))).build());
+                .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2, 3))).build());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player1.getId());
@@ -181,7 +181,7 @@ class GeistOfRegretTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3, 4))).build());
+                .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2, 3))).build());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
         resolveAllTriggers();

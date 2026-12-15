@@ -372,8 +372,11 @@ offered cost, and the dispatch stops renaming. One casting pipeline reads the pa
 - **Key.** `CostKey(Group group, int part, int alternative)`, a typed domain record (`model/`). `Group`: `ADDITIONAL`,
   `KICKER`, `BUYBACK`, `REPEATED`, `ALTERNATIVE`, `PERMISSION`, `IMPOSED`, `CASUALTY`, `CONSPIRE`, `SPLICE`. `part` is the
   cost effect's position within its group; `alternative` is the chosen side of an "[A] or [B]" cost, -1 otherwise.
-  `ALTERNATIVE` and `PERMISSION` parts are relative to the request's `alternativeCostId` / `castPermissionId` (one
-  alternative cost per spell, CR 118.9a), so the key never repeats those ids.
+  `ALTERNATIVE` parts are relative to the request's `alternativeCostId` (one alternative cost per spell, CR 118.9a),
+  so the key never repeats that id. `PERMISSION` parts are relative to the permission the cast uses: from a graveyard
+  the request's `castPermissionId` or the only one that applies; from a library's top or exile the one
+  `CastingPermissionService` finds, which the request doesn't name. `CastCosts.CastChoices` therefore carries the
+  cast's `CastSource`, not a `castPermissionId` (step 2).
 - **One enumeration.** An engine class (working name `CastCosts`) lists a cast's
   `PayableCost(CostKey key, String label, Object cost, Takes permanents, Takes handCards, Takes graveyardCards)` for
   the face (`label` feeds `CostPartView`; `cost` is `Object` because alternative-cost and permission parts are
@@ -382,9 +385,10 @@ offered cost, and the dispatch stops renaming. One casting pipeline reads the pa
   payment whose key isn't listed, or whose objects don't fit its `Takes`, is refused in validation before anything is
   paid (CR 601.2h). That replaces `PlayCardRequestDispatchService.HAND_CAST_COSTS`, `requireNoOptionalCostObjectsApart`
   and `CostId`'s own `Takes`.
-- **View.** `CardView.costParts: List<CostPartView(key, label, takes…)>`; an alternative cost's and a cast permission's
-  parts hang off their `AlternativeCostView` / `CastPermissionView`. The client echoes keys, never builds them. The
-  existing per-cost flags stay.
+- **View.** `CardView.costParts: List<CostPartView(key, label, action, takes…)>`; an alternative cost's and a cast
+  permission's parts hang off their `AlternativeCostView` / `CastPermissionView`. The client echoes keys, never builds
+  them, and picks the part a flow collects objects for by its `CostAction`, never by its label. The existing per-cost
+  flags stay.
 - **Transition.** `CostId` and `CostKey` both implement a sealed `CostRef`; `CostPayment` is keyed by `CostRef` until
   the last `CostId` is gone, then `CostRef` folds into `CostKey`.
 - **Plot and warp.** The empty-`ALTERNATIVE_COST` sentinel goes: warp is named by its `alternativeCostId`, plotting by an

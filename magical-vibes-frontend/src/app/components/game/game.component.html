@@ -870,7 +870,7 @@
   @if (choice.targeting.selectingGraveyardCastExile) {
     <div class="reveal-hand-overlay">
       <div class="reveal-hand-card">
-        <h2>Exile {{ choice.targeting.graveyardCastExileCount }} {{ choice.targeting.graveyardCastExileLabel || 'other cards' }} to cast {{ choice.targeting.graveyardCastExileCardName }}.</h2>
+        <h2>{{ choice.targeting.graveyardCastExilePrompt }} to cast {{ choice.targeting.graveyardCastExileCardName }}.</h2>
         <div class="reveal-hand-cards">
           @for (entry of choice.targeting.graveyardCastExileChoices; track entry.index) {
             <app-card-display [card]="entry.card"

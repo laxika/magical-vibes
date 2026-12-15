@@ -31,8 +31,9 @@ import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
  *
  * <p>A payment keyed to a cost of the spell ({@link CostKey}) goes through to the cast unrenamed on every route that
  * casts through the hand's pipeline, which checks it against the costs the cast has; a route that carries no cost
- * payments (a face-down or plotted card, foretelling, a land played from a graveyard, an Adventure cast from a
- * graveyard) refuses one rather than dropping it.
+ * payments (a face-down or plotted card, foretelling, a land played from a graveyard) refuses one rather than
+ * dropping it. The costs of the permission a graveyard, exile or library-top cast uses come keyed to their parts
+ * ({@code PERMISSION} keys) and pass through like every other key.
  *
  * <p>Validation failures surface as {@link IllegalArgumentException}/{@link IllegalStateException}
  * from the engine; callers decide whether to report them to a connection (backend) or swallow
@@ -131,10 +132,9 @@ public class PlayCardRequestDispatchService {
             return;
         }
         if (Boolean.TRUE.equals(request.adventure()) && Boolean.TRUE.equals(request.fromGraveyard())) {
-            requireNoKeyedPayments(request);
             gameService.playAdventureCardFromGraveyard(gameData, player, request.cardIndex(), request.xValue(),
                     request.targetId(), listOrEmpty(request.targetIds()), request.damageAssignments(),
-                    costChoices(request));
+                    costChoices(request), keyedPayments(request));
             return;
         }
         if (Boolean.TRUE.equals(request.adventure()) && !Boolean.TRUE.equals(request.fromLibraryTop())) {
@@ -147,12 +147,10 @@ public class PlayCardRequestDispatchService {
         }
         if (Boolean.TRUE.equals(request.fromLibraryTop())) {
             // A cast from the top of a library goes through the hand's cast pipeline, so it announces every cost and
-            // choice a cast from hand does (CR 601.2b), with the counters and the sacrifice its permission's costs
-            // take, and its kicker's and repeated payments' objects in payments of their own.
+            // choice a cast from hand does (CR 601.2b), its permission's costs among its keyed payments, and its
+            // kicker's and repeated payments' objects in payments of their own.
             gameService.playCardFromLibraryTop(gameData, player, handCastRequest(request,
                     Boolean.TRUE.equals(request.alternateCost()), Boolean.TRUE.equals(request.adventure()))
-                    .pay(named(request, CostId.COUNTER_REMOVAL))
-                    .pay(named(request, CostId.PERMISSION_SACRIFICE))
                     .castFaceDown(Boolean.TRUE.equals(request.morph()))
                     .libraryOwnerId(request.libraryOwnerId())
                     .costChoices(CastCostChoices.naming(List.of(request.payment(CostId.KICKER),
@@ -167,8 +165,6 @@ public class PlayCardRequestDispatchService {
                     .pay(named(request, CostId.GRAVEYARD_EXILE))
                     .chosenGraveyardType(request.chosenGraveyardType() != null
                             ? CardType.valueOf(request.chosenGraveyardType()) : null)
-                    .pay(request.payment(CostId.ALTERNATIVE_COST).as(CostId.TAP))
-                    .pay(request.payment(CostId.DISCARD).as(CostId.RETRACE_DISCARD))
                     .pay(named(request, CostId.SACRIFICE))
                     .pay(named(request, CostId.ADDITIONAL_COST_SACRIFICE))
                     .damageAssignments(request.damageAssignments())
@@ -292,14 +288,13 @@ public class PlayCardRequestDispatchService {
 
     /**
      * The cast from exile {@code request} makes, through the hand's cast pipeline as a cast from the top of a library
-     * does: every cost and choice a cast from hand announces (CR 601.2b), the counters a permission's counter-removal
-     * cost removes, and its kicker's and repeated payments' objects in payments of their own; as an adventurer card's
+     * does: every cost and choice a cast from hand announces (CR 601.2b), its permission's counter-removal cost among
+     * its keyed payments, and its kicker's and repeated payments' objects in payments of their own; as an adventurer card's
      * Adventure when {@code adventure} (CR 716.3). Forcing the alternative cost casts it for its flashforward cost.
      */
     private static CastRequest exileCast(PlayCardRequest request, boolean adventure) {
         return handCastRequest(request, false, adventure)
                 .cardIndex(-1).cardId(request.fromExileCardId())
-                .pay(named(request, CostId.COUNTER_REMOVAL))
                 .flashforwardCast(Boolean.TRUE.equals(request.alternateCost()))
                 .costChoices(CastCostChoices.naming(List.of(request.payment(CostId.KICKER),
                         request.payment(CostId.REPEATED_COST))))
@@ -311,13 +306,15 @@ public class PlayCardRequestDispatchService {
      * whether it is kicked, the payments of its repeatable costs and a modal spell's X, read from the payments a cast
      * from hand names them with, so each announces an "[A] or [B]" alternative, a kicker, repeated payments and X
      * alike (CR 601.2b): the permanent of {@link CostId#SACRIFICE}, those of {@link CostId#ALTERNATIVE_COST} as the
-     * ones a tap alternative taps ({@link CostId#TAP}), the graveyard cards of {@link CostId#GRAVEYARD_EXILE} and the
-     * hand card of {@link CostId#DISCARD}. The objects its kicker and its repeated payments name come from payments of
+     * ones a tap alternative taps (named with a multi-permanent cost's, {@link CostId#ADDITIONAL_COST_SACRIFICE}, as a
+     * cast from hand names them), the graveyard cards of {@link CostId#GRAVEYARD_EXILE} and the hand card of
+     * {@link CostId#DISCARD}. The objects its kicker and its repeated payments name come from payments of
      * their own.
      */
     private static CastCostChoices costChoices(PlayCardRequest request) {
         return new CastCostChoices(List.of(request.payment(CostId.SACRIFICE),
-                request.payment(CostId.ALTERNATIVE_COST).as(CostId.TAP), request.payment(CostId.GRAVEYARD_EXILE),
+                request.payment(CostId.ALTERNATIVE_COST).as(CostId.ADDITIONAL_COST_SACRIFICE),
+                request.payment(CostId.GRAVEYARD_EXILE),
                 request.payment(CostId.DISCARD), request.payment(CostId.KICKER), request.payment(CostId.REPEATED_COST)),
                 Boolean.TRUE.equals(request.payLifeForAdditionalCost()), Boolean.TRUE.equals(request.kicked()),
                 listOrEmpty(request.repeatedAdditionalCosts()), request.modalXValue());

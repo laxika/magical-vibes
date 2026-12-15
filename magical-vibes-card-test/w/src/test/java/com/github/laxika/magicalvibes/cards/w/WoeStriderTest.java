@@ -172,20 +172,6 @@ class WoeStriderTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Woe Strider cannot exile itself as one of the four escape cards")
-    void cannotExileItselfForEscape() {
-        harness.setGraveyard(player1, List.of(new WoeStrider(), new NyxbornMarauder(),
-                new NyxbornMarauder(), new NyxbornMarauder(), new NyxbornMarauder()));
-        harness.addMana(player1, ManaColor.BLACK, 2);
-        harness.addMana(player1, ManaColor.COLORLESS, 3);
-
-        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0, List.of(0, 1, 2, 3)))
-                .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(5);
-        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-    }
-
-    @Test
     @DisplayName("Escape cannot exile the same graveyard card more than once")
     void cannotExileDuplicateCardsForEscape() {
         harness.setGraveyard(player1, List.of(new WoeStrider(), new NyxbornMarauder(),

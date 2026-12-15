@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CastingCost;
 import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostPayment;
+import com.github.laxika.magicalvibes.model.CostRef;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
@@ -2810,7 +2811,7 @@ public class SpellCastingService {
         CastRequest request = CastRequest.forCard(card.getId()).xValue(xValue == null ? 0 : xValue)
                 .targetId(targetId).targetIds(targetIds == null ? List.of() : targetIds).build();
         castFromSource(gameData, playerId, new CastSource.Battlefield(permanent.getId()),
-                () -> playCard(gameData, player, sourceHandRequest(gameData, playerId, card, request, 0)));
+                () -> playCard(gameData, player, sourceHandRequest(gameData, playerId, card, request)));
     }
 
     /** Casts a creature card from hand as a face-down 2/2 without paying its mana cost. */
@@ -3361,7 +3362,8 @@ public class SpellCastingService {
      * Refuses {@code request} before anything is paid (CR 601.2h) when a payment it keys to a cost of the spell
      * ({@link com.github.laxika.magicalvibes.model.CostKey}) pays no cost the cast has or names objects its cost doesn't
      * take ({@link CastCosts#validate}). Every cast, from any zone, passes here: the face is the one the request casts
-     * (an Adventure, a modal double-faced card's back face), with the alternative cost and the permission it names.
+     * (an Adventure, a modal double-faced card's back face), with the alternative cost it names and the source it is
+     * cast from, whose permission's costs are listed under their {@code PERMISSION} keys.
      */
     private void validateKeyedCostPayments(GameData gameData, Player player, CastRequest request) {
         List<Card> sourceCards = gameData.castingSourceCards(player.getId());
@@ -3369,7 +3371,7 @@ public class SpellCastingService {
         Card card = sourceCards != null && cardIndex >= 0 && cardIndex < sourceCards.size()
                 ? sourceCards.get(cardIndex) : null;
         castCosts.validate(gameData, player.getId(), castFace(gameData, player.getId(), request, card),
-                new CastCosts.CastChoices(gameData.announcedAlternativeCostId, gameData.announcedCastPermissionId,
+                new CastCosts.CastChoices(gameData.announcedAlternativeCostId, gameData.castSourceOf(player.getId()),
                         request.kicked(), request.buyback()),
                 request.costPayments());
     }
@@ -8904,11 +8906,12 @@ public class SpellCastingService {
     }
 
     /**
-     * The object a cast's single sacrifice ({@link CostId#SACRIFICE}), discard ({@link CostId#DISCARD}) or behold
-     * ({@link CostId#BEHOLD}) takes, still to be named: {@code candidates} are the permanents (and, for a behold, the
+     * The object a cast's single sacrifice ({@link CostId#SACRIFICE}), discard ({@link CostId#DISCARD}), behold
+     * ({@link CostId#BEHOLD}) or single sacrifice, tap or discard of its cast permission (that part's
+     * {@code PERMISSION} key) takes, still to be named: {@code candidates} are the permanents (and, for a behold, the
      * hand cards) that may pay it, {@code handIndices} the hand cards a discard may take.
      */
-    private record UnnamedCastCost(CostId costId, List<UUID> candidates, List<Integer> handIndices, String prompt) {
+    private record UnnamedCastCost(CostRef costId, List<UUID> candidates, List<Integer> handIndices, String prompt) {
     }
 
     /**
@@ -10375,7 +10378,32 @@ public class SpellCastingService {
                                     request.payment(CostId.ADDITIONAL_COST_SACRIFICE).permanentIds())))
                     .build();
         }
-        return sourceHandRequest(gameData, playerId, card, named.toBuilder().flashforwardCast(false).build(), 0);
+        return sourceHandRequest(gameData, playerId, card, named.toBuilder().flashforwardCast(false).build());
+    }
+
+    /**
+     * The source {@code playerId}'s cast of the card at {@code graveyardCardIndex} of their graveyard, as
+     * {@code request} announces it, would be cast from, with the permission it would use ({@link
+     * #graveyardCastPermission}); {@code null} when no permission applies, several do and the cast names none, or a
+     * cast is already in progress. What the costs of that permission are, and so the keys a cast names objects for
+     * them by, follows from it ({@link CastCosts#permissionCosts}).
+     */
+    public CastSource.Graveyard graveyardCastSource(GameData gameData, UUID playerId, int graveyardCardIndex,
+                                                    CastRequest request) {
+        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
+        if (graveyardCardIndex < 0 || graveyardCardIndex >= graveyard.size()) {
+            return null;
+        }
+        Card card = graveyard.get(graveyardCardIndex);
+        try {
+            CastRequest graveyardRequest = graveyardAdventureRequest(gameData, playerId, card, request);
+            GraveyardCastPermission permission = graveyardCastPermission(gameData, playerId, card, graveyardRequest);
+            CastSource.Graveyard source = castingPermissionService.graveyardCastSource(gameData, playerId, playerId,
+                    graveyardPermissionFace(gameData, card, graveyardRequest), permission);
+            return graveyardCastFace(card, graveyardRequest) != card ? source.asBackFace() : source;
+        } catch (IllegalStateException | IllegalArgumentException refused) {
+            return null;
+        }
     }
 
     /**
@@ -10487,52 +10515,6 @@ public class SpellCastingService {
     }
 
     /**
-     * The source of a cast of {@code card}, in {@code ownerId}'s graveyard, by {@code playerId} through
-     * {@code permission}, with what grants that permission found while the card is still there: an effect's
-     * permission for this one card (its riders), the turn's "you may cast [cards] from your graveyard" permission a
-     * player holds (its riders, unless the card itself was given to the player to play), the permanent whose
-     * permanent type slots it uses (Muldrotha), or a filtered "you may cast [spells] from your graveyard" and the
-     * permanent, plane or emblem it is from (Lurrus, Kess, Underworld Breach: its costs, riders and once-each-turn use).
-     */
-    private CastSource.Graveyard graveyardCastSource(GameData gameData, UUID playerId, UUID ownerId, Card card,
-                                                     GraveyardCastPermission permission) {
-        return switch (permission.kind()) {
-            case CARD_PERMISSION -> {
-                GameData.GraveyardCardCastPermission grant =
-                        gameData.graveyardCardCastPermission(card.getId(), playerId).orElse(null);
-                yield new CastSource.Graveyard(ownerId, card.getId(), permission.id(),
-                        grant == null ? null : grant.sourcePermanentId(), grant);
-            }
-            case PLAY_PERMISSION -> new CastSource.Graveyard(ownerId, card.getId(), permission.id(), null,
-                    playerId.equals(gameData.graveyardPlayPermittedPlayer(card.getId())) ? null
-                            : castingPermissionService.findGraveyardCastFilterPermission(gameData, card, playerId)
-                            .orElse(null));
-            case PERMANENT_CAST -> new CastSource.Graveyard(ownerId, card.getId(), permission.id(),
-                    castingPermissionService.findGraveyardCastSourcePermanentId(gameData, playerId, card)
-                            .orElse(null), null);
-            case FILTERED_PERMISSION -> {
-                CastingPermissionService.FilteredGraveyardPermission filtered = castingPermissionService
-                        .findFilteredGraveyardPermission(gameData, playerId, card).orElse(null);
-                yield new CastSource.Graveyard(ownerId, card.getId(), permission.id(),
-                        filtered == null ? null : filtered.sourcePermanentId(),
-                        filtered == null ? null : filtered.permission());
-            }
-            default -> new CastSource.Graveyard(ownerId, card.getId(), permission.id());
-        };
-    }
-
-    /**
-     * Whether the cast through {@code source}'s permission exiles other cards from its caster's graveyard for that
-     * permission: an effect's escape for one card, or the forage the turn's play permission adds.
-     */
-    private static boolean grantExilesGraveyardCards(CastSource.Graveyard source) {
-        return source.grant() instanceof GameData.GraveyardCardCastPermission cardGrant
-                && cardGrant.additionalGraveyardExileCount() > 0
-                || source.grant() instanceof GameData.GraveyardCastFilterPermission playGrant
-                && playGrant.additionalCost() != null;
-    }
-
-    /**
      * The graveyard cast {@code card} has of its own for {@code playerId}: its printed one (escape, mayhem, "you may
      * cast this card from your graveyard"), else the mayhem a permanent of theirs grants it (Green Goblin).
      */
@@ -10568,19 +10550,20 @@ public class SpellCastingService {
     }
 
     /**
-     * Casts {@code card}, in {@code ownerId}'s graveyard, through the hand's cast pipeline from there
-     * ({@link CastSource.Graveyard}) with {@code permission}, as {@code request} announces it: a flashback (CR 702.34a)
-     * pays its cost as the alternative cost ({@link HandAlternativeCost.Source#FLASHBACK}, CR 118.9a), jump-start and
+     * Casts {@code card}, in {@code ownerId}'s graveyard, through the hand's cast pipeline from there ({@link
+     * CastSource.Graveyard}) with {@code permission}, as {@code request} announces it: a flashback (CR 702.34a) pays
+     * its cost as the alternative cost ({@link HandAlternativeCost.Source#FLASHBACK}, CR 118.9a), jump-start and
      * retrace the spell's mana cost and a discard (CR 702.133a, 702.81a), disturb casts the card transformed for its
-     * disturb cost ({@link HandAlternativeCost.Source#DISTURB}, CR 702.146a), the spell being its back face alone
-     * (CR 712.8c), the card's own graveyard cast pays its cost ({@link HandAlternativeCost.Source#GRAVEYARD_CAST},
-     * CR 702.138a, 702.187b) or its mana cost and that option's additional costs, harmonize pays its harmonize cost
+     * disturb cost ({@link HandAlternativeCost.Source#DISTURB}, CR 702.146a), the spell being its back face alone (CR
+     * 712.8c), the card's own graveyard cast pays its cost ({@link HandAlternativeCost.Source#GRAVEYARD_CAST}, CR
+     * 702.138a, 702.187b) or its mana cost and that option's additional costs, harmonize pays its harmonize cost
      * ({@link HandAlternativeCost.Source#HARMONIZE}) and taps up to one creature, whose power reduces the total cost
      * (CR 702.180a), a filtered permission pays the escape, sneak or life it grants or the mana cost, and any other
-     * permission pays the mana cost with that permission's riders ({@link #graveyardCastSource}). A cast through a
-     * permission that pays the mana cost may pay a discard a permanent offers rather than it (Dream Halls,
-     * {@link HandAlternativeCost.Source#GRANTED_DISCARD}) when the request names the discarded card, and a card with
-     * bestow cast at a single target that way is cast bestowed ({@link HandAlternativeCost.Source#BESTOW}).
+     * permission pays the mana cost with that permission's riders ({@link
+     * CastingPermissionService#graveyardCastSource}). A cast through a permission that pays the mana cost may pay a
+     * discard a permanent offers rather than it (Dream Halls, {@link HandAlternativeCost.Source#GRANTED_DISCARD}) when
+     * the request names the discarded card, and a card with bestow cast at a single target that way is cast bestowed
+     * ({@link HandAlternativeCost.Source#BESTOW}).
      */
     private void castFromGraveyard(GameData gameData, Player player, UUID ownerId, Card card,
                                    GraveyardCastPermission permission, CastRequest request) {
@@ -10590,7 +10573,7 @@ public class SpellCastingService {
         }
         String previousAnnouncement = gameData.announcedAlternativeCostId;
         Card face = graveyardCastFace(card, request);
-        CastSource.Graveyard source = graveyardCastSource(gameData, playerId, ownerId,
+        CastSource.Graveyard source = castingPermissionService.graveyardCastSource(gameData, playerId, ownerId,
                 graveyardPermissionFace(gameData, card, request), permission);
         if (face != card) {
             source = source.asBackFace();
@@ -10628,10 +10611,9 @@ public class SpellCastingService {
                     && permission.kind() != GraveyardCastPermission.Kind.RETRACE;
             gameData.announcedAlternativeCostId = discardInstead ? HandAlternativeCost.Source.GRANTED_DISCARD.id()
                     : bestowed ? HandAlternativeCost.Source.BESTOW.id() : permissionCostId;
-            CastRequest handRequest = graveyardHandRequest(gameData, playerId, ownerId, card,
-                    graveyardPermissionRequest(gameData, playerId, ownerId, card, permission, request));
+            CastRequest handRequest = graveyardHandRequest(gameData, playerId, ownerId, card, request);
             castFromSource(gameData, playerId, source,
-                    () -> playCard(gameData, player, sourceHandRequest(gameData, playerId, card, handRequest, 0)));
+                    () -> playCard(gameData, player, sourceHandRequest(gameData, playerId, card, handRequest)));
         } finally {
             gameData.announcedAlternativeCostId = previousAnnouncement;
         }
@@ -10640,9 +10622,9 @@ public class SpellCastingService {
     /**
      * Refuses, before anything moves, a cast of {@code card} from a graveyard through {@code permission} that
      * {@code request} can't make: a flashback an effect grants, or a harmonize, whose cost is the mana cost of a card
-     * that has none (CR 118.6), a flashback cost with a part the cast can't pay, a disturb with no back face to cast or
-     * no mana in its cost (CR 702.146a), and a flashback, disturb, jump-start or retrace naming permanents to tap or a
-     * card to discard that none of the permission's costs takes.
+     * that has none (CR 118.6), a flashback cost with a part the cast can't pay, and a disturb with no back face to
+     * cast or no mana in its cost (CR 702.146a). A payment for a cost the permission doesn't have is refused with the
+     * cast's other keyed payments ({@link CastCosts#validate}).
      */
     private void refuseUnpayableGraveyardCast(GameData gameData, UUID playerId, Card card,
                                               GraveyardCastPermission permission, CastRequest request) {
@@ -10666,26 +10648,6 @@ public class SpellCastingService {
                 .flatMap(disturb -> disturb.getCost(ManaCastingCost.class)).isEmpty())) {
             throw new IllegalStateException("This card can't be cast transformed with disturb");
         }
-        boolean checksTaps = paysFlashbackCost(kind) || kind == GraveyardCastPermission.Kind.DISTURB
-                || kind == GraveyardCastPermission.Kind.JUMP_START || kind == GraveyardCastPermission.Kind.RETRACE;
-        if (checksTaps && request.names(CostId.TAP)
-                && flashback.flatMap(option -> option.getCost(TapUntappedPermanentsCost.class)).isEmpty()) {
-            throw new IllegalStateException("No cost of this cast taps a permanent");
-        }
-        if (paysFlashbackCost(kind) && request.names(CostId.RETRACE_DISCARD)
-                && flashback.get().getCosts(DiscardCardCastingCost.class).isEmpty()
-                && flashback.get().getCost(DiscardXCardsCastingCost.class).isEmpty()) {
-            throw new IllegalStateException("No cost of this cast discards a card");
-        }
-    }
-
-    /**
-     * Whether the card whose additional costs are {@code costs} exiles cards from its caster's graveyard for them: an
-     * "exile N cards from your graveyard" cost, or a repeatable one such as squad's.
-     */
-    private static boolean exilesGraveyardCards(AdditionalSpellCostService.ExtractedCosts costs) {
-        return costs.exileNCardsCost() != null || costs.repeatableManaCost() != null
-                && costs.repeatableManaCost().repeatedGraveyardCardCount() > 0;
     }
 
     /**
@@ -10714,308 +10676,10 @@ public class SpellCastingService {
                 ? HandAlternativeCost.Source.PERMISSION_LIFE.id() : null;
     }
 
-    /**
-     * {@code request}, a graveyard cast of {@code card} from {@code ownerId}'s graveyard through {@code permission},
-     * with the objects its wire form names for that permission's own costs (CR 601.2b) moved where
-     * {@link #checkGraveyardCast} reads them: the permanents a flashback cost sacrifices under
-     * {@link CostId#PERMISSION_SACRIFICE} (named as {@link CostId#SACRIFICE} and {@link CostId#ADDITIONAL_COST_SACRIFICE}),
-     * the permanents it removes counters from under {@link CostId#COUNTER_REMOVAL} (named as
-     * {@link CostId#ADDITIONAL_COST_SACRIFICE}), and the hand cards it discards and the graveyard cards it exiles under
-     * {@link CostId#PERMISSION_CARDS} (named as {@link CostId#RETRACE_DISCARD} and {@link CostId#DISCARDS}, and as
-     * {@link CostId#GRAVEYARD_EXILE}, counted as the caster's graveyard is once the card has left it, CR 601.2a). The
-     * permanents it taps stay {@link CostId#TAP}'s. The card jump-start or retrace discards (named as
-     * {@link CostId#RETRACE_DISCARD}) is {@link CostId#PERMISSION_CARDS}'s too. A card or play permission's escape
-     * exiles and forage Food, and a filtered permission's additional costs and escape exiles, move the same way
-     * ({@link #grantRiderRequest}, {@link #filteredPermissionRequest}).
-     */
-    private CastRequest graveyardPermissionRequest(GameData gameData, UUID playerId, UUID ownerId, Card card,
-                                                   GraveyardCastPermission permission, CastRequest request) {
-        if ((permission.kind() == GraveyardCastPermission.Kind.JUMP_START
-                || permission.kind() == GraveyardCastPermission.Kind.RETRACE)
-                && !request.names(CostId.PERMISSION_CARDS) && request.names(CostId.RETRACE_DISCARD)) {
-            return request.toBuilder().costPayments(CostPayment.with(
-                    withoutPayments(request.costPayments(), CostId.RETRACE_DISCARD),
-                    request.payment(CostId.RETRACE_DISCARD).as(CostId.PERMISSION_CARDS))).build();
-        }
-        if (permission.kind() == GraveyardCastPermission.Kind.GRAVEYARD_CAST) {
-            GraveyardCast option = ownGraveyardCastOption(gameData, playerId, card).orElse(null);
-            return option == null ? request
-                    : ownGraveyardCastRequest(gameData, playerId, ownerId, card, option, request);
-        }
-        if (permission.kind() == GraveyardCastPermission.Kind.CARD_PERMISSION
-                || permission.kind() == GraveyardCastPermission.Kind.PLAY_PERMISSION) {
-            Card face = graveyardPermissionFace(gameData, card, request);
-            return grantRiderRequest(gameData, playerId, card, graveyardCastSource(gameData, playerId, ownerId,
-                    face == null ? card : face, permission), request);
-        }
-        if (permission.kind() == GraveyardCastPermission.Kind.FILTERED_PERMISSION) {
-            Card face = graveyardPermissionFace(gameData, card, request);
-            CastSpellsFromGraveyardPermission filtered = face == null ? null : castingPermissionService
-                    .findFilteredGraveyardPermission(gameData, playerId, face)
-                    .map(CastingPermissionService.FilteredGraveyardPermission::permission).orElse(null);
-            return filtered == null ? request : filteredPermissionRequest(gameData, playerId, card, filtered, request);
-        }
-        FlashbackCast flashback = permission.kind() == GraveyardCastPermission.Kind.FLASHBACK
-                ? card.effectiveFlashbackCast().orElse(null) : null;
-        if (flashback == null) {
-            return request;
-        }
-        List<CostPayment> payments = request.costPayments();
-        boolean sacrifices = !flashback.getCosts(SacrificePermanentsCost.class).isEmpty()
-                || !flashback.getCosts(SacrificeXPermanentsCastingCost.class).isEmpty();
-        if (sacrifices && !request.names(CostId.PERMISSION_SACRIFICE)) {
-            List<UUID> sacrificed = new ArrayList<>(request.payment(CostId.SACRIFICE).permanentIds());
-            sacrificed.addAll(request.payment(CostId.ADDITIONAL_COST_SACRIFICE).permanentIds());
-            payments = withoutPayments(payments, CostId.SACRIFICE, CostId.ADDITIONAL_COST_SACRIFICE);
-            payments = CostPayment.with(payments, CostPayment.permanents(CostId.PERMISSION_SACRIFICE, sacrificed));
-        }
-        if (flashback.getCost(RemoveXCountersFromControlledPermanentsCastingCost.class).isPresent()
-                && !request.names(CostId.COUNTER_REMOVAL)) {
-            payments = CostPayment.with(withoutPayments(payments, CostId.ADDITIONAL_COST_SACRIFICE),
-                    CostPayment.permanents(CostId.COUNTER_REMOVAL,
-                            request.payment(CostId.ADDITIONAL_COST_SACRIFICE).permanentIds()));
-        }
-        boolean discards = !flashback.getCosts(DiscardCardCastingCost.class).isEmpty()
-                || flashback.getCost(DiscardXCardsCastingCost.class).isPresent();
-        boolean exiles = flashback.getCost(ExileXCardsFromGraveyardCastingCost.class).isPresent();
-        if ((discards || exiles) && !request.names(CostId.PERMISSION_CARDS)) {
-            List<Integer> handCards = new ArrayList<>();
-            if (discards) {
-                handCards.addAll(request.payment(CostId.RETRACE_DISCARD).handCardIndices());
-                handCards.addAll(request.payment(CostId.DISCARDS).handCardIndices());
-                payments = withoutPayments(payments, CostId.RETRACE_DISCARD, CostId.DISCARDS);
-            }
-            List<Integer> graveyardCards = List.of();
-            if (exiles && request.names(CostId.GRAVEYARD_EXILE)) {
-                graveyardCards = graveyardIndicesWithoutCard(gameData, playerId, ownerId, card,
-                        request.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices(),
-                        "A spell cannot exile itself for its flashback cost");
-                payments = withoutPayments(payments, CostId.GRAVEYARD_EXILE);
-            }
-            payments = CostPayment.with(payments,
-                    CostPayment.of(CostId.PERMISSION_CARDS, List.of(), handCards, graveyardCards));
-        }
-        return request.toBuilder().costPayments(payments).build();
-    }
-
-    /**
-     * {@code request}, a cast of {@code card} from {@code ownerId}'s graveyard through its own graveyard cast
-     * {@code option}, with the objects its wire form names for the option's additional costs moved where
-     * {@link #checkOwnGraveyardCastCosts} reads them: the permanents it sacrifices or exiles under
-     * {@link CostId#PERMISSION_SACRIFICE} (named as {@link CostId#SACRIFICE} and, unless it removes counters,
-     * {@link CostId#ADDITIONAL_COST_SACRIFICE}), the creatures it removes counters from under {@link CostId#COUNTER_REMOVAL}
-     * (named as {@link CostId#ADDITIONAL_COST_SACRIFICE}), and the hand cards it discards and the graveyard cards it
-     * exiles under {@link CostId#PERMISSION_CARDS} (named as {@link CostId#RETRACE_DISCARD} and {@link CostId#DISCARDS},
-     * and as {@link CostId#GRAVEYARD_EXILE}, counted as the caster's graveyard is once the card has left it).
-     */
-    private CastRequest ownGraveyardCastRequest(GameData gameData, UUID playerId, UUID ownerId, Card card,
-                                                GraveyardCast option, CastRequest request) {
-        List<CostPayment> payments = request.costPayments();
-        boolean counters = option.getCost(RemoveCountersFromControlledCreaturesCastingCost.class).isPresent();
-        boolean permanents = !option.getCosts(SacrificePermanentsCost.class).isEmpty()
-                || !option.getCosts(ExilePermanentCastingCost.class).isEmpty();
-        if (permanents && !request.names(CostId.PERMISSION_SACRIFICE)) {
-            List<UUID> chosen = new ArrayList<>(request.payment(CostId.SACRIFICE).permanentIds());
-            if (!counters) {
-                chosen.addAll(request.payment(CostId.ADDITIONAL_COST_SACRIFICE).permanentIds());
-                payments = withoutPayments(payments, CostId.ADDITIONAL_COST_SACRIFICE);
-            }
-            payments = CostPayment.with(withoutPayments(payments, CostId.SACRIFICE),
-                    CostPayment.permanents(CostId.PERMISSION_SACRIFICE, chosen));
-        }
-        if (counters && !request.names(CostId.COUNTER_REMOVAL)) {
-            payments = CostPayment.with(withoutPayments(payments, CostId.ADDITIONAL_COST_SACRIFICE),
-                    CostPayment.permanents(CostId.COUNTER_REMOVAL,
-                            request.payment(CostId.ADDITIONAL_COST_SACRIFICE).permanentIds()));
-        }
-        boolean discards = !option.getCosts(DiscardCardCastingCost.class).isEmpty();
-        boolean exiles = option.getCost(ExileNCardsFromGraveyardCastingCost.class).isPresent();
-        if ((discards || exiles) && !request.names(CostId.PERMISSION_CARDS)) {
-            List<Integer> handCards = new ArrayList<>();
-            if (discards) {
-                handCards.addAll(request.payment(CostId.RETRACE_DISCARD).handCardIndices());
-                handCards.addAll(request.payment(CostId.DISCARDS).handCardIndices());
-                payments = withoutPayments(payments, CostId.RETRACE_DISCARD, CostId.DISCARDS);
-            }
-            List<Integer> graveyardCards = List.of();
-            if (exiles) {
-                graveyardCards = graveyardIndicesWithoutCard(gameData, playerId, ownerId, card,
-                        request.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices(),
-                        "A spell cannot exile itself for its graveyard cast cost");
-                payments = withoutPayments(payments, CostId.GRAVEYARD_EXILE);
-            }
-            payments = CostPayment.with(payments,
-                    CostPayment.of(CostId.PERMISSION_CARDS, List.of(), handCards, graveyardCards));
-        }
-        return request.toBuilder().costPayments(payments).build();
-    }
-
-    /**
-     * {@code request}, a cast from a graveyard through an effect's permission for the card or the turn's play
-     * permission ({@code source}'s grant), with the objects its wire form names for that grant's costs moved where
-     * {@link #checkGrantRiderCosts} reads them: the cards an escape exiles, or the three graveyard cards a forage exiles,
-     * under {@link CostId#PERMISSION_CARDS} (named as {@link CostId#GRAVEYARD_EXILE}, already counted as the caster's
-     * graveyard is once the card has left it), and the Food a forage sacrifices under {@link CostId#PERMISSION_SACRIFICE}
-     * (named as {@link CostId#SACRIFICE}).
-     */
-    private CastRequest grantRiderRequest(GameData gameData, UUID playerId, Card card, CastSource.Graveyard source,
-                                          CastRequest request) {
-        if (!grantExilesGraveyardCards(source)) {
-            return request;
-        }
-        List<CostPayment> payments = request.costPayments();
-        if (source.grant() instanceof GameData.GraveyardCastFilterPermission
-                && !request.names(CostId.PERMISSION_SACRIFICE) && request.names(CostId.SACRIFICE)) {
-            payments = CostPayment.with(withoutPayments(payments, CostId.SACRIFICE),
-                    CostPayment.permanents(CostId.PERMISSION_SACRIFICE, request.payment(CostId.SACRIFICE).permanentIds()));
-        }
-        int grantCount = source.grant() instanceof GameData.GraveyardCardCastPermission grant
-                ? grant.additionalGraveyardExileCount()
-                : CostPayment.findOrEmpty(payments, CostId.PERMISSION_SACRIFICE).isEmpty() ? FORAGE_EXILE_COUNT : 0;
-        return splitPermissionGraveyardExiles(gameData, playerId, card, grantCount,
-                request.toBuilder().costPayments(payments).build());
-    }
-
-    /** The number of cards a forage exiles from its caster's graveyard when it sacrifices no Food (CR 701.61a). */
-    private static final int FORAGE_EXILE_COUNT = 3;
-
-    /**
-     * {@code request}, a cast of {@code card} from a graveyard through a permission whose own cost exiles
-     * {@code permissionCount} other cards from its caster's graveyard (an escape, a forage), with the graveyard cards it
-     * names under {@link CostId#GRAVEYARD_EXILE} split between that cost ({@link CostId#PERMISSION_CARDS}) and the
-     * card's own costs that exile graveyard cards (an "exile N cards" cost, squad's, a forage of its own): the own costs
-     * keep the cards their filter needs, the permission takes {@code permissionCount} of the others (the last named when
-     * every card would do), so the two never take the same card; squad's cards named apart
-     * ({@link CostId#REPEATED_COST}) are its own. A request naming both lists already is refused when
-     * they name a card in common, as a card exiled for one cost has left the graveyard and can't pay another (CR
-     * 601.2h). All indices count the graveyard as it is once the card has left it (CR 601.2a).
-     */
-    private CastRequest splitPermissionGraveyardExiles(GameData gameData, UUID playerId, Card card,
-                                                       int permissionCount, CastRequest request) {
-        List<Integer> named = request.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices();
-        if (request.names(CostId.PERMISSION_CARDS)) {
-            List<Integer> permissionCards = request.payment(CostId.PERMISSION_CARDS).graveyardCardIndices();
-            if (named.stream().anyMatch(permissionCards::contains)) {
-                throw new IllegalStateException("A graveyard card can pay only one of the spell's costs");
-            }
-            return request;
-        }
-        if (!request.names(CostId.GRAVEYARD_EXILE)) {
-            return request;
-        }
-        if (named.stream().distinct().count() != named.size()) {
-            throw new IllegalStateException("Duplicate graveyard card indices");
-        }
-        AdditionalSpellCostService.ExtractedCosts ownCosts = additionalSpellCostService.peek(gameData, playerId, card);
-        List<Integer> toPermission;
-        boolean squadNamedApart = !request.costChoices().payment(CostId.REPEATED_COST).graveyardCardIndices().isEmpty();
-        boolean ownCostsTakeNamed = ownCosts.exileNCardsCost() != null || ownCosts.forageCost() != null
-                || ownCosts.anyOfCost() != null || exilesGraveyardCards(ownCosts) && !squadNamedApart;
-        if (!ownCostsTakeNamed) {
-            toPermission = named;
-        } else {
-            List<Card> graveyard = new ArrayList<>(gameData.playerGraveyards.getOrDefault(playerId, List.of()));
-            graveyard.remove(card);
-            ExileCardsFromGraveyardCost ownExile = ownCosts.exileNCardsCost();
-            Predicate<Integer> ownTakes = index -> ownExile == null || index < 0 || index >= graveyard.size()
-                    || (ownExile.requiredType() == null || graveyard.get(index).hasType(ownExile.requiredType()))
-                    && (ownExile.predicate() == null || predicateEvaluationService.matchesCardPredicate(
-                            graveyard.get(index), ownExile.predicate(), null, gameData));
-            List<Integer> chosen = new ArrayList<>(named.stream().filter(ownTakes.negate())
-                    .limit(permissionCount).toList());
-            for (int i = named.size() - 1; i >= 0 && chosen.size() < permissionCount; i--) {
-                if (!chosen.contains(named.get(i))) {
-                    chosen.add(named.get(i));
-                }
-            }
-            toPermission = named.stream().filter(chosen::contains).toList();
-        }
-        List<Integer> toOwn = named.stream().filter(index -> !toPermission.contains(index)).toList();
-        List<CostPayment> payments = withoutPayments(request.costPayments(), CostId.GRAVEYARD_EXILE);
-        if (!toOwn.isEmpty()) {
-            payments = CostPayment.with(payments, CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, toOwn));
-        }
-        // The announced choices name the same cards (PlayCardRequestDispatchService), so they are split there too.
-        return request.toBuilder().costPayments(CostPayment.with(payments,
-                CostPayment.of(CostId.PERMISSION_CARDS, List.of(), List.of(), toPermission)))
-                .costChoices(request.costChoices().with(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, toOwn)))
-                .build();
-    }
-
-    /**
-     * {@code request}, a cast from a graveyard through the filtered permission {@code permission}, with the objects its
-     * wire form names for the permission's costs moved where {@link #checkFilteredPermissionCosts} reads them: the
-     * permanents its additional costs sacrifice, exile or return (a sneak's attacker) under
-     * {@link CostId#PERMISSION_SACRIFICE} (named as {@link CostId#SACRIFICE} and {@link CostId#ADDITIONAL_COST_SACRIFICE}),
-     * and the hand cards it discards and the cards its escape exiles under {@link CostId#PERMISSION_CARDS} (named as
-     * {@link CostId#RETRACE_DISCARD} and {@link CostId#DISCARDS}, and as {@link CostId#GRAVEYARD_EXILE}, already counted
-     * as the caster's graveyard is once the card has left it).
-     */
-    private CastRequest filteredPermissionRequest(GameData gameData, UUID playerId, Card card,
-                                                  CastSpellsFromGraveyardPermission permission, CastRequest request) {
-        List<CostPayment> payments = request.costPayments();
-        CastCostChoices choices = request.costChoices();
-        List<CastingCost> costs = permission.additionalCosts();
-        boolean permanents = costs.stream().anyMatch(cost -> cost instanceof SacrificePermanentsCost
-                || cost instanceof ExilePermanentCastingCost || cost instanceof ReturnPermanentsCost);
-        if (permanents && !request.names(CostId.PERMISSION_SACRIFICE)) {
-            List<UUID> chosen = new ArrayList<>(request.payment(CostId.SACRIFICE).permanentIds());
-            chosen.addAll(request.payment(CostId.ADDITIONAL_COST_SACRIFICE).permanentIds());
-            payments = CostPayment.with(withoutPayments(payments, CostId.SACRIFICE, CostId.ADDITIONAL_COST_SACRIFICE),
-                    CostPayment.permanents(CostId.PERMISSION_SACRIFICE, chosen));
-        }
-        boolean discards = costs.stream().anyMatch(DiscardCardCastingCost.class::isInstance);
-        boolean exiles = permission.additionalGraveyardExileCount() > 0;
-        if ((discards || exiles) && !request.names(CostId.PERMISSION_CARDS)) {
-            List<Integer> handCards = new ArrayList<>();
-            if (discards) {
-                handCards.addAll(request.payment(CostId.RETRACE_DISCARD).handCardIndices());
-                handCards.addAll(request.payment(CostId.DISCARDS).handCardIndices());
-                payments = withoutPayments(payments, CostId.RETRACE_DISCARD, CostId.DISCARDS);
-            }
-            List<Integer> graveyardCards = List.of();
-            if (exiles) {
-                CastRequest split = splitPermissionGraveyardExiles(gameData, playerId, card,
-                        permission.additionalGraveyardExileCount(), request);
-                graveyardCards = split.payment(CostId.PERMISSION_CARDS).graveyardCardIndices();
-                choices = split.costChoices();
-                payments = withoutPayments(payments, CostId.GRAVEYARD_EXILE);
-                if (split.names(CostId.GRAVEYARD_EXILE)) {
-                    payments = CostPayment.with(payments, split.payment(CostId.GRAVEYARD_EXILE));
-                }
-            }
-            payments = CostPayment.with(payments,
-                    CostPayment.of(CostId.PERMISSION_CARDS, List.of(), handCards, graveyardCards));
-        }
-        return request.toBuilder().costPayments(payments).costChoices(choices).build();
-    }
-
-    /**
-     * {@code named}, indices into {@code playerId}'s graveyard while {@code card} (in {@code ownerId}'s) is still there,
-     * counted as that graveyard is once the card has left it (CR 601.2a); naming the card itself is refused with
-     * {@code selfMessage}.
-     */
-    private static List<Integer> graveyardIndicesWithoutCard(GameData gameData, UUID playerId, UUID ownerId,
-                                                             Card card, List<Integer> named, String selfMessage) {
-        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
-        int cardIndex = playerId.equals(ownerId) ? graveyard.indexOf(card) : -1;
-        if (cardIndex >= 0 && named.contains(cardIndex)) {
-            throw new IllegalStateException(selfMessage);
-        }
-        return named.stream().map(index -> cardIndex >= 0 && index > cardIndex ? index - 1 : index).toList();
-    }
-
     /** Whether a cast through a graveyard permission of kind {@code kind} pays a flashback cost (CR 702.34a). */
     private static boolean paysFlashbackCost(GraveyardCastPermission.Kind kind) {
         return kind == GraveyardCastPermission.Kind.FLASHBACK || kind == GraveyardCastPermission.Kind.STATIC_FLASHBACK
                 || kind == GraveyardCastPermission.Kind.GRANTED_FLASHBACK;
-    }
-
-    /** {@code payments} without the entries paying any of {@code costIds}. */
-    private static List<CostPayment> withoutPayments(List<CostPayment> payments, CostId... costIds) {
-        Set<CostId> dropped = EnumSet.noneOf(CostId.class);
-        dropped.addAll(List.of(costIds));
-        return payments.stream().filter(payment -> !dropped.contains(payment.costId())).toList();
     }
 
     /**
@@ -11728,9 +11392,7 @@ public class SpellCastingService {
                             : paysOnlyLibraryTopLife(gameData, playerId, face)
                             ? HandAlternativeCost.Source.PERMISSION_LIFE.id() : null;
                 }
-                playCard(gameData, player, sourceHandRequest(gameData, playerId, face, request,
-                        permissionSacrificeCount(castingPermissionService.findTopLibraryAdditionalCosts(
-                                gameData, playerId, face))));
+                playCard(gameData, player, sourceHandRequest(gameData, playerId, face, request));
             });
         } finally {
             gameData.announcedAlternativeCostId = previousAnnouncement;
@@ -11777,16 +11439,14 @@ public class SpellCastingService {
     }
 
     /**
-     * {@code request} as the hand's cast pipeline reads it for a cast of {@code face} from the top of a library or from
-     * exile: the card at index 0 of the cards the cast reads, face down as the card's own alternative cost, and the
-     * choices the request names in its {@link CastCostChoices} moved onto the fields a hand cast names them with. The
-     * {@code permissionSacrifices} permanents a library permission's additional sacrifice takes are
-     * {@link CostId#PERMISSION_SACRIFICE}'s, or the first ones of {@link CostId#ADDITIONAL_COST_SACRIFICE} when the
-     * request names none there; a single other one there pays the spell's own single sacrifice when the request names
-     * no {@link CostId#SACRIFICE}.
+     * {@code request} as the hand's cast pipeline reads it for a cast of {@code face} from the top of a library, from
+     * exile or from a graveyard: the card at index 0 of the cards the cast reads, face down as the card's own
+     * alternative cost, and the choices the request names in its {@link CastCostChoices} moved onto the fields a hand
+     * cast names them with. A single permanent of {@link CostId#ADDITIONAL_COST_SACRIFICE} pays the spell's own single
+     * sacrifice when the request names no {@link CostId#SACRIFICE}. The payments keyed to its permission's costs pass
+     * through as they are.
      */
-    private CastRequest sourceHandRequest(GameData gameData, UUID playerId, Card face, CastRequest request,
-                                          int permissionSacrifices) {
+    private CastRequest sourceHandRequest(GameData gameData, UUID playerId, Card face, CastRequest request) {
         CastCostChoices choices = request.costChoices();
         CastRequest.Builder cast = request.toBuilder().cardIndex(0).costChoices(CastCostChoices.NONE)
                 .forceAlternateCost(request.forceAlternateCost() || request.castFaceDown())
@@ -11815,24 +11475,16 @@ public class SpellCastingService {
                 repeated.graveyardCardIndices().isEmpty() ? null : repeated.graveyardCardIndices()));
         payIfUnnamed(cast, request, CostPayment.handCards(CostId.DISCARDS,
                 repeated.handCardIndices().isEmpty() ? null : repeated.handCardIndices()));
-        if (!request.names(CostId.PERMISSION_SACRIFICE)) {
-            List<UUID> sacrificed = request.payment(CostId.ADDITIONAL_COST_SACRIFICE).permanentIds();
-            int permissionCount = Math.min(sacrificed.size(), permissionSacrifices);
-            List<UUID> rest = List.copyOf(sacrificed.subList(permissionCount, sacrificed.size()));
-            cast.pay(CostPayment.permanents(CostId.PERMISSION_SACRIFICE,
-                    List.copyOf(sacrificed.subList(0, permissionCount))));
-            AdditionalSpellCostService.ExtractedCosts ownCosts = additionalSpellCostService.peek(gameData, playerId,
-                    face);
-            if (rest.size() == 1 && !request.names(CostId.SACRIFICE) && ownCosts.sacrificePermanentCost() != null
-                    && !ownCosts.sacrificePermanentCost().multiple()) {
-                cast.pay(CostPayment.permanent(CostId.SACRIFICE, rest.getFirst()));
-                rest = List.of();
-            }
+        List<UUID> sacrificed = request.payment(CostId.ADDITIONAL_COST_SACRIFICE).permanentIds();
+        AdditionalSpellCostService.ExtractedCosts ownCosts = additionalSpellCostService.peek(gameData, playerId, face);
+        if (sacrificed.size() == 1 && !request.names(CostId.SACRIFICE) && ownCosts.sacrificePermanentCost() != null
+                && !ownCosts.sacrificePermanentCost().multiple()) {
+            cast.pay(CostPayment.permanent(CostId.SACRIFICE, sacrificed.getFirst()));
             cast.costPayments(CostPayment.with(cast.build().costPayments(),
-                    CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, rest)));
+                    CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of())));
         }
         // A cast from hand names the permanents a tap cost taps with a multi-permanent cost's (CostSelection).
-        List<UUID> tapped = choices.payment(CostId.TAP).permanentIds();
+        List<UUID> tapped = choices.payment(CostId.ADDITIONAL_COST_SACRIFICE).permanentIds();
         if (!tapped.isEmpty()) {
             List<UUID> named = new ArrayList<>(cast.build().payment(CostId.ADDITIONAL_COST_SACRIFICE).permanentIds());
             named.addAll(tapped);
@@ -11849,11 +11501,6 @@ public class SpellCastingService {
         }
     }
 
-    /** How many permanents {@code costs}, a permission's additional costs, sacrifice. */
-    private static int permissionSacrificeCount(List<CastingCost> costs) {
-        return costs.stream().filter(SacrificePermanentsCost.class::isInstance)
-                .mapToInt(cost -> ((SacrificePermanentsCost) cost).count()).sum();
-    }
 
     /**
      * Plays the land {@code landFace} of {@code physicalCard}, the top card of {@code libraryOwnerId}'s library, as a
@@ -12016,11 +11663,14 @@ public class SpellCastingService {
                 .findTopLibraryCastPermission(gameData, playerId, face, permissionXValue);
         List<CastingCost> additionalCosts = castingPermissionService.findTopLibraryAdditionalCosts(
                 gameData, playerId, face);
-        List<UUID> sacrificeIds = request.payment(CostId.PERMISSION_SACRIFICE).permanentIds();
+        List<CastCosts.PayableCost> parts = castCosts.permissionCosts(gameData, playerId, face, top);
+        List<UUID> sacrificeIds = CastCosts.objectsFor(parts, request.costPayments(), SacrificePermanentsCost.class)
+                .permanents();
         castingCostService.validateTopLibraryAdditionalCosts(gameData, playerId, face, additionalCosts, sacrificeIds);
         int counterCost = castingPermissionService.findAdditionalCounterCostFromTopOfLibrary(gameData, playerId, face)
                 .orElse(0);
-        List<UUID> counterIds = request.payment(CostId.COUNTER_REMOVAL).permanentIds();
+        List<UUID> counterIds = CastCosts.objectsFor(parts, request.costPayments(), CastCosts.CounterRemoval.class,
+                RemoveCountersFromControlledCreaturesCastingCost.class).permanents();
         List<CounterType> counterKinds = sourceCounterKinds(gameData, player, face, counterCost, counterIds, request);
         return new LibraryTopCastUse(top.libraryOwnerId(), false, permission, additionalCosts, sacrificeIds,
                 counterCost, counterIds, counterKinds);
@@ -12256,7 +11906,8 @@ public class SpellCastingService {
         }
         if (isHarmonize(kind)) {
             // Up to one untapped creature its caster controls, chosen as the harmonize cost is (CR 702.180b).
-            List<UUID> tapIds = request.payment(CostId.TAP).permanentIds();
+            List<UUID> tapIds = CastCosts.objectsFor(castCosts.permissionCosts(gameData, playerId, face, source),
+                    request.costPayments(), CastCosts.HarmonizeTap.class).permanents();
             validateHarmonizeTapCost(gameData, player, tapIds);
             return new GraveyardCastUse(source, card, kind, null, 0, List.of(), tapIds, List.of(),
                     List.of(), List.of(), null);
@@ -12279,17 +11930,22 @@ public class SpellCastingService {
 
     /**
      * Checks, before anything is paid (CR 601.2h), the parts of {@code card}'s flashback cost other than its mana that
-     * {@code request} pays with X {@code xValue}: the life can be paid, and the objects it names
-     * ({@link #graveyardPermissionRequest}) are the ones the cost takes. A single sacrifice or a single discard (of a
-     * spell that targets nothing) that it leaves unnamed stops the cast to ask for it ({@link #unnamedSourceCastCost}).
+     * {@code request} pays with X {@code xValue}: the life can be paid, and the objects it names (each keyed to its
+     * part, {@link CastCosts#permissionCosts}) are the ones the cost takes. A single sacrifice or a single discard (of
+     * a spell that targets nothing) that it leaves unnamed stops the cast to ask for it ({@link
+     * #unnamedSourceCastCost}).
      */
     private GraveyardCastUse checkFlashbackPermissionCosts(GameData gameData, Player player,
                                                            CastSource.Graveyard source, Card card, Card face,
                                                            FlashbackCast flashback, int xValue, CastRequest request) {
         UUID playerId = player.getId();
-        List<UUID> sacrificeIds = request.payment(CostId.PERMISSION_SACRIFICE).permanentIds();
-        List<Integer> discardIndices = request.payment(CostId.PERMISSION_CARDS).handCardIndices();
-        UnnamedCastCost unnamed = unnamedPermissionCost(gameData, playerId, face, flashback, sacrificeIds,
+        List<CastCosts.PayableCost> parts = castCosts.permissionCosts(gameData, playerId, face, source);
+        List<CostPayment> payments = request.costPayments();
+        List<UUID> sacrificeIds = CastCosts.objectsFor(parts, payments, SacrificePermanentsCost.class,
+                SacrificeXPermanentsCastingCost.class).permanents();
+        List<Integer> discardIndices = CastCosts.objectsFor(parts, payments, DiscardCardCastingCost.class,
+                DiscardXCardsCastingCost.class).handCards();
+        UnnamedCastCost unnamed = unnamedPermissionCost(gameData, playerId, face, parts, sacrificeIds,
                 discardIndices, "with flashback");
         if (unnamed != null) {
             throw new CastStoppedForUnnamedCost(unnamed);
@@ -12300,19 +11956,21 @@ public class SpellCastingService {
         }
         validateFlashbackPermanentSacrificeCosts(gameData, player, card, Optional.of(flashback), xValue, null,
                 sacrificeIds);
-        List<UUID> tapIds = request.payment(CostId.TAP).permanentIds();
-        UnnamedCastCost unnamedTap = tapIds.isEmpty() ? unnamedFlashbackTap(gameData, playerId, face, flashback) : null;
+        List<UUID> tapIds = CastCosts.objectsFor(parts, payments, TapUntappedPermanentsCost.class).permanents();
+        UnnamedCastCost unnamedTap = tapIds.isEmpty() ? unnamedFlashbackTap(gameData, playerId, face, parts) : null;
         if (unnamedTap != null) {
             throw new CastStoppedForUnnamedCost(unnamedTap);
         }
         validateFlashbackTapCost(gameData, playerId, flashback, tapIds);
         validateFlashbackDiscardCost(gameData, player, card, flashback, xValue, null, discardIndices);
-        List<Integer> exileIndices = request.payment(CostId.PERMISSION_CARDS).graveyardCardIndices();
+        List<Integer> exileIndices = CastCosts.objectsFor(parts, payments, ExileXCardsFromGraveyardCastingCost.class)
+                .graveyardCards();
         validateFlashbackGraveyardExileCost(gameData, player, card, null, -1, Optional.of(flashback), xValue,
                 exileIndices);
         RemoveXCountersFromControlledPermanentsCastingCost counterCost =
                 flashback.getCost(RemoveXCountersFromControlledPermanentsCastingCost.class).orElse(null);
-        List<UUID> counterIds = request.payment(CostId.COUNTER_REMOVAL).permanentIds();
+        List<UUID> counterIds = CastCosts.objectsFor(parts, payments,
+                RemoveXCountersFromControlledPermanentsCastingCost.class).permanents();
         if (counterCost != null) {
             additionalSpellCostService.validateRemoveXCountersFromControlledPermanentsCost(gameData, player, card,
                     counterCost, xValue, counterIds);
@@ -12338,8 +11996,9 @@ public class SpellCastingService {
      * takes: the spell with its announced X still matches the permission's filter, as its mana value on the stack
      * counts X (CR 202.3e; Lurrus's ruling); life equal to its mana value paid rather than its mana cost can be paid
      * and leaves X 0 (CR 107.3b); the permission's additional costs are payable with the objects {@code request} names
-     * ({@link #graveyardPermissionRequest}); its escape exiles the named number of other cards from its caster's
-     * graveyard (CR 702.138a); and a sneak returns an unblocked attacker whose attack the spell joins (CR 702.190a).
+     * (each keyed to its part, {@link CastCosts#permissionCosts}); its escape exiles the named number of other cards
+     * from its caster's graveyard (CR 702.138a); and a sneak returns an unblocked attacker whose attack the spell joins
+     * (CR 702.190a).
      */
     private GraveyardCastUse checkFilteredPermissionCosts(GameData gameData, Player player,
                                                           CastSource.Graveyard source, Card card, Card face,
@@ -12369,8 +12028,11 @@ public class SpellCastingService {
             }
         }
         List<CastingCost> costs = permission.additionalCosts();
-        List<UUID> permanentIds = request.payment(CostId.PERMISSION_SACRIFICE).permanentIds();
-        List<Integer> discardIndices = request.payment(CostId.PERMISSION_CARDS).handCardIndices();
+        List<CastCosts.PayableCost> parts = castCosts.permissionCosts(gameData, playerId, face, source);
+        List<UUID> permanentIds = CastCosts.objectsFor(parts, request.costPayments(), SacrificePermanentsCost.class,
+                ExilePermanentCastingCost.class, ReturnPermanentsCost.class).permanents();
+        List<Integer> discardIndices = CastCosts.objectsFor(parts, request.costPayments(),
+                DiscardCardCastingCost.class).handCards();
         if (!costs.isEmpty()) {
             validateGraveyardCastAdditionalCosts(gameData, player, costs, null, discardIndices,
                     permanentIds.isEmpty() ? null : permanentIds.getFirst(),
@@ -12381,7 +12043,7 @@ public class SpellCastingService {
         if (permission.additionalGraveyardExileCount() > 0) {
             exiles = validateEscapeExileCost(gameData, player, card, List.of(), -1,
                     permission.additionalGraveyardExileCount(), null,
-                    request.payment(CostId.PERMISSION_CARDS).graveyardCardIndices())
+                    CastCosts.objectsFor(parts, request.costPayments(), CastCosts.EscapeExile.class).graveyardCards())
                     .stream().map(graveyard::get).toList();
         }
         UUID sneakAttackTargetId = null;
@@ -12401,10 +12063,10 @@ public class SpellCastingService {
 
     /**
      * Checks, before anything is paid (CR 601.2h), the costs the grant of {@code source} (an effect's permission for
-     * {@code card}, or the turn's play permission) adds to the cast through it, of kind {@code kind}: the other cards an
-     * escape exiles from its caster's graveyard (CR 702.138a) and the forage the play permission adds (a Food
-     * sacrificed or three graveyard cards exiled, CR 701.61a), with the objects {@code request} names
-     * ({@link #grantRiderRequest}). Mana is spendable on the spell as the grant lets it be (CR 118.14).
+     * {@code card}, or the turn's play permission) adds to the cast through it, of kind {@code kind}: the other cards
+     * an escape exiles from its caster's graveyard (CR 702.138a) and the forage the play permission adds (a Food
+     * sacrificed or three graveyard cards exiled, CR 701.61a), with the objects {@code request} names (keyed to its
+     * part, {@link CastCosts#permissionCosts}). Mana is spendable on the spell as the grant lets it be (CR 118.14).
      */
     private GraveyardCastUse checkGrantRiderCosts(GameData gameData, Player player, CastSource.Graveyard source,
                                                   Card card, GraveyardCastPermission.Kind kind, CastRequest request) {
@@ -12413,7 +12075,9 @@ public class SpellCastingService {
             gameData.playerManaPools.get(playerId).setAllManaSpendableAsAnyColor(true);
         }
         List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
-        List<Integer> exileIndices = request.payment(CostId.PERMISSION_CARDS).graveyardCardIndices();
+        CastCosts.PartObjects named = CastCosts.objectsFor(castCosts.permissionCosts(gameData, playerId, card, source),
+                request.costPayments(), CastCosts.EscapeExile.class, CastCosts.Forage.class);
+        List<Integer> exileIndices = named.graveyardCards();
         List<UUID> foodIds = List.of();
         List<Card> exiles = List.of();
         if (source.grant() instanceof GameData.GraveyardCardCastPermission grant
@@ -12422,8 +12086,7 @@ public class SpellCastingService {
                     grant.additionalGraveyardExileCount(), null, exileIndices).stream().map(graveyard::get).toList();
         }
         if (source.grant() instanceof GameData.GraveyardCastFilterPermission grant && grant.additionalCost() != null) {
-            List<UUID> named = request.payment(CostId.PERMISSION_SACRIFICE).permanentIds();
-            UUID foodId = named.isEmpty() ? null : named.getFirst();
+            UUID foodId = named.permanents().isEmpty() ? null : named.permanents().getFirst();
             additionalSpellCostService.validateForageCost(gameData, player, card, grant.additionalCost(),
                     forageSelection(foodId, exileIndices), -1);
             foodIds = foodId == null ? List.of() : List.of(foodId);
@@ -12474,12 +12137,12 @@ public class SpellCastingService {
     }
 
     /**
-     * Checks, before anything is paid (CR 601.2h), the additional costs of {@code card}'s own graveyard cast (its
-     * own or a granted mayhem, {@link #ownGraveyardCastOption}) that {@code request} pays: the life can be paid, and
-     * the objects it names ({@link #graveyardPermissionRequest}) are the ones the costs take: the permanents it
-     * sacrifices or exiles, the cards it discards, the cards it exiles from its caster's graveyard (counted after the
-     * card left it) and the creatures it removes counters from. A single sacrifice, or a single discard of a spell
-     * ({@code face}) that targets nothing, that it leaves unnamed stops the cast to ask for it
+     * Checks, before anything is paid (CR 601.2h), the additional costs of {@code card}'s own graveyard cast (its own
+     * or a granted mayhem, {@link #ownGraveyardCastOption}) that {@code request} pays: the life can be paid, and the
+     * objects it names (each keyed to its part, {@link CastCosts#permissionCosts}) are the ones the costs take: the
+     * permanents it sacrifices or exiles, the cards it discards, the cards it exiles from its caster's graveyard
+     * (counted after the card left it) and the creatures it removes counters from. A single sacrifice, or a single
+     * discard of a spell ({@code face}) that targets nothing, that it leaves unnamed stops the cast to ask for it
      * ({@link #unnamedPermissionCost}).
      */
     private GraveyardCastUse checkOwnGraveyardCastCosts(GameData gameData, Player player,
@@ -12488,12 +12151,18 @@ public class SpellCastingService {
         UUID playerId = player.getId();
         GraveyardCast option = ownGraveyardCastOption(gameData, playerId, card)
                 .orElseThrow(() -> new IllegalStateException("Card cannot be cast from graveyard"));
-        List<UUID> permanentIds = request.payment(CostId.PERMISSION_SACRIFICE).permanentIds();
-        List<Integer> discardIndices = request.payment(CostId.PERMISSION_CARDS).handCardIndices();
-        List<Integer> exileIndices = request.payment(CostId.PERMISSION_CARDS).graveyardCardIndices();
-        List<UUID> counterIds = request.payment(CostId.COUNTER_REMOVAL).permanentIds();
+        List<CastCosts.PayableCost> parts = castCosts.permissionCosts(gameData, playerId, face, source);
+        List<CostPayment> payments = request.costPayments();
+        List<UUID> permanentIds = CastCosts.objectsFor(parts, payments, SacrificePermanentsCost.class,
+                ExilePermanentCastingCost.class).permanents();
+        List<Integer> discardIndices = CastCosts.objectsFor(parts, payments, DiscardCardCastingCost.class)
+                .handCards();
+        List<Integer> exileIndices = CastCosts.objectsFor(parts, payments, ExileNCardsFromGraveyardCastingCost.class)
+                .graveyardCards();
+        List<UUID> counterIds = CastCosts.objectsFor(parts, payments,
+                RemoveCountersFromControlledCreaturesCastingCost.class).permanents();
         UnnamedCastCost unnamed = option.getCosts(ExilePermanentCastingCost.class).isEmpty()
-                ? unnamedPermissionCost(gameData, playerId, face, option, permanentIds, discardIndices,
+                ? unnamedPermissionCost(gameData, playerId, face, parts, permanentIds, discardIndices,
                         "from the graveyard")
                 : null;
         if (unnamed != null) {
@@ -12527,7 +12196,9 @@ public class SpellCastingService {
     private GraveyardCastUse checkGraveyardDiscardPermission(GameData gameData, Player player,
                                                              CastSource.Graveyard source, Card card, Card face,
                                                              GraveyardCastPermission.Kind kind, CastRequest request) {
-        List<Integer> named = request.payment(CostId.PERMISSION_CARDS).handCardIndices();
+        List<CastCosts.PayableCost> parts = castCosts.permissionCosts(gameData, player.getId(), face, source);
+        List<Integer> named = CastCosts.objectsFor(parts, request.costPayments(), CastCosts.PermissionDiscard.class)
+                .handCards();
         List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
         if (named.isEmpty() && !EffectResolution.needsTarget(face)
                 && !EffectResolution.needsSpellTarget(face.getCastingCostsAndSpellEffects())) {
@@ -12536,7 +12207,7 @@ public class SpellCastingService {
                             || hand.get(index).hasType(CardType.LAND))
                     .toList();
             if (!candidates.isEmpty()) {
-                throw new CastStoppedForUnnamedCost(new UnnamedCastCost(CostId.PERMISSION_CARDS, List.of(),
+                throw new CastStoppedForUnnamedCost(new UnnamedCastCost(parts.getFirst().key(), List.of(),
                         candidates, "Choose a card to discard to cast " + face.getName() + " with "
                         + kind.label().toLowerCase(java.util.Locale.ROOT) + "."));
             }
@@ -12552,55 +12223,65 @@ public class SpellCastingService {
     }
 
     /**
-     * The single sacrifice, or the single discard of a spell ({@code face}) that targets nothing, that the costs of the
-     * graveyard permission {@code flashback} takes (a flashback cost, the card's own graveyard cast) and the cast leaves
-     * unnamed ({@code sacrificeIds}, {@code discardIndices} empty), when some object can pay it; else {@code null}. The
-     * cast must name it (CR 601.2b), so it stops before anything is paid to ask for it; the prompt says the spell is
-     * cast {@code how}.
-     */
-    /**
      * The single permanent a flashback cost of {@code face} taps ("tap an untapped [permanent] you control") when the
-     * cast names none, to be asked of its caster {@code playerId} among the untapped ones that match (CR 601.2b); else
-     * {@code null}.
+     * cast names none, to be asked of its caster {@code playerId} among the untapped ones that match (CR 601.2b), under
+     * the key of its part among the permission's {@code parts}; else {@code null}.
      */
-    private UnnamedCastCost unnamedFlashbackTap(GameData gameData, UUID playerId, Card face, FlashbackCast flashback) {
-        TapUntappedPermanentsCost tap = flashback.getCost(TapUntappedPermanentsCost.class).orElse(null);
-        if (tap == null || tap.count() != 1) {
+    private UnnamedCastCost unnamedFlashbackTap(GameData gameData, UUID playerId, Card face,
+                                                List<CastCosts.PayableCost> parts) {
+        CastCosts.PayableCost part = parts.stream()
+                .filter(candidate -> candidate.cost() instanceof TapUntappedPermanentsCost tap && tap.count() == 1)
+                .findFirst().orElse(null);
+        if (part == null) {
             return null;
         }
+        TapUntappedPermanentsCost tap = (TapUntappedPermanentsCost) part.cost();
         List<UUID> candidates = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                 .filter(permanent -> !permanent.isTapped() && predicateEvaluationService.matchesPermanentPredicate(
                         permanent, tap.filter(), FilterContext.of(gameData).withSourceControllerId(playerId)))
                 .map(Permanent::getId).toList();
-        return candidates.isEmpty() ? null : new UnnamedCastCost(CostId.TAP, candidates, List.of(),
+        return candidates.isEmpty() ? null : new UnnamedCastCost(part.key(), candidates, List.of(),
                 "Choose a permanent to tap to cast " + face.getName() + " with flashback.");
     }
 
-    private UnnamedCastCost unnamedPermissionCost(GameData gameData, UUID playerId, Card face, CastingOption flashback,
-                                                  List<UUID> sacrificeIds, List<Integer> discardIndices, String how) {
-        List<SacrificePermanentsCost> sacrifices = flashback.getCosts(SacrificePermanentsCost.class);
-        if (sacrificeIds.isEmpty() && sacrifices.size() == 1 && sacrifices.getFirst().count() == 1
-                && flashback.getCosts(SacrificeXPermanentsCastingCost.class).isEmpty()) {
-            SacrificePermanentsCost sacrifice = sacrifices.getFirst();
+    /**
+     * The single sacrifice, or the single discard of a spell ({@code face}) that targets nothing, among the costs of a
+     * graveyard permission ({@code parts}: a flashback cost, the card's own graveyard cast) that the cast leaves
+     * unnamed ({@code sacrificeIds}, {@code discardIndices} empty), when some object can pay it, under the key of its
+     * part; else {@code null}. The cast must name it (CR 601.2b), so it stops before anything is paid to ask for it;
+     * the prompt says the spell is cast {@code how}.
+     */
+    private UnnamedCastCost unnamedPermissionCost(GameData gameData, UUID playerId, Card face,
+                                                  List<CastCosts.PayableCost> parts, List<UUID> sacrificeIds,
+                                                  List<Integer> discardIndices, String how) {
+        List<CastCosts.PayableCost> sacrifices = parts.stream()
+                .filter(part -> part.cost() instanceof SacrificePermanentsCost).toList();
+        if (sacrificeIds.isEmpty() && sacrifices.size() == 1
+                && ((SacrificePermanentsCost) sacrifices.getFirst().cost()).count() == 1
+                && parts.stream().noneMatch(part -> part.cost() instanceof SacrificeXPermanentsCastingCost)) {
+            SacrificePermanentsCost sacrifice = (SacrificePermanentsCost) sacrifices.getFirst().cost();
             List<UUID> candidates = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                     .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(permanent,
                             sacrifice.filter(), FilterContext.of(gameData).withSourceControllerId(playerId))
                             && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent))
                     .map(Permanent::getId).toList();
-            return candidates.isEmpty() ? null : new UnnamedCastCost(CostId.PERMISSION_SACRIFICE, candidates,
+            return candidates.isEmpty() ? null : new UnnamedCastCost(sacrifices.getFirst().key(), candidates,
                     List.of(), "Choose a permanent to sacrifice to cast " + face.getName() + " " + how + ".");
         }
-        List<DiscardCardCastingCost> discards = flashback.getCosts(DiscardCardCastingCost.class);
-        if (discardIndices.isEmpty() && discards.size() == 1 && discards.getFirst().count() == 1
-                && flashback.getCost(DiscardXCardsCastingCost.class).isEmpty() && !EffectResolution.needsTarget(face)
+        List<CastCosts.PayableCost> discards = parts.stream()
+                .filter(part -> part.cost() instanceof DiscardCardCastingCost).toList();
+        if (discardIndices.isEmpty() && discards.size() == 1
+                && ((DiscardCardCastingCost) discards.getFirst().cost()).count() == 1
+                && parts.stream().noneMatch(part -> part.cost() instanceof DiscardXCardsCastingCost)
+                && !EffectResolution.needsTarget(face)
                 && !EffectResolution.needsSpellTarget(face.getCastingCostsAndSpellEffects())) {
-            CardPredicate predicate = discards.getFirst().predicate();
+            CardPredicate predicate = ((DiscardCardCastingCost) discards.getFirst().cost()).predicate();
             List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
             List<Integer> indices = java.util.stream.IntStream.range(0, hand.size()).boxed()
                     .filter(index -> predicate == null || predicateEvaluationService.matchesCardPredicate(
                             hand.get(index), predicate, hand.get(index).getId(), gameData))
                     .toList();
-            return indices.isEmpty() ? null : new UnnamedCastCost(CostId.PERMISSION_CARDS, List.of(), indices,
+            return indices.isEmpty() ? null : new UnnamedCastCost(discards.getFirst().key(), List.of(), indices,
                     "Choose a card to discard to cast " + face.getName() + " " + how + ".");
         }
         return null;
@@ -13040,7 +12721,8 @@ public class SpellCastingService {
             }
         }
         int counterCost = directPermission ? 0 : sourceCounterCost.orElse(0);
-        List<UUID> counterIds = request.payment(CostId.COUNTER_REMOVAL).permanentIds();
+        List<UUID> counterIds = CastCosts.objectsFor(castCosts.permissionCosts(gameData, playerId, face, source),
+                request.costPayments(), CastCosts.CounterRemoval.class).permanents();
         List<CounterType> counterKinds = sourceCounterKinds(gameData, player, face, counterCost, counterIds, request);
         List<UUID> waterbendIds = waterbend ? request.payment(CostId.ALTERNATIVE_COST).permanentIds() : List.of();
         if (waterbend) {
@@ -13484,9 +13166,9 @@ public class SpellCastingService {
      */
     private void beginCastCostChoice(GameData gameData, UUID playerId, UnnamedCastCost cost,
                                      GameData.SpellCastReplay replay) {
-        if (cost.costId() == CostId.DISCARD || cost.costId() == CostId.PERMISSION_CARDS) {
+        if (!cost.handIndices().isEmpty()) {
             playerInputService.beginDiscardChoice(gameData, playerId, cost.handIndices(), cost.prompt(), 1,
-                    com.github.laxika.magicalvibes.model.DiscardFollowUp.castCostChoice(replay));
+                    com.github.laxika.magicalvibes.model.DiscardFollowUp.castCostChoice(replay, cost.costId()));
             return;
         }
         gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.CastCostChoice(replay,
@@ -13496,19 +13178,16 @@ public class SpellCastingService {
 
     /**
      * Makes again the cast {@code replay} holds, stopped to ask for the object its unnamed single sacrifice, discard
-     * or behold takes ({@link #unnamedSourceCastCost}), with {@code chosenId} (a permanent, or a card in hand for a
-     * behold) or the hand card at {@code handIndex} named for {@code costId} (CR 601.2b). A cast that is no longer
+     * or behold, or its permission's single sacrifice, tap or discard, takes ({@link #unnamedSourceCastCost}), with
+     * {@code chosenId} (a permanent, or a card in hand for a behold) or the hand card at {@code handIndex} named for
+     * {@code costId} (CR 601.2b). A cast that is no longer
      * legal fails as any cast does, with the card back where it was.
      */
-    public void completeCastCostChoice(GameData gameData, GameData.SpellCastReplay replay, CostId costId,
+    public void completeCastCostChoice(GameData gameData, GameData.SpellCastReplay replay, CostRef costId,
                                        UUID chosenId, Integer handIndex) {
         CostPayment payment;
-        if (costId == CostId.DISCARD && replay.castSource() instanceof CastSource.Graveyard
-                && !replay.request().names(CostId.PERMISSION_CARDS) && asksFlashbackDiscard(gameData, replay)) {
-            // The discard a flashback cost takes is asked before the spell's own (unnamedFlashbackCost).
-            payment = CostPayment.handCard(CostId.PERMISSION_CARDS, handIndex);
-        } else if (costId == CostId.DISCARD) {
-            payment = CostPayment.handCard(CostId.DISCARD, handIndex);
+        if (handIndex != null) {
+            payment = CostPayment.handCard(costId, handIndex);
         } else if (costId == CostId.BEHOLD && gameQueryService.findPermanentById(gameData, chosenId) == null) {
             List<Card> hand = gameData.playerHands.getOrDefault(replay.player().getId(), List.of());
             int index = -1;
@@ -13526,24 +13205,6 @@ public class SpellCastingService {
         }
         completeCastAfterCostSacrificeAnswers(gameData,
                 replay.withRequest(replay.request().toBuilder().pay(payment).build()));
-    }
-
-    /**
-     * Whether the cast from a graveyard {@code replay} holds pays a jump-start or retrace discard, or a flashback cost
-     * that discards a card, whose discard {@link #checkGraveyardDiscardPermission} or {@link #unnamedFlashbackCost} asks
-     * for before the spell's own.
-     */
-    private static boolean asksFlashbackDiscard(GameData gameData, GameData.SpellCastReplay replay) {
-        CastSource.Graveyard source = (CastSource.Graveyard) replay.castSource();
-        if (GraveyardCastPermission.Kind.JUMP_START.id().equals(source.permissionId())
-                || GraveyardCastPermission.Kind.RETRACE.id().equals(source.permissionId())) {
-            return true;
-        }
-        return GraveyardCastPermission.Kind.FLASHBACK.id().equals(source.permissionId())
-                && gameData.playerGraveyards.getOrDefault(source.ownerId(), List.of()).stream()
-                .filter(card -> card.getId().equals(source.cardId())).findFirst()
-                .flatMap(Card::effectiveFlashbackCast)
-                .filter(flashback -> !flashback.getCosts(DiscardCardCastingCost.class).isEmpty()).isPresent();
     }
 
     /**

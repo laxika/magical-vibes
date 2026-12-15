@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -2258,6 +2259,41 @@ public class CastingPermissionService {
                     adventure == null ? manaCost : gameData.baseManaCostOf(adventure)));
         }
         return List.copyOf(permissions);
+    }
+
+    /**
+     * The source of a cast of {@code card}, in {@code ownerId}'s graveyard, by {@code playerId} through
+     * {@code permission}, with what grants that permission found while the card is still there: an effect's
+     * permission for this one card (its riders), the turn's "you may cast [cards] from your graveyard" permission a
+     * player holds (its riders, unless the card itself was given to the player to play), the permanent whose
+     * permanent type slots it uses (Muldrotha), or a filtered "you may cast [spells] from your graveyard" and the
+     * permanent, plane or emblem it is from (Lurrus, Kess, Underworld Breach: its costs, riders and once-each-turn use).
+     */
+    public CastSource.Graveyard graveyardCastSource(GameData gameData, UUID playerId, UUID ownerId, Card card,
+                                                     GraveyardCastPermission permission) {
+        return switch (permission.kind()) {
+            case CARD_PERMISSION -> {
+                GameData.GraveyardCardCastPermission grant =
+                        gameData.graveyardCardCastPermission(card.getId(), playerId).orElse(null);
+                yield new CastSource.Graveyard(ownerId, card.getId(), permission.id(),
+                        grant == null ? null : grant.sourcePermanentId(), grant);
+            }
+            case PLAY_PERMISSION -> new CastSource.Graveyard(ownerId, card.getId(), permission.id(), null,
+                    playerId.equals(gameData.graveyardPlayPermittedPlayer(card.getId())) ? null
+                            : findGraveyardCastFilterPermission(gameData, card, playerId)
+                            .orElse(null));
+            case PERMANENT_CAST -> new CastSource.Graveyard(ownerId, card.getId(), permission.id(),
+                    findGraveyardCastSourcePermanentId(gameData, playerId, card)
+                            .orElse(null), null);
+            case FILTERED_PERMISSION -> {
+                CastingPermissionService.FilteredGraveyardPermission filtered =
+                        findFilteredGraveyardPermission(gameData, playerId, card).orElse(null);
+                yield new CastSource.Graveyard(ownerId, card.getId(), permission.id(),
+                        filtered == null ? null : filtered.sourcePermanentId(),
+                        filtered == null ? null : filtered.permission());
+            }
+            default -> new CastSource.Graveyard(ownerId, card.getId(), permission.id());
+        };
     }
 
     private String manaCostOf(CastingOption option) {

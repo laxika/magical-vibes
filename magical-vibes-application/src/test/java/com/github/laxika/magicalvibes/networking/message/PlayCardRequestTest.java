@@ -102,7 +102,7 @@ class PlayCardRequestTest {
         @DisplayName("Two payments of one cost are refused")
         void duplicatesRefused() {
             assertThatThrownBy(() -> PlayCardRequest.forCard(0).costPayments(List.of(
-                    CostPayment.permanent(CostId.TAP, FIRST), CostPayment.permanent(CostId.TAP, SECOND))).build())
+                    CostPayment.permanent(CostId.CONSPIRE, FIRST), CostPayment.permanent(CostId.CONSPIRE, SECOND))).build())
                     .isInstanceOf(IllegalArgumentException.class);
         }
     }

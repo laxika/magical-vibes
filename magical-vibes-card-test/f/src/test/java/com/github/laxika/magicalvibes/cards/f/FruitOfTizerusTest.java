@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.t.TempleThief;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -38,7 +38,7 @@ class FruitOfTizerusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3))).build());
+                .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2))).build());
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrderElementsOf(otherCards);
 
@@ -56,7 +56,7 @@ class FruitOfTizerusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2))).build()))
+                .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1))).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -83,25 +83,13 @@ class FruitOfTizerusTest extends BaseCardTest {
     }
 
     @Test
-    void escapeCannotExileTheSpellItself() {
-        harness.setGraveyard(player1, List.of(new FruitOfTizerus(),
-                new TempleThief(), new TempleThief(), new TempleThief()));
-        harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.addMana(player1, ManaColor.COLORLESS, 3);
-
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))).build()))
-                .isInstanceOf(IllegalStateException.class);
-    }
-
-    @Test
     void escapeCannotPayOnlyTheNormalManaCost() {
         harness.setGraveyard(player1, List.of(new FruitOfTizerus(),
                 new TempleThief(), new TempleThief(), new TempleThief()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3))).build()))
+                .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2))).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

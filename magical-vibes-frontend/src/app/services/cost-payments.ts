@@ -1,11 +1,12 @@
+import type { CostPartView } from './websocket.service';
+
 /**
  * A kind of cost of a cast a {@link CostPayment} pays, which each cast route maps onto its own costs; the server's
  * `CostId`.
  */
 export type CostId = 'SACRIFICE' | 'ALTERNATIVE_COST' | 'GRAVEYARD_EXILE' | 'DISCARD' | 'DISCARDS'
   | 'IMPOSED_SACRIFICE' | 'ADDITIONAL_COST_SACRIFICE' | 'ALTERNATIVE_COST_DISCARD' | 'BEHOLD' | 'BEHOLD_SELECTION'
-  | 'CASUALTY' | 'CONSPIRE' | 'SPLICE' | 'TAP' | 'RETRACE_DISCARD' | 'COUNTER_REMOVAL' | 'KICKER' | 'REPEATED_COST'
-  | 'PERMISSION_SACRIFICE';
+  | 'CASUALTY' | 'CONSPIRE' | 'SPLICE' | 'KICKER' | 'REPEATED_COST';
 
 /** The group a {@link CostKey}'s part counts within; the server's `CostKey.Group`. */
 export type CostKeyGroup = 'ADDITIONAL' | 'KICKER' | 'BUYBACK' | 'REPEATED' | 'ALTERNATIVE' | 'PERMISSION' | 'IMPOSED'
@@ -24,6 +25,10 @@ export interface CostKey {
 
 /** Which cost a {@link CostPayment} pays: a {@link CostId} kind or a {@link CostKey}; the server's `CostRef`. */
 export type CostRef = CostId | CostKey;
+
+/** What a cost does with the objects its payment names; the server's `CostAction`. */
+export type CostAction = 'SACRIFICE' | 'EXILE_PERMANENT' | 'TAP' | 'RETURN_TO_HAND' | 'REMOVE_COUNTERS' | 'DISCARD'
+  | 'EXILE_FROM_GRAVEYARD' | 'FORAGE';
 
 /** How many objects of one kind a cost's payment may name; the server's `Takes`. */
 export type Takes = 'NONE' | 'ONE' | 'ANY';
@@ -82,4 +87,18 @@ export function addCostObjects<S extends keyof CostObjectSlots>(message: PaysCos
 /** The payment of `costId` a message names, or undefined when it names none. */
 export function paymentOf(message: PaysCosts, costId: CostRef): CostPayment | undefined {
   return message.costPayments?.find(payment => sameCost(payment.costId, costId));
+}
+
+/** The parts of {@code parts} that pay the costs of the permission a cast uses: those under a PERMISSION key. */
+export function permissionParts(parts: CostPartView[] | null | undefined): CostPartView[] {
+  return (parts ?? []).filter(part => part.key.group === 'PERMISSION');
+}
+
+/**
+ * The one part among {@code parts} that does {@code action}; undefined when none does, or when several do, as a flow
+ * that collects objects for one cost rather than prompting once per part can't tell them apart.
+ */
+export function partFor(parts: CostPartView[], action: CostAction): CostPartView | undefined {
+  const matching = parts.filter(part => part.action === action);
+  return matching.length === 1 ? matching[0] : undefined;
 }

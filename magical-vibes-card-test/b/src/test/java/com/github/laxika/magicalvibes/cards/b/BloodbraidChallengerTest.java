@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -138,7 +139,8 @@ class BloodbraidChallengerTest extends BaseCardTest {
     }
 
     @Test
-    void escapeCannotExileItselfOrChooseTheSameCardTwice() {
+    @DisplayName("Escape refuses naming the same graveyard card twice among the cards it exiles")
+    void escapeCannotChooseTheSameCardTwice() {
         BloodbraidChallenger challenger = new BloodbraidChallenger();
         Forest first = new Forest();
         Forest second = new Forest();
@@ -148,8 +150,6 @@ class BloodbraidChallengerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0, List.of(0, 1, 2)))
-                .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0, List.of(1, 1, 2)))
                 .isInstanceOf(IllegalStateException.class);
 

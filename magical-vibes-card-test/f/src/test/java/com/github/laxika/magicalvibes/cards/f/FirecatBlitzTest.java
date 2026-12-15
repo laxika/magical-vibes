@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -86,7 +86,7 @@ class FirecatBlitzTest extends BaseCardTest {
         Map<UUID, Integer> noDamageAssignments = Map.of();
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(2).damageAssignments(noDamageAssignments)
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(mountain1, mountain2))).build());
+                .pay(CostPayment.permanents(CostKey.permission(0), List.of(mountain1, mountain2))).build());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         harness.passBothPriorities();
@@ -109,7 +109,7 @@ class FirecatBlitzTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(2).damageAssignments(Map.of())
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(mountain1, mountain2))).build());
+                .pay(CostPayment.permanents(CostKey.permission(0), List.of(mountain1, mountain2))).build());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(Permanent::getId)
@@ -131,7 +131,7 @@ class FirecatBlitzTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(1)
                 .damageAssignments(Map.of())
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(balthor))).build()))
+                .pay(CostPayment.permanents(CostKey.permission(0), List.of(balthor))).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -164,7 +164,7 @@ class FirecatBlitzTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(2)
                 .damageAssignments(noDamageAssignments)
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(mountain))).build()))
+                .pay(CostPayment.permanents(CostKey.permission(0), List.of(mountain))).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -195,7 +195,7 @@ class FirecatBlitzTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(2)
                 .damageAssignments(Map.of())
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(mountain, mountain))).build()))
+                .pay(CostPayment.permanents(CostKey.permission(0), List.of(mountain, mountain))).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -214,7 +214,7 @@ class FirecatBlitzTest extends BaseCardTest {
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(1)
                 .damageAssignments(Map.of())
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(mountain))).build()))
+                .pay(CostPayment.permanents(CostKey.permission(0), List.of(mountain))).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -232,7 +232,7 @@ class FirecatBlitzTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(1).damageAssignments(Map.of())
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(mountain))).build());
+                .pay(CostPayment.permanents(CostKey.permission(0), List.of(mountain))).build());
         harness.passBothPriorities();
         assertThat(findPermanents(player1, "Elemental Cat")).hasSize(1);
 

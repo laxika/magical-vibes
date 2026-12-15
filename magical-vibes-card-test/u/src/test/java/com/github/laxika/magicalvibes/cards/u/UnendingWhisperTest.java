@@ -150,7 +150,7 @@ class UnendingWhisperTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFlashbackWithTapCost(player1, 0,
                 List.of(first.getId(), second.getId())))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(IllegalArgumentException.class);
 
         assertThat(first.isTapped()).isFalse();
         assertThat(second.isTapped()).isFalse();

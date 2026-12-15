@@ -175,10 +175,10 @@ class CastRequestTest {
         @Test
         @DisplayName("A payment naming no object is dropped, save the graveyard exiles'")
         void emptyPaymentIsDroppedSaveGraveyardExile() {
-            CastRequest request = CastRequest.forCard(0).pay(CostPayment.permanents(CostId.TAP, List.of()))
+            CastRequest request = CastRequest.forCard(0).pay(CostPayment.permanents(CostId.CONSPIRE, List.of()))
                     .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of())).build();
 
-            assertThat(request.names(CostId.TAP)).isFalse();
+            assertThat(request.names(CostId.CONSPIRE)).isFalse();
             assertThat(request.names(CostId.GRAVEYARD_EXILE)).isTrue();
         }
 
@@ -207,10 +207,10 @@ class CastRequestTest {
         @DisplayName("Naming the payments replaces those named before")
         void costPaymentsReplacesEarlierPayments() {
             CastRequest request = CastRequest.forCard(0).pay(CostPayment.handCard(CostId.DISCARD, 1))
-                    .costPayments(List.of(CostPayment.handCard(CostId.RETRACE_DISCARD, 2))).build();
+                    .costPayments(List.of(CostPayment.handCard(CostId.ALTERNATIVE_COST_DISCARD, 2))).build();
 
             assertThat(request.names(CostId.DISCARD)).isFalse();
-            assertThat(request.payment(CostId.RETRACE_DISCARD).handCardIndex()).isEqualTo(2);
+            assertThat(request.payment(CostId.ALTERNATIVE_COST_DISCARD).handCardIndex()).isEqualTo(2);
         }
     }
 
@@ -269,9 +269,9 @@ class CastRequestTest {
                     .pay(CostPayment.handCards(CostId.SPLICE, List.of(8)))
                     .pay(CostPayment.permanents(CostId.SPLICE,
                             List.of(UUID.randomUUID()))).chosenGraveyardType(CardType.CREATURE)
-                    .pay(CostPayment.permanents(CostId.TAP, List.of(UUID.randomUUID())))
-                    .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, 9))
-                    .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL, List.of(UUID.randomUUID())))
+                    .pay(CostPayment.permanents(CostKey.permission(0), List.of(UUID.randomUUID())))
+                    .pay(CostPayment.handCard(CostKey.permission(1), 9))
+                    .pay(CostPayment.permanents(CostKey.permission(2), List.of(UUID.randomUUID())))
                     .costChoices(CastCostChoices.discarding(1)).build();
 
             assertThat(request.toBuilder().build()).isEqualTo(request);

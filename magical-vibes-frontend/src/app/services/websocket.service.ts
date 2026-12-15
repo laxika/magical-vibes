@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
-import type { CostKey, CostPayment, Takes } from './cost-payments';
+import type { CostAction, CostKey, CostPayment, Takes } from './cost-payments';
 
 export enum MessageType {
   ROLL_PLANAR_DIE = 'ROLL_PLANAR_DIE',
@@ -336,6 +336,10 @@ export interface Card {
 export interface CostPartView {
   key: CostKey;
   label: string;
+  /** What the cost does with the objects its payment names; the client picks the cost it collects for by it. */
+  action: CostAction;
+  /** How many objects the cost asks for, or 0 when the player picks how many. */
+  count: number;
   permanents: Takes;
   handCards: Takes;
   graveyardCards: Takes;

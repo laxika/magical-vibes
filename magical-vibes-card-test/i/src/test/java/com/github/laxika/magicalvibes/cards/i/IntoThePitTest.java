@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.h.Harrow;
 import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -173,8 +174,8 @@ class IntoThePitTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         gs.playCardFromLibraryTop(gd, player1, CastRequest.builder()
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
-                        List.of(pit.getId(), land.getId()))).build());
+                .pay(CostPayment.permanent(CostKey.permission(0), pit.getId()))
+                .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId())).build());
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -112,7 +113,8 @@ class SatyrsCunningTest extends BaseCardTest {
     }
 
     @Test
-    void escapeCannotExileItselfOrTheSameCardTwice() {
+    @DisplayName("Escape refuses naming the same graveyard card twice among the cards it exiles")
+    void escapeCannotExileTheSameCardTwice() {
         SatyrsCunning cunning = new SatyrsCunning();
         NyxbornColossus first = new NyxbornColossus();
         NyxbornColossus second = new NyxbornColossus();
@@ -120,8 +122,6 @@ class SatyrsCunningTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0, List.of(0, 1)))
-                .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0, List.of(1, 1)))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(cunning, first, second);

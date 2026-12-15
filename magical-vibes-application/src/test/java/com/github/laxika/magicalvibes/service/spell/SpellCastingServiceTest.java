@@ -29,6 +29,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
@@ -417,6 +418,8 @@ class SpellCastingServiceTest {
                 .thenAnswer(inv -> gameQueryService.canSacrificePermanentForCosts(
                         inv.getArgument(0), inv.getArgument(1)));
         lenient().when(gameQueryService.triggeredAbilityCanMoveCreatureToken(any(), any())).thenReturn(true);
+        lenient().when(castingPermissionService.graveyardCastSource(any(), any(), any(), any(), any()))
+                .thenCallRealMethod();
         // Real cost service (pure logic over two already-mocked collaborators), matching
         // GameActionAvailabilityServiceTest — cast-time cost extraction/validation runs for real.
         svc = new SpellCastingService(cardRevealService, battlefieldEntryService, cloneService, graveyardTargetingService,
@@ -425,7 +428,7 @@ class SpellCastingServiceTest {
                 targetLegalityService, new TargetGroupAssignmentService(gameQueryService, predicateEvaluationService),
                 permanentRemovalService, spellEvents, targetTriggers, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class),
                 graveyardService, exileService, amountEvaluationService, conditionEvaluationService,
-                new AdditionalSpellCostService(gameQueryService, predicateEvaluationService), new CastCosts(),
+                new AdditionalSpellCostService(gameQueryService, predicateEvaluationService), new CastCosts(castingPermissionService),
                 waterbendPaymentService,
                 mutationCoordinator, stateBasedActionService, lifeSupport,
                 playerInputService);
@@ -668,7 +671,7 @@ class SpellCastingServiceTest {
         setHand(player1Id, List.of(discarded));
 
         svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of())
-                .pay(CostPayment.handCards(CostId.DISCARDS, List.of(0))).build());
+                .pay(CostPayment.handCard(CostKey.permission(0), 0)).build());
 
         assertThat(gd.playerHands.get(player1Id)).isEmpty();
         verify(graveyardService).discardCard(gd, player1Id, discarded, false);
@@ -2362,7 +2365,7 @@ class SpellCastingServiceTest {
             Card card = exileCardWithCounterCost();
 
             assertThatThrownBy(() -> svc.playCardFromExile(gd, player1, CastRequest.forCard(card.getId())
-                    .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL, List.of(creature.getId()))).build()))
+                    .pay(CostPayment.permanents(CostKey.permission(0), List.of(creature.getId()))).build()))
                     .isInstanceOf(IllegalStateException.class);
 
             assertThat(creature.getCounterCount(CounterType.STUN)).isEqualTo(1);
@@ -2377,7 +2380,7 @@ class SpellCastingServiceTest {
             Card card = exileCardWithCounterCost();
 
             svc.playCardFromExile(gd, player1, CastRequest.forCard(card.getId())
-                    .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL, List.of(creature.getId()))).build());
+                    .pay(CostPayment.permanents(CostKey.permission(0), List.of(creature.getId()))).build());
 
             assertThat(gd.interaction.activeInteraction()).isNull();
             assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(card));
@@ -2393,7 +2396,7 @@ class SpellCastingServiceTest {
 
             assertThatThrownBy(() -> svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
                     .damageAssignments(Map.of())
-                    .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(creature.getId())))
+                    .pay(CostPayment.permanents(CostKey.permission(0), List.of(creature.getId())))
                     .build()))
                     .isInstanceOf(IllegalStateException.class);
 
@@ -2409,7 +2412,7 @@ class SpellCastingServiceTest {
             Card card = graveyardCardWithAnyKindCounterCost();
 
             svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of())
-                    .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(creature.getId()))).build());
+                    .pay(CostPayment.permanents(CostKey.permission(0), List.of(creature.getId()))).build());
 
             assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(card));
             assertThat(creature.getCounterCount(CounterType.TIME)).isZero();

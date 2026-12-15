@@ -179,29 +179,6 @@ and frontend tests. Run only touched test classes by FQCN. Don't commit.
 
 ---
 
-<!--
-Template — copy everything between the lines, give it the next number, and append above.
-
-## N. <Short title>
-
-**Status:** open · **Found:** YYYY-MM-DD, <context>
-
-**Failing tests:**
-- `<TestClass>.<test>()` (or the display name)
-
-**What the rules require.** <Verified CR text / rulings, and what the engine does instead.>
-
-**Why it's large.** <Scope and regression risk.>
-
-**Prompt to start it:**
-
-```
-<A self-contained prompt that can be pasted to kick off the feature.>
-```
--->
-
----
-
 ## 119. The client can't name the permission for a graveyard Adventure or MDFC back-face cast
 
 **Status:** open · **Found:** 2026-12-15, making every graveyard cast name its permission
@@ -231,3 +208,60 @@ naming the permission (castPermissionId) and Muldrotha's type slot. Read AGENTS.
 casting-stack.md ("A graveyard cast names the permission it uses"). Verify CR numbers with get_rule. Add engine and frontend tests. Run
 only touched test classes by FQCN. Don't commit.
 ```
+
+---
+
+## 120. The client has no prompt for several graveyard-cast permission costs
+
+**Status:** open · **Found:** 2026-12-15, keying permission cost payments to the part they pay (refactors entry 70)
+
+**Failing tests:** none; the engine lists these costs as `CostPartView`s and accepts keyed payments for them, only the
+client has no prompt that collects their objects.
+
+**What the rules require.** A player pays a spell's total cost, every additional cost of the permission it is cast
+through included, as the spell is cast (CR 601.2h); to forage is to exile three cards from one's graveyard or
+sacrifice a Food (CR 701.61a). The engine lists each object-taking cost of the permission a graveyard cast uses as a
+PERMISSION part with its `CostAction` and `count` (`CastCosts.permissionCosts`). `targeting-choice.service.ts` prompts
+per part only for EXILE_FROM_GRAVEYARD and DISCARD parts that ask for a fixed number of objects, the exiled permanent
+of a graveyard cast (`graveyardCastRequiresPermanentExile`), harmonize's tap and an exile or library-top cast's counter
+removal. It has no prompt for a FORAGE part (Osteomancer Adept's permission), a flashback's SACRIFICE, TAP or
+RETURN_TO_HAND part, an exile or discard part whose count is 0 (an X, "any number of"), or a counter removal on a
+graveyard cast, so such a cast can't be sent from the client with its cost named; the harness pays them in tests.
+
+**Why it's large.** Each kind needs its own picker (a Food or three graveyard cards; untapped permanents to tap;
+permanents to sacrifice or return; a variable count tied to X), wired into the graveyard-cast step queue
+(`planGraveyardCastSteps`) and each sending its part's key, plus the view flags that tell the client to start the cast
+through those pickers.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 120: give the client a prompt for each PERMISSION cost part of a graveyard cast it
+can't collect yet (FORAGE, a flashback's SACRIFICE / TAP / RETURN_TO_HAND, exile or discard parts with count 0, counter
+removal), one prompt per part in targeting-choice.service.ts's graveyard-cast step queue, each naming its part's key
+from CostPartView. Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md first;
+verify CR numbers with get_rule. Add frontend specs. Run only touched spec files and tsc. Don't commit.
+```
+
+---
+
+<!--
+Template — copy everything between the lines, give it the next number, and append above.
+
+## N. <Short title>
+
+**Status:** open · **Found:** YYYY-MM-DD, <context>
+
+**Failing tests:**
+- `<TestClass>.<test>()` (or the display name)
+
+**What the rules require.** <Verified CR text / rulings, and what the engine does instead.>
+
+**Why it's large.** <Scope and regression risk.>
+
+**Prompt to start it:**
+
+```
+<A self-contained prompt that can be pasted to kick off the feature.>
+```
+-->

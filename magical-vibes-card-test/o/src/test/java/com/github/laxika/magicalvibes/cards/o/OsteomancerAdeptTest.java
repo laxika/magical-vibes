@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.b.BakersbaneDuo;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -63,7 +63,7 @@ class OsteomancerAdeptTest extends BaseCardTest {
         addCreatureMana();
 
         harness.getGameService().playFlashbackSpell(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, food.getId())).build());
+                .pay(CostPayment.permanent(CostKey.permission(0), food.getId())).build());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(permanent -> permanent == food);
@@ -101,7 +101,7 @@ class OsteomancerAdeptTest extends BaseCardTest {
         addCreatureMana();
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(creature.getId())
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))).build()))
+                .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2))).build()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(creature);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();

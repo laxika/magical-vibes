@@ -55,21 +55,6 @@ class HelbruteTest extends BaseCardTest {
     }
 
     @Test
-    void cannotExileItselfEvenWhenAnotherCreatureIsAvailable() {
-        Helbrute helbrute = new Helbrute();
-        Helbrute other = new Helbrute();
-        harness.setGraveyard(player1, List.of(helbrute, other));
-        addHelbruteMana();
-
-        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0, List.of(0)))
-                .isInstanceOf(IllegalStateException.class);
-
-        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(helbrute, other);
-        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(5);
-    }
-
-    @Test
     void canExileAnotherHelbruteBeforeItsGraveyardIndex() {
         Helbrute payment = new Helbrute();
         Helbrute spell = new Helbrute();

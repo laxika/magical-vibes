@@ -137,8 +137,8 @@ class UrenisRebuffTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFlashback(player1, 0,
                 List.of(target.getId()), List.of(first.getId(), second.getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("at most one creature");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("takes one permanent");
         assertThat(first.isTapped()).isFalse();
         assertThat(second.isTapped()).isFalse();
         harness.assertInGraveyard(player1, "Ureni's Rebuff");

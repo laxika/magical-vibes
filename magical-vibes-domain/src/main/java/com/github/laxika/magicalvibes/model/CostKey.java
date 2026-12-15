@@ -7,9 +7,11 @@ package com.github.laxika.magicalvibes.model;
  * and what each takes, the card view publishes them, and a {@link CostPayment} names the objects the cost it keys
  * takes, announced with the cast (CR 601.2b).
  *
- * <p>An {@link Group#ALTERNATIVE} or {@link Group#PERMISSION} part counts within the alternative cost or the cast
- * permission the cast request names ({@code alternativeCostId}, {@code castPermissionId}); a spell is cast for one
- * alternative cost at most (CR 118.9a), so the key doesn't repeat that id.
+ * <p>An {@link Group#ALTERNATIVE} part counts within the alternative cost the cast request names
+ * ({@code alternativeCostId}); a spell is cast for one alternative cost at most (CR 118.9a), so the key doesn't repeat
+ * that id. A {@link Group#PERMISSION} part counts within the costs of the permission the cast uses: from a graveyard
+ * the one the request names ({@code castPermissionId}) or the only one that applies, from the top of a library or
+ * from exile the one that lets the card be cast there, which the request doesn't name.
  */
 public record CostKey(Group group, int part, int alternative) implements CostRef {
 
@@ -31,7 +33,10 @@ public record CostKey(Group group, int part, int alternative) implements CostRef
         /** The costs of the alternative cost the cast request names, in place of the mana cost (CR 118.9a). */
         ALTERNATIVE,
 
-        /** The costs of the cast permission the cast request names: flashback, retrace, escape and the like. */
+        /**
+         * The costs beyond its mana of the permission the spell is cast through from a graveyard, the top of a
+         * library or exile: flashback, jump-start, retrace, harmonize, escape, forage and the like.
+         */
         PERMISSION,
 
         /** The costs a permanent on the battlefield imposes on the spell, such as a sacrifice tax. */
@@ -62,6 +67,11 @@ public record CostKey(Group group, int part, int alternative) implements CostRef
     /** The cost at position {@code part} of {@code group}, which offers no "[A] or [B]" choice. */
     public static CostKey of(Group group, int part) {
         return new CostKey(group, part, -1);
+    }
+
+    /** The cost at position {@code part} of the costs of the permission the cast uses ({@link Group#PERMISSION}). */
+    public static CostKey permission(int part) {
+        return of(Group.PERMISSION, part);
     }
 
     /** The side {@code alternative} of the "[A] or [B]" cost at position {@code part} of {@code group}. */

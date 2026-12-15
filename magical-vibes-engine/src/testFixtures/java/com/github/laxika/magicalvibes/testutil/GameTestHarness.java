@@ -10,8 +10,14 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
+import com.github.laxika.magicalvibes.model.CastSource;
+import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
+import com.github.laxika.magicalvibes.model.Takes;
+import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.GameStatus;
@@ -103,6 +109,7 @@ public class GameTestHarness {
     private static TestGameEventSubscriber staticTestGameEventSubscriber;
     private static com.github.laxika.magicalvibes.service.cast.CastingCostService staticCastingCostService;
     private static com.github.laxika.magicalvibes.service.cast.CastingPermissionService staticCastingPermissionService;
+    private static CastCosts staticCastCosts;
     private static BattlefieldEntryService staticBattlefieldEntryService;
     private static SagaChapterService staticSagaChapterService;
     private static TriggeredAbilityQueueService staticTriggeredAbilityQueueService;
@@ -145,6 +152,7 @@ public class GameTestHarness {
         staticTestGameEventSubscriber = context.getBean(TestGameEventSubscriber.class);
         staticCastingCostService = context.getBean(com.github.laxika.magicalvibes.service.cast.CastingCostService.class);
         staticCastingPermissionService = context.getBean(com.github.laxika.magicalvibes.service.cast.CastingPermissionService.class);
+        staticCastCosts = context.getBean(CastCosts.class);
         staticBattlefieldEntryService = context.getBean(BattlefieldEntryService.class);
         staticSagaChapterService = context.getBean(SagaChapterService.class);
         staticTriggeredAbilityQueueService = context.getBean(TriggeredAbilityQueueService.class);
@@ -203,6 +211,7 @@ public class GameTestHarness {
     private final GameMutationCoordinator mutationCoordinator;
     private final com.github.laxika.magicalvibes.service.cast.CastingCostService castingCostService;
     private final com.github.laxika.magicalvibes.service.cast.CastingPermissionService castingPermissionService;
+    private final CastCosts castCosts;
     private final BattlefieldEntryService battlefieldEntryService;
     private final SagaChapterService sagaChapterService;
     private final TriggeredAbilityQueueService triggeredAbilityQueueService;
@@ -246,6 +255,7 @@ public class GameTestHarness {
         mutationCoordinator = staticMutationCoordinator;
         castingCostService = staticCastingCostService;
         castingPermissionService = staticCastingPermissionService;
+        castCosts = staticCastCosts;
         battlefieldEntryService = staticBattlefieldEntryService;
         sagaChapterService = staticSagaChapterService;
         triggeredAbilityQueueService = staticTriggeredAbilityQueueService;
@@ -868,28 +878,53 @@ public class GameTestHarness {
         gameService.castThroughGraveyardPermission(gameData, castPermissionId, cast);
     }
 
+    /**
+     * Casts the graveyard card at {@code graveyardCardIndex}, discarding the hand cards {@code firstDiscardHandCardIndex}
+     * and {@code additionalDiscardHandCardIndices} for its permission's discards ({@link #graveyardPermissionParts}),
+     * or, when that permission discards nothing, for the spell's own discard costs.
+     */
     public void castFromGraveyardWithDiscards(Player player, int graveyardCardIndex,
                                               int firstDiscardHandCardIndex,
                                               List<Integer> additionalDiscardHandCardIndices) {
         ensurePriority(player);
-        gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex)
-                .damageAssignments(Map.of())
-                .pay(CostPayment.handCards(CostId.DISCARDS, additionalDiscardHandCardIndices))
-                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, firstDiscardHandCardIndex)).build());
+        List<Integer> discards = new ArrayList<>(List.of(firstDiscardHandCardIndex));
+        discards.addAll(additionalDiscardHandCardIndices);
+        CastRequest.Builder cast = CastRequest.forCard(graveyardCardIndex).damageAssignments(Map.of());
+        if (!payPermissionHandCards(cast, graveyardPermissionParts(player, graveyardCardIndex), discards)) {
+            cast.pay(CostPayment.handCard(CostId.DISCARD, firstDiscardHandCardIndex))
+                    .pay(CostPayment.handCards(CostId.DISCARDS, additionalDiscardHandCardIndices));
+        }
+        gameService.playFlashbackSpell(gameData, player, cast.build());
     }
 
+    /**
+     * Casts the graveyard card at {@code graveyardCardIndex}, removing counters from {@code counterCostPermanentIds}
+     * for its permission's counter-removal cost, or, when it has none, naming them for the spell's own
+     * multi-permanent cost.
+     */
     public void castFromGraveyardWithCounterCost(Player player, int graveyardCardIndex,
                                                   List<UUID> counterCostPermanentIds) {
         ensurePriority(player);
-        gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex)
-                .damageAssignments(Map.of())
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, counterCostPermanentIds)).build());
+        CastRequest.Builder cast = CastRequest.forCard(graveyardCardIndex).damageAssignments(Map.of());
+        if (!payPermissionPermanents(cast, graveyardPermissionParts(player, graveyardCardIndex),
+                GameTestHarness::removesCounters, counterCostPermanentIds)) {
+            cast.pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, counterCostPermanentIds));
+        }
+        gameService.playFlashbackSpell(gameData, player, cast.build());
     }
 
+    /**
+     * Casts the graveyard card at {@code graveyardCardIndex}, naming {@code sacrificePermanentId} for its permission's
+     * sacrifice (or permanent exile, or forage's Food), or, when it has none, for the spell's own single sacrifice.
+     */
     public void castFromGraveyardWithSacrifice(Player player, int graveyardCardIndex, UUID sacrificePermanentId) {
         ensurePriority(player);
-        gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId)).build());
+        CastRequest.Builder cast = CastRequest.forCard(graveyardCardIndex);
+        if (!payPermissionPermanents(cast, graveyardPermissionParts(player, graveyardCardIndex),
+                GameTestHarness::takesPermanentsAway, listOf(sacrificePermanentId))) {
+            cast.pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId));
+        }
+        gameService.playFlashbackSpell(gameData, player, cast.build());
     }
 
     public void castFromGraveyardWithSacrifices(Player player, int graveyardCardIndex, UUID targetId,
@@ -897,10 +932,17 @@ public class GameTestHarness {
         List<Card> graveyard = gameData.playerGraveyards.get(player.getId());
         Card graveyardCard = graveyard != null && graveyardCardIndex >= 0 && graveyardCardIndex < graveyard.size()
                 ? graveyard.get(graveyardCardIndex) : null;
+        List<CastCosts.PayableCost> parts = graveyardPermissionParts(player, graveyardCardIndex);
         castWithDeclaredEtbTargets(player, graveyardCard, true, targetId, null, 0, false,
-                (castTargetId, castTargetIds) -> gameService.playFlashbackSpell(gameData, player,
-                        CastRequest.forCard(graveyardCardIndex).targetId(castTargetId).damageAssignments(Map.of())
-                        .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, sacrificePermanentIds)).build()));
+                (castTargetId, castTargetIds) -> {
+                    CastRequest.Builder cast = CastRequest.forCard(graveyardCardIndex).targetId(castTargetId)
+                            .damageAssignments(Map.of());
+                    if (!payPermissionPermanents(cast, parts, GameTestHarness::takesPermanentsAway,
+                            sacrificePermanentIds)) {
+                        cast.pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, sacrificePermanentIds));
+                    }
+                    gameService.playFlashbackSpell(gameData, player, cast.build());
+                });
     }
 
     public void castFromGraveyard(Player player, int graveyardCardIndex, CardType chosenGraveyardType) {
@@ -909,10 +951,26 @@ public class GameTestHarness {
                 .chosenGraveyardType(chosenGraveyardType).build());
     }
 
+    /**
+     * Casts the graveyard card at {@code graveyardCardIndex}, exiling the graveyard cards {@code exileGraveyardCardIndices}
+     * for its permission's graveyard exiles, or, when it exiles none, for the spell's own costs. The indices of a
+     * flashback's or the card's own graveyard cast's exiles count the graveyard with the card still in it, and are
+     * passed on counted without it, as a cast names them (CR 601.2a); an escape a permission grants counts them
+     * without it already.
+     */
     public void castFromGraveyard(Player player, int graveyardCardIndex, List<Integer> exileGraveyardCardIndices) {
         ensurePriority(player);
-        gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, exileGraveyardCardIndices)).build());
+        CastRequest.Builder cast = CastRequest.forCard(graveyardCardIndex);
+        List<CastCosts.PayableCost> parts = graveyardPermissionParts(player, graveyardCardIndex);
+        if (parts.stream().anyMatch(part -> part.graveyardCards() != Takes.NONE)) {
+            List<Integer> named = countsWithCard(player, graveyardCardIndex)
+                    ? withoutCastCard(graveyardCardIndex, exileGraveyardCardIndices) : exileGraveyardCardIndices;
+            spread(parts, part -> part.graveyardCards() != Takes.NONE, CastCosts.PayableCost::graveyardCards, named)
+                    .forEach((key, cards) -> cast.pay(CostPayment.graveyardCards(key, cards)));
+        } else {
+            cast.pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, exileGraveyardCardIndices));
+        }
+        gameService.playFlashbackSpell(gameData, player, cast.build());
     }
 
     /** Casts the graveyard card at {@code graveyardCardIndex} at a single target. */
@@ -928,30 +986,28 @@ public class GameTestHarness {
 
     /** Retrace a spell from the graveyard, discarding the hand card at {@code discardHandCardIndex}. */
     public void castRetrace(Player player, int graveyardCardIndex, int discardHandCardIndex) {
-        ensurePriority(player);
-        gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex)
-                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, discardHandCardIndex)).build());
+        castRetrace(player, graveyardCardIndex, discardHandCardIndex, null);
     }
 
     /** Retrace a targeted spell from the graveyard, discarding the hand card at {@code discardHandCardIndex}. */
     public void castRetrace(Player player, int graveyardCardIndex, int discardHandCardIndex, UUID targetId) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).targetId(targetId)
-                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, discardHandCardIndex)).build());
+                .pay(CostPayment.handCard(permissionDiscardKey(player, graveyardCardIndex), discardHandCardIndex))
+                .build());
     }
 
     /** Casts a jump-start spell from the graveyard, discarding the selected hand card. */
     public void castJumpStart(Player player, int graveyardCardIndex, int discardHandCardIndex) {
-        ensurePriority(player);
-        gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex)
-                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, discardHandCardIndex)).build());
+        castJumpStart(player, graveyardCardIndex, discardHandCardIndex, null);
     }
 
     /** Casts a targeted jump-start spell from the graveyard, discarding the selected hand card. */
     public void castJumpStart(Player player, int graveyardCardIndex, int discardHandCardIndex, UUID targetId) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).targetId(targetId)
-                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, discardHandCardIndex)).build());
+                .pay(CostPayment.handCard(permissionDiscardKey(player, graveyardCardIndex), discardHandCardIndex))
+                .build());
     }
 
     public void castFromExile(Player player, UUID exileCardId) {
@@ -1004,10 +1060,18 @@ public class GameTestHarness {
                 .targetId(targetId).costChoices(CastCostChoices.NONE.withModalXValue(modalXValue)).build());
     }
 
+    /**
+     * Casts the exiled card {@code exileCardId}, removing counters from {@code counterCostPermanentIds} for the
+     * counter-removal cost of the permission it is cast through; naming none when no permission has one.
+     */
     public void castFromExile(Player player, UUID exileCardId, List<UUID> counterCostPermanentIds) {
         ensurePriority(player);
-        gameService.playCardFromExile(gameData, player, CastRequest.forCard(exileCardId)
-                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL, counterCostPermanentIds)).build());
+        Card card = gameData.findExiledCard(exileCardId) == null ? null : gameData.findExiledCard(exileCardId).card();
+        CastRequest.Builder cast = CastRequest.forCard(exileCardId);
+        payPermissionPermanents(cast, card == null ? List.of() : castCosts.permissionCosts(gameData, player.getId(),
+                card, new CastSource.Exile(exileCardId, com.github.laxika.magicalvibes.model.Zone.EXILE)),
+                GameTestHarness::removesCounters, counterCostPermanentIds);
+        gameService.playCardFromExile(gameData, player, cast.build());
     }
 
     public void castFromExileWithConvoke(Player player, UUID exileCardId, List<UUID> convokeCreatureIds) {
@@ -2017,10 +2081,16 @@ public class GameTestHarness {
                 gameService.playCardFromLibraryTop(gameData, player, null, castTargetId));
     }
 
+    /**
+     * Casts the top card of the player's library, removing counters from {@code counterCostPermanentIds} for the
+     * counter-removal cost of the permission it is cast through; naming none when no permission has one.
+     */
     public void castFromLibraryTop(Player player, List<UUID> counterCostPermanentIds) {
         ensurePriority(player);
-        gameService.playCardFromLibraryTop(gameData, player, CastRequest.builder()
-                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL, counterCostPermanentIds)).build());
+        CastRequest.Builder cast = CastRequest.builder();
+        payPermissionPermanents(cast, libraryTopPermissionParts(player), GameTestHarness::removesCounters,
+                counterCostPermanentIds);
+        gameService.playCardFromLibraryTop(gameData, player, cast.build());
     }
 
     /** Casts the adventurer card on top of the player's library as its Adventure. */
@@ -2043,10 +2113,18 @@ public class GameTestHarness {
         castAndResolveAdventureFromLibraryTop(player, null);
     }
 
+    /**
+     * Casts the top card of the player's library, sacrificing {@code sacrificePermanentId} for the additional cost of
+     * the permission that lets it be cast (Into the Pit), or, when it has none, for the spell's own sacrifice.
+     */
     public void castFromLibraryTopWithAdditionalCost(Player player, UUID sacrificePermanentId) {
         ensurePriority(player);
-        gameService.playCardFromLibraryTop(gameData, player, CastRequest.builder()
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(sacrificePermanentId))).build());
+        CastRequest.Builder cast = CastRequest.builder();
+        if (!payPermissionPermanents(cast, libraryTopPermissionParts(player), GameTestHarness::takesPermanentsAway,
+                listOf(sacrificePermanentId))) {
+            cast.pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(sacrificePermanentId)));
+        }
+        gameService.playCardFromLibraryTop(gameData, player, cast.build());
     }
 
     public void castAndResolveFromLibraryTop(Player player) {
@@ -2090,12 +2168,20 @@ public class GameTestHarness {
         gameService.playFlashbackSpell(gameData, player, graveyardCardIndex, xValue, targetId);
     }
 
+    /**
+     * Casts the graveyard card at {@code graveyardCardIndex} with flashback for X {@code xValue}, removing counters
+     * from {@code counterCostPermanentIds} for its counter-removal cost.
+     */
     public void castFlashbackWithCounterCost(Player player, int graveyardCardIndex, int xValue,
                                              UUID targetId, List<UUID> counterCostPermanentIds) {
         ensurePriority(player);
-        gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).xValue(xValue)
-                .targetId(targetId).damageAssignments(Map.of())
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, counterCostPermanentIds)).build());
+        CastRequest.Builder cast = CastRequest.forCard(graveyardCardIndex).xValue(xValue).targetId(targetId)
+                .damageAssignments(Map.of());
+        if (!payPermissionPermanents(cast, graveyardPermissionParts(player, graveyardCardIndex),
+                GameTestHarness::removesCounters, counterCostPermanentIds)) {
+            cast.pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, counterCostPermanentIds));
+        }
+        gameService.playFlashbackSpell(gameData, player, cast.build());
     }
 
     public void castFlashback(Player player, int graveyardCardIndex, Map<UUID, Integer> damageAssignments) {
@@ -2104,20 +2190,30 @@ public class GameTestHarness {
                 .damageAssignments(damageAssignments).build());
     }
 
+    /**
+     * Casts the graveyard card at {@code graveyardCardIndex} with flashback for X {@code xValue}, discarding
+     * {@code discardHandCardIndices} for its flashback cost's discards, or, when it discards nothing, for the spell's
+     * own costs.
+     */
     public void castFlashbackForXWithDiscards(Player player, int graveyardCardIndex, int xValue,
                                                Map<UUID, Integer> damageAssignments,
                                                List<Integer> discardHandCardIndices) {
         ensurePriority(player);
-        gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).xValue(xValue)
-                .damageAssignments(damageAssignments)
-                .pay(CostPayment.handCards(CostId.DISCARDS, discardHandCardIndices)).build());
+        CastRequest.Builder cast = CastRequest.forCard(graveyardCardIndex).xValue(xValue)
+                .damageAssignments(damageAssignments);
+        if (!payPermissionHandCards(cast, graveyardPermissionParts(player, graveyardCardIndex),
+                discardHandCardIndices)) {
+            cast.pay(CostPayment.handCards(CostId.DISCARDS, discardHandCardIndices));
+        }
+        gameService.playFlashbackSpell(gameData, player, cast.build());
     }
 
+    /**
+     * Casts the graveyard card at {@code graveyardCardIndex} with flashback, discarding {@code discardHandCardIndex}
+     * for its flashback cost's discard, or, when it discards nothing, for the spell's own costs.
+     */
     public void castFlashbackWithDiscard(Player player, int graveyardCardIndex, int discardHandCardIndex) {
-        ensurePriority(player);
-        gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex)
-                .damageAssignments(Map.of())
-                .pay(CostPayment.handCards(CostId.DISCARDS, List.of(discardHandCardIndex))).build());
+        castFlashbackForXWithDiscards(player, graveyardCardIndex, 0, Map.of(), List.of(discardHandCardIndex));
     }
 
     public void castFlashback(Player player, int graveyardCardIndex, List<UUID> targetIds) {
@@ -2126,23 +2222,30 @@ public class GameTestHarness {
                 .build());
     }
 
+    /**
+     * Casts the graveyard card at {@code graveyardCardIndex} at {@code targetIds}, tapping {@code tapPermanentIds} for
+     * its permission's tap cost (a flashback's, harmonize's creature).
+     */
     public void castFlashback(Player player, int graveyardCardIndex, List<UUID> targetIds, List<UUID> tapPermanentIds) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).targetIds(targetIds)
-                .pay(CostPayment.permanents(CostId.TAP, tapPermanentIds)).build());
+                .pay(CostPayment.permanents(permissionTapKey(player, graveyardCardIndex), tapPermanentIds)).build());
     }
 
+    /** Casts the graveyard card at {@code graveyardCardIndex}, tapping {@code tapPermanentIds} for its permission. */
     public void castFlashbackWithTapCost(Player player, int graveyardCardIndex, List<UUID> tapPermanentIds) {
-        ensurePriority(player);
-        gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex)
-                .pay(CostPayment.permanents(CostId.TAP, tapPermanentIds)).build());
+        castFlashbackWithTapCost(player, graveyardCardIndex, null, tapPermanentIds);
     }
 
+    /**
+     * Casts the graveyard card at {@code graveyardCardIndex} at {@code targetId}, tapping {@code tapPermanentIds} for
+     * its permission's tap cost (a flashback's, harmonize's creature).
+     */
     public void castFlashbackWithTapCost(Player player, int graveyardCardIndex, UUID targetId,
                                          List<UUID> tapPermanentIds) {
         ensurePriority(player);
         gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).targetId(targetId)
-                .pay(CostPayment.permanents(CostId.TAP, tapPermanentIds)).build());
+                .pay(CostPayment.permanents(permissionTapKey(player, graveyardCardIndex), tapPermanentIds)).build());
     }
 
     public void castFlashbackWithAdditionalCostTappingPermanents(Player player, int graveyardCardIndex,
@@ -2154,19 +2257,167 @@ public class GameTestHarness {
                 .build());
     }
 
+    /**
+     * Casts the graveyard card at {@code graveyardCardIndex} at {@code targetId}, sacrificing
+     * {@code sacrificePermanentId} for its flashback cost's sacrifice, or, when it sacrifices nothing, for the spell's
+     * own single sacrifice.
+     */
     public void castFlashbackWithSacrifice(Player player, int graveyardCardIndex, UUID targetId,
                                            UUID sacrificePermanentId) {
         ensurePriority(player);
-        gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).targetId(targetId)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId)).build());
+        CastRequest.Builder cast = CastRequest.forCard(graveyardCardIndex).targetId(targetId);
+        if (!payPermissionPermanents(cast, graveyardPermissionParts(player, graveyardCardIndex),
+                GameTestHarness::takesPermanentsAway, listOf(sacrificePermanentId))) {
+            cast.pay(CostPayment.permanent(CostId.SACRIFICE, sacrificePermanentId));
+        }
+        gameService.playFlashbackSpell(gameData, player, cast.build());
     }
 
+    /**
+     * Casts the graveyard card at {@code graveyardCardIndex} at {@code targetId}, sacrificing
+     * {@code sacrificePermanentIds} for its flashback cost's sacrifices, or, when it sacrifices nothing, for the
+     * spell's own costs.
+     */
     public void castFlashbackWithSacrifices(Player player, int graveyardCardIndex, UUID targetId,
                                             List<UUID> sacrificePermanentIds) {
         ensurePriority(player);
-        gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(graveyardCardIndex).targetId(targetId)
-                .damageAssignments(Map.of())
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, sacrificePermanentIds)).build());
+        CastRequest.Builder cast = CastRequest.forCard(graveyardCardIndex).targetId(targetId)
+                .damageAssignments(Map.of());
+        if (!payPermissionPermanents(cast, graveyardPermissionParts(player, graveyardCardIndex),
+                GameTestHarness::takesPermanentsAway, sacrificePermanentIds)) {
+            cast.pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, sacrificePermanentIds));
+        }
+        gameService.playFlashbackSpell(gameData, player, cast.build());
+    }
+
+    /**
+     * The costs of the permission {@code player}'s cast of the card at {@code graveyardCardIndex} of their graveyard
+     * uses, each under its {@code PERMISSION} key, as the cast finds them: the permission the cast announces
+     * ({@link #castFromGraveyardThrough}), else the only one that applies; none when several apply or none does.
+     */
+    public List<CastCosts.PayableCost> graveyardPermissionParts(Player player, int graveyardCardIndex) {
+        CastSource.Graveyard source = graveyardCastSource(player, graveyardCardIndex);
+        return source == null ? List.of() : castCosts.permissionCosts(gameData, player.getId(),
+                gameData.playerGraveyards.get(player.getId()).get(graveyardCardIndex), source);
+    }
+
+    /** The costs of the permission that lets {@code player} cast the top card of their library, under their keys. */
+    public List<CastCosts.PayableCost> libraryTopPermissionParts(Player player) {
+        List<Card> library = gameData.playerDecks.getOrDefault(player.getId(), List.of());
+        return library.isEmpty() ? List.of() : castCosts.permissionCosts(gameData, player.getId(),
+                library.getFirst(), new CastSource.LibraryTop(player.getId()));
+    }
+
+    private CastSource.Graveyard graveyardCastSource(Player player, int graveyardCardIndex) {
+        return spellCastingService.graveyardCastSource(gameData, player.getId(), graveyardCardIndex,
+                CastRequest.forCard(graveyardCardIndex).build());
+    }
+
+    /**
+     * Whether the graveyard exiles of {@code player}'s cast of the card at {@code graveyardCardIndex} are a
+     * flashback's or the card's own graveyard cast's, which this harness's callers count with the card still in the
+     * graveyard.
+     */
+    private boolean countsWithCard(Player player, int graveyardCardIndex) {
+        CastSource.Graveyard source = graveyardCastSource(player, graveyardCardIndex);
+        return source != null && (GraveyardCastPermission.Kind.FLASHBACK.id().equals(source.permissionId())
+                || GraveyardCastPermission.Kind.GRAVEYARD_CAST.id().equals(source.permissionId()));
+    }
+
+    /**
+     * {@code indices}, counting a graveyard with the card at {@code castCardIndex} in it, counted without it, as a
+     * cast from that graveyard names them (CR 601.2a); naming the card itself is refused.
+     */
+    private static List<Integer> withoutCastCard(int castCardIndex, List<Integer> indices) {
+        if (indices.contains(castCardIndex)) {
+            throw new IllegalStateException("A spell cannot exile itself to pay its own cost");
+        }
+        return indices.stream().map(index -> index > castCardIndex ? index - 1 : index).toList();
+    }
+
+    /**
+     * {@code objects} spread in order over the parts among {@code parts} that {@code matches} accepts: one to each
+     * part whose {@code slot} takes one, the rest to a part that takes any number (leaving one for each later part).
+     */
+    private static <T> Map<CostKey, List<T>> spread(List<CastCosts.PayableCost> parts,
+                                                    java.util.function.Predicate<CastCosts.PayableCost> matches,
+                                                    java.util.function.Function<CastCosts.PayableCost, Takes> slot,
+                                                    List<T> objects) {
+        List<CastCosts.PayableCost> matching = parts.stream().filter(matches).toList();
+        Map<CostKey, List<T>> spread = new java.util.LinkedHashMap<>();
+        int next = 0;
+        for (int i = 0; i < matching.size() && next < objects.size(); i++) {
+            int left = objects.size() - next;
+            int take = slot.apply(matching.get(i)) == Takes.ONE ? 1 : Math.max(1, left - (matching.size() - i - 1));
+            spread.put(matching.get(i).key(), List.copyOf(objects.subList(next, next + Math.min(take, left))));
+            next += Math.min(take, left);
+        }
+        return spread;
+    }
+
+    /**
+     * Names {@code permanentIds} on {@code cast} for the parts among {@code parts} that {@code matches} accepts;
+     * {@code false}, naming nothing, when none does.
+     */
+    private static boolean payPermissionPermanents(CastRequest.Builder cast, List<CastCosts.PayableCost> parts,
+                                                   java.util.function.Predicate<CastCosts.PayableCost> matches,
+                                                   List<UUID> permanentIds) {
+        if (parts.stream().noneMatch(matches)) {
+            return false;
+        }
+        spread(parts, matches, CastCosts.PayableCost::permanents, permanentIds)
+                .forEach((key, ids) -> cast.pay(CostPayment.permanents(key, ids)));
+        return true;
+    }
+
+    /**
+     * Names {@code handCardIndices} on {@code cast} for the parts among {@code parts} that take hand cards;
+     * {@code false}, naming nothing, when none does.
+     */
+    private static boolean payPermissionHandCards(CastRequest.Builder cast, List<CastCosts.PayableCost> parts,
+                                                  List<Integer> handCardIndices) {
+        java.util.function.Predicate<CastCosts.PayableCost> discards = part -> part.handCards() != Takes.NONE;
+        if (parts.stream().noneMatch(discards)) {
+            return false;
+        }
+        spread(parts, discards, CastCosts.PayableCost::handCards, handCardIndices)
+                .forEach((key, indices) -> cast.pay(CostPayment.handCards(key, indices)));
+        return true;
+    }
+
+    /**
+     * The key of the jump-start or retrace discard, or the flashback discard, of {@code player}'s cast of the card at
+     * {@code graveyardCardIndex}; the first permission part when it has none, which the cast refuses.
+     */
+    private CostKey permissionDiscardKey(Player player, int graveyardCardIndex) {
+        return graveyardPermissionParts(player, graveyardCardIndex).stream()
+                .filter(part -> part.handCards() != Takes.NONE).map(CastCosts.PayableCost::key).findFirst()
+                .orElse(CostKey.permission(0));
+    }
+
+    /**
+     * The key of the tap cost (a flashback's tap, harmonize's creature) of {@code player}'s cast of the card at
+     * {@code graveyardCardIndex}; the first permission part when it has none, which the cast refuses.
+     */
+    private CostKey permissionTapKey(Player player, int graveyardCardIndex) {
+        return graveyardPermissionParts(player, graveyardCardIndex).stream()
+                .filter(part -> part.action() == CostAction.TAP)
+                .map(CastCosts.PayableCost::key).findFirst().orElse(CostKey.permission(0));
+    }
+
+    private static List<UUID> listOf(UUID permanentId) {
+        return permanentId == null ? List.of() : List.of(permanentId);
+    }
+
+    /** Whether {@code part} removes counters from permanents. */
+    private static boolean removesCounters(CastCosts.PayableCost part) {
+        return part.action() == CostAction.REMOVE_COUNTERS;
+    }
+
+    /** Whether {@code part} sacrifices, exiles or returns permanents, or sacrifices a forage's Food. */
+    private static boolean takesPermanentsAway(CastCosts.PayableCost part) {
+        return part.action() == CostAction.SACRIFICE || part.action() == CostAction.EXILE_PERMANENT
+                || part.action() == CostAction.RETURN_TO_HAND || part.action() == CostAction.FORAGE;
     }
 
     public void castFlashbackWithBehold(Player player, int graveyardCardIndex, UUID targetId,

@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -57,8 +57,8 @@ class LunarHatchlingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, forest.getId()))
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3, 4, 5))).build());
+                .pay(CostPayment.permanent(CostKey.permission(0), forest.getId()))
+                .pay(CostPayment.graveyardCards(CostKey.permission(1), List.of(0, 1, 2, 3, 4))).build());
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .containsExactlyInAnyOrder(forest.getCard(), otherCards.get(0), otherCards.get(1), otherCards.get(2),
@@ -80,7 +80,7 @@ class LunarHatchlingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3, 4, 5))).build()))
+                .pay(CostPayment.graveyardCards(CostKey.permission(1), List.of(0, 1, 2, 3, 4))).build()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -118,7 +118,8 @@ class LunarHatchlingTest extends BaseCardTest {
     }
 
     @Test
-    void escapeCannotExileItselfOrReuseTheSameGraveyardCard() {
+    @DisplayName("Escape refuses naming the same graveyard card twice among the cards it exiles")
+    void escapeRefusesTheSameGraveyardCardTwice() {
         harness.setGraveyard(player1, List.of(new LunarHatchling(), new Forest(), new Forest(),
                 new Forest(), new Forest(), new Forest()));
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -127,12 +128,8 @@ class LunarHatchlingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, forest.getId()))
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2, 3, 4))).build()))
-                .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, forest.getId()))
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 1, 2, 3, 4))).build()))
+                .pay(CostPayment.permanent(CostKey.permission(0), forest.getId()))
+                .pay(CostPayment.graveyardCards(CostKey.permission(1), List.of(0, 0, 1, 2, 3))).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertOnBattlefield(player1, "Forest");
@@ -140,7 +137,6 @@ class LunarHatchlingTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
     }
-
     @Test
     void normalCastingDoesNotRequireEscapePayments() {
         harness.setHand(player1, List.of(new LunarHatchling()));
@@ -165,8 +161,8 @@ class LunarHatchlingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.permanent(CostId.SACRIFICE, forest.getId()))
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3, 4, 5))).build()))
+                .pay(CostPayment.permanent(CostKey.permission(0), forest.getId()))
+                .pay(CostPayment.graveyardCards(CostKey.permission(1), List.of(0, 1, 2, 3, 4))).build()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertOnBattlefield(player2, "Forest");

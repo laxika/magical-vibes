@@ -1,0 +1,32 @@
+package com.github.laxika.magicalvibes.model;
+
+/**
+ * What a cost of a cast does with the objects its payment names, published with each cost a cast may pay under its
+ * {@link CostKey}, so a client picks the cost it collects objects for by what it does, never by its label.
+ */
+public enum CostAction {
+
+    /** Sacrifices permanents. */
+    SACRIFICE,
+
+    /** Exiles a permanent. */
+    EXILE_PERMANENT,
+
+    /** Taps untapped permanents (a flashback's tap, harmonize's creature). */
+    TAP,
+
+    /** Returns permanents to their owner's hand. */
+    RETURN_TO_HAND,
+
+    /** Removes counters from permanents. */
+    REMOVE_COUNTERS,
+
+    /** Discards hand cards. */
+    DISCARD,
+
+    /** Exiles cards from its caster's graveyard (escape, a flashback's exiles). */
+    EXILE_FROM_GRAVEYARD,
+
+    /** Forages: sacrifices a Food or exiles three cards from its caster's graveyard (CR 701.61a). */
+    FORAGE
+}

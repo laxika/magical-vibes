@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AlexWilderRunaway.class, GrizzlyBears.class, SenTriplets.class})
 class AlexWilderRunawayTest extends BaseCardTest {
@@ -130,16 +129,4 @@ class AlexWilderRunawayTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, alex, Keyword.HASTE)).isFalse();
     }
 
-    @Test
-    void escapeCannotExileAlexItselfAsOneOfTheThreeCards() {
-        harness.setGraveyard(player1, List.of(
-                new AlexWilderRunaway(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
-        harness.addMana(player1, ManaColor.RED, 3);
-
-        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0, List.of(0, 1, 2)))
-                .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
-        assertThat(gd.exiledCards).isEmpty();
-        assertThat(gd.stack).isEmpty();
-    }
 }

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
@@ -218,7 +219,7 @@ class DawnhandDissidentTest extends BaseCardTest {
 
         // The behold is announced with the cast's other costs (CR 601.2b), as it is from hand.
         assertThatCode(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(exiledCreature.getId())
-                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL,
+                .pay(CostPayment.permanents(CostKey.permission(0),
                         List.of(counterCreature.getId(), counterCreature.getId(), counterCreature.getId())))
                 .pay(CostPayment.permanent(CostId.BEHOLD, beheld.getId()))
                 .build()))
@@ -358,7 +359,7 @@ class DawnhandDissidentTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
         gs.playCardFromExile(gd, player1, CastRequest.forCard(drake.getId())
-                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL,
+                .pay(CostPayment.permanents(CostKey.permission(0),
                         List.of(costCreature.getId(), costCreature.getId(), costCreature.getId())))
                 .costChoices(CastCostChoices.paying(true, List.of())).build());
         harness.handleListChoice(player1, CounterType.CHARGE.name());

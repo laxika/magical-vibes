@@ -247,12 +247,9 @@ class PlayCardRequestDispatchServiceTest {
     @Test
     @DisplayName("A hand cast leaves out the payments only other routes read")
     void handCastLeavesOutOtherRoutesPayments() {
-        UUID counterSource = UUID.randomUUID();
-        UUID tapped = UUID.randomUUID();
         PlayCardRequest request = PlayCardRequest.forCard(0)
-                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL, List.of(counterSource)))
-                .pay(CostPayment.permanents(CostId.TAP, List.of(tapped)))
-                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, 1))
+                .pay(CostPayment.permanents(CostId.CONSPIRE, List.of(UUID.randomUUID())))
+                .pay(CostPayment.handCards(CostId.SPLICE, List.of(1)))
                 .pay(CostPayment.handCard(CostId.DISCARD, 2)).build();
 
         dispatchService.dispatch(gameData, player, request);
@@ -587,7 +584,7 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).castThroughGraveyardPermission(eq(gameData), eq("play-permission"), cast.capture());
         cast.getValue().run();
         verify(gameService).playAdventureCardFromGraveyard(eq(gameData), eq(player), eq(1), isNull(), isNull(),
-                eq(List.of()), isNull(), any());
+                eq(List.of()), isNull(), any(), eq(List.of()));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -607,15 +604,18 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
-    @DisplayName("Flashback cast passes retrace discard and tap payments through")
-    void flashbackPassesRetraceAndTapPayments() {
+    @DisplayName("Flashback cast passes its permission's keyed payments through and its own choices apart")
+    void flashbackPassesPermissionPaymentsAndChoices() {
         UUID targetId = UUID.randomUUID();
         UUID tapPayment = UUID.randomUUID();
+        UUID permissionTap = UUID.randomUUID();
+        CostPayment permissionDiscard = CostPayment.handCard(CostKey.permission(1), 5);
 
         PlayCardRequest request = PlayCardRequest.forCard(2).xValue(1).targetId(targetId).flashback(true)
                 .chosenGraveyardType("CREATURE")
                 .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of(tapPayment)))
                 .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(4)))
+                .pay(CostPayment.permanent(CostKey.permission(0), permissionTap)).pay(permissionDiscard)
                 .pay(CostPayment.handCard(CostId.DISCARD, 3)).build();
 
         dispatchService.dispatch(gameData, player, request);
@@ -623,9 +623,9 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(2).xValue(1).targetId(targetId)
                 .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE,
                         List.of(4))).chosenGraveyardType(CardType.CREATURE)
-                .pay(CostPayment.permanents(CostId.TAP, List.of(tapPayment)))
-                .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, 3))
-                .costChoices(CastCostChoices.naming(List.of(CostPayment.permanents(CostId.TAP, List.of(tapPayment)),
+                .pay(CostPayment.permanent(CostKey.permission(0), permissionTap)).pay(permissionDiscard)
+                .costChoices(CastCostChoices.naming(List.of(
+                        CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(tapPayment)),
                         CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(4)),
                         CostPayment.handCard(CostId.DISCARD, 3)))).build());
         verifyNoMoreInteractions(gameService);
@@ -737,7 +737,7 @@ class PlayCardRequestDispatchServiceTest {
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playAdventureCardFromGraveyard(eq(gameData), eq(player), eq(1), isNull(), isNull(),
-                eq(List.of()), isNull(), eq(CastCostChoices.paying(true, List.of())));
+                eq(List.of()), isNull(), eq(CastCostChoices.paying(true, List.of())), eq(List.of()));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -876,9 +876,19 @@ class PlayCardRequestDispatchServiceTest {
         assertThatThrownBy(() -> dispatchService.dispatch(gameData, player,
                 PlayCardRequest.forCard(0).foretell(true).pay(keyed).build()))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player,
-                PlayCardRequest.forCard(0).fromGraveyard(true).adventure(true).pay(keyed).build()))
-                .isInstanceOf(IllegalArgumentException.class);
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A payment keyed to a cost of its permission reaches an Adventure cast from a graveyard")
+    void keyedPaymentReachesGraveyardAdventureCast() {
+        CostPayment keyed = CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2));
+
+        dispatchService.dispatch(gameData, player,
+                PlayCardRequest.forCard(1).fromGraveyard(true).adventure(true).pay(keyed).build());
+
+        verify(gameService).playAdventureCardFromGraveyard(eq(gameData), eq(player), eq(1), isNull(), isNull(),
+                eq(List.of()), isNull(), any(), eq(List.of(keyed)));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -1052,20 +1062,17 @@ class PlayCardRequestDispatchServiceTest {
     @Test
     @DisplayName("A cast from library top routes its permission's counters and sacrifice and its kicker's objects apart")
     void libraryTopCastRoutesPermissionAndKickerPaymentsApart() {
-        UUID countered = UUID.randomUUID();
-        UUID permissionSacrificed = UUID.randomUUID();
+        CostPayment permissionSacrifice = CostPayment.permanent(CostKey.permission(0), UUID.randomUUID());
+        CostPayment counters = CostPayment.permanents(CostKey.permission(1), List.of(UUID.randomUUID()));
         UUID kickerSacrificed = UUID.randomUUID();
         PlayCardRequest request = PlayCardRequest.forCard(0).fromLibraryTop(true).kicked(true).morph(true)
-                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL, List.of(countered)))
-                .pay(CostPayment.permanent(CostId.PERMISSION_SACRIFICE, permissionSacrificed))
+                .pay(counters).pay(permissionSacrifice)
                 .pay(CostPayment.permanents(CostId.KICKER, List.of(kickerSacrificed))).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromLibraryTop(gameData, player, CastRequest.forCard(0).kicked(true)
-                .castFaceDown(true)
-                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL, List.of(countered)))
-                .pay(CostPayment.permanent(CostId.PERMISSION_SACRIFICE, permissionSacrificed))
+                .castFaceDown(true).pay(counters).pay(permissionSacrifice)
                 .costChoices(CastCostChoices.naming(
                         List.of(CostPayment.permanents(CostId.KICKER, List.of(kickerSacrificed))))).build());
         verifyNoMoreInteractions(gameService);
@@ -1125,13 +1132,13 @@ class PlayCardRequestDispatchServiceTest {
         UUID counterSource = UUID.randomUUID();
         PlayCardRequest request = PlayCardRequest.forCard(0).fromExileCardId(exileCardId).alternateCost(true)
                 .convokeCreatureIds(List.of(convoker))
-                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL, List.of(counterSource))).build();
+                .pay(CostPayment.permanents(CostKey.permission(0), List.of(counterSource))).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId)
                 .convokeCreatureIds(List.of(convoker))
-                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL, List.of(counterSource)))
+                .pay(CostPayment.permanents(CostKey.permission(0), List.of(counterSource)))
                 .flashforwardCast(true).build());
         verifyNoMoreInteractions(gameService);
     }
@@ -1162,12 +1169,12 @@ class PlayCardRequestDispatchServiceTest {
         UUID counterSource = UUID.randomUUID();
         PlayCardRequest request = PlayCardRequest.forCard(0).fromExileCardId(exileCardId).waterbendPaid(true)
                 .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(tapped)))
-                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL, List.of(counterSource))).build();
+                .pay(CostPayment.permanents(CostKey.permission(0), List.of(counterSource))).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId)
-                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL, List.of(counterSource)))
+                .pay(CostPayment.permanents(CostKey.permission(0), List.of(counterSource)))
                 .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(tapped)))
                 .waterbendPaid(true).build());
         verifyNoMoreInteractions(gameService);
@@ -1180,12 +1187,12 @@ class PlayCardRequestDispatchServiceTest {
         UUID counterSource = UUID.randomUUID();
         List<UUID> targetIds = List.of(UUID.randomUUID(), UUID.randomUUID());
         PlayCardRequest request = PlayCardRequest.forCard(0).targetIds(targetIds).fromExileCardId(exileCardId)
-                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL, List.of(counterSource))).build();
+                .pay(CostPayment.permanents(CostKey.permission(0), List.of(counterSource))).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromExile(gameData, player, CastRequest.forCard(exileCardId).targetIds(targetIds)
-                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL, List.of(counterSource))).build());
+                .pay(CostPayment.permanents(CostKey.permission(0), List.of(counterSource))).build());
         verifyNoMoreInteractions(gameService);
     }
 }

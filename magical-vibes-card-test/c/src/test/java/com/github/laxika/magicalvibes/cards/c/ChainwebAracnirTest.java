@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.cards.l.LurrusOfTheDreamDen;
 import com.github.laxika.magicalvibes.cards.v.VexingGull;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -64,7 +64,7 @@ class ChainwebAracnirTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3, 4)))
+                .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2, 3)))
                 .build());
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrderElementsOf(otherCards);
 
@@ -121,7 +121,7 @@ class ChainwebAracnirTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 5);
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(1, 2, 3, 4)))
+                .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2, 3)))
                 .build());
         harness.passBothPriorities();
 

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.u.UnderworldBreach;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -260,7 +261,7 @@ class ThrillKillDiscipleTest extends BaseCardTest {
             prepareCast(1);
 
             dispatch(PlayCardRequest.forCard(0).flashback(true).repeatedAdditionalCosts(List.of("{1}"))
-                    .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))).build()
+                    .pay(CostPayment.graveyardCards(CostKey.permission(0), List.of(0, 1, 2))).build()
                     .withPayment(CostPayment.handCards(CostId.REPEATED_COST, List.of(0))));
             harness.passBothPriorities();
             resolveAllTriggers();

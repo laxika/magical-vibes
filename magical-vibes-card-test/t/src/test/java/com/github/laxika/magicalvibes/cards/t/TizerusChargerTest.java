@@ -67,16 +67,6 @@ class TizerusChargerTest extends BaseCardTest {
     }
 
     @Test
-    void escapeCannotExileTheSpellItself() {
-        List<Card> graveyard = prepareEscape();
-
-        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0, List.of(0, 1, 2, 3, 4)))
-                .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(graveyard);
-        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
-    }
-
-    @Test
     void escapeRequiresFiveDistinctOtherCards() {
         List<Card> graveyard = prepareEscape();
 
