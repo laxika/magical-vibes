@@ -12,6 +12,8 @@ import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -2286,8 +2288,8 @@ class AiManaManagerTest {
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
             lenient().doAnswer(invocation -> {
-                gd.playerManaPools.get(player1Id).addCreatureMana(ManaColor.GREEN, 1);
-                gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 1);
+                gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 1,
+                        ManaProvenance.of(ManaSourceTrait.CREATURE));
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
@@ -2396,8 +2398,8 @@ class AiManaManagerTest {
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
             lenient().doAnswer(invocation -> {
-                gd.playerManaPools.get(player1Id).addCreatureMana(ManaColor.GREEN, 1);
-                gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 1);
+                gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 1,
+                        ManaProvenance.of(ManaSourceTrait.CREATURE));
                 return null;
             }).when(action).tap(any(int.class), any());
 

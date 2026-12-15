@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
@@ -69,21 +71,20 @@ public class AwardManaEffectHandler implements NormalEffectHandlerBean {
         UUID controllerId = entry.getControllerId();
         ManaPool pool = gameData.playerManaPools.get(controllerId);
         ManaColor effectiveColor = ManaProductionSupport.effectiveColor(gameData, controllerId, e.color());
-        pool.add(effectiveColor, amount);
-        if (source != null && gameQueryService.hasEffectiveSupertype(
-                gameData, source, com.github.laxika.magicalvibes.model.CardSupertype.LEGENDARY)) {
-            pool.addLegendarySourceManaTag(effectiveColor, amount);
+        ManaProvenance provenance = ManaProvenance.NONE;
+        if (source != null) {
+            provenance = provenance
+                    .withIf(gameQueryService.hasEffectiveSupertype(
+                            gameData, source, com.github.laxika.magicalvibes.model.CardSupertype.LEGENDARY),
+                            ManaSourceTrait.LEGENDARY)
+                    .withIf(gameQueryService.isArtifact(gameData, source) && !GameQueryService.permanentHasSubtype(
+                            source, com.github.laxika.magicalvibes.model.CardSubtype.TREASURE), ManaSourceTrait.ARTIFACT)
+                    .withIf(gameQueryService.isCreature(gameData, source), ManaSourceTrait.CREATURE);
+            if (e.tracksProducingSourceForSpellCastTriggers()) {
+                provenance = provenance.withSpellCastTriggerSource(source.getId());
+            }
         }
-        if (source != null && gameQueryService.isArtifact(gameData, source)
-                && !GameQueryService.permanentHasSubtype(source, com.github.laxika.magicalvibes.model.CardSubtype.TREASURE)) {
-            pool.addArtifactSourceManaTag(effectiveColor, amount);
-        }
-        if (source != null && e.tracksProducingSourceForSpellCastTriggers()) {
-            pool.addSpellCastTriggerMana(source.getId(), effectiveColor, amount);
-        }
-        if (source != null && gameQueryService.isCreature(gameData, source)) {
-            pool.addCreatureMana(effectiveColor, amount);
-        }
+        pool.add(effectiveColor, amount, provenance);
 
         String playerName = gameData.playerIdToName.get(controllerId);
         String logEntry = playerName + " adds " + amount + " " + effectiveColor.getCode() + ".";

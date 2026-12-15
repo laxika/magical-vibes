@@ -68,6 +68,8 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaExpiry;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
@@ -1246,6 +1248,24 @@ class GameDataDeepCopyTest {
 
         assertThat(copiedPool.get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getPersistentMana(ManaColor.GREEN)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps what produced each mana, independently of the original")
+    void deepCopyKeepsManaProvenance() {
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.GREEN, 1,
+                ManaProvenance.of(ManaSourceTrait.SNOW, ManaSourceTrait.TREASURE));
+
+        GameData copy = gd.simulationCopy();
+        ManaPool copiedPool = copy.playerManaPools.get(player1.getId());
+
+        assertThat(copiedPool.getSnowMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(copiedPool.getTreasureManaTotal()).isEqualTo(1);
+
+        copiedPool.remove(ManaColor.GREEN);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getSnowMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTreasureManaTotal()).isEqualTo(1);
     }
 
     @Test

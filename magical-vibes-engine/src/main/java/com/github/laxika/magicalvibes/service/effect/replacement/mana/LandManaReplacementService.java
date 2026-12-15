@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.AwardHasteGrantingManaEffect;
@@ -240,22 +242,13 @@ public class LandManaReplacementService {
             } else {
                 pool.addCreatureSpellOnlyMana(color, amount);
             }
-        } else if (production.fromSnowSource()) {
-            pool.addSnowMana(color, amount);
         } else {
-            pool.add(color, amount);
-        }
-        if (production.fromCaveSource()) {
-            pool.addCaveManaTag(color, amount);
-        }
-        if (production.fromDesertSource()) {
-            pool.addDesertManaTag(color, amount);
-        }
-        if (production.fromBasicLandSource()) {
-            pool.addBasicLandManaTag(color, amount);
-        }
-        if (production.fromCreature() && !production.creatureSpellOnly()) {
-            pool.addCreatureMana(color, amount);
+            pool.add(color, amount, ManaProvenance.NONE
+                    .withIf(production.fromSnowSource(), ManaSourceTrait.SNOW)
+                    .withIf(production.fromCaveSource(), ManaSourceTrait.CAVE)
+                    .withIf(production.fromDesertSource(), ManaSourceTrait.DESERT)
+                    .withIf(production.fromBasicLandSource(), ManaSourceTrait.BASIC_LAND)
+                    .withIf(production.fromCreature(), ManaSourceTrait.CREATURE));
         }
         if (event.spellOnly()) {
             pool.addSpellOnlyMana(color, amount);

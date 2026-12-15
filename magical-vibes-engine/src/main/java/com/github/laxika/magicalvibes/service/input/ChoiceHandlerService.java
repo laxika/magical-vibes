@@ -1493,9 +1493,6 @@ public class ChoiceHandlerService {
 
         ManaPool manaPool = gameData.playerManaPools.get(ctx.playerId());
         manaPool.addGraveyardOnlyMana(manaColor, ctx.amount());
-        if (ctx.fromCreature()) {
-            manaPool.addCreatureMana(manaColor, ctx.amount());
-        }
 
         String manaWord = ctx.amount() == 1 ? "one" : String.valueOf(ctx.amount());
         gameLogService.append(gameData, GameLog.text(
@@ -1598,15 +1595,6 @@ public class ChoiceHandlerService {
         ManaPool manaPool = gameData.playerManaPools.get(manaRecipientId);
         int amount = ctx.anyColorCombination() ? 1 : ctx.amount();
         manaPool.addMulticoloredSpellOnlyMana(manaColor, amount);
-        if (ctx.fromSnowSource()) {
-            manaPool.addSnowManaTag(manaColor, amount);
-        }
-        if (ctx.fromCaveSource()) {
-            manaPool.addCaveManaTag(manaColor, amount);
-        }
-        if (ctx.fromDesertSource()) {
-            manaPool.addDesertManaTag(manaColor, amount);
-        }
 
         int remaining = ctx.amount() - 1;
         if (ctx.anyColorCombination() && remaining > 0) {
@@ -1810,12 +1798,6 @@ public class ChoiceHandlerService {
         } else if (ctx.creatureSpellOrAbilityOnly()) {
             // "Any combination of colors" means each mana gets its own color choice.
             manaPool.addCreatureSpellOrAbilityMana(manaColor, 1);
-            if (ctx.fromCaveSource()) {
-                manaPool.addCaveManaTag(manaColor, 1);
-            }
-            if (ctx.fromDesertSource()) {
-                manaPool.addDesertManaTag(manaColor, 1);
-            }
 
             String logEntry = player.getUsername() + " adds one " + colorName.toLowerCase()
                     + " mana (creature spells or creature abilities only).";
@@ -1845,12 +1827,6 @@ public class ChoiceHandlerService {
             if (ctx.creatureSourceSpellOrAbility()) {
                 manaPool.addSubtypeCreatureSourceSpellOrAbilityMana(
                         ctx.restrictedToCreatureSubtype(), manaColor, 1);
-                if (ctx.fromCaveSource()) {
-                    manaPool.addCaveManaTag(manaColor, 1);
-                }
-                if (ctx.fromDesertSource()) {
-                    manaPool.addDesertManaTag(manaColor, 1);
-                }
                 subtypeLabel = ctx.restrictedToCreatureSubtype().getDisplayName();
                 restriction = "creature spells or creature-source abilities";
             } else {
@@ -1859,12 +1835,6 @@ public class ChoiceHandlerService {
                     restrictedSubtypes = Set.of(ctx.restrictedToCreatureSubtype());
                 }
                 manaPool.addSubtypeSpellOrAbilityMana(restrictedSubtypes, manaColor, 1);
-                if (ctx.fromCaveSource()) {
-                    manaPool.addCaveManaTag(manaColor, 1);
-                }
-                if (ctx.fromDesertSource()) {
-                    manaPool.addDesertManaTag(manaColor, 1);
-                }
                 subtypeLabel = restrictedSubtypes.stream()
                         .map(CardSubtype::getDisplayName)
                         .toList()
@@ -1900,12 +1870,6 @@ public class ChoiceHandlerService {
         } else if (ctx.flashbackOnly()) {
             // "Any combination of colors" — add 1 mana of the chosen color per choice
             manaPool.addFlashbackOnlyMana(manaColor, 1);
-            if (ctx.fromCaveSource()) {
-                manaPool.addCaveManaTag(manaColor, 1);
-            }
-            if (ctx.fromDesertSource()) {
-                manaPool.addDesertManaTag(manaColor, 1);
-            }
 
             String logEntry = player.getUsername() + " adds one " + colorName.toLowerCase() + " mana (flashback only).";
             gameLogService.append(gameData, GameLog.text(logEntry));
@@ -1933,7 +1897,7 @@ public class ChoiceHandlerService {
                 manaPool.addArtifactSourceManaTag(manaColor, 1);
             }
             if (ctx.fromTreasureSource()) {
-                manaPool.addTreasureMana(manaColor, 1);
+                manaPool.addTreasureManaTag(manaColor, 1);
             }
             if (ctx.fromBasicLandSource()) {
                 manaPool.addBasicLandManaTag(manaColor, 1);
@@ -1976,12 +1940,6 @@ public class ChoiceHandlerService {
                 manaPool.addCreatureSourceCreatureSpellOnlyMana(manaColor, 1);
             } else {
                 manaPool.addCreatureSpellOnlyMana(manaColor, 1);
-            }
-            if (ctx.fromCaveSource()) {
-                manaPool.addCaveManaTag(manaColor, 1);
-            }
-            if (ctx.fromDesertSource()) {
-                manaPool.addDesertManaTag(manaColor, 1);
             }
 
             String logEntry = player.getUsername() + " adds one " + colorName.toLowerCase()
@@ -2038,7 +1996,7 @@ public class ChoiceHandlerService {
                     manaPool.addBasicLandManaTag(manaColor, pick);
                 }
                 if (ctx.fromTreasureSource()) {
-                    manaPool.addTreasureMana(manaColor, pick);
+                    manaPool.addTreasureManaTag(manaColor, pick);
                 }
                 tagArtifactSourceMana(gameData, manaPool, ctx, manaColor, pick);
             }
@@ -2087,12 +2045,6 @@ public class ChoiceHandlerService {
                     + colorName.toLowerCase() + " mana (qualifying creature spells only)."));
         } else if (ctx.manaValueAtLeastFour()) {
             manaPool.addManaValueAtLeastFourOnlyMana(manaColor, amount);
-            if (ctx.fromCaveSource()) {
-                manaPool.addCaveManaTag(manaColor, amount);
-            }
-            if (ctx.fromDesertSource()) {
-                manaPool.addDesertManaTag(manaColor, amount);
-            }
 
             String logEntry = player.getUsername() + " adds " + (amount == 1 ? "one" : String.valueOf(amount))
                     + " " + colorName.toLowerCase() + " mana (spells with mana value 4 or greater only).";
@@ -2115,23 +2067,11 @@ public class ChoiceHandlerService {
                     player.getUsername(), amount, colorName.toLowerCase());
         } else if (ctx.restrictedToCreatureSubtype() != null) {
             manaPool.addSubtypeCreatureMana(ctx.restrictedToCreatureSubtype(), manaColor, amount, ctx.grantsUncounterable());
-            if (ctx.fromCaveSource()) {
-                manaPool.addCaveManaTag(manaColor, amount);
-            }
-            if (ctx.fromDesertSource()) {
-                manaPool.addDesertManaTag(manaColor, amount);
-            }
         } else if (ctx.creatureSpellOnly()) {
             if (ctx.fromCreature()) {
                 manaPool.addCreatureSourceCreatureSpellOnlyMana(manaColor, amount);
             } else {
                 manaPool.addCreatureSpellOnlyMana(manaColor, amount);
-            }
-            if (ctx.fromCaveSource()) {
-                manaPool.addCaveManaTag(manaColor, amount);
-            }
-            if (ctx.fromDesertSource()) {
-                manaPool.addDesertManaTag(manaColor, amount);
             }
 
             String logEntry = player.getUsername() + " adds " + (amount == 1 ? "one" : String.valueOf(amount))
@@ -2167,20 +2107,8 @@ public class ChoiceHandlerService {
             log.info("Game {} - {} adds {} {} counter-granting mana", gameData.id, player.getUsername(), amount, colorName.toLowerCase());
         } else if (ctx.instantSorceryOnly()) {
             manaPool.addInstantSorceryOnlyColored(manaColor, amount);
-            if (ctx.fromCaveSource()) {
-                manaPool.addCaveManaTag(manaColor, amount);
-            }
-            if (ctx.fromDesertSource()) {
-                manaPool.addDesertManaTag(manaColor, amount);
-            }
         } else if (ctx.abilityOnly()) {
             manaPool.addAbilityOnlyMana(manaColor, amount);
-            if (ctx.fromCaveSource()) {
-                manaPool.addCaveManaTag(manaColor, amount);
-            }
-            if (ctx.fromDesertSource()) {
-                manaPool.addDesertManaTag(manaColor, amount);
-            }
 
             String logEntry = player.getUsername() + " adds " + (amount == 1 ? "one" : String.valueOf(amount))
                     + " " + colorName.toLowerCase() + " mana (activated abilities only).";
@@ -2189,12 +2117,6 @@ public class ChoiceHandlerService {
                     player.getUsername(), amount, colorName.toLowerCase());
         } else if (ctx.artifactSpellOrAbilityOnly()) {
             manaPool.addArtifactOnlyMana(manaColor, amount);
-            if (ctx.fromCaveSource()) {
-                manaPool.addCaveManaTag(manaColor, amount);
-            }
-            if (ctx.fromDesertSource()) {
-                manaPool.addDesertManaTag(manaColor, amount);
-            }
 
             String logEntry = player.getUsername() + " adds " + (amount == 1 ? "one" : String.valueOf(amount))
                     + " " + colorName.toLowerCase() + " mana (artifact spells or abilities only).";
@@ -2219,7 +2141,7 @@ public class ChoiceHandlerService {
                 manaPool.addArtifactSourceManaTag(manaColor, amount);
             }
             if (ctx.fromTreasureSource()) {
-                manaPool.addTreasureMana(manaColor, amount);
+                manaPool.addTreasureManaTag(manaColor, amount);
             }
             if (ctx.fromCaveSource()) {
                 manaPool.addCaveManaTag(manaColor, amount);
@@ -2398,15 +2320,6 @@ public class ChoiceHandlerService {
         UUID manaRecipientId = ctx.recipientPlayerId() != null ? ctx.recipientPlayerId() : ctx.playerId();
         ManaPool manaPool = gameData.playerManaPools.get(manaRecipientId);
         manaPool.addSubtypeSpellOrAbilityMana(ctx.subtype(), manaColor, ctx.amount());
-        if (ctx.fromSnowSource()) {
-            manaPool.addSnowManaTag(manaColor, ctx.amount());
-        }
-        if (ctx.fromCaveSource()) {
-            manaPool.addCaveManaTag(manaColor, ctx.amount());
-        }
-        if (ctx.fromDesertSource()) {
-            manaPool.addDesertManaTag(manaColor, ctx.amount());
-        }
 
         if (ctx.sourcePermanentId() != null) {
             Permanent source = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());

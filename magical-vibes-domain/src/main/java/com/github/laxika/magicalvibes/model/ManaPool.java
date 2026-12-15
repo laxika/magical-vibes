@@ -2,44 +2,32 @@ package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 public class ManaPool {
 
-    /** The mana units in this pool: plain mana with its expiry. */
+    /** The mana units in this pool: unrestricted mana with its provenance and expiry. */
     private final ManaUnitStore units;
-    /** Snow mana is a tag on regular mana, like creature mana, and is not a separate mana type. */
-    private final EnumMap<ManaColor, Integer> snowMana = new EnumMap<>(ManaColor.class);
-    /** Mana produced by a Cave source, tracked as a tag for cast-time effects. */
-    private final EnumMap<ManaColor, Integer> caveMana = new EnumMap<>(ManaColor.class);
-    /** Mana produced by a Desert source, tracked as a tag for cast-time effects. */
-    private final EnumMap<ManaColor, Integer> desertMana = new EnumMap<>(ManaColor.class);
-    /** Mana produced by a Treasure, tracked as a tag on unrestricted mana. */
-    private final EnumMap<ManaColor, Integer> treasureMana = new EnumMap<>(ManaColor.class);
-    /** Mana produced by a non-Treasure artifact source, tracked as a tag on unrestricted mana. */
-    private final EnumMap<ManaColor, Integer> artifactSourceMana = new EnumMap<>(ManaColor.class);
-    /** Mana produced by a basic land, tracked as a tag on regular mana. */
-    private final EnumMap<ManaColor, Integer> basicLandMana = new EnumMap<>(ManaColor.class);
-    /** Mana produced by a source that could produce at least two colors. */
-    private final EnumMap<ManaColor, Integer> multicoloredSourceMana = new EnumMap<>(ManaColor.class);
-    /** Mana produced by a permanent with the legendary supertype. */
-    private final EnumMap<ManaColor, Integer> legendarySourceMana = new EnumMap<>(ManaColor.class);
-    /** Mana tagged with the permanent that produced it for source-specific spell-cast triggers. */
-    private final Map<UUID, EnumMap<ManaColor, Integer>> spellCastTriggerMana = new LinkedHashMap<>();
+    /** Traits whose mana the payment in progress spends last, keeping it for a later part of the cost. */
+    private final EnumSet<ManaSourceTrait> keptTraits = EnumSet.noneOf(ManaSourceTrait.class);
+    /** The spend logs open on this pool, innermost last; every spent unit is recorded in each. */
+    private final List<SpendLog> openSpendLogs = new ArrayList<>();
     private boolean snowManaSpendableAsAnyColor;
-    private final EnumMap<ManaColor, Integer> creatureMana = new EnumMap<>(ManaColor.class);
     /**
      * Mana that may only be spent to cast spells (e.g. mana from lands tapped via Piracy). Tracked as a
-     * tag on a subset of the regular {@link #pool}, mirroring {@link #creatureMana}: spell casting draws
-     * from the regular pool as usual, while ability activation temporarily withdraws this mana so it can't
-     * pay ability costs.
+     * tag on a subset of the regular mana units: spell casting draws from them as usual, while ability
+     * activation temporarily withdraws this mana so it can't pay ability costs.
      */
     private final EnumMap<ManaColor, Integer> spellOnlyMana = new EnumMap<>(ManaColor.class);
     /** Mana spendable only to cast the activating player's commander (Jeweled Lotus). */
@@ -76,7 +64,7 @@ public class ManaPool {
     private final EnumMap<ManaColor, Integer> promotedNonartifactSpellProhibitedMana = new EnumMap<>(ManaColor.class);
     /**
      * Mana carrying the rider "if that mana is spent on a creature spell, it gains haste until end of
-     * turn" (Generator Servant). Like {@link #creatureMana} this is a tag on a subset of the regular
+     * turn" (Generator Servant). Like {@link #spellOnlyMana} this is a tag on a subset of the regular
      * {@link #pool} — the mana itself is unrestricted — and is never counted towards any total.
      * {@link #remove(ManaColor)} spends the tagged mana first, so the caster always gets the rider
      * when the pool holds both tagged and untagged mana of that color.
@@ -192,12 +180,6 @@ public class ManaPool {
     private final EnumMap<ManaColor, Integer> flashbackOnlyMana = new EnumMap<>(ManaColor.class);
     /** Per-color mana that can only be spent to cast spells from a graveyard. */
     private final EnumMap<ManaColor, Integer> graveyardOnlyMana = new EnumMap<>(ManaColor.class);
-    /**
-     * Per-color count of ordinary mana that was produced by an ability that caused its controller to lose life
-     * (Yawgmoth's Day Planner). Not a separate bucket: it tags mana that also sits in the main pool, and is
-     * clamped to the main pool amount whenever read.
-     */
-    private final EnumMap<ManaColor, Integer> lifeLossAbilityMana = new EnumMap<>(ManaColor.class);
     /** Graveyard-only mana temporarily promoted during a graveyard spell payment. */
     private final EnumMap<ManaColor, Integer> promotedGraveyardOnlyMana = new EnumMap<>(ManaColor.class);
     /** Per-color mana that can't be spent to cast spells from the controller's hand. */
@@ -343,15 +325,6 @@ public class ManaPool {
     public ManaPool() {
         units = new ManaUnitStore();
         for (ManaColor color : ManaColor.values()) {
-            snowMana.put(color, 0);
-            caveMana.put(color, 0);
-            desertMana.put(color, 0);
-            treasureMana.put(color, 0);
-            artifactSourceMana.put(color, 0);
-            basicLandMana.put(color, 0);
-            multicoloredSourceMana.put(color, 0);
-            legendarySourceMana.put(color, 0);
-            creatureMana.put(color, 0);
             spellOnlyMana.put(color, 0);
             commanderOnlyMana.put(color, 0);
             abilityOnlyMana.put(color, 0);
@@ -419,15 +392,6 @@ public class ManaPool {
         if (source == this) return;
         units.addAll(source.units);
         mergeMana(creatureSpellManaValueAtLeastFourOrXOnlyMana, source.creatureSpellManaValueAtLeastFourOrXOnlyMana);
-        mergeMana(snowMana, source.snowMana);
-        mergeMana(caveMana, source.caveMana);
-        mergeMana(desertMana, source.desertMana);
-        mergeMana(treasureMana, source.treasureMana);
-        mergeMana(artifactSourceMana, source.artifactSourceMana);
-        mergeMana(basicLandMana, source.basicLandMana);
-        mergeMana(multicoloredSourceMana, source.multicoloredSourceMana);
-        mergeMana(legendarySourceMana, source.legendarySourceMana);
-        mergeMana(creatureMana, source.creatureMana);
         mergeMana(spellOnlyMana, source.spellOnlyMana);
         mergeMana(commanderOnlyMana, source.commanderOnlyMana);
         mergeMana(abilityOnlyMana, source.abilityOnlyMana);
@@ -451,7 +415,6 @@ public class ManaPool {
         mergeMana(riotGrantingMana, source.riotGrantingMana);
         mergeMana(flashbackOnlyMana, source.flashbackOnlyMana);
         mergeMana(graveyardOnlyMana, source.graveyardOnlyMana);
-        mergeMana(lifeLossAbilityMana, source.lifeLossAbilityMana);
         mergeMana(promotedGraveyardOnlyMana, source.promotedGraveyardOnlyMana);
         mergeMana(nonHandSpellOnlyMana, source.nonHandSpellOnlyMana);
         mergeMana(abilityProhibitedNonHandSpellOnlyMana, source.abilityProhibitedNonHandSpellOnlyMana);
@@ -497,7 +460,6 @@ public class ManaPool {
         mergeMana(turnPermanentsFaceUpMana, source.turnPermanentsFaceUpMana);
         mergeMana(exiledSpellOnlyMana, source.exiledSpellOnlyMana);
         mergeMana(devoidSpellOnlyMana, source.devoidSpellOnlyMana);
-        mergeTrackedMana(spellCastTriggerMana, source.spellCastTriggerMana);
         mergeTrackedMana(subtypeHasteGrantingMana, source.subtypeHasteGrantingMana);
         mergeTrackedMana(copyGrantingMana, source.copyGrantingMana);
         mergeTrackedMana(subtypeOrLegendaryCreatureMana, source.subtypeOrLegendaryCreatureMana);
@@ -549,18 +511,7 @@ public class ManaPool {
     /** Copy constructor for deep-copying game state during AI simulation. */
     public ManaPool(ManaPool source) {
         units = new ManaUnitStore(source.units);
-        snowMana.putAll(source.snowMana);
-        caveMana.putAll(source.caveMana);
-        desertMana.putAll(source.desertMana);
-        treasureMana.putAll(source.treasureMana);
-        artifactSourceMana.putAll(source.artifactSourceMana);
-        basicLandMana.putAll(source.basicLandMana);
-        multicoloredSourceMana.putAll(source.multicoloredSourceMana);
-        legendarySourceMana.putAll(source.legendarySourceMana);
-        for (Map.Entry<UUID, EnumMap<ManaColor, Integer>> entry : source.spellCastTriggerMana.entrySet()) {
-            spellCastTriggerMana.put(entry.getKey(), new EnumMap<>(entry.getValue()));
-        }
-        creatureMana.putAll(source.creatureMana);
+        keptTraits.addAll(source.keptTraits);
         spellOnlyMana.putAll(source.spellOnlyMana);
         commanderOnlyMana.putAll(source.commanderOnlyMana);
         abilityOnlyMana.putAll(source.abilityOnlyMana);
@@ -591,7 +542,6 @@ public class ManaPool {
         copyGrantingManaHeldBack.addAll(source.copyGrantingManaHeldBack);
         flashbackOnlyMana.putAll(source.flashbackOnlyMana);
         graveyardOnlyMana.putAll(source.graveyardOnlyMana);
-        lifeLossAbilityMana.putAll(source.lifeLossAbilityMana);
         promotedGraveyardOnlyMana.putAll(source.promotedGraveyardOnlyMana);
         nonHandSpellOnlyMana.putAll(source.nonHandSpellOnlyMana);
         abilityProhibitedNonHandSpellOnlyMana.putAll(source.abilityProhibitedNonHandSpellOnlyMana);
@@ -803,189 +753,107 @@ public class ManaPool {
         units.adjust(color, amount);
     }
 
-    /** Copies a basic-land provenance tag onto mana already present in this pool. */
-    public void addBasicLandManaTag(ManaColor color, int amount) {
-        if (amount > 0) {
-            basicLandMana.merge(color, amount, Integer::sum);
-        }
-    }
-
-    /** Copies a multicolored-source provenance tag onto mana already in this pool. */
-    public void addMulticoloredSourceManaTag(ManaColor color, int amount) {
-        if (color != null && amount > 0) {
-            multicoloredSourceMana.merge(color, amount, Integer::sum);
-        }
-    }
-
-    public int getMulticoloredSourceMana(ManaColor color) {
-        return multicoloredSourceMana.getOrDefault(color, 0);
-    }
-
-    public int getMulticoloredSourceManaTotal() {
-        return multicoloredSourceMana.values().stream().mapToInt(Integer::intValue).sum();
-    }
-
-    /** Spends one mana carrying the multicolored-source tag. */
-    public void removeMulticoloredSourceMana() {
-        for (ManaColor color : ManaColor.values()) {
-            if (getMulticoloredSourceMana(color) > 0) {
-                remove(color);
-                return;
-            }
-        }
-        throw new IllegalStateException("No multicolored-source mana available");
-    }
-
-
-
-    /** Copies a legendary-source provenance tag onto mana already present in this pool. */
-    public void addLegendarySourceManaTag(ManaColor color, int amount) {
-        if (color != null && amount > 0) {
-            legendarySourceMana.merge(color, amount, Integer::sum);
-        }
-    }
-
-    public int getLegendarySourceMana(ManaColor color) {
-        return legendarySourceMana.getOrDefault(color, 0);
-    }
-
-    public int getLegendarySourceManaTotal() {
-        return legendarySourceMana.values().stream().mapToInt(Integer::intValue).sum();
-    }
-
-    /** Spends up to {@code amount} mana carrying the legendary-source tag. */
-    public void removeLegendarySourceMana(int amount) {
-        int remaining = Math.max(0, amount);
-        for (ManaColor color : ManaColor.values()) {
-            int toRemove = Math.min(remaining, getLegendarySourceMana(color));
-            for (int i = 0; i < toRemove; i++) {
-                remove(color);
-            }
-            remaining -= toRemove;
-            if (remaining == 0) {
-                return;
-            }
-        }
-        if (remaining > 0) {
-            throw new IllegalStateException("Not enough mana from legendary sources");
-        }
-    }
-
-    public int getBasicLandMana(ManaColor color) {
-        return basicLandMana.getOrDefault(color, 0);
-    }
-
-    public int getBasicLandManaTotal() {
-        return basicLandMana.values().stream().mapToInt(Integer::intValue).sum();
-    }
-
-    /** Returns a defensive snapshot of basic-land provenance tags currently available by color. */
-    public EnumMap<ManaColor, Integer> getBasicLandManaTotals() {
-        return new EnumMap<>(basicLandMana);
-    }
-
-    /** Removes up to {@code amount} mana carrying a basic-land provenance tag. */
-    public void removeBasicLandMana(ManaColor color, int amount) {
-        int toRemove = Math.min(Math.max(0, amount), getBasicLandMana(color));
-        for (int i = 0; i < toRemove; i++) {
-            remove(color);
-        }
-    }
-
-    /** Creates a pool containing only regular mana carrying a basic-land provenance tag. */
-    public ManaPool copyBasicLandMana() {
-        ManaPool copy = new ManaPool();
-        for (ManaColor color : ManaColor.values()) {
-            int amount = getBasicLandMana(color);
-            copy.add(color, amount);
-            copy.addBasicLandManaTag(color, amount);
-            copy.addSnowManaTag(color, Math.min(amount, getSnowMana(color)));
-        }
-        copy.setWhiteSpendableAsRed(isWhiteSpendableAsRed());
-        copy.setWhiteSpendableAsAnyColor(isWhiteSpendableAsAnyColor());
-        copy.setWhiteSpendableAsAnyColorWithoutRestriction(isWhiteSpendableAsAnyColorWithoutRestriction());
-        copy.setAllManaSpendableAsAnyColor(isAllManaSpendableAsAnyColor());
-        copy.setSnowManaSpendableAsAnyColor(isSnowManaSpendableAsAnyColor());
-        copy.setBlueSpendableAsAnyColorForActivatedAbilities(isBlueSpendableAsAnyColorForActivatedAbilities());
-        copy.setAllManaSpendableAsAnyColorForActivatedAbilities(isAllManaSpendableAsAnyColorForActivatedAbilities());
-        return copy;
-    }
-
-    /** Adds mana produced by a snow source. The mana keeps its normal color and gains the snow tag. */
-    public void addSnowMana(ManaColor color, int amount) {
-        add(color, amount);
-        addSnowManaTag(color, amount);
+    /** Adds {@code amount} mana of {@code color} produced by a source with {@code provenance}. */
+    public void add(ManaColor color, int amount, ManaProvenance provenance) {
+        units.add(ManaUnit.of(color, provenance), amount);
     }
 
     /**
-     * Restores snow tags removed while paying with untagged mana: each color keeps at most
-     * {@code tags} snow mana, and never more than the mana of that color still in the pool.
+     * Records that up to {@code amount} units of {@code color} mana already in this pool came from a source
+     * with {@code trait}, choosing the most recently added units without it. For producers that add mana first
+     * and describe its source afterwards; adding the mana with its {@link ManaProvenance} is preferred.
      */
-    public void capSnowManaTags(EnumMap<ManaColor, Integer> tags) {
+    private void tag(ManaColor color, int amount, ManaSourceTrait trait) {
+        if (color == null || amount <= 0) {
+            return;
+        }
+        units.rewriteNewest(unit -> unit.color() == color && !unit.has(trait),
+                unit -> unit.withProvenance(unit.provenance().with(trait)), amount);
+    }
+
+    /** Units of {@code color} mana from a source with {@code trait}. */
+    private int count(ManaColor color, ManaSourceTrait trait) {
+        return units.count(unit -> unit.color() == color && unit.has(trait));
+    }
+
+    /** Units of mana from a source with {@code trait}. */
+    private int count(ManaSourceTrait trait) {
+        return units.count(unit -> unit.has(trait));
+    }
+
+    /** Per-color units of mana from a source with {@code trait}, every color present. */
+    private EnumMap<ManaColor, Integer> countByColor(ManaSourceTrait trait) {
+        EnumMap<ManaColor, Integer> byColor = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {
-            snowMana.put(color, Math.min(tags.getOrDefault(color, 0), Math.max(0, units.count(color))));
+            byColor.put(color, count(color, trait));
         }
+        return byColor;
     }
 
-
-
-
-
-    /** Copies a snow tag onto mana already present in this pool. */
-    public void addSnowManaTag(ManaColor color, int amount) {
-        snowMana.merge(color, amount, Integer::sum);
+    /** Records a basic-land source on mana already in this pool (see {@link #tag}). */
+    public void addBasicLandManaTag(ManaColor color, int amount) {
+        tag(color, amount, ManaSourceTrait.BASIC_LAND);
     }
 
-    /** Copies a Desert-source tag onto mana already present in this pool. */
-    public void addDesertManaTag(ManaColor color, int amount) {
-        desertMana.merge(color, amount, Integer::sum);
+    /** Records a source that could produce two or more colors on mana already in this pool (see {@link #tag}). */
+    public void addMulticoloredSourceManaTag(ManaColor color, int amount) {
+        tag(color, amount, ManaSourceTrait.MULTICOLORED);
     }
 
-    /** Copies a Cave-source tag onto mana already present in this pool. */
-    public void addCaveManaTag(ManaColor color, int amount) {
-        caveMana.merge(color, amount, Integer::sum);
+    public int getMulticoloredSourceManaTotal() {
+        return count(ManaSourceTrait.MULTICOLORED);
     }
 
-    /** Copies a Treasure-source tag onto mana already present in this pool. */
-    public void addTreasureManaTag(ManaColor color, int amount) {
-        treasureMana.merge(color, amount, Integer::sum);
-    }
-
-    /** Returns the total amount of Treasure-produced mana currently available. */
-    public int getTreasureManaTotal() {
-        return treasureMana.values().stream().mapToInt(Integer::intValue).sum();
-    }
-
-    /** Returns a defensive snapshot of Treasure-source tags currently available by color. */
-    public EnumMap<ManaColor, Integer> getTreasureManaTotals() {
-        return new EnumMap<>(treasureMana);
-    }
-
-    /** Copies a non-Treasure artifact-source tag onto mana already present in this pool. */
-    public void addArtifactSourceManaTag(ManaColor color, int amount) {
-        if (amount > 0) {
-            artifactSourceMana.merge(color, amount, Integer::sum);
+    /** Spends one mana produced by a source that could produce two or more colors. */
+    public void removeMulticoloredSourceMana() {
+        if (getMulticoloredSourceManaTotal() < 1) {
+            throw new IllegalStateException("No multicolored-source mana available");
         }
+        spendMatching(unit -> unit.has(ManaSourceTrait.MULTICOLORED), 1);
     }
 
-    /** Returns the total amount of non-Treasure artifact-source mana currently available. */
-    public int getArtifactSourceManaTotal() {
-        return artifactSourceMana.values().stream().mapToInt(Integer::intValue).sum();
+    /** Records a legendary source on mana already in this pool (see {@link #tag}). */
+    public void addLegendarySourceManaTag(ManaColor color, int amount) {
+        tag(color, amount, ManaSourceTrait.LEGENDARY);
     }
 
-    /** Returns a defensive snapshot of non-Treasure artifact-source tags currently available by color. */
-    public EnumMap<ManaColor, Integer> getArtifactSourceManaTotals() {
-        return new EnumMap<>(artifactSourceMana);
+    public int getLegendarySourceManaTotal() {
+        return count(ManaSourceTrait.LEGENDARY);
     }
 
-    /** Creates a payment pool containing only the Treasure-produced mana in this pool. */
-    public ManaPool copyForTreasurePayment() {
+    /** Spends {@code amount} mana produced by legendary sources. */
+    public void removeLegendarySourceMana(int amount) {
+        if (amount > getLegendarySourceManaTotal()) {
+            throw new IllegalStateException("Not enough mana from legendary sources");
+        }
+        spendMatching(unit -> unit.has(ManaSourceTrait.LEGENDARY), amount);
+    }
+
+    public int getBasicLandMana(ManaColor color) {
+        return count(color, ManaSourceTrait.BASIC_LAND);
+    }
+
+    public int getBasicLandManaTotal() {
+        return count(ManaSourceTrait.BASIC_LAND);
+    }
+
+    /**
+     * Creates a pool holding only the mana in this pool that basic lands produced, with its provenance and
+     * this pool's spending permissions. Pay from it inside a {@link #beginSpendLog() spend log} and hand the
+     * result to {@link #spendUnits}.
+     */
+    public ManaPool copyBasicLandMana() {
+        return copyUnitsWith(ManaSourceTrait.BASIC_LAND);
+    }
+
+    /** A pool holding only this pool's units from a source with {@code trait}, plus its spending permissions. */
+    private ManaPool copyUnitsWith(ManaSourceTrait trait) {
         ManaPool copy = new ManaPool();
-        for (ManaColor color : ManaColor.values()) {
-            int amount = treasureMana.getOrDefault(color, 0);
-            copy.add(color, amount);
-            copy.addTreasureManaTag(color, amount);
-        }
+        units.asMap().forEach((unit, amount) -> {
+            if (unit.has(trait)) {
+                copy.units.add(unit, amount);
+            }
+        });
         copy.setWhiteSpendableAsRed(whiteSpendableAsRed);
         copy.setWhiteSpendableAsAnyColor(whiteSpendableAsAnyColor);
         copy.setWhiteSpendableAsAnyColorWithoutRestriction(whiteSpendableAsAnyColorWithoutRestriction);
@@ -996,25 +864,82 @@ public class ManaPool {
         return copy;
     }
 
+    /** Adds mana produced by a snow source. The mana keeps its normal color. */
+    public void addSnowMana(ManaColor color, int amount) {
+        add(color, amount, ManaProvenance.of(ManaSourceTrait.SNOW));
+    }
+
+    /**
+     * Runs {@code payment} spending mana from a source with {@code trait} only after all other mana of the same
+     * color, so it stays available for a later part of the cost (snow mana for a later {S}).
+     */
+    public void keepingForLater(ManaSourceTrait trait, Runnable payment) {
+        boolean added = keptTraits.add(trait);
+        try {
+            payment.run();
+        } finally {
+            if (added) {
+                keptTraits.remove(trait);
+            }
+        }
+    }
+
+    /** Records a snow source on mana already in this pool (see {@link #tag}). */
+    public void addSnowManaTag(ManaColor color, int amount) {
+        tag(color, amount, ManaSourceTrait.SNOW);
+    }
+
+    /** Records a Desert source on mana already in this pool (see {@link #tag}). */
+    public void addDesertManaTag(ManaColor color, int amount) {
+        tag(color, amount, ManaSourceTrait.DESERT);
+    }
+
+    /** Records a Cave source on mana already in this pool (see {@link #tag}). */
+    public void addCaveManaTag(ManaColor color, int amount) {
+        tag(color, amount, ManaSourceTrait.CAVE);
+    }
+
+    /** Records a Treasure source on mana already in this pool (see {@link #tag}). */
+    public void addTreasureManaTag(ManaColor color, int amount) {
+        tag(color, amount, ManaSourceTrait.TREASURE);
+    }
+
+    /** Returns the total amount of Treasure-produced mana currently available. */
+    public int getTreasureManaTotal() {
+        return count(ManaSourceTrait.TREASURE);
+    }
+
+    /** Records a non-Treasure artifact source on mana already in this pool (see {@link #tag}). */
+    public void addArtifactSourceManaTag(ManaColor color, int amount) {
+        tag(color, amount, ManaSourceTrait.ARTIFACT);
+    }
+
+    /** Returns the total amount of non-Treasure artifact-source mana currently available. */
+    public int getArtifactSourceManaTotal() {
+        return count(ManaSourceTrait.ARTIFACT);
+    }
+
+    /** Returns the non-Treasure artifact-source mana currently available by color. */
+    public EnumMap<ManaColor, Integer> getArtifactSourceManaTotals() {
+        return countByColor(ManaSourceTrait.ARTIFACT);
+    }
+
+    /** Creates a payment pool containing only the Treasure-produced mana in this pool. */
+    public ManaPool copyForTreasurePayment() {
+        return copyUnitsWith(ManaSourceTrait.TREASURE);
+    }
+
     public boolean canPayWithTreasureMana(ManaCost cost, int xValue) {
         return cost.canPay(copyForTreasurePayment(), xValue);
     }
 
-    /** Pays a cost from Treasure-produced mana, preserving the source tags on the real pool. */
+    /** Pays a cost from Treasure-produced mana only, spending the same units from this pool. */
     public void payWithTreasureMana(ManaCost cost, int xValue) {
         ManaPool treasurePaymentPool = copyForTreasurePayment();
         if (!cost.canPay(treasurePaymentPool, xValue)) {
             throw new IllegalStateException("Not enough Treasure mana to pay cost");
         }
-        EnumMap<ManaColor, Integer> treasureBefore = treasurePaymentPool.getTreasureManaTotals();
-        cost.pay(treasurePaymentPool, xValue);
-        EnumMap<ManaColor, Integer> treasureAfter = treasurePaymentPool.getTreasureManaTotals();
-        for (ManaColor color : ManaColor.values()) {
-            int spent = treasureBefore.getOrDefault(color, 0) - treasureAfter.getOrDefault(color, 0);
-            for (int i = 0; i < spent; i++) {
-                remove(color);
-            }
-        }
+        spendUnits(treasurePaymentPool.recordSpending(() -> cost.pay(treasurePaymentPool, xValue)));
     }
 
     public boolean canPayWithTreasureManaAfterReduction(ManaCost cost, ManaCost reduction) {
@@ -1026,101 +951,53 @@ public class ManaPool {
         if (!cost.canPayAfterReduction(treasurePaymentPool, reduction)) {
             throw new IllegalStateException("Not enough Treasure mana to pay cost");
         }
-        EnumMap<ManaColor, Integer> treasureBefore = treasurePaymentPool.getTreasureManaTotals();
-        cost.payAfterReduction(treasurePaymentPool, reduction);
-        EnumMap<ManaColor, Integer> treasureAfter = treasurePaymentPool.getTreasureManaTotals();
-        for (ManaColor color : ManaColor.values()) {
-            int spent = treasureBefore.getOrDefault(color, 0) - treasureAfter.getOrDefault(color, 0);
-            for (int i = 0; i < spent; i++) {
-                remove(color);
-            }
-        }
+        spendUnits(treasurePaymentPool.recordSpending(
+                () -> cost.payAfterReduction(treasurePaymentPool, reduction)));
     }
 
-
-
-
-
-    /** Returns a defensive snapshot of Cave-source tags currently available by color. */
-    public EnumMap<ManaColor, Integer> getCaveManaTotals() {
-        return new EnumMap<>(caveMana);
-    }
-
-
-
-
-
-    /** Returns a defensive snapshot of Desert-source tags currently available by color. */
-    public EnumMap<ManaColor, Integer> getDesertManaTotals() {
-        return new EnumMap<>(desertMana);
-    }
-
-    /** Tags mana with the permanent that produced it for a source-specific spell-cast trigger. */
+    /**
+     * Records {@code sourcePermanentId} as the producer of up to {@code amount} units of {@code color} mana
+     * already in this pool, for a source-specific spell-cast trigger (see {@link #tag}).
+     */
     public void addSpellCastTriggerMana(UUID sourcePermanentId, ManaColor color, int amount) {
         if (sourcePermanentId == null || amount <= 0) {
             return;
         }
-        spellCastTriggerMana
-                .computeIfAbsent(sourcePermanentId, ignored -> new EnumMap<>(ManaColor.class))
-                .merge(color, amount, Integer::sum);
+        units.rewriteNewest(unit -> unit.color() == color && unit.provenance().spellCastTriggerSourceId() == null,
+                unit -> unit.withProvenance(unit.provenance().withSpellCastTriggerSource(sourcePermanentId)),
+                amount);
     }
 
-    /** Returns the available tagged mana total for each producing permanent. */
+    /** Returns the available mana total for each producing permanent a spell-cast trigger watches. */
     public Map<UUID, Integer> getSpellCastTriggerManaTotals() {
-        Map<UUID, Integer> totals = new LinkedHashMap<>();
-        spellCastTriggerMana.forEach((sourceId, colors) -> {
-            int total = colors.values().stream().mapToInt(Integer::intValue).sum();
-            if (total > 0) {
-                totals.put(sourceId, total);
-            }
-        });
-        return totals;
+        return new ManaPayment(units.asMap()).spellCastTriggerSources();
     }
 
     public int getSnowMana(ManaColor color) {
-        return snowMana.getOrDefault(color, 0);
+        return count(color, ManaSourceTrait.SNOW);
     }
 
     public int getSnowManaTotal() {
-        return snowMana.values().stream().mapToInt(Integer::intValue).sum();
+        return count(ManaSourceTrait.SNOW);
     }
 
-    /** Returns a defensive snapshot of the snow tags currently available by color. */
-    public EnumMap<ManaColor, Integer> getSnowManaTotals() {
-        return new EnumMap<>(snowMana);
-    }
-
-    /** Adds a Treasure-produced mana tag to regular mana already added to this pool. */
-    public void addTreasureMana(ManaColor color, int amount) {
-        treasureMana.merge(color, amount, Integer::sum);
-    }
-
-
-
-
-    /** Changes the color a snow mana may be spent as while retaining its snow tag. */
+    /** Changes the color of one snow mana of color {@code from} to {@code to}, keeping its other properties. */
     public boolean convertSnowMana(ManaColor from, ManaColor to) {
         if (from == to || getSnowMana(from) <= 0) {
             return false;
         }
-        boolean basicLandSource = getBasicLandMana(from) > 0;
-        remove(from);
-        add(to);
-        addSnowManaTag(to, 1);
-        if (basicLandSource) {
-            addBasicLandManaTag(to, 1);
-        }
+        recolor(unit -> unit.color() == from && unit.has(ManaSourceTrait.SNOW), to);
         return true;
     }
 
     /** Spends one snow mana of the given color, if available. */
     public void removeSnowMana(ManaColor color) {
         if (getSnowMana(color) > 0) {
-            remove(color);
+            spendMatching(unit -> unit.color() == color && unit.has(ManaSourceTrait.SNOW), 1);
         }
     }
 
-    /** Spends up to {@code amount} snow mana, preserving the ordinary mana payment API. */
+    /** Spends up to {@code amount} snow mana, taking colors in {@link ManaColor} order. */
     public void removeSnowMana(int amount) {
         for (ManaColor color : ManaColor.values()) {
             int toRemove = Math.min(amount, getSnowMana(color));
@@ -1134,18 +1011,135 @@ public class ManaPool {
         }
     }
 
+    /**
+     * Converts one unit of {@code from} mana to {@code to}, keeping its provenance and expiry: for paying under
+     * a permission to spend mana as though it were another color (CR 609.4b). The unit is the one spending
+     * would pick. Not a spend: a spend log open on this pool records the original unit if the converted one
+     * is spent later.
+     */
+    public void convert(ManaColor from, ManaColor to) {
+        recolor(unit -> unit.color() == from, to);
+    }
+
+    private void recolor(Predicate<ManaUnit> filter, ManaColor to) {
+        ManaUnit unit = units.candidates(filter, spendOrder()).stream().findFirst()
+                .orElseThrow(() -> new IllegalStateException("No mana to convert to " + to));
+        units.take(unit, 1);
+        ManaUnit converted = unit.withColor(to);
+        units.add(converted, 1);
+        for (SpendLog log : openSpendLogs) {
+            log.recolored(unit, converted);
+        }
+    }
+
+    private Comparator<ManaUnit> spendOrder() {
+        return ManaUnitStore.spendOrder(keptTraits);
+    }
+
+    /** Spends {@code amount} units matching {@code filter} in spend order, recording them in open spend logs. */
+    private void spendMatching(Predicate<ManaUnit> filter, int amount) {
+        recordSpent(units.spend(filter, spendOrder(), amount));
+    }
+
+    private void recordSpent(Map<ManaUnit, Integer> spent) {
+        for (SpendLog log : openSpendLogs) {
+            spent.forEach(log::spent);
+        }
+    }
+
+    /**
+     * Spends exactly the units of {@code payment} from this pool, as when a payment made from a copy holding
+     * part of this pool's mana (Treasure mana, basic-land mana) is carried over.
+     *
+     * @throws IllegalStateException if the pool lacks one of the units
+     */
+    public void spendUnits(ManaPayment payment) {
+        payment.units().forEach((unit, amount) -> {
+            if (units.count(candidate -> candidate.equals(unit)) < amount) {
+                throw new IllegalStateException("The pool lacks " + amount + " of " + unit);
+            }
+        });
+        payment.units().forEach((unit, amount) -> spendMatching(candidate -> candidate.equals(unit), amount));
+    }
+
+    /**
+     * Opens a spend log: until the matching {@link #endSpendLog()}, every unit spent from this pool is recorded
+     * in it. Logs nest; each records every spend made while it is open. Always close it in a {@code finally}.
+     */
+    public void beginSpendLog() {
+        openSpendLogs.add(new SpendLog());
+    }
+
+    /**
+     * Closes the most recently opened spend log and returns the units spent while it was open. A unit converted
+     * to another color while the log was open is reported as the unit it was before the conversion.
+     */
+    public ManaPayment endSpendLog() {
+        if (openSpendLogs.isEmpty()) {
+            throw new IllegalStateException("No spend log is open");
+        }
+        return openSpendLogs.removeLast().payment();
+    }
+
+    /** Runs {@code payment} inside a spend log and returns the units it spent. */
+    public ManaPayment recordSpending(Runnable payment) {
+        beginSpendLog();
+        boolean paid = false;
+        try {
+            payment.run();
+            paid = true;
+        } finally {
+            if (!paid) {
+                endSpendLog();
+            }
+        }
+        return endSpendLog();
+    }
+
+    /**
+     * The units spent while a spend log is open. Tracks units converted to another color so that a converted
+     * unit spent later is recorded as the unit it was converted from.
+     */
+    private static final class SpendLog {
+
+        private final LinkedHashMap<ManaUnit, Integer> spent = new LinkedHashMap<>();
+        /** For each converted unit kind, the original units it stands for. */
+        private final Map<ManaUnit, LinkedHashMap<ManaUnit, Integer>> originals = new HashMap<>();
+
+        void recolored(ManaUnit from, ManaUnit to) {
+            ManaUnit original = takeOriginal(from);
+            if (!original.equals(to)) {
+                originals.computeIfAbsent(to, ignored -> new LinkedHashMap<>()).merge(original, 1, Integer::sum);
+            }
+        }
+
+        void spent(ManaUnit unit, int amount) {
+            for (int i = 0; i < amount; i++) {
+                spent.merge(takeOriginal(unit), 1, Integer::sum);
+            }
+        }
+
+        /** The original unit one unit of kind {@code unit} stands for, consuming that record. */
+        private ManaUnit takeOriginal(ManaUnit unit) {
+            LinkedHashMap<ManaUnit, Integer> stood = originals.get(unit);
+            if (stood == null || stood.isEmpty()) {
+                return unit;
+            }
+            ManaUnit original = stood.keySet().iterator().next();
+            if (stood.merge(original, -1, Integer::sum) == 0) {
+                stood.remove(original);
+            }
+            return original;
+        }
+
+        ManaPayment payment() {
+            return new ManaPayment(spent);
+        }
+    }
+
     public void clear() {
         units.clear();
         for (ManaColor color : ManaColor.values()) {
-            snowMana.put(color, 0);
-            caveMana.put(color, 0);
-            desertMana.put(color, 0);
-            treasureMana.put(color, 0);
-            artifactSourceMana.put(color, 0);
-            basicLandMana.put(color, 0);
-            multicoloredSourceMana.put(color, 0);
-            legendarySourceMana.put(color, 0);
-            creatureMana.put(color, 0);
             spellOnlyMana.put(color, 0);
             commanderOnlyMana.put(color, 0);
             abilityOnlyMana.put(color, 0);
@@ -1168,7 +1162,6 @@ public class ManaPool {
             commanderCounterGrantingMana.put(color, 0);
             riotGrantingMana.put(color, 0);
             flashbackOnlyMana.put(color, 0);
-            lifeLossAbilityMana.put(color, 0);
             graveyardOnlyMana.put(color, 0);
             promotedGraveyardOnlyMana.put(color, 0);
             nonHandSpellOnlyMana.put(color, 0);
@@ -1179,7 +1172,6 @@ public class ManaPool {
             outsideStartingDeckSpellOnlyMana.put(color, 0);
             promotedOutsideStartingDeckSpellOnlyMana.put(color, 0);
         }
-        spellCastTriggerMana.clear();
         creatureOrEnchantmentSpellOnlyMana.clear();
         artifactOnlyColorless = 0;
         for (ManaColor color : ManaColor.values()) {
@@ -1326,8 +1318,6 @@ public class ManaPool {
      * Used to snapshot mana before/after spell payment to compute mana spent.
      */
     public int getTotalAllMana() {
-        // NOTE: creatureMana is a tag on a subset of the regular pool, not a separate bucket, so it is
-        // already counted by getTotal() and must not be added again.
         int total = getTotal();
         total += getCommanderOnlyManaTotal();
         total += getAbilityOnlyManaTotal();
@@ -1602,44 +1592,17 @@ public class ManaPool {
         return totals;
     }
 
+    /**
+     * Spends one mana of {@code color}, the unit {@link ManaUnitStore#spendOrder spend order} picks, and records
+     * it in every open spend log.
+     *
+     * @throws IllegalStateException if the pool holds no mana of that color
+     */
     public void remove(ManaColor color) {
-        units.spend(color, 1);
+        spendMatching(unit -> unit.color() == color, 1);
         if (color == ManaColor.COLORLESS && promotedColorlessSpellOrPermanentAbilityMana > 0) {
             promotedColorlessSpellOrPermanentAbilityMana--;
         }
-        int snow = snowMana.getOrDefault(color, 0);
-        if (snow > 0) {
-            snowMana.put(color, snow - 1);
-        }
-        int cave = caveMana.getOrDefault(color, 0);
-        if (cave > 0) {
-            caveMana.put(color, cave - 1);
-        }
-        int desert = desertMana.getOrDefault(color, 0);
-        if (desert > 0) {
-            desertMana.put(color, desert - 1);
-        }
-        int treasure = treasureMana.getOrDefault(color, 0);
-        if (treasure > 0) {
-            treasureMana.put(color, treasure - 1);
-        }
-        int artifactSource = artifactSourceMana.getOrDefault(color, 0);
-        if (artifactSource > 0) {
-            artifactSourceMana.put(color, artifactSource - 1);
-        }
-        int basicLand = basicLandMana.getOrDefault(color, 0);
-        if (basicLand > 0) {
-            basicLandMana.put(color, basicLand - 1);
-        }
-        int multicoloredSource = multicoloredSourceMana.getOrDefault(color, 0);
-        if (multicoloredSource > 0) {
-            multicoloredSourceMana.put(color, multicoloredSource - 1);
-        }
-        int legendarySource = legendarySourceMana.getOrDefault(color, 0);
-        if (legendarySource > 0) {
-            legendarySourceMana.put(color, legendarySource - 1);
-        }
-        removeTaggedMana(spellCastTriggerMana, color);
         int promotedLandAbilityOnly = promotedLandAbilityOnlyMana.getOrDefault(color, 0);
         if (promotedLandAbilityOnly > 0) {
             promotedLandAbilityOnlyMana.put(color, promotedLandAbilityOnly - 1);
@@ -1731,18 +1694,10 @@ public class ManaPool {
                 spentCopyGrantingMana.merge(entry.getKey(), 1, Integer::sum);
             }
         }
-        // Clamp creature mana so it never exceeds total for this color
         int total = units.count(color);
-        int creature = creatureMana.getOrDefault(color, 0);
-        if (creature > total) {
-            creatureMana.put(color, total);
-        }
         int spellOnly = spellOnlyMana.getOrDefault(color, 0);
         if (spellOnly > total) {
             spellOnlyMana.put(color, total);
-        }
-        if (basicLandMana.getOrDefault(color, 0) > total) {
-            basicLandMana.put(color, total);
         }
         if (hasteGrantingMana.getOrDefault(color, 0) > total) {
             hasteGrantingMana.put(color, total);
@@ -1772,12 +1727,6 @@ public class ManaPool {
             if (copyGranting.getOrDefault(color, 0) > total) {
                 copyGranting.put(color, total);
             }
-        }
-        if (treasureMana.getOrDefault(color, 0) > total) {
-            treasureMana.put(color, total);
-        }
-        if (artifactSourceMana.getOrDefault(color, 0) > total) {
-            artifactSourceMana.put(color, total);
         }
     }
 
@@ -1989,32 +1938,24 @@ public class ManaPool {
      * ability's cost, since that mana may only be spent to cast spells. Restore with
      * {@link #restoreSpellOnlyMana(Map)}.
      */
-    public Map<ManaColor, Integer> withdrawSpellOnlyMana() {
-        EnumMap<ManaColor, Integer> withdrawn = new EnumMap<>(ManaColor.class);
+    public Map<ManaUnit, Integer> withdrawSpellOnlyMana() {
+        Map<ManaUnit, Integer> withdrawn = new LinkedHashMap<>();
         for (ManaColor color : ManaColor.values()) {
             int amount = spellOnlyMana.getOrDefault(color, 0);
             if (amount > 0) {
-                withdrawn.put(color, amount);
-                units.adjust(color, -amount);
+                units.withdraw(color, amount).forEach((unit, n) -> withdrawn.merge(unit, n, Integer::sum));
                 spellOnlyMana.put(color, 0);
-                int total = units.count(color);
-                int basicLand = basicLandMana.getOrDefault(color, 0);
-                basicLandMana.put(color, Math.min(basicLand, total));
-                if (creatureMana.getOrDefault(color, 0) > total) {
-                    creatureMana.put(color, total);
-                }
             }
         }
         return withdrawn;
     }
 
-    /** Re-adds mana previously removed by {@link #withdrawSpellOnlyMana()}. */
-    public void restoreSpellOnlyMana(Map<ManaColor, Integer> withdrawn) {
-        for (Map.Entry<ManaColor, Integer> entry : withdrawn.entrySet()) {
-            units.adjust(entry.getKey(), entry.getValue());
-            spellOnlyMana.merge(entry.getKey(), entry.getValue(), Integer::sum);
-            basicLandMana.merge(entry.getKey(), entry.getValue(), Integer::sum);
-        }
+    /** Re-adds the units previously removed by {@link #withdrawSpellOnlyMana()}. */
+    public void restoreSpellOnlyMana(Map<ManaUnit, Integer> withdrawn) {
+        withdrawn.forEach((unit, amount) -> {
+            units.add(unit, amount);
+            spellOnlyMana.merge(unit.color(), amount, Integer::sum);
+        });
     }
 
     public void addCommanderOnlyMana(ManaColor color, int amount) {
@@ -2363,29 +2304,24 @@ public class ManaPool {
                                          int powerstone, int persistentPowerstone) {
     }
 
+    /** Records a creature source on mana already in this pool (see {@link #tag}). */
     public void addCreatureMana(ManaColor color, int amount) {
-        creatureMana.merge(color, amount, Integer::sum);
+        tag(color, amount, ManaSourceTrait.CREATURE);
     }
 
-    /** Removes the creature-mana tag for the given color (floored at 0), e.g. when a
-     *  mana-creature tap is reverted. The regular pool is unaffected. */
+    /** Spends up to {@code amount} mana of {@code color} that creatures produced. */
     public void removeCreatureMana(ManaColor color, int amount) {
-        creatureMana.merge(color, -amount, Integer::sum);
-        if (creatureMana.getOrDefault(color, 0) < 0) {
-            creatureMana.put(color, 0);
-        }
+        int available = getCreatureMana(color);
+        spendMatching(unit -> unit.color() == color && unit.has(ManaSourceTrait.CREATURE),
+                Math.min(Math.max(0, amount), available));
     }
 
     public int getCreatureMana(ManaColor color) {
-        return creatureMana.getOrDefault(color, 0);
+        return count(color, ManaSourceTrait.CREATURE);
     }
 
     public int getCreatureManaTotal() {
-        int total = 0;
-        for (int value : creatureMana.values()) {
-            total += value;
-        }
-        return total;
+        return count(ManaSourceTrait.CREATURE);
     }
 
     public int getArtifactOnlyColorless() {
@@ -2863,36 +2799,22 @@ public class ManaPool {
 
     /** Adds ordinary mana tagged as produced by an ability that caused its controller to lose life. */
     public void addLifeLossAbilityMana(ManaColor color, int amount) {
-        add(color, amount);
-        lifeLossAbilityMana.merge(color, amount, Integer::sum);
+        add(color, amount, ManaProvenance.of(ManaSourceTrait.LIFE_LOSS_ABILITY));
     }
 
-    /** Amount of ordinary mana of the color still in the pool that was produced by life-loss abilities. */
+    /** Amount of ordinary mana of the color in the pool that was produced by life-loss abilities. */
     public int getLifeLossAbilityMana(ManaColor color) {
-        return Math.min(lifeLossAbilityMana.getOrDefault(color, 0), Math.max(0, get(color)));
+        return count(color, ManaSourceTrait.LIFE_LOSS_ABILITY);
     }
 
     /**
-     * Returns a fresh pool holding only the ordinary mana that was produced by life-loss abilities, for paying
-     * a spell cast through a permission that accepts no other mana. Pair with {@link #spendLifeLossAbilityMana}.
+     * Returns a fresh pool holding only the ordinary mana that was produced by life-loss abilities, with its
+     * provenance and this pool's spending permissions, for paying a spell cast through a permission that accepts
+     * no other mana. Pay from it inside a {@link #beginSpendLog() spend log} and hand the result to
+     * {@link #spendUnits}.
      */
     public ManaPool lifeLossAbilityManaPool() {
-        ManaPool restricted = new ManaPool();
-        for (ManaColor color : ManaColor.values()) {
-            int amount = getLifeLossAbilityMana(color);
-            if (amount > 0) {
-                restricted.add(color, amount);
-            }
-        }
-        return restricted;
-    }
-
-    /** Removes mana spent from a {@link #lifeLossAbilityManaPool()} copy from this pool and its life-loss tag. */
-    public void spendLifeLossAbilityMana(ManaColor color, int amount) {
-        for (int i = 0; i < amount; i++) {
-            remove(color);
-        }
-        lifeLossAbilityMana.put(color, Math.max(0, lifeLossAbilityMana.getOrDefault(color, 0) - amount));
+        return copyUnitsWith(ManaSourceTrait.LIFE_LOSS_ABILITY);
     }
 
     public void addGraveyardOnlyMana(ManaColor color, int amount) {
@@ -5108,20 +5030,11 @@ public class ManaPool {
             if (unconvertedColors.contains(color)) {
                 continue;
             }
-            int amount = units.take(ManaUnit.plain(color), Integer.MAX_VALUE);
+            int amount = recolorDraining(color, ManaColor.COLORLESS);
             if (amount == 0) {
                 continue;
             }
 
-            units.add(ManaUnit.plain(ManaColor.COLORLESS), amount);
-            moveTaggedManaToColorless(snowMana, color, amount);
-            moveTaggedManaToColorless(caveMana, color, amount);
-            moveTaggedManaToColorless(desertMana, color, amount);
-            moveTaggedManaToColorless(treasureMana, color, amount);
-            moveTaggedManaToColorless(artifactSourceMana, color, amount);
-            moveTaggedManaToColorless(basicLandMana, color, amount);
-            moveTaggedManaToColorless(legendarySourceMana, color, amount);
-            moveTaggedManaToColorless(creatureMana, color, amount);
             moveTaggedManaToColorless(spellOnlyMana, color, amount);
             moveTaggedManaToColorless(promotedAbilityOnlyMana, color, amount);
             moveTaggedManaToColorless(powerUpAbilityOnlyMana, color, amount);
@@ -5143,7 +5056,6 @@ public class ManaPool {
         }
 
         moveColoredManaToColorless(commanderOnlyMana);
-        moveColoredManaToColorlessBuckets(spellCastTriggerMana);
         legendarySpellOnlyColorless += moveColoredManaToColorless(legendarySpellOnlyMana);
 
         artifactOnlyColorless += moveColoredManaToColorless(artifactOnlyMana);
@@ -5216,17 +5128,10 @@ public class ManaPool {
             if (color == replacementColor || unconvertedColors.contains(color)) {
                 continue;
             }
-            int amount = units.take(ManaUnit.plain(color), Integer.MAX_VALUE);
+            int amount = recolorDraining(color, replacementColor);
             if (amount == 0) {
                 continue;
             }
-            units.add(ManaUnit.plain(replacementColor), amount);
-            moveTaggedMana(snowMana, color, replacementColor, amount);
-            moveTaggedMana(treasureMana, color, replacementColor, amount);
-            moveTaggedMana(artifactSourceMana, color, replacementColor, amount);
-            moveTaggedMana(basicLandMana, color, replacementColor, amount);
-            moveTaggedMana(legendarySourceMana, color, replacementColor, amount);
-            moveTaggedMana(creatureMana, color, replacementColor, amount);
             moveTaggedMana(spellOnlyMana, color, replacementColor, amount);
             moveTaggedMana(promotedAbilityOnlyMana, color, replacementColor, amount);
             moveTaggedMana(powerUpAbilityOnlyMana, color, replacementColor, amount);
@@ -5348,6 +5253,21 @@ public class ManaPool {
         for (EnumMap<ManaColor, Integer> bucket : exiledCardOnlyMana.values()) {
             moveManaTo(replacementColor, bucket);
         }
+    }
+
+    /**
+     * Changes every unit of {@code color} that empties at the end of this step to {@code replacementColor},
+     * keeping its provenance, and returns how many units changed.
+     */
+    private int recolorDraining(ManaColor color, ManaColor replacementColor) {
+        Map<ManaUnit, Integer> draining = units.takeAll(
+                unit -> unit.color() == color && unit.expiry() == ManaExpiry.STEP);
+        int amount = 0;
+        for (Map.Entry<ManaUnit, Integer> entry : draining.entrySet()) {
+            units.add(entry.getKey().withColor(replacementColor), entry.getValue());
+            amount += entry.getValue();
+        }
+        return amount;
     }
 
     private void moveManaToPool(ManaColor replacementColor, int amount) {
@@ -5486,19 +5406,10 @@ public class ManaPool {
         int totalBefore = getTotalAllMana();
         for (ManaColor color : ManaColor.values()) {
             if (!protectedColors.contains(color)) {
-                units.take(ManaUnit.plain(color), Integer.MAX_VALUE);
+                units.takeAll(unit -> unit.color() == color && unit.expiry() == ManaExpiry.STEP);
             }
         }
 
-        clampColorTag(creatureMana, protectedColors);
-        clampColorTag(snowMana, protectedColors);
-        clampColorTag(caveMana, protectedColors);
-        clampColorTag(desertMana, protectedColors);
-        clampColorTag(treasureMana, protectedColors);
-        clampColorTag(artifactSourceMana, protectedColors);
-        clampColorTag(basicLandMana, protectedColors);
-        clampColorTag(multicoloredSourceMana, protectedColors);
-        clampColorTag(legendarySourceMana, protectedColors);
         clampColorTag(spellOnlyMana, protectedColors);
         drainColorBucket(commanderOnlyMana, protectedColors);
         clampColorTag(hasteGrantingMana, protectedColors);
@@ -5511,7 +5422,6 @@ public class ManaPool {
         clampColorTag(commanderCounterGrantingMana, protectedColors);
         clampColorTag(riotGrantingMana, protectedColors);
         clampColorTagBuckets(copyGrantingMana, protectedColors);
-        drainColorMap(spellCastTriggerMana, protectedColors);
         drainColorBucket(abilityOnlyMana, protectedColors);
         drainColorBucket(spellProhibitedMana, protectedColors);
         drainColorBucket(promotedAbilityOnlyMana, protectedColors);

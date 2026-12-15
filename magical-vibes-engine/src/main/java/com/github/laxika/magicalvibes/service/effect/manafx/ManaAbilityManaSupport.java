@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
@@ -75,29 +77,18 @@ public class ManaAbilityManaSupport {
         }
         ManaPool pool = gameData.playerManaPools.get(playerId);
         ManaColor effectiveColor = ManaProductionSupport.effectiveColor(gameData, playerId, permanent, award.color());
-        if (source.snow()) {
-            pool.addSnowMana(effectiveColor, amount);
-        } else {
-            pool.add(effectiveColor, amount);
-        }
-        if (manaSourceColorSupport.canProduceMultipleColors(gameData, permanent)) {
-            pool.addMulticoloredSourceManaTag(effectiveColor, amount);
-        }
-        if (source.cave()) {
-            pool.addCaveManaTag(effectiveColor, amount);
-        }
-        if (source.desert()) {
-            pool.addDesertManaTag(effectiveColor, amount);
-        }
-        if (source.basicLand()) {
-            pool.addBasicLandManaTag(effectiveColor, amount);
-        }
+        ManaProvenance provenance = ManaProvenance.NONE
+                .withIf(source.snow(), ManaSourceTrait.SNOW)
+                .withIf(manaSourceColorSupport.canProduceMultipleColors(gameData, permanent),
+                        ManaSourceTrait.MULTICOLORED)
+                .withIf(source.cave(), ManaSourceTrait.CAVE)
+                .withIf(source.desert(), ManaSourceTrait.DESERT)
+                .withIf(source.basicLand(), ManaSourceTrait.BASIC_LAND)
+                .withIf(source.creature(), ManaSourceTrait.CREATURE);
         if (award.tracksProducingSourceForSpellCastTriggers() || gameQueryService.isArtifact(gameData, permanent)) {
-            pool.addSpellCastTriggerMana(permanent.getId(), effectiveColor, amount);
+            provenance = provenance.withSpellCastTriggerSource(permanent.getId());
         }
-        if (source.creature()) {
-            pool.addCreatureMana(effectiveColor, amount);
-        }
+        pool.add(effectiveColor, amount, provenance);
         if (!(award.amount() instanceof Fixed)) {
             gameLogService.append(gameData, GameLog.builder()
                     .text(gameData.playerIdToName.get(playerId) + " adds " + amount + " " + award.color().getCode()

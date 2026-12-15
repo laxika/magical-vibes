@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -60,22 +62,15 @@ public class ConditionalManaEffectHandler implements NormalEffectHandlerBean, Ma
         ManaColor color = selectedColor(gameData, conditional, ConditionContext.forPermanent(permanent, playerId));
         ManaColor effectiveColor = ManaProductionSupport.effectiveColor(gameData, playerId, color);
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        if (gameQueryService.hasEffectiveSupertype(gameData, permanent, CardSupertype.SNOW)) {
-            pool.addSnowMana(effectiveColor, amount);
-        } else {
-            pool.add(effectiveColor, amount);
-        }
-        if (predicateEvaluationService.matchesPermanentPredicate(
-                gameData, permanent, new PermanentHasSubtypePredicate(CardSubtype.CAVE))) {
-            pool.addCaveManaTag(effectiveColor, amount);
-        }
-        if (predicateEvaluationService.matchesPermanentPredicate(
-                gameData, permanent, new PermanentHasSubtypePredicate(CardSubtype.DESERT))) {
-            pool.addDesertManaTag(effectiveColor, amount);
-        }
-        if (creatureSource) {
-            pool.addCreatureMana(effectiveColor, amount);
-        }
+        pool.add(effectiveColor, amount, ManaProvenance.NONE
+                .withIf(gameQueryService.hasEffectiveSupertype(gameData, permanent, CardSupertype.SNOW),
+                        ManaSourceTrait.SNOW)
+                .withIf(predicateEvaluationService.matchesPermanentPredicate(
+                        gameData, permanent, new PermanentHasSubtypePredicate(CardSubtype.CAVE)), ManaSourceTrait.CAVE)
+                .withIf(predicateEvaluationService.matchesPermanentPredicate(
+                        gameData, permanent, new PermanentHasSubtypePredicate(CardSubtype.DESERT)),
+                        ManaSourceTrait.DESERT)
+                .withIf(creatureSource, ManaSourceTrait.CREATURE));
     }
 
     @Override

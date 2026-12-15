@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
@@ -219,34 +221,24 @@ public final class AnyColorManaChoiceSupport {
             } else if (effect.restriction() == ManaSpendRestriction.COMMANDER_ONLY) {
                 manaPool.addCommanderOnlyMana(effectiveColor, amount);
             } else if (effect.restriction() == ManaSpendRestriction.COMMANDER_COLOR_IDENTITY_WITH_ENTRY_COUNTERS) {
-                manaPool.add(effectiveColor, amount);
+                manaPool.add(effectiveColor, amount,
+                        ManaProvenance.NONE.withIf(fromTreasureSource, ManaSourceTrait.TREASURE));
                 manaPool.addCommanderCounterGrantingMana(effectiveColor, amount);
             } else {
-                manaPool.add(effectiveColor, amount);
+                ManaProvenance provenance = ManaProvenance.NONE
+                        .withIf(fromSnowSource, ManaSourceTrait.SNOW)
+                        .withIf(fromCaveSource, ManaSourceTrait.CAVE)
+                        .withIf(fromDesertSource, ManaSourceTrait.DESERT)
+                        .withIf(fromCreature, ManaSourceTrait.CREATURE)
+                        .withIf(isNonTreasureArtifactSource(sourceCard), ManaSourceTrait.ARTIFACT)
+                        .withIf(fromTreasureSource, ManaSourceTrait.TREASURE);
+                if (effect.tracksProducingSourceForSpellCastTriggers() && sourcePermanentId != null) {
+                    provenance = provenance.withSpellCastTriggerSource(sourcePermanentId);
+                }
+                manaPool.add(effectiveColor, amount, provenance);
                 if (effect.grantsCommanderCounter()) {
                     manaPool.addCommanderCounterGrantingMana(effectiveColor, amount);
                 }
-                if (fromSnowSource) {
-                    manaPool.addSnowManaTag(effectiveColor, amount);
-                }
-                if (fromCaveSource) {
-                    manaPool.addCaveManaTag(effectiveColor, amount);
-                }
-                if (fromDesertSource) {
-                    manaPool.addDesertManaTag(effectiveColor, amount);
-                }
-                if (fromCreature) {
-                    manaPool.addCreatureMana(effectiveColor, amount);
-                }
-                if (isNonTreasureArtifactSource(sourceCard)) {
-                    manaPool.addArtifactSourceManaTag(effectiveColor, amount);
-                }
-                if (effect.tracksProducingSourceForSpellCastTriggers() && sourcePermanentId != null) {
-                    manaPool.addSpellCastTriggerMana(sourcePermanentId, effectiveColor, amount);
-                }
-            }
-            if (fromTreasureSource) {
-                manaPool.addTreasureMana(effectiveColor, amount);
             }
             return false;
         }

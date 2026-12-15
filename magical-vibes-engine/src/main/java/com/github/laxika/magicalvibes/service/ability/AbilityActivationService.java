@@ -30,7 +30,11 @@ import com.github.laxika.magicalvibes.model.ManaActivation;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPayment;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingAbilityActivation;
 import com.github.laxika.magicalvibes.model.PendingAbilityCounterCostActivation;
@@ -455,23 +459,12 @@ public class AbilityActivationService {
         } else if (!overriddenManaColors.isEmpty()) {
             // Land type is overridden — produce a new basic land type's mana instead of original
             if (overriddenManaColors.size() == 1) {
-                if (snowSource) {
-                    manaPool.addSnowMana(overriddenManaColors.getFirst(), manaMultiplier);
-                } else {
-                    manaPool.add(overriddenManaColors.getFirst(), manaMultiplier);
-                }
-                if (caveSource) {
-                    manaPool.addCaveManaTag(overriddenManaColors.getFirst(), manaMultiplier);
-                }
-                if (desertSource) {
-                    manaPool.addDesertManaTag(overriddenManaColors.getFirst(), manaMultiplier);
-                }
-                if (basicLandSource) {
-                    manaPool.addBasicLandManaTag(overriddenManaColors.getFirst(), manaMultiplier);
-                }
-                if (isCreatureSource) {
-                    manaPool.addCreatureMana(overriddenManaColors.getFirst(), manaMultiplier);
-                }
+                manaPool.add(overriddenManaColors.getFirst(), manaMultiplier, ManaProvenance.NONE
+                        .withIf(snowSource, ManaSourceTrait.SNOW)
+                        .withIf(caveSource, ManaSourceTrait.CAVE)
+                        .withIf(desertSource, ManaSourceTrait.DESERT)
+                        .withIf(basicLandSource, ManaSourceTrait.BASIC_LAND)
+                        .withIf(isCreatureSource, ManaSourceTrait.CREATURE));
             } else {
                 ChoiceContext.ManaColorChoice choiceContext =
                         new ChoiceContext.ManaColorChoice(playerId, isCreatureSource, manaMultiplier)
@@ -499,26 +492,16 @@ public class AbilityActivationService {
                     int amount = manaMultiplier;
                     ManaColor effectiveColor = ManaProductionSupport.effectiveColor(gameData, playerId,
                             permanent, color);
-                    if (snowSource) {
-                        manaPool.addSnowMana(effectiveColor, amount);
-                    } else {
-                        manaPool.add(effectiveColor, amount);
-                    }
-                    if (caveSource) {
-                        manaPool.addCaveManaTag(effectiveColor, amount);
-                    }
-                    if (desertSource) {
-                        manaPool.addDesertManaTag(effectiveColor, amount);
-                    }
-                    if (basicLandSource) {
-                        manaPool.addBasicLandManaTag(effectiveColor, amount);
-                    }
-                    if (isCreatureSource) {
-                        manaPool.addCreatureMana(effectiveColor, amount);
-                    }
+                    ManaProvenance provenance = ManaProvenance.NONE
+                            .withIf(snowSource, ManaSourceTrait.SNOW)
+                            .withIf(caveSource, ManaSourceTrait.CAVE)
+                            .withIf(desertSource, ManaSourceTrait.DESERT)
+                            .withIf(basicLandSource, ManaSourceTrait.BASIC_LAND)
+                            .withIf(isCreatureSource, ManaSourceTrait.CREATURE);
                     if (gameQueryService.isArtifact(gameData, permanent)) {
-                        manaPool.addSpellCastTriggerMana(permanent.getId(), effectiveColor, amount);
+                        provenance = provenance.withSpellCastTriggerSource(permanent.getId());
                     }
+                    manaPool.add(effectiveColor, amount, provenance);
                 }
             }
         }
@@ -822,12 +805,12 @@ public class AbilityActivationService {
             // a stun counter on it stays.
             source.reverseTap();
             for (Map.Entry<ManaColor, Integer> e : activation.manaAdded().entrySet()) {
-                for (int n = 0; n < e.getValue(); n++) {
+                int creatureMana = Math.min(Math.min(e.getValue(),
+                        activation.creatureManaAdded().getOrDefault(e.getKey(), 0)), pool.getCreatureMana(e.getKey()));
+                pool.removeCreatureMana(e.getKey(), creatureMana);
+                for (int n = creatureMana; n < e.getValue(); n++) {
                     pool.remove(e.getKey());
                 }
-            }
-            for (Map.Entry<ManaColor, Integer> e : activation.creatureManaAdded().entrySet()) {
-                pool.removeCreatureMana(e.getKey(), e.getValue());
             }
             gameData.pendingManaAbilityTriggers.removeAll(activation.deferredTriggers());
             revertedAny = true;
@@ -983,21 +966,12 @@ public class AbilityActivationService {
         if (amount <= 0) {
             return;
         }
-        if (snowSource) {
-            manaPool.addSnowMana(color, amount);
-        } else {
-            manaPool.add(color, amount);
-        }
+        manaPool.add(color, amount, ManaProvenance.NONE
+                .withIf(snowSource, ManaSourceTrait.SNOW)
+                .withIf(basicLandSource, ManaSourceTrait.BASIC_LAND)
+                .withIf(caveSource, ManaSourceTrait.CAVE)
+                .withIf(desertSource, ManaSourceTrait.DESERT));
         manaPool.addSpellOnlyMana(color, amount);
-        if (basicLandSource) {
-            manaPool.addBasicLandManaTag(color, amount);
-        }
-        if (caveSource) {
-            manaPool.addCaveManaTag(color, amount);
-        }
-        if (desertSource) {
-            manaPool.addDesertManaTag(color, amount);
-        }
     }
 
     /**
@@ -1458,7 +1432,7 @@ public class AbilityActivationService {
                     gameQueryService.canSpendWhiteManaAsAnyColorWithoutRestriction(gameData, player.getId()));
             pool.setAllManaSpendableAsAnyColor(gameQueryService.canSpendManaAsAnyColor(gameData, player.getId()));
         }
-        Map<ManaColor, Integer> withheldSpellOnlyMana = pool != null ? pool.withdrawSpellOnlyMana() : Map.of();
+        Map<ManaUnit, Integer> withheldSpellOnlyMana = pool != null ? pool.withdrawSpellOnlyMana() : Map.of();
         boolean promotedAbilityOnlyMana = pool != null && pool.promoteAbilityOnlyMana() > 0;
         try {
             undoingCostSacrificeChoicesOnFailure(gameData, () -> activateGraveyardAbilityImpl(gameData, player,
@@ -2514,17 +2488,20 @@ public class AbilityActivationService {
             return;
         }
         ManaPool handManaPool = gameData.playerManaPools.get(playerId);
-        int handTreasureManaBefore = handManaPool.getTreasureManaTotal();
+        ManaPayment handUnitsSpent = ManaPayment.NONE;
         if (abilityCost != null || activationCostModifier > 0) {
             // Mana restricted to abilities of a subtype is not spent on abilities of a card in hand (Primal
             // Beyond ruling), except mana whose wording covers sources in any zone (Flamebraider, Eclipsed Realms).
             Set<CardSubtype> handSourceSubtypes = new HashSet<>(cardSourceSpellOrAbilitySubtypes(card));
             handSourceSubtypes.retainAll(handManaPool.getAnyZoneAbilitySourceSubtypes());
-            payManaCostForSourceCard(gameData, playerId, card, abilityCost == null ? "{0}" : abilityCost, effectiveXValue,
-                    false, false, activationCostModifier, handSourceSubtypes);
+            String handAbilityCost = abilityCost == null ? "{0}" : abilityCost;
+            int handXValue = effectiveXValue;
+            int handCostModifier = activationCostModifier;
+            handUnitsSpent = handManaPool.recordSpending(() -> payManaCostForSourceCard(gameData, playerId, card,
+                    handAbilityCost, handXValue, false, false, handCostModifier, handSourceSubtypes));
         }
         gameData.abilityActivationUsedTreasureMana.put(card.getId(),
-                handTreasureManaBefore > handManaPool.getTreasureManaTotal());
+                handUnitsSpent.count(ManaSourceTrait.TREASURE) > 0);
 
         if (payLifeCost != null) {
             int amount = lifePaymentAmount(gameData, playerId, null, payLifeCost, effectiveXValue);
@@ -3954,7 +3931,7 @@ public class AbilityActivationService {
                     gameQueryService.canSpendWhiteManaAsAnyColorWithoutRestriction(gameData, player.getId()));
             pool.setAllManaSpendableAsAnyColor(gameQueryService.canSpendManaAsAnyColor(gameData, player.getId()));
         }
-        Map<ManaColor, Integer> withheldSpellOnlyMana = pool != null ? pool.withdrawSpellOnlyMana() : Map.of();
+        Map<ManaUnit, Integer> withheldSpellOnlyMana = pool != null ? pool.withdrawSpellOnlyMana() : Map.of();
         // A special action isn't an activated ability (CR 116.2), so mana spendable only on abilities
         // stays out of its payment; the special-action payment adds Powerstone-style mana instead.
         boolean abilityManaApplies = pool != null
@@ -5013,7 +4990,6 @@ public class AbilityActivationService {
                     ? subtypeSpellOrAbilityContext : Set.of();
             ManaPool payingPool = gameData.playerManaPools.get(playerId);
             EnumMap<ManaColor, Integer> manaBefore = payingPool.getAllManaTotals();
-            int treasureManaBefore = payingPool.getTreasureManaTotal();
             EnumMap<ManaColor, Integer> regularManaBefore = snapshotPoolColors(payingPool);
             boolean classLevelAbility = isClassLevelUpAbility(abilityEffects);
             EnumMap<ManaColor, Integer> promotedClassLevelMana = classLevelAbility
@@ -5021,6 +4997,8 @@ public class AbilityActivationService {
             ManaPool.CreatureAbilityManaState promotedCreatureSourceMana = !classLevelAbility && gameQueryService.isCreature(gameData, permanent)
                     ? payingPool.promoteCreatureAbilityMana()
                     : null;
+            payingPool.beginSpendLog();
+            ManaPayment unitsSpent;
             try {
                 if (ability.isPowerUpAbility()) {
                     payManaCost(effectiveManaCost, gameData, playerId, effectiveXValue, artifactContext, myrContext,
@@ -5040,27 +5018,29 @@ public class AbilityActivationService {
                     payingPool.restorePromotedInstantSorceryOrClassLevelOnlyMana(
                             promotedClassLevelMana, regularManaBefore);
                 }
+                unitsSpent = payingPool.endSpendLog();
             }
             recordActivationManaSpent(gameData, permanent, manaBefore, payingPool.getAllManaTotals(),
-                    treasureManaBefore, payingPool.getTreasureManaTotal());
+                    unitsSpent.count(ManaSourceTrait.TREASURE));
         } else if (additionalGenericCost - creatureManaPaymentCount > 0) {
             // No base mana cost but targeting tax applies — pay generic mana for the tax
             ManaPool pool = gameData.playerManaPools.get(playerId);
-            int treasureManaBefore = pool.getTreasureManaTotal();
             ManaCost taxCost = new ManaCost("{" + (additionalGenericCost - creatureManaPaymentCount) + "}");
-            if (gameQueryService.isCreature(gameData, permanent)) {
-                EnumMap<ManaColor, Integer> regularManaBefore = snapshotPoolColors(pool);
-                ManaPool.CreatureAbilityManaState promotedCreatureSourceMana = pool.promoteCreatureAbilityMana();
-                try {
+            ManaPayment unitsSpent = pool.recordSpending(() -> {
+                if (gameQueryService.isCreature(gameData, permanent)) {
+                    EnumMap<ManaColor, Integer> regularManaBefore = snapshotPoolColors(pool);
+                    ManaPool.CreatureAbilityManaState promotedCreatureSourceMana = pool.promoteCreatureAbilityMana();
+                    try {
+                        taxCost.pay(pool);
+                    } finally {
+                        pool.restorePromotedCreatureAbilityMana(promotedCreatureSourceMana, regularManaBefore);
+                    }
+                } else {
                     taxCost.pay(pool);
-                } finally {
-                    pool.restorePromotedCreatureAbilityMana(promotedCreatureSourceMana, regularManaBefore);
                 }
-            } else {
-                taxCost.pay(pool);
-            }
+            });
             gameData.abilityActivationUsedTreasureMana.put(permanent.getCard().getId(),
-                    treasureManaBefore > pool.getTreasureManaTotal());
+                    unitsSpent.count(ManaSourceTrait.TREASURE) > 0);
         } else {
             gameData.abilityActivationUsedTreasureMana.put(permanent.getCard().getId(), false);
         }
@@ -9282,7 +9262,7 @@ public class AbilityActivationService {
      */
     private void recordActivationManaSpent(GameData gameData, Permanent permanent,
                                            EnumMap<ManaColor, Integer> before, EnumMap<ManaColor, Integer> after,
-                                           int treasureManaBefore, int treasureManaAfter) {
+                                           int treasureManaSpent) {
         EnumMap<ManaColor, Integer> spent = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {
             int amount = before.getOrDefault(color, 0) - after.getOrDefault(color, 0);
@@ -9291,10 +9271,8 @@ public class AbilityActivationService {
             }
         }
         gameData.abilityActivationManaSpent.put(permanent.getCard().getId(), spent);
-        gameData.abilityActivationTreasureManaSpent.put(permanent.getCard().getId(),
-                Math.max(0, treasureManaBefore - treasureManaAfter));
-        gameData.abilityActivationUsedTreasureMana.put(permanent.getCard().getId(),
-                treasureManaBefore > treasureManaAfter);
+        gameData.abilityActivationTreasureManaSpent.put(permanent.getCard().getId(), treasureManaSpent);
+        gameData.abilityActivationUsedTreasureMana.put(permanent.getCard().getId(), treasureManaSpent > 0);
     }
 
     /**

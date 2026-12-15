@@ -27,6 +27,8 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingManaActivation;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -1653,27 +1655,19 @@ public class ActivatedAbilityExecutionService {
                     ManaColor manaColor = ManaProductionSupport.effectiveColor(gameData, playerId,
                             permanent, ofColors.colors().get(0));
                     ManaPool pool = gameData.playerManaPools.get(playerId);
-                    pool.add(manaColor, picks);
-                    if (snowSource) {
-                        pool.addSnowManaTag(manaColor, picks);
+                    ManaProvenance provenance = ManaProvenance.NONE
+                            .withIf(snowSource, ManaSourceTrait.SNOW)
+                            .withIf(manaSourceColorSupport.canProduceMultipleColors(gameData, permanent),
+                                    ManaSourceTrait.MULTICOLORED)
+                            .withIf(caveSource, ManaSourceTrait.CAVE)
+                            .withIf(desertSource, ManaSourceTrait.DESERT)
+                            .withIf(isCreatureSource, ManaSourceTrait.CREATURE);
+                    if (gameQueryService.isArtifact(gameData, permanent)) {
+                        provenance = provenance.withSpellCastTriggerSource(permanent.getId());
                     }
-                    if (manaSourceColorSupport.canProduceMultipleColors(gameData, permanent)) {
-                        pool.addMulticoloredSourceManaTag(manaColor, picks);
-                    }
-                    if (caveSource) {
-                        pool.addCaveManaTag(manaColor, picks);
-                    }
-                    if (desertSource) {
-                        pool.addDesertManaTag(manaColor, picks);
-                    }
+                    pool.add(manaColor, picks, provenance);
                     if (ofColors.grantsRiot()) {
                         pool.addRiotGrantingMana(manaColor, picks);
-                    }
-                    if (isCreatureSource) {
-                        pool.addCreatureMana(manaColor, picks);
-                    }
-                    if (gameQueryService.isArtifact(gameData, permanent)) {
-                        pool.addSpellCastTriggerMana(permanent.getId(), manaColor, picks);
                     }
                 } else {
                     // Each of the `picks` mana is chosen individually from the fixed color list; the
@@ -1697,13 +1691,16 @@ public class ActivatedAbilityExecutionService {
                 int amount = amountEvaluationService.evaluate(gameData, arm.amount(),
                         AmountContext.forManaAbility(permanent, playerId, xValue)) * manaMultiplier;
                 if (amount > 0) {
-                    arm.restriction().applyTo(gameData.playerManaPools.get(playerId), arm.color(), amount,
-                            permanent.getChosenSubtype());
+                    ManaPool pool = gameData.playerManaPools.get(playerId);
+                    int unrestrictedBefore = pool.get(arm.color());
+                    arm.restriction().applyTo(pool, arm.color(), amount, permanent.getChosenSubtype());
+                    // Only mana the restriction put among the pool's units can carry its source.
+                    int addedUnits = Math.max(0, pool.get(arm.color()) - unrestrictedBefore);
                     if (caveSource) {
-                        gameData.playerManaPools.get(playerId).addCaveManaTag(arm.color(), amount);
+                        pool.addCaveManaTag(arm.color(), addedUnits);
                     }
                     if (desertSource) {
-                        gameData.playerManaPools.get(playerId).addDesertManaTag(arm.color(), amount);
+                        pool.addDesertManaTag(arm.color(), addedUnits);
                     }
                 }
             } else if (effect instanceof AwardHasteGrantingManaEffect ahg) {
@@ -1728,16 +1725,10 @@ public class ActivatedAbilityExecutionService {
                     for (CardColor color : availableColors) {
                         ManaColor manaColor = ManaProductionSupport.effectiveColor(gameData, playerId,
                                 permanent, ManaColor.valueOf(color.name()));
-                        pool.add(manaColor, manaMultiplier);
-                        if (caveSource) {
-                            pool.addCaveManaTag(manaColor, manaMultiplier);
-                        }
-                        if (desertSource) {
-                            pool.addDesertManaTag(manaColor, manaMultiplier);
-                        }
-                        if (isCreatureSource) {
-                            pool.addCreatureMana(manaColor, manaMultiplier);
-                        }
+                        pool.add(manaColor, manaMultiplier, ManaProvenance.NONE
+                                .withIf(caveSource, ManaSourceTrait.CAVE)
+                                .withIf(desertSource, ManaSourceTrait.DESERT)
+                                .withIf(isCreatureSource, ManaSourceTrait.CREATURE));
                     }
                     gameLogService.append(gameData, GameLog.builder()
                             .text(player.getUsername() + " adds " + availableColors.stream().sorted()
@@ -1764,17 +1755,11 @@ public class ActivatedAbilityExecutionService {
                     ManaColor onlyColor = availableColors.iterator().next();
                     ManaColor manaColor = ManaProductionSupport.effectiveColor(gameData, playerId,
                             permanent, onlyColor);
-                    gameData.playerManaPools.get(playerId).add(manaColor, manaMultiplier);
-                    if (isCreatureSource) {
-                        gameData.playerManaPools.get(playerId).addCreatureMana(manaColor, manaMultiplier);
-                    }
-                    if (caveSource) {
-                        gameData.playerManaPools.get(playerId).addCaveManaTag(manaColor, manaMultiplier);
-                    }
-                    if (desertSource) {
-                        gameData.playerManaPools.get(playerId).addDesertManaTag(manaColor, manaMultiplier);
-                    }
-                    
+                    gameData.playerManaPools.get(playerId).add(manaColor, manaMultiplier, ManaProvenance.NONE
+                            .withIf(isCreatureSource, ManaSourceTrait.CREATURE)
+                            .withIf(caveSource, ManaSourceTrait.CAVE)
+                            .withIf(desertSource, ManaSourceTrait.DESERT));
+
                     gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " adds {" + onlyColor.getCode() + "} from " , permanent.getCard(), "."));
                 } else if (availableColors.size() > 1) {
                     ChoiceContext.ManaColorChoice choiceContext = new ChoiceContext.ManaColorChoice(

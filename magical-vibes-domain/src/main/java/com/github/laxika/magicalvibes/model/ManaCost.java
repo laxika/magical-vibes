@@ -777,8 +777,7 @@ public class ManaCost {
             ManaPool copy = new ManaPool(pool);
             copy.setWhiteSpendableAsRed(false);
             for (int i = 0; i < k; i++) {
-                copy.remove(ManaColor.WHITE);
-                copy.add(ManaColor.RED);
+                copy.convert(ManaColor.WHITE, ManaColor.RED);
             }
             if (plainCheck.test(copy)) {
                 return k;
@@ -795,8 +794,7 @@ public class ManaCost {
     private static void applyWhiteAsRedForPayment(ManaPool pool, Predicate<ManaPool> plainCheck) {
         int k = firstWhiteAsRedConversion(pool, plainCheck);
         for (int i = 0; i < Math.max(0, k); i++) {
-            pool.remove(ManaColor.WHITE);
-            pool.add(ManaColor.RED);
+            pool.convert(ManaColor.WHITE, ManaColor.RED);
         }
         pool.setWhiteSpendableAsRed(false);
     }
@@ -817,8 +815,7 @@ public class ManaCost {
                 continue;
             }
             for (int amount = pool.get(color); amount > 0; amount--) {
-                pool.remove(color);
-                pool.add(ManaColor.COLORLESS);
+                pool.convert(color, ManaColor.COLORLESS);
             }
         }
         for (Map.Entry<ManaColor, Integer> entry : coloredCosts.entrySet()) {
@@ -843,8 +840,7 @@ public class ManaCost {
             ManaColor color = colors[i];
             int remaining = Math.min(convertedMana.getOrDefault(color, 0), pool.get(ManaColor.COLORLESS));
             for (int amount = 0; amount < remaining; amount++) {
-                pool.remove(ManaColor.COLORLESS);
-                pool.add(color);
+                pool.convert(ManaColor.COLORLESS, color);
             }
         }
     }
@@ -935,8 +931,7 @@ public class ManaCost {
             }
             int amount = Math.min(remaining, pool.get(source));
             for (int i = 0; i < amount; i++) {
-                pool.remove(source);
-                pool.add(target);
+                pool.convert(source, target);
             }
             remaining -= amount;
         }
@@ -957,8 +952,7 @@ public class ManaCost {
             }
             int amount = Math.min(remaining, availableMana.getOrDefault(source, 0));
             for (int i = 0; i < amount; i++) {
-                pool.remove(source);
-                pool.add(target);
+                pool.convert(source, target);
             }
             availableMana.merge(source, -amount, Integer::sum);
             remaining -= amount;
@@ -1048,8 +1042,7 @@ public class ManaCost {
         List<ManaColor> plan = findBlueAsAnyColorPlan(pool, plainCheck);
         if (plan != null) {
             for (ManaColor color : plan) {
-                pool.remove(ManaColor.BLUE);
-                pool.add(color);
+                pool.convert(ManaColor.BLUE, color);
             }
         }
         pool.setBlueSpendableAsAnyColorForActivatedAbilities(false);
@@ -1063,8 +1056,7 @@ public class ManaCost {
     private static void convertWhiteTo(ManaPool pool, ManaColor color, int count) {
         int shortfall = Math.max(0, count - pool.get(color));
         for (int i = 0; i < shortfall && pool.get(ManaColor.WHITE) > 0; i++) {
-            pool.remove(ManaColor.WHITE);
-            pool.add(color);
+            pool.convert(ManaColor.WHITE, color);
         }
     }
 
@@ -2739,10 +2731,8 @@ public class ManaCost {
             }
             if (snowCost > 0) {
                 pool.removeSnowMana(snowCost);
-                // The rest of the cost spends untagged mana first, keeping snow mana for later {S} costs.
-                EnumMap<ManaColor, Integer> unspentSnowTags = pool.getSnowManaTotals();
-                withoutSnowCost().pay(pool, xValue);
-                pool.capSnowManaTags(unspentSnowTags);
+                // The rest of the cost spends other mana first, keeping snow mana for later {S} costs.
+                pool.keepingForLater(ManaSourceTrait.SNOW, () -> withoutSnowCost().pay(pool, xValue));
                 return;
             }
             if (pool.isSnowManaSpendableAsAnyColor()) {
@@ -2809,10 +2799,9 @@ public class ManaCost {
             }
             if (snowCost > 0) {
                 pool.removeSnowMana(snowCost);
-                // The rest of the cost spends untagged mana first, keeping snow mana for later {S} costs.
-                EnumMap<ManaColor, Integer> unspentSnowTags = pool.getSnowManaTotals();
-                withoutSnowCost().payWithAdditionalGenericCost(pool, xValue, additionalGenericCost);
-                pool.capSnowManaTags(unspentSnowTags);
+                // The rest of the cost spends other mana first, keeping snow mana for later {S} costs.
+                pool.keepingForLater(ManaSourceTrait.SNOW,
+                        () -> withoutSnowCost().payWithAdditionalGenericCost(pool, xValue, additionalGenericCost));
                 return;
             }
             if (pool.isSnowManaSpendableAsAnyColor()) {
@@ -2865,36 +2854,26 @@ public class ManaCost {
     }
 
     /**
-     * Pays this cost using only mana carrying the creature-source tag (Myr Superion), colored symbols
-     * first and then generic. The creature tag is lowered together with the mana it sits on, so mana
-     * that was not produced by creatures stays in the pool untouched.
+     * Pays this cost using only mana produced by creatures (Myr Superion), colored symbols first and then
+     * generic. Mana that creatures didn't produce stays in the pool untouched.
      */
     public void payCreatureOnly(ManaPool pool, int additionalGenericCost) {
         for (Map.Entry<ManaColor, Integer> entry : coloredCosts.entrySet()) {
-            for (int i = 0; i < entry.getValue(); i++) {
-                pool.removeCreatureMana(entry.getKey(), 1);
-                pool.remove(entry.getKey());
-            }
+            pool.removeCreatureMana(entry.getKey(), entry.getValue());
         }
         int remaining = genericCost + additionalGenericCost;
         for (ManaColor color : ManaColor.values()) {
-            while (remaining > 0 && pool.getCreatureMana(color) > 0) {
-                pool.removeCreatureMana(color, 1);
-                pool.remove(color);
-                remaining--;
-            }
+            int spent = Math.min(remaining, pool.getCreatureMana(color));
+            pool.removeCreatureMana(color, spent);
+            remaining -= spent;
         }
     }
 
+    /** Pays this cost using only mana produced by basic lands, spending those units from {@code pool}. */
     public void payBasicLandOnly(ManaPool pool, int xValue, int additionalGenericCost) {
         ManaPool basicLandPool = pool.copyBasicLandMana();
-        EnumMap<ManaColor, Integer> before = basicLandPool.getBasicLandManaTotals();
-        payWithAdditionalGenericCost(basicLandPool, xValue, additionalGenericCost);
-        for (ManaColor color : ManaColor.values()) {
-            int spent = before.getOrDefault(color, 0)
-                    - basicLandPool.getBasicLandMana(color);
-            pool.removeBasicLandMana(color, spent);
-        }
+        pool.spendUnits(basicLandPool.recordSpending(
+                () -> payWithAdditionalGenericCost(basicLandPool, xValue, additionalGenericCost)));
     }
 
     /**
@@ -3408,11 +3387,10 @@ public class ManaCost {
         try {
             if (snowCost > 0) {
                 pool.removeSnowMana(snowCost);
-                // The rest of the cost spends untagged mana first, keeping snow mana for later {S} costs.
-                EnumMap<ManaColor, Integer> unspentSnowTags = pool.getSnowManaTotals();
-                withoutSnowCost().payWithAdditionalGenericCost(pool, xValue, additionalGenericCost, artifactContext, myrContext,
-                        restrictedRedContext, kickedOnlyGreenContext, instantSorceryOnlyColorlessContext, powerstoneContext);
-                pool.capSnowManaTags(unspentSnowTags);
+                // The rest of the cost spends other mana first, keeping snow mana for later {S} costs.
+                pool.keepingForLater(ManaSourceTrait.SNOW, () -> withoutSnowCost().payWithAdditionalGenericCost(
+                        pool, xValue, additionalGenericCost, artifactContext, myrContext, restrictedRedContext,
+                        kickedOnlyGreenContext, instantSorceryOnlyColorlessContext, powerstoneContext));
                 return;
             }
             if (pool.isSnowManaSpendableAsAnyColor()) {
@@ -3766,15 +3744,13 @@ public class ManaCost {
             }
             if (snowCost > 0) {
                 pool.removeSnowMana(snowCost);
-                // The rest of the cost spends untagged mana first, keeping snow mana for later {S} costs.
-                EnumMap<ManaColor, Integer> unspentSnowTags = pool.getSnowManaTotals();
-                withoutSnowCost().payWithAdditionalGenericCost(pool, xValue, additionalGenericCost, artifactContext,
-                        myrContext, restrictedRedContext, kickedOnlyGreenContext, instantSorceryOnlyColorlessContext,
-                        subtypeCreatureContext, subtypeSpellOrAbilityContext, creatureSpellOnlyContext,
-                        artifactAbilityOnlyContext, legendarySpellOnlyContext, manaValueAtLeastFourContext,
-                        subtypeOrPlaneswalkerSpellContext, subtypeCreatureSourceSpellOrAbilityContext,
-                        powerstoneContext, subtypeSpellOnlyContext);
-                pool.capSnowManaTags(unspentSnowTags);
+                // The rest of the cost spends other mana first, keeping snow mana for later {S} costs.
+                pool.keepingForLater(ManaSourceTrait.SNOW, () -> withoutSnowCost().payWithAdditionalGenericCost(
+                            pool, xValue, additionalGenericCost, artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext, instantSorceryOnlyColorlessContext,
+                            subtypeCreatureContext, subtypeSpellOrAbilityContext, creatureSpellOnlyContext,
+                            artifactAbilityOnlyContext, legendarySpellOnlyContext, manaValueAtLeastFourContext,
+                            subtypeOrPlaneswalkerSpellContext, subtypeCreatureSourceSpellOrAbilityContext,
+                            powerstoneContext, subtypeSpellOnlyContext));
                 return;
             }
             if (pool.isSnowManaSpendableAsAnyColor()) {

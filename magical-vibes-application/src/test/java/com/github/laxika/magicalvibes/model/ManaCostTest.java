@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -272,6 +273,103 @@ class ManaCostTest {
             cost.payWithAdditionalGenericCost(pool, 0, 0);
 
             assertThat(pool.getTotalAllMana()).isZero();
+        }
+    }
+
+    @Nested
+    @DisplayName("Paying from mana of particular sources")
+    class SourceSpecificPayments {
+
+        @Test
+        @DisplayName("An {S} symbol spends snow mana and the rest of the cost spends other mana first")
+        void snowSymbolKeepsSnowManaForTheRest() {
+            ManaPool pool = new ManaPool();
+            pool.addSnowMana(ManaColor.GREEN, 2);
+            pool.add(ManaColor.GREEN, 1);
+
+            pool.beginSpendLog();
+            new ManaCost("{S}{G}").pay(pool, 0);
+            ManaPayment spent = pool.endSpendLog();
+
+            assertThat(spent.count(ManaSourceTrait.SNOW)).isEqualTo(1);
+            assertThat(pool.getSnowMana(ManaColor.GREEN)).isEqualTo(1);
+            assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("Can't pay an {S} symbol without snow mana")
+        void snowSymbolNeedsSnowMana() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.GREEN, 2);
+
+            assertThat(new ManaCost("{S}").canPay(pool, 0)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A cost payable only with basic-land mana spends only mana from basic lands")
+        void basicLandOnlyPaymentSpendsBasicLandMana() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.RED, 2);
+            pool.add(ManaColor.RED, 2, ManaProvenance.of(ManaSourceTrait.BASIC_LAND, ManaSourceTrait.SNOW));
+            ManaCost cost = new ManaCost("{1}{R}");
+
+            assertThat(cost.canPayBasicLandOnly(pool)).isTrue();
+            pool.beginSpendLog();
+            cost.payBasicLandOnly(pool, 0, 0);
+            ManaPayment spent = pool.endSpendLog();
+
+            assertThat(pool.getBasicLandManaTotal()).isZero();
+            assertThat(pool.get(ManaColor.RED)).isEqualTo(2);
+            assertThat(spent.count(ManaSourceTrait.SNOW)).isEqualTo(2);
+            assertThat(cost.canPayBasicLandOnly(pool)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A cost payable only with creature mana spends only mana from creatures")
+        void creatureOnlyPaymentSpendsCreatureMana() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.GREEN, 2);
+            pool.add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.CREATURE));
+            pool.add(ManaColor.WHITE, 1, ManaProvenance.of(ManaSourceTrait.CREATURE));
+            ManaCost cost = new ManaCost("{1}{G}");
+
+            assertThat(cost.canPayCreatureOnly(pool)).isTrue();
+            cost.payCreatureOnly(pool, 0);
+
+            assertThat(pool.getCreatureManaTotal()).isZero();
+            assertThat(pool.get(ManaColor.GREEN)).isEqualTo(2);
+            assertThat(pool.get(ManaColor.WHITE)).isZero();
+        }
+
+        @Test
+        @DisplayName("A legendary-source symbol spends mana from a legendary source")
+        void legendarySourceSymbolSpendsLegendaryMana() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.BLUE, 1);
+            pool.add(ManaColor.BLUE, 1, ManaProvenance.of(ManaSourceTrait.LEGENDARY));
+            ManaCost cost = new ManaCost("{L}{U}");
+
+            assertThat(cost.canPay(pool, 0)).isTrue();
+            cost.pay(pool, 0);
+
+            assertThat(pool.getTotal()).isZero();
+            pool.add(ManaColor.BLUE, 2);
+            assertThat(cost.canPay(pool, 0)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Mana spent as though it were red is recorded as the white Treasure mana it is (CR 609.4b)")
+        void whiteSpentAsRedIsRecordedAsWhite() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.WHITE, 1, ManaProvenance.of(ManaSourceTrait.TREASURE));
+            pool.setWhiteSpendableAsRed(true);
+
+            pool.beginSpendLog();
+            new ManaCost("{R}").pay(pool, 0);
+            ManaPayment spent = pool.endSpendLog();
+
+            assertThat(spent.units()).containsExactly(Map.entry(
+                    ManaUnit.of(ManaColor.WHITE, ManaProvenance.of(ManaSourceTrait.TREASURE)), 1));
         }
     }
 

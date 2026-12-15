@@ -286,11 +286,8 @@ public class PotentialManaService {
         ManaPool current = gameData.playerManaPools.get(playerId);
         if (current != null) {
             if (specialAction) virtual.addPowerstoneOnlyColorless(current.getPowerstoneOnlyColorless());
+            current.getUnits().forEach(virtual::add);
             for (ManaColor color : ManaColor.values()) {
-                virtual.add(color, current.get(color));
-                virtual.addSnowManaTag(color, current.getSnowMana(color));
-                virtual.addBasicLandManaTag(color, current.getBasicLandMana(color));
-                virtual.addCreatureMana(color, current.getCreatureMana(color));
                 int spellProhibited = current.getSpellProhibitedMana(color);
                 virtual.addAbilityOnlyMana(color, current.getAbilityOnlyMana(color) - spellProhibited);
                 virtual.addSpellProhibitedMana(color, spellProhibited);
@@ -357,11 +354,7 @@ public class PotentialManaService {
 
         ManaPool current = gameData.playerManaPools.get(playerId);
         if (current != null) {
-            for (ManaColor color : ManaColor.values()) {
-                virtual.add(color, current.get(color));
-                virtual.addSnowManaTag(color, current.getSnowMana(color));
-                virtual.addBasicLandManaTag(color, current.getBasicLandMana(color));
-            }
+            current.getUnits().forEach(virtual::add);
         }
 
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
@@ -571,12 +564,7 @@ public class PotentialManaService {
 
         ManaPool current = gameData.playerManaPools.get(playerId);
         if (current != null) {
-            for (ManaColor color : ManaColor.values()) {
-                virtual.add(color, current.get(color));
-                virtual.addSnowManaTag(color, current.getSnowMana(color));
-                virtual.addBasicLandManaTag(color, current.getBasicLandMana(color));
-                virtual.addCreatureMana(color, current.getCreatureMana(color));
-            }
+            current.getUnits().forEach(virtual::add);
         }
 
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);

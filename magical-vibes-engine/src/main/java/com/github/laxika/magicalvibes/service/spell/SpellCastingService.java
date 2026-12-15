@@ -57,7 +57,9 @@ import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPayment;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.OmenCast;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -13504,23 +13506,20 @@ public class SpellCastingService {
         // draws on that mana alone, which is then taken out of the caster's pool.
         ManaPool pool = gameData.playerManaPools.get(playerId);
         ManaPool lifeLossPool = pool.lifeLossAbilityManaPool();
-        Map<ManaColor, Integer> available = new EnumMap<>(ManaColor.class);
-        for (ManaColor color : ManaColor.values()) {
-            available.put(color, lifeLossPool.get(color));
-        }
         int paid;
+        ManaPayment spent;
         gameData.playerManaPools.put(playerId, lifeLossPool);
+        lifeLossPool.beginSpendLog();
         try {
             paid = payManaCostFromPool(gameData, playerId, card, castFace, effectiveXValue, convokeContributions,
                     phyrexianLifeCount, kicked, extraCostReduction, targetingTax, additionalGenericCost,
                     additionalManaCost, escalateManaSuffix, collectEvidenceCostPaid, castTargetIds,
                     replacementManaCost);
         } finally {
+            spent = lifeLossPool.endSpendLog();
             gameData.playerManaPools.put(playerId, pool);
         }
-        for (ManaColor color : ManaColor.values()) {
-            pool.spendLifeLossAbilityMana(color, available.get(color) - lifeLossPool.get(color));
-        }
+        pool.spendUnits(spent);
         return paid;
     }
 
@@ -13532,13 +13531,7 @@ public class SpellCastingService {
                                     String escalateManaSuffix, boolean collectEvidenceCostPaid,
                                     List<UUID> castTargetIds, String replacementManaCost) {
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        var snowManaBefore = pool.getSnowManaTotals();
-        int treasureManaBefore = pool.getTreasureManaTotal();
-        int artifactSourceManaBefore = pool.getArtifactSourceManaTotal();
-        var caveManaBefore = pool.getCaveManaTotals();
-        var desertManaBefore = pool.getDesertManaTotals();
-        var spellCastManaSourcesBefore = pool.getSpellCastTriggerManaTotals();
-        int creatureManaBefore = creatureSourceManaAvailable(pool);
+        int creatureSpellOnlyManaBefore = pool.getCreatureSourceCreatureSpellOnlyManaTotal();
         int hasteGrantingBefore = hasteGrantingManaAvailable(gameData, playerId, card);
         int permanentHasteGrantingBefore = permanentHasteGrantingManaAvailable(gameData, playerId);
         int uncounterableGrantingBefore = uncounterableGrantingManaAvailable(gameData, playerId);
@@ -13552,6 +13545,8 @@ public class SpellCastingService {
             pool.setInstantSorceryOrClassLevelManaUsableForInstantSorcery(true);
         }
         SpellManaPayment payment;
+        ManaPayment unitsSpent;
+        pool.beginSpendLog();
         try {
             payment = computeSpellManaPayment(gameData, playerId, castFace, effectiveXValue, convokeContributions,
                     phyrexianLifeCount, kicked, extraCostReduction, targetingTax, additionalGenericCost,
@@ -13561,21 +13556,13 @@ public class SpellCastingService {
                     collectEvidenceCostPaid, replacementManaCost, castTargetIds);
         } finally {
             pool.setInstantSorceryOrClassLevelManaUsableForInstantSorcery(previousClassLevelManaPermission);
+            unitsSpent = pool.endSpendLog();
         }
         notifyTaxPayment(gameData, playerId, castFace, effectiveXValue, costChangeZone(gameData, playerId, castFace),
                 kicked, collectEvidenceCostPaid, castTargetIds);
         gameData.addSpellCastManaSpent(card.getId(), payment.manaSpent());
-        gameData.setSpellCastCreatureManaSpent(card.getId(),
-                Math.max(0, creatureManaBefore - creatureSourceManaAvailable(pool)));
-        recordSnowManaSpent(gameData, card, snowManaBefore, pool.getSnowManaTotals());
-        recordTreasureManaSpent(gameData, card, treasureManaBefore, pool.getTreasureManaTotal());
-        recordCaveManaSpent(gameData, card, caveManaBefore, pool.getCaveManaTotals());
-        recordDesertManaSpent(gameData, card, desertManaBefore, pool.getDesertManaTotals());
-        recordSpellCastTreasureManaSpent(gameData, card, treasureManaBefore, pool.getTreasureManaTotal());
-        recordSpellCastArtifactManaSpent(gameData, card, treasureManaBefore, pool.getTreasureManaTotal(),
-                artifactSourceManaBefore, pool.getArtifactSourceManaTotal());
-        recordSpellCastManaSources(gameData, card, spellCastManaSourcesBefore,
-                pool.getSpellCastTriggerManaTotals());
+        recordSpentManaSources(gameData, card, unitsSpent, Math.max(0,
+                creatureSpellOnlyManaBefore - pool.getCreatureSourceCreatureSpellOnlyManaTotal()));
         applyUncounterableGrantingMana(gameData, playerId, card);
         applyInstantSorceryUncounterableGrantingMana(gameData, playerId, card, uncounterableGrantingBefore);
         applyHasteGrantingMana(gameData, playerId, card, hasteGrantingBefore, permanentHasteGrantingBefore);
@@ -13662,13 +13649,7 @@ public class SpellCastingService {
                                                 AnyManaSpending manaSpending, String replacementManaCost,
                                                 boolean castFaceDown, String additionalManaCost) {
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        var snowManaBefore = pool.getSnowManaTotals();
-        int treasureManaBefore = pool.getTreasureManaTotal();
-        int artifactSourceManaBefore = pool.getArtifactSourceManaTotal();
-        var caveManaBefore = pool.getCaveManaTotals();
-        var desertManaBefore = pool.getDesertManaTotals();
-        var spellCastManaSourcesBefore = pool.getSpellCastTriggerManaTotals();
-        int creatureManaBefore = creatureSourceManaAvailable(pool);
+        int creatureSpellOnlyManaBefore = pool.getCreatureSourceCreatureSpellOnlyManaTotal();
         int hasteGrantingBefore = hasteGrantingManaAvailable(gameData, playerId, card);
         int permanentHasteGrantingBefore = permanentHasteGrantingManaAvailable(gameData, playerId);
         int uncounterableGrantingBefore = uncounterableGrantingManaAvailable(gameData, playerId);
@@ -13683,12 +13664,14 @@ public class SpellCastingService {
         ManaPool.FaceDownSpellsOrTurnFaceUpManaState faceDownMana = castFaceDown
                 ? pool.promoteFaceDownSpellsOrTurnFaceUpMana() : null;
         SpellManaPayment payment;
+        ManaPayment unitsSpent;
         // A {C} symbol can be paid only with colorless mana (CR 107.4c), so an any-color permission
         // converts only the colored symbols; the generic shortcut, any type's, lets any mana pay {C} (CR 118.14).
         boolean anyManaType = manaSpending.isAny();
         boolean anyColorForColoredSymbols = manaSpending == AnyManaSpending.AS_THOUGH_ANY_COLOR
                 && hasColorlessSymbol(gameData, card);
         boolean existingAnyColorPermission = pool.isAllManaSpendableAsAnyColor();
+        pool.beginSpendLog();
         try {
             if (anyColorForColoredSymbols) {
                 pool.setAllManaSpendableAsAnyColor(true);
@@ -13701,21 +13684,13 @@ public class SpellCastingService {
             if (faceDownMana != null) {
                 pool.restorePromotedFaceDownSpellsOrTurnFaceUpMana(faceDownMana);
             }
+            unitsSpent = pool.endSpendLog();
         }
         notifyTaxPayment(gameData, playerId, card, effectiveXValue, sourceZone, false, false);
         int riotGrantingBefore = riotGrantingManaAvailable(gameData, playerId);
         gameData.addSpellCastManaSpent(card.getId(), payment.manaSpent());
-        gameData.setSpellCastCreatureManaSpent(card.getId(),
-                Math.max(0, creatureManaBefore - creatureSourceManaAvailable(pool)));
-        recordSnowManaSpent(gameData, card, snowManaBefore, pool.getSnowManaTotals());
-        recordTreasureManaSpent(gameData, card, treasureManaBefore, pool.getTreasureManaTotal());
-        recordCaveManaSpent(gameData, card, caveManaBefore, pool.getCaveManaTotals());
-        recordDesertManaSpent(gameData, card, desertManaBefore, pool.getDesertManaTotals());
-        recordSpellCastTreasureManaSpent(gameData, card, treasureManaBefore, pool.getTreasureManaTotal());
-        recordSpellCastArtifactManaSpent(gameData, card, treasureManaBefore, pool.getTreasureManaTotal(),
-                artifactSourceManaBefore, pool.getArtifactSourceManaTotal());
-        recordSpellCastManaSources(gameData, card, spellCastManaSourcesBefore,
-                pool.getSpellCastTriggerManaTotals());
+        recordSpentManaSources(gameData, card, unitsSpent, Math.max(0,
+                creatureSpellOnlyManaBefore - pool.getCreatureSourceCreatureSpellOnlyManaTotal()));
         applyUncounterableGrantingMana(gameData, playerId, card);
         applyInstantSorceryUncounterableGrantingMana(gameData, playerId, card, uncounterableGrantingBefore);
         applyHasteGrantingMana(gameData, playerId, card, hasteGrantingBefore, permanentHasteGrantingBefore);
@@ -13752,75 +13727,34 @@ public class SpellCastingService {
                 gameData, payingPlayerId, taxingPlayerId, amount));
     }
 
-    private void recordSpellCastTreasureManaSpent(GameData gameData, Card card,
-                                                   int treasureManaBefore, int treasureManaAfter) {
-        if (treasureManaAfter < treasureManaBefore) {
-            gameData.markSpellCastUsedTreasureMana(card.getId());
+    /**
+     * Notes what produced the mana a spell's cost spent: how much came from creatures, snow sources (per
+     * color), Treasures, other artifacts, Caves and Deserts, and which watched permanents produced some.
+     *
+     * @param unitsSpent                 the units the payment spent from the caster's pool
+     * @param creatureSpellOnlyManaSpent mana from the creature-sources-only creature-spell bucket that was spent
+     */
+    private void recordSpentManaSources(GameData gameData, Card card, ManaPayment unitsSpent,
+                                        int creatureSpellOnlyManaSpent) {
+        UUID cardId = card.getId();
+        gameData.setSpellCastCreatureManaSpent(cardId,
+                unitsSpent.count(ManaSourceTrait.CREATURE) + creatureSpellOnlyManaSpent);
+        EnumMap<ManaColor, Integer> snowSpent = unitsSpent.countByColor(ManaSourceTrait.SNOW);
+        gameData.setSpellCastSnowManaSpent(cardId, unitsSpent.count(ManaSourceTrait.SNOW));
+        gameData.setSpellCastSnowManaSpentByColor(cardId, snowSpent);
+        int treasureSpent = unitsSpent.count(ManaSourceTrait.TREASURE);
+        gameData.addSpellCastTreasureManaSpent(cardId, treasureSpent);
+        gameData.setSpellCastCaveManaSpent(cardId, unitsSpent.count(ManaSourceTrait.CAVE));
+        gameData.setSpellCastDesertManaSpent(cardId, unitsSpent.count(ManaSourceTrait.DESERT));
+        if (treasureSpent > 0) {
+            gameData.markSpellCastUsedTreasureMana(cardId);
         }
-    }
-
-    private void recordSpellCastArtifactManaSpent(GameData gameData, Card card,
-                                                  int treasureManaBefore, int treasureManaAfter,
-                                                  int artifactSourceManaBefore, int artifactSourceManaAfter) {
-        int treasureSpent = Math.max(0, treasureManaBefore - treasureManaAfter);
-        int artifactSourceSpent = Math.max(0, artifactSourceManaBefore - artifactSourceManaAfter);
-        gameData.addSpellCastArtifactManaSpent(card.getId(), treasureSpent + artifactSourceSpent);
-    }
-
-    private void recordSnowManaSpent(GameData gameData, Card card,
-                                     EnumMap<ManaColor, Integer> before,
-                                     EnumMap<ManaColor, Integer> after) {
-        EnumMap<ManaColor, Integer> spent = new EnumMap<>(ManaColor.class);
-        int total = 0;
-        for (ManaColor color : ManaColor.values()) {
-            int amount = Math.max(0, before.getOrDefault(color, 0) - after.getOrDefault(color, 0));
-            if (amount > 0) {
-                spent.put(color, amount);
-                total += amount;
-            }
-        }
-        gameData.setSpellCastSnowManaSpent(card.getId(), total);
-        gameData.setSpellCastSnowManaSpentByColor(card.getId(), spent);
-    }
-
-    private void recordTreasureManaSpent(GameData gameData, Card card, int before, int after) {
-        gameData.addSpellCastTreasureManaSpent(card.getId(), Math.max(0, before - after));
-    }
-
-    private void recordCaveManaSpent(GameData gameData, Card card,
-                                     EnumMap<ManaColor, Integer> before,
-                                     EnumMap<ManaColor, Integer> after) {
-        int total = 0;
-        for (ManaColor color : ManaColor.values()) {
-            total += Math.max(0, before.getOrDefault(color, 0) - after.getOrDefault(color, 0));
-        }
-        gameData.setSpellCastCaveManaSpent(card.getId(), total);
-    }
-
-    private void recordDesertManaSpent(GameData gameData, Card card,
-                                       EnumMap<ManaColor, Integer> before,
-                                       EnumMap<ManaColor, Integer> after) {
-        int total = 0;
-        for (ManaColor color : ManaColor.values()) {
-            total += Math.max(0, before.getOrDefault(color, 0) - after.getOrDefault(color, 0));
-        }
-        gameData.setSpellCastDesertManaSpent(card.getId(), total);
-    }
-
-    private void recordSpellCastManaSources(GameData gameData, Card card,
-                                            Map<UUID, Integer> before,
-                                            Map<UUID, Integer> after) {
-        before.forEach((sourceId, amountBefore) -> {
-            int spent = amountBefore - after.getOrDefault(sourceId, 0);
-            if (spent > 0) {
-                gameData.addSpellCastManaSource(card.getId(), sourceId);
-                gameData.addSpellCastManaSourceAmount(card.getId(), sourceId, spent);
-            }
+        gameData.addSpellCastArtifactManaSpent(cardId,
+                treasureSpent + unitsSpent.count(ManaSourceTrait.ARTIFACT));
+        unitsSpent.spellCastTriggerSources().forEach((sourceId, spent) -> {
+            gameData.addSpellCastManaSource(cardId, sourceId);
+            gameData.addSpellCastManaSourceAmount(cardId, sourceId, spent);
         });
-    }
-
-    private int creatureSourceManaAvailable(ManaPool pool) {
-        return pool.getCreatureManaTotal() + pool.getCreatureSourceCreatureSpellOnlyManaTotal();
     }
 
     private int hasteGrantingManaAvailable(GameData gameData, UUID playerId, Card card) {

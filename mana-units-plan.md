@@ -103,3 +103,11 @@ before/after diffs), with the rules behaviour unchanged unless a bug is found (t
   the expiry to `STEP` so the next drain empties it. Spend order changed from combat → step → turn to step → combat →
   turn (better automatic choice, not a rules fix). `ManaUnitStore.count(color, expiry)` builds a key: must filter
   once units gain fields.
+- **Step 2.** `ManaProvenance(Set<ManaSourceTrait>, spellCastTriggerSourceId)` on `ManaUnit`; 11 tag stores deleted.
+  Spend logs (`beginSpendLog`/`endSpendLog` → `ManaPayment`, nestable) replace the before/after diffs
+  (`SpellCastingService.recordSpentManaSources`). Default spend order: shortest expiry, then tagged before plain,
+  creature/life-loss/kept traits last, oldest first. {S} payments use `keepingForLater(SNOW)`. Bug fixed: spending
+  one of a snow {U} and a Treasure {U} cleared both tags (`BergStriderTest`). Gap until steps 5–11: mana in a
+  restricted bucket has no unit, so its provenance is dropped (a Cave's restricted mana isn't Cave mana spent,
+  snow-sourced restricted mana can't pay {S}); restore it as each bucket becomes units. Tag wrappers
+  (`addSnowManaTag`, `addCreatureMana`, ...) remain for ChoiceHandlerService, AiManaManager, the harness.

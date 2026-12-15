@@ -4,6 +4,9 @@ import com.github.laxika.magicalvibes.cards.a.AxgardBraggart;
 import com.github.laxika.magicalvibes.cards.r.RavenWings;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredIsland;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -48,6 +51,27 @@ class BergStriderTest extends BaseCardTest {
 
         harness.performUntapStep(player2);
         assertThat(artifact.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Spending Treasure blue while snow blue stays in the pool doesn't count as spending snow mana")
+    void treasureManaSpentAlongsideUnspentSnowManaIsNotSnow() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new AxgardBraggart());
+        harness.setHand(player1, List.of(new BergStrider()));
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        pool.add(ManaColor.BLUE, 1, ManaProvenance.of(ManaSourceTrait.TREASURE));
+        pool.addSnowMana(ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.castCreature(player1, 0, 0, creature.getId());
+
+        assertThat(pool.getSnowMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getTreasureManaTotal()).isZero();
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        assertThat(creature.isTapped()).isTrue();
+        harness.performUntapStep(player2);
+        assertThat(creature.isTapped()).isFalse();
     }
 
     @Test
