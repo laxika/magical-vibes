@@ -533,6 +533,21 @@ public final class RulesEventLog {
     }
 
     /**
+     * The scopes an isolated batch set aside ({@link #beginIsolatedBatch}), outermost first, stamped with the turn they
+     * are read in: an occurrence still under way whose events have happened, though its batch is matched only once the
+     * isolated one has ended.
+     */
+    public List<RulesEventBatch> suspendedBatches() {
+        List<RulesEventBatch> batches = new ArrayList<>(suspended.size());
+        for (Batch batch : suspended) {
+            if (batch != NO_BATCH && !batch.events.isEmpty()) {
+                batches.add(batch.freeze(turnStamp.get()));
+            }
+        }
+        return batches;
+    }
+
+    /**
      * Takes every closed batch, in order. An open batch stays open, and a departure that hasn't arrived
      * anywhere by now keeps the destination it was emitted with.
      */

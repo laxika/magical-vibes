@@ -7853,11 +7853,18 @@ public class GameData {
 
     /**
      * The rules events of the current turn, oldest first: the drained history and the batches of this turn not
-     * drained yet, so a question asked halfway through an occurrence sees what it has done so far. A view for one
-     * query; never keep it.
+     * drained yet, those an isolated batch set aside included, so a question asked halfway through an occurrence sees
+     * what it has done so far. A view for one query; never keep it.
      */
     public TurnHistory turnHistory() {
         List<RulesEventBatch> pending = rulesEvents.pending();
+        List<RulesEventBatch> suspended = rulesEvents.suspendedBatches();
+        if (!suspended.isEmpty()) {
+            List<RulesEventBatch> withSuspended = new ArrayList<>(suspended.size() + pending.size());
+            withSuspended.addAll(suspended);
+            withSuspended.addAll(pending);
+            pending = withSuspended;
+        }
         List<RulesEvent> heldTokenEntries = rulesEvents.heldTokenEntries();
         if (!heldTokenEntries.isEmpty()) {
             // Tokens of a simultaneous entry still being made are on the battlefield already: they have entered.

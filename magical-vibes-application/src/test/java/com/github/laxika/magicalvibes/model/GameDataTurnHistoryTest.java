@@ -44,6 +44,24 @@ class GameDataTurnHistoryTest {
     }
 
     @Test
+    @DisplayName("While an isolated batch is open, the events of the occurrence it set aside are part of the history")
+    void eventsOfASuspendedScopeAreVisibleDuringAnIsolatedBatch() {
+        gd.rulesEvents.beginBatch();
+        sacrifice(new Card());
+        gd.rulesEvents.beginIsolatedBatch();
+        gd.rulesEvents.arrived(new Card(), playerId, Zone.EXILE);
+
+        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), playerId)).isTrue();
+        assertThat(gd.turnHistory().size()).isEqualTo(2);
+
+        gd.rulesEvents.endIsolatedBatch();
+        gd.rulesEvents.endBatch();
+        gd.drainRulesEvents();
+
+        assertThat(gd.turnHistory().size()).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("A drained event stays in the history as a copy, with the player active when its batch closed")
     void drainedEventIsRecordedWithTheActivePlayer() {
         Permanent sacrificed = sacrifice(new Card());
