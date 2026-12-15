@@ -1,5 +1,5 @@
 import {
-  addCostObjects, CostAction, CostKey, CostKeyGroup, nameCostObjects, partFor, partsOf, paymentOf, PaysCosts,
+  addCostObjects, announceCost, CostAction, CostKey, CostKeyGroup, nameCostObjects, partFor, partsOf, paymentOf, PaysCosts,
   permissionParts, sameCost, spreadCostObjects, Takes
 } from './cost-payments';
 import type { CostPartView } from './websocket.service';
@@ -116,6 +116,27 @@ describe('addCostObjects', () => {
     addCostObjects(message, { group: 'ADDITIONAL', part: 1 }, 'graveyardCardIndices', [2]);
 
     expect(message.costPayments).toEqual([{ costId: { group: 'ADDITIONAL', part: 1 }, graveyardCardIndices: [2] }]);
+  });
+});
+
+describe('announceCost', () => {
+  const lifeSide: CostKey = { group: 'ADDITIONAL', part: 0, alternative: 1 };
+
+  it('adds a payment of the key naming nothing', () => {
+    const message: PaysCosts = {};
+
+    announceCost(message, lifeSide);
+
+    expect(message.costPayments).toEqual([{ costId: lifeSide }]);
+  });
+
+  it('keeps the objects a payment of the key names already', () => {
+    const message: PaysCosts = {};
+    nameCostObjects(message, lifeSide, 'permanentIds', ['bears']);
+
+    announceCost(message, { group: 'ADDITIONAL', part: 0, alternative: 1 });
+
+    expect(message.costPayments).toEqual([{ costId: lifeSide, permanentIds: ['bears'] }]);
   });
 });
 

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.networking.message;
 
 import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CostRef;
 
@@ -20,7 +21,8 @@ import java.util.UUID;
  * {@link #payment}): under a {@link CostId} the cast route the request takes decides which of its own costs each pays;
  * under a {@code CostKey} the payment pays the one cost the card view lists under that key, on every route. The
  * objects the spell's own additional costs take are named under their {@code ADDITIONAL} keys, an "[A] or [B]" cost's
- * under the key of the side paid, which announces that side (CR 601.2b). The objects a kicker, a buyback or a repeatable cost's payments take (squad) are named under
+ * under the key of the side paid, which announces that side (CR 601.2b); a payment keyed to a side naming no object
+ * announces a side that takes none, such as paying life or mana ({@link CostPayment}). The objects a kicker, a buyback or a repeatable cost's payments take (squad) are named under
  * their {@code KICKER}, {@code BUYBACK} and {@code REPEATED} keys, and those the alternative cost the cast pays takes
  * under its {@code ALTERNATIVE} keys, on every route, apart from the spell's own costs (CR 601.2b). A warp cast names
  * its warp cost as its {@code alternativeCostId}, as any other alternative cost. A graveyard index on a cast from a graveyard
@@ -38,7 +40,7 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
                               Boolean fromLibraryTop, String chosenGraveyardType,
                               List<String> repeatedAdditionalCosts, Boolean buyback, String beholdCreatureType,
                               Boolean morph, String chosenCreatureType, Boolean foretell, Boolean waterbendPaid,
-                              Boolean payLifeForAdditionalCost, Boolean adventure, Boolean alternateCost,
+                              Boolean adventure, Boolean alternateCost,
                               Boolean giftPromised, UUID chosenAdditionalCostObjectId, UUID commandCardId,
                               UUID handOwnerId, UUID libraryOwnerId, String alternativeCostId,
                               String castPermissionId, Integer modalXValue, Boolean grantedAdventure,
@@ -66,11 +68,6 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
     /** The objects the request names to pay {@code costId}: its entry, or one naming nothing when it has none. */
     public CostPayment payment(CostRef costId) {
         return CostPayment.findOrEmpty(costPayments, costId);
-    }
-
-    /** Whether the request has an entry for {@code costId}, even one naming no object. */
-    public boolean names(CostRef costId) {
-        return CostPayment.find(costPayments, costId) != null;
     }
 
     /** This request naming {@code payment} in place of any payment of the same cost; unchanged when it is null. */
@@ -148,7 +145,6 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
         private String chosenCreatureType;
         private Boolean foretell;
         private Boolean waterbendPaid;
-        private Boolean payLifeForAdditionalCost;
         private Boolean adventure;
         private Boolean alternateCost;
         private Boolean giftPromised;
@@ -187,7 +183,6 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
             chosenCreatureType = request.chosenCreatureType;
             foretell = request.foretell;
             waterbendPaid = request.waterbendPaid;
-            payLifeForAdditionalCost = request.payLifeForAdditionalCost;
             adventure = request.adventure;
             alternateCost = request.alternateCost;
             giftPromised = request.giftPromised;
@@ -303,11 +298,6 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
             return this;
         }
 
-        public Builder payLifeForAdditionalCost(Boolean payLifeForAdditionalCost) {
-            this.payLifeForAdditionalCost = payLifeForAdditionalCost;
-            return this;
-        }
-
         public Builder adventure(Boolean adventure) {
             this.adventure = adventure;
             return this;
@@ -375,11 +365,24 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
         }
 
         /**
-         * Names {@code payment}'s objects to pay its cost, with those named for it so far; a {@code null} payment
-         * names nothing.
+         * Names {@code payment}'s objects to pay its cost, with those named for it so far; a {@code null} payment or
+         * one naming no object names nothing. {@link #announce} names a cost without objects.
          */
         public Builder pay(CostPayment payment) {
-            this.costPayments = CostPayment.adding(costPayments, payment);
+            if (payment != null && !payment.isEmpty()) {
+                this.costPayments = CostPayment.adding(costPayments, payment);
+            }
+            return this;
+        }
+
+        /**
+         * Announces the cost {@code key} names with a payment naming no object, unless a payment names it already: the
+         * side of an "[A] or [B]" cost the cast pays (CR 601.2b), such as its life side.
+         */
+        public Builder announce(CostKey key) {
+            if (CostPayment.find(costPayments, key) == null) {
+                this.costPayments = CostPayment.with(costPayments, CostPayment.none(key));
+            }
             return this;
         }
 
@@ -387,7 +390,7 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
             return new PlayCardRequest(cardIndex, xValue, targetId, damageAssignments, targetIds, convokeCreatureIds,
                     fromGraveyard, phyrexianLifeCount, fromExileCardId, flashback, kicked, fromLibraryTop,
                     chosenGraveyardType, repeatedAdditionalCosts, buyback, beholdCreatureType, morph,
-                    chosenCreatureType, foretell, waterbendPaid, payLifeForAdditionalCost, adventure, alternateCost,
+                    chosenCreatureType, foretell, waterbendPaid, adventure, alternateCost,
                     giftPromised, chosenAdditionalCostObjectId, commandCardId, handOwnerId, libraryOwnerId,
                     alternativeCostId, castPermissionId, modalXValue, grantedAdventure, plot, costPayments);
         }

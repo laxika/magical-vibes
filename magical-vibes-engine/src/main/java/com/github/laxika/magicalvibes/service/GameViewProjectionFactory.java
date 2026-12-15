@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.service;
 
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
@@ -1610,8 +1613,9 @@ public class GameViewProjectionFactory {
 
     /**
      * {@code view} with the ways {@code playerId} could pay {@code card}'s "[A] or [B]" additional cost, for them to
-     * announce one as they cast it from their hand, the command zone, exile or the top of a library (CR 601.2b). A
-     * modal double-faced card's back face view gets those of its own, each face judged alone (CR 712.8c).
+     * announce one as they cast it from their hand, the command zone, exile or the top of a library (CR 601.2b), and
+     * the key that announces the life side of its own life-or-mana cost. A modal double-faced card's back face view
+     * gets those of its own, each face judged alone (CR 712.8c).
      */
     private CardView withAdditionalCostAlternatives(GameData gameData, UUID playerId, Card card, CardView view) {
         List<Card> faces = castableFaces(card);
@@ -1620,6 +1624,10 @@ public class GameViewProjectionFactory {
             if (backFaceView != view.backFace()) {
                 view = view.toBuilder().backFace(backFaceView).build();
             }
+        }
+        CostKey lifeKey = lifeOrManaLifeKey(gameData, playerId, card);
+        if (lifeKey != null) {
+            view = view.toBuilder().additionalCostLifeKey(lifeKey).build();
         }
         List<CastCostAlternative> additionalCostAlternatives =
                 castingCostService.castCostAlternatives(gameData, playerId, card);
@@ -1631,6 +1639,20 @@ public class GameViewProjectionFactory {
                         .map(GameViewProjectionFactory::additionalCostAlternativeView)
                         .toList())
                 .build();
+    }
+
+    /**
+     * The key of the life side of {@code card}'s own life-or-mana additional cost ("pay 5 life or pay {2}", the one
+     * {@link CardViewFactory} shows as {@code additionalCostLifePayment}), among the costs {@code playerId}'s cast of it
+     * pays; {@code null} when it has none.
+     */
+    private CostKey lifeOrManaLifeKey(GameData gameData, UUID playerId, Card card) {
+        CostEffect lifeSide = card.getCastingCosts().stream()
+                .filter(cost -> cost instanceof AnyOfCost anyOf && anyOf.isLifeOrMana())
+                .map(AnyOfCost.class::cast).findFirst()
+                .flatMap(anyOf -> anyOf.alternatives().stream().filter(PayLifeCost.class::isInstance).findFirst())
+                .orElse(null);
+        return lifeSide == null ? null : CastCosts.keyOf(castCosts.additionalCosts(gameData, playerId, card), lifeSide);
     }
 
     /**

@@ -530,8 +530,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   chosen when no other alternative's field is filled; `chosenFrom` keeps the any-of; exile casts take a sacrifice through
   the payment keyed to its side; run U7c: `ForageCost()` (CR 701.61a), "forage or pay {B}" an any-of; entry 16 C101: a
   life-or-mana any-of, `AnyOfCost.lifeOrMana(life, mana)` (Redirect Lightning), is paid with the life-or-mana costs a
-  `PayLifeToReduceColoredCastCostEffect` adds (the Defilers) as `ExtractedCosts.lifeOrManaCost` units on the one
-  `payLifeForAdditionalCost` answer); `AllOfCost(List<CostEffect> parts)` / `AllOfCost.of(...)` (all or none, CR 601.2h, 118.3; at most one
+  `PayLifeToReduceColoredCastCostEffect` adds (the Defilers) as `ExtractedCosts.lifeOrManaCost` units, each paying its
+  life when the request announces its life side by an empty keyed payment, else its mana); `AllOfCost(List<CostEffect> parts)` / `AllOfCost.of(...)` (all or none, CR 601.2h, 118.3; at most one
   mana part, no nesting); `ExileCardsFromGraveyardCost.all()` (always payable); `GetPoisonCountersCost(int)`; `DamageFromSourceCost(DynamicAmount)`
   (paid even if prevented, CR 118.12; every "unless [P] has [this] deal N damage to them" since U5, `new DamageFromSourceCost(new SourcePower())` for "equal to his power"; `DamageFromSourceCost.of(int)`); `ExileCardsCost(CardSubject)` (the entry's EXILE
   step); `SourceControllerDrawsCost(int)` (U3c: "has you draw a card", the payer chooses and the source's controller draws; paid together

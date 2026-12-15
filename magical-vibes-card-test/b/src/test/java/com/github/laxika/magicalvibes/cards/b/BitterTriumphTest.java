@@ -218,5 +218,43 @@ class BitterTriumphTest extends BaseCardTest {
                     .containsExactly(tuple(Kind.DISCARD, "Discard a card", true),
                             tuple(Kind.PAY_LIFE, "Pay 3 life", false));
         }
+
+        @Test
+        @DisplayName("Announcing the published life side pays 3 life and keeps the card that could be discarded")
+        void announcedLifeSidePaysLife() {
+            Permanent target = harness.addToBattlefieldAndReturn(player2, new ArmoredKincaller());
+            harness.setLife(player1, 20);
+            harness.setHand(player1, List.of(new BitterTriumph(), new Forest()));
+            harness.addMana(player1, ManaColor.BLACK, 2);
+
+            gs.playCard(gd, player1, CastRequest.forCard(0).targetId(target.getId())
+                    .announce(publishedKey(Kind.PAY_LIFE)).build());
+            harness.passBothPriorities();
+
+            harness.assertLife(player1, 17);
+            harness.assertInHand(player1, "Forest");
+            harness.assertInGraveyard(player2, "Armored Kincaller");
+        }
+
+        @Test
+        @DisplayName("Announcing the discard side without naming a card is refused, paying nothing")
+        void announcedDiscardSideNamingNoCardIsRefused() {
+            Permanent target = harness.addToBattlefieldAndReturn(player2, new ArmoredKincaller());
+            harness.setLife(player1, 20);
+            harness.setHand(player1, List.of(new BitterTriumph(), new Forest()));
+            harness.addMana(player1, ManaColor.BLACK, 2);
+
+            assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).targetId(target.getId())
+                    .announce(publishedKey(Kind.DISCARD)).build()))
+                    .isInstanceOf(IllegalStateException.class);
+            harness.assertLife(player1, 20);
+            assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+            harness.assertOnBattlefield(player2, "Armored Kincaller");
+        }
+
+        private CostKey publishedKey(Kind kind) {
+            return harness.publishedHand(player1).getFirst().additionalCostAlternatives().stream()
+                    .filter(alternative -> alternative.kind() == kind).findFirst().orElseThrow().key();
+        }
     }
 }

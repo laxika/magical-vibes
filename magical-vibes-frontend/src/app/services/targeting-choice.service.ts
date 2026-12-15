@@ -7,7 +7,7 @@ import {
 } from './websocket.service';
 import { isPermanentArtifact, isPermanentCreature } from '../components/game/battlefield.utils';
 import {
-  addCostObjects, CostAction, CostKey, CostRef, nameCostObjects, partFor, partsOf, paymentOf, permissionParts,
+  addCostObjects, announceCost, CostAction, CostKey, CostRef, nameCostObjects, partFor, partsOf, paymentOf, permissionParts,
   spreadCostObjects
 } from './cost-payments';
 
@@ -61,7 +61,8 @@ const MANA_COST_ALTERNATIVE_ID = 'mana-cost';
 interface PendingCostAlternative {
   cardId: string | null;
   kind: AdditionalCostAlternativeKind;
-  /** The key of the side of the cost the alternative is, which its objects are named under; null for mana and life. */
+  /** The key of the side of the cost the alternative is, which announces it: with its objects, or naming nothing for
+   *  mana and life. */
   key: CostKey | null;
   manaCost: string | null;
   permanentIds: string[];
@@ -273,12 +274,13 @@ export class TargetingChoiceService {
     this.additionalCostCardName = '';
     this.additionalCostLifePayment = 0;
     this.additionalCostManaCost = '';
+    this.additionalCostLifeKey = null;
     this.additionalCostPaysManaCost = true;
     this.choosingAdditionalSacrifice = false;
     this.additionalSacrificeCardIndex = -1;
     this.additionalSacrificeCardName = '';
     this.additionalSacrificeSelectedId.set(null);
-    this.pendingPayLifeForAdditionalCost = null;
+    this.pendingLifeOrManaLifeKey = null;
     this.resetCostAlternativeChoice();
     this.pendingCostAlternative = null;
     this.choosingBehold = false;
@@ -647,7 +649,10 @@ export class TargetingChoiceService {
   additionalCostManaCost = '';
   /** The cast waiting on its life-or-mana answer pays its mana cost, so its Phyrexian mana is asked next. */
   private additionalCostPaysManaCost = true;
-  private pendingPayLifeForAdditionalCost: boolean | null = null;
+  /** The key of the life side of the card's own life-or-mana cost, offered with the prompt. */
+  private additionalCostLifeKey: CostKey | null = null;
+  /** The life side the cast announces for its own life-or-mana cost, or null when it pays the mana. */
+  private pendingLifeOrManaLifeKey: CostKey | null = null;
 
   choosingAdditionalSacrifice = false;
   additionalSacrificeCardIndex = -1;
@@ -1003,12 +1008,13 @@ export class TargetingChoiceService {
     const card = this.castingCard(index);
     if (!card) return;
     const face = this.castFaceView(card);
-    if ((face.additionalCostLifePayment ?? 0) > 0 && face.additionalCostManaCost) {
+    if ((face.additionalCostLifePayment ?? 0) > 0 && face.additionalCostManaCost && face.additionalCostLifeKey) {
       this.choosingAdditionalCost = true;
       this.additionalCostCardIndex = index;
       this.additionalCostCardName = card.name;
       this.additionalCostLifePayment = face.additionalCostLifePayment ?? 0;
       this.additionalCostManaCost = face.additionalCostManaCost;
+      this.additionalCostLifeKey = face.additionalCostLifeKey;
       this.additionalCostPaysManaCost = paysManaCost;
       return;
     }
@@ -2830,9 +2836,9 @@ export class TargetingChoiceService {
     if (this.pendingPhyrexianLifeCount != null) {
       msg.phyrexianLifeCount = this.pendingPhyrexianLifeCount;
     }
-    if (this.pendingPayLifeForAdditionalCost != null) {
-      msg.payLifeForAdditionalCost = this.pendingPayLifeForAdditionalCost;
-      this.pendingPayLifeForAdditionalCost = null;
+    if (this.pendingLifeOrManaLifeKey != null) {
+      announceCost(msg, this.pendingLifeOrManaLifeKey);
+      this.pendingLifeOrManaLifeKey = null;
     }
     if (this.pendingFlashback) {
       msg.flashback = true;
@@ -2969,14 +2975,14 @@ export class TargetingChoiceService {
     }
   }
 
-  /** Names the chosen alternative of an "[A] or [B]" additional cost in the cast request: the objects picked for it
-      under the key of its side, which announces it; the life alternative by payLifeForAdditionalCost, and the mana
-      alternative by naming none. */
+  /** Announces the chosen alternative of an "[A] or [B]" additional cost in the cast request with a payment keyed to
+      its side (CR 601.2b): naming the objects picked for it, or nothing for the life and the mana alternatives. */
   private addCostAlternative(msg: PlayCardMessage, costAlternative: PendingCostAlternative): void {
     const key = costAlternative.key;
     switch (costAlternative.kind) {
       case 'PAY_LIFE':
-        msg.payLifeForAdditionalCost = true;
+      case 'PAY_MANA':
+        if (key) announceCost(msg, key);
         break;
       case 'DISCARD':
         if (key && costAlternative.handCardIndex != null) {
@@ -4290,7 +4296,7 @@ export class TargetingChoiceService {
     if (!this.choosingAdditionalCost) return;
     const savedIndex = this.additionalCostCardIndex;
     const paysManaCost = this.additionalCostPaysManaCost;
-    this.pendingPayLifeForAdditionalCost = payLife;
+    this.pendingLifeOrManaLifeKey = payLife ? this.additionalCostLifeKey : null;
     this.resetAdditionalCostState();
     this.offerPhyrexianPayment(savedIndex, paysManaCost);
   }
@@ -4300,7 +4306,7 @@ export class TargetingChoiceService {
     this.pendingHandAdventure = false;
     this.pendingHandOwnerId = null;
     this.resetAdditionalCostState();
-    this.pendingPayLifeForAdditionalCost = null;
+    this.pendingLifeOrManaLifeKey = null;
   }
 
   private resetAdditionalCostState(): void {
@@ -4309,6 +4315,7 @@ export class TargetingChoiceService {
     this.additionalCostCardName = '';
     this.additionalCostLifePayment = 0;
     this.additionalCostManaCost = '';
+    this.additionalCostLifeKey = null;
     this.additionalCostPaysManaCost = true;
   }
 

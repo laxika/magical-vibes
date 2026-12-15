@@ -381,6 +381,7 @@ public class CardViewFactory {
                 creatureTypeChoices,
                 additionalCost != null ? additionalCost.lifeAlternative() : 0,
                 additionalCost != null ? additionalCost.manaAlternative() : null,
+                null,
                 additionalSacrificeCreature,
                 prepareSpellView, false, null, List.of(), List.of(), List.of(),
                 repeatableCostOptions(card, card.getCastingCosts().stream()

@@ -1914,11 +1914,37 @@ public class GameTestHarness {
                 .giftPromised(giftPromised).build());
     }
 
+    /**
+     * Casts the card at {@code cardIndex} from hand announcing, for each of its life-or-mana costs (its own
+     * "pay N life or pay {M}" and those a permanent adds, such as a Defiler's), its life side when
+     * {@code announceLife} and its mana side otherwise (CR 601.2b).
+     */
     public void castInstantWithLifeOrManaAdditionalCost(Player player, int cardIndex, UUID targetId,
-                                                        boolean payLife) {
+                                                        boolean announceLife) {
+        castAnnouncingLifeOrManaSides(player, cardIndex, targetId, announceLife ? Integer.MAX_VALUE : 0);
+    }
+
+    /**
+     * Casts the card at {@code cardIndex} from hand announcing the life side of the first {@code lifeSides} of its
+     * life-or-mana costs, in the order of their keys, and the mana side of the others (CR 601.2b).
+     */
+    public void castAnnouncingLifeOrManaSides(Player player, int cardIndex, UUID targetId, int lifeSides) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .payLifeForAdditionalCost(payLife).build());
+        CastRequest.Builder cast = CastRequest.forCard(cardIndex).targetId(targetId);
+        Map<Integer, List<CastCosts.PayableCost>> sides = new java.util.TreeMap<>();
+        additionalCostParts(player, handCard(player, cardIndex)).stream()
+                .filter(part -> part.key().choosesAlternative())
+                .forEach(part -> sides.computeIfAbsent(part.key().part(), position -> new ArrayList<>()).add(part));
+        int announced = 0;
+        for (List<CastCosts.PayableCost> cost : sides.values()) {
+            if (cost.size() != 2 || cost.stream().noneMatch(part -> part.action() == CostAction.PAY_LIFE)
+                    || cost.stream().noneMatch(part -> part.action() == CostAction.PAY_MANA)) {
+                continue;
+            }
+            CostAction side = announced++ < lifeSides ? CostAction.PAY_LIFE : CostAction.PAY_MANA;
+            cost.stream().filter(part -> part.action() == side).forEach(part -> cast.announce(part.key()));
+        }
+        gameService.playCard(gameData, player, cast.build());
     }
 
     public void castInstantWithBehold(Player player, int cardIndex, UUID targetId,

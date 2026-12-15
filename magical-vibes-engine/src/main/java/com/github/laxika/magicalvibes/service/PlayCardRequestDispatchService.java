@@ -255,7 +255,6 @@ public class PlayCardRequestDispatchService {
                 .repeatedAdditionalCosts(request.repeatedAdditionalCosts())
                 .buyback(Boolean.TRUE.equals(request.buyback())).beholdChosenSubtype(chosenBeholdType)
                 .chosenCreatureType(chosenCreatureType).waterbendPaid(request.waterbendPaid())
-                .payLifeForAdditionalCost(request.payLifeForAdditionalCost())
                 .chosenAdditionalCostObjectId(request.chosenAdditionalCostObjectId())
                 .modalXValue(request.modalXValue())
                 .forceAlternateCost(forceAlternateCost).giftPromised(Boolean.TRUE.equals(request.giftPromised()))
@@ -299,14 +298,13 @@ public class PlayCardRequestDispatchService {
     }
 
     /**
-     * Whether a cast from a graveyard announces paying life for an "[A] or [B]" additional cost, its kicker, the
-     * payments of its repeatable costs and a modal spell's X, read from the fields a cast from hand names them with
-     * (CR 601.2b). The objects each of its costs takes come keyed to their parts, with the other keyed payments.
+     * Whether a cast from a graveyard announces its kicker, the payments of its repeatable costs and a modal spell's
+     * X, read from the fields a cast from hand names them with (CR 601.2b). The objects each of its costs takes, and
+     * the side of an "[A] or [B]" additional cost it pays, come keyed to their parts, with the other keyed payments.
      */
     private static CastCostChoices costChoices(PlayCardRequest request) {
-        return new CastCostChoices(Boolean.TRUE.equals(request.payLifeForAdditionalCost()),
-                Boolean.TRUE.equals(request.kicked()), listOrEmpty(request.repeatedAdditionalCosts()),
-                request.modalXValue());
+        return new CastCostChoices(Boolean.TRUE.equals(request.kicked()),
+                listOrEmpty(request.repeatedAdditionalCosts()), request.modalXValue());
     }
 
     /** The request's payments keyed to a cost of the spell, which every cast route passes on as they are. */

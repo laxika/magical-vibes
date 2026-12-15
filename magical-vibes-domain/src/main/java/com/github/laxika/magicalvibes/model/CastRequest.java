@@ -17,7 +17,7 @@ import java.util.UUID;
  *
  * <p>Every list is an unmodifiable copy, and a {@code null} list is empty. {@code damageAssignments} is {@code null}
  * when the request assigns nothing, which isn't the same as an empty assignment. A cost payment naming no object is
- * dropped.
+ * kept when it is keyed to a cost, which it announces ({@link CostPayment}), and dropped otherwise.
  *
  * <p>The card: {@code cardIndex} is its index in the hand (or the cards it is cast from instead,
  * {@code GameData.castingSourceCards}) or, for a cast from a graveyard, in that graveyard; {@code cardId} names an
@@ -37,7 +37,10 @@ import java.util.UUID;
  * permanent for the spell's waterbend part). {@code costPayments} name what each additional or alternative cost
  * sacrifices, taps, discards, exiles, beholds or reveals, one entry per cost ({@link CostRef}, {@link #payment}; a
  * {@link CostKey} one is checked against the cast's costs before anything is paid), on every cast route; a payment
- * keyed to a side of an "[A] or [B]" additional cost announces that side ({@link CostKey#alternative()}).
+ * keyed to a side of an "[A] or [B]" additional cost announces that side ({@link CostKey#alternative()}), one naming no
+ * object ({@link Builder#announce}) the side that takes none, such as paying life or mana (CR 601.2b). An "[A] or [B]"
+ * cost no payment announces a side of pays its mana side, else its life side; a life-or-mana cost
+ * ("pay 5 life or pay {2}", or the one a permanent adds) no payment announces a side of pays its mana.
  * {@code costChoices} carries the other choices a cast from a graveyard, exile or the top of a library announces
  * ({@link CastCostChoices}). {@code chosenCounterTypes} are the kinds of counter a counter-removal cost removes, one
  * per permanent the permission's counter-removal cost names (its {@link CostKey.Group#PERMISSION} part) in order, as far as they are chosen: a cast stopped to ask for the
@@ -49,8 +52,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
                           boolean flashforwardCast, UUID libraryOwnerId, List<UUID> convokeCreatureIds,
                           Integer phyrexianLifeCount, Boolean waterbendPaid, boolean kicked,
                           List<String> repeatedAdditionalCosts, boolean buyback, CardSubtype beholdChosenSubtype,
-                          CardSubtype chosenCreatureType, Boolean payLifeForAdditionalCost,
-                          UUID chosenAdditionalCostObjectId, boolean giftPromised, CardType chosenGraveyardType,
+                          CardSubtype chosenCreatureType, UUID chosenAdditionalCostObjectId, boolean giftPromised, CardType chosenGraveyardType,
                           List<CostPayment> costPayments, CastCostChoices costChoices,
                           List<CounterType> chosenCounterTypes) {
 
@@ -126,7 +128,6 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         private boolean buyback;
         private CardSubtype beholdChosenSubtype;
         private CardSubtype chosenCreatureType;
-        private Boolean payLifeForAdditionalCost;
         private UUID chosenAdditionalCostObjectId;
         private boolean giftPromised;
         private CardType chosenGraveyardType;
@@ -159,7 +160,6 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             buyback = request.buyback;
             beholdChosenSubtype = request.beholdChosenSubtype;
             chosenCreatureType = request.chosenCreatureType;
-            payLifeForAdditionalCost = request.payLifeForAdditionalCost;
             chosenAdditionalCostObjectId = request.chosenAdditionalCostObjectId;
             giftPromised = request.giftPromised;
             chosenGraveyardType = request.chosenGraveyardType;
@@ -274,11 +274,6 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             return this;
         }
 
-        public Builder payLifeForAdditionalCost(Boolean payLifeForAdditionalCost) {
-            this.payLifeForAdditionalCost = payLifeForAdditionalCost;
-            return this;
-        }
-
         public Builder chosenAdditionalCostObjectId(UUID chosenAdditionalCostObjectId) {
             this.chosenAdditionalCostObjectId = chosenAdditionalCostObjectId;
             return this;
@@ -296,10 +291,24 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
 
         /**
          * Names {@code payment}'s objects to pay its cost, with those named for it so far; a {@code null} payment, as
-         * the {@link CostPayment} factories give for a {@code null} object, names nothing.
+         * the {@link CostPayment} factories give for a {@code null} object, or one naming no object names nothing.
+         * {@link #announce} names a cost without objects.
          */
         public Builder pay(CostPayment payment) {
-            this.costPayments = CostPayment.adding(costPayments, payment);
+            if (payment != null && !payment.isEmpty()) {
+                this.costPayments = CostPayment.adding(costPayments, payment);
+            }
+            return this;
+        }
+
+        /**
+         * Announces the cost {@code key} names with a payment naming no object, unless a payment names it already: the
+         * side of an "[A] or [B]" cost the cast pays (CR 601.2b), such as its life side.
+         */
+        public Builder announce(CostKey key) {
+            if (CostPayment.find(costPayments, key) == null) {
+                this.costPayments = CostPayment.with(costPayments, CostPayment.none(key));
+            }
             return this;
         }
 
@@ -324,7 +333,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
                     forceAlternateCost, adventure, overloaded, castFaceDown, flashforwardCast,
                     libraryOwnerId, convokeCreatureIds, phyrexianLifeCount, waterbendPaid, kicked,
                     repeatedAdditionalCosts, buyback, beholdChosenSubtype, chosenCreatureType,
-                    payLifeForAdditionalCost, chosenAdditionalCostObjectId, giftPromised, chosenGraveyardType,
+                    chosenAdditionalCostObjectId, giftPromised, chosenGraveyardType,
                     costPayments, costChoices, chosenCounterTypes);
         }
     }

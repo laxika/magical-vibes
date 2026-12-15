@@ -26,7 +26,8 @@ export type CostRef = CostId | CostKey;
 
 /** What a cost does with the objects its payment names; the server's `CostAction`. */
 export type CostAction = 'SACRIFICE' | 'EXILE_PERMANENT' | 'TAP' | 'RETURN_TO_HAND' | 'REMOVE_COUNTERS'
-  | 'PUT_COUNTERS' | 'DISCARD' | 'EXILE_FROM_GRAVEYARD' | 'BEHOLD' | 'FORAGE' | 'EXILE_FROM_HAND' | 'REVEAL';
+  | 'PUT_COUNTERS' | 'DISCARD' | 'EXILE_FROM_GRAVEYARD' | 'BEHOLD' | 'FORAGE' | 'EXILE_FROM_HAND' | 'REVEAL'
+  | 'PAY_LIFE' | 'PAY_MANA';
 
 /** How many objects of one kind a cost's payment may name; the server's `Takes`. */
 export type Takes = 'NONE' | 'ONE' | 'ANY';
@@ -72,6 +73,15 @@ export function nameCostObjects<S extends keyof CostObjectSlots>(message: PaysCo
   const slots: Partial<CostObjectSlots> = payment ?? {};
   slots[slot] = [...objects] as CostObjectSlots[S];
   if (!payment) message.costPayments = [...(message.costPayments ?? []), { costId, ...slots }];
+}
+
+/**
+ * Announces the cost {@code key} names on {@code message} with a payment naming nothing, unless a payment names it
+ * already: the side of an "[A] or [B]" cost the cast pays, such as its life or its mana side (CR 601.2b).
+ */
+export function announceCost(message: PaysCosts, key: CostKey): void {
+  if (paymentOf(message, key)) return;
+  message.costPayments = [...(message.costPayments ?? []), { costId: key }];
 }
 
 /** Adds {@code objects} after those the {@code slot} of the payment of {@code costId} on {@code message} names. */

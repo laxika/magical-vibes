@@ -102,7 +102,6 @@ export interface PlayCardMessage {
   chosenCreatureType?: string;
   foretell?: boolean;
   waterbendPaid?: boolean;
-  payLifeForAdditionalCost?: boolean;
   adventure?: boolean;
   alternateCost?: boolean;
   /** Plots the card from hand, a special action rather than a cast, naming no cost (CR 116.2k). */
@@ -284,6 +283,9 @@ export interface Card {
   additionalCreatureTypeChoices?: string[];
   additionalCostLifePayment?: number;
   additionalCostManaCost?: string | null;
+  /** The key of the life side of the card's own life-or-mana additional cost, which the cast announces with a
+   *  payment keyed to it naming nothing when the player pays the life (CR 601.2b). */
+  additionalCostLifeKey?: CostKey | null;
   additionalSacrificeCreature?: boolean;
   /** SOS "Prepared": the spell printed inset on a prepare card's front face. Null for every other
    *  card. Not a face you flip to — the front face stays and this is drawn alongside it. */
@@ -347,9 +349,9 @@ export interface CostPartView {
   graveyardCards: Takes;
 }
 
-/** What the player collects to pay an "[A] or [B]" additional cost alternative, and what the cast request
- *  names for it: nothing (mana), payLifeForAdditionalCost, or a payment keyed to the alternative's
- *  {@link AdditionalCostAlternativeView.key} naming the cards or permanents it takes. */
+/** What the player collects to pay an "[A] or [B]" additional cost alternative; the cast request announces it with a
+ *  payment keyed to the alternative's {@link AdditionalCostAlternativeView.key}, naming the cards or permanents it
+ *  takes, or nothing for the mana and the life alternatives. */
 export type AdditionalCostAlternativeKind = 'PAY_MANA' | 'PAY_LIFE' | 'DISCARD' | 'SACRIFICE' | 'PUT_COUNTERS'
   | 'TAP' | 'EXILE_FROM_GRAVEYARD';
 
@@ -369,9 +371,9 @@ export interface AdditionalCostAlternativeView {
   count: number;
   /** The mana a mana alternative adds to the spell's cost. */
   manaCost: string | null;
-  /** The key of the side of the cost the alternative is, which the payment of the objects it takes names; null for
-   *  the mana and life alternatives, which take none. */
-  key: CostKey | null;
+  /** The key of the side of the cost the alternative is, which the payment announcing it names: with the objects it
+   *  takes, or naming nothing for the mana and life alternatives. */
+  key: CostKey;
 }
 
 /** One way a card in the viewer's graveyard can be cast: flashback, an emblem's permission, retrace, … */

@@ -17,14 +17,15 @@ import java.util.Objects;
  * <p>As an additional cost to cast a spell ("As an additional cost to cast this spell, [A] or [B]", CR 118.8,
  * {@code Card.addCastingCost}), the caster announces which alternative they pay (CR 601.2b), that alternative is part of
  * the total cost (CR 601.2f) and it is paid like the same cost standing alone (CR 601.2h):
- * {@code AdditionalSpellCostService.chosenAlternative} reads the choice from the cast request. A free cast offers the
- * payable alternatives in this record's order.
+ * {@code AdditionalSpellCostService.chosenAlternative} reads the choice from the side the cast request's payment is
+ * keyed to, a side taking no object (life, mana) announced by a payment naming nothing. A free cast offers the payable
+ * alternatives in this record's order.
  * The AI's cost facets below read the first alternative that has one.
  *
  * <p>A life-or-mana cost ("pay 5 life or pay {2}", {@link #lifeOrMana}: exactly a fixed life payment and a plain mana
- * payment) is announced with the cast request's one "pay life" answer, beside the life-or-mana costs a permanent adds to
- * the spell ("you may pay 2 life; those spells cost {W} less", the Defilers' life payment or the colored mana it would
- * have removed). {@code AdditionalSpellCostService} pays them together, each one by its life or its mana.
+ * payment) is paid beside the life-or-mana costs a permanent adds to the spell ("you may pay 2 life; those spells cost
+ * {W} less", the Defilers' life payment or the colored mana it would have removed). {@code AdditionalSpellCostService}
+ * pays them together, each one by its life when the request announces that cost's life side, else by its mana.
  *
  * @param alternatives the ways to pay, in Oracle order, at least two
  */

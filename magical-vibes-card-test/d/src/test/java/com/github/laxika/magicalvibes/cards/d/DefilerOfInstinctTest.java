@@ -97,7 +97,7 @@ class DefilerOfInstinctTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        castCreaturePayingLife();
+        harness.castAnnouncingLifeOrManaSides(player1, 0, null, 1);
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(18);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();

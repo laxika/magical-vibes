@@ -9,8 +9,7 @@ import java.util.UUID;
  * One way to pay a hand card's "[A] or [B]" additional cast cost, as its caster is offered it when they announce
  * which alternative they pay (CR 601.2b). {@link AdditionalSpellCostService#castCostAlternatives} lists them.
  *
- * @param kind                 what the caster collects to pay it, which also says the cast request field that
- *                             names it
+ * @param kind                 what the caster collects to pay it
  * @param label                the option's text ("Sacrifice a creature", "Pay {3}")
  * @param payable              whether the caster could pay it now (CR 118.3)
  * @param permanentIds         the permanents that can pay a sacrifice, counters or tap alternative; empty otherwise
@@ -20,9 +19,9 @@ import java.util.UUID;
  *                             otherwise
  * @param count                how many permanents or cards the alternative takes; 0 for mana and life
  * @param manaCost             the mana a mana alternative adds to the spell's cost (CR 601.2f); null otherwise
- * @param key                  the key a payment naming the objects that pay it is keyed to, which announces this
- *                             alternative ({@link CostKey.Group#ADDITIONAL}, with the side); null for the mana and
- *                             life alternatives, which take no objects
+ * @param key                  the key a payment announcing this alternative is keyed to
+ *                             ({@link CostKey.Group#ADDITIONAL}, with the side): naming the objects that pay it, or
+ *                             nothing for the mana and life alternatives, which take no objects (CR 601.2b)
  */
 public record CastCostAlternative(Kind kind, String label, boolean payable, List<UUID> permanentIds,
                                   List<Integer> handCardIndices, List<Integer> graveyardCardIndices, int count,
@@ -30,9 +29,12 @@ public record CastCostAlternative(Kind kind, String label, boolean payable, List
 
     /** What the caster collects to pay an alternative. */
     public enum Kind {
-        /** Nothing collected: the mana is paid with the spell's cost, the default when the request names none. */
+        /**
+         * Nothing collected: the mana is paid with the spell's cost, announced by a payment naming nothing, and the
+         * default when the request announces no side.
+         */
         PAY_MANA,
-        /** Nothing collected: the request's {@code payLifeForAdditionalCost}. */
+        /** Nothing collected: the life is paid, announced by a payment naming nothing. */
         PAY_LIFE,
         /** One hand card. */
         DISCARD,

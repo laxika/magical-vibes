@@ -2981,13 +2981,14 @@ public abstract class AiDecisionEngine {
                 : alternativeCostHandCardKey(gameData, card);
         boolean reducesCost = costReductionPermanentIds != null && !costReductionPermanentIds.isEmpty();
         List<CastCosts.PayableCost> parts = castingCostService.additionalCostParts(gameData, aiPlayer.getId(), card);
-        return PlayCardRequest.forCard(cardIndex).xValue(effectiveXValue)
+        PlayCardRequest.Builder request = PlayCardRequest.forCard(cardIndex);
+        lifeForManaReductionKeys(gameData, card, parts).forEach(request::announce);
+        return request.xValue(effectiveXValue)
                 .targetId(collectEvidencePlan.targetId()).damageAssignments(damageAssignments)
                 .targetIds(collectEvidencePlan.targetIds()).convokeCreatureIds(convokeCreatureIds)
                 .beholdCreatureType(chosenAdditionalCostCreatureType == null ? null
                         : chosenAdditionalCostCreatureType.name())
                 .chosenCreatureType(chosenCreatureType == null ? null : chosenCreatureType.name())
-                .payLifeForAdditionalCost(payLifeForManaReductions(gameData, card))
                 .chosenAdditionalCostObjectId(chosenAdditionalCostObjectId)
                 .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.PERMANENT,
                         sacrificePermanentId == null ? List.of() : List.of(sacrificePermanentId), List.of(), List.of()))
@@ -3931,12 +3932,21 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * The {@code payLifeForAdditionalCost} answer of a cast request, matching the cost {@link #effectiveManaCost}
-     * priced and tapped for: {@code true} when a life-for-mana reduction applies and the AI pays its life.
+     * The keys a cast request announces the life sides of the life-for-mana reductions with, matching the cost
+     * {@link #effectiveManaCost} priced and tapped for: the life side of every life-or-mana cost a permanent adds to
+     * {@code card} among {@code parts}, its own costs' sides left out, when such a reduction applies and the AI pays its
+     * life (CR 601.2b); none otherwise.
      */
-    private Boolean payLifeForManaReductions(GameData gameData, Card card) {
+    private List<CostKey> lifeForManaReductionKeys(GameData gameData, Card card, List<CastCosts.PayableCost> parts) {
         List<PayLifeToReduceColoredCastCostEffect> reductions = lifeForManaReductions(gameData, card);
-        return !reductions.isEmpty() && paysLifeForManaReductions(gameData, reductions) ? Boolean.TRUE : null;
+        if (reductions.isEmpty() || !paysLifeForManaReductions(gameData, reductions)) {
+            return List.of();
+        }
+        Set<Object> ownSides = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        card.getCastingCosts().stream().filter(AnyOfCost.class::isInstance)
+                .forEach(cost -> ownSides.addAll(((AnyOfCost) cost).alternatives()));
+        return parts.stream().filter(part -> part.action() == CostAction.PAY_LIFE && !ownSides.contains(part.cost()))
+                .map(CastCosts.PayableCost::key).toList();
     }
 
     private String selectedSpreeManaCost(Card card, Integer modeEncoding) {

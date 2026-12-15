@@ -665,10 +665,12 @@ describe('TargetingChoiceService hand Adventure cast', () => {
   });
 
   it('asks which of an Adventure\'s "[A] or [B]" additional costs to pay when it is cast', () => {
-    const alternative = (kind: string, label: string) => ({ kind, label, payable: true, permanentIds: ['artifact'],
-      handCardIndices: [1], graveyardCardIndices: [], count: 1, manaCost: null, key: null });
+    const alternative = (kind: string, label: string, side: number) => ({ kind, label, payable: true,
+      permanentIds: ['artifact'], handCardIndices: [1], graveyardCardIndices: [], count: 1, manaCost: null,
+      key: { group: 'ADDITIONAL', part: 0, alternative: side } });
     const { service, sent } = handService(adventurer({ additionalCostAlternatives: [
-      alternative('DISCARD', 'Discard a card'), alternative('SACRIFICE', 'Sacrifice an artifact')] } as Partial<Card>));
+      alternative('DISCARD', 'Discard a card', 0), alternative('SACRIFICE', 'Sacrifice an artifact', 1)]
+    } as Partial<Card>));
     service.playCard(0, () => true);
     service.choosePayAdventure();
     expect(service.choosingCostAlternative).toBe(true);
@@ -1392,7 +1394,9 @@ describe('TargetingChoiceService alternative cost choice', () => {
       costPayments: [{ costId: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, permanentIds: ['goblin'] }], kicked: true });
     expect(service.convoking).toBe(false);
   });
-  const lifeOrMana = { additionalCostLifePayment: 2, additionalCostManaCost: '{2}' } as Partial<Card>;
+  const lifeKey: CostKey = { group: 'ADDITIONAL', part: 0, alternative: 0 };
+  const lifeOrMana = { additionalCostLifePayment: 2, additionalCostManaCost: '{2}',
+    additionalCostLifeKey: lifeKey } as Partial<Card>;
 
   it('asks for the kicker and then the buyback of a card after its life-or-mana answer, and sends all three', () => {
     const { service, sent } = handService([option('printed', 'Alternative cost', '{W/B}')],
@@ -1409,7 +1413,8 @@ describe('TargetingChoiceService alternative cost choice', () => {
     service.confirmBuyback();
 
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, alternateCost: true,
-      payLifeForAdditionalCost: true, kicked: true, buyback: true });
+      costPayments: [{ costId: lifeKey }], kicked: true, buyback: true });
+    expect(paymentOf(sent[sent.length - 1], lifeKey)).toEqual({ costId: lifeKey });
     expect(service.choosingAdditionalCost).toBe(false);
   });
 
@@ -1452,7 +1457,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
 describe('TargetingChoiceService "[A] or [B]" additional cost choice', () => {
   const alternative = (overrides: Partial<AdditionalCostAlternativeView>): AdditionalCostAlternativeView => ({
     kind: 'PAY_MANA', label: '', payable: true, permanentIds: [], handCardIndices: [], graveyardCardIndices: [],
-    count: 0, manaCost: null, key: null, ...overrides });
+    count: 0, manaCost: null, key: side(1), ...overrides });
   const side = (alternative: number): CostKey => ({ group: 'ADDITIONAL', part: 0, alternative });
   const discard = (payable = true) => alternative({ kind: 'DISCARD', label: 'Discard a card', payable,
     handCardIndices: payable ? [1] : [], count: 1, key: side(0) });
@@ -1555,11 +1560,12 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice', () => {
     expect(casts()).toEqual([]);
   });
 
-  it('casts paying life when the life alternative is chosen', () => {
+  it('casts announcing the life alternative with a payment keyed to its side naming nothing', () => {
     const { service, casts } = castService([discard(), alternative({ kind: 'PAY_LIFE', label: 'Pay 3 life' })]);
     service.playCard(0, () => true);
     service.chooseCostAlternative(service.costAlternativeOptions[1]);
-    expect(casts()[0]).toMatchObject({ cardIndex: 0, payLifeForAdditionalCost: true });
+    expect(casts()[0]).toMatchObject({ cardIndex: 0, costPayments: [{ costId: side(1) }] });
+    expect(paymentOf(casts()[0], side(1))).toEqual({ costId: side(1) });
   });
 
   it('casts tapping the picked permanents', () => {
@@ -1604,7 +1610,7 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice', () => {
 
     expect(casts()).toHaveLength(1);
     expect(paymentOf(casts()[0], side(0))).toBeUndefined();
-    expect(casts()[0].payLifeForAdditionalCost).toBeUndefined();
+    expect(paymentOf(casts()[0], side(1))).toEqual({ costId: side(1) });
   });
 
   it('asks again on the next cast after the choice is cancelled', () => {
@@ -1622,7 +1628,7 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice', () => {
 describe('TargetingChoiceService "[A] or [B]" additional cost choice outside a plain hand cast', () => {
   const alternative = (overrides: Partial<AdditionalCostAlternativeView>): AdditionalCostAlternativeView => ({
     kind: 'PAY_MANA', label: '', payable: true, permanentIds: [], handCardIndices: [], graveyardCardIndices: [],
-    count: 0, manaCost: null, key: null, ...overrides });
+    count: 0, manaCost: null, key: side(1), ...overrides });
   const side = (alternative: number): CostKey => ({ group: 'ADDITIONAL', part: 0, alternative });
   const discard = (handCardIndices: number[]) => alternative({ kind: 'DISCARD', label: 'Discard a card',
     handCardIndices, count: 1, key: side(0) });
@@ -1677,6 +1683,7 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice outside a p
     expect(casts()).toHaveLength(1);
     expect(casts()[0].commandCardId).toBe('titania');
     expect(paymentOf(casts()[0], side(0))).toBeUndefined();
+    expect(paymentOf(casts()[0], side(1))).toEqual({ costId: side(1) });
   });
 
   it('asks a cast from exile which alternative to pay, and sends the sacrificed creature', () => {
@@ -1696,7 +1703,8 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice outside a p
   it('asks a cast from the top of the library which alternative to pay, after its kicker', () => {
     const { service, casts } = castService({ hand: [] });
 
-    service.startLibraryTopPlay(card('top', [alternative({ kind: 'PAY_LIFE', label: 'Pay 3 life' }), payTwo()],
+    service.startLibraryTopPlay(card('top', [alternative({ kind: 'PAY_LIFE', label: 'Pay 3 life', key: side(0) }),
+      payTwo()],
       { kickerCost: '{1}' }));
     expect(service.choosingKicker).toBe(true);
     service.confirmKicker();
@@ -1704,7 +1712,7 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice outside a p
     service.chooseCostAlternative(service.costAlternativeOptions[0]);
 
     expect(casts()).toHaveLength(1);
-    expect(casts()[0]).toMatchObject({ fromLibraryTop: true, kicked: true, payLifeForAdditionalCost: true });
+    expect(casts()[0]).toMatchObject({ fromLibraryTop: true, kicked: true, costPayments: [{ costId: side(0) }] });
   });
 
   it('forgets a cast from exile when its choice is cancelled', () => {
@@ -2865,7 +2873,8 @@ describe('TargetingChoiceService modal double-faced card cast', () => {
 
   it('offers the back face\'s "[A] or [B]" additional cost for a cast of that face, and none of the front face\'s', () => {
     const alternative = (label: string): AdditionalCostAlternativeView => ({ kind: 'PAY_LIFE', label, payable: true,
-      permanentIds: [], handCardIndices: [], graveyardCardIndices: [], count: 0, manaCost: null, key: null });
+      permanentIds: [], handCardIndices: [], graveyardCardIndices: [], count: 0, manaCost: null,
+      key: { group: 'ADDITIONAL', part: 0, alternative: 0 } });
     const back = castService(mdfc({ additionalCostAlternatives: [alternative('Front A'), alternative('Front B')],
       backFace: backFace({ additionalCostAlternatives: [alternative('Back A'), alternative('Back B')] }) }));
     back.service.playCard(0, () => true);

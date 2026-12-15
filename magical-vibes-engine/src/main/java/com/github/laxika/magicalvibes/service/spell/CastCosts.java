@@ -59,6 +59,8 @@ import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
 import com.github.laxika.magicalvibes.model.effect.CastSpellsFromGraveyardPermission;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
+import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
+import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
@@ -197,9 +199,11 @@ public class CastCosts {
      * {@code costs}, the sides of an "[A] or [B]" cost that take objects under its position with the side's
      * {@code alternative}, and then the creatures {@code face} may sacrifice, or the permanents it may remove counters
      * from, to reduce its cost, and the object it may behold instead of paying more mana, and last the costs inside the modes of a modal spell whose caster chooses its modes,
-     * mode by mode, whichever modes a cast chooses (a cast of other modes doesn't pay them). Mana, life, choices and
-     * costs that take every object of a kind take no objects a payment names and have no part; their positions still
-     * count.
+     * mode by mode, whichever modes a cast chooses (a cast of other modes doesn't pay them). A side of an "[A] or [B]"
+     * cost that takes no object, its life or its mana ({@link CostAction#PAY_LIFE}, {@link CostAction#PAY_MANA}), is
+     * listed too, taking nothing, so a payment keyed to it announces it (CR 601.2b): a life-or-mana cost's two sides
+     * among them, the spell's own and those a permanent adds. Any other mana, life, choices and costs that take every
+     * object of a kind take no objects a payment names and have no part; their positions still count.
      *
      * <p>Each part takes the kind of objects, and how many of each, the cost's validator and payer read
      * ({@link AdditionalSlot}).
@@ -329,6 +333,10 @@ public class CastCosts {
                     Takes.NONE);
             case ForageCost ignored -> new PayableCost(key, label(sideLabel, "Forage"), cost, CostAction.FORAGE, 0,
                     Takes.ONE, Takes.NONE, Takes.ANY);
+            case PayLifeCost ignored when key.choosesAlternative() -> new PayableCost(key, sideLabel, cost,
+                    CostAction.PAY_LIFE, 0, Takes.NONE, Takes.NONE, Takes.NONE);
+            case PayManaCost ignored when key.choosesAlternative() -> new PayableCost(key, sideLabel, cost,
+                    CostAction.PAY_MANA, 0, Takes.NONE, Takes.NONE, Takes.NONE);
             default -> null;
         };
     }
@@ -356,18 +364,23 @@ public class CastCosts {
 
     /**
      * The objects payments name for a spell's own additional costs, joined per {@link AdditionalSlot} across the
-     * parts that read each, and the side of the spell's "[A] or [B]" additional cost they announce ({@code side}, -1
-     * when none names one). A list no named part fills is empty, save {@code graveyardCards}, which is {@code null}
+     * parts that read each, and the sides of the spell's "[A] or [B]" additional costs they announce ({@code sides}:
+     * each such cost's position among the spell's additional costs to the side announced, a cost no payment announces
+     * a side of left out). A list no named part fills is empty, save {@code graveyardCards}, which is {@code null}
      * when no part taking graveyard cards is named.
      */
     public record AdditionalCostObjects(UUID permanent, List<UUID> permanents, Integer handCard,
                                         List<Integer> handCards, List<Integer> graveyardCards,
                                         UUID beholdPermanent, Integer beholdHandCard, List<UUID> beholdPermanents,
-                                        List<Integer> beholdHandCards, int side) {
+                                        List<Integer> beholdHandCards, Map<Integer, Integer> sides) {
 
         /** No objects named and no side announced. */
         public static final AdditionalCostObjects NONE = new AdditionalCostObjects(null, List.of(), null, List.of(),
-                null, null, null, List.of(), List.of(), -1);
+                null, null, null, List.of(), List.of(), Map.of());
+
+        public AdditionalCostObjects {
+            sides = Map.copyOf(sides);
+        }
     }
 
     /** The slot the objects of {@code part}'s payment of the kind {@code takes} describes go to. */
@@ -389,10 +402,12 @@ public class CastCosts {
 
     /**
      * The objects {@code payments} name for the {@link CostKey.Group#ADDITIONAL} parts among {@code parts}, joined
-     * per slot, and the "[A] or [B]" side they announce (CR 601.2b).
+     * per slot, and the "[A] or [B]" sides they announce (CR 601.2b): a payment keyed to a side announces it whether
+     * or not it names objects, so the side that takes none (life, mana) is announced by a payment naming nothing. A
+     * payment naming nothing for any other part names no object of that part, as no payment does.
      *
-     * @throws IllegalStateException when they name two sides of the "[A] or [B]" cost, or objects for two parts that
-     *                               each take the one object of the same slot
+     * @throws IllegalStateException when they announce two sides of one "[A] or [B]" cost, or name objects for two
+     *                               parts that each take the one object of the same slot
      */
     public static AdditionalCostObjects additionalObjects(List<PayableCost> parts, List<CostPayment> payments) {
         UUID permanent = null;
@@ -404,19 +419,19 @@ public class CastCosts {
         List<Integer> graveyardCards = null;
         List<UUID> beholdPermanents = new ArrayList<>();
         List<Integer> beholdHandCards = new ArrayList<>();
-        int side = -1;
+        Map<Integer, Integer> sides = new LinkedHashMap<>();
         Set<CostKey> read = new java.util.HashSet<>();
         for (PayableCost part : parts) {
             CostPayment payment = part.key().group() == CostKey.Group.ADDITIONAL && read.add(part.key())
                     ? CostPayment.find(payments, part.key()) : null;
-            if (payment == null || payment.isEmpty()) {
+            if (payment == null) {
                 continue;
             }
             if (part.key().choosesAlternative()) {
-                if (side >= 0 && side != part.key().alternative()) {
+                Integer announced = sides.putIfAbsent(part.key().part(), part.key().alternative());
+                if (announced != null && announced != part.key().alternative()) {
                     throw new IllegalStateException("Choose only one additional cost payment");
                 }
-                side = part.key().alternative();
             }
             for (UUID id : payment.permanentIds()) {
                 switch (slotOf(part, part.permanents(), AdditionalSlot.PERMANENT, AdditionalSlot.PERMANENTS)) {
@@ -443,7 +458,16 @@ public class CastCosts {
         }
         return new AdditionalCostObjects(permanent, List.copyOf(permanents), handCard, List.copyOf(handCards),
                 graveyardCards == null ? null : List.copyOf(graveyardCards), beholdPermanent, beholdHandCard,
-                List.copyOf(beholdPermanents), List.copyOf(beholdHandCards), side);
+                List.copyOf(beholdPermanents), List.copyOf(beholdHandCards), sides);
+    }
+
+    /**
+     * The key of the part among {@code parts} whose cost is {@code cost} itself, such as one side of an "[A] or [B]"
+     * cost of the card, or {@code null} when none is: how a caller holding a cost of the card names the part that
+     * pays it, a cost a permanent adds to the spell being another object.
+     */
+    public static CostKey keyOf(List<PayableCost> parts, Object cost) {
+        return parts.stream().filter(part -> part.cost() == cost).map(PayableCost::key).findFirst().orElse(null);
     }
 
     private static <T> T single(T named, T added) {

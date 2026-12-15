@@ -103,21 +103,29 @@ class PlayCardRequestTest {
     class NamingACost {
 
         @Test
-        @DisplayName("A payment naming no object still names its cost")
-        void emptyPaymentStillNames() {
-            PlayCardRequest request = PlayCardRequest.forCard(0)
-                    .pay(CostPayment.none(CostKey.additional(0))).build();
+        @DisplayName("Announcing a cost names it with a payment naming no object")
+        void announcingNamesTheCost() {
+            CostKey lifeSide = CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 1);
 
-            assertThat(request.names(CostKey.additional(0))).isTrue();
-            assertThat(request.payment(CostKey.additional(0)).isEmpty()).isTrue();
+            PlayCardRequest request = PlayCardRequest.forCard(0).announce(lifeSide).build();
+
+            assertThat(request.costPayments()).containsExactly(CostPayment.none(lifeSide));
         }
 
         @Test
-        @DisplayName("A cost without a payment isn't named and reads as naming nothing")
-        void missingPaymentIsNotNamed() {
+        @DisplayName("Paying with a payment naming no object names nothing")
+        void emptyPaymentNamesNothing() {
+            PlayCardRequest request = PlayCardRequest.forCard(0)
+                    .pay(CostPayment.none(CostKey.additional(0))).build();
+
+            assertThat(request.costPayments()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A cost without a payment reads as naming nothing")
+        void missingPaymentNamesNothing() {
             PlayCardRequest request = PlayCardRequest.forCard(0).build();
 
-            assertThat(request.names(CostId.CASUALTY)).isFalse();
             assertThat(request.payment(CostId.CASUALTY)).isEqualTo(CostPayment.none(CostId.CASUALTY));
         }
     }
@@ -153,8 +161,7 @@ class PlayCardRequestTest {
 
             PlayCardRequest request = objectMapper.readValue(json, PlayCardRequest.class);
 
-            assertThat(request.names(CostId.CONSPIRE)).isTrue();
-            assertThat(request.payment(CostId.CONSPIRE).isEmpty()).isTrue();
+            assertThat(request.costPayments()).containsExactly(CostPayment.none(CostId.CONSPIRE));
         }
 
         @Test

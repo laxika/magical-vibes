@@ -18,7 +18,7 @@ class CastCostChoicesTest {
         @Test
         @DisplayName("No repeated payments reads as an empty list")
         void nullReadsEmpty() {
-            assertThat(new CastCostChoices(false, false, null, null).repeatedAdditionalCosts()).isEmpty();
+            assertThat(new CastCostChoices(false, null, null).repeatedAdditionalCosts()).isEmpty();
         }
 
         @Test
@@ -46,7 +46,6 @@ class CastCostChoicesTest {
         @Test
         @DisplayName("Any announced cost choice makes the choices non-empty")
         void anyChoiceCounts() {
-            assertThat(new CastCostChoices(true, false, List.of(), null).isEmpty()).isFalse();
             assertThat(CastCostChoices.paying(true, List.of()).isEmpty()).isFalse();
             assertThat(CastCostChoices.paying(false, List.of("{1}")).isEmpty()).isFalse();
             assertThat(CastCostChoices.NONE.withModalXValue(2).isEmpty()).isFalse();
@@ -55,9 +54,9 @@ class CastCostChoicesTest {
         @Test
         @DisplayName("Announcing a modal X keeps the other choices")
         void modalXKeepsTheRest() {
-            CastCostChoices choices = new CastCostChoices(true, true, List.of("{1}"), null).withModalXValue(3);
+            CastCostChoices choices = new CastCostChoices(true, List.of("{1}"), null).withModalXValue(3);
 
-            assertThat(choices).isEqualTo(new CastCostChoices(true, true, List.of("{1}"), 3));
+            assertThat(choices).isEqualTo(new CastCostChoices(true, List.of("{1}"), 3));
         }
     }
 }

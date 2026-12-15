@@ -423,6 +423,14 @@ offered cost, and the dispatch stops renaming. One casting pipeline reads the pa
      exception remains), `payLifeForAdditionalCost` stays for step 6.
   6. Empty payments: a payment naming no object but a key is an announcement (the life side of an "[A] or [B]" cost);
      retires `payLifeForAdditionalCost` and the remaining empty-payment exceptions of `CostPayment.dropEmpty`.
+     Done with these deviations: an empty keyed payment on a part that isn't a side names no object, the same as no
+     payment (the cost's own rule decides: any-number costs pay none, fixed counts are refused), save that a source
+     cast's unnamed sacrifice/behold prompt is skipped for it (`CastRequest.names` stays for that; the wire
+     `PlayCardRequest.names` went); an empty `CostId` payment is still dropped until step 7. The life and mana sides
+     are listed as `PAY_LIFE`/`PAY_MANA` parts taking nothing; the builders' `pay` skips empty payments and a new
+     `announce(key)` adds one. Each life-or-mana cost (the spell's own and each Defiler's) is its own `ADDITIONAL`
+     position whose life side is announced separately, replacing the "smallest affordable set" search of the old one
+     answer; `CardView.additionalCostLifeKey` publishes the printed life-or-mana cost's life side for the client.
   7. The rest: `IMPOSED_SACRIFICE`, `CASUALTY`, `CONSPIRE`, `SPLICE` → their groups; delete `CostId`, fold `CostRef`.
 
 **Prompt to start it:**

@@ -12,6 +12,8 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StaticAbility;
@@ -42,6 +44,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -196,6 +199,7 @@ class AdditionalSpellCostServiceTest {
             AdditionalSpellCostService.ExtractedCosts costs = svc.extractAndRemove(effects);
 
             assertThat(costs.lifeOrManaCost().units()).containsExactly(printed, granted);
+            assertThat(costs.lifeOrManaCost().positions()).containsExactly(0, 2);
             assertThat(costs.lifeOrManaCost().lifeAmount()).isEqualTo(7);
             assertThat(costs.lifeOrManaCost().manaCost()).isEqualTo("{2}{W}");
             assertThat(costs.lifeOrManaCost().baseManaCostWaived()).isFalse();
@@ -238,42 +242,43 @@ class AdditionalSpellCostServiceTest {
                 new PayManaCost("{5}"));
         private final AnyOfCost lifeOrSacrifice = AnyOfCost.of(new PayLifeCost(3), SacrificePermanentCost.creature());
 
-        private AdditionalSpellCostService.CostSelection selection(Boolean payLife, int side) {
-            return new AdditionalSpellCostService.CostSelection(null, null, null, null, 0, 0, null, null, null, null,
-                    null, null, null, payLife, side);
-        }
-
         @Test
         @DisplayName("The side a payment is keyed to is paid, whatever other side the cost has")
         void keyedSideIsPaid() {
-            assertThat(svc.chosenAlternative(discardOrMana, selection(null, 0), card))
+            assertThat(svc.chosenAlternative(discardOrMana, 0, card))
                     .isSameAs(discardOrMana.alternatives().get(0));
-            assertThat(svc.chosenAlternative(lifeOrSacrifice, selection(null, 1), card))
+            assertThat(svc.chosenAlternative(lifeOrSacrifice, 1, card))
                     .isSameAs(lifeOrSacrifice.alternatives().get(1));
         }
 
         @Test
-        @DisplayName("With no side keyed, the mana side is paid, else the life side when the cast pays life")
-        void unkeyedPaysManaOrAnnouncedLife() {
-            assertThat(svc.chosenAlternative(discardOrMana, selection(null, -1), card))
+        @DisplayName("A side taking no object is paid when a payment naming nothing announces it")
+        void announcedObjectlessSideIsPaid() {
+            assertThat(svc.chosenAlternative(lifeOrSacrifice, 0, card))
+                    .isSameAs(lifeOrSacrifice.alternatives().get(0));
+            assertThat(svc.chosenAlternative(discardOrMana, 1, card))
                     .isSameAs(discardOrMana.alternatives().get(1));
-            assertThat(svc.chosenAlternative(lifeOrSacrifice, selection(true, -1), card))
+        }
+
+        @Test
+        @DisplayName("With no side announced, the mana side is paid, else the life side")
+        void unannouncedPaysManaElseLife() {
+            assertThat(svc.chosenAlternative(discardOrMana, null, card))
+                    .isSameAs(discardOrMana.alternatives().get(1));
+            assertThat(svc.chosenAlternative(lifeOrSacrifice, null, card))
                     .isSameAs(lifeOrSacrifice.alternatives().get(0));
         }
 
         @Test
-        @DisplayName("A side the cost doesn't have, or a keyed side beside paying life for another, is refused")
+        @DisplayName("A side the cost doesn't have is refused")
         void impossibleSideRefused() {
-            assertThatThrownBy(() -> svc.chosenAlternative(discardOrMana, selection(null, 2), card))
+            assertThatThrownBy(() -> svc.chosenAlternative(discardOrMana, 2, card))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("no such alternative");
-            assertThatThrownBy(() -> svc.chosenAlternative(lifeOrSacrifice, selection(true, 1), card))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("choose only one additional cost payment");
         }
 
         @Test
-        @DisplayName("Each side taking objects is offered under the key of its cost's position and its side")
+        @DisplayName("Each side is offered under the key of its cost's position and its side, mana and life too")
         void offeredSidesCarryTheirKey() {
             card.addCastingCost(new PayLifeCost(1));
             card.addCastingCost(discardOrMana);
@@ -283,7 +288,76 @@ class AdditionalSpellCostServiceTest {
                     .containsExactly(
                             tuple(CastCostAlternative.Kind.DISCARD,
                                     CostKey.alternative(CostKey.Group.ADDITIONAL, 1, 0)),
-                            tuple(CastCostAlternative.Kind.PAY_MANA, null));
+                            tuple(CastCostAlternative.Kind.PAY_MANA,
+                                    CostKey.alternative(CostKey.Group.ADDITIONAL, 1, 1)));
+        }
+    }
+
+    @Nested
+    @DisplayName("The life and the mana of life-or-mana costs")
+    class LifeOrManaCosts {
+
+        private final UUID playerId = UUID.randomUUID();
+        private final Card card = new Card();
+        private final AnyOfCost printed = AnyOfCost.lifeOrMana(5, "{2}");
+        private final AnyOfCost granted = AnyOfCost.lifeOrMana(2, "{W}");
+
+        private AdditionalSpellCostService.LifeOrManaCost cost() {
+            return svc.extractAndRemove(new ArrayList<>(List.of(printed, granted))).lifeOrManaCost();
+        }
+
+        private AdditionalSpellCostService.CostSelection announcing(Map<Integer, Integer> sides) {
+            return new AdditionalSpellCostService.CostSelection(null, null, null, null, 0, 0, null, null, null, null,
+                    null, null, null, sides);
+        }
+
+        private ManaPool pool(ManaColor color, int amount) {
+            ManaPool pool = new ManaPool();
+            pool.add(color, amount);
+            return pool;
+        }
+
+        @Test
+        @DisplayName("Each cost whose life side is announced pays its life, every other one its mana")
+        void announcedLifeSidesPayLife() {
+            when(gameQueryService.canPayLifeForCosts(gd)).thenReturn(true);
+            when(gameQueryService.canPlayerLoseLife(gd, playerId)).thenReturn(true);
+
+            AdditionalSpellCostService.LifeOrManaPayment payment = svc.chooseLifeOrManaPayment(gd, playerId, card,
+                    cost(), announcing(Map.of(1, 0)), pool(ManaColor.COLORLESS, 2));
+
+            assertThat(payment).isEqualTo(new AdditionalSpellCostService.LifeOrManaPayment(2, "{2}"));
+        }
+
+        @Test
+        @DisplayName("A cost whose mana side is announced, or no side, pays its mana")
+        void unannouncedOrManaSidesPayMana() {
+            AdditionalSpellCostService.LifeOrManaPayment payment = svc.chooseLifeOrManaPayment(gd, playerId, card,
+                    cost(), announcing(Map.of(0, 1)), pool(ManaColor.WHITE, 3));
+
+            assertThat(payment).isEqualTo(new AdditionalSpellCostService.LifeOrManaPayment(0, "{2}{W}"));
+        }
+
+        @Test
+        @DisplayName("Announcing more life than the caster has is refused")
+        void tooMuchLifeIsRefused() {
+            when(gameQueryService.canPayLifeForCosts(gd)).thenReturn(true);
+            when(gameQueryService.canPlayerLoseLife(gd, playerId)).thenReturn(true);
+            gd.playerLifeTotals.put(playerId, 6);
+
+            assertThatThrownBy(() -> svc.chooseLifeOrManaPayment(gd, playerId, card, cost(),
+                    announcing(Map.of(0, 0, 1, 0)), pool(ManaColor.WHITE, 3)))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Not enough life to pay 7 life");
+        }
+
+        @Test
+        @DisplayName("The mana of the costs paid with mana must be payable")
+        void unpayableManaIsRefused() {
+            assertThatThrownBy(() -> svc.chooseLifeOrManaPayment(gd, playerId, card, cost(),
+                    announcing(Map.of()), pool(ManaColor.COLORLESS, 2)))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Cannot pay");
         }
     }
 

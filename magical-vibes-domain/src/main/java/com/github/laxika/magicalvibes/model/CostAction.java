@@ -2,7 +2,9 @@ package com.github.laxika.magicalvibes.model;
 
 /**
  * What a cost of a cast does with the objects its payment names, published with each cost a cast may pay under its
- * {@link CostKey}, so a client picks the cost it collects objects for by what it does, never by its label.
+ * {@link CostKey}, so a client picks the cost it collects objects for by what it does, never by its label. A side of an
+ * "[A] or [B]" cost that takes no object ({@link #PAY_LIFE}, {@link #PAY_MANA}) is listed too: a payment keyed to it
+ * names nothing and announces that side (CR 601.2b).
  */
 public enum CostAction {
 
@@ -43,5 +45,11 @@ public enum CostAction {
     BEHOLD,
 
     /** Forages: sacrifices a Food or exiles three cards from its caster's graveyard (CR 701.61a). */
-    FORAGE
+    FORAGE,
+
+    /** Pays life: the life side of an "[A] or [B]" cost, which takes no object. */
+    PAY_LIFE,
+
+    /** Pays mana with the spell's mana cost: the mana side of an "[A] or [B]" cost, which takes no object. */
+    PAY_MANA
 }

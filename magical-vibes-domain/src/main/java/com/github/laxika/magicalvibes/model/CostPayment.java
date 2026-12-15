@@ -27,7 +27,13 @@ import java.util.UUID;
  * it by the time the cost is paid (CR 601.2a). The lists are unmodifiable copies, and a {@code null} list is empty.
  *
  * <p>The factories that take one list or one object return {@code null} when given {@code null}, and a request
- * builder's {@code pay(null)} names nothing. A payment naming no object is the same as none ({@link #dropEmpty}).
+ * builder's {@code pay(null)} names nothing. A {@link CostKey} payment naming no object is an announcement: keyed to a
+ * side of an "[A] or [B]" cost it announces that the cast pays that side (CR 601.2b), which is how a side taking no
+ * object, such as paying life or mana, is chosen; keyed to any other cost it names none of that cost's objects, as no
+ * payment does, and the cost's own validator decides whether none pays it: a cost whose number of objects the caster
+ * picks (any number, X, up to one) is paid with none, and one that asks for a fixed number is refused, as it couldn't
+ * be paid (CR 601.2h). A {@link CostId} payment naming no object announces nothing and is the same as none
+ * ({@link #dropEmpty}).
  */
 public record CostPayment(CostRef costId, List<UUID> permanentIds, List<Integer> handCardIndices,
                           List<Integer> graveyardCardIndices) {
@@ -60,7 +66,7 @@ public record CostPayment(CostRef costId, List<UUID> permanentIds, List<Integer>
         return new CostPayment(costId, permanentIds, handCardIndices, graveyardCardIndices);
     }
 
-    /** A payment of {@code costId} naming no object. */
+    /** A payment of {@code costId} naming no object: for a {@link CostKey}, its announcement. */
     public static CostPayment none(CostRef costId) {
         return new CostPayment(costId, List.of(), List.of(), List.of());
     }
@@ -143,10 +149,12 @@ public record CostPayment(CostRef costId, List<UUID> permanentIds, List<Integer>
         return payments.stream().sorted(Comparator.comparing(CostPayment::costId, CostRef.ORDER)).toList();
     }
 
-    /** {@code payments} without the entries that name no object, save those paying one of {@code keptWhenEmpty}. */
-    public static List<CostPayment> dropEmpty(List<CostPayment> payments, CostRef... keptWhenEmpty) {
-        Set<CostRef> kept = new HashSet<>(List.of(keptWhenEmpty));
-        return payments.stream().filter(payment -> !payment.isEmpty() || kept.contains(payment.costId())).toList();
+    /**
+     * {@code payments} without the {@link CostId} entries that name no object, which announce nothing; a {@link CostKey}
+     * entry naming none is kept, as it announces its cost.
+     */
+    public static List<CostPayment> dropEmpty(List<CostPayment> payments) {
+        return payments.stream().filter(payment -> !payment.isEmpty() || payment.costId() instanceof CostKey).toList();
     }
 
     /** The entry of {@code payments} paying {@code costId}, or {@code null} when none does. */

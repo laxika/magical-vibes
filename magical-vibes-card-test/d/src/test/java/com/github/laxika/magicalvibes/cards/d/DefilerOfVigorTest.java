@@ -107,7 +107,7 @@ class DefilerOfVigorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        harness.castInstantWithLifeOrManaAdditionalCost(player1, 0, null, true);
+        harness.castAnnouncingLifeOrManaSides(player1, 0, null, 1);
         resolveAllTriggers();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(18);

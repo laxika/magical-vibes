@@ -3335,8 +3335,8 @@ public class SpellCastingService {
                     request.repeatedAdditionalCosts(), request.buyback(), request.overloaded(),
                     splice.permanentIds(), additional.beholdPermanent(), additional.beholdHandCard(),
                     additional.beholdPermanents(), additional.beholdHandCards(), request.beholdChosenSubtype(),
-                    request.chosenCreatureType(), paysWaterbend(request, additional), request.payLifeForAdditionalCost(),
-                    additional.side(), request.adventure(),
+                    request.chosenCreatureType(), paysWaterbend(request, additional), additional.sides(),
+                    request.adventure(),
                     request.giftPromised(), request.chosenAdditionalCostObjectId(),
                     request.payment(CostId.CASUALTY).permanentIds(), assistanceTaps, request);
             assistanceTaps.complete(gameData);
@@ -3538,7 +3538,7 @@ public class SpellCastingService {
                   List<String> repeatedAdditionalCosts, boolean buyback, boolean overloaded,
                   List<UUID> spliceCostPermanentIds, UUID beholdPermanentId, Integer beholdHandCardIndex,
                   List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices,
-                  CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType, boolean waterbendPaid, Boolean payLifeForAdditionalCost, int additionalCostSide, boolean adventure, boolean giftPromised, UUID chosenAdditionalCostObjectId, List<UUID> casualtyCreatureIds,
+                  CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType, boolean waterbendPaid, Map<Integer, Integer> additionalCostSides, boolean adventure, boolean giftPromised, UUID chosenAdditionalCostObjectId, List<UUID> casualtyCreatureIds,
                   CastAssistanceTaps assistanceTaps, CastRequest castRequest) {
         int effectiveXValue = xValue != null ? xValue : 0;
         if (repeatedAdditionalCosts == null) repeatedAdditionalCosts = List.of();
@@ -4190,7 +4190,7 @@ public class SpellCastingService {
                 discardHandCardIndex, discardHandCardIndices, escalateModeCount, handCostIndex,
                 additionalCostSacrificePermanentIds, beholdPermanentId, beholdHandCardIndex,
                 beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype,
-                chosenAdditionalCostObjectId, payLifeForAdditionalCost, additionalCostSide);
+                chosenAdditionalCostObjectId, additionalCostSides);
         boolean collectEvidenceCostPaid = isCollectEvidenceCostPaid(additionalCosts, costSelection);
         boolean teamworkCostPaid = isTeamworkCostPaid(additionalCosts, costSelection);
         if (usingCollectEvidenceAlternativeCost) {
@@ -6962,7 +6962,7 @@ public class SpellCastingService {
                 selection.escalateModeCount(), selection.spellCardIndex(), selection.sacrificePermanentIds(),
                 selection.beholdPermanentId(), selection.beholdHandCardIndex(), selection.beholdPermanentIds(),
                 selection.beholdHandCardIndices(), selection.beholdChosenSubtype(),
-                selection.chosenObjectId(), selection.payLifeForAdditionalCost(), selection.anyOfSide());
+                selection.chosenObjectId(), selection.announcedSides());
     }
 
     private Integer adjustAfterHandRemoval(Integer handCardIndex, int removedHandCardIndex) {
@@ -7284,8 +7284,7 @@ public class SpellCastingService {
         if (costs.payLifeCost() != null) {
             paySpellLifeCost(gameData, player, card, costs.payLifeCost(), resolvedXValue);
         }
-        payLifeOrManaCost(gameData, player, card, costs.lifeOrManaCost(),
-                selection.payLifeForAdditionalCost(), preManaPaymentPool);
+        payLifeOrManaCost(gameData, player, card, costs.lifeOrManaCost(), selection, preManaPaymentPool);
         SacrificeCostPayment sacrificeCostPayment = payAllSacrificeCosts(
                 gameData, player, card, selection.sacrificePermanentId(), costs, resolvedXValue,
                 announcedXValue);
@@ -8354,15 +8353,15 @@ public class SpellCastingService {
     }
 
     private void payLifeOrManaCost(GameData gameData, Player player, Card card,
-                                   AdditionalSpellCostService.LifeOrManaCost cost, Boolean payLife,
-                                   ManaPool preManaPaymentPool) {
+                                   AdditionalSpellCostService.LifeOrManaCost cost,
+                                   AdditionalSpellCostService.CostSelection selection, ManaPool preManaPaymentPool) {
         if (cost == null) {
             return;
         }
         try {
             ManaPool pool = gameData.playerManaPools.get(player.getId());
             var payment = additionalSpellCostService.chooseLifeOrManaPayment(gameData, player.getId(), card,
-                    cost, Boolean.TRUE.equals(payLife), preManaPaymentPool == null ? pool : preManaPaymentPool);
+                    cost, selection, preManaPaymentPool == null ? pool : preManaPaymentPool);
             ManaCost extra = new ManaCost(payment.manaCost());
             int before = pool.getTotalAllMana();
             if (!extra.canPay(pool)) {
@@ -9031,7 +9030,7 @@ public class SpellCastingService {
                 gameData, costs.payLifeCost().amount(), player.getId(), null, xLife) > 0) {
             payments++;
         }
-        if (costs.lifeOrManaCost() != null && Boolean.TRUE.equals(selection.payLifeForAdditionalCost())) {
+        if (costs.lifeOrManaCost() != null && costs.lifeOrManaCost().paysLife(selection)) {
             payments++;
         }
         if (kicker != null && kicker.hasLifeCost() && kicker.lifeCost().fixedAmount() > 0) {
@@ -11455,9 +11454,6 @@ public class SpellCastingService {
         }
         if (request.modalXValue() == null) {
             cast.modalXValue(choices.modalXValue());
-        }
-        if (choices.payLifeForAdditionalCost()) {
-            cast.payLifeForAdditionalCost(true);
         }
         return cast.build();
     }

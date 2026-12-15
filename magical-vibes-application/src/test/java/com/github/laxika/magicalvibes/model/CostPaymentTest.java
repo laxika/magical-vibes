@@ -168,15 +168,13 @@ class CostPaymentTest {
         }
 
         @Test
-        @DisplayName("Dropping empties keeps the payments that name something and the costs asked to be kept")
-        void dropEmptyKeepsNamedAndKept() {
+        @DisplayName("Dropping empties keeps the payments that name something and drops the ids naming nothing")
+        void dropEmptyKeepsNamed() {
             CostPayment tap = CostPayment.permanent(CostId.CONSPIRE, FIRST);
             List<CostPayment> payments = List.of(CostPayment.none(CostId.IMPOSED_SACRIFICE), tap,
                     CostPayment.none(CostId.CASUALTY));
 
             assertThat(CostPayment.dropEmpty(payments)).containsExactly(tap);
-            assertThat(CostPayment.dropEmpty(payments, CostId.CASUALTY))
-                    .containsExactly(tap, CostPayment.none(CostId.CASUALTY));
         }
 
         @Test
@@ -348,7 +346,8 @@ class CostPaymentTest {
             assertThat(tap.as(kicker)).isEqualTo(kicked);
             assertThat(kicked.as(CostId.CONSPIRE)).isEqualTo(tap);
             assertThat(CostPayment.dropEmpty(List.of(CostPayment.none(kicker), CostPayment.none(firstAdditional),
-                    tap), firstAdditional)).containsExactly(CostPayment.none(firstAdditional), tap);
+                    tap, CostPayment.none(CostId.CONSPIRE))))
+                    .containsExactly(CostPayment.none(kicker), CostPayment.none(firstAdditional), tap);
         }
 
         @Test

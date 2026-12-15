@@ -510,19 +510,77 @@ class CastCostsTest {
     }
 
     @Test
-    @DisplayName("Each side of an \"[A] or [B]\" cost that takes objects is listed under its side, the others not")
+    @DisplayName("Each side of an \"[A] or [B]\" cost is listed under its side, those paying life or mana taking nothing")
     void anyOfSidesListedUnderTheirSide() {
         card.addCastingCost(AnyOfCost.of(new DiscardCardTypeCost(null, null), new PayManaCost("{5}")));
         card.addCastingCost(AnyOfCost.of(new PayLifeCost(3),
                 new SacrificePermanentCost(new PermanentIsLandPredicate(), "a land")));
 
         assertThat(castCosts(null).payableCosts(gameData, UUID.randomUUID(), card, NO_CHOICES))
-                .extracting(CastCosts.PayableCost::key, CastCosts.PayableCost::action)
+                .extracting(CastCosts.PayableCost::key, CastCosts.PayableCost::action,
+                        CastCosts.PayableCost::permanents, CastCosts.PayableCost::handCards)
                 .containsExactly(
                         org.assertj.core.groups.Tuple.tuple(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 0),
-                                CostAction.DISCARD),
+                                CostAction.DISCARD, Takes.NONE, Takes.ONE),
+                        org.assertj.core.groups.Tuple.tuple(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 1),
+                                CostAction.PAY_MANA, Takes.NONE, Takes.NONE),
+                        org.assertj.core.groups.Tuple.tuple(CostKey.alternative(CostKey.Group.ADDITIONAL, 1, 0),
+                                CostAction.PAY_LIFE, Takes.NONE, Takes.NONE),
                         org.assertj.core.groups.Tuple.tuple(CostKey.alternative(CostKey.Group.ADDITIONAL, 1, 1),
-                                CostAction.SACRIFICE));
+                                CostAction.SACRIFICE, Takes.ONE, Takes.NONE));
+    }
+
+    @Test
+    @DisplayName("A spell's own life or mana payment that isn't a side of an \"[A] or [B]\" cost has no part")
+    void plainLifeOrManaCostHasNoPart() {
+        card.addCastingCost(new PayLifeCost(2));
+        card.addCastingCost(new DiscardCardTypeCost(null, null));
+
+        assertThat(castCosts(null).payableCosts(gameData, UUID.randomUUID(), card, NO_CHOICES))
+                .extracting(CastCosts.PayableCost::key)
+                .containsExactly(CostKey.additional(1));
+    }
+
+    @Test
+    @DisplayName("A payment naming nothing keyed to a side taking no object is valid and announces that side")
+    void emptyPaymentAnnouncesAnObjectlessSide() {
+        card.addCastingCost(AnyOfCost.of(new PayLifeCost(3), new DiscardCardTypeCost(null, null)));
+        List<CostPayment> payments = List.of(CostPayment.none(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 0)));
+
+        castCosts(null).validate(gameData, UUID.randomUUID(), card, NO_CHOICES, payments);
+
+        assertThat(CastCosts.additionalObjects(castCosts(null).additionalCosts(gameData, UUID.randomUUID(), card),
+                payments).sides()).isEqualTo(java.util.Map.of(0, 0));
+    }
+
+    @Test
+    @DisplayName("A payment naming nothing keyed to a side taking objects announces that side and names none of them")
+    void emptyPaymentAnnouncesASideTakingObjects() {
+        card.addCastingCost(AnyOfCost.of(new PayLifeCost(3), new DiscardCardTypeCost(null, null)));
+        List<CastCosts.PayableCost> parts = castCosts(null).additionalCosts(gameData, UUID.randomUUID(), card);
+
+        CastCosts.AdditionalCostObjects objects = CastCosts.additionalObjects(parts,
+                List.of(CostPayment.none(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 1))));
+
+        assertThat(objects.sides()).isEqualTo(java.util.Map.of(0, 1));
+        assertThat(objects.handCard()).isNull();
+    }
+
+    @Test
+    @DisplayName("Announcing two sides of one \"[A] or [B]\" cost is refused, the sides of two costs are not")
+    void twoSidesOfOneCostAreRefused() {
+        card.addCastingCost(AnyOfCost.lifeOrMana(5, "{2}"));
+        card.addCastingCost(AnyOfCost.of(new PayLifeCost(3), new DiscardCardTypeCost(null, null)));
+        List<CastCosts.PayableCost> parts = castCosts(null).additionalCosts(gameData, UUID.randomUUID(), card);
+
+        assertThatThrownBy(() -> CastCosts.additionalObjects(parts, List.of(
+                CostPayment.none(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 0)),
+                CostPayment.none(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 1)))))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(CastCosts.additionalObjects(parts, List.of(
+                CostPayment.none(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 0)),
+                CostPayment.none(CostKey.alternative(CostKey.Group.ADDITIONAL, 1, 0)))).sides())
+                .isEqualTo(java.util.Map.of(0, 0, 1, 0));
     }
 
     @Test
@@ -635,9 +693,9 @@ class CastCostsTest {
         assertThat(objects.permanent()).isEqualTo(PERMANENT);
         assertThat(objects.handCard()).isEqualTo(4);
         assertThat(objects.graveyardCards()).containsExactly(0, 3);
-        assertThat(objects.side()).isEqualTo(1);
+        assertThat(objects.sides()).isEqualTo(java.util.Map.of(1, 1));
         assertThat(CastCosts.additionalObjects(parts, List.of()).graveyardCards()).isNull();
-        assertThat(CastCosts.additionalObjects(parts, List.of()).side()).isEqualTo(-1);
+        assertThat(CastCosts.additionalObjects(parts, List.of()).sides()).isEmpty();
         assertThat(CastCosts.additionalKey(parts, CastCosts.AdditionalSlot.HAND_CARD))
                 .isEqualTo(CostKey.alternative(CostKey.Group.ADDITIONAL, 1, 1));
         assertThat(CastCosts.additionalKey(parts, CastCosts.AdditionalSlot.BEHOLD)).isNull();

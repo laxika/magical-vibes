@@ -42,6 +42,9 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 @ExtendWith(MockitoExtension.class)
 class PlayCardRequestDispatchServiceTest {
 
+    /** The life side of an "[A] or [B]" additional cost, which a payment naming nothing announces. */
+    private static final CostKey LIFE_SIDE = CostKey.alternative(CostKey.Group.ADDITIONAL, 7, 1);
+
     @Mock private GameService gameService;
 
     private PlayCardRequestDispatchService dispatchService;
@@ -88,7 +91,7 @@ class PlayCardRequestDispatchServiceTest {
                 .damageAssignments(damage).targetIds(List.of(extraTarget)).convokeCreatureIds(List.of(convoke))
                 .phyrexianLifeCount(2).kicked(true)
                 .repeatedAdditionalCosts(List.of("{1}{G}")).buyback(true).beholdCreatureType("ELF").morph(false)
-                .chosenCreatureType("GOBLIN").waterbendPaid(true).payLifeForAdditionalCost(true)
+                .chosenCreatureType("GOBLIN").waterbendPaid(true).announce(LIFE_SIDE)
                 .adventure(false).pay(CostPayment.permanent(CostKey.additional(0), sacrifice))
                 .pay(CostPayment.permanents(CostKey.alternativeCost(0), List.of(altSacrifice)))
                 .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of(6, 7)))
@@ -117,7 +120,7 @@ class PlayCardRequestDispatchServiceTest {
                 .pay(CostPayment.permanents(CostKey.additional(6), List.of(multiBeholdPermanent)))
                 .pay(CostPayment.handCards(CostKey.additional(6), List.of(12, 13)))
                 .beholdChosenSubtype(CardSubtype.ELF).chosenCreatureType(CardSubtype.GOBLIN).waterbendPaid(true)
-                .payLifeForAdditionalCost(true).build());
+                .announce(LIFE_SIDE).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -127,7 +130,7 @@ class PlayCardRequestDispatchServiceTest {
         UUID beholdPermanent = UUID.randomUUID();
         UUID chosenObject = UUID.randomUUID();
         PlayCardRequest request = PlayCardRequest.forCard(0).beholdCreatureType("ELF")
-                .chosenCreatureType("GOBLIN").waterbendPaid(true).payLifeForAdditionalCost(true)
+                .chosenCreatureType("GOBLIN").waterbendPaid(true).announce(LIFE_SIDE)
                 .chosenAdditionalCostObjectId(chosenObject)
                 .pay(CostPayment.handCard(CostKey.alternativeCost(0), 1))
                 .pay(CostPayment.permanent(CostKey.additional(5), beholdPermanent)).build();
@@ -137,7 +140,7 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).playCard(gameData, player, CastRequest.forCard(0)
                 .pay(CostPayment.handCard(CostKey.alternativeCost(0), 1))
                 .pay(CostPayment.permanent(CostKey.additional(5), beholdPermanent)).beholdChosenSubtype(CardSubtype.ELF)
-                .chosenCreatureType(CardSubtype.GOBLIN).waterbendPaid(true).payLifeForAdditionalCost(true)
+                .chosenCreatureType(CardSubtype.GOBLIN).waterbendPaid(true).announce(LIFE_SIDE)
                 .chosenAdditionalCostObjectId(chosenObject).build());
         verifyNoMoreInteractions(gameService);
     }
@@ -148,7 +151,7 @@ class PlayCardRequestDispatchServiceTest {
         UUID casualty = UUID.randomUUID();
         UUID chosenObject = UUID.randomUUID();
         PlayCardRequest request = PlayCardRequest.forCard(0).kicked(true).chosenCreatureType("GOBLIN")
-                .waterbendPaid(true).payLifeForAdditionalCost(true).chosenAdditionalCostObjectId(chosenObject)
+                .waterbendPaid(true).announce(LIFE_SIDE).chosenAdditionalCostObjectId(chosenObject)
                 .modalXValue(4).pay(CostPayment.handCard(CostKey.additional(2), 2))
                 .pay(CostPayment.permanents(CostId.CASUALTY, List.of(casualty))).build();
 
@@ -156,7 +159,7 @@ class PlayCardRequestDispatchServiceTest {
 
         verify(gameService).playCard(gameData, player, CastRequest.forCard(0).modalXValue(4).kicked(true)
                 .pay(CostPayment.handCard(CostKey.additional(2), 2)).chosenCreatureType(CardSubtype.GOBLIN).waterbendPaid(true)
-                .payLifeForAdditionalCost(true).chosenAdditionalCostObjectId(chosenObject)
+                .announce(LIFE_SIDE).chosenAdditionalCostObjectId(chosenObject)
                 .pay(CostPayment.permanents(CostId.CASUALTY, List.of(casualty))).build());
         verifyNoMoreInteractions(gameService);
     }
@@ -167,7 +170,7 @@ class PlayCardRequestDispatchServiceTest {
         UUID sacrificed = UUID.randomUUID();
         UUID target = UUID.randomUUID();
         PlayCardRequest request = PlayCardRequest.forCard(0).targetIds(List.of(target)).kicked(true)
-                .waterbendPaid(true).payLifeForAdditionalCost(true).giftPromised(true)
+                .waterbendPaid(true).announce(LIFE_SIDE).giftPromised(true)
                 .pay(CostPayment.permanent(CostKey.additional(0), sacrificed))
                 .pay(CostPayment.handCard(CostKey.additional(2), 1)).build();
 
@@ -176,7 +179,7 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).playCard(gameData, player, CastRequest.forCard(0).targetIds(List.of(target))
                 .pay(CostPayment.permanent(CostKey.additional(0), sacrificed)).kicked(true)
                 .pay(CostPayment.handCard(CostKey.additional(2), 1)).waterbendPaid(true)
-                .payLifeForAdditionalCost(true).giftPromised(true).build());
+                .announce(LIFE_SIDE).giftPromised(true).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -185,7 +188,7 @@ class PlayCardRequestDispatchServiceTest {
     void warpKeepsOtherCostChoices() {
         UUID chosenObject = UUID.randomUUID();
         PlayCardRequest request = PlayCardRequest.forCard(0).kicked(true).waterbendPaid(true)
-                .payLifeForAdditionalCost(true).chosenAdditionalCostObjectId(chosenObject)
+                .announce(LIFE_SIDE).chosenAdditionalCostObjectId(chosenObject)
                 .alternativeCostId(HandAlternativeCost.Source.GRANTED_WARP.id()).build();
 
         dispatchService.dispatch(gameData, player, request);
@@ -195,7 +198,7 @@ class PlayCardRequestDispatchServiceTest {
                 cast.capture());
         cast.getValue().run();
         verify(gameService).playCard(gameData, player, CastRequest.forCard(0).kicked(true)
-                .waterbendPaid(true).payLifeForAdditionalCost(true).chosenAdditionalCostObjectId(chosenObject).build());
+                .waterbendPaid(true).announce(LIFE_SIDE).chosenAdditionalCostObjectId(chosenObject).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -446,7 +449,7 @@ class PlayCardRequestDispatchServiceTest {
     void alternateCostCarriesAdditionalCostChoices() {
         UUID sacrificed = UUID.randomUUID();
         UUID tapped = UUID.randomUUID();
-        PlayCardRequest request = PlayCardRequest.forCard(2).payLifeForAdditionalCost(true).alternateCost(true)
+        PlayCardRequest request = PlayCardRequest.forCard(2).announce(LIFE_SIDE).alternateCost(true)
                 .pay(CostPayment.permanent(CostKey.additional(0), sacrificed))
                 .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of(0, 1)))
                 .pay(CostPayment.handCard(CostKey.additional(2), 3))
@@ -459,7 +462,7 @@ class PlayCardRequestDispatchServiceTest {
                 .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of(0, 1)))
                 .pay(CostPayment.handCard(CostKey.additional(2), 3))
                 .pay(CostPayment.permanents(CostKey.additional(4),
-                        List.of(tapped))).payLifeForAdditionalCost(true).build());
+                        List.of(tapped))).announce(LIFE_SIDE).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -649,6 +652,17 @@ class PlayCardRequestDispatchServiceTest {
                 .pay(CostPayment.permanent(CostKey.additional(0), sacrificed))
                 .costChoices(CastCostChoices.paying(true, List.of("{1}{G}", "{1}{G}")))
                 .build());
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A graveyard cast announcing the life side of an \"[A] or [B]\" cost routes with that announcement")
+    void graveyardCastRoutesWithTheAnnouncedLifeSide() {
+        PlayCardRequest request = PlayCardRequest.forCard(0).flashback(true).announce(LIFE_SIDE).build();
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(0).announce(LIFE_SIDE).build());
         verifyNoMoreInteractions(gameService);
     }
 

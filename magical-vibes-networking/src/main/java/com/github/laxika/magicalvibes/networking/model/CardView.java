@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.Keyword;
 import lombok.Builder;
 
@@ -37,6 +38,11 @@ import java.util.UUID;
  * @param alternativeCosts every alternative cost a card in its viewer's hand can be cast for (printed, perpetual,
  *                         granted by a permanent), each under the id the cast request names it by; empty on every
  *                         other view. The {@code alternateCost*} components describe one of them alone.
+ * @param additionalCostLifeKey the key of the life side of the card's own life-or-mana additional cost
+ *                              ({@code additionalCostLifePayment} life or {@code additionalCostManaCost}), which the
+ *                              cast request announces with a payment keyed to it naming nothing when the player pays
+ *                              the life (CR 601.2b); set on a card in its viewer's hand, the top of a library or exile
+ *                              that has one, {@code null} on every other view
  * @param additionalCostAlternatives the ways to pay a card's "[A] or [B]" additional cast cost that isn't a
  *                                   life-or-mana one, in Oracle order, with what pays each now; set on a card in its
  *                                   viewer's hand only, empty on every other view
@@ -144,6 +150,7 @@ public record CardView(
         List<String> additionalCreatureTypeChoices,
         int additionalCostLifePayment,
         String additionalCostManaCost,
+        CostKey additionalCostLifeKey,
         boolean additionalSacrificeCreature,
         CardView prepareSpell,
         boolean castAsAdventure,

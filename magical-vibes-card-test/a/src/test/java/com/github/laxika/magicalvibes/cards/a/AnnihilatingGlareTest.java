@@ -4,10 +4,14 @@ import com.github.laxika.magicalvibes.cards.g.GarrukWildspeaker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.ScrabblingClaws;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostKey;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -54,6 +58,46 @@ class AnnihilatingGlareTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Scrabbling Claws");
         harness.assertNotOnBattlefield(player2, "Garruk Wildspeaker");
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("Announcing the published mana side pays {4} and keeps the artifact that could be sacrificed")
+    void announcedManaSidePaysMana() {
+        harness.addToBattlefield(player1, new ScrabblingClaws());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AnnihilatingGlare()));
+        harness.addMana(player1, ManaColor.BLACK, 5);
+        CostKey manaSide = harness.publishedHand(player1).getFirst().additionalCostAlternatives().stream()
+                .filter(alternative -> alternative.kind() == AdditionalCostAlternativeView.Kind.PAY_MANA)
+                .findFirst().orElseThrow().key();
+
+        gs.playCard(gd, player1, CastRequest.forCard(0).targetId(target.getId()).announce(manaSide).build());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Scrabbling Claws");
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("Announcing the mana side while naming a permanent to sacrifice is refused")
+    void manaSideBesideSacrificeIsRefused() {
+        Permanent artifact = harness.addToBattlefieldAndReturn(player1, new ScrabblingClaws());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new AnnihilatingGlare()));
+        harness.addMana(player1, ManaColor.BLACK, 5);
+        List<AdditionalCostAlternativeView> sides = harness.publishedHand(player1).getFirst()
+                .additionalCostAlternatives();
+        CostKey manaSide = sides.stream().filter(alternative -> alternative.kind()
+                == AdditionalCostAlternativeView.Kind.PAY_MANA).findFirst().orElseThrow().key();
+        CostKey sacrificeSide = sides.stream().filter(alternative -> alternative.kind()
+                == AdditionalCostAlternativeView.Kind.SACRIFICE).findFirst().orElseThrow().key();
+
+        assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).targetId(target.getId())
+                .announce(manaSide).pay(CostPayment.permanent(sacrificeSide, artifact.getId())).build()))
+                .isInstanceOf(RuntimeException.class);
+        harness.assertOnBattlefield(player1, "Scrabbling Claws");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(5);
     }
 
     @Test

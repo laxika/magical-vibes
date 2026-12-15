@@ -37,7 +37,6 @@ class CastRequestTest {
             assertThat(request.buyback()).isFalse();
             assertThat(request.giftPromised()).isFalse();
             assertThat(request.waterbendPaid()).isNull();
-            assertThat(request.payLifeForAdditionalCost()).isNull();
             assertThat(request.costPayments()).isEmpty();
             assertThat(request.costChoices()).isEqualTo(CastCostChoices.NONE);
         }
@@ -162,14 +161,46 @@ class CastRequestTest {
         }
 
         @Test
-        @DisplayName("A payment naming no object is dropped, whatever cost it pays")
-        void emptyPaymentIsDropped() {
+        @DisplayName("Paying with a payment naming no object names nothing, whatever cost it pays")
+        void emptyPaymentNamesNothing() {
             CastRequest request = CastRequest.forCard(0).pay(CostPayment.permanents(CostId.CONSPIRE, List.of()))
                     .pay(CostPayment.graveyardCards(CostKey.additional(0), List.of())).build();
 
             assertThat(request.names(CostId.CONSPIRE)).isFalse();
             assertThat(request.names(CostKey.additional(0))).isFalse();
             assertThat(request.costPayments()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Announcing a cost keeps a payment of its key naming no object")
+        void announcingKeepsAnEmptyKeyedPayment() {
+            CostKey lifeSide = CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 1);
+
+            CastRequest request = CastRequest.forCard(0).announce(lifeSide).build();
+
+            assertThat(request.names(lifeSide)).isTrue();
+            assertThat(request.payment(lifeSide).isEmpty()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Announcing a cost whose objects are named keeps those objects")
+        void announcingKeepsNamedObjects() {
+            CostKey sacrificeSide = CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 0);
+            UUID sacrificed = UUID.randomUUID();
+
+            CastRequest request = CastRequest.forCard(0).pay(CostPayment.permanent(sacrificeSide, sacrificed))
+                    .announce(sacrificeSide).build();
+
+            assertThat(request.payment(sacrificeSide).permanentIds()).containsExactly(sacrificed);
+        }
+
+        @Test
+        @DisplayName("A keyed payment naming no object in the list given is kept, one paying a cost id is dropped")
+        void listedEmptyKeyedPaymentIsKept() {
+            CastRequest request = CastRequest.forCard(0).costPayments(List.of(
+                    CostPayment.none(CostKey.additional(0)), CostPayment.none(CostId.CONSPIRE))).build();
+
+            assertThat(request.costPayments()).containsExactly(CostPayment.none(CostKey.additional(0)));
         }
 
         @Test
@@ -230,7 +261,8 @@ class CastRequestTest {
                     .pay(CostPayment.permanents(CostKey.additional(6), List.of(UUID.randomUUID())))
                     .pay(CostPayment.handCards(CostKey.additional(6), List.of(7)))
                     .beholdChosenSubtype(CardSubtype.ELF).chosenCreatureType(CardSubtype.GOBLIN)
-                    .payLifeForAdditionalCost(true).chosenAdditionalCostObjectId(UUID.randomUUID())
+                    .announce(CostKey.alternative(CostKey.Group.ADDITIONAL, 7, 1))
+                    .chosenAdditionalCostObjectId(UUID.randomUUID())
                     .giftPromised(true).pay(CostPayment.permanents(CostId.CASUALTY, List.of(UUID.randomUUID())))
                     .pay(CostPayment.permanents(CostId.CONSPIRE, List.of(UUID.randomUUID())))
                     .pay(CostPayment.handCards(CostId.SPLICE, List.of(8)))
@@ -239,7 +271,7 @@ class CastRequestTest {
                     .pay(CostPayment.permanents(CostKey.permission(0), List.of(UUID.randomUUID())))
                     .pay(CostPayment.handCard(CostKey.permission(1), 9))
                     .pay(CostPayment.permanents(CostKey.permission(2), List.of(UUID.randomUUID())))
-                    .costChoices(new CastCostChoices(true, true, List.of("{2}"), 3)).build();
+                    .costChoices(new CastCostChoices(true, List.of("{2}"), 3)).build();
 
             assertThat(request.toBuilder().build()).isEqualTo(request);
         }

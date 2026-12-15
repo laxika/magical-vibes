@@ -5,11 +5,14 @@ import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.c.ConeOfFlame;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -42,6 +45,23 @@ class RedirectLightningTest extends BaseCardTest {
 
         assertThat(gameData.playerBattlefields.get(player1.getId())).extracting(p -> p.getId()).contains(target1);
         assertThat(gameData.playerBattlefields.get(player2.getId())).extracting(p -> p.getId()).doesNotContain(target2);
+    }
+
+    @Test
+    @DisplayName("Announcing the life side the hand view publishes pays 5 life instead of {2}")
+    void announcingThePublishedLifeKeyPaysLife() {
+        UUID target1 = addTargetCreatures();
+        Boomerang boomerang = castBoomerang(target1);
+        harness.setHand(player2, List.of(new RedirectLightning()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+        CostKey lifeKey = harness.publishedHand(player2).getFirst().additionalCostLifeKey();
+
+        gs.playCard(gd, player2, CastRequest.forCard(0).targetId(boomerang.getId()).announce(lifeKey).build());
+
+        assertThat(lifeKey).isEqualTo(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 0));
+        assertThat(gd.getLife(player2.getId())).isEqualTo(15);
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isEqualTo(2);
     }
 
     @Test
