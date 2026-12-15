@@ -13071,6 +13071,19 @@ public class SpellCastingService {
     }
 
     /**
+     * Whether a cast of {@code face} from outside its caster's hand that names no object for its additional costs stops
+     * to ask for them ({@link #unnamedSourceCastCost}): its costs are a single sacrifice, discard or behold, with an
+     * X choice at most.
+     */
+    public static boolean asksForUnnamedSourceCastCost(Card face) {
+        List<CostEffect> costs = face.getCastingCosts();
+        return !costs.isEmpty() && costs.stream().allMatch(cost -> cost instanceof ChooseXValueCost
+                || cost instanceof DiscardCardTypeCost discard && discard.count() == 1
+                || cost instanceof BeholdAndExileCost
+                || cost instanceof SacrificePermanentCost sacrifice && !sacrifice.multiple() && !sacrifice.optional());
+    }
+
+    /**
      * The single sacrifice, discard or behold that {@code request}, a cast of {@code face} from outside its caster's
      * hand, leaves unnamed when it is the spell's only additional cost, or {@code null}. The cast must name it
      * (CR 601.2b), and a client casting from exile, from outside the game or from the battlefield doesn't yet, so the
@@ -13080,13 +13093,10 @@ public class SpellCastingService {
      * would come before.
      */
     private UnnamedCastCost unnamedSourceCastCost(GameData gameData, UUID playerId, Card face, CastRequest request) {
-        List<CostEffect> costs = face.getCastingCosts();
-        if (costs.isEmpty() || !costs.stream().allMatch(cost -> cost instanceof ChooseXValueCost
-                || cost instanceof DiscardCardTypeCost discard && discard.count() == 1
-                || cost instanceof BeholdAndExileCost
-                || cost instanceof SacrificePermanentCost sacrifice && !sacrifice.multiple() && !sacrifice.optional())) {
+        if (!asksForUnnamedSourceCastCost(face)) {
             return null;
         }
+        List<CostEffect> costs = face.getCastingCosts();
         List<CastCosts.PayableCost> parts = castCosts.additionalCosts(gameData, playerId, face);
         for (CostEffect cost : costs) {
             CostKey key = parts.stream().filter(part -> part.cost() == cost).map(CastCosts.PayableCost::key)

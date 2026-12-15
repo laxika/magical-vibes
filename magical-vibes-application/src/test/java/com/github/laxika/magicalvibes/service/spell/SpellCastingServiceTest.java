@@ -2652,4 +2652,37 @@ class SpellCastingServiceTest {
             assertThat(check(shock)).isTrue();
         }
     }
+
+    @Nested
+    @DisplayName("Which unnamed additional costs a cast from outside the hand stops to ask for")
+    class AsksForUnnamedSourceCastCost {
+
+        @Test
+        @DisplayName("A lone sacrifice is asked for")
+        void loneSacrificeIsAsked() {
+            assertThat(SpellCastingService.asksForUnnamedSourceCastCost(
+                    new com.github.laxika.magicalvibes.cards.v.VillageRites())).isTrue();
+        }
+
+        @Test
+        @DisplayName("An \"[A] or [B]\" cost is not asked for")
+        void costWithTwoWaysIsNotAsked() {
+            assertThat(SpellCastingService.asksForUnnamedSourceCastCost(
+                    new com.github.laxika.magicalvibes.cards.d.DemandAnswers())).isFalse();
+        }
+
+        @Test
+        @DisplayName("An exile of several graveyard cards is not asked for")
+        void graveyardExileIsNotAsked() {
+            assertThat(SpellCastingService.asksForUnnamedSourceCastCost(
+                    new com.github.laxika.magicalvibes.cards.a.AbhorrentOculus())).isFalse();
+        }
+
+        @Test
+        @DisplayName("A spell without additional costs has nothing to ask for")
+        void noAdditionalCostIsNotAsked() {
+            assertThat(SpellCastingService.asksForUnnamedSourceCastCost(
+                    new com.github.laxika.magicalvibes.cards.g.GrizzlyBears())).isFalse();
+        }
+    }
 }

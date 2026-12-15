@@ -16,6 +16,11 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CasualtyCost;
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
+import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
@@ -30,6 +35,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSuppo
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
+import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -66,6 +72,7 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
     private final PlayerInputService playerInputService;
     private final SpellCastingService spellCastingService;
     private final ExileNormalCostCopySupport exileNormalCostCopySupport;
+    private final CastCosts castCosts;
     @Autowired
     @Lazy
     private SplitCardCastSupport splitCardCastSupport;
@@ -278,9 +285,10 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
                 ? exileCastTargetSupport.hasLegalTargetSet(gameData, copy, player.getId())
                 : !firstCandidates.isEmpty());
         // A free cast announces its kicker and the way it pays an "[A] or [B]" additional cost before its targets
-        // (CR 601.2b); each answer casts the copy again. A copy that announced either is cast by the free-cast queue,
-        // which pays them and keeps its kicker, its targets chosen as the queue casts it; what follows its cast is
-        // done once the queue has cast it (GameData#freeCastCopyRiders, CR 608.2c).
+        // (CR 601.2b); each answer casts the copy again. A copy that announced either, or whose own additional costs
+        // take objects the cast below names none of (queuePaysOwnCosts), is cast by the free-cast queue, which asks
+        // for them, pays them and keeps its kicker, its targets chosen as the queue casts it (CR 601.2h); what
+        // follows its cast is done once the queue has cast it (GameData#freeCastCopyRiders, CR 608.2c).
         boolean announces = effect.withoutPayingManaCost() && hasLegalTargets;
         if (announces) {
             if (freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), copy, copy.getId(),
@@ -288,7 +296,8 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
                 return;
             }
             if (gameData.freeCastKickedIds.contains(copy.getId())
-                    || gameData.freeCastAnnouncedCostWays.containsKey(copy.getId())) {
+                    || gameData.freeCastAnnouncedCostWays.containsKey(copy.getId())
+                    || queuePaysOwnCosts(gameData, player.getId(), copy, targeted)) {
                 queueWithRider(gameData, player, ability, effect, copy);
                 return;
             }
@@ -322,13 +331,6 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
                 applyLifeLoss(gameData, player, copy, effect.lifeLossOnCast());
             }
         } catch (IllegalStateException ex) {
-            if (effect.withoutPayingManaCost()
-                    && ex.getMessage() != null && ex.getMessage().contains("additional cast cost is not supported")) {
-                // The exile cast cannot pay this additional cost; the free-cast queue asks the caster to
-                // choose how to pay it (Demand Answers' discard or sacrifice).
-                queueWithRider(gameData, player, ability, effect, copy);
-                return;
-            }
             gameData.removeFromExile(copy.getId());
             gameLogService.append(gameData, GameLog.cardThen(copy,
                     " can't be cast and ceases to exist."));
@@ -337,7 +339,35 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
     }
 
     /**
-     * Hands the untargeted copy to the free-cast queue, which pays its additional costs, with what follows its cast
+     * Whether the free-cast queue must cast {@code copy} to pay its own additional costs: a cast without paying its
+     * mana cost still pays them (CR 118.9d, 601.2h), and the cast from exile this handler makes names no object for
+     * them. So the queue, which asks for the objects, casts a copy with an "[A] or [B]" cost whose ways take objects
+     * (its caster chooses the way, even when only one can be paid) or with a mandatory cost taking a fixed number of
+     * objects, unless the cast from exile stops to ask for it itself (a lone sacrifice, behold, or an untargeted
+     * spell's lone discard, {@link SpellCastingService#asksForUnnamedSourceCastCost}). Costs a cast may pay with no
+     * object (optional ones, "any number", casualty) are left to the cast from exile, which pays none.
+     */
+    private boolean queuePaysOwnCosts(GameData gameData, UUID playerId, Card copy, boolean targeted) {
+        if (FreeCastCostAnnouncementSupport.hasObjectCostWays(copy)) {
+            return true;
+        }
+        boolean discards = copy.getCastingCosts().stream().anyMatch(DiscardCardTypeCost.class::isInstance);
+        if (SpellCastingService.asksForUnnamedSourceCastCost(copy) && !(discards && targeted)) {
+            return false;
+        }
+        return castCosts.additionalCosts(gameData, playerId, copy).stream()
+                .anyMatch(part -> part.count() > 0 && part.cost() instanceof CostEffect cost
+                        && copy.getCastingCosts().contains(cost) && !mayBePaidWithNoObject(cost));
+    }
+
+    private static boolean mayBePaidWithNoObject(CostEffect cost) {
+        return cost instanceof SacrificePermanentCost sacrifice && sacrifice.optional()
+                || cost instanceof PutCounterOnControlledCreatureCost putCounter && putCounter.optional()
+                || cost instanceof CasualtyCost;
+    }
+
+    /**
+     * Hands the copy to the free-cast queue, which pays its additional costs, with what follows its cast
      * ("if you do, you lose N life"; "if you do, [effect]"), done once the queue has cast it (CR 608.2c).
      */
     private void queueWithRider(GameData gameData, Player player, PendingMayAbility ability,

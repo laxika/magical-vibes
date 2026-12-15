@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.cards.a.ArcticMerfolk;
 import com.github.laxika.magicalvibes.cards.b.BurstLightning;
+import com.github.laxika.magicalvibes.cards.d.DemandAnswers;
 import com.github.laxika.magicalvibes.cards.d.DwarvenLandslide;
 import com.github.laxika.magicalvibes.cards.d.DesperatePlea;
 import com.github.laxika.magicalvibes.cards.f.FallingTimber;
@@ -9,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.f.FinalShowdown;
 import com.github.laxika.magicalvibes.cards.i.InscriptionOfRuin;
 import com.github.laxika.magicalvibes.cards.p.PyrrhicStrike;
 import com.github.laxika.magicalvibes.cards.t.ThievingSkydiver;
+import com.github.laxika.magicalvibes.cards.v.VillageRites;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
@@ -200,6 +202,29 @@ class FreeCastCostAnnouncementSupportTest {
 
             assertThat(FreeCastCostAnnouncementSupport.announcedKickerMana(gameData, new KickerEffect("{4}"),
                     UUID.randomUUID())).isEqualTo("{4}");
+        }
+    }
+
+    @Nested
+    @DisplayName("Whether a spell has an \"[A] or [B]\" cost whose ways take objects")
+    class HasObjectCostWays {
+
+        @Test
+        @DisplayName("A discard-or-sacrifice cost takes objects")
+        void discardOrSacrificeTakesObjects() {
+            assertThat(FreeCastCostAnnouncementSupport.hasObjectCostWays(new DemandAnswers())).isTrue();
+        }
+
+        @Test
+        @DisplayName("A lone sacrifice is not an \"[A] or [B]\" cost")
+        void loneSacrificeIsNotACostWithWays() {
+            assertThat(FreeCastCostAnnouncementSupport.hasObjectCostWays(new VillageRites())).isFalse();
+        }
+
+        @Test
+        @DisplayName("A spell without additional costs has none")
+        void noAdditionalCost() {
+            assertThat(FreeCastCostAnnouncementSupport.hasObjectCostWays(new BurstLightning())).isFalse();
         }
     }
 }

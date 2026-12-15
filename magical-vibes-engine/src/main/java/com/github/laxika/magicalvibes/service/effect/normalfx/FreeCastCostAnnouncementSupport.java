@@ -625,6 +625,16 @@ public class FreeCastCostAnnouncementSupport {
         return gameData.kickerOf(card);
     }
 
+    /**
+     * Whether one of {@code card}'s casting costs is an "[A] or [B]" additional cost whose ways take objects (not a
+     * life-or-mana choice): its caster chooses the way and names the objects it takes as the spell is cast
+     * (CR 601.2b, 601.2h).
+     */
+    public static boolean hasObjectCostWays(Card card) {
+        return card.getCastingCosts().stream()
+                .anyMatch(cost -> cost instanceof AnyOfCost anyOf && !anyOf.isLifeOrMana());
+    }
+
     /** {@code card}'s "[A] or [B]" additional cost when it is the only casting cost, else null. */
     private static AnyOfCost soleAnyOfCost(Card card) {
         List<CostEffect> costs = card.getCastingCosts();

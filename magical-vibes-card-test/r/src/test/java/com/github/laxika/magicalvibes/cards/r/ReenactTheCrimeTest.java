@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.a.AbhorrentOculus;
+import com.github.laxika.magicalvibes.cards.b.BoneShards;
 import com.github.laxika.magicalvibes.cards.d.DemandAnswers;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -15,13 +17,16 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ReenactTheCrime.class, Forest.class, GrizzlyBears.class, TormentingVoice.class,
-        DemandAnswers.class, RedHerring.class, PickYourPoison.class, HaakonStromgaldScourge.class})
+        DemandAnswers.class, RedHerring.class, PickYourPoison.class, HaakonStromgaldScourge.class,
+        BoneShards.class, AbhorrentOculus.class})
 class ReenactTheCrimeTest extends BaseCardTest {
 
     @Test
@@ -65,6 +70,7 @@ class ReenactTheCrimeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the copy still exiles the original card")
     void decliningCopyStillExilesOriginal() {
         RedHerring discardedCard = new RedHerring();
         discardWithDemandAnswers(player1, discardedCard);
@@ -82,6 +88,7 @@ class ReenactTheCrimeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A copy of an opponent's card is cast under your control and becomes a token")
     void castsOpponentsCardUnderYourControlAsAToken() {
         RedHerring discardedCard = new RedHerring();
         discardWithDemandAnswers(player2, discardedCard);
@@ -105,6 +112,7 @@ class ReenactTheCrimeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land card put into a graveyard this turn can't be targeted")
     void cannotTargetLandDiscardedThisTurn() {
         Forest discardedLand = new Forest();
         discardWithDemandAnswers(player1, discardedLand);
@@ -118,6 +126,7 @@ class ReenactTheCrimeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing when another Reenact the Crime exiled its target first")
     void fizzlesWhenAnotherReenactExilesItsTargetFirst() {
         RedHerring discardedCard = new RedHerring();
         discardWithDemandAnswers(player1, discardedCard);
@@ -142,22 +151,84 @@ class ReenactTheCrimeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A free copy with an \"[A] or [B]\" additional cost asks for the payable side's object and pays it")
     void allowsCastingCopyWithPayableMandatoryAdditionalCost() {
         DemandAnswers discardedCard = new DemandAnswers();
         discardWithDemandAnswers(player1, discardedCard);
         harness.setHand(player1, List.of(new ReenactTheCrime()));
-        harness.addToBattlefield(player1, new RedHerring());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest()));
+        RedHerring herring = new RedHerring();
+        harness.addToBattlefield(player1, herring);
         addManaForReenact();
 
         harness.castAndResolveInstant(player1, 0, discardedCard.getId());
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.stack.isEmpty() && !gd.interaction.isAwaitingInput())
-                .as("The legal copy cast must either request its additional cost or reach the stack")
-                .isFalse();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Red Herring"));
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Demand Answers"));
+        harness.assertInGraveyard(player1, "Red Herring");
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
     }
 
     @Test
+    @DisplayName("A free targeted copy with an \"[A] or [B]\" additional cost takes its target, then its cost")
+    void castsTargetedCopyPayingItsSacrificeSide() {
+        BoneShards discardedCard = new BoneShards();
+        discardWithDemandAnswers(player1, discardedCard);
+        harness.setHand(player1, List.of(new ReenactTheCrime()));
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        addManaForReenact();
+        UUID ownBears = harness.getPermanentId(player1, "Grizzly Bears");
+        UUID opponentsBears = harness.getPermanentId(player2, "Grizzly Bears");
+
+        harness.castAndResolveInstant(player1, 0, discardedCard.getId());
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, opponentsBears);
+        harness.handlePermanentChosen(player1, ownBears);
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getTargetId()).isEqualTo(opponentsBears));
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A free copy that must exile cards from the graveyard asks for them and exiles them")
+    void castsCopyPayingItsGraveyardExileCost() {
+        AbhorrentOculus discardedCard = new AbhorrentOculus();
+        discardWithDemandAnswers(player1, discardedCard);
+        List<Card> fodder = List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest(),
+                new Forest());
+        List<Card> graveyard = new ArrayList<>(gd.playerGraveyards.get(player1.getId()));
+        graveyard.addAll(fodder);
+        harness.setGraveyard(player1, graveyard);
+        harness.setHand(player1, List.of(new ReenactTheCrime()));
+        addManaForReenact();
+
+        harness.castAndResolveInstant(player1, 0, discardedCard.getId());
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, fodder.stream().map(Card::getId).toList());
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Abhorrent Oculus"));
+        assertThat(gd.getPlayerExiledCards(player1.getId())).extracting(Card::getId)
+                .containsAll(fodder.stream().map(Card::getId).toList());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Abhorrent Oculus");
+    }
+
+    @Test
+    @DisplayName("Casting a copy of a modal spell asks for its mode")
     void offersModeChoiceWhenCastingAModalCopy() {
         PickYourPoison discardedCard = new PickYourPoison();
         discardWithDemandAnswers(player1, discardedCard);
@@ -173,6 +244,7 @@ class ReenactTheCrimeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A copy of a card castable only from a graveyard can't be cast and ceases to exist")
     void cannotCastCopyOfACardRestrictedToCastingFromGraveyard() {
         HaakonStromgaldScourge discardedCard = new HaakonStromgaldScourge();
         discardWithDemandAnswers(player1, discardedCard);
