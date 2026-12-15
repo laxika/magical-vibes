@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.rules.TurnHistory;
 import com.github.laxika.magicalvibes.model.rules.TurnStamp;
 import com.github.laxika.magicalvibes.model.rules.RulesObserver;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
+import com.github.laxika.magicalvibes.model.rules.StackHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -310,23 +311,6 @@ public class GameData {
     public final Set<UUID> playersWhoActedDuringTheirTurn = ConcurrentHashMap.newKeySet();
     /** Players who took either Arboria action during their own most recently completed turn. */
     public final Set<UUID> playersWhoActedDuringTheirLastTurn = ConcurrentHashMap.newKeySet();
-    /** Mana value each spell cast this turn had on the stack, including its chosen X, keyed by card id. */
-    private final Map<UUID, Integer> spellManaValuesWhenCastThisTurn = new ConcurrentHashMap<>();
-    /** Colors each spell cast this turn had as it became cast, keyed by card id (Mana Maze). */
-    private final Map<UUID, Set<CardColor>> spellColorsWhenCastThisTurn = new ConcurrentHashMap<>();
-    /** Players who cast a spell targeting a creature permanent this turn. */
-    private final Map<UUID, Set<UUID>> spellsCastTargetingCreatureThisTurn = new ConcurrentHashMap<>();
-    /** Card ids of spells cast with Treasure-produced mana this turn. */
-    private final Set<UUID> spellsCastUsingTreasureManaThisTurn = ConcurrentHashMap.newKeySet();
-    /** Card ids of spells cast this turn that had convoke granted by a next-spell convoke grant. */
-    private final Set<UUID> spellsCastWithConvokeGrantThisTurn = ConcurrentHashMap.newKeySet();
-    /** Card ids of spells that were kicked when cast, grouped by caster for the current turn. */
-    private final Map<UUID, Set<UUID>> kickedSpellsCastThisTurn = new ConcurrentHashMap<>();
-    /** Whether any spell was cast for its Warp cost this turn. */
-    public boolean spellWarpedThisTurn;
-    public final Map<UUID, List<StackEntry>> crimeCandidatesThisTurn = new ConcurrentHashMap<>();
-    /** Players whose creature spell was countered by an opponent this turn (Summoning Trap). */
-    public final Set<UUID> playersWhoseCreatureSpellsWereCounteredByOpponentsThisTurn = ConcurrentHashMap.newKeySet();
     /** Players who have received the city's blessing for the rest of the game. */
     public final Set<UUID> playersWithCityBlessing = ConcurrentHashMap.newKeySet();
     /** Creature types each player has written on their buddy list for the rest of this game. */
@@ -340,14 +324,6 @@ public class GameData {
     /** The current dungeon and room marked by each player's venture marker. */
     public final Map<UUID, DungeonProgress> playerDungeonProgress = new ConcurrentHashMap<>();
     /**
-     * Spells cast this turn that were artifact spells at the time they were cast, whether printed or
-     * through a static grant such as Encroaching Mycosynth's. A grant that later ends doesn't
-     * change what an earlier cast was.
-     */
-    private final Set<UUID> artifactSpellsCastThisTurn = ConcurrentHashMap.newKeySet();
-    /** Mana value each X spell cast this turn had on the stack, X included (CR 202.3e). */
-    private final Map<UUID, Integer> spellCastStackManaValuesThisTurn = new ConcurrentHashMap<>();
-    /**
      * Per-player count of spells cast this game, keyed by spell name. Unlike the turn's casts ({@link CastHistory})
      * this persists for the whole game. Populated by {@link #recordSpellCast}; read via
      * {@link #getSpellsCastThisGameByNameCount} (Approach of the Second Sun's "cast another spell named ... this game").
@@ -355,8 +331,6 @@ public class GameData {
     private final Map<UUID, Map<String, Integer>> spellNameCastCountsThisGame = new ConcurrentHashMap<>();
     /** Per-player count of cards cycled this game, keyed by card name. */
     private final Map<UUID, Map<String, Integer>> cardNameCycleCountsThisGame = new ConcurrentHashMap<>();
-    /** Total mana each player has spent to cast spells this turn. */
-    public final Map<UUID, Integer> manaSpentToCastSpellsThisTurn = new ConcurrentHashMap<>();
     /**
      * Transient mana spent to cast a spell, keyed by spell card instance id.
      * Populated during spell payment and consumed when spell-cast triggers fire.
@@ -6197,7 +6171,6 @@ public class GameData {
             gameData.giveTriggerRecordInHand(entry);
             boolean added = super.add(entry);
             if (added) {
-                gameData.recordStackEntryForCrime(entry);
                 gameData.recordGraveyardTargetVersions(entry);
                 gameData.reportStackArrival(entry);
             }
@@ -6207,7 +6180,6 @@ public class GameData {
                 for (int i = 1; i < gameData.activeTriggeredAbilityCopies(); i++) {
                     StackEntry copy = entry.copyForNewStackObject();
                     super.add(copy);
-                    gameData.recordStackEntryForCrime(copy);
                     gameData.observeTrigger(RulesObserver.Route.STACK_ADDITIONAL, copy);
                 }
             }
@@ -6223,7 +6195,6 @@ public class GameData {
             gameData.stampSpellEnteringStack(entry);
             gameData.giveTriggerRecordInHand(entry);
             super.add(index, entry);
-            gameData.recordStackEntryForCrime(entry);
             gameData.recordGraveyardTargetVersions(entry);
             gameData.reportStackArrival(entry);
             gameData.recordCurrentStackSourceCount();
@@ -6236,7 +6207,6 @@ public class GameData {
             entries.forEach(gameData::giveTriggerRecordInHand);
             boolean added = super.addAll(entries);
             if (added) {
-                entries.forEach(gameData::recordStackEntryForCrime);
                 entries.forEach(gameData::recordGraveyardTargetVersions);
                 entries.forEach(gameData::reportStackArrival);
                 gameData.recordCurrentStackSourceCount();
@@ -6251,7 +6221,6 @@ public class GameData {
             entries.forEach(gameData::giveTriggerRecordInHand);
             boolean added = super.addAll(index, entries);
             if (added) {
-                entries.forEach(gameData::recordStackEntryForCrime);
                 entries.forEach(gameData::recordGraveyardTargetVersions);
                 entries.forEach(gameData::reportStackArrival);
                 gameData.recordCurrentStackSourceCount();
@@ -6663,37 +6632,7 @@ public class GameData {
         // Per-spell entry grants belong to this cast object. Clear a stale grant when a countered
         // card is cast again before end-of-turn cleanup, then let current grants be recorded below.
         spellAdditionalEnterCounters.remove(card.getId());
-        if (spellTargetsCreaturePermanent(card, playerId)) {
-            spellsCastTargetingCreatureThisTurn.computeIfAbsent(playerId, ignored -> ConcurrentHashMap.newKeySet())
-                    .add(card.getId());
-        }
-        if (stack.stream().anyMatch(entry -> entry.getCard() != null
-                && entry.getCard().getId().equals(card.getId())
-                && entry.wasKicked())) {
-            kickedSpellsCastThisTurn.computeIfAbsent(playerId, ignored -> ConcurrentHashMap.newKeySet())
-                    .add(card.getId());
-        }
         recordPlayerActionDuringOwnTurn(playerId);
-        if (card.hasType(CardType.ARTIFACT)
-                || perpetualCardTypes.getOrDefault(card.getId(), Set.of()).contains(CardType.ARTIFACT)) {
-            artifactSpellsCastThisTurn.add(card.getId());
-        }
-        ManaCost castCost = manaCostOf(card);
-        int xSymbols = castCost == null ? 0 : castCost.getXSymbolCount();
-        if (xSymbols > 0) {
-            stack.stream()
-                    .filter(entry -> entry.getCard() != null && entry.getCard().getId().equals(card.getId()))
-                    .findFirst()
-                    .ifPresent(entry -> spellCastStackManaValuesThisTurn.put(card.getId(),
-                            manaValueOf(card) + xSymbols * Math.max(0, entry.getXValue())));
-        }
-        if (spellCastUsedTreasureMana(card.getId())) {
-            spellsCastUsingTreasureManaThisTurn.add(card.getId());
-        }
-        int manaSpent = getSpellCastManaSpent(card.getId());
-        if (manaSpent > 0) {
-            manaSpentToCastSpellsThisTurn.merge(playerId, manaSpent, Integer::sum);
-        }
         spellNameCastCountsThisGame.computeIfAbsent(playerId, k -> new ConcurrentHashMap<>())
                 .merge(card.getName(), 1, Integer::sum);
         if (stack.stream().anyMatch(entry -> entry.getCard() != null
@@ -6703,9 +6642,6 @@ public class GameData {
             recordCommanderCastFromCommandZone(playerId);
         }
         consumePendingAnyManaTypePermission(playerId, card);
-        if (hasNextSpellConvokeGrant(playerId)) {
-            spellsCastWithConvokeGrantThisTurn.add(card.getId());
-        }
     }
 
     /** Records a card cycled by the given player during this game. */
@@ -6810,32 +6746,16 @@ public class GameData {
     }
 
     /**
-     * Notes that the spell with this card id was an artifact spell as it became cast this turn although its card isn't
-     * one, by a static ability that grants the type to spells (Encroaching Mycosynth, Biotransference).
+     * Whether the spell with this card id was an artifact spell when it was cast this turn, printed or by a static
+     * grant (Encroaching Mycosynth): a grant that later ends doesn't change what the cast was.
      */
-    public void recordArtifactSpellCast(UUID cardId) {
-        artifactSpellsCastThisTurn.add(cardId);
-    }
-
-    /** Whether the spell with this card id was an artifact spell when it was cast this turn. */
     public boolean wasArtifactSpellWhenCastThisTurn(UUID cardId) {
-        return artifactSpellsCastThisTurn.contains(cardId);
+        return CastHistory.castAsArtifact(turnHistory(), cardId);
     }
 
-    /**
-     * Notes that a spell the player just cast targets a permanent that is currently a creature, for
-     * creature types the card alone cannot show (an animated land).
-     */
-    public void recordSpellCastTargetingCreature(UUID playerId, UUID cardId) {
-        spellsCastTargetingCreatureThisTurn.computeIfAbsent(playerId, ignored -> ConcurrentHashMap.newKeySet())
-                .add(cardId);
-    }
-
-    public void recordSpellCast(UUID playerId, Card card, boolean castWithWarp) {
-        recordSpellCast(playerId, card);
-        if (castWithWarp) {
-            spellWarpedThisTurn = true;
-        }
+    /** Whether a spell was cast for its warp cost this turn (CR 702.185a). */
+    public boolean spellWarpedThisTurn() {
+        return CastHistory.spellWarped(turnHistory());
     }
 
     public void recordNontokenPermanentPutOntoBattlefield(UUID playerId, Card card) {
@@ -6907,19 +6827,14 @@ public class GameData {
         landDropsPaidThisTurn.merge(playerId, 1, Integer::sum);
     }
 
-    public void recordStackEntryForCrime(StackEntry entry) {
-        if (entry == null || entry.getControllerId() == null || entry.isNonTargeting()
-                || !targetsOpponentOrOpponentObject(entry)) return;
-        crimeCandidatesThisTurn
-                .computeIfAbsent(entry.getControllerId(), ignored ->
-                        Collections.synchronizedList(new ArrayList<>()))
-                .add(entry);
-    }
-
+    /**
+     * Whether putting {@code entry} on the stack with the targets it has now commits a crime: it targets an opponent of
+     * its controller, a permanent, spell or ability an opponent controls, or a card in an opponent's graveyard
+     * (CR 700.13).
+     */
     public boolean isCommittedCrime(StackEntry entry) {
-        if (entry == null || entry.getControllerId() == null || entry.isNonTargeting()) return false;
-        List<StackEntry> candidates = crimeCandidatesThisTurn.get(entry.getControllerId());
-        return candidates != null && candidates.contains(entry);
+        return entry != null && entry.getControllerId() != null && !entry.isNonTargeting()
+                && targetsOpponentOrOpponentObject(entry);
     }
 
     /** How many times the Ring has tempted {@code playerId}, up to 4; 0 when they have no Ring emblem. */
@@ -6947,9 +6862,9 @@ public class GameData {
         ringStates.computeIfPresent(playerId, (id, state) -> state.withBearer(bearerId));
     }
 
+    /** Whether {@code playerId} committed a crime this turn (CR 700.13). */
     public boolean hasCommittedCrimeThisTurn(UUID playerId) {
-        List<StackEntry> candidates = crimeCandidatesThisTurn.get(playerId);
-        return candidates != null && candidates.stream().anyMatch(entry -> !entry.isNonTargeting());
+        return StackHistory.committedCrime(turnHistory(), playerId);
     }
 
     private boolean targetsOpponentOrOpponentObject(StackEntry entry) {
@@ -7002,13 +6917,6 @@ public class GameData {
         }
     }
 
-    /** Records that a creature spell cast by {@code playerId} was countered by an opponent this turn. */
-    public void recordCreatureSpellCounteredByOpponentThisTurn(UUID playerId) {
-        if (playerId != null) {
-            playersWhoseCreatureSpellsWereCounteredByOpponentsThisTurn.add(playerId);
-        }
-    }
-
     /**
      * Adds a permanent {@code playerId} sacrificed to the sacrifice step of the resolution it happens in, once such a
      * step has begun. The turn's record of the sacrifice is its departure in the turn history ({@link #turnHistory()}).
@@ -7028,8 +6936,9 @@ public class GameData {
         }
     }
 
+    /** Whether the spell {@code spellCardId} was cast this turn with convoke from a "next spell has convoke" grant. */
     public boolean spellWasCastWithConvokeGrant(UUID spellCardId) {
-        return spellsCastWithConvokeGrantThisTurn.contains(spellCardId);
+        return CastHistory.castWithConvokeGrant(turnHistory(), spellCardId);
     }
 
     /** Whether the player holds a grant to give the next spell they cast convoke. */
@@ -7291,8 +7200,9 @@ public class GameData {
         return spellCastManaSpent.getOrDefault(spellCardId, 0);
     }
 
+    /** The mana {@code playerId} spent to cast spells this turn. */
     public int getManaSpentToCastSpellsThisTurn(UUID playerId) {
-        return manaSpentToCastSpellsThisTurn.getOrDefault(playerId, 0);
+        return CastHistory.manaSpentToCast(turnHistory(), playerId);
     }
 
     public void clearSpellCastManaSpent(UUID spellCardId) {
@@ -7600,7 +7510,7 @@ public class GameData {
 
     /** Whether mana a Treasure produced was spent to cast the spell {@code cardId} this turn. */
     public boolean wasSpellCastUsingTreasureManaThisTurn(UUID cardId) {
-        return cardId != null && spellsCastUsingTreasureManaThisTurn.contains(cardId);
+        return CastHistory.castUsingTreasureMana(turnHistory(), cardId);
     }
 
     /**
@@ -7725,7 +7635,9 @@ public class GameData {
 
     /** The mana value a spell cast this turn had on the stack, including its chosen X (CR 202.3e). */
     public int getSpellCastStackManaValue(Card card) {
-        return spellCastStackManaValuesThisTurn.getOrDefault(card.getId(), manaValueOf(card));
+        SpellEvent.Cast cast = CastHistory.latestCastOf(turnHistory(), card.getId());
+        Integer recorded = cast == null ? null : cast.asCast().stackManaValue();
+        return recorded != null ? recorded : manaValueOf(card);
     }
 
     /** The spells the given player cast this turn, in cast order. */
@@ -7733,24 +7645,16 @@ public class GameData {
         return CastHistory.spellsCastBy(turnHistory(), playerId);
     }
 
-    /** Records the mana value a spell had on the stack when it was cast, including the X it was cast with. */
-    public void recordSpellManaValueWhenCast(UUID cardId, int manaValue) {
-        spellManaValuesWhenCastThisTurn.put(cardId, manaValue);
-    }
-
-    /** Records the colors a spell had as it became cast, before any effect could change the spell's color. */
-    public void recordSpellColorsWhenCast(UUID cardId, Set<CardColor> colors) {
-        spellColorsWhenCastThisTurn.put(cardId, Set.copyOf(colors));
-    }
-
     /** The colors the spell {@code cardId} had as it was cast this turn, if its cast was recorded. */
     public Optional<Set<CardColor>> getSpellColorsWhenCast(UUID cardId) {
-        return Optional.ofNullable(spellColorsWhenCastThisTurn.get(cardId));
+        return Optional.ofNullable(CastHistory.colorsWhenCast(turnHistory(), cardId));
     }
 
     /** The mana value {@code spell} had when cast this turn, or its printed mana value when none was recorded. */
     public int getSpellManaValueWhenCast(Card spell) {
-        return spellManaValuesWhenCastThisTurn.getOrDefault(spell.getId(), manaValueOf(spell));
+        SpellEvent.Cast cast = CastHistory.latestCastOf(turnHistory(), spell.getId());
+        Integer recorded = cast == null ? null : cast.asCast().manaValue();
+        return recorded != null ? recorded : manaValueOf(spell);
     }
 
     /** Returns an unmodifiable view of the spells the given player cast during the previous turn. */
@@ -7758,35 +7662,14 @@ public class GameData {
         return Collections.unmodifiableList(spellsCastLastTurnCards.getOrDefault(playerId, List.of()));
     }
 
+    /** Whether {@code playerId} cast a spell this turn that targeted a creature as it became cast. */
     public boolean hasSpellCastTargetingCreatureThisTurn(UUID playerId) {
-        return !spellsCastTargetingCreatureThisTurn.getOrDefault(playerId, Set.of()).isEmpty();
+        return CastHistory.castTargetingCreature(turnHistory(), playerId);
     }
 
-    private boolean spellTargetsCreaturePermanent(Card card, UUID playerId) {
-        for (int i = stack.size() - 1; i >= 0; i--) {
-            StackEntry entry = stack.get(i);
-            if (entry.getCard() == null || !entry.getCard().getId().equals(card.getId())
-                    || !playerId.equals(entry.getControllerId())) {
-                continue;
-            }
-            List<UUID> targetIds = new ArrayList<>(entry.getDeclaredTargetIds());
-            if (entry.getTargetId() != null && !targetIds.contains(entry.getTargetId())) {
-                targetIds.add(entry.getTargetId());
-            }
-            return targetIds.stream().anyMatch(this::isCreaturePermanent);
-        }
-        return false;
-    }
-
-    private boolean isCreaturePermanent(UUID targetId) {
-        return targetId != null && playerBattlefields.values().stream()
-                .flatMap(List::stream)
-                .anyMatch(permanent -> permanent.getId().equals(targetId)
-                        && permanent.getCard().hasType(CardType.CREATURE));
-    }
-
+    /** The ids of the kicked spells {@code playerId} cast this turn. */
     public Set<UUID> getKickedSpellsCastThisTurn(UUID playerId) {
-        return Collections.unmodifiableSet(kickedSpellsCastThisTurn.getOrDefault(playerId, Set.of()));
+        return CastHistory.kickedSpellIds(turnHistory(), playerId);
     }
 
     /**
@@ -7868,14 +7751,12 @@ public class GameData {
         playersWhoWereWayBehindThisTurn.clear();
         additionalLandsThisTurn.clear();
         landDropsPaidThisTurn.clear();
-        crimeCandidatesThisTurn.clear();
         permanentTypesCastFromGraveyardThisTurn.clear();
         oncePerTurnGraveyardCastPermissionsUsedThisTurn.clear();
         oncePerTurnGraveyardLandPermissionsUsedThisTurn.clear();
         oncePerTurnGraveyardSpellPermissionsUsedThisTurn.clear();
         activatedAbilityUsesThisTurn.clear();
         playersWhoUsedMaxSpeedFreeUnearthThisTurn.clear();
-        playersWhoseCreatureSpellsWereCounteredByOpponentsThisTurn.clear();
         unreplacedDrawnCards.clear();
         playersAttackedThisCombat.clear();
         untappedLandsAtTurnStart.clear();
@@ -7913,16 +7794,6 @@ public class GameData {
         additionalEndStepsPending = 0;
         cleanupDiscardPending = false;
         paidSearchTaxPermanentIds.clear();
-        spellManaValuesWhenCastThisTurn.clear();
-        spellColorsWhenCastThisTurn.clear();
-        spellsCastTargetingCreatureThisTurn.clear();
-        spellsCastUsingTreasureManaThisTurn.clear();
-        spellsCastWithConvokeGrantThisTurn.clear();
-        kickedSpellsCastThisTurn.clear();
-        artifactSpellsCastThisTurn.clear();
-        spellCastStackManaValuesThisTurn.clear();
-        spellWarpedThisTurn = false;
-        manaSpentToCastSpellsThisTurn.clear();
         greatestManaValueNotedForPermanentThisTurn.clear();
         clearGreatestStackSourceCountThisTurn();
         forEachPermanent((playerId, p) -> {
@@ -10512,21 +10383,6 @@ public class GameData {
                 copy.permanentsEnteredSincePlayerLastTurnEnded.get(k).addAll(v));
         copy.playersWhoActedDuringTheirTurn.addAll(this.playersWhoActedDuringTheirTurn);
         copy.playersWhoActedDuringTheirLastTurn.addAll(this.playersWhoActedDuringTheirLastTurn);
-        copy.spellManaValuesWhenCastThisTurn.putAll(this.spellManaValuesWhenCastThisTurn);
-        copy.spellColorsWhenCastThisTurn.putAll(this.spellColorsWhenCastThisTurn);
-        this.spellsCastTargetingCreatureThisTurn.forEach((k, v) ->
-                copy.spellsCastTargetingCreatureThisTurn.put(k, ConcurrentHashMap.newKeySet()));
-        this.spellsCastTargetingCreatureThisTurn.forEach((k, v) ->
-                copy.spellsCastTargetingCreatureThisTurn.get(k).addAll(v));
-        copy.spellsCastUsingTreasureManaThisTurn.addAll(this.spellsCastUsingTreasureManaThisTurn);
-        copy.spellsCastWithConvokeGrantThisTurn.addAll(this.spellsCastWithConvokeGrantThisTurn);
-        this.kickedSpellsCastThisTurn.forEach((k, v) ->
-                copy.kickedSpellsCastThisTurn.put(k, ConcurrentHashMap.newKeySet()));
-        this.kickedSpellsCastThisTurn.forEach((k, v) ->
-                copy.kickedSpellsCastThisTurn.get(k).addAll(v));
-        copy.spellWarpedThisTurn = this.spellWarpedThisTurn;
-        copy.artifactSpellsCastThisTurn.addAll(this.artifactSpellsCastThisTurn);
-        copy.spellCastStackManaValuesThisTurn.putAll(this.spellCastStackManaValuesThisTurn);
         this.spellNameCastCountsThisGame.forEach((k, v) ->
                 copy.spellNameCastCountsThisGame.put(k, new ConcurrentHashMap<>(v)));
         copy.commanderCastsFromCommandZoneThisGame.putAll(this.commanderCastsFromCommandZoneThisGame);
@@ -10535,12 +10391,9 @@ public class GameData {
         copy.spellsCastLastTurn.putAll(this.spellsCastLastTurn);
         this.spellsCastLastTurnCards.forEach((k, v) ->
                 copy.spellsCastLastTurnCards.put(k, new ArrayList<>(v)));
-        copy.manaSpentToCastSpellsThisTurn.putAll(this.manaSpentToCastSpellsThisTurn);
         copy.dayNight = this.dayNight;
         copy.monarchPlayerId = this.monarchPlayerId;
         copy.initiativePlayerId = this.initiativePlayerId;
-        copy.playersWhoseCreatureSpellsWereCounteredByOpponentsThisTurn
-                .addAll(this.playersWhoseCreatureSpellsWereCounteredByOpponentsThisTurn);
         copy.playersWithCityBlessing.addAll(this.playersWithCityBlessing);
         this.playerBuddyLists.forEach((playerId, buddies) -> {
             Set<CardSubtype> copiedBuddies = ConcurrentHashMap.newKeySet();
@@ -11306,9 +11159,6 @@ public class GameData {
         // --- Game log (share reference for simulation — not read during MCTS) ---
         copy.gameLog.addAll(this.gameLog);
 
-        this.crimeCandidatesThisTurn.forEach((key, entries) ->
-                copy.crimeCandidatesThisTurn.put(key,
-                        Collections.synchronizedList(new ArrayList<>(entries))));
         copy.plottedCardIds.addAll(this.plottedCardIds);
         copy.targetOpponentsDiscardThenDraw.active = this.targetOpponentsDiscardThenDraw.active;
         copy.targetOpponentsDiscardThenDraw.completed = this.targetOpponentsDiscardThenDraw.completed;

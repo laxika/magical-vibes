@@ -224,6 +224,7 @@ public class ActivatedAbilityExecutionService {
         abilityEntry.setTargetFilter(ability.getTargetFilter());
         gameData.stack.add(abilityEntry);
         targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData);
+        ActionEvents.crimeCommitted(gameData, abilityEntry);
         stateBasedActionService.performStateBasedActions(gameData);
         gameData.priorityPassedBy.clear();
         mutationCoordinator.invalidateAllPlayerViews(gameData);

@@ -468,18 +468,14 @@ public class CounterSupport {
         if (isAbility(target)) return;
         emitCounteredCue(gameData, target);
         emitCounteredOrFizzled(gameData, target);
-        if (!target.isCopy()
-                && target.getCard() != null
-                && CastingPermissionService.spellAsEffectsSeeIt(target).getCard().hasType(CardType.CREATURE)
-                && counteringPlayerId != null
-                && !counteringPlayerId.equals(target.getControllerId())) {
-            gameData.recordCreatureSpellCounteredByOpponentThisTurn(target.getControllerId());
-        }
         if (counteringPlayerId != null) {
             gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(new SpellEvent.Countered(counteringPlayerId)));
         }
         if (!target.isCopy()) {
-            gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(new SpellEvent.SpellCountered(target.getCasterId())));
+            boolean creatureSpell = target.getCard() != null
+                    && CastingPermissionService.spellAsEffectsSeeIt(target).getCard().hasType(CardType.CREATURE);
+            gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(
+                    new SpellEvent.SpellCountered(target.getCasterId(), counteringPlayerId, creatureSpell)));
         }
     }
 

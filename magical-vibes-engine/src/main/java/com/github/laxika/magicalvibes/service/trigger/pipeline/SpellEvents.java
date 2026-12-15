@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
+import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -120,11 +121,6 @@ public class SpellEvents {
                      ExiledCardEntry exiledFrom, boolean castFaceDown) {
         recordCastDuringResolution(gameData, spellCard, castingPlayerId);
         applyNextSpellRiders(gameData, spellCard, castingPlayerId, castFaceDown);
-        if (!gameData.wasArtifactSpellWhenCastThisTurn(spellCard.getId())
-                && gameQueryService.cardHasType(spellCard, CardType.ARTIFACT, gameData, castingPlayerId)) {
-            // A static grant made it an artifact spell (Encroaching Mycosynth); the card alone doesn't show it later.
-            gameData.recordArtifactSpellCast(spellCard.getId());
-        }
         emitSpellCastCue(gameData, spellCard);
         gameData.initializeCardIntensity(spellCard);
         Zone copyCreatedIn = gameData.castCopyCreationZones.remove(spellCard.getId());
@@ -138,7 +134,13 @@ public class SpellEvents {
         boolean fromAnotherPlayersHand = castZone == Zone.HAND && gameData.foreignHandOwnerId != null
                 && castingPlayerId.equals(gameData.foreignHandPlayPlayerId);
         StackEntry spellEntry = null;
+        // The spell that became cast: its card's entry, or a copy cast from where it was created (CR 707.12).
+        StackEntry castSpellEntry = null;
         for (StackEntry spell : gameData.stack) {
+            if (spell.getCard() != null && spell.getCard().getId().equals(spellCard.getId())
+                    && (!spell.isCopy() || spell.isCastCopy())) {
+                castSpellEntry = spell;
+            }
             if (copyCreatedIn != null && spell.isCopy() && spell.getCard() != null
                     && spell.getCard().getId().equals(spellCard.getId())) {
                 spell.setSourceZone(copyCreatedIn);
@@ -166,8 +168,7 @@ public class SpellEvents {
                 spellEntry = spell;
             }
         }
-        gameData.recordSpellColorsWhenCast(spellCard.getId(), castFaceDown ? Set.of()
-                : gameQueryService.getEffectiveCardColors(gameData, spellCard));
+        SpellEvent.AsCast asCast = asCast(gameData, spellCard, castingPlayerId, castSpellEntry, castFaceDown);
 
         boolean firstSpellOfGame = gameData.playersWhoCastFirstSpellInGame.add(castingPlayerId);
         Integer conspireCopies = gameData.conspiredSpellCopyCounts.remove(spellCard.getId());
@@ -192,7 +193,9 @@ public class SpellEvents {
                 castFaceDown, firstSpellOfGame, onStack && conspireCopies != null ? conspireCopies : 0,
                 onStack && casualtyCopies != null ? casualtyCopies : 0, onStack ? instantOrSorceryManaCopies : 0,
                 onStack ? spellOrAbilityManaCopies : 0, exiledFrom == null ? null : exiledFrom.copyScopeId(),
-                fromAnotherPlayersHand);
+                fromAnotherPlayersHand, asCast);
+        // Casting a spell that targets an opponent or what they control commits a crime as it is cast (CR 700.13).
+        ActionEvents.crimeCommitted(gameData, castSpellEntry);
         gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(castEvent));
 
         gameData.clearSpellCastManaSpent(spellCard.getId());
@@ -201,6 +204,49 @@ public class SpellEvents {
         gameData.clearSpellCastCreatureManaSpent(spellCard.getId());
 
         playerInputService.processNextMayAbility(gameData);
+    }
+
+    /**
+     * {@code spellCard} as it becomes cast (CR 601.2i), its costs paid (CR 601.2h): read before the records of its
+     * payment are cleared and before the effects that last until a spell is cast end, so a later change to the spell or
+     * the game doesn't change what the turn history says the cast was. {@code spellEntry} is the spell on the stack, or
+     * {@code null}.
+     */
+    private SpellEvent.AsCast asCast(GameData gameData, Card spellCard, UUID castingPlayerId, StackEntry spellEntry,
+                                     boolean castFaceDown) {
+        Set<CardColor> colors = castFaceDown ? Set.of() : gameQueryService.getEffectiveCardColors(gameData, spellCard);
+        int cardManaValue = gameData.manaValueOf(spellCard);
+        Integer manaValue = cardManaValue;
+        Integer stackManaValue = cardManaValue;
+        if (spellEntry != null) {
+            manaValue = gameData.spellManaValueOf(spellEntry);
+            ManaCost castCost = gameData.manaCostOf(spellCard);
+            int xSymbols = castCost == null ? 0 : castCost.getXSymbolCount();
+            stackManaValue = cardManaValue + xSymbols * Math.max(0, spellEntry.getXValue());
+        }
+        return new SpellEvent.AsCast(colors, manaValue, stackManaValue,
+                gameQueryService.cardHasType(spellCard, CardType.ARTIFACT, gameData, castingPlayerId),
+                spellEntry != null && spellEntry.wasKicked(),
+                spellEntry != null && spellEntry.isCastWithWarp(),
+                gameData.getSpellCastManaSpent(spellCard.getId()),
+                gameData.spellCastUsedTreasureMana(spellCard.getId()),
+                gameData.hasNextSpellConvokeGrant(castingPlayerId),
+                spellEntry != null && targetsCreature(gameData, spellEntry));
+    }
+
+    /** Whether {@code spellEntry} targets a permanent that is a creature now, an animated land among them. */
+    private boolean targetsCreature(GameData gameData, StackEntry spellEntry) {
+        List<UUID> targetIds = new ArrayList<>(spellEntry.getDeclaredTargetIds());
+        if (spellEntry.getTargetId() != null && !targetIds.contains(spellEntry.getTargetId())) {
+            targetIds.add(spellEntry.getTargetId());
+        }
+        for (UUID targetId : targetIds) {
+            Permanent target = gameQueryService.findPermanentById(gameData, targetId);
+            if (target != null && gameQueryService.isCreature(gameData, target)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

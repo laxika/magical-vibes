@@ -55,7 +55,7 @@ class SliverWeftwinderTest extends BaseCardTest {
 
         Permanent warpedSliver = findPermanent(player1, "Belligerent Sliver");
         assertThat(warpedSliver.isCastWithWarp()).isTrue();
-        assertThat(gd.spellWarpedThisTurn).isTrue();
+        assertThat(gd.spellWarpedThisTurn()).isTrue();
     }
 
     @Test

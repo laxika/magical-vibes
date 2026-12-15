@@ -1,13 +1,17 @@
 package com.github.laxika.magicalvibes.model.rules;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Zone;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -21,7 +25,12 @@ import java.util.stream.Stream;
  * <p>"From your hand" reads the caster's own hand: a spell cast or a land played from another player's hand (Sen
  * Triplets) wasn't cast or played from its player's hand, and was from somewhere other than it.
  *
- * <p>The counts the casting and land-play checks ask for are answered from {@link TurnHistory#fold}s.
+ * <p>What a spell was as it became cast, and how it was cast ({@link SpellEvent.AsCast}), is read from its cast event,
+ * never from its card now: a card cast again this turn is a new object (CR 400.7), whose latest cast is the one asked
+ * about by card id.
+ *
+ * <p>The counts the casting and land-play checks ask for, and the per-player casts and per-card latest casts the cost
+ * modifiers and predicates ask for, are answered from {@link TurnHistory#fold}s.
  */
 public final class CastHistory {
 
@@ -34,6 +43,48 @@ public final class CastHistory {
     private static final TurnHistory.Fold<Map<UUID, List<Card>>> LANDS_BY_PLAYER =
             cardsByPlayer(entry -> entry.event() instanceof SpellEvent.LandPlayed land
                     ? new PlayerCard(land.playingPlayerId(), land.landCard()) : null);
+
+    /** The spells each player cast, oldest first, by caster. */
+    private static final TurnHistory.Fold<Map<UUID, List<SpellEvent.Cast>>> CASTS_BY_CASTER = new TurnHistory.Fold<>() {
+        @Override
+        public Map<UUID, List<SpellEvent.Cast>> empty() {
+            return new HashMap<>();
+        }
+
+        @Override
+        public Map<UUID, List<SpellEvent.Cast>> copy(Map<UUID, List<SpellEvent.Cast>> answer) {
+            Map<UUID, List<SpellEvent.Cast>> copy = new HashMap<>();
+            answer.forEach((playerId, casts) -> copy.put(playerId, new ArrayList<>(casts)));
+            return copy;
+        }
+
+        @Override
+        public void add(Map<UUID, List<SpellEvent.Cast>> answer, TurnHistory.Entry entry) {
+            if (entry.event() instanceof SpellEvent.Cast cast) {
+                answer.computeIfAbsent(cast.castingPlayerId(), ignored -> new ArrayList<>()).add(cast);
+            }
+        }
+    };
+
+    /** The latest cast of each card, by card id. */
+    private static final TurnHistory.Fold<Map<UUID, SpellEvent.Cast>> LATEST_CAST_BY_CARD = new TurnHistory.Fold<>() {
+        @Override
+        public Map<UUID, SpellEvent.Cast> empty() {
+            return new HashMap<>();
+        }
+
+        @Override
+        public Map<UUID, SpellEvent.Cast> copy(Map<UUID, SpellEvent.Cast> answer) {
+            return new HashMap<>(answer);
+        }
+
+        @Override
+        public void add(Map<UUID, SpellEvent.Cast> answer, TurnHistory.Entry entry) {
+            if (entry.event() instanceof SpellEvent.Cast cast) {
+                answer.put(cast.spellCard().getId(), cast);
+            }
+        }
+    };
 
     private CastHistory() {
     }
@@ -79,7 +130,61 @@ public final class CastHistory {
         if (playerId == null) {
             return Stream.empty();
         }
-        return casts(history).filter(cast -> playerId.equals(cast.castingPlayerId()));
+        return history.fold(CASTS_BY_CASTER).getOrDefault(playerId, List.of()).stream();
+    }
+
+    /** The latest cast of the card {@code cardId}, or {@code null} when it wasn't cast. */
+    public static SpellEvent.Cast latestCastOf(TurnHistory history, UUID cardId) {
+        return cardId == null ? null : history.fold(LATEST_CAST_BY_CARD).get(cardId);
+    }
+
+    /**
+     * The colors the card {@code cardId}'s latest cast had as it became cast, or {@code null} when it wasn't cast or
+     * they weren't recorded.
+     */
+    public static Set<CardColor> colorsWhenCast(TurnHistory history, UUID cardId) {
+        SpellEvent.Cast cast = latestCastOf(history, cardId);
+        return cast == null ? null : cast.asCast().colors();
+    }
+
+    /** Whether the card {@code cardId}'s latest cast was of an artifact spell, printed or granted. */
+    public static boolean castAsArtifact(TurnHistory history, UUID cardId) {
+        SpellEvent.Cast cast = latestCastOf(history, cardId);
+        return cast != null && (cast.asCast().artifact() || cast.spellCard().hasType(CardType.ARTIFACT));
+    }
+
+    /** Whether mana a Treasure produced was spent on the card {@code cardId}'s latest cast. */
+    public static boolean castUsingTreasureMana(TurnHistory history, UUID cardId) {
+        SpellEvent.Cast cast = latestCastOf(history, cardId);
+        return cast != null && cast.asCast().treasureManaSpent();
+    }
+
+    /** Whether the card {@code cardId}'s latest cast had convoke from a "next spell has convoke" grant. */
+    public static boolean castWithConvokeGrant(TurnHistory history, UUID cardId) {
+        SpellEvent.Cast cast = latestCastOf(history, cardId);
+        return cast != null && cast.asCast().convokeGranted();
+    }
+
+    /** The ids of the kicked spells {@code playerId} cast (CR 702.33d). */
+    public static Set<UUID> kickedSpellIds(TurnHistory history, UUID playerId) {
+        return castsBy(history, playerId).filter(cast -> cast.asCast().kicked())
+                .map(cast -> cast.spellCard().getId()).collect(Collectors.toUnmodifiableSet());
+    }
+
+    /** The mana {@code playerId} spent to cast spells. */
+    public static int manaSpentToCast(TurnHistory history, UUID playerId) {
+        return castsBy(history, playerId).mapToInt(cast -> cast.asCast().manaSpent()).sum();
+    }
+
+    /** Whether {@code playerId} cast a spell that targeted a creature as it became cast. */
+    public static boolean castTargetingCreature(TurnHistory history, UUID playerId) {
+        return castsBy(history, playerId).anyMatch(cast -> cast.asCast().targetsCreature());
+    }
+
+    /** Whether a spell was cast for its warp cost (CR 702.185a), by any player. */
+    public static boolean spellWarped(TurnHistory history) {
+        return history.fold(CASTS_BY_CASTER).values().stream().flatMap(List::stream)
+                .anyMatch(cast -> cast.asCast().warped());
     }
 
     /** The cards of the spells {@code playerId} cast, oldest first. */

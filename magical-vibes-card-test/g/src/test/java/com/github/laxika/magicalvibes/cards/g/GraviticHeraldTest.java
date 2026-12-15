@@ -54,7 +54,7 @@ class GraviticHeraldTest extends BaseCardTest {
         Permanent warpedGrizzly = gqs.findPermanentById(gd,
                 harness.getPermanentId(player1, "Grizzly Bears"));
         assertThat(warpedGrizzly.isCastWithWarp()).isTrue();
-        assertThat(gd.spellWarpedThisTurn).isTrue();
+        assertThat(gd.spellWarpedThisTurn()).isTrue();
     }
 
     @Test

@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
+import com.github.laxika.magicalvibes.model.rules.StackHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DayNight;
@@ -1525,7 +1526,7 @@ public class ConditionEvaluationService {
                     && targetLegalityService.matchesStackEntryPredicate(gameData, ctx.triggeringSpell(),
                     matches.filter(), ctx.controllerId(), ctx.sourcePermanent());
             case VoidCondition ignored ->
-                    DepartureHistory.nonlandPermanentLeft(gameData.turnHistory()) || gameData.spellWarpedThisTurn;
+                    DepartureHistory.nonlandPermanentLeft(gameData.turnHistory()) || gameData.spellWarpedThisTurn();
             case DidntActivateLoyaltyAbilityThisTurn ignored ->
                     ctx.controllerId() != null
                             && !ActivationHistory.activatedBy(gameData.turnHistory(), ctx.controllerId(),
@@ -1716,9 +1717,7 @@ public class ConditionEvaluationService {
                     ctx.controllerId() != null && gameQueryService.hasControllerCastThreeOrMoreSpellsThisTurn(
                             gameData, ctx.controllerId(), c.filter());
             case ControllerCreatureSpellCounteredByOpponentThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && gameData.playersWhoseCreatureSpellsWereCounteredByOpponentsThisTurn
-                            .contains(ctx.controllerId());
+                    StackHistory.creatureSpellCounteredByOpponent(gameData.turnHistory(), ctx.controllerId());
             case ControllerDidntPlayCardFromExileThisTurn ignored ->
                     ctx.controllerId() != null
                             && !CastHistory.playedCardFromExile(gameData.turnHistory(), ctx.controllerId());

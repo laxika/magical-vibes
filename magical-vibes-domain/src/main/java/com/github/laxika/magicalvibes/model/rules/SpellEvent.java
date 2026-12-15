@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.model.rules;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -9,6 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -47,16 +49,29 @@ public sealed interface SpellEvent extends RulesEvent {
      *                                copy effect's "a card exiled with this" abilities trigger (CR 607.1, 707.7)
      * @param fromAnotherPlayersHand  whether it was cast from a hand that isn't its caster's (Sen Triplets): a card in
      *                                a hand is in its owner's (CR 400.3), so that hand is another player's
+     * @param asCast                  what the spell was and how it was cast as it became cast ({@link AsCast#UNKNOWN}
+     *                                when that wasn't recorded)
      */
     record Cast(Card spellCard, UUID castingPlayerId, Zone castZone, UUID exiledSourcePermanentId,
                 boolean castFaceDown, boolean firstSpellOfGame, int conspireCopies, int casualtyCopies,
                 int instantOrSorceryManaCopies, int spellOrAbilityManaCopies, UUID exiledCopyScopeId,
-                boolean fromAnotherPlayersHand)
+                boolean fromAnotherPlayersHand, AsCast asCast)
             implements SpellEvent {
 
         public Cast {
             Objects.requireNonNull(spellCard, "spellCard");
             Objects.requireNonNull(castingPlayerId, "castingPlayerId");
+            Objects.requireNonNull(asCast, "asCast");
+        }
+
+        /** A spell whose characteristics and payment as it became cast weren't recorded. */
+        public Cast(Card spellCard, UUID castingPlayerId, Zone castZone, UUID exiledSourcePermanentId,
+                    boolean castFaceDown, boolean firstSpellOfGame, int conspireCopies, int casualtyCopies,
+                    int instantOrSorceryManaCopies, int spellOrAbilityManaCopies, UUID exiledCopyScopeId,
+                    boolean fromAnotherPlayersHand) {
+            this(spellCard, castingPlayerId, castZone, exiledSourcePermanentId, castFaceDown, firstSpellOfGame,
+                    conspireCopies, casualtyCopies, instantOrSorceryManaCopies, spellOrAbilityManaCopies,
+                    exiledCopyScopeId, fromAnotherPlayersHand, AsCast.UNKNOWN);
         }
 
         /** A spell cast from no copy effect's exile and not from another player's hand. */
@@ -87,6 +102,36 @@ public sealed interface SpellEvent extends RulesEvent {
         }
     }
 
+    /**
+     * A spell as it became cast (CR 601.2i), once its costs were paid (CR 601.2h): its characteristics then, which no
+     * later effect changes, and what was chosen and spent to cast it.
+     *
+     * @param colors            its colors (none for a spell cast face down, CR 708.2a), or {@code null} when not recorded
+     * @param manaValue         its mana value on the stack (CR 202.3e: X counted with the value chosen; 0 face down,
+     *                          CR 708.4), or {@code null} when not recorded
+     * @param stackManaValue    its card's mana value with each {X} of its mana cost counted as the X chosen, never less
+     *                          than none, or {@code null} when not recorded
+     * @param artifact          whether it was an artifact spell, printed or by a static grant (Encroaching Mycosynth)
+     * @param kicked            whether it was kicked (CR 702.33d)
+     * @param warped            whether its warp cost was paid (CR 702.185a)
+     * @param manaSpent         the mana spent to cast it
+     * @param treasureManaSpent whether mana a Treasure produced was spent to cast it
+     * @param convokeGranted    whether its caster held a "the next spell you cast this turn has convoke" grant
+     * @param targetsCreature   whether it targeted a permanent that was a creature as it became cast
+     */
+    record AsCast(Set<CardColor> colors, Integer manaValue, Integer stackManaValue, boolean artifact,
+                  boolean kicked, boolean warped, int manaSpent, boolean treasureManaSpent, boolean convokeGranted,
+                  boolean targetsCreature) {
+
+        /** Nothing recorded: the readers fall back to the spell's card. */
+        public static final AsCast UNKNOWN =
+                new AsCast(null, null, null, false, false, false, 0, false, false, false);
+
+        public AsCast {
+            colors = colors == null ? null : Set.copyOf(colors);
+        }
+    }
+
     /** A player copied a spell (CR 707.10): {@code copy} is the copy on the stack. */
     record Copied(StackEntry copy, UUID copyingPlayerId) implements SpellEvent {
 
@@ -105,8 +150,20 @@ public sealed interface SpellEvent extends RulesEvent {
         }
     }
 
-    /** A spell {@code spellControllerId} controls was countered. */
-    record SpellCountered(UUID spellControllerId) implements SpellEvent {
+    /**
+     * A spell {@code spellControllerId} controls was countered (CR 701.6a).
+     *
+     * @param spellControllerId  the countered spell's controller
+     * @param counteringPlayerId the controller of the spell or ability that countered it, or {@code null}
+     * @param creatureSpell      whether it was a creature spell as effects saw it
+     */
+    record SpellCountered(UUID spellControllerId, UUID counteringPlayerId, boolean creatureSpell)
+            implements SpellEvent {
+
+        /** A countered noncreature spell, by no known player. */
+        public SpellCountered(UUID spellControllerId) {
+            this(spellControllerId, null, false);
+        }
 
         @Override
         public SpellCountered deepCopy() {

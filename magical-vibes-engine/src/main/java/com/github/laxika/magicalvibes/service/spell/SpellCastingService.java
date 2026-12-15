@@ -13292,7 +13292,7 @@ public class SpellCastingService {
         stackEntry.setAlternateCost(alternateCost != null);
         stampCastDuringMainPhase(gameData, stackEntry, playerId);
         gameData.stack.add(stackEntry);
-        recordSpellCastPreservingEntryCounters(gameData, playerId, castCard, false);
+        recordSpellCastPreservingEntryCounters(gameData, playerId, castCard);
         gameData.priorityPassedBy.clear();
 
         gameLogService.append(gameData, GameLog.textCardText(
@@ -15863,36 +15863,11 @@ public class SpellCastingService {
      * Keeps this cast's payment and permission grants when recording the cast consumes other entry grants. A stale
      * grant of an earlier cast was already dropped as this cast started ({@link GameData#clearSpellEntryGrants}).
      */
-    private void recordSpellCastPreservingEntryCounters(GameData gameData, UUID playerId, Card card,
-                                                        boolean castWithWarp) {
+    private void recordSpellCastPreservingEntryCounters(GameData gameData, UUID playerId, Card card) {
         Integer entryCounters = gameData.spellAdditionalEnterCounters.remove(card.getId());
-        gameData.recordSpellCast(playerId, card, castWithWarp);
-        recordCastTargetingCurrentCreature(gameData, playerId, card);
+        gameData.recordSpellCast(playerId, card);
         if (entryCounters != null) {
             gameData.spellAdditionalEnterCounters.merge(card.getId(), entryCounters, Integer::sum);
-        }
-    }
-
-    /** A spell targeting a permanent that is a creature right now (an animated land) targets a creature. */
-    private void recordCastTargetingCurrentCreature(GameData gameData, UUID playerId, Card card) {
-        for (int i = gameData.stack.size() - 1; i >= 0; i--) {
-            StackEntry entry = gameData.stack.get(i);
-            if (entry.getCard() == null || !entry.getCard().getId().equals(card.getId())
-                    || !playerId.equals(entry.getControllerId())) {
-                continue;
-            }
-            List<UUID> spellTargetIds = new ArrayList<>(entry.getDeclaredTargetIds());
-            if (entry.getTargetId() != null && !spellTargetIds.contains(entry.getTargetId())) {
-                spellTargetIds.add(entry.getTargetId());
-            }
-            for (UUID spellTargetId : spellTargetIds) {
-                Permanent targetPermanent = gameQueryService.findPermanentById(gameData, spellTargetId);
-                if (targetPermanent != null && gameQueryService.isCreature(gameData, targetPermanent)) {
-                    gameData.recordSpellCastTargetingCreature(playerId, card.getId());
-                    return;
-                }
-            }
-            return;
         }
     }
 
@@ -17637,11 +17612,7 @@ public class SpellCastingService {
             gameData.commanderTaxByCardId.merge(commanderId, 2, Integer::sum);
         }
         stampLatestCastDuringMainPhase(gameData, playerId, card);
-        if (castEntry != null) {
-            gameData.recordSpellManaValueWhenCast(castCharacteristics.getId(), gameData.spellManaValueOf(castEntry));
-        }
-        recordSpellCastPreservingEntryCounters(gameData, playerId, castCharacteristics,
-                castEntry != null && castEntry.isCastWithWarp());
+        recordSpellCastPreservingEntryCounters(gameData, playerId, castCharacteristics);
         gameData.priorityPassedBy.clear();
         if (castEntry != null && gameData.wordOfCommandCardId != null
                 && gameData.wordOfCommandCardId.equals(card.getId())) {
@@ -17712,7 +17683,6 @@ public class SpellCastingService {
                     .anyMatch(permanent -> gameQueryService.effectiveCreatureSubtypes(gameData, permanent)
                             .contains(CardSubtype.FAERIE));
             castEntry.setControlledFaerieAsCast(controlledFaerie);
-            ActionEvents.crimeCommitted(gameData, castEntry);
         }
         if (commandCast) {
             spellEvents.cast(
