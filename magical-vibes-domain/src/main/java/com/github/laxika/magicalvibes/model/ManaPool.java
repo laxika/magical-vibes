@@ -129,8 +129,6 @@ public class ManaPool {
     private int myrOnlyColorless;
     /** Per-subtype colorless mana spendable only for matching spells or abilities. */
     private final Map<CardSubtype, Integer> colorlessSubtypeSpellOrAbilityMana = new HashMap<>();
-    /** Mana spendable only for colorless spells, colorless permanent abilities, or costs containing {C}. */
-    private int promotedColorlessSpellOrPermanentAbilityMana;
     /** Colorless mana spendable only to cast colorless spells. */
     private int colorlessSpellOnlyColorless;
     /** The subset of colorless-spell-only mana temporarily exposed during an eligible spell payment. */
@@ -479,7 +477,6 @@ public class ManaPool {
         powerstoneOnlyColorless += source.powerstoneOnlyColorless;
         persistentPowerstoneOnlyColorless += source.persistentPowerstoneOnlyColorless;
         myrOnlyColorless += source.myrOnlyColorless;
-        promotedColorlessSpellOrPermanentAbilityMana += source.promotedColorlessSpellOrPermanentAbilityMana;
         colorlessSpellOnlyColorless += source.colorlessSpellOnlyColorless;
         promotedColorlessSpellOnlyColorless += source.promotedColorlessSpellOnlyColorless;
         legendarySpellOnlyColorless += source.legendarySpellOnlyColorless;
@@ -560,7 +557,6 @@ public class ManaPool {
         this.persistentPowerstoneOnlyColorless = source.persistentPowerstoneOnlyColorless;
         this.myrOnlyColorless = source.myrOnlyColorless;
         colorlessSubtypeSpellOrAbilityMana.putAll(source.colorlessSubtypeSpellOrAbilityMana);
-        this.promotedColorlessSpellOrPermanentAbilityMana = source.promotedColorlessSpellOrPermanentAbilityMana;
         this.colorlessSpellOnlyColorless = source.colorlessSpellOnlyColorless;
         this.promotedColorlessSpellOnlyColorless = source.promotedColorlessSpellOnlyColorless;
         this.legendarySpellOnlyColorless = source.legendarySpellOnlyColorless;
@@ -821,29 +817,12 @@ public class ManaPool {
         return count(ManaSourceTrait.LEGENDARY);
     }
 
-    /** Spends {@code amount} mana produced by legendary sources. */
-    public void removeLegendarySourceMana(int amount) {
-        if (amount > getLegendarySourceManaTotal()) {
-            throw new IllegalStateException("Not enough mana from legendary sources");
-        }
-        spendMatching(unit -> unit.has(ManaSourceTrait.LEGENDARY), amount);
-    }
-
     public int getBasicLandMana(ManaColor color) {
         return count(color, ManaSourceTrait.BASIC_LAND);
     }
 
     public int getBasicLandManaTotal() {
         return count(ManaSourceTrait.BASIC_LAND);
-    }
-
-    /**
-     * Creates a pool holding only the mana in this pool that basic lands produced, with its provenance and
-     * this pool's spending permissions. Pay from it inside a {@link #beginSpendLog() spend log} and hand the
-     * result to {@link #spendUnits}.
-     */
-    public ManaPool copyBasicLandMana() {
-        return copyUnitsWith(ManaSourceTrait.BASIC_LAND);
     }
 
     /** A pool holding only this pool's units from a source with {@code trait}, plus its spending permissions. */
@@ -981,57 +960,6 @@ public class ManaPool {
         return count(ManaSourceTrait.SNOW);
     }
 
-    /** Changes the color of one snow mana of color {@code from} to {@code to}, keeping its other properties. */
-    public boolean convertSnowMana(ManaColor from, ManaColor to) {
-        if (from == to || getSnowMana(from) <= 0) {
-            return false;
-        }
-        recolor(unit -> unit.color() == from && unit.has(ManaSourceTrait.SNOW), to);
-        return true;
-    }
-
-    /** Spends one snow mana of the given color, if available. */
-    public void removeSnowMana(ManaColor color) {
-        if (getSnowMana(color) > 0) {
-            spendMatching(unit -> unit.color() == color && unit.has(ManaSourceTrait.SNOW), 1);
-        }
-    }
-
-    /** Spends up to {@code amount} snow mana, taking colors in {@link ManaColor} order. */
-    public void removeSnowMana(int amount) {
-        for (ManaColor color : ManaColor.values()) {
-            int toRemove = Math.min(amount, getSnowMana(color));
-            for (int i = 0; i < toRemove; i++) {
-                removeSnowMana(color);
-            }
-            amount -= toRemove;
-            if (amount == 0) {
-                return;
-            }
-        }
-    }
-
-    /**
-     * Converts one unit of {@code from} mana to {@code to}, keeping its provenance and expiry: for paying under
-     * a permission to spend mana as though it were another color (CR 609.4b). The unit is the one spending
-     * would pick. Not a spend: a spend log open on this pool records the original unit if the converted one
-     * is spent later.
-     */
-    public void convert(ManaColor from, ManaColor to) {
-        recolor(unit -> unit.color() == from, to);
-    }
-
-    private void recolor(Predicate<ManaUnit> filter, ManaColor to) {
-        ManaUnit unit = units.candidates(filter, spendOrder()).stream().findFirst()
-                .orElseThrow(() -> new IllegalStateException("No mana to convert to " + to));
-        units.take(unit, 1);
-        ManaUnit converted = unit.withColor(to);
-        units.add(converted, 1);
-        for (SpendLog log : openSpendLogs) {
-            log.recolored(unit, converted);
-        }
-    }
-
     private Comparator<ManaUnit> spendOrder() {
         return ManaUnitStore.spendOrder(keptTraits);
     }
@@ -1071,8 +999,8 @@ public class ManaPool {
     }
 
     /**
-     * Closes the most recently opened spend log and returns the units spent while it was open. A unit converted
-     * to another color while the log was open is reported as the unit it was before the conversion.
+     * Closes the most recently opened spend log and returns the units spent while it was open. Mana spent as
+     * though it were another color (CR 609.4b) is recorded as the mana it is.
      */
     public ManaPayment endSpendLog() {
         if (openSpendLogs.isEmpty()) {
@@ -1096,40 +1024,13 @@ public class ManaPool {
         return endSpendLog();
     }
 
-    /**
-     * The units spent while a spend log is open. Tracks units converted to another color so that a converted
-     * unit spent later is recorded as the unit it was converted from.
-     */
+    /** The units spent while a spend log is open. */
     private static final class SpendLog {
 
         private final LinkedHashMap<ManaUnit, Integer> spent = new LinkedHashMap<>();
-        /** For each converted unit kind, the original units it stands for. */
-        private final Map<ManaUnit, LinkedHashMap<ManaUnit, Integer>> originals = new HashMap<>();
-
-        void recolored(ManaUnit from, ManaUnit to) {
-            ManaUnit original = takeOriginal(from);
-            if (!original.equals(to)) {
-                originals.computeIfAbsent(to, ignored -> new LinkedHashMap<>()).merge(original, 1, Integer::sum);
-            }
-        }
 
         void spent(ManaUnit unit, int amount) {
-            for (int i = 0; i < amount; i++) {
-                spent.merge(takeOriginal(unit), 1, Integer::sum);
-            }
-        }
-
-        /** The original unit one unit of kind {@code unit} stands for, consuming that record. */
-        private ManaUnit takeOriginal(ManaUnit unit) {
-            LinkedHashMap<ManaUnit, Integer> stood = originals.get(unit);
-            if (stood == null || stood.isEmpty()) {
-                return unit;
-            }
-            ManaUnit original = stood.keySet().iterator().next();
-            if (stood.merge(original, -1, Integer::sum) == 0) {
-                stood.remove(original);
-            }
-            return original;
+            spent.merge(unit, amount, Integer::sum);
         }
 
         ManaPayment payment() {
@@ -1187,7 +1088,6 @@ public class ManaPool {
         persistentPowerstoneOnlyColorless = 0;
         myrOnlyColorless = 0;
         colorlessSubtypeSpellOrAbilityMana.clear();
-        promotedColorlessSpellOrPermanentAbilityMana = 0;
         colorlessSpellOnlyColorless = 0;
         promotedColorlessSpellOnlyColorless = 0;
         legendarySpellOnlyColorless = 0;
@@ -1599,10 +1499,17 @@ public class ManaPool {
      * @throws IllegalStateException if the pool holds no mana of that color
      */
     public void remove(ManaColor color) {
-        spendMatching(unit -> unit.color() == color, 1);
-        if (color == ManaColor.COLORLESS && promotedColorlessSpellOrPermanentAbilityMana > 0) {
-            promotedColorlessSpellOrPermanentAbilityMana--;
-        }
+        removeMatching(color, unit -> unit.color() == color);
+    }
+
+    /**
+     * Spends one unit of {@code color} mana matching {@code filter}, the one {@link ManaUnitStore#spendOrder spend
+     * order} picks, as {@link #remove(ManaColor)} does.
+     *
+     * @throws IllegalStateException if no such unit is in the pool
+     */
+    void removeMatching(ManaColor color, Predicate<ManaUnit> filter) {
+        spendMatching(unit -> unit.color() == color && filter.test(unit), 1);
         int promotedLandAbilityOnly = promotedLandAbilityOnlyMana.getOrDefault(color, 0);
         if (promotedLandAbilityOnly > 0) {
             promotedLandAbilityOnlyMana.put(color, promotedLandAbilityOnly - 1);
@@ -2473,27 +2380,9 @@ public class ManaPool {
         colorlessSubtypeSpellOrAbilityMana.merge(null, amount, Integer::sum);
     }
 
-
-
-    /** Temporarily makes this restricted mana regular colorless mana for one eligible payment. */
-    public int promoteColorlessSpellOrPermanentAbilityMana() {
-        int amount = getColorlessSpellOrPermanentAbilityMana();
-        if (amount > 0) {
-            colorlessSubtypeSpellOrAbilityMana.remove(null);
-            units.adjust(ManaColor.COLORLESS, amount);
-            promotedColorlessSpellOrPermanentAbilityMana += amount;
-        }
-        return amount;
-    }
-
-    /** Returns unspent temporarily promoted mana to its restricted bucket. */
-    public void restorePromotedColorlessSpellOrPermanentAbilityMana() {
-        if (promotedColorlessSpellOrPermanentAbilityMana <= 0) {
-            return;
-        }
-        units.adjust(ManaColor.COLORLESS, -promotedColorlessSpellOrPermanentAbilityMana);
-        colorlessSubtypeSpellOrAbilityMana.merge(null, promotedColorlessSpellOrPermanentAbilityMana, Integer::sum);
-        promotedColorlessSpellOrPermanentAbilityMana = 0;
+    /** Spends {@code amount} mana that can be spent only on colorless spells, colorless permanents' abilities or {C}. */
+    public void removeColorlessSpellOrPermanentAbilityMana(int amount) {
+        removeColorlessSubtypeSpellOrAbilityMana(null, amount);
     }
 
     public int getColorlessSpellOnlyMana() {

@@ -111,3 +111,11 @@ before/after diffs), with the rules behaviour unchanged unless a bug is found (t
   restricted bucket has no unit, so its provenance is dropped (a Cave's restricted mana isn't Cave mana spent,
   snow-sourced restricted mana can't pay {S}); restore it as each bucket becomes units. Tag wrappers
   (`addSnowManaTag`, `addCreatureMana`, ...) remain for ChoiceHandlerService, AiManaManager, the harness.
+- **Step 3.** `ManaPaymentSolver` (package-private; max flow to check, min-cost flow to pay, {2/W}-style hybrids
+  split outside the network) replaces `ManaCost`'s greedy core (4.5k → 2.6k lines, 44 methods deleted, no pool
+  copies). `ManaSpendContext(Purpose, source card, Bucket set, subtypes, AnyManaSpending)`; the 54 boolean-flag
+  overloads remain and build a context. Restricted buckets are ranked solver supplies; most promote/restore pairs
+  remain (only colorless-spell-or-permanent-ability became a direct supply). Fixes: exact payment (greedy {S}/hybrid
+  starvation, {2/W}); CR 609.4b mana spent as though another colour stays its colour (Soul Burn under Lattice);
+  restricted colorless mana pays {C}; permissions apply to restricted mana; multi-{X} abilities no longer multiply
+  the additional cost. Speed unchanged. Restricted mana as units deferred to step 4.

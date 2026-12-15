@@ -5,8 +5,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -1024,6 +1029,450 @@ class ManaCostTest {
             assertThat(cost.canPayWithSpending(pool, 0, AnyManaSpending.NONE)).isFalse();
             assertThat(cost.canPayWithSpending(pool, 0, AnyManaSpending.AS_THOUGH_ANY_COLOR)).isTrue();
             assertThat(cost.canPayWithSpending(pool, 1, AnyManaSpending.AS_THOUGH_ANY_COLOR)).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("Exact payment")
+    class ExactPayment {
+
+        @Test
+        @DisplayName("A hybrid symbol takes the color the other symbols don't need")
+        void hybridTakesTheColorTheOtherSymbolsDoNotNeed() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.WHITE, 1);
+            pool.add(ManaColor.BLUE, 1);
+            ManaCost cost = new ManaCost("{W/U}{W}");
+
+            assertThat(cost.canPay(pool)).isTrue();
+            cost.pay(pool);
+
+            assertThat(pool.getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("Two hybrid symbols sharing a color are paid from the colors each needs")
+        void overlappingHybridsArePaidWithoutStarvingEachOther() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.WHITE, 1);
+            pool.add(ManaColor.BLUE, 1);
+            ManaCost cost = new ManaCost("{W/U}{W/B}");
+
+            assertThat(cost.canPay(pool)).isTrue();
+            cost.pay(pool);
+
+            assertThat(pool.getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("{S} is paid with snow mana of a color the colored symbols don't need")
+        void snowSymbolLeavesTheSnowManaAColoredSymbolNeeds() {
+            ManaPool pool = new ManaPool();
+            pool.addSnowMana(ManaColor.WHITE, 1);
+            pool.addSnowMana(ManaColor.GREEN, 1);
+            ManaCost cost = new ManaCost("{S}{W}");
+
+            assertThat(cost.canPay(pool)).isTrue();
+            cost.pay(pool);
+
+            assertThat(pool.getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A {2/W} symbol is paid with white when white is spare, else with two mana")
+        void monoHybridPaysWithColorOrTwoGeneric() {
+            ManaPool withWhite = new ManaPool();
+            withWhite.add(ManaColor.WHITE, 1);
+            withWhite.add(ManaColor.RED, 1);
+            ManaCost cost = new ManaCost("{2/W}");
+
+            cost.pay(withWhite);
+            assertThat(withWhite.get(ManaColor.WHITE)).isZero();
+            assertThat(withWhite.get(ManaColor.RED)).isEqualTo(1);
+
+            ManaPool withoutWhite = new ManaPool();
+            withoutWhite.add(ManaColor.RED, 2);
+            assertThat(cost.canPay(withoutWhite)).isTrue();
+            cost.pay(withoutWhite);
+            assertThat(withoutWhite.getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A {2/W} symbol is paid with two mana when the only white is needed for a {W}")
+        void monoHybridLeavesTheWhiteAColoredSymbolNeeds() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.WHITE, 1);
+            pool.add(ManaColor.RED, 2);
+            ManaCost cost = new ManaCost("{2/W}{W}");
+
+            assertThat(cost.canPay(pool)).isTrue();
+            cost.pay(pool);
+
+            assertThat(pool.getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("{C} must be paid with colorless mana")
+        void colorlessSymbolNeedsColorlessMana() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.RED, 3);
+            ManaCost cost = new ManaCost("{C}{1}");
+
+            assertThat(cost.canPay(pool)).isFalse();
+            pool.add(ManaColor.COLORLESS, 1);
+            assertThat(cost.canPay(pool)).isTrue();
+            cost.pay(pool);
+
+            assertThat(pool.get(ManaColor.COLORLESS)).isZero();
+            assertThat(pool.get(ManaColor.RED)).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("Generic mana is paid with colorless mana before colored mana")
+        void genericPrefersColorless() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.COLORLESS, 1);
+            pool.add(ManaColor.GREEN, 1);
+
+            new ManaCost("{1}").pay(pool);
+
+            assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("Checking a cost leaves the pool untouched")
+        void canPayDoesNotChangeThePool() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.WHITE, 1);
+            pool.addSnowMana(ManaColor.BLUE, 2);
+            pool.addArtifactOnlyColorless(1);
+
+            new ManaCost("{S}{W/U}{2}").canPay(pool);
+
+            assertThat(pool.get(ManaColor.WHITE)).isEqualTo(1);
+            assertThat(pool.getSnowMana(ManaColor.BLUE)).isEqualTo(2);
+            assertThat(pool.getArtifactOnlyColorless()).isEqualTo(1);
+        }
+    }
+
+    @Nested
+    @DisplayName("Spending context")
+    class SpendingContext {
+
+        @Test
+        @DisplayName("Mana restricted to artifacts is spent before unrestricted mana on an artifact")
+        void restrictedManaIsSpentFirst() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.COLORLESS, 1);
+            pool.addArtifactOnlyColorless(1);
+            ManaSpendContext artifact = ManaSpendContext.of(ManaSpendContext.Purpose.SPELL)
+                    .accepting(ManaSpendContext.Bucket.ARTIFACT);
+
+            new ManaCost("{1}").pay(pool, artifact, 0, 0);
+
+            assertThat(pool.getArtifactOnlyColorless()).isZero();
+            assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("Mana restricted to artifacts can't pay for a payment that doesn't accept it")
+        void restrictedManaNeedsItsContext() {
+            ManaPool pool = new ManaPool();
+            pool.addArtifactOnlyColorless(2);
+            ManaCost cost = new ManaCost("{2}");
+
+            assertThat(cost.canPay(pool, ManaSpendContext.NONE, 0, 0)).isFalse();
+            assertThat(cost.canPay(pool, ManaSpendContext.NONE.accepting(ManaSpendContext.Bucket.ARTIFACT), 0, 0))
+                    .isTrue();
+        }
+
+        @Test
+        @DisplayName("Powerstone mana can pay a {C} symbol of an artifact spell")
+        void powerstoneManaPaysColorlessSymbol() {
+            ManaPool pool = new ManaPool();
+            pool.addPowerstoneOnlyColorless(1);
+            ManaSpendContext artifact = ManaSpendContext.of(ManaSpendContext.Purpose.SPELL)
+                    .accepting(ManaSpendContext.Bucket.ARTIFACT, ManaSpendContext.Bucket.POWERSTONE);
+            ManaCost cost = new ManaCost("{C}");
+
+            assertThat(cost.canPay(pool, artifact, 0, 0)).isTrue();
+            cost.pay(pool, artifact, 0, 0);
+
+            assertThat(pool.getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("Mana for colorless spells or colorless permanents' abilities pays a cost with {C}")
+        void colorlessSpellOrAbilityManaPaysCostWithColorlessSymbol() {
+            ManaPool pool = new ManaPool();
+            pool.addColorlessSpellOrPermanentAbilityMana(1);
+            pool.add(ManaColor.RED, 1);
+            ManaCost cost = new ManaCost("{C}{R}");
+
+            assertThat(cost.canPay(pool)).isTrue();
+            cost.pay(pool);
+
+            assertThat(pool.getTotalAllMana()).isZero();
+            assertThat(new ManaCost("{1}").canPay(withColorlessSpellOrAbilityMana(), ManaSpendContext.NONE, 0, 0))
+                    .isFalse();
+        }
+
+        private ManaPool withColorlessSpellOrAbilityMana() {
+            ManaPool pool = new ManaPool();
+            pool.addColorlessSpellOrPermanentAbilityMana(1);
+            return pool;
+        }
+
+        @Test
+        @DisplayName("Mana that may be spent as though it were any color pays restricted-bucket mana's color too")
+        void spendingPermissionAppliesToRestrictedMana() {
+            ManaPool pool = new ManaPool();
+            pool.addArtifactOnlyColorless(1);
+            pool.setAllManaSpendableAsAnyColor(true);
+            ManaSpendContext artifact = ManaSpendContext.NONE.accepting(ManaSpendContext.Bucket.ARTIFACT);
+
+            assertThat(new ManaCost("{U}").canPay(pool, artifact, 0, 0)).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("Spending mana as though it were another color")
+    class SpendingAsThoughAnotherColor {
+
+        @Test
+        @DisplayName("All mana spendable as any color pays every colored symbol")
+        void allManaAsAnyColor() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.COLORLESS, 2);
+            pool.setAllManaSpendableAsAnyColor(true);
+            ManaCost cost = new ManaCost("{U}{B}");
+
+            assertThat(cost.canPay(pool)).isTrue();
+            cost.pay(pool);
+
+            assertThat(pool.getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("Under Celestial Dawn white pays any color and other colors pay only generic")
+        void celestialDawn() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.BLUE, 1);
+            pool.setWhiteSpendableAsAnyColor(true);
+
+            assertThat(new ManaCost("{U}").canPay(pool)).isFalse();
+            assertThat(new ManaCost("{1}").canPay(pool)).isTrue();
+
+            pool.add(ManaColor.WHITE, 1);
+            assertThat(new ManaCost("{U}{1}").canPay(pool)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Mana spent under a permission stays its own color")
+        void spentManaKeepsItsColor() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.COLORLESS, 1);
+            pool.setAllManaSpendableAsAnyColor(true);
+
+            ManaPayment payment = new ManaCost("{B}").pay(pool, ManaSpendContext.NONE, 0, 0);
+
+            assertThat(payment.units()).containsOnlyKeys(ManaUnit.plain(ManaColor.COLORLESS));
+            assertThat(pool.get(ManaColor.BLACK)).isZero();
+        }
+
+        @Test
+        @DisplayName("Mana spent on X as though it were a restricted color is counted as its own color")
+        void xPaidUnderPermissionIsReportedByActualColor() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.COLORLESS, 1);
+            pool.add(ManaColor.RED, 1);
+            pool.setAllManaSpendableAsAnyColor(true);
+            ManaCost cost = new ManaCost("{X}{R}");
+
+            assertThat(cost.canPay(pool, 1, Set.of(ManaColor.BLACK, ManaColor.RED), 0)).isTrue();
+            Map<ManaColor, Integer> spentOnX = cost.pay(pool, 1, Set.of(ManaColor.BLACK, ManaColor.RED),
+                    0, false);
+
+            assertThat(pool.getTotalAllMana()).isZero();
+            assertThat(spentOnX.values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(1);
+            assertThat(spentOnX.getOrDefault(ManaColor.BLACK, 0)).isZero();
+        }
+
+        @Test
+        @DisplayName("Snow mana spendable as any color pays colored symbols but other mana doesn't")
+        void snowAsAnyColor() {
+            ManaPool pool = new ManaPool();
+            pool.addSnowMana(ManaColor.GREEN, 1);
+            pool.add(ManaColor.RED, 1);
+            pool.setSnowManaSpendableAsAnyColor(true);
+
+            assertThat(new ManaCost("{U}{R}").canPay(pool)).isTrue();
+            assertThat(new ManaCost("{U}{B}").canPay(pool)).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("X paid with restricted colors")
+    class XColorRestrictions {
+
+        @Test
+        @DisplayName("X may be paid only with mana of the allowed colors")
+        void xOnlyWithAllowedColors() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.RED, 2);
+            pool.add(ManaColor.GREEN, 1);
+            ManaCost cost = new ManaCost("{X}{R}");
+            Set<ManaColor> blackOrRed = Set.of(ManaColor.BLACK, ManaColor.RED);
+
+            assertThat(cost.canPay(pool, 1, blackOrRed, 0)).isTrue();
+            assertThat(cost.canPay(pool, 2, blackOrRed, 0)).isFalse();
+
+            Map<ManaColor, Integer> spentOnX = cost.pay(pool, 1, blackOrRed, 0, false);
+
+            assertThat(spentOnX).containsEntry(ManaColor.RED, 1);
+            assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("Generic mana is paid with the colors X can't use")
+        void genericLeavesTheColorsXNeeds() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.BLACK, 1);
+            pool.add(ManaColor.GREEN, 1);
+            ManaCost cost = new ManaCost("{X}{1}");
+
+            assertThat(cost.canPay(pool, 1, Set.of(ManaColor.BLACK), 0)).isTrue();
+            Map<ManaColor, Integer> spentOnX = cost.pay(pool, 1, Set.of(ManaColor.BLACK), 0, false);
+
+            assertThat(spentOnX).containsEntry(ManaColor.BLACK, 1);
+            assertThat(pool.getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("Each allowed color can be spent on X at most once when the cost says so")
+        void eachColorAtMostOnce() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.WHITE, 2);
+            pool.add(ManaColor.BLUE, 1);
+            ManaCost cost = new ManaCost("{X}");
+            Set<ManaColor> allColors = Set.of(ManaColor.WHITE, ManaColor.BLUE, ManaColor.BLACK,
+                    ManaColor.RED, ManaColor.GREEN);
+
+            Map<ManaColor, Integer> spentOnX = cost.pay(pool, 2, allColors, 0, true);
+
+            assertThat(spentOnX).containsEntry(ManaColor.WHITE, 1).containsEntry(ManaColor.BLUE, 1);
+            assertThat(pool.get(ManaColor.WHITE)).isEqualTo(1);
+        }
+    }
+
+    @Nested
+    @DisplayName("Checking agrees with paying")
+    class CheckingAgreesWithPaying {
+
+        private static final String[] SYMBOLS = {"{W}", "{U}", "{B}", "{R}", "{G}", "{C}", "{1}", "{S}",
+                "{W/U}", "{B/G}", "{R/W}", "{2/W}", "{2/B}"};
+        private static final ManaColor[] COLORS = ManaColor.values();
+
+        @Test
+        @DisplayName("A cost is payable exactly when some assignment of the pool's mana pays it, and paying spends one")
+        void randomPoolsAndCosts() {
+            Random random = new Random(20261216L);
+            for (int round = 0; round < 3000; round++) {
+                int[] plain = new int[COLORS.length];
+                int[] snow = new int[COLORS.length];
+                for (int c = 0; c < COLORS.length; c++) {
+                    plain[c] = random.nextInt(3) == 0 ? random.nextInt(3) : 0;
+                    snow[c] = random.nextInt(5) == 0 ? 1 : 0;
+                }
+                List<String> symbols = new ArrayList<>();
+                int symbolCount = 1 + random.nextInt(4);
+                for (int i = 0; i < symbolCount; i++) {
+                    symbols.add(SYMBOLS[random.nextInt(SYMBOLS.length)]);
+                }
+                ManaCost cost = new ManaCost(String.join("", symbols));
+                ManaPool pool = pool(plain, snow);
+                Set<Integer> spendable = spendableAmounts(symbols, units(plain, snow));
+                String description = symbols + " from plain " + Arrays.toString(plain)
+                        + " snow " + Arrays.toString(snow);
+
+                assertThat(cost.canPay(pool)).as(description).isEqualTo(!spendable.isEmpty());
+                if (!spendable.isEmpty()) {
+                    int before = pool.getTotalAllMana();
+                    cost.pay(pool);
+                    assertThat(spendable).as(description).contains(before - pool.getTotalAllMana());
+                }
+            }
+        }
+
+        private ManaPool pool(int[] plain, int[] snow) {
+            ManaPool pool = new ManaPool();
+            for (int c = 0; c < COLORS.length; c++) {
+                if (plain[c] > 0) {
+                    pool.add(COLORS[c], plain[c]);
+                }
+                if (snow[c] > 0) {
+                    pool.addSnowMana(COLORS[c], snow[c]);
+                }
+            }
+            return pool;
+        }
+
+        /** Each unit as its color's ordinal, plus 100 when it is snow. */
+        private List<Integer> units(int[] plain, int[] snow) {
+            List<Integer> units = new ArrayList<>();
+            for (int c = 0; c < COLORS.length; c++) {
+                for (int i = 0; i < plain[c]; i++) {
+                    units.add(c);
+                }
+                for (int i = 0; i < snow[c]; i++) {
+                    units.add(100 + c);
+                }
+            }
+            return units;
+        }
+
+        /** How many units the payments that pay {@code symbols} from {@code units} spend; empty when none does. */
+        private Set<Integer> spendableAmounts(List<String> symbols, List<Integer> units) {
+            Set<Integer> amounts = new HashSet<>();
+            assign(symbols, 0, units, new boolean[units.size()], 0, amounts);
+            return amounts;
+        }
+
+        private void assign(List<String> symbols, int index, List<Integer> units, boolean[] used,
+                            int spent, Set<Integer> amounts) {
+            if (index == symbols.size()) {
+                amounts.add(spent);
+                return;
+            }
+            String symbol = symbols.get(index);
+            if (symbol.startsWith("{2/")) {
+                ManaColor color = ManaColor.fromCode(symbol.substring(3, 4));
+                List<String> asColor = new ArrayList<>(symbols);
+                asColor.set(index, "{" + color.getCode() + "}");
+                assign(asColor, index, units, used, spent, amounts);
+                List<String> asGeneric = new ArrayList<>(symbols);
+                asGeneric.set(index, "{1}");
+                asGeneric.add(index, "{1}");
+                assign(asGeneric, index, units, used, spent, amounts);
+                return;
+            }
+            for (int u = 0; u < units.size(); u++) {
+                if (!used[u] && pays(symbol, units.get(u))) {
+                    used[u] = true;
+                    assign(symbols, index + 1, units, used, spent + 1, amounts);
+                    used[u] = false;
+                }
+            }
+        }
+
+        private boolean pays(String symbol, int unit) {
+            ManaColor color = COLORS[unit % 100];
+            return switch (symbol) {
+                case "{1}" -> true;
+                case "{S}" -> unit >= 100;
+                case "{C}" -> color == ManaColor.COLORLESS;
+                default -> symbol.contains(color.getCode()) && color != ManaColor.COLORLESS;
+            };
         }
     }
 }

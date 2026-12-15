@@ -118,6 +118,30 @@ class ManaPoolTest {
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(2);
             assertThat(pool.getPersistentMana(ManaColor.GREEN)).isEqualTo(2);
         }
+
+        @Test
+        @DisplayName("Spends one unit of the color that matches the filter")
+        void removeMatchingSpendsTheMatchingUnit() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.GREEN, 1);
+            pool.addSnowMana(ManaColor.GREEN, 1);
+
+            pool.removeMatching(ManaColor.GREEN, unit -> unit.has(ManaSourceTrait.SNOW));
+
+            assertThat(pool.getSnowMana(ManaColor.GREEN)).isZero();
+            assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("Spends mana usable only for colorless spells or colorless permanents' abilities")
+        void removesColorlessSpellOrPermanentAbilityMana() {
+            ManaPool pool = new ManaPool();
+            pool.addColorlessSpellOrPermanentAbilityMana(2);
+
+            pool.removeColorlessSpellOrPermanentAbilityMana(1);
+
+            assertThat(pool.getColorlessSpellOrPermanentAbilityMana()).isEqualTo(1);
+        }
     }
 
     @Nested
@@ -362,14 +386,14 @@ class ManaPoolTest {
             pool.add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.CREATURE));
             pool.add(ManaColor.GREEN, 1);
 
-            pool.removeLegendarySourceMana(1);
+            new ManaCost("{L}").pay(pool);
             pool.removeCreatureMana(ManaColor.GREEN, 1);
 
             assertThat(pool.get(ManaColor.WHITE)).isEqualTo(2);
             assertThat(pool.getLegendarySourceManaTotal()).isZero();
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
             assertThat(pool.getCreatureManaTotal()).isZero();
-            assertThatThrownBy(() -> pool.removeLegendarySourceMana(1)).isInstanceOf(IllegalStateException.class);
+            assertThat(new ManaCost("{L}").canPay(pool)).isFalse();
         }
 
         @Test
@@ -400,19 +424,6 @@ class ManaPoolTest {
             ManaPayment spent = pool.recordSpending(() -> pool.remove(ManaColor.COLORLESS));
             assertThat(spent.spellCastTriggerSources()).containsExactly(Map.entry(sourceId, 1));
             assertThat(pool.getSpellCastTriggerManaTotals()).isEmpty();
-        }
-
-        @Test
-        @DisplayName("Converting snow mana to another color keeps its other sources")
-        void convertSnowManaKeepsProvenance() {
-            ManaPool pool = new ManaPool();
-            pool.add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.SNOW, ManaSourceTrait.BASIC_LAND));
-
-            assertThat(pool.convertSnowMana(ManaColor.GREEN, ManaColor.BLUE)).isTrue();
-
-            assertThat(pool.getSnowMana(ManaColor.BLUE)).isEqualTo(1);
-            assertThat(pool.getBasicLandMana(ManaColor.BLUE)).isEqualTo(1);
-            assertThat(pool.get(ManaColor.GREEN)).isZero();
         }
 
         @Test
@@ -538,27 +549,11 @@ class ManaPoolTest {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.WHITE, 1, treasure);
 
-            ManaPayment payment = pool.recordSpending(() -> {
-                pool.convert(ManaColor.WHITE, ManaColor.RED);
-                pool.remove(ManaColor.RED);
-            });
+            pool.setWhiteSpendableAsRed(true);
+
+            ManaPayment payment = new ManaCost("{R}").pay(pool, ManaSpendContext.NONE, 0, 0);
 
             assertThat(payment.units()).containsExactly(Map.entry(ManaUnit.of(ManaColor.WHITE, treasure), 1));
-        }
-
-        @Test
-        @DisplayName("Mana converted and converted back unspent is not recorded")
-        void convertedBackManaIsNotRecorded() {
-            ManaPool pool = new ManaPool();
-            pool.add(ManaColor.WHITE, 1);
-
-            ManaPayment payment = pool.recordSpending(() -> {
-                pool.convert(ManaColor.WHITE, ManaColor.COLORLESS);
-                pool.convert(ManaColor.COLORLESS, ManaColor.WHITE);
-            });
-
-            assertThat(payment.total()).isZero();
-            assertThat(pool.get(ManaColor.WHITE)).isEqualTo(1);
         }
 
         @Test

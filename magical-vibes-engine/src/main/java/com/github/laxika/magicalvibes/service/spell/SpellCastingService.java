@@ -59,6 +59,7 @@ import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPayment;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.OmenCast;
@@ -359,6 +360,24 @@ public class SpellCastingService {
     // --- Helper records ---
 
     private record ManaRestrictionFlags(boolean isArtifact, boolean isMyr, boolean hasRestrictedRedContext, boolean kickedOnlyGreen, boolean instantSorceryOnlyColorless, Set<CardSubtype> subtypeCreatureContext, Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnly, boolean legendarySpellOnly, boolean manaValueAtLeastFour, Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext, Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext, Set<CardSubtype> subtypeSpellOnlyContext, boolean colorlessSpellOrPermanentAbilityContext) {
+        /** The payment for casting {@code card} with these flags, Powerstone mana included when {@code powerstone}. */
+        ManaSpendContext toSpendContext(Card card, boolean powerstone) {
+            return ManaSpendContext.spell(card)
+                    .acceptingIf(isArtifact, ManaSpendContext.Bucket.ARTIFACT)
+                    .acceptingIf(isMyr, ManaSpendContext.Bucket.MYR)
+                    .acceptingIf(hasRestrictedRedContext, ManaSpendContext.Bucket.RESTRICTED_RED)
+                    .acceptingIf(kickedOnlyGreen, ManaSpendContext.Bucket.KICKED)
+                    .acceptingIf(instantSorceryOnlyColorless, ManaSpendContext.Bucket.INSTANT_SORCERY)
+                    .acceptingIf(creatureSpellOnly, ManaSpendContext.Bucket.CREATURE_SPELL)
+                    .acceptingIf(legendarySpellOnly, ManaSpendContext.Bucket.LEGENDARY_SPELL)
+                    .acceptingIf(manaValueAtLeastFour, ManaSpendContext.Bucket.MANA_VALUE_AT_LEAST_FOUR)
+                    .acceptingIf(powerstone, ManaSpendContext.Bucket.POWERSTONE)
+                    .acceptingIf(colorlessSpellOrPermanentAbilityContext,
+                            ManaSpendContext.Bucket.COLORLESS_SPELL_OR_PERMANENT_ABILITY)
+                    .withSubtypes(subtypeCreatureContext, subtypeSpellOrAbilityContext, subtypeSpellOnlyContext,
+                            subtypeCreatureSourceSpellOrAbilityContext, subtypeOrPlaneswalkerSpellContext);
+        }
+
         boolean hasRestricted() {
             return isArtifact || isMyr || hasRestrictedRedContext || kickedOnlyGreen || instantSorceryOnlyColorless || creatureSpellOnly || legendarySpellOnly || manaValueAtLeastFour
                     || (subtypeCreatureContext != null && !subtypeCreatureContext.isEmpty())
@@ -14503,6 +14522,7 @@ public class SpellCastingService {
         ManaRestrictionFlags flags = computeManaRestrictionFlags(gameData, playerId, card, kicked, effectiveXValue);
         boolean powerstoneContext = gameQueryService.cardHasType(card, CardType.ARTIFACT, gameData, playerId)
                 && pool.getPowerstoneOnlyColorless() > 0;
+        ManaSpendContext spendContext = flags.toSpendContext(card, powerstoneContext);
 
         // Check if we should use a non-zero alternative cost from the battlefield (e.g. Jodah)
         // Use the alternative cost if the normal cost can't be paid but the alternative can
@@ -14512,29 +14532,11 @@ public class SpellCastingService {
         } else if (convokeContributions != null && !convokeContributions.isEmpty()) {
             normallyPayable = cost.canPayWithConvoke(
                     pool, additionalCost + (cost.hasX() ? effectiveXValue : 0), convokeContributions);
-        } else if (cost.hasX()) {
-            normallyPayable = flags.hasRestricted() || powerstoneContext
-                    ? cost.canPayWithAdditionalGenericCost(pool, effectiveXValue, additionalCost,
-                            flags.isArtifact(), flags.isMyr(), flags.hasRestrictedRedContext(),
-                            flags.kickedOnlyGreen(), flags.instantSorceryOnlyColorless(),
-                            flags.subtypeCreatureContext(), flags.subtypeSpellOrAbilityContext(),
-                            flags.creatureSpellOnly(), false, flags.legendarySpellOnly(),
-                            flags.manaValueAtLeastFour(), flags.subtypeOrPlaneswalkerSpellContext(),
-                            flags.subtypeCreatureSourceSpellOrAbilityContext(), powerstoneContext,
-                            flags.subtypeSpellOnlyContext(), flags.colorlessSpellOrPermanentAbilityContext())
-                    : cost.canPayWithAdditionalGenericCost(pool, effectiveXValue, additionalCost);
+        } else if (cost.hasX() && card.hasXColorRestriction()) {
+            normallyPayable = cost.canPay(pool, spendContext, effectiveXValue, card.getXColorRestrictions(),
+                    additionalCost);
         } else {
-            normallyPayable = flags.hasRestricted() || powerstoneContext
-                    ? cost.canPayWithAdditionalGenericCost(pool, 0, additionalCost,
-                            flags.isArtifact(), flags.isMyr(),
-                            flags.hasRestrictedRedContext(), flags.kickedOnlyGreen(),
-                            flags.instantSorceryOnlyColorless(), flags.subtypeCreatureContext(),
-                            flags.subtypeSpellOrAbilityContext(), flags.creatureSpellOnly(), false,
-                            flags.legendarySpellOnly(), flags.manaValueAtLeastFour(),
-                            flags.subtypeOrPlaneswalkerSpellContext(),
-                            flags.subtypeCreatureSourceSpellOrAbilityContext(), powerstoneContext,
-                            flags.subtypeSpellOnlyContext(), flags.colorlessSpellOrPermanentAbilityContext())
-                    : cost.canPayWithAdditionalGenericCost(pool, 0, additionalCost);
+            normallyPayable = cost.canPay(pool, spendContext, cost.hasX() ? effectiveXValue : 0, additionalCost);
         }
         if (!normallyPayable) {
             if (hasExileManaCostOverride) {
@@ -14618,35 +14620,11 @@ public class SpellCastingService {
             // X is part of the generic demand convoke can help pay (Chord of Calling).
             cost.payWithConvoke(pool, additionalCost + (cost.hasX() ? effectiveXValue : 0), convokeContributions);
         } else if (cost.hasX() && card.hasXColorRestriction()) {
-            var spentOnX = cost.pay(pool, effectiveXValue, card.getXColorRestrictions(), additionalCost);
+            var spentOnX = cost.pay(pool, spendContext, effectiveXValue,
+                    card.getXColorRestrictions(), additionalCost, false);
             gameData.setSpellCastManaSpentOnX(card.getId(), spentOnX);
-        } else if (cost.hasX()) {
-            if (flags.hasRestricted() || powerstoneContext) {
-                cost.payWithAdditionalGenericCost(pool, effectiveXValue, additionalCost,
-                        flags.isArtifact(), flags.isMyr(), flags.hasRestrictedRedContext(),
-                        flags.kickedOnlyGreen(), flags.instantSorceryOnlyColorless(),
-                        flags.subtypeCreatureContext(), flags.subtypeSpellOrAbilityContext(),
-                        flags.creatureSpellOnly(), false, flags.legendarySpellOnly(),
-                        flags.manaValueAtLeastFour(),
-                        flags.subtypeOrPlaneswalkerSpellContext(),
-                        flags.subtypeCreatureSourceSpellOrAbilityContext(), powerstoneContext,
-                        flags.subtypeSpellOnlyContext(), flags.colorlessSpellOrPermanentAbilityContext());
-            } else {
-                cost.payWithAdditionalGenericCost(pool, effectiveXValue, additionalCost);
-            }
         } else {
-            if (flags.hasRestricted() || powerstoneContext) {
-                cost.payWithAdditionalGenericCost(pool, 0, additionalCost,
-                        flags.isArtifact(), flags.isMyr(), flags.hasRestrictedRedContext(),
-                        flags.kickedOnlyGreen(), flags.instantSorceryOnlyColorless(),
-                        flags.subtypeCreatureContext(), flags.subtypeSpellOrAbilityContext(),
-                        flags.creatureSpellOnly(), false, flags.legendarySpellOnly(),
-                        flags.manaValueAtLeastFour(), flags.subtypeOrPlaneswalkerSpellContext(),
-                        flags.subtypeCreatureSourceSpellOrAbilityContext(), powerstoneContext,
-                        flags.subtypeSpellOnlyContext(), flags.colorlessSpellOrPermanentAbilityContext());
-            } else {
-                cost.payWithAdditionalGenericCost(pool, 0, additionalCost);
-            }
+            cost.pay(pool, spendContext, cost.hasX() ? effectiveXValue : 0, additionalCost);
         }
 
         if (phyrexianLifeCost > 0) {

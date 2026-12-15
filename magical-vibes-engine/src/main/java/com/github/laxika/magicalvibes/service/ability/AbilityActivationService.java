@@ -32,6 +32,7 @@ import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPayment;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.ManaUnit;
@@ -7222,25 +7223,16 @@ public class AbilityActivationService {
                     throw new IllegalStateException("Not enough life to activate ability");
                 }
             }
+            ManaSpendContext spendContext = abilitySpendContext(permanent.getCard(), artifactCtx, myrCtx, soaCtx,
+                    creatureSourceSoaCtx, powerstoneCtx, colorlessPermanentContext);
+            int checkedX = preCheck.hasX() ? xValue : 0;
             if (preCheck.hasX() && ability.getXColorRestrictions() != null) {
-                if (colorlessPermanentContext && affordabilityPool != null
-                        && affordabilityPool.getColorlessSpellOrPermanentAbilityMana() > 0) {
-                    affordabilityPool = copyManaPool(affordabilityPool);
-                    affordabilityPool.promoteColorlessSpellOrPermanentAbilityMana();
-                }
-                if (!preCheck.canPay(affordabilityPool, xValue, ability.getXColorRestrictions(), effectiveAdditionalGenericCost)) {
-                    throw new IllegalStateException("Not enough mana to activate ability");
-                }
-            } else if (preCheck.hasX()) {
-                if (!preCheck.canPay(affordabilityPool, xValue + effectiveAdditionalGenericCost, artifactCtx, myrCtx,
-                        false, false, false, null, soaCtx, false, artifactCtx, false, false, Set.of(),
-                        creatureSourceSoaCtx, powerstoneCtx, colorlessPermanentContext)) {
+                if (!preCheck.canPay(affordabilityPool, spendContext, xValue, ability.getXColorRestrictions(),
+                        effectiveAdditionalGenericCost)) {
                     throw new IllegalStateException("Not enough mana to activate ability");
                 }
             } else {
-                if (!preCheck.canPay(affordabilityPool, effectiveAdditionalGenericCost, artifactCtx, myrCtx,
-                        false, false, false, null, soaCtx, false, artifactCtx, false, false, Set.of(),
-                        creatureSourceSoaCtx, powerstoneCtx, colorlessPermanentContext)) {
+                if (!preCheck.canPay(affordabilityPool, spendContext, checkedX, effectiveAdditionalGenericCost)) {
                     throw new IllegalStateException("Not enough mana to activate ability");
                 }
             }
@@ -9156,22 +9148,17 @@ public class AbilityActivationService {
         if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
             cost = cost.withBlackManaAsPhyrexian();
         }
+        ManaPool pool = gameData.playerManaPools.get(playerId);
+        ManaSpendContext context = abilitySpendContext(null, artifactContext, myrContext,
+                subtypeSpellOrAbilityContext, subtypeCreatureSourceSpellOrAbilityContext,
+                pool.getPowerstoneOnlyColorless() > 0, colorlessPermanentContext);
         if (cost.hasX() && xColorRestrictions != null) {
-            if (!cost.canPay(gameData.playerManaPools.get(playerId), effectiveXValue,
-                    xColorRestrictions, additionalCost)) {
+            if (!cost.canPay(pool, context, effectiveXValue, xColorRestrictions, additionalCost)) {
                 throw new IllegalStateException("Not enough mana to activate ability");
             }
-            cost.pay(gameData.playerManaPools.get(playerId), effectiveXValue,
-                    xColorRestrictions, additionalCost);
+            cost.pay(pool, context, effectiveXValue, xColorRestrictions, additionalCost, false);
             return;
         }
-        ManaPool pool = gameData.playerManaPools.get(playerId);
-        boolean hasSubtypeSoa = subtypeSpellOrAbilityContext != null && !subtypeSpellOrAbilityContext.isEmpty();
-        boolean hasCreatureSourceSoa = subtypeCreatureSourceSpellOrAbilityContext != null
-                && !subtypeCreatureSourceSpellOrAbilityContext.isEmpty();
-        boolean powerstoneContext = pool.getPowerstoneOnlyColorless() > 0;
-        boolean hasRestricted = artifactContext || myrContext || hasSubtypeSoa
-                || hasCreatureSourceSoa || powerstoneContext || colorlessPermanentContext;
 
         int phyrexianLifeCost = 0;
         if (cost.hasPhyrexianMana()) {
@@ -9183,53 +9170,39 @@ public class AbilityActivationService {
         ManaCost settledCost = cost.hasPhyrexianMana()
                 ? cost.withoutPhyrexianSymbols(cost.getPhyrexianManaCount()) : cost;
 
-        if (cost.hasX()) {
-            if (effectiveXValue < 0) {
-                throw new IllegalStateException("X value cannot be negative");
-            }
-            if (hasRestricted) {
-                if (!settledCost.canPay(pool, effectiveXValue + additionalCost, artifactContext, myrContext, false, false, false, null,
-                        subtypeSpellOrAbilityContext, false, artifactContext, false, false, Set.of(),
-                        subtypeCreatureSourceSpellOrAbilityContext, powerstoneContext,
-                        colorlessPermanentContext)) {
-                    throw new IllegalStateException("Not enough mana to activate ability");
-                }
-                settledCost.pay(pool, effectiveXValue + additionalCost, artifactContext, myrContext, false, false, false, null,
-                        subtypeSpellOrAbilityContext, false, artifactContext, false, false, Set.of(),
-                        subtypeCreatureSourceSpellOrAbilityContext, powerstoneContext,
-                        colorlessPermanentContext);
-            } else {
-                if (!cost.canPay(pool, effectiveXValue + additionalCost)) {
-                    throw new IllegalStateException("Not enough mana to activate ability");
-                }
-                cost.pay(pool, effectiveXValue + additionalCost);
-            }
-        } else if (hasRestricted) {
-            if (!settledCost.canPay(pool, additionalCost, artifactContext, myrContext, false, false, false, null,
-                    subtypeSpellOrAbilityContext, false, artifactContext, false, false, Set.of(),
-                    subtypeCreatureSourceSpellOrAbilityContext, powerstoneContext, colorlessPermanentContext)) {
-                throw new IllegalStateException("Not enough mana to activate ability");
-            }
-            settledCost.pay(pool, additionalCost, artifactContext, myrContext, false, false, false, null,
-                    subtypeSpellOrAbilityContext, false, artifactContext, false, false, Set.of(),
-                    subtypeCreatureSourceSpellOrAbilityContext, powerstoneContext, colorlessPermanentContext);
-        } else {
-            if (additionalCost != 0) {
-                if (!cost.canPay(pool, additionalCost)) {
-                    throw new IllegalStateException("Not enough mana to activate ability");
-                }
-                cost.pay(pool, additionalCost);
-            } else {
-                if (!cost.canPay(pool)) {
-                    throw new IllegalStateException("Not enough mana to activate ability");
-                }
-                cost.pay(pool);
-            }
+        if (cost.hasX() && effectiveXValue < 0) {
+            throw new IllegalStateException("X value cannot be negative");
         }
+        int xValue = cost.hasX() ? effectiveXValue : 0;
+        if (!settledCost.canPay(pool, context, xValue, additionalCost)) {
+            throw new IllegalStateException("Not enough mana to activate ability");
+        }
+        settledCost.pay(pool, context, xValue, additionalCost);
 
         if (phyrexianLifeCost > 0) {
             lifeSupport.applyLifePayment(gameData, playerId, phyrexianLifeCost, "Phyrexian mana");
         }
+    }
+
+    /**
+     * What an ability payment may spend: artifact mana for an artifact's ability (and mana only for artifact
+     * abilities), Myr mana for a Myr's, subtype mana for a source of that subtype, Powerstone mana, and colorless
+     * permanents' mana for a colorless source.
+     */
+    private static ManaSpendContext abilitySpendContext(Card source, boolean artifactContext, boolean myrContext,
+                                                        Set<CardSubtype> subtypeSpellOrAbilityContext,
+                                                        Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext,
+                                                        boolean powerstoneContext,
+                                                        boolean colorlessPermanentContext) {
+        return ManaSpendContext.ability(source)
+                .acceptingIf(artifactContext, ManaSpendContext.Bucket.ARTIFACT)
+                .acceptingIf(artifactContext, ManaSpendContext.Bucket.ARTIFACT_ABILITY)
+                .acceptingIf(myrContext, ManaSpendContext.Bucket.MYR)
+                .acceptingIf(powerstoneContext, ManaSpendContext.Bucket.POWERSTONE)
+                .acceptingIf(colorlessPermanentContext,
+                        ManaSpendContext.Bucket.COLORLESS_SPELL_OR_PERMANENT_ABILITY)
+                .withSubtypes(Set.of(), subtypeSpellOrAbilityContext, Set.of(),
+                        subtypeCreatureSourceSpellOrAbilityContext, Set.of());
     }
 
     private void payManaCost(GameData gameData, UUID playerId, String abilityCost, int effectiveXValue, boolean artifactContext, boolean myrContext, Set<CardSubtype> subtypeSpellOrAbilityContext, int additionalCost) {
