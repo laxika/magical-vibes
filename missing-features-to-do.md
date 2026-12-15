@@ -273,6 +273,62 @@ Don't commit.
 
 ---
 
+## 122. A free copy cast during a resolution can't name every object its mandatory additional cost takes
+
+**Status:** open · **Found:** 2026-12-15, fixing `ReenactTheCrimeTest` (commit ca4282539a7)
+
+**Failing tests:** none known.
+
+**What the rules require.** A spell cast without paying its mana cost still pays its additional costs (CR 118.9d), all
+of them as it is cast (CR 601.2h). `CopyImprintedCardAndMayCastCopyHandler.queuePaysOwnCosts` hands a free copy to the
+free-cast queue, which asks for the objects, when its "[A] or [B]" cost takes objects or a mandatory cost takes a fixed
+number of them. Two cases still go through the cast from exile, which names no object: a mandatory cost with no fixed
+count (such as tapping a variable number of creatures, or exiling graveyard cards without an exact count), and a
+targeted copy whose mandatory multi-object cost isn't an "[A] or [B]" choice, which goes through the target flow.
+
+**Why it's large.** The free-cast queue needs a picker for each variable-count cost and has to order its questions
+with the target flow (targets first, CR 601.2c, then costs).
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 122: let a free copy cast during a resolution name every object its mandatory
+additional costs take, including variable-count costs and a targeted copy's multi-object costs. Start from
+CopyImprintedCardAndMayCastCopyHandler.queuePaysOwnCosts and FreeCastCostAnnouncementSupport. Read AGENTS.md,
+agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md first; verify CR numbers with get_rule. Find a
+real card for each case and test it through the engine. Run only touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 123. The client has no prompt for a Defiler's optional life payment
+
+**Status:** open · **Found:** 2026-12-15, refactors entry 70 step 6
+
+**Failing tests:** none; the engine, the AI and the harness announce it.
+
+**What the rules require.** A Defiler lets its controller pay 2 life as an additional cost to cast a permanent spell of
+its colour, which then costs one coloured mana less. The caster announces that choice as the spell is cast
+(CR 601.2b). The engine lists each life-or-mana cost, the spell's own and each Defiler's, as its own ADDITIONAL position
+with a PAY_LIFE side, and a keyed empty payment on that side announces it. The AI does this through
+`lifeForManaReductionKeys`. The client sends only the spell's own life key (`CardView.additionalCostLifeKey`), so a
+human player can never pay life to a Defiler.
+
+**Why it's large.** The client needs a per-Defiler choice during the hand-cast flow and the keys for those parts
+published on the card view.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 123: let a human player announce each Defiler's "pay 2 life" when casting a
+permanent spell, sending the keyed empty payment for that Defiler's PAY_LIFE part. Publish the parts' keys on the card
+view and add the prompt in targeting-choice.service.ts. Read AGENTS.md, agent-docs/ARCHITECTURE.md and
+agent-docs/architecture/casting-stack.md first; verify CR numbers with get_rule. Add a server test and frontend specs.
+Run only touched tests and tsc. Don't commit.
+```
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 
