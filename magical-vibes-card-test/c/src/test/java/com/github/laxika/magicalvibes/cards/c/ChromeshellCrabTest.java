@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -74,8 +75,9 @@ class ChromeshellCrabTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Turning it face up with no creature an opponent controls removes the exchange ability without a prompt")
     void turningFaceUpWithoutAnOpponentCreatureDoesNotPutExchangeAbilityOnStack() {
-        Permanent own = harness.addToBattlefieldAndReturn(player1, new FugitiveWizard());
+        harness.addToBattlefield(player1, new FugitiveWizard());
         harness.setHand(player1, List.of(new ChromeshellCrab()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
@@ -89,10 +91,7 @@ class ChromeshellCrabTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.turnFaceUp(player1, gd.playerBattlefields.get(player1.getId()).indexOf(crab));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
-                .contains(own.getId());
-        harness.handlePermanentChosen(player1, own.getId());
+        // The second target has no legal choice, so the ability is removed before any target is asked for (CR 603.3d).
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
         assertThat(crab.isFaceDown()).isFalse();

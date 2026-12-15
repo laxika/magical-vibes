@@ -223,96 +223,12 @@ public class ETBTokenTargetService {
                 continue;
             }
 
-            TargetFilter groupFilter = group.getFilter();
-            boolean filterRestrictsTargetKind = filterRestrictsTargetKind(groupFilter);
-            boolean canTargetPermanent = groupEffects.stream()
-                    .anyMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.PERMANENT))
-                    || groupFilter instanceof PermanentPredicateTargetFilter
-                    || groupFilter instanceof ControlledPermanentPredicateTargetFilter
-                    || groupFilter instanceof OwnedPermanentPredicateTargetFilter;
-            boolean canTargetExiledCard = groupEffects.stream()
-                    .anyMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD));
-            boolean canTargetGraveyardCard = groupFilter instanceof GraveyardCardPredicateTargetFilter
-                    || (!filterRestrictsTargetKind && groupEffects.stream()
-                    .anyMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD)));
-
-            List<UUID> validPlayerTargets = playerTargets(gameData, pending, group, groupEffects);
-
-            List<UUID> validPermanentTargets = new ArrayList<>();
-            // The restriction the group's effects declare on their own target ("other target creature you control",
-            // Irma, Part-Time Mutant), judged with the ability's source. A bare positional group borrows every effect
-            // only to be targeted, so their declared target is another group's (Thorin, Mountain-king's Equipment
-            // group is not restricted to its creature target's "creature").
-            PermanentPredicate effectRestriction = !card.bindsEffectToTargetGroup(group.getIndex()) ? null
-                    : com.github.laxika.magicalvibes.model.EffectResolution
-                    .declaredPermanentRestriction(groupEffects.stream()
-                            .filter(e -> e.targetSpec().admits(TargetPredicate.Kind.PERMANENT)).toList())
-                    .orElse(null);
-            Permanent restrictionSource = pending.sourcePermanentId() == null ? null
-                    : gameQueryService.findPermanentById(gameData, pending.sourcePermanentId());
-            com.github.laxika.magicalvibes.model.filter.FilterContext restrictionContext = effectRestriction == null
-                    ? null
-                    : new com.github.laxika.magicalvibes.model.filter.FilterContext(gameData, card.getId(),
-                            pending.controllerId(), pending.xValue(), restrictionSource)
-                            .withSourcePermanentId(pending.sourcePermanentId());
-            // The ability as the prompt is asked with: with the group's permanent candidates once they are judged.
-            PermanentChoiceContext.ETBTokenMultiTargetTrigger prompting = pending;
-            if (canTargetPermanent) {
-                // One shared layered pass for the whole candidate scan: every per-candidate
-                // legality query reads the same board instead of re-fingerprinting it.
-                java.util.function.Supplier<List<UUID>> scan = () -> gameQueryService.withQueryScope(gameData, () -> {
-                    List<UUID> candidates = new ArrayList<>();
-                    for (UUID pid : gameData.orderedPlayerIds) {
-                        List<Permanent> battlefield = gameData.playerBattlefields.get(pid);
-                        if (battlefield == null) continue;
-                        for (Permanent p : battlefield) {
-                            if (matchesPermanentTargetFilter(gameData, p, group.getFilter(),
-                                    pending.controllerId(), card, pending.sourcePermanentId(), pending.xValue(),
-                                    pending.triggerRecord() == null ? null
-                                            : pending.triggerRecord().getTriggeringPlayerId())
-                                    && (effectRestriction == null || predicateEvaluationService
-                                            .matchesPermanentPredicate(p, effectRestriction, restrictionContext))
-                                    // Shroud, hexproof and protection still apply (Gilded Drake vs Morphling).
-                                    && targetLegalityService.checkTriggeredPermanentTargetableReason(
-                                            gameData, p, card, pending.controllerId()).isEmpty()) {
-                                candidates.add(p.getId());
-                            }
-                        }
-                    }
-                    return candidates;
-                });
-                PermanentChoiceContext.ETBTokenMultiTargetTrigger.GroupCandidates groupCandidates =
-                        groupPermanentCandidates(gameData, pending, idx, scan);
-                prompting = pending.withGroupCandidates(groupCandidates);
-                for (UUID candidateId : groupCandidates.permanentIds()) {
-                    if (!targetAlreadyChosen(pending, candidateId)) {
-                        validPermanentTargets.add(candidateId);
-                    }
-                }
-            }
-
-            List<UUID> validExiledCardTargets = new ArrayList<>();
-            if (canTargetExiledCard) {
-                TriggerTargetCollector.Result exiledTargets = triggerTargetCollector.collect(
-                        gameData, groupEffects, groupFilter, pending.controllerId(), card,
-                        TriggerTargetCollector.Options.ATTACK,
-                        pending.sourcePermanentId() == null
-                                ? null
-                                : gameQueryService.findPermanentById(gameData, pending.sourcePermanentId()));
-                validExiledCardTargets.addAll(exiledTargets.validTargets().stream()
-                        .filter(id -> gameData.findExiledCard(id) != null)
-                        .filter(id -> !targetAlreadyChosen(pending, id))
-                        .toList());
-            }
-
-            List<UUID> validGraveyardCardTargets = validGraveyardCardTargets(
-                    gameData, card, pending, groupFilter, canTargetGraveyardCard, groupEffects);
-
-            List<UUID> validSpellTargets = validMixedEtbSpellTargets(
-                    gameData, groupEffects, pending.controllerId());
-            validSpellTargets.stream()
-                    .filter(id -> !validPermanentTargets.contains(id))
-                    .forEach(validPermanentTargets::add);
+            GroupTargets groupTargets = groupTargets(gameData, pending, idx, groupEffects);
+            PermanentChoiceContext.ETBTokenMultiTargetTrigger prompting = groupTargets.prompting();
+            List<UUID> validPlayerTargets = groupTargets.players();
+            List<UUID> validPermanentTargets = groupTargets.permanents();
+            List<UUID> validExiledCardTargets = groupTargets.exiledCards();
+            List<UUID> validGraveyardCardTargets = groupTargets.graveyardCards();
 
             if (card.getMultiTargetConstraint() == MultiTargetConstraint.SHARE_CARD_TYPE
                     && !pending.chosenTargetsSoFar().isEmpty()) {
@@ -395,8 +311,6 @@ public class ETBTokenTargetService {
                 });
             }
 
-            validPermanentTargets.retainAll(gameQueryService.choosablePermanentIds(gameData, validPermanentTargets));
-
             boolean noLegalTargets = validPlayerTargets.isEmpty()
                     && validPermanentTargets.isEmpty()
                     && validExiledCardTargets.isEmpty()
@@ -409,16 +323,24 @@ public class ETBTokenTargetService {
 
             if (noLegalTargets || cannotReachMinimum) {
                 if (chosenInGroup < effectiveMinTargets) {
-                    gameData.pollPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
-                    gameLogService.append(gameData, GameLog.cardThen(card, "'s enter-the-battlefield ability has no valid targets."));
-                    log.info("Game {} - {} ETB multi-target trigger skipped (no valid targets for mandatory group {} at slot {})",
-                            gameData.id, card.getName(), idx, chosenInGroup);
+                    removeForLackOfTargets(gameData, pending, idx);
                     continue;
                 }
                 gameData.pollPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
                 gameData.queueInteractionFirst(pending.withProgress(pending.chosenTargetsSoFar(), idx + 1, 0,
                         withGroupSize(pending.groupSizes(), chosenInGroup)));
                 continue;
+            }
+
+            // Before the first target is asked for, a later required group with too few targets already makes the
+            // ability impossible to put on the stack: it is removed unasked (CR 603.3d), not after a pointless prompt
+            // for this group (Earth Rumble's "up to one target creature you control" with no opposing creature).
+            if (pending.chosenTargetsSoFar().isEmpty()) {
+                int unfillableGroup = laterRequiredGroupWithoutTargets(gameData, pending, idx);
+                if (unfillableGroup >= 0) {
+                    removeForLackOfTargets(gameData, pending, unfillableGroup);
+                    continue;
+                }
             }
 
             boolean minMet = chosenInGroup >= effectiveMinTargets;
@@ -475,6 +397,160 @@ public class ETBTokenTargetService {
             log.info("Game {} - {} ETB multi-target trigger awaiting target (group {} slot {})",
                     gameData.id, card.getName(), idx, chosenInGroup);
             return;
+        }
+    }
+
+    /**
+     * The first target group after {@code idx} that requires more targets than it has, judged before any target is
+     * chosen, or -1. A group whose bound effect was gated out, or that may take no target, never requires one; a later
+     * walk only offers a group fewer targets than {@link #groupTargets} gives it here.
+     */
+    private int laterRequiredGroupWithoutTargets(GameData gameData,
+                                                 PermanentChoiceContext.ETBTokenMultiTargetTrigger pending, int idx) {
+        Card card = pending.sourceCard();
+        List<TargetGroup> groups = card.getTargetGroups();
+        for (int later = idx + 1; later < groups.size(); later++) {
+            TargetGroup group = groups.get(later);
+            int minTargets = effectiveMinTargets(gameData, pending, group);
+            if (minTargets == 0 || effectiveMaxTargets(gameData, pending, group) == 0) {
+                continue;
+            }
+            List<CardEffect> groupEffects = effectsForTargetGroup(card, pending.effects(), group.getIndex());
+            if (!groupEffects.isEmpty() && groupTargets(gameData, pending, later, groupEffects).count() < minTargets) {
+                return later;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Removes the ability {@code pending} chooses targets for, as required target group {@code groupIndex} can't get
+     * enough legal targets (CR 603.3d).
+     */
+    private void removeForLackOfTargets(GameData gameData,
+                                        PermanentChoiceContext.ETBTokenMultiTargetTrigger pending, int groupIndex) {
+        gameData.pollPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class);
+        gameLogService.append(gameData, GameLog.cardThen(pending.sourceCard(), "'s ability has no valid targets."));
+        log.info("Game {} - {} multi-target ability removed (too few legal targets for required group {})",
+                gameData.id, pending.sourceCard().getName(), groupIndex);
+    }
+
+    /**
+     * What group {@code idx} of {@code pending} may target before the multi-target constraints and the aggregate mana
+     * value limit, which read the targets chosen in earlier groups, narrow it: its players, its permanents and spells
+     * (which no longer include one already chosen), and its exiled and graveyard cards. With no target chosen yet this
+     * is everything any walk can offer the group, so a required group it gives too few targets can't be chosen for at
+     * all. {@code prompting} is {@code pending} with the group's judged permanent candidates, for the walk to keep.
+     */
+    private GroupTargets groupTargets(GameData gameData, PermanentChoiceContext.ETBTokenMultiTargetTrigger pending,
+                                      int idx, List<CardEffect> groupEffects) {
+        Card card = pending.sourceCard();
+        TargetGroup group = card.getTargetGroups().get(idx);
+        TargetFilter groupFilter = group.getFilter();
+        boolean filterRestrictsTargetKind = filterRestrictsTargetKind(groupFilter);
+        boolean canTargetPermanent = groupEffects.stream()
+                .anyMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.PERMANENT))
+                || groupFilter instanceof PermanentPredicateTargetFilter
+                || groupFilter instanceof ControlledPermanentPredicateTargetFilter
+                || groupFilter instanceof OwnedPermanentPredicateTargetFilter;
+        boolean canTargetExiledCard = groupEffects.stream()
+                .anyMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD));
+        boolean canTargetGraveyardCard = groupFilter instanceof GraveyardCardPredicateTargetFilter
+                || (!filterRestrictsTargetKind && groupEffects.stream()
+                .anyMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD)));
+
+        List<UUID> validPlayerTargets = playerTargets(gameData, pending, group, groupEffects);
+
+        List<UUID> validPermanentTargets = new ArrayList<>();
+        // The restriction the group's effects declare on their own target ("other target creature you control",
+        // Irma, Part-Time Mutant), judged with the ability's source. A bare positional group borrows every effect
+        // only to be targeted, so their declared target is another group's (Thorin, Mountain-king's Equipment
+        // group is not restricted to its creature target's "creature").
+        PermanentPredicate effectRestriction = !card.bindsEffectToTargetGroup(group.getIndex()) ? null
+                : com.github.laxika.magicalvibes.model.EffectResolution
+                .declaredPermanentRestriction(groupEffects.stream()
+                        .filter(e -> e.targetSpec().admits(TargetPredicate.Kind.PERMANENT)).toList())
+                .orElse(null);
+        Permanent restrictionSource = pending.sourcePermanentId() == null ? null
+                : gameQueryService.findPermanentById(gameData, pending.sourcePermanentId());
+        com.github.laxika.magicalvibes.model.filter.FilterContext restrictionContext = effectRestriction == null
+                ? null
+                : new com.github.laxika.magicalvibes.model.filter.FilterContext(gameData, card.getId(),
+                        pending.controllerId(), pending.xValue(), restrictionSource)
+                        .withSourcePermanentId(pending.sourcePermanentId());
+        // The ability as the prompt is asked with: with the group's permanent candidates once they are judged.
+        PermanentChoiceContext.ETBTokenMultiTargetTrigger prompting = pending;
+        if (canTargetPermanent) {
+            // One shared layered pass for the whole candidate scan: every per-candidate
+            // legality query reads the same board instead of re-fingerprinting it.
+            java.util.function.Supplier<List<UUID>> scan = () -> gameQueryService.withQueryScope(gameData, () -> {
+                List<UUID> candidates = new ArrayList<>();
+                for (UUID pid : gameData.orderedPlayerIds) {
+                    List<Permanent> battlefield = gameData.playerBattlefields.get(pid);
+                    if (battlefield == null) continue;
+                    for (Permanent p : battlefield) {
+                        if (matchesPermanentTargetFilter(gameData, p, group.getFilter(),
+                                pending.controllerId(), card, pending.sourcePermanentId(), pending.xValue(),
+                                pending.triggerRecord() == null ? null
+                                        : pending.triggerRecord().getTriggeringPlayerId())
+                                && (effectRestriction == null || predicateEvaluationService
+                                        .matchesPermanentPredicate(p, effectRestriction, restrictionContext))
+                                // Shroud, hexproof and protection still apply (Gilded Drake vs Morphling).
+                                && targetLegalityService.checkTriggeredPermanentTargetableReason(
+                                        gameData, p, card, pending.controllerId()).isEmpty()) {
+                            candidates.add(p.getId());
+                        }
+                    }
+                }
+                return candidates;
+            });
+            PermanentChoiceContext.ETBTokenMultiTargetTrigger.GroupCandidates groupCandidates =
+                    groupPermanentCandidates(gameData, pending, idx, scan);
+            prompting = pending.withGroupCandidates(groupCandidates);
+            for (UUID candidateId : groupCandidates.permanentIds()) {
+                if (!targetAlreadyChosen(pending, candidateId)) {
+                    validPermanentTargets.add(candidateId);
+                }
+            }
+        }
+
+        List<UUID> validExiledCardTargets = new ArrayList<>();
+        if (canTargetExiledCard) {
+            TriggerTargetCollector.Result exiledTargets = triggerTargetCollector.collect(
+                    gameData, groupEffects, groupFilter, pending.controllerId(), card,
+                    TriggerTargetCollector.Options.ATTACK,
+                    pending.sourcePermanentId() == null
+                            ? null
+                            : gameQueryService.findPermanentById(gameData, pending.sourcePermanentId()));
+            validExiledCardTargets.addAll(exiledTargets.validTargets().stream()
+                    .filter(id -> gameData.findExiledCard(id) != null)
+                    .filter(id -> !targetAlreadyChosen(pending, id))
+                    .toList());
+        }
+
+        List<UUID> validGraveyardCardTargets = validGraveyardCardTargets(
+                gameData, card, pending, groupFilter, canTargetGraveyardCard, groupEffects);
+
+        List<UUID> validSpellTargets = validMixedEtbSpellTargets(
+                gameData, groupEffects, pending.controllerId());
+        validSpellTargets.stream()
+                .filter(id -> !validPermanentTargets.contains(id))
+                .forEach(validPermanentTargets::add);
+
+        validPermanentTargets.retainAll(gameQueryService.choosablePermanentIds(gameData, validPermanentTargets));
+        return new GroupTargets(prompting, validPlayerTargets, validPermanentTargets, validExiledCardTargets,
+                validGraveyardCardTargets);
+    }
+
+    /**
+     * The targets one group of a multi-target walk may choose, as {@link #groupTargets} judges them; the lists are the
+     * walk's to narrow.
+     */
+    private record GroupTargets(PermanentChoiceContext.ETBTokenMultiTargetTrigger prompting, List<UUID> players,
+                                List<UUID> permanents, List<UUID> exiledCards, List<UUID> graveyardCards) {
+
+        int count() {
+            return players.size() + permanents.size() + exiledCards.size() + graveyardCards.size();
         }
     }
 

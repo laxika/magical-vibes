@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.p.PhantasmalBear;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -104,19 +105,20 @@ class EarthRumbleTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Earthbends with no creature an opponent controls, and the fight ability is removed for lack of a target")
+    @DisplayName("Earthbends with no creature an opponent controls, and the fight ability is removed without asking for its optional target")
     void earthbendsEvenWithoutAnOpposingCreature() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         harness.setHand(player1, List.of(new EarthRumble()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.castAndResolveSorcery(player1, 0, 0, land.getId());
-        // The optional group is offered first; the required one then has no legal target (CR 603.3d).
-        if (gd.interaction.isAwaitingInput()) {
-            harness.handlePermanentChosen(player1, land.getId());
-        }
 
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .contains("Earth Rumble's ability has no valid targets.");
+        assertThat(ownCreature.getMarkedDamage()).isZero();
         assertThat(gqs.isCreature(gd, land)).isTrue();
         assertThat(gqs.isLand(gd, land)).isTrue();
         assertThat(gqs.hasKeyword(gd, land, Keyword.HASTE)).isTrue();

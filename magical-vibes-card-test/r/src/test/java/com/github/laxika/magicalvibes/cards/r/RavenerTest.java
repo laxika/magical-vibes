@@ -147,7 +147,6 @@ class RavenerTest extends BaseCardTest {
 
         harness.castInstantForX(player1, 0, 1, List.of());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, bear.getId());
 
         harness.assertOnBattlefield(player1, "Ravener");
         assertThat(gameLogContains("has no valid targets")).isTrue();

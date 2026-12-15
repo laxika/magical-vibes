@@ -237,33 +237,6 @@ python3 -I scripts/effect-inventory.py --tests-for ChooseCreatureTypeAtResolutio
 
 ---
 
-## 63. Multi-group triggered abilities prompt for an optional group before finding a required group has no target
-
-**Status:** open · **Found:** 2026-12-14, refactors entry 54 run 2c (Earth Rumble)
-
-**Problem.** `ETBTokenTargetService.processNextETBTokenMultiTargetTrigger` walks a made or triggered ability's target groups
-one by one and only learns that a later required group has no legal target when it reaches it. Earth Rumble's reflexive fight
-with no creature an opponent controls first asks for the optional "up to one target creature you control", then removes the
-ability (CR 603.3d). The outcome is right, but the prompt is pointless; Favored Enemy and the other multi-group triggers act the
-same. Its skip log also says "enter-the-battlefield ability" for every ability.
-
-**Why it matters.** A player is asked to choose for an ability that can't go on the stack, and the AI spends a decision on it.
-
-**Proposed direction.** Before the first prompt, check that every required group has a legal target (the same check the walk
-does per group); if one has none, remove the ability without prompting. Word the log for any triggered ability.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 63: in ETBTokenTargetService.processNextETBTokenMultiTargetTrigger, check every required target
-group for a legal target before prompting for the first; remove the ability (CR 603.3d, verify with get_rule) without any prompt
-when one has none, and fix the "enter-the-battlefield ability" wording of its skip log. Read AGENTS.md and
-agent-docs/ARCHITECTURE.md first. Add a test to EarthRumbleTest (no opposing creature: no prompt at all) and FavoredEnemyTest.
-Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 66. Derive "this turn" facts from a kept turn history instead of a field per fact
 
 **Status:** open · **Found:** 2026-12-14, a code-size survey

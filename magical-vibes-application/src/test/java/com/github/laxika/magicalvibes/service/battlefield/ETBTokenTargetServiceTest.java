@@ -48,6 +48,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -198,6 +199,47 @@ class ETBTokenTargetServiceTest {
     }
 
     @Test
+    @DisplayName("Removes a multi-group ability without any prompt when a later required group has no legal target")
+    void laterRequiredGroupWithoutTargetsRemovesTheAbilityUnasked() {
+        Permanent ownCreature = new Permanent(new Card());
+        gd.playerBattlefields.get(player1Id).add(ownCreature);
+        lenient().when(gameQueryService.isCreature(gd, ownCreature)).thenReturn(true);
+        Card card = optionalCreatureThenOpponentTargetCard();
+        gd.queueInteraction(new PermanentChoiceContext.ETBTokenMultiTargetTrigger(
+                card, player1Id, card.getTriggerEffects(Triggers.enters(ObjectRelation.THIS)), UUID.randomUUID(),
+                List.of(), 0, 0));
+
+        service.processNextETBTokenMultiTargetTrigger(gd);
+
+        verifyNoInteractions(playerInputService);
+        assertThat(gd.hasPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class)).isFalse();
+        verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) ->
+                e.plainText().equals("Earth Rumble's ability has no valid targets.")));
+    }
+
+    @Test
+    @DisplayName("Asks for an optional first group when the later required group has a legal target")
+    void laterRequiredGroupWithATargetLetsTheOptionalGroupBeAsked() {
+        UUID player2Id = UUID.randomUUID();
+        gd.orderedPlayerIds.add(player2Id);
+        Permanent ownCreature = new Permanent(new Card());
+        gd.playerBattlefields.get(player1Id).add(ownCreature);
+        when(gameQueryService.isCreature(gd, ownCreature)).thenReturn(true);
+        lenient().when(targetLegalityService.matchesPlayerPredicate(eq(gd), eq(player1Id), eq(player2Id),
+                any(), any(), any())).thenReturn(true);
+        Card card = optionalCreatureThenOpponentTargetCard();
+        gd.queueInteraction(new PermanentChoiceContext.ETBTokenMultiTargetTrigger(
+                card, player1Id, card.getTriggerEffects(Triggers.enters(ObjectRelation.THIS)), UUID.randomUUID(),
+                List.of(), 0, 0));
+
+        service.processNextETBTokenMultiTargetTrigger(gd);
+
+        verify(playerInputService).beginAnyTargetChoice(
+                eq(gd), eq(player1Id), eq(List.of(ownCreature.getId())), eq(List.of(player1Id)),
+                contains("target 1"));
+    }
+
+    @Test
     @DisplayName("Controlled-by-first-target restricts a later creature group to the chosen player")
     void controlledByFirstTargetRestrictsLaterGroup() {
         UUID player2Id = UUID.randomUUID();
@@ -315,6 +357,20 @@ class ETBTokenTargetServiceTest {
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
                         PutCardsIntoLibraryEffect.onBottomInRandomOrder(
                                 Subjects.cardsInGraveyards(Subjects.targetPlayer(), null)));
+        return card;
+    }
+
+    /** "Up to one target creature" then "target opponent", each with its own effect. */
+    private static Card optionalCreatureThenOpponentTargetCard() {
+        Card card = new Card();
+        card.setName("Earth Rumble");
+        card.target(new PermanentPredicateTargetFilter(new PermanentIsCreaturePredicate(),
+                        "Target must be a creature"), 0, 1)
+                .addTrigger(Triggers.enters(ObjectRelation.THIS), new DestroyTargetPermanentEffect());
+        card.target(new PlayerPredicateTargetFilter(new PlayerRelationPredicate(PlayerRelation.OPPONENT),
+                        "Target must be an opponent"))
+                .addTrigger(Triggers.enters(ObjectRelation.THIS),
+                        new com.github.laxika.magicalvibes.model.effect.LoseLifeEffect(1, Subjects.targetPlayer()));
         return card;
     }
 

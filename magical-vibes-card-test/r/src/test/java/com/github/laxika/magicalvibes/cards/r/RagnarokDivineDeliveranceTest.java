@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RagnarokDivineDeliveranceTest extends BaseCardTest {
 
     @Test
+    @DisplayName("With no nonlegendary permanent card in your graveyard, the death ability is removed without a prompt")
     void cannotPutDeathAbilityOnStackWithoutNonlegendaryGraveyardTarget() {
         harness.setGraveyard(player1, List.of(new FangFearlessLCie(), new VanilleCheerfulLCie()));
         Permanent ragnarok = harness.addToBattlefieldAndReturn(player1, new RagnarokDivineDeliverance());
@@ -25,9 +27,7 @@ class RagnarokDivineDeliveranceTest extends BaseCardTest {
 
         kill(ragnarok);
         harness.passBothPriorities();
-        // The targets are chosen group by group; with no legal card for the second target the ability is removed
-        // (CR 603.3d).
-        harness.handlePermanentChosen(player1, forest.getId());
+        // With no legal card for the second target the ability is removed before any target is asked for (CR 603.3d).
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();

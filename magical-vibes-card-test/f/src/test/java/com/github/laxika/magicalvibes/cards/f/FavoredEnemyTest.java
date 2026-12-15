@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -25,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class FavoredEnemyTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Notes the most prevalent creature type and counters a creature when an opposing creature of that type dies")
     void notesMostPrevalentCreatureTypeAndCountersAfterMatchingCreatureDies() {
         Permanent hillGiant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         Permanent opposingBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -70,6 +72,7 @@ class FavoredEnemyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The enters ability may choose no creature to fight")
     void canEnterWithoutAnOpponentCreatureFightTarget() {
         Permanent hillGiant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         Permanent opposingBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -85,6 +88,7 @@ class FavoredEnemyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opposing creature not of the noted type dying grants no counter")
     void nonmatchingOpponentCreatureDeathDoesNotGrantACounter() {
         Permanent hillGiant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         Permanent opposingElf = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
@@ -103,6 +107,7 @@ class FavoredEnemyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Your own creature of the noted type dying grants no counter")
     void ownMatchingCreatureDeathDoesNotGrantACounter() {
         Permanent ownBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent recipient = harness.addToBattlefieldAndReturn(player1, new HillGiant());
@@ -122,6 +127,7 @@ class FavoredEnemyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can be cast with no creatures on the battlefield")
     void canBeCastWithoutAnyCreaturesOnTheBattlefield() {
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears(), new LlanowarElves()));
         harness.setHand(player1, List.of(new FavoredEnemy()));
@@ -137,6 +143,7 @@ class FavoredEnemyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Kindred cards count toward the most prevalent creature type")
     void kindredCardsContributeToTheMostPrevalentCreatureType() {
         Permanent hillGiant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         Permanent opposingFaerie = harness.addToBattlefieldAndReturn(player2, new CloudSprite());
@@ -154,5 +161,24 @@ class FavoredEnemyTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(hillGiant.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("With no creature you control, the enters ability is removed without a prompt even when an opponent controls a creature")
+    void entersAbilityIsRemovedUnaskedWithoutACreatureYouControl() {
+        Permanent opposingBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears(), new LlanowarElves()));
+        harness.setHand(player1, List.of(new FavoredEnemy()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.castEnchantment(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .contains("Favored Enemy's ability has no valid targets.");
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(opposingBears);
+        assertThat(opposingBears.getMarkedDamage()).isZero();
     }
 }
