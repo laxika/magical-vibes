@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.s.SnapcasterMage;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.l.LavaSpike;
 import com.github.laxika.magicalvibes.cards.r.ReachThroughMists;
@@ -142,5 +146,34 @@ class GlacialRayTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castWithSplice(player1, 0, player2.getId(), List.of(1)))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed(SnapcasterMage.class)
+    @DisplayName("Flashed back through Snapcaster Mage, another Glacial Ray can be spliced onto it")
+    void spliceOntoFlashbackCast() {
+        GlacialRay flashedBack = new GlacialRay();
+        GlacialRay spliced = new GlacialRay();
+        harness.setGraveyard(player1, List.of(flashedBack));
+        grantFlashbackWithSnapcaster(flashedBack);
+        harness.setHand(player1, List.of(spliced));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.setLife(player2, 20);
+
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
+                .targetIds(List.of(player2.getId(), player2.getId()))
+                .pay(CostPayment.handCards(CostId.SPLICE, List.of(0))).build());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 16);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(spliced);
+    }
+
+    private void grantFlashbackWithSnapcaster(Card card) {
+        harness.castFromHand(player1, new SnapcasterMage(), "{1}{U}");
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
+        harness.passBothPriorities();
     }
 }

@@ -84,7 +84,8 @@ class BackdraftHellkiteTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.castFlashback(player1, 0);
+        harness.castFromGraveyardThrough("granted-flashback",
+                () -> harness.castFlashback(player1, 0));
 
         harness.assertNotInGraveyard(player1, "Faithless Looting");
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(looting.getId()));

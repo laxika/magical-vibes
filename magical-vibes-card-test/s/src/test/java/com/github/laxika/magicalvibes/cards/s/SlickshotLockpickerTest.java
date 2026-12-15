@@ -131,7 +131,8 @@ class SlickshotLockpickerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatCode(() -> harness.castFlashback(player1, 0)).doesNotThrowAnyException();
+        assertThatCode(() -> harness.castFromGraveyardThrough("granted-flashback",
+                () -> harness.castFlashback(player1, 0))).doesNotThrowAnyException();
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(drawnCard);

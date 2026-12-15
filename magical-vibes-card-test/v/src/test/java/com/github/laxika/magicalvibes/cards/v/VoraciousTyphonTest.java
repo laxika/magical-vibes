@@ -90,7 +90,8 @@ class VoraciousTyphonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castFromGraveyard(player1, typhon.getId());
+        harness.castFromGraveyardThrough("card-permission",
+                () -> harness.castFromGraveyard(player1, typhon.getId()));
         resolveAllTriggers();
 
         Permanent permanent = findPermanent(player1, "Voracious Typhon");

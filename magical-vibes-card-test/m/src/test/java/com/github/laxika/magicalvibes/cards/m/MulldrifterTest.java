@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -86,5 +88,41 @@ class MulldrifterTest extends BaseCardTest {
         harness.assertInHand(player1, "Mulldrifter");
         harness.assertNotOnBattlefield(player1, "Mulldrifter");
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed(FutureSight.class)
+    @DisplayName("Can be cast from the top of the library for its evoke cost")
+    void evokedFromLibraryTop() {
+        harness.addToBattlefield(player1, new FutureSight());
+        harness.setLibrary(player1, List.of(new Mulldrifter(), new Island(), new Island()));
+        harness.setHand(player1, List.of());
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        gs.castForAlternativeCost(gd, HandAlternativeCost.PRINTED_ID, () -> harness.castFromLibraryTop(player1));
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        harness.assertNotOnBattlefield(player1, "Mulldrifter");
+        harness.assertInGraveyard(player1, "Mulldrifter");
+    }
+
+    @Test
+    @DisplayName("Can be cast from exile for its evoke cost")
+    void evokedFromExile() {
+        Mulldrifter mulldrifter = exileWithPlayPermission(player1, new Mulldrifter());
+        harness.setLibrary(player1, List.of(new Island(), new Island()));
+        harness.setHand(player1, List.of());
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        gs.castForAlternativeCost(gd, HandAlternativeCost.PRINTED_ID,
+                () -> harness.castFromExile(player1, mulldrifter.getId()));
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        harness.assertNotOnBattlefield(player1, "Mulldrifter");
+        harness.assertInGraveyard(player1, "Mulldrifter");
     }
 }

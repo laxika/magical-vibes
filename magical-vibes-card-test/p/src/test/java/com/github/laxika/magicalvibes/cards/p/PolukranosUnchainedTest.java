@@ -113,7 +113,8 @@ class PolukranosUnchainedTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.castFromGraveyard(player1, card.getId());
+        harness.castFromGraveyardThrough("card-permission",
+                () -> harness.castFromGraveyard(player1, card.getId()));
         harness.passBothPriorities();
         harness.passBothPriorities();
 

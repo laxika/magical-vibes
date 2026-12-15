@@ -2797,6 +2797,90 @@ public class ManaPool {
         flashbackOnlyMana.put(color, Math.max(0, current - amount));
     }
 
+    /**
+     * Moves the flashback-only mana into the ordinary pool for the payment of a spell cast with flashback, which may
+     * spend it on any part of its total cost; {@link #restorePromotedFlashbackOnlyMana} takes back what is left of it.
+     */
+    public FlashbackOnlyManaState promoteFlashbackOnlyMana() {
+        EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
+        EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
+        for (ManaColor color : ManaColor.values()) {
+            regularBefore.put(color, get(color));
+            int amount = getFlashbackOnlyMana(color);
+            promoted.put(color, amount);
+            if (amount > 0) {
+                pool.merge(color, amount, Integer::sum);
+                flashbackOnlyMana.put(color, 0);
+            }
+        }
+        return new FlashbackOnlyManaState(regularBefore, promoted);
+    }
+
+    /**
+     * Puts back as flashback-only mana what {@link #promoteFlashbackOnlyMana} moved and the payment left, counting the
+     * promoted mana as spent first.
+     */
+    public void restorePromotedFlashbackOnlyMana(FlashbackOnlyManaState state) {
+        for (ManaColor color : ManaColor.values()) {
+            int promoted = state.promoted().getOrDefault(color, 0);
+            int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0) + promoted - get(color));
+            int remaining = Math.max(0, promoted - spent);
+            if (remaining > 0) {
+                pool.merge(color, -remaining, Integer::sum);
+                flashbackOnlyMana.merge(color, remaining, Integer::sum);
+            }
+        }
+    }
+
+    /**
+     * The ordinary mana before {@link #promoteFlashbackOnlyMana} (or {@link #promoteDisturbOnlyMana}) and the
+     * restricted mana it moved, by color.
+     */
+    public record FlashbackOnlyManaState(Map<ManaColor, Integer> regularBefore, Map<ManaColor, Integer> promoted) {
+    }
+
+    /**
+     * Moves the mana spendable only to pay a disturb cost or cast an instant or sorcery spell (Unblinking Observer)
+     * into the ordinary pool for the payment of a spell cast with disturb (CR 702.146a);
+     * {@link #restorePromotedDisturbOnlyMana} takes back what is left of it.
+     */
+    public FlashbackOnlyManaState promoteDisturbOnlyMana() {
+        EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
+        EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
+        for (ManaColor color : ManaColor.values()) {
+            regularBefore.put(color, get(color));
+            int amount = disturbOrInstantSorceryOnlyColored.getOrDefault(color, 0)
+                    + (color == ManaColor.COLORLESS ? disturbOrInstantSorceryOnlyColorless : 0);
+            promoted.put(color, amount);
+            if (amount > 0) {
+                pool.merge(color, amount, Integer::sum);
+                disturbOrInstantSorceryOnlyColored.put(color, 0);
+            }
+        }
+        disturbOrInstantSorceryOnlyColorless = 0;
+        return new FlashbackOnlyManaState(regularBefore, promoted);
+    }
+
+    /**
+     * Puts back as disturb-or-instant/sorcery mana what {@link #promoteDisturbOnlyMana} moved and the payment left,
+     * counting the promoted mana as spent first.
+     */
+    public void restorePromotedDisturbOnlyMana(FlashbackOnlyManaState state) {
+        for (ManaColor color : ManaColor.values()) {
+            int promoted = state.promoted().getOrDefault(color, 0);
+            int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0) + promoted - get(color));
+            int remaining = Math.max(0, promoted - spent);
+            if (remaining > 0) {
+                pool.merge(color, -remaining, Integer::sum);
+                if (color == ManaColor.COLORLESS) {
+                    disturbOrInstantSorceryOnlyColorless += remaining;
+                } else {
+                    disturbOrInstantSorceryOnlyColored.merge(color, remaining, Integer::sum);
+                }
+            }
+        }
+    }
+
     /** Adds ordinary mana tagged as produced by an ability that caused its controller to lose life. */
     public void addLifeLossAbilityMana(ManaColor color, int amount) {
         add(color, amount);

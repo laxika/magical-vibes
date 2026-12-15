@@ -31,7 +31,6 @@ class CastRequestTest {
             assertThat(request.targetId()).isNull();
             assertThat(request.targetIds()).isEmpty();
             assertThat(request.damageAssignments()).isNull();
-            assertThat(request.fromGraveyard()).isFalse();
             assertThat(request.forceAlternateCost()).isFalse();
             assertThat(request.adventure()).isFalse();
             assertThat(request.kicked()).isFalse();
@@ -247,7 +246,7 @@ class CastRequestTest {
         void toBuilderKeepsEveryComponent() {
             UUID target = UUID.randomUUID();
             CastRequest request = CastRequest.forCard(4).xValue(2).modalXValue(1).targetId(target)
-                    .targetIds(List.of(target)).damageAssignments(Map.of(target, 2)).fromGraveyard(true)
+                    .targetIds(List.of(target)).damageAssignments(Map.of(target, 2))
                     .forceAlternateCost(true).adventure(true).overloaded(true).castFaceDown(true)
                     .flashforwardCast(true).libraryOwnerId(UUID.randomUUID())
                     .convokeCreatureIds(List.of(UUID.randomUUID())).phyrexianLifeCount(1).waterbendPaid(true)
@@ -299,9 +298,10 @@ class CastRequestTest {
 
         private final Player player = new Player(UUID.randomUUID(), "caster");
         private final UUID cardId = UUID.randomUUID();
+        private final UUID libraryOwnerId = UUID.randomUUID();
         private final GameData.SpellCastReplay replay = new GameData.SpellCastReplay(player,
-                CastRequest.forCard(0).xValue(2).kicked(true).build(), cardId, null, null, null, "alternative",
-                true, null);
+                CastRequest.forCard(0).xValue(2).kicked(true).build(), cardId, null, null, null,
+                new CastSource.LibraryTop(libraryOwnerId), "alternative", true, null);
 
         @Test
         @DisplayName("New targets replace the request's targets and keep everything else")
@@ -317,7 +317,22 @@ class CastRequestTest {
             assertThat(retargeted.request().kicked()).isTrue();
             assertThat(retargeted.castCardId()).isEqualTo(cardId);
             assertThat(retargeted.alternativeCostId()).isEqualTo("alternative");
+            assertThat(retargeted.castSource()).isEqualTo(new CastSource.LibraryTop(libraryOwnerId));
             assertThat(retargeted.grantedAdventure()).isTrue();
+        }
+
+        @Test
+        @DisplayName("A changed request replaces the request and keeps where and how the spell is cast")
+        void withRequestKeepsTheRest() {
+            CastRequest changed = replay.request().toBuilder().chosenCounterTypes(List.of(CounterType.STUN)).build();
+
+            GameData.SpellCastReplay replaced = replay.withRequest(changed);
+
+            assertThat(replaced.request().chosenCounterTypes()).containsExactly(CounterType.STUN);
+            assertThat(replaced.request().kicked()).isTrue();
+            assertThat(replaced.castCardId()).isEqualTo(cardId);
+            assertThat(replaced.castSource()).isEqualTo(new CastSource.LibraryTop(libraryOwnerId));
+            assertThat(replaced.alternativeCostId()).isEqualTo("alternative");
         }
 
         @Test

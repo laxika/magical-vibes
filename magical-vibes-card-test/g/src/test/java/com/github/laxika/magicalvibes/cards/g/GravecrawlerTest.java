@@ -142,7 +142,7 @@ class GravecrawlerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Cannot cast sorcery-speed spell from graveyard now");
+                .hasMessageContaining("Cannot cast sorcery-speed spell from a graveyard now");
         harness.assertInGraveyard(player1, "Gravecrawler");
     }
 
@@ -157,7 +157,7 @@ class GravecrawlerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Cannot cast sorcery-speed spell from graveyard now");
+                .hasMessageContaining("Cannot cast sorcery-speed spell from a graveyard now");
         harness.assertInGraveyard(player1, "Gravecrawler");
     }
 
@@ -171,7 +171,7 @@ class GravecrawlerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Cannot cast sorcery-speed spell from graveyard now");
+                .hasMessageContaining("Cannot cast sorcery-speed spell from a graveyard now");
         assertThat(gd.stack).hasSize(1);
         harness.assertInGraveyard(player1, "Gravecrawler");
     }

@@ -142,6 +142,22 @@ class BaithookAnglerTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
     }
 
+    @Test
+    @DisplayName("A disturbed spell is Hook-Haunt Drifter on the stack, a creature spell creature-only mana pays for")
+    void disturbedSpellHasBackFaceCharacteristicsOnStack() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        BaithookAngler angler = new BaithookAngler();
+        harness.setGraveyard(player1, List.of(angler));
+        harness.addCreatureMana(player1, ManaColor.BLUE, 2);
+
+        harness.castFlashback(player1, 0);
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Hook-Haunt Drifter"));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
     private BaithookAngler prepareDisturb() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

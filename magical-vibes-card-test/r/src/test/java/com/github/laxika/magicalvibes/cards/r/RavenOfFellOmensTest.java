@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.h.HarrierStrix;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -166,5 +167,40 @@ class RavenOfFellOmensTest extends BaseCardTest {
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(21);
         assertThat(gd.getLife(player2.getId())).isEqualTo(19);
+    }
+
+    @Test
+    @CardUsed(FutureSight.class)
+    @DisplayName("A spell cast from the top of the library targeting an opponent is a crime")
+    void libraryTopSpellTargetingAnOpponentIsACrime() {
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        harness.addToBattlefield(player1, new RavenOfFellOmens());
+        harness.addToBattlefield(player1, new FutureSight());
+        harness.setLibrary(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castAndResolveFromLibraryTop(player1, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.getLife(player2.getId())).isEqualTo(17);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(21);
+    }
+
+    @Test
+    @DisplayName("A spell cast from exile targeting an opponent is a crime")
+    void exileSpellTargetingAnOpponentIsACrime() {
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 20);
+        harness.addToBattlefield(player1, new RavenOfFellOmens());
+        Shock shock = exileWithPlayPermission(player1, new Shock());
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castFromExile(player1, shock.getId(), player2.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.getLife(player2.getId())).isEqualTo(17);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(21);
     }
 }

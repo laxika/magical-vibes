@@ -1,9 +1,8 @@
 package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
-import com.github.laxika.magicalvibes.model.AlternateHandCast;
+import com.github.laxika.magicalvibes.model.FlashSurchargeCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -25,8 +24,7 @@ public class HarbingerOfTheTides extends Card {
     public HarbingerOfTheTides() {
         // "You may cast this spell as though it had flash if you pay {2} more to cast it."
         // Modelled as a flash-granting alternate hand cast of {U}{U} plus {2}.
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{2}{U}{U}")), null, true)
-                .withFlashAdditionalGenericCost(2));
+        addCastingOption(new FlashSurchargeCast(2));
 
         target(new PermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(

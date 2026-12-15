@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.CastCostChoices;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.a.AcademyDrake;
 import com.github.laxika.magicalvibes.cards.b.BalothGorger;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -216,6 +220,32 @@ class ElfhameDruidTest extends BaseCardTest {
         assertThat(druid.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getKickedOnlyGreen()).isZero();
+    }
+
+    @Test
+    @CardUsed({FutureSight.class})
+    @DisplayName("Its kicked-only mana pays for a kicked spell cast from the top of the library")
+    void kickedOnlyGreenPaysForKickedSpellFromLibraryTop() {
+        Permanent druid = harness.addToBattlefieldAndReturn(player1, new ElfhameDruid());
+        druid.setSummoningSick(false);
+        harness.addToBattlefield(player1, new FutureSight());
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        // Academy Drake: {2}{U} + kicker {4}; two kicked-only green pay two of its six generic mana.
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.setLibrary(player1, List.of(new AcademyDrake()));
+        harness.ensurePriority(player1);
+
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder()
+                .costChoices(CastCostChoices.paying(true, List.of())).build());
+        harness.passBothPriorities();
+
+        Permanent drake = findPermanent(player1, "Academy Drake");
+        assertThat(drake.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).getKickedOnlyGreen()).isZero();
     }
 }

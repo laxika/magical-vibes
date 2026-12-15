@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * Flashback: cast this spell from the graveyard for its flashback cost,
- * then exile it instead of putting it anywhere else (CR 702.33a).
+ * then exile it instead of putting it anywhere else (CR 702.34a).
  */
 public record FlashbackCast(List<CastingCost> costs, Condition availabilityCondition) implements CastingOption {
 

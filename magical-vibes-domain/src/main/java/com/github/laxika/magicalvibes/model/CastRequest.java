@@ -21,8 +21,8 @@ import java.util.UUID;
  *
  * <p>The card: {@code cardIndex} is its index in the hand (or the cards it is cast from instead,
  * {@code GameData.castingSourceCards}) or, for a cast from a graveyard, in that graveyard; {@code cardId} names an
- * exiled card, or a graveyard card by id; {@code fromGraveyard} casts {@code cardIndex} of the graveyard through the
- * hand's route; {@code libraryOwnerId} names the library whose top card is cast, {@code null} the first one open.
+ * exiled card, or a graveyard card by id; {@code libraryOwnerId} names the library whose top card is cast,
+ * {@code null} the first one open.
  *
  * <p>How it is cast: {@code xValue}, the X it announces (0 by default), or a modal spell's mode selection or a modal
  * double-faced card's face, and
@@ -37,17 +37,20 @@ import java.util.UUID;
  * what each additional or alternative cost sacrifices, taps, discards, exiles, beholds or reveals, one entry per
  * {@link CostId} ({@link #payment}), which also announces the alternative of an "[A] or [B]" cost paid;
  * {@code costChoices} carries them for a cast from a graveyard, exile or the top of a library
- * ({@link CastCostChoices}).
+ * ({@link CastCostChoices}). {@code chosenCounterTypes} are the kinds of counter a counter-removal cost removes, one
+ * per permanent of {@link CostId#COUNTER_REMOVAL} in order, as far as they are chosen: a cast stopped to ask for the
+ * next kind is made again with it added (CR 601.2h).
  */
 public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalXValue, UUID targetId,
-                          List<UUID> targetIds, Map<UUID, Integer> damageAssignments, boolean fromGraveyard,
+                          List<UUID> targetIds, Map<UUID, Integer> damageAssignments,
                           boolean forceAlternateCost, boolean adventure, boolean overloaded, boolean castFaceDown,
                           boolean flashforwardCast, UUID libraryOwnerId, List<UUID> convokeCreatureIds,
                           Integer phyrexianLifeCount, Boolean waterbendPaid, boolean kicked,
                           List<String> repeatedAdditionalCosts, boolean buyback, CardSubtype beholdChosenSubtype,
                           CardSubtype chosenCreatureType, Boolean payLifeForAdditionalCost,
                           UUID chosenAdditionalCostObjectId, boolean giftPromised, CardType chosenGraveyardType,
-                          List<CostPayment> costPayments, CastCostChoices costChoices) {
+                          List<CostPayment> costPayments, CastCostChoices costChoices,
+                          List<CounterType> chosenCounterTypes) {
 
     public CastRequest {
         targetIds = copyOrEmpty(targetIds);
@@ -57,6 +60,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         repeatedAdditionalCosts = copyOrEmpty(repeatedAdditionalCosts);
         costPayments = CostPayment.dropEmpty(CostPayment.normalize(costPayments), CostId.GRAVEYARD_EXILE);
         costChoices = costChoices == null ? CastCostChoices.NONE : costChoices;
+        chosenCounterTypes = copyOrEmpty(chosenCounterTypes);
     }
 
     /** A request to cast the card at {@code cardIndex} of the hand, or of the graveyard for a cast from there. */
@@ -123,7 +127,6 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         private UUID targetId;
         private List<UUID> targetIds = List.of();
         private Map<UUID, Integer> damageAssignments;
-        private boolean fromGraveyard;
         private boolean forceAlternateCost;
         private boolean adventure;
         private boolean overloaded;
@@ -144,6 +147,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         private CardType chosenGraveyardType;
         private List<CostPayment> costPayments = List.of();
         private CastCostChoices costChoices = CastCostChoices.NONE;
+        private List<CounterType> chosenCounterTypes = List.of();
 
         private Builder() {
         }
@@ -156,7 +160,6 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             targetId = request.targetId;
             targetIds = request.targetIds;
             damageAssignments = request.damageAssignments;
-            fromGraveyard = request.fromGraveyard;
             forceAlternateCost = request.forceAlternateCost;
             adventure = request.adventure;
             overloaded = request.overloaded;
@@ -177,6 +180,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             chosenGraveyardType = request.chosenGraveyardType;
             costPayments = request.costPayments;
             costChoices = request.costChoices;
+            chosenCounterTypes = request.chosenCounterTypes;
         }
 
         public Builder cardIndex(int cardIndex) {
@@ -212,11 +216,6 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
 
         public Builder damageAssignments(Map<UUID, Integer> damageAssignments) {
             this.damageAssignments = damageAssignments;
-            return this;
-        }
-
-        public Builder fromGraveyard(boolean fromGraveyard) {
-            this.fromGraveyard = fromGraveyard;
             return this;
         }
 
@@ -330,13 +329,18 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             return this;
         }
 
+        public Builder chosenCounterTypes(List<CounterType> chosenCounterTypes) {
+            this.chosenCounterTypes = chosenCounterTypes;
+            return this;
+        }
+
         public CastRequest build() {
             return new CastRequest(cardIndex, cardId, xValue, modalXValue, targetId, targetIds, damageAssignments,
-                    fromGraveyard, forceAlternateCost, adventure, overloaded, castFaceDown, flashforwardCast,
+                    forceAlternateCost, adventure, overloaded, castFaceDown, flashforwardCast,
                     libraryOwnerId, convokeCreatureIds, phyrexianLifeCount, waterbendPaid, kicked,
                     repeatedAdditionalCosts, buyback, beholdChosenSubtype, chosenCreatureType,
                     payLifeForAdditionalCost, chosenAdditionalCostObjectId, giftPromised, chosenGraveyardType,
-                    costPayments, costChoices);
+                    costPayments, costChoices, chosenCounterTypes);
         }
     }
 }

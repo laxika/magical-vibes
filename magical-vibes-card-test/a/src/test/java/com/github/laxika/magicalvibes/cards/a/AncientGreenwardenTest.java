@@ -7,11 +7,11 @@ import com.github.laxika.magicalvibes.cards.k.KazanduMammoth;
 import com.github.laxika.magicalvibes.cards.s.ScuteSwarm;
 import com.github.laxika.magicalvibes.cards.t.TatyovaBenthicDruid;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
-import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -129,6 +129,7 @@ class AncientGreenwardenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Plays a modal double-faced card's land back face from the graveyard")
     void mayPlayNonlandFrontModalCardsLandFaceFromGraveyard() {
         harness.addToBattlefield(player1, new AncientGreenwarden());
         harness.setGraveyard(player1, List.of(new KazanduMammoth()));
@@ -136,7 +137,7 @@ class AncientGreenwardenTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(1).fromGraveyard(true).build());
+        gs.playGraveyardLand(gd, player1, gd.playerGraveyards.get(player1.getId()).getFirst().getId(), 1);
 
         harness.assertOnBattlefield(player1, "Kazandu Valley");
         assertThat(findPermanent(player1, "Kazandu Valley").isTapped()).isTrue();

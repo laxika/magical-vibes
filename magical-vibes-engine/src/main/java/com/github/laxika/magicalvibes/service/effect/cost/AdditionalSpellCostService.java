@@ -1335,6 +1335,19 @@ public class AdditionalSpellCostService {
     public void validateAll(GameData gameData, Player player, Card card,
                             ExtractedCosts extractedCosts, CostSelection selection, Integer announcedXValue,
                             boolean waterbendPaid, Integer resolvedCollectEvidenceMinimumManaValue) {
+        validateAll(gameData, player, card, extractedCosts, selection, announcedXValue, waterbendPaid,
+                resolvedCollectEvidenceMinimumManaValue, false);
+    }
+
+    /**
+     * {@link #validateAll(GameData, Player, Card, ExtractedCosts, CostSelection, Integer, boolean, Integer)} for a cast
+     * that pays no mana for the spell's own mana cost when {@code ownManaCostUnpaid} (a free play, or life paid rather
+     * than its mana cost), so an "[A] or [B]" cost's mana alternative is judged without it (CR 601.2f).
+     */
+    public void validateAll(GameData gameData, Player player, Card card,
+                            ExtractedCosts extractedCosts, CostSelection selection, Integer announcedXValue,
+                            boolean waterbendPaid, Integer resolvedCollectEvidenceMinimumManaValue,
+                            boolean ownManaCostUnpaid) {
         ExtractedCosts costs = withChosenAlternative(extractedCosts, selection, card);
         List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(player.getId(), List.of());
         if (costs.landDropCost()) {
@@ -1367,7 +1380,8 @@ public class AdditionalSpellCostService {
                     gameData, player, card, costs.forageCost(), selection, -1);
         }
         if (costs.additionalManaCost() != null
-                && !canAffordManaOption(gameData, player.getId(), card, costs.additionalManaCost().manaCost())) {
+                && !canAffordManaOption(gameData, player.getId(), card, costs.additionalManaCost().manaCost(),
+                        gameData.playerManaPools.get(player.getId()), ownManaCostUnpaid)) {
             throw new IllegalStateException(costs.chosenFrom() == null
                     ? "Not enough mana to pay " + costs.additionalManaCost().manaCost() + " for " + card.getName()
                     : mustPayMessage(costs.chosenFrom(), card));

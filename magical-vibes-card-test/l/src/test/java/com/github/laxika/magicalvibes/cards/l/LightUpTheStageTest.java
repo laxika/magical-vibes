@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -185,7 +186,9 @@ class LightUpTheStageTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.castFromExile(player1, exiledSpell.getId());
+        // The spectacle cost is named, as from hand (CR 601.2b).
+        gs.castForAlternativeCost(gd, HandAlternativeCost.PRINTED_ID,
+                () -> harness.castFromExile(player1, exiledSpell.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(exiledSpell);

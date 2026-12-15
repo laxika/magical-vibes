@@ -165,7 +165,8 @@ class RiteOfOblivionTest extends BaseCardTest {
     }
 
     @Test
-    void flashbackCannotOmitAdditionalSacrificeCost() {
+    @DisplayName("A flashback cast naming no permanent for the sacrifice asks for it before paying anything")
+    void flashbackWithoutNamingTheSacrificeAsksForIt() {
         harness.setGraveyard(player1, List.of(new RiteOfOblivion()));
         harness.addToBattlefield(player1, new SilverBolt());
         harness.addToBattlefield(player2, new DawnhartRejuvenator());
@@ -173,11 +174,10 @@ class RiteOfOblivionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        assertThatThrownBy(() -> harness.castFlashback(player1, 0,
-                harness.getPermanentId(player2, "Dawnhart Rejuvenator")))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("sacrifice");
+        harness.castFlashback(player1, 0, harness.getPermanentId(player2, "Dawnhart Rejuvenator"));
 
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(4);
         harness.assertInGraveyard(player1, "Rite of Oblivion");
         harness.assertOnBattlefield(player1, "Silver Bolt");
         harness.assertOnBattlefield(player2, "Dawnhart Rejuvenator");

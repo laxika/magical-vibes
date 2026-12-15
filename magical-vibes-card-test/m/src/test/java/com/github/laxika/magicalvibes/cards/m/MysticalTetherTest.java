@@ -51,22 +51,13 @@ class MysticalTetherTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         prepareToCastOnOpponentTurn();
 
-        harness.castWithAlternateCost(player1, 0, target.getId());
+        harness.castEnchantment(player1, 0, target.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(target.getCard());
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
-    }
-
-    @Test
-    void normalCostCannotBeCastOnOpponentTurn() {
-        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        prepareToCastOnOpponentTurn();
-
-        assertThatThrownBy(() -> harness.castEnchantment(player1, 0, target.getId()))
-                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
@@ -113,7 +104,7 @@ class MysticalTetherTest extends BaseCardTest {
         prepareToCastNormally();
         harness.forceActivePlayer(player2);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, target.getId()))
+        assertThatThrownBy(() -> harness.castEnchantment(player1, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "Mystical Tether");
     }

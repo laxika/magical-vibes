@@ -81,9 +81,7 @@ public class ReduceCastCostForMatchingSpellsEffectHandler implements CostModific
     private boolean spellWasCastFromZone(GameData gameData, Card spell, Zone zone) {
         return switch (zone) {
             case EXILE -> gameData.findExiledCard(spell.getId()) != null;
-            case GRAVEYARD -> gameData.playerGraveyards.values().stream()
-                    .anyMatch(graveyard -> graveyard.stream()
-                            .anyMatch(card -> card.getId().equals(spell.getId())));
+            case GRAVEYARD -> gameData.isInGraveyardOrCastFromThere(spell.getId());
             case HAND -> gameData.playerHands.values().stream()
                     .anyMatch(hand -> hand.stream().anyMatch(card -> card.getId().equals(spell.getId())));
             default -> false;

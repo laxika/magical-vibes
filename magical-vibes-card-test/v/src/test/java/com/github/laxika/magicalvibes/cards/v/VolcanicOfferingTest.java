@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.cards.s.SnapcasterMage;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.a.ArtisanOfKozilek;
 import com.github.laxika.magicalvibes.cards.b.BlastedLandscape;
 import com.github.laxika.magicalvibes.cards.j.JungleBasin;
@@ -154,5 +158,80 @@ class VolcanicOfferingTest extends BaseCardTest {
         harness.handlePermanentChosen(player2, land.getId());
         harness.handlePermanentChosen(player1, player2.getId());
         harness.handlePermanentChosen(player2, creature.getId());
+    }
+
+    @Test
+    @CardUsed(FutureSight.class)
+    @DisplayName("Cast from the top of the library, an opponent chooses the targets of an opponent's choice")
+    void libraryTopCastLetsTheOpponentChooseTheirTargets() {
+        harness.addToBattlefield(player1, new FutureSight());
+        Permanent land = harness.addToBattlefieldAndReturn(player2, new BlastedLandscape());
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(new VolcanicOffering()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.ensurePriority(player1);
+
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder()
+                .targetIds(List.of(land.getId(), creature.getId())).build());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handlePermanentChosen(player2, land.getId());
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handlePermanentChosen(player2, creature.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Cast from exile, an opponent chooses the targets of an opponent's choice")
+    void exileCastLetsTheOpponentChooseTheirTargets() {
+        Permanent land = harness.addToBattlefieldAndReturn(player2, new BlastedLandscape());
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        VolcanicOffering offering = exileWithPlayPermission(player1, new VolcanicOffering());
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.ensurePriority(player1);
+
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(offering.getId())
+                .targetIds(List.of(land.getId(), creature.getId())).build());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handlePermanentChosen(player2, land.getId());
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handlePermanentChosen(player2, creature.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+        assertThat(gd.findExiledCard(offering.getId())).isNull();
+    }
+
+    @Test
+    @CardUsed(SnapcasterMage.class)
+    @DisplayName("Flashed back through Snapcaster Mage, an opponent still chooses its other targets")
+    void flashbackLetsAnOpponentChooseTargets() {
+        Permanent land = harness.addToBattlefieldAndReturn(player2, new BlastedLandscape());
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        VolcanicOffering offering = new VolcanicOffering();
+        harness.setGraveyard(player1, List.of(offering));
+        grantFlashbackWithSnapcaster(offering);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.castFlashback(player1, 0, List.of(land.getId(), creature.getId()));
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    private void grantFlashbackWithSnapcaster(Card card) {
+        harness.castFromHand(player1, new SnapcasterMage(), "{1}{U}");
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
+        harness.passBothPriorities();
     }
 }

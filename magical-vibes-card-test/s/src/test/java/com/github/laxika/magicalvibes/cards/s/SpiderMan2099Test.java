@@ -101,7 +101,8 @@ class SpiderMan2099Test extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.castAndResolveSorcery(player1, 0, List.of());
-        harness.castFromGraveyard(player1, 0);
+        harness.castFromGraveyardThrough("play-permission",
+                () -> harness.castFromGraveyard(player1, 0));
         harness.passBothPriorities();
 
         advanceToEndStep();

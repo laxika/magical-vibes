@@ -87,7 +87,8 @@ class LierDiscipleOfTheDrownedTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(secrets));
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.castFlashback(player1, 0);
+        harness.castFromGraveyardThrough("static-flashback",
+                () -> harness.castFlashback(player1, 0));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -107,7 +108,8 @@ class LierDiscipleOfTheDrownedTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.castFlashback(player1, 0);
+        harness.castFromGraveyardThrough("static-flashback",
+                () -> harness.castFlashback(player1, 0));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.t.TerritorialBoar;
 import com.github.laxika.magicalvibes.cards.g.GruulBeastmaster;
 import com.github.laxika.magicalvibes.cards.a.AxebaneBeast;
@@ -220,5 +221,44 @@ class DomriChaosBringerTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return perm;
+    }
+
+    @Test
+    @CardUsed(FutureSight.class)
+    @DisplayName("Its mana spent on a creature spell cast from the top of the library gives it riot")
+    void manaGivesRiotToCreatureCastFromLibraryTop() {
+        addReadyDomri(player1);
+        harness.addToBattlefield(player1, new FutureSight());
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "GREEN");
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.setLibrary(player1, List.of(new TerritorialBoar()));
+
+        harness.castAndResolveFromLibraryTop(player1);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+        Permanent boar = findPermanent(player1, "Territorial Boar");
+        assertThat(boar.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Its mana spent on a creature spell cast from exile gives it riot")
+    void manaGivesRiotToCreatureCastFromExile() {
+        addReadyDomri(player1);
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "GREEN");
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        TerritorialBoar boar = exileWithPlayPermission(player1, new TerritorialBoar());
+
+        harness.castFromExile(player1, boar.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+        Permanent boarPermanent = findPermanent(player1, "Territorial Boar");
+        assertThat(boarPermanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 }

@@ -229,4 +229,39 @@ class JodahArchmageEternalTest extends BaseCardTest {
     private void castForJodahsCost(Runnable cast) {
         harness.castNaming(harness.permanentAlternativeCostId(player1, "Jodah, Archmage Eternal"), cast);
     }
+
+    @Test
+    @DisplayName("A card cast from exile with an affordable mana cost can be cast for WUBRG")
+    void exileCastForWubrgWhenItsManaCostIsAffordable() {
+        harness.addToBattlefield(player1, new JodahArchmageEternal());
+        GrizzlyBears bears = exileWithPlayPermission(player1, new GrizzlyBears());
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        castForJodahsCost(() -> harness.castFromExile(player1, bears.getId()));
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A card cast from exile naming no alternative cost pays its mana cost, not WUBRG")
+    void exileCastNamingNoCostPaysItsManaCost() {
+        harness.addToBattlefield(player1, new JodahArchmageEternal());
+        CrawWurm wurm = exileWithPlayPermission(player1, new CrawWurm());
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, wurm.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(wurm.getId())).isNotNull();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(5);
+    }
 }

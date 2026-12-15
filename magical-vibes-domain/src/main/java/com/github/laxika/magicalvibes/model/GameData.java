@@ -275,6 +275,11 @@ public class GameData {
     public UUID beholdCostWaivedCardId;
     /** Hand card revealed to waive {@link #beholdCostWaivedCardId}'s cost, or null when a permanent was beheld. */
     public Card beholdCostRevealedCard;
+    /**
+     * The card whose cast in progress is made through its own "as though it had flash if you pay {N} more"
+     * ({@link FlashSurchargeCast}), so its total cost includes that {N} (CR 601.2f); null otherwise.
+     */
+    public UUID flashSurchargeCardId;
     /** Face-down creatures that entered under each player's control this turn, including ones that have since left or turned face up. */
     public final Map<UUID, List<Card>> faceDownCreaturesEnteredBattlefieldThisTurn = new ConcurrentHashMap<>();
     /** Face-down permanents that entered under each player's control this turn, including ones that have since left or turned face up. */
@@ -948,8 +953,29 @@ public class GameData {
     public final Map<UUID, UUID> pendingRegenerationControlChanges = new ConcurrentHashMap<>();
     /** Source permanent id → ids of the tokens created with it ("tokens created with this permanent"; Tetravus, Tombstone Stairwell). */
     public final Map<UUID, Set<UUID>> sourceCreatedTokens = new ConcurrentHashMap<>();
+    /** The list behind {@link #exiledCards}, which reports each card arriving in exile. */
+    private final ExileZoneList exileZone = new ExileZoneList();
     /** Unified exile zone: every exiled card with its owner and optional source permanent. */
-    public final List<ExiledCardEntry> exiledCards = Collections.synchronizedList(new ExileZoneList());
+    public final List<ExiledCardEntry> exiledCards = Collections.synchronizedList(exileZone);
+    /**
+     * During a cast from exile ({@link CastSource.Exile}), the entry of the card being cast, which left
+     * {@link #exiledCards} as the cast began (CR 601.2a), and the position it had there
+     * ({@link #castSourceExiledIndex}). {@link #findExiledCard} still finds it, so the permissions the card is cast with
+     * apply, while everything that looks at the cards in exile no longer sees it. A cast that stops or fails puts the
+     * same entry back at its position ({@link #putBackExiledCastCard}, CR 734.1); one that completes forgets it as the
+     * card leaves exile ({@link #removeFromExile}). Set only around that cast.
+     */
+    public ExiledCardEntry castSourceExiledEntry;
+    public int castSourceExiledIndex;
+    /**
+     * During a cast from a graveyard ({@link CastSource.Graveyard}), the card being cast, which left its owner's
+     * graveyard as the cast began (CR 601.2a), and the position it had there ({@link #castSourceGraveyardIndex}). A cast
+     * that stops or fails puts it back at its position ({@link #putBackGraveyardCastCard}, CR 734.1); one that completes
+     * forgets it ({@link #forgetGraveyardCastCard}). Set only around that cast.
+     */
+    public Card castSourceGraveyardCard;
+    public UUID castSourceGraveyardOwnerId;
+    public int castSourceGraveyardIndex;
     /** Number of cards put into exile during the current turn. */
     public int cardsExiledThisTurn;
     /** Whether any card has been put into exile during the current turn. */
@@ -2604,12 +2630,11 @@ public class GameData {
     /** A player's answer to complete again once the death replacements it asked about are chosen. */
     public sealed interface DeathReplacementChoiceReplay
             permits PermanentChoiceReplay, MultiPermanentChoiceReplay, MayAnswerReplay, ListChoiceReplay,
-                    ActivationCostReplay, SpellCastReplay,
-                    GraveyardCastReplay, LibraryTopCastReplay, TurnFaceUpReplay,
+                    ActivationCostReplay, SpellCastReplay, TurnFaceUpReplay,
                     GraveyardAbilityCostReplay, HandAbilityCostReplay, InteractionAnswerReplay,
                     HandAbilityActivationReplay, AttackDeclarationReplay, BlockDeclarationReplay,
                     ActivationRequestReplay, ManaAbilityLifeCostReplay, MayPaymentReplay, MadnessConvokeReplay,
-                    PlotReplay, ExileCastReplay, SplitCastPaymentReplay, FreeCastLifeCostReplay,
+                    PlotReplay, SplitCastPaymentReplay, FreeCastLifeCostReplay,
                     AlternativeCostAfterTargetsReplay {
     }
 
@@ -2649,28 +2674,9 @@ public class GameData {
     }
 
     /**
-     * A spell cast from exile (or from outside the game) stopped once its costs were validated and before any was
-     * paid, so that the Lich's Duel Mastery its life payment would sacrifice could have its death replacement chosen
-     * first (CR 601.2h, CR 616.1), or so that its graveyard targets could be chosen first (CR 601.2c): the cast
-     * request, the card by id, to make again once every answer is in. {@code resolutionFollowUp} is set for a cast made
-     * while something resolves (CR 608.2g): it is made again as a cast during that paused resolution, what the
-     * follow-up names happens after it or instead of it, and the resolution then goes on.
-     */
-    public record ExileCastReplay(Player player, UUID exileCardId, Integer xValue, UUID targetId,
-                                  java.util.List<UUID> exileCounterCostPermanentIds,
-                                  java.util.List<UUID> convokeCreatureIds, java.util.List<UUID> waterbendPermanentIds,
-                                  boolean waterbendPaid, java.util.List<UUID> targetIds, boolean autoPass,
-                                  boolean copy, boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
-                                  boolean flashforwardCast, Zone sourceZoneOverride, boolean fromBattlefield,
-                                  java.util.List<CounterType> chosenCounterTypes, CastCostChoices costChoices,
-                                  boolean castAsAdventure, boolean castAsModalBackFace,
-                                  ResolutionCastFollowUp resolutionFollowUp)
-            implements DeathReplacementChoiceReplay {
-    }
-
-    /**
-     * What goes with a cast made while something resolves that stops before paying anything to ask for its graveyard
-     * targets (CR 601.2c, 601.2h) and is made again once they are chosen, the resolution paused meanwhile. A cast that
+     * What goes with a cast made while something resolves that stops before paying anything to ask a question (its
+     * graveyard targets, CR 601.2c, a death replacement, a counter's kind, the object an unnamed cost takes) and is
+     * made again once it is answered, the resolution paused meanwhile. A cast that
      * can't be made then is undone: with {@code ifNotCastEffect}, the offer's "If you don't, X" (CR 608.2g) puts X next
      * in the resolution; otherwise a copy ceases to exist (CR 707.10a), a card cast from outside the game stays there,
      * and a card cast from exile stays exiled without the cost change the offer gave it. A cast that is made is
@@ -2775,49 +2781,6 @@ public class GameData {
     }
 
     /**
-     * A spell cast from a graveyard (flashback, escape, a graveyard-cast permission, an Adventure, ...) stopped once its
-     * costs were validated and before any of them was paid, so that a permanent it sacrifices as a cost could have its
-     * death replacement chosen first (CR 616.1, CR 601.2h): the cast request to make again once every answer is in.
-     * Plain data: the card by id in {@code graveyardOwnerId}'s graveyard, permanents by id. {@code castPermissionId} is
-     * the graveyard cast permission the cast announced ({@link #announcedCastPermissionId}), or {@code null};
-     * {@code costChoices} its announced kicker and repeatable additional cost payments.
-     */
-    public record GraveyardCastReplay(Player player, UUID graveyardOwnerId, UUID castCardId, Integer xValue,
-                                      UUID targetId, java.util.List<UUID> targetIds,
-                                      java.util.List<Integer> exileGraveyardCardIndices, CardType chosenGraveyardType,
-                                      java.util.List<UUID> tapPermanentIds, Integer retraceDiscardHandCardIndex,
-                                      UUID sacrificePermanentId, java.util.List<UUID> additionalCostSacrificePermanentIds,
-                                      Map<UUID, Integer> damageAssignments, java.util.List<UUID> beholdPermanentIds,
-                                      java.util.List<Integer> beholdHandCardIndices,
-                                      java.util.List<Integer> discardHandCardIndices,
-                                      java.util.List<UUID> convokeCreatureIds, Integer alternativeCostDiscardHandCardIndex,
-                                      String castPermissionId, CastCostChoices costChoices)
-            implements DeathReplacementChoiceReplay {
-    }
-
-    /**
-     * A spell cast from the top of a library stopped once its costs were validated and before any of them was paid,
-     * so that a permanent it sacrifices as a cost could have its death replacement chosen first (CR 616.1,
-     * CR 601.2h): the cast request to make again once every answer is in, while {@code castCardId} is still the top
-     * card of {@code libraryOwnerId}'s library. {@code chosenCounterTypes} are the kinds already chosen for its
-     * counter-removal cost, one per entry of {@code counterCostPermanentIds} in order. {@code targetIds} are every
-     * chosen target of a spell with several targets (CR 601.2c), empty when {@code targetId} is its one target.
-     */
-    public record LibraryTopCastReplay(Player player, Integer xValue, UUID targetId,
-                                       java.util.List<UUID> counterCostPermanentIds,
-                                       java.util.List<UUID> additionalCostSacrificePermanentIds, boolean castFaceDown,
-                                       boolean castAsAdventure, UUID castCardId, UUID libraryOwnerId,
-                                       CastCostChoices costChoices, java.util.List<CounterType> chosenCounterTypes,
-                                       java.util.List<UUID> targetIds)
-            implements DeathReplacementChoiceReplay {
-        public LibraryTopCastReplay {
-            costChoices = costChoices == null ? CastCostChoices.NONE : costChoices;
-            chosenCounterTypes = chosenCounterTypes == null ? java.util.List.of() : java.util.List.copyOf(chosenCounterTypes);
-            targetIds = targetIds == null ? java.util.List.of() : java.util.List.copyOf(targetIds);
-        }
-    }
-
-    /**
      * Turning a face-down permanent face up (a special action, CR 116.2b) stopped once its costs were validated and
      * before any of them was paid, so that a permanent its morph cost sacrifices could have its death replacement
      * chosen first (CR 616.1): the request to make again once every answer is in. The face-down permanent and the
@@ -2838,35 +2801,40 @@ public class GameData {
      * target player for an opponent-chosen target spell, stamped on its stack entry after the cast; otherwise
      * {@code null}. {@code commandCastCardId} is the commander being cast from the command zone (the cast is made
      * again from there), or {@code null} for a cast from hand. {@code foreignHandOwnerId} is the player whose hand
-     * the spell is cast from when that isn't the caster's own (Sen Triplets), or {@code null}.
-     * {@code alternativeCostId} is the alternative cost the cast announced ({@link #announcedAlternativeCostId}), or
+     * the spell is cast from when that isn't the caster's own (Sen Triplets), or {@code null}. {@code castSource} is
+     * the zone it is cast from when that is neither a hand nor the command zone ({@link #castSource}), such as the top of
+     * a library, or {@code null}. {@code alternativeCostId} is the alternative cost the cast announced ({@link #announcedAlternativeCostId}), or
      * {@code null}. {@code grantedAdventure} is whether it announced the Adventure a static effect grants its card
      * ({@link #announcedGrantedAdventure}). {@code graveyardTargets} are the graveyard targets it chose before paying
      * anything ({@link #announcedHandCastGraveyardTargets}), or {@code null}.
      */
     public record SpellCastReplay(Player player, CastRequest request, UUID castCardId,
                                   UUID opponentChosenTargetPlayerId, UUID commandCastCardId,
-                                  UUID foreignHandOwnerId, String alternativeCostId, boolean grantedAdventure,
-                                  ChosenGraveyardTargets graveyardTargets)
+                                  UUID foreignHandOwnerId, CastSource castSource, String alternativeCostId,
+                                  boolean grantedAdventure, ChosenGraveyardTargets graveyardTargets)
             implements DeathReplacementChoiceReplay {
 
         /** This replay, casting the spell with the targets {@code targetId} and {@code targetIds}. */
         public SpellCastReplay withTargets(UUID targetId, java.util.List<UUID> targetIds) {
-            return new SpellCastReplay(player, request.toBuilder().targetId(targetId).targetIds(targetIds).build(),
-                    castCardId, opponentChosenTargetPlayerId, commandCastCardId, foreignHandOwnerId,
-                    alternativeCostId, grantedAdventure, graveyardTargets);
+            return withRequest(request.toBuilder().targetId(targetId).targetIds(targetIds).build());
+        }
+
+        /** This replay, casting the spell as {@code changed} announces it. */
+        public SpellCastReplay withRequest(CastRequest changed) {
+            return new SpellCastReplay(player, changed, castCardId, opponentChosenTargetPlayerId, commandCastCardId,
+                    foreignHandOwnerId, castSource, alternativeCostId, grantedAdventure, graveyardTargets);
         }
 
         /** This replay, stamping {@code playerId} as the opponent who chose the spell's target player. */
         public SpellCastReplay withOpponentChosenTargetPlayerId(UUID playerId) {
             return new SpellCastReplay(player, request, castCardId, playerId, commandCastCardId, foreignHandOwnerId,
-                    alternativeCostId, grantedAdventure, graveyardTargets);
+                    castSource, alternativeCostId, grantedAdventure, graveyardTargets);
         }
 
         /** This replay, casting the spell with the graveyard targets {@code chosen}, chosen before it paid anything. */
         public SpellCastReplay withGraveyardTargets(ChosenGraveyardTargets chosen) {
             return new SpellCastReplay(player, request, castCardId, opponentChosenTargetPlayerId, commandCastCardId,
-                    foreignHandOwnerId, alternativeCostId, grantedAdventure, chosen);
+                    foreignHandOwnerId, castSource, alternativeCostId, grantedAdventure, chosen);
         }
     }
 
@@ -8847,6 +8815,8 @@ public class GameData {
      * anted card it holds stands for the ante zone (CR 407.4), so its arrival is only tracked.
      */
     private final class ExileZoneList extends ArrayList<ExiledCardEntry> {
+        /** Puts back an entry that never left exile as far as the game is concerned, reporting no arrival. */
+        private void restore(int index, ExiledCardEntry entry) { super.add(index, entry); }
         private void arrived(ExiledCardEntry entry) {
             if (antedCardIds.contains(entry.card().getId())) {
                 rulesEvents.track(entry.card(), entry.ownerId(), Zone.EXILE);
@@ -8953,6 +8923,28 @@ public class GameData {
     public UUID foreignHandPlayPlayerId;
     public UUID foreignHandOwnerId;
     /**
+     * While set, {@link #castSourcePlayerId} casts the card the hand's cast pipeline casts from {@link #castSource}
+     * instead of their hand (the top of a library, exile): {@link #castingSourceCards} and {@link #castingSourceZone} read it.
+     * Set only around that cast.
+     */
+    public UUID castSourcePlayerId;
+    public CastSource castSource;
+    /**
+     * During a cast from exile, from a graveyard, from outside the game or of a spellmorph permanent
+     * ({@link CastSource.Exile}, {@link CastSource.Graveyard}, {@link CastSource.OutsideGame},
+     * {@link CastSource.Battlefield}), the cards {@link #castingSourceCards} reads: the card cast, which leaves this list
+     * as the cast takes it and comes back to it when the cast stops or fails. An exiled card leaves exile as the cast
+     * begins ({@link #castSourceExiledEntry}), a graveyard card its graveyard ({@link #castSourceGraveyardCard}); a
+     * sideboard card or a permanent
+     * stays where it is until the cast is complete. Set only around that cast.
+     */
+    public List<Card> castSourceSlot;
+    /**
+     * The exile entry each spell cast from exile left as its cast completed, keyed by the card's id, until the spell
+     * becomes cast: its cast triggers read which permanent the card was exiled with (CR 607.2a).
+     */
+    public final Map<UUID, ExiledCardEntry> castFromExileEntries = new ConcurrentHashMap<>();
+    /**
      * While set, the hand cast in progress pays the alternative cost with this {@link HandAlternativeCost#id()}: the
      * one its caster announced (CR 601.2b, 118.9a). {@link HandAlternativeCost#MANA_COST_ID} announces the mana cost
      * instead, for a cast from hand, the command zone, exile or the top of a library, so none of the alternative costs
@@ -8983,18 +8975,37 @@ public class GameData {
      */
     public ChosenGraveyardTargets announcedHandCastGraveyardTargets;
     /**
-     * The cards a hand cast or land play by {@code playerId} takes its card from: the player's command zone during
-     * a commander cast, another player's hand during a foreign-hand play, otherwise the player's own hand. The hand
+     * The cards a hand cast or land play by {@code playerId} takes its card from: a library during a cast from its top
+     * ({@link #castSource}, the top card at index 0), the card cast during a cast from exile, from a graveyard, from
+     * outside the game or of a spellmorph permanent ({@link #castSourceSlot}),
+     * the player's command zone during a commander cast, another
+     * player's hand during a foreign-hand play, otherwise the player's own hand. The hand
      * cast and land-play paths read the card through this and never through {@link #playerHands}, so one cast path
      * serves every source zone. Costs are still paid from the caster's own pool and hand.
      */
     public List<Card> castingSourceCards(UUID playerId) {
+        if (castSource instanceof CastSource.LibraryTop top && playerId.equals(castSourcePlayerId)) {
+            return playerDecks.get(top.libraryOwnerId());
+        }
+        if ((castSource instanceof CastSource.Exile || castSource instanceof CastSource.OutsideGame
+                || castSource instanceof CastSource.Battlefield || castSource instanceof CastSource.Graveyard)
+                && playerId.equals(castSourcePlayerId)) {
+            return castSourceSlot;
+        }
         if (playerId.equals(commandCastPlayerId)) return playerCommandZones.get(playerId);
         if (playerId.equals(foreignHandPlayPlayerId)) return playerHands.get(foreignHandOwnerId);
         return playerHands.get(playerId);
     }
     public boolean isForeignHandPlay(UUID playerId) { return playerId.equals(foreignHandPlayPlayerId); }
-    public Zone castingSourceZone(UUID playerId) { return playerId.equals(commandCastPlayerId) ? Zone.COMMAND : Zone.HAND; }
+    public Zone castingSourceZone(UUID playerId) {
+        if (castSource != null && playerId.equals(castSourcePlayerId)) return castSource.zone();
+        return playerId.equals(commandCastPlayerId) ? Zone.COMMAND : Zone.HAND;
+    }
+
+    /** The cast source {@code playerId} casts from now ({@link #castSource}), or {@code null} for a hand. */
+    public CastSource castSourceOf(UUID playerId) {
+        return playerId.equals(castSourcePlayerId) ? castSource : null;
+    }
     public DeckFormat format = DeckFormat.CASUAL;
     public final Map<UUID, DeckDefinition> acceptedDecks = new ConcurrentHashMap<>();
     public final Map<UUID, Map<UUID, Integer>> commanderDamageReceived = new ConcurrentHashMap<>();
@@ -9863,6 +9874,22 @@ public class GameData {
         return exiledWithEntries(permanentId, readingCardId, true, copyScopeId);
     }
 
+    /**
+     * The cards in exile with the card of a cast from exile in progress ({@link #castSourceExiledEntry}) back at its
+     * position: what a permission to cast a card "exiled with" a permanent reads, as {@link #findExiledCard} does, so
+     * that the permission the card is being cast with still applies to it until the cast completes.
+     */
+    private List<ExiledCardEntry> exiledCardsWithCastCard() {
+        synchronized (exiledCards) {
+            List<ExiledCardEntry> entries = new ArrayList<>(exiledCards);
+            ExiledCardEntry casting = castSourceExiledEntry;
+            if (casting != null) {
+                entries.add(Math.min(castSourceExiledIndex, entries.size()), casting);
+            }
+            return entries;
+        }
+    }
+
     private List<ExiledCardEntry> exiledWithEntries(UUID permanentId, UUID permanentCardId, boolean scoped,
                                                     UUID copyScopeId) {
         List<ExiledCardEntry> entries = new ArrayList<>();
@@ -9874,7 +9901,7 @@ public class GameData {
             }
         }
         if (permanentId != null) {
-            for (ExiledCardEntry e : exiledCards) {
+            for (ExiledCardEntry e : exiledCardsWithCastCard()) {
                 if ((scoped ? e.exiledWithUnderScope(permanentId, copyScopeId)
                         : permanentId.equals(e.sourcePermanentId()))
                         && (imprinted == null || !e.card().getId().equals(imprinted.getId()))) {
@@ -9896,9 +9923,113 @@ public class GameData {
         exileReturnOnOpponentBecomesMonarch.computeIfAbsent(controllerId, k -> new ArrayList<>()).add(pending);
     }
 
-    /** Removes an exiled card by card ID. Returns true if found and removed. */
+    /**
+     * Takes {@code entry} out of {@link #exiledCards} as a cast of its card from exile begins (CR 601.2a), keeping it
+     * and its position as {@link #castSourceExiledEntry}: nothing else about the card in exile changes until the cast
+     * completes ({@link #removeFromExile}) or is undone ({@link #putBackExiledCastCard}).
+     */
+    public void takeOutExiledCastCard(ExiledCardEntry entry) {
+        synchronized (exiledCards) {
+            int index = exiledCards.indexOf(entry);
+            if (index < 0) {
+                return;
+            }
+            exiledCards.remove(index);
+            castSourceExiledEntry = entry;
+            castSourceExiledIndex = index;
+        }
+    }
+
+    /**
+     * Takes {@code card} out of {@code ownerId}'s graveyard as a cast of it from there begins (CR 601.2a), keeping it,
+     * its owner and its position as {@link #castSourceGraveyardCard}: nothing else about it changes until the cast
+     * completes ({@link #forgetGraveyardCastCard}) or is undone ({@link #putBackGraveyardCastCard}).
+     */
+    public void takeOutGraveyardCastCard(UUID ownerId, Card card) {
+        List<Card> graveyard = playerGraveyards.get(ownerId);
+        if (graveyard == null) {
+            return;
+        }
+        synchronized (graveyard) {
+            int index = graveyard.indexOf(card);
+            if (index < 0) {
+                return;
+            }
+            graveyard.remove(index);
+            castSourceGraveyardCard = card;
+            castSourceGraveyardOwnerId = ownerId;
+            castSourceGraveyardIndex = index;
+        }
+    }
+
+    /**
+     * Puts the card of a cast from a graveyard that stopped or failed back where it was in its owner's graveyard, the
+     * same card (CR 734.1). It never left the graveyard as far as the game is concerned, so nothing reports it arriving
+     * there.
+     */
+    public void putBackGraveyardCastCard() {
+        Card card = castSourceGraveyardCard;
+        if (card == null) {
+            return;
+        }
+        castSourceGraveyardCard = null;
+        List<Card> graveyard = playerGraveyards.get(castSourceGraveyardOwnerId);
+        synchronized (graveyard) {
+            graveyard.add(Math.min(castSourceGraveyardIndex, graveyard.size()), card);
+        }
+    }
+
+    /**
+     * Whether the card {@code cardId} is in a graveyard, the card of a cast from a graveyard in progress
+     * ({@link #castSourceGraveyardCard}) included: a cost change for spells cast from a graveyard reads it there.
+     */
+    public boolean isInGraveyardOrCastFromThere(UUID cardId) {
+        Card casting = castSourceGraveyardCard;
+        return casting != null && casting.getId().equals(cardId) || playerGraveyards.values().stream()
+                .anyMatch(graveyard -> graveyard.stream().anyMatch(card -> card.getId().equals(cardId)));
+    }
+
+    /** Forgets the card of a cast from a graveyard that completed: it left the graveyard for the stack. */
+    public void forgetGraveyardCastCard() {
+        castSourceGraveyardCard = null;
+    }
+
+    /**
+     * Whether the cast in progress by {@code playerId} is one from a graveyard that pays a flashback cost
+     * ({@link HandAlternativeCost.Source#FLASHBACK}), which the cost changes of flashback costs apply to.
+     */
+    public boolean castPaysFlashbackCost(UUID playerId) {
+        return castSourceOf(playerId) instanceof CastSource.Graveyard
+                && HandAlternativeCost.Source.FLASHBACK.id().equals(announcedAlternativeCostId);
+    }
+
+    /**
+     * Puts the entry of a cast from exile that stopped or failed back where it was in {@link #exiledCards}, the same
+     * entry object with everything it had (CR 734.1). The card never left exile as far as the game is concerned, so
+     * nothing reports it arriving there.
+     */
+    public void putBackExiledCastCard() {
+        ExiledCardEntry entry = castSourceExiledEntry;
+        if (entry == null) {
+            return;
+        }
+        castSourceExiledEntry = null;
+        synchronized (exiledCards) {
+            exileZone.restore(Math.min(castSourceExiledIndex, exileZone.size()), entry);
+        }
+    }
+
+    /**
+     * Removes an exiled card by card ID, the card of a cast from exile in progress ({@link #castSourceExiledEntry})
+     * included, and forgets what it had in exile: it becomes a new object (CR 400.7). Returns true if found and
+     * removed.
+     */
     public boolean removeFromExile(UUID cardId) {
         boolean removed = exiledCards.removeIf(e -> e.card().getId().equals(cardId));
+        if (!removed && castSourceExiledEntry != null && castSourceExiledEntry.card().getId().equals(cardId)) {
+            castSourceExiledEntry = null;
+            removed = true;
+        }
         if (removed) {
             // A card that leaves exile is a new object (CR 400.7) with no counters from its earlier exile.
             exiledCardCounters.remove(cardId);
@@ -10467,10 +10598,12 @@ public class GameData {
 
     /** Finds an exiled card entry by card ID, or null if not found. */
     public ExiledCardEntry findExiledCard(UUID cardId) {
-        return exiledCards.stream()
+        ExiledCardEntry found = exiledCards.stream()
                 .filter(e -> e.card().getId().equals(cardId))
                 .findFirst()
                 .orElse(null);
+        ExiledCardEntry casting = castSourceExiledEntry;
+        return found == null && casting != null && casting.card().getId().equals(cardId) ? casting : found;
     }
 
     /** Whether {@code cardId} is a card in exile face down, which no log line may name (CR 406.3). */
@@ -10701,6 +10834,15 @@ public class GameData {
         copy.commandCastCardId = this.commandCastCardId;
         copy.foreignHandPlayPlayerId = this.foreignHandPlayPlayerId;
         copy.foreignHandOwnerId = this.foreignHandOwnerId;
+        copy.castSourcePlayerId = this.castSourcePlayerId;
+        copy.castSource = this.castSource;
+        copy.castSourceSlot = this.castSourceSlot == null ? null : new ArrayList<>(this.castSourceSlot);
+        copy.castFromExileEntries.putAll(this.castFromExileEntries);
+        copy.castSourceExiledEntry = this.castSourceExiledEntry;
+        copy.castSourceExiledIndex = this.castSourceExiledIndex;
+        copy.castSourceGraveyardCard = this.castSourceGraveyardCard;
+        copy.castSourceGraveyardOwnerId = this.castSourceGraveyardOwnerId;
+        copy.castSourceGraveyardIndex = this.castSourceGraveyardIndex;
         copy.announcedAlternativeCostId = this.announcedAlternativeCostId;
         copy.announcedCastPermissionId = this.announcedCastPermissionId;
         copy.announcedGrantedAdventure = this.announcedGrantedAdventure;
@@ -11583,7 +11725,7 @@ public class GameData {
                 new StackEntry(freeCastGraveyardExile.entry()), freeCastGraveyardExile.count(),
                 freeCastGraveyardExile.forage());
         copy.graveyardTargetOperation.targetPlayerId = this.graveyardTargetOperation.targetPlayerId;
-        copy.graveyardTargetOperation.zoneCastReplay = this.graveyardTargetOperation.zoneCastReplay;
+        copy.graveyardTargetOperation.stoppedCast = this.graveyardTargetOperation.stoppedCast;
         copy.graveyardTargetOperation.freeCastEntry = this.graveyardTargetOperation.freeCastEntry == null ? null
                 : new StackEntry(this.graveyardTargetOperation.freeCastEntry);
         copy.graveyardTargetOperation.handCastCompletion = this.graveyardTargetOperation.handCastCompletion;
@@ -11910,6 +12052,7 @@ public class GameData {
         copy.discardCostBatchOpen = this.discardCostBatchOpen;
         copy.beholdCostWaivedCardId = this.beholdCostWaivedCardId;
         copy.beholdCostRevealedCard = this.beholdCostRevealedCard;
+        copy.flashSurchargeCardId = this.flashSurchargeCardId;
         copy.timeVaultsDeclinedThisTurnStart.addAll(this.timeVaultsDeclinedThisTurnStart);
         copy.permanentsEnteringSimultaneously.addAll(this.permanentsEnteringSimultaneously);
         copy.castCostMinimumManaOffset = this.castCostMinimumManaOffset;

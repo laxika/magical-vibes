@@ -227,7 +227,8 @@ class WoeStriderTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.castFromGraveyard(player1, woeStrider.getId());
+        harness.castFromGraveyardThrough("card-permission",
+                () -> harness.castFromGraveyard(player1, woeStrider.getId()));
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Woe Strider").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))

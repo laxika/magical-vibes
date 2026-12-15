@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.cards.s.SnapcasterMage;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -218,5 +220,30 @@ class FlingTest extends BaseCardTest {
 
         assertThat(target.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
         harness.assertOnBattlefield(player2, "Chandra Nalaar");
+    }
+
+    @Test
+    @CardUsed(SnapcasterMage.class)
+    @DisplayName("Flashed back through Snapcaster Mage, it deals damage equal to the sacrificed creature's power")
+    void flashbackDealsTheSacrificedCreaturesPower() {
+        Fling fling = new Fling();
+        harness.setGraveyard(player1, List.of(fling));
+        grantFlashbackWithSnapcaster(fling);
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        harness.setLife(player2, 20);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castFlashbackWithSacrifice(player1, 0, player2.getId(), bears.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
+    }
+
+    private void grantFlashbackWithSnapcaster(Card card) {
+        harness.castFromHand(player1, new SnapcasterMage(), "{1}{U}");
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
+        harness.passBothPriorities();
     }
 }

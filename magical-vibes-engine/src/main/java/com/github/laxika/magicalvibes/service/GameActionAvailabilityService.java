@@ -1189,8 +1189,12 @@ public class GameActionAvailabilityService {
         // total) — it is castable if any one of them is payable, so every candidate is tried below.
         List<ManaCost> candidateCosts = castableCosts(gameData, card, ctx.forbiddenCardNames());
         boolean collectEvidenceCostPaid = castingCostService.canPayCollectEvidenceCost(gameData, playerId, card);
-        // The chosen targets' changes count toward a minimum total cost, as the cast prices them (CR 601.2f).
-        int changeOutsideModifiers = additionalGenericCost;
+        // The chosen targets' changes count toward a minimum total cost, as the cast prices them (CR 601.2f), and so
+        // does the card's own "as though it had flash if you pay {N} more" when it is what lets it be cast now; a cast
+        // in progress through it already prices it ({@code GameData#flashSurchargeCardId}).
+        int changeOutsideModifiers = additionalGenericCost
+                + (card.getId().equals(gameData.flashSurchargeCardId) ? 0
+                : castingPermissionService.flashSurcharge(gameData, playerId, card));
         if (castingCostService.hasTargetBasedCostIncrease(card)) {
             ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForSpell(
                     gameData, card, playerId, List.of());
@@ -2045,13 +2049,9 @@ public class GameActionAvailabilityService {
                     ? reducedCost.withBlackManaAsPhyrexian() : reducedCost;
             int baseAdditionalCost = castingCostService.getCastCostModifier(
                     gameData, playerId, card, cardHasFlashback, 0, Zone.GRAVEYARD);
-            int flashSurcharge = 0;
-            if (castingPermissionService.flashTimingRequiresAlternateCast(gameData, playerId, card)) {
-                AlternateHandCast flashOption = card.getCastingOption(AlternateHandCast.class).orElse(null);
-                if (flashOption == null || flashOption.flashAdditionalGenericCost() == null) continue;
-                flashSurcharge = flashOption.flashAdditionalGenericCost();
-            }
-            int additionalCost = baseAdditionalCost + flashSurcharge;
+            if (castingPermissionService.flashTimingRequiresAlternateCast(gameData, playerId, card)) continue;
+            int additionalCost = baseAdditionalCost
+                    + castingPermissionService.flashSurcharge(gameData, playerId, card);
             boolean paysLifeEqualToManaValue = isGrantedCyclingGraveyardCast
                     && filteredGraveyardPermission.get().permission().alternateCost()
                     instanceof PayLifeEqualToSpellManaValueCost;

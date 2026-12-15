@@ -139,7 +139,8 @@ class OxOfAgonasTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.castFromGraveyard(player1, ox.getId());
+        harness.castFromGraveyardThrough("card-permission",
+                () -> harness.castFromGraveyard(player1, ox.getId()));
         harness.passBothPriorities();
         harness.passBothPriorities();
 

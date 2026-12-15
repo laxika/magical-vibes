@@ -81,9 +81,7 @@ public class IncreaseSpellCostEffectHandler implements CostModificationHandlerBe
         }
         return switch (zone) {
             case EXILE -> context.gameData().findExiledCard(context.spell().getId()) != null;
-            case GRAVEYARD -> context.gameData().playerGraveyards.values().stream()
-                    .anyMatch(graveyard -> graveyard.stream()
-                            .anyMatch(card -> card.getId().equals(context.spell().getId())));
+            case GRAVEYARD -> context.gameData().isInGraveyardOrCastFromThere(context.spell().getId());
             default -> false;
         };
     }

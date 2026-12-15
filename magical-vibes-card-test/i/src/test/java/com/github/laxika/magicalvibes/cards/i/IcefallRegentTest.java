@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.f.FinaleOfPromise;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KariZevsExpertise;
@@ -345,5 +346,34 @@ class IcefallRegentTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.clearPriorityPassed();
         harness.passBothPriorities();
+    }
+
+    @Test
+    @CardUsed({FutureSight.class, Shock.class})
+    @DisplayName("A spell cast from the top of a library targeting an opponent's Icefall Regent costs {2} more")
+    void libraryTopSpellTargetingRegentCostsMore() {
+        Permanent regent = addCreatureReady(player2, new IcefallRegent());
+        harness.addToBattlefield(player1, new FutureSight());
+        Shock shock = new Shock();
+        harness.setLibrary(player1, List.of(shock));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        assertThatThrownBy(() -> harness.castFromLibraryTop(player1, regent.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(shock);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A spell cast from exile targeting an opponent's Icefall Regent costs {2} more")
+    void exileSpellTargetingRegentCostsMore() {
+        Permanent regent = addCreatureReady(player2, new IcefallRegent());
+        Shock shock = exileWithPlayPermission(player1, new Shock());
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, shock.getId(), regent.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(shock.getId())).isNotNull();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
     }
 }

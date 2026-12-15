@@ -187,4 +187,60 @@ class GameDataExileTrackingTest {
         assertThat(gd.findExiledCard(exiled.getId()).copyScopeId()).isEqualTo(scope);
         assertThat(gd.getCardsExiledWith(sourcePermanentId, readerOfScope(scope))).containsExactly(exiled);
     }
+
+    @Test
+    @DisplayName("A card cast from exile leaves the exile zone as the cast begins but is still found by id")
+    void takingOutACastCardHidesItFromTheZoneOnly() {
+        Card first = card("First");
+        Card cast = card("Cast");
+        Card last = card("Last");
+        gd.addToExile(ownerId, first);
+        gd.addToExile(ownerId, cast);
+        gd.addToExile(ownerId, last);
+        gd.foretoldCardIds.add(cast.getId());
+        ExiledCardEntry entry = gd.findExiledCard(cast.getId());
+
+        gd.takeOutExiledCastCard(entry);
+
+        assertThat(gd.getPlayerExiledCards(ownerId)).containsExactly(first, last);
+        assertThat(gd.findExiledCard(cast.getId())).isSameAs(entry);
+        assertThat(gd.foretoldCardIds).contains(cast.getId());
+    }
+
+    @Test
+    @DisplayName("A stopped or failed cast puts the same exile entry back at its position")
+    void puttingBackRestoresTheSameEntryInPlace() {
+        Card first = card("First");
+        Card cast = card("Cast");
+        Card last = card("Last");
+        gd.addToExile(ownerId, first);
+        gd.addToExile(ownerId, cast);
+        gd.addToExile(ownerId, last);
+        ExiledCardEntry entry = gd.findExiledCard(cast.getId());
+        int exiledThisTurn = gd.cardsExiledThisTurn;
+
+        gd.takeOutExiledCastCard(entry);
+        gd.putBackExiledCastCard();
+
+        assertThat(gd.exiledCards.get(1)).isSameAs(entry);
+        assertThat(gd.getPlayerExiledCards(ownerId)).containsExactly(first, cast, last);
+        assertThat(gd.castSourceExiledEntry).isNull();
+        assertThat(gd.cardsExiledThisTurn).isEqualTo(exiledThisTurn);
+    }
+
+    @Test
+    @DisplayName("A completed cast from exile forgets the card's exile state as it leaves")
+    void removingTheCastCardForgetsItsExileState() {
+        Card cast = card("Cast");
+        gd.addToExile(ownerId, cast);
+        gd.foretoldCardIds.add(cast.getId());
+        gd.takeOutExiledCastCard(gd.findExiledCard(cast.getId()));
+
+        assertThat(gd.removeFromExile(cast.getId())).isTrue();
+
+        assertThat(gd.findExiledCard(cast.getId())).isNull();
+        assertThat(gd.foretoldCardIds).doesNotContain(cast.getId());
+        gd.putBackExiledCastCard();
+        assertThat(gd.getPlayerExiledCards(ownerId)).isEmpty();
+    }
 }

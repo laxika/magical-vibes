@@ -106,7 +106,8 @@ class IrohGrandLotusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.castFlashback(player1, 0);
+        harness.castFromGraveyardThrough("static-flashback",
+                () -> harness.castFlashback(player1, 0));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.b.BenalishMarshal;
 import com.github.laxika.magicalvibes.cards.v.VampireNighthawk;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
@@ -233,5 +234,19 @@ class TerrorOfThePeaksTest extends BaseCardTest {
         harness.assertLife(player1, 20);
         UUID terrorId = harness.getPermanentId(player1, "Terror of the Peaks");
         assertThat(gd.damageDealtThisTurnBySource.getOrDefault(terrorId, 0)).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed(Shock.class)
+    @DisplayName("An opponent pays 3 life when targeting Terror of the Peaks with a spell cast from exile")
+    void opponentPaysLifeWhenTargetingTerrorFromExile() {
+        Permanent terror = harness.addToBattlefieldAndReturn(player1, new TerrorOfThePeaks());
+        Shock shock = exileWithPlayPermission(player2, new Shock());
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        harness.castFromExile(player2, shock.getId(), terror.getId());
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);
+        assertThat(gd.stack).hasSize(1);
     }
 }

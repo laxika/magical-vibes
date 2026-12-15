@@ -194,7 +194,8 @@ class RecoupTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.castAndResolveFlashback(player1, 0, concentrate.getId());
+        harness.castFromGraveyardThrough("granted-flashback",
+                () -> harness.castAndResolveFlashback(player1, 0, concentrate.getId()));
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(target);

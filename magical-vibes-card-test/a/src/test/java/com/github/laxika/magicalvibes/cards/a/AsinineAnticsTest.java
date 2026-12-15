@@ -67,7 +67,7 @@ class AsinineAnticsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.castSorcery(player1, 0, 0);
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
 

@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostPayment;
+import com.github.laxika.magicalvibes.model.CastCostChoices;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.cards.a.AcademyDrake;
 import com.github.laxika.magicalvibes.cards.b.Blossombind;
 import com.github.laxika.magicalvibes.cards.c.ChampionOfTheWeird;
 import com.github.laxika.magicalvibes.cards.s.SizzlingChangeling;
@@ -210,11 +216,13 @@ class DawnhandDissidentTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatCode(() -> harness.castFromExile(player1, exiledCreature.getId(),
-                List.of(counterCreature.getId(), counterCreature.getId(), counterCreature.getId())))
+        // The behold is announced with the cast's other costs (CR 601.2b), as it is from hand.
+        assertThatCode(() -> gs.playCardFromExile(gd, player1, CastRequest.forCard(exiledCreature.getId())
+                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL,
+                        List.of(counterCreature.getId(), counterCreature.getId(), counterCreature.getId())))
+                .pay(CostPayment.permanent(CostId.BEHOLD, beheld.getId()))
+                .build()))
                 .doesNotThrowAnyException();
-        assertThat(gd.interaction.isAwaitingInput() || !gd.stack.isEmpty()).isTrue();
-        harness.handlePermanentChosen(player1, beheld.getId());
 
         assertThat(counterCreature.getCounterCount(CounterType.CHARGE)).isZero();
         assertThat(gd.findExiledCard(beheld.getCard().getId())).isNotNull();
@@ -331,5 +339,36 @@ class DawnhandDissidentTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(target);
         assertThat(costCreature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
         assertThat(dawnhand.isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed(AcademyDrake.class)
+    @DisplayName("A kicked creature cast by removing counters of the kinds it asks for stays kicked")
+    void kickedCastKeepsItsKickerAfterTheCounterKindChoice() {
+        Permanent dawnhand = addCreatureReady(player1, new DawnhandDissident());
+        Permanent costCreature = addCreatureReady(player1, new SizzlingChangeling());
+        costCreature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
+        costCreature.setCounterCount(CounterType.CHARGE, 3);
+        AcademyDrake drake = new AcademyDrake();
+        gd.addToExile(player1.getId(), drake, dawnhand.getId());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 6);
+
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(drake.getId())
+                .pay(CostPayment.permanents(CostId.COUNTER_REMOVAL,
+                        List.of(costCreature.getId(), costCreature.getId(), costCreature.getId())))
+                .costChoices(CastCostChoices.paying(true, List.of())).build());
+        harness.handleListChoice(player1, CounterType.CHARGE.name());
+        harness.handleListChoice(player1, CounterType.CHARGE.name());
+        harness.handleListChoice(player1, CounterType.CHARGE.name());
+        harness.passBothPriorities();
+
+        assertThat(costCreature.getCounterCount(CounterType.CHARGE)).isZero();
+        assertThat(findPermanent(player1, "Academy Drake").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 }

@@ -22,7 +22,6 @@ import com.github.laxika.magicalvibes.model.condition.Overloaded;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.AdventureCast;
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.Card;
@@ -34,6 +33,7 @@ import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -119,6 +119,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -259,9 +260,9 @@ class SpellCastingServiceTest {
         assertThat(game.playerManaPools.get(player.getId()).get(ManaColor.BLACK)).isEqualTo(3);
         assertThat(game.findExiledCard(plunder.getId())).isNotNull();
         assertThat(game.stack).isEmpty();
-        assertThat(game.graveyardTargetOperation.zoneCastReplay)
-                .isInstanceOfSatisfying(com.github.laxika.magicalvibes.model.GameData.ExileCastReplay.class,
-                        replay -> assertThat(replay.resolutionFollowUp()).isSameAs(followUp));
+        assertThat(game.graveyardTargetOperation.stoppedCast)
+                .isInstanceOfSatisfying(com.github.laxika.magicalvibes.model.GameData.SpellCastReplay.class,
+                        replay -> assertThat(replay.castSource().resolution().followUp()).isSameAs(followUp));
         assertThat(cast[0]).isFalse();
     }
 
@@ -284,7 +285,28 @@ class SpellCastingServiceTest {
         assertThat(cast[0]).isTrue();
         assertThat(game.playerManaPools.get(player.getId()).getTotalAllMana()).isZero();
         assertThat(game.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(bears));
-        assertThat(game.graveyardTargetOperation.zoneCastReplay).isNull();
+        assertThat(game.graveyardTargetOperation.stoppedCast).isNull();
+    }
+
+    @Test
+    @DisplayName("A paid cast during a resolution of a spell that targets an opponent commits a crime")
+    void resolutionCastTargetingAnOpponentCommitsACrime() {
+        var harness = new com.github.laxika.magicalvibes.testutil.GameTestHarness();
+        var player = harness.getPlayer1();
+        var game = harness.getGameData();
+        harness.skipMulligan();
+        harness.addToBattlefield(player, new com.github.laxika.magicalvibes.cards.r.RavenOfFellOmens());
+        Card shock = new com.github.laxika.magicalvibes.cards.s.Shock();
+        game.addToExile(player.getId(), shock);
+        harness.addMana(player, ManaColor.RED, 1);
+
+        harness.inMutationScope(() -> harness.getSpellCastingService().playCardFromExileAsResolutionCast(
+                game, player, shock.getId(), 0, harness.getPlayer2().getId(), List.of(), false, false, false, false,
+                com.github.laxika.magicalvibes.model.GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST));
+
+        assertThat(game.stack).hasSize(2);
+        assertThat(game.stack.getFirst().getCard()).isSameAs(shock);
+        assertThat(game.stack.getLast().getCard().getName()).isEqualTo("Raven of Fell Omens");
     }
 
     @Test
@@ -530,8 +552,7 @@ class SpellCastingServiceTest {
         addMana(player1Id, ManaColor.COLORLESS, 2);
         addMana(player1Id, ManaColor.WHITE, 1);
         addMana(player1Id, ManaColor.BLACK, 1);
-        when(castingPermissionService.canUseFlashback(eq(gd), eq(player1Id), any(FlashbackCast.class)))
-                .thenReturn(true);
+        permitGraveyardCast(GraveyardCastPermission.Kind.FLASHBACK);
         when(castingPermissionService.isSpellCastingAllowed(gd, player1Id, spell)).thenReturn(true);
         when(gameQueryService.findPermanentById(gd, artifact.getId())).thenReturn(artifact);
         when(gameQueryService.findPermanentController(gd, artifact.getId())).thenReturn(player1Id);
@@ -558,7 +579,7 @@ class SpellCastingServiceTest {
                 .pay(CostPayment.handCards(CostId.DISCARDS, List.of(0))).build());
 
         assertThat(gd.playerHands.get(player1Id)).isEmpty();
-        verify(permanentRemovalService).removeCardFromGraveyardById(gd, spell.getId());
+        assertThat(gd.playerGraveyards.get(player1Id)).doesNotContain(spell);
         verify(graveyardService).discardCard(gd, player1Id, discarded, false);
         assertThat(gd.stack).singleElement().satisfies(entry -> {
             assertThat(entry.getCard()).isSameAs(spell);
@@ -577,8 +598,7 @@ class SpellCastingServiceTest {
         addMana(player1Id, ManaColor.RED, 1);
         addMana(player1Id, ManaColor.BLUE, 1);
         addMana(player1Id, ManaColor.COLORLESS, 3);
-        when(castingPermissionService.canUseFlashback(eq(gd), eq(player1Id), any(FlashbackCast.class)))
-                .thenReturn(true);
+        permitGraveyardCast(GraveyardCastPermission.Kind.FLASHBACK);
         when(castingPermissionService.isSpellCastingAllowed(gd, player1Id, spell)).thenReturn(true);
 
         svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2Id).build());
@@ -599,8 +619,7 @@ class SpellCastingServiceTest {
         gd.playerGraveyards.get(player1Id).add(createCreature("Graveyard Filler", "{G}"));
         gd.playerGraveyards.get(player1Id).add(spell);
         addMana(player1Id, ManaColor.RED, 1);
-        when(castingPermissionService.canUseFlashback(eq(gd), eq(player1Id), any(FlashbackCast.class)))
-                .thenReturn(true);
+        permitGraveyardCast(GraveyardCastPermission.Kind.FLASHBACK);
         when(castingPermissionService.isSpellCastingAllowed(gd, player1Id, spell)).thenReturn(true);
 
         svc.playFlashbackSpell(gd, player1, CastRequest.forCard(spell.getId()).build());
@@ -643,8 +662,7 @@ class SpellCastingServiceTest {
         gd.playerGraveyards.get(player1Id).add(spell);
         addMana(player1Id, ManaColor.BLUE, 1);
         addMana(player1Id, ManaColor.COLORLESS, 1);
-        when(castingPermissionService.canUseFlashback(eq(gd), eq(player1Id), any(FlashbackCast.class)))
-                .thenReturn(true);
+        permitGraveyardCast(GraveyardCastPermission.Kind.FLASHBACK);
         when(castingPermissionService.isSpellCastingAllowed(gd, player1Id, spell)).thenReturn(true);
         Card discarded = createCreature("Discarded Creature", "{1}{G}");
         setHand(player1Id, List.of(discarded));
@@ -659,8 +677,8 @@ class SpellCastingServiceTest {
     }
 
     @Test
-    @DisplayName("Rejects a flashback cast that skips the flashback cost's discard")
-    void rejectsFlashbackWithoutFixedDiscard() {
+    @DisplayName("A flashback cast naming no card for its flashback cost's discard asks for it before paying")
+    void flashbackWithoutFixedDiscardAsksForIt() {
         Card spell = createInstant("Flashback Discard Cost Spell", "{1}{U}");
         spell.addSpellEffect(new DrawCardEffect(1));
         spell.addCastingOption(new FlashbackCast(List.of(
@@ -669,16 +687,22 @@ class SpellCastingServiceTest {
         gd.playerGraveyards.get(player1Id).add(spell);
         addMana(player1Id, ManaColor.BLUE, 1);
         addMana(player1Id, ManaColor.COLORLESS, 1);
-        when(castingPermissionService.canUseFlashback(eq(gd), eq(player1Id), any(FlashbackCast.class)))
-                .thenReturn(true);
+        permitGraveyardCast(GraveyardCastPermission.Kind.FLASHBACK);
         when(castingPermissionService.isSpellCastingAllowed(gd, player1Id, spell)).thenReturn(true);
         setHand(player1Id, List.of(createCreature("Kept Creature", "{1}{G}")));
 
-        assertThatThrownBy(() -> svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).build()))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Must discard exactly 1");
+        svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).build());
+
+        verify(playerInputService).beginDiscardChoice(eq(gd), eq(player1Id), eq(List.of(0)), anyString(), eq(1), any());
         assertThat(gd.playerGraveyards.get(player1Id)).containsExactly(spell);
+        assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
+    }
+
+    /** Lets player 1 cast a graveyard card through one permission alone, of kind {@code kind}. */
+    private void permitGraveyardCast(GraveyardCastPermission.Kind kind) {
+        lenient().when(castingPermissionService.graveyardCastPermissions(eq(gd), eq(player1Id), any()))
+                .thenReturn(List.of(new GraveyardCastPermission(kind, null)));
     }
 
     private Card prepareFlashbackDiscardSpell() {
@@ -689,8 +713,7 @@ class SpellCastingServiceTest {
         gd.playerGraveyards.get(player1Id).add(spell);
         addMana(player1Id, ManaColor.RED, 1);
         addMana(player1Id, ManaColor.COLORLESS, 3);
-        when(castingPermissionService.canUseFlashback(eq(gd), eq(player1Id), any(FlashbackCast.class)))
-                .thenReturn(true);
+        permitGraveyardCast(GraveyardCastPermission.Kind.FLASHBACK);
         when(castingPermissionService.isSpellCastingAllowed(gd, player1Id, spell)).thenReturn(true);
         return spell;
     }
@@ -1038,9 +1061,9 @@ class SpellCastingServiceTest {
         void throwsWhenGraveyardCardNotPlayable() {
             Card land = createLand("Test Land");
             gd.playerGraveyards.get(player1Id).add(land);
-            when(actionAvailabilityService.getPlayableGraveyardLandIndices(gd, player1Id)).thenReturn(List.of());
+            when(gameQueryService.findGraveyardOwnerById(gd, land.getId())).thenReturn(player1Id);
 
-            assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0).fromGraveyard(true).build()))
+            assertThatThrownBy(() -> svc.playGraveyardLand(gd, player1, land.getId(), 0))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Card is not playable from graveyard");
         }
@@ -1055,6 +1078,7 @@ class SpellCastingServiceTest {
                     .thenReturn(Optional.of(new CastingPermissionService.FilteredGraveyardPermission(
                             UUID.randomUUID(), permission)));
             when(castingPermissionService.isSpellCastingAllowed(gd, player1Id, instant)).thenReturn(false);
+            permitGraveyardCast(GraveyardCastPermission.Kind.FILTERED_PERMISSION);
 
             assertThatThrownBy(() -> svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).build()))
                     .isInstanceOf(IllegalStateException.class)
@@ -1107,11 +1131,11 @@ class SpellCastingServiceTest {
         void graveyardLandIsMarkedAsEnteringFromGraveyard() {
             Card land = createLand("Test Plains");
             gd.playerGraveyards.get(player1Id).add(land);
-            when(actionAvailabilityService.getPlayableGraveyardLandIndices(gd, player1Id)).thenReturn(List.of(0));
+            when(gameQueryService.findGraveyardOwnerById(gd, land.getId())).thenReturn(player1Id);
             when(actionAvailabilityService.canPlayGraveyardLand(eq(gd), eq(player1Id), any(Card.class), eq(player1Id)))
                     .thenReturn(true);
 
-            svc.playCard(gd, player1, CastRequest.forCard(0).fromGraveyard(true).build());
+            svc.playGraveyardLand(gd, player1, land.getId(), 0);
 
             ArgumentCaptor<Permanent> permanentCaptor = ArgumentCaptor.forClass(Permanent.class);
             verify(battlefieldEntryService).putLandOntoBattlefield(
@@ -2136,7 +2160,7 @@ class SpellCastingServiceTest {
             verify(gameLogService).append(eq(gd), any(GameLogEntry.class));
             verify(mutationCoordinator).invalidateAllPlayerViews(gd);
             verify(spellEvents).cast(eq(gd), eq(creature), eq(player1Id), eq(Zone.EXILE),
-                    argThat(exiled -> exiled.card() == creature && player1Id.equals(exiled.ownerId())));
+                    argThat(exiled -> exiled.card() == creature && player1Id.equals(exiled.ownerId())), eq(false));
             verify(targetTriggers).checkBecomesTargetOfSpellTriggers(gd);
             verify(turnProgressionService).resolveAutoPass(gd);
         }
@@ -2157,7 +2181,7 @@ class SpellCastingServiceTest {
 
             StackEntry entry = gd.stack.getLast();
             assertThat(entry.getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);
-            assertThat(entry.getCard()).isSameAs(creature);
+            assertThat(entry.getPhysicalCard()).isSameAs(creature);
             assertThat(entry.getDescription()).isEqualTo("Little Stomp");
             assertThat(entry.isCastWithAdventure()).isTrue();
             assertThat(gd.getPlayerExiledCards(player1Id)).isEmpty();
@@ -2184,7 +2208,6 @@ class SpellCastingServiceTest {
             assertThat(entry.getCard().getId()).isEqualTo(creature.getId());
             assertThat(entry.getPhysicalCard()).isSameAs(creature);
             assertThat(entry.isCastTransformed()).isTrue();
-            assertThat(entry.getXValue()).isZero();
             assertThat(gd.getPlayerExiledCards(player1Id)).isEmpty();
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
         }
@@ -2236,7 +2259,8 @@ class SpellCastingServiceTest {
             when(castingPermissionService.exilePlayPermissionAdmits(gd, player1Id, instant.getId(), instant, false))
                     .thenReturn(true);
             doThrow(new IllegalStateException("Invalid target")).when(targetLegalityService)
-                    .validateSpellTargeting(gd, instant, player2Id, null, player1Id, true);
+                    .validateSpellTargeting(eq(gd), eq(instant), anyList(), eq(player2Id), isNull(), eq(player1Id),
+                            eq(true), anyInt(), anyBoolean(), anyBoolean(), anyBoolean());
             addMana(player1Id, ManaColor.RED, 1);
 
             assertThatThrownBy(() -> svc.playCardFromExile(gd, player1, CastRequest.forCard(instant.getId())
@@ -2326,8 +2350,7 @@ class SpellCastingServiceTest {
             card.addCastingOption(new com.github.laxika.magicalvibes.model.GraveyardCast(List.of(
                     com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreaturesCastingCost.anyKind(1))));
             gd.playerGraveyards.get(player1Id).add(card);
-            when(castingPermissionService.isGraveyardCastAvailable(eq(gd), eq(player1Id), eq(card), any()))
-                    .thenReturn(true);
+            permitGraveyardCast(GraveyardCastPermission.Kind.GRAVEYARD_CAST);
             addMana(player1Id, ManaColor.GREEN, 1);
             return card;
         }

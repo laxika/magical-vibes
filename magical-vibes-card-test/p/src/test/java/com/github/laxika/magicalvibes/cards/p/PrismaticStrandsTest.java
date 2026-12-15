@@ -62,6 +62,22 @@ class PrismaticStrandsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Flashback naming no creature to tap asks which untapped white creature to tap")
+    void flashbackNamingNoCreatureAsksWhichToTap() {
+        Permanent hawk = addCreatureReady(player1, new SuntailHawk());
+        harness.setGraveyard(player1, List.of(new PrismaticStrands()));
+
+        harness.castFlashback(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, hawk.getId());
+
+        assertThat(hawk.isTapped()).isTrue();
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Prismatic Strands"));
+        harness.assertNotInGraveyard(player1, "Prismatic Strands");
+    }
+
+    @Test
     @DisplayName("Flashback cannot tap a nonwhite creature")
     void flashbackRequiresWhiteCreature() {
         Permanent barkripper = addCreatureReady(player1, new AnuridBarkripper());

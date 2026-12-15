@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.a.AncestralVision;
 import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.f.FlamescrollCelebrant;
@@ -261,5 +262,21 @@ class BolassCitadelTest extends BaseCardTest {
                 .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Ice"));
         harness.passBothPriorities();
         assertThat(bears.isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed(FutureSight.class)
+    @DisplayName("With another permission too, a cast naming no alternative cost pays the mana cost rather than life")
+    void withAnotherPermissionACastNamingNoCostPaysMana() {
+        harness.addToBattlefield(player1, new BolassCitadel());
+        harness.addToBattlefield(player1, new FutureSight());
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        harness.castAndResolveFromLibraryTop(player1);
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertLife(player1, 20);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }
 }

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.m.MistmeadowSkulk;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.c.ChandraHopesBeacon;
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
 import com.github.laxika.magicalvibes.cards.d.DisciplesOfTheInferno;
@@ -303,5 +306,23 @@ class BlazeTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 3, planeswalker.getId());
 
         assertThat(planeswalker.getCounterCount(CounterType.LOYALTY)).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed({FutureSight.class, MistmeadowSkulk.class})
+    @DisplayName("Cast from the top of the library with X = 2, it can't target a creature with protection from mana value 3 or greater")
+    void libraryTopCastJudgesProtectionByTheAnnouncedX() {
+        harness.addToBattlefield(player1, new FutureSight());
+        Permanent skulk = harness.addToBattlefieldAndReturn(player2, new MistmeadowSkulk());
+        Blaze blaze = new Blaze();
+        harness.setLibrary(player1, List.of(blaze));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.ensurePriority(player1);
+
+        assertThatThrownBy(() -> gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().xValue(2)
+                .targetId(skulk.getId()).build()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(blaze);
+        assertThat(gd.stack).isEmpty();
     }
 }

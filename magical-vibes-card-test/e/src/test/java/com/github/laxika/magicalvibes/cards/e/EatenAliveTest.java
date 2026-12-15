@@ -169,8 +169,7 @@ class EatenAliveTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         gs.playCardFromExile(gd, player1, CastRequest.forCard(eaten.getId()).targetId(target.getId())
-                .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE,
-                        List.of(sacrifice.getId()))).waterbendPaid(false).build());
+                .pay(CostPayment.permanent(CostId.SACRIFICE, sacrifice.getId())).build());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(sacrifice);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();

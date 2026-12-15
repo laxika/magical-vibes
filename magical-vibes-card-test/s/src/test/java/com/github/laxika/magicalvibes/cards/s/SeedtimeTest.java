@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Card;
+
 import com.github.laxika.magicalvibes.cards.f.FlaringPain;
 import com.github.laxika.magicalvibes.cards.f.FolkMedicine;
 import com.github.laxika.magicalvibes.cards.m.MentalNote;
@@ -177,5 +182,32 @@ class SeedtimeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.extraTurns).isEmpty();
+    }
+
+    @Test
+    @CardUsed(SnapcasterMage.class)
+    @DisplayName("Flashed back through Snapcaster Mage on an opponent's turn, it still can't be cast")
+    void flashbackStillOnlyDuringYourTurn() {
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        Seedtime seedtime = new Seedtime();
+        harness.setGraveyard(player1, List.of(seedtime));
+        grantFlashbackWithSnapcaster(seedtime);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.ensurePriority(player1);
+
+        assertThatThrownBy(() -> harness.castFlashback(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertInGraveyard(player1, "Seedtime");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    private void grantFlashbackWithSnapcaster(Card card) {
+        harness.castFromHand(player1, new SnapcasterMage(), "{1}{U}");
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
+        harness.passBothPriorities();
     }
 }

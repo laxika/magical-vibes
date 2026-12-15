@@ -165,7 +165,8 @@ class IncreasingAmbitionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.addMana(player1, ManaColor.BLACK, 5);
-        harness.castFromGraveyard(player1, 0);
+        harness.castFromGraveyardThrough("top-of-graveyard",
+                () -> harness.castFromGraveyard(player1, 0));
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, 0);

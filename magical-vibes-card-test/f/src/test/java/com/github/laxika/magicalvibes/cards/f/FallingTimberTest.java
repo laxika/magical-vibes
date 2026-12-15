@@ -321,7 +321,6 @@ class FallingTimberTest extends BaseCardTest {
 
             PlayCardRequest request = PlayCardRequest.forCard(0)
                     .targetIds(List.of(firstTarget.getId(), secondTarget.getId())).flashback(true).kicked(true)
-                    .pay(CostPayment.permanent(CostId.SACRIFICE, land.getId()))
                     .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2))).build();
             assertThatThrownBy(() -> dispatch(request)).isInstanceOf(IllegalStateException.class);
 

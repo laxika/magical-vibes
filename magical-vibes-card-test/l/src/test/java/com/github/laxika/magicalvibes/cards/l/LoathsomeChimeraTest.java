@@ -2,11 +2,13 @@ package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MuldrothaTheGravetide;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -84,12 +86,49 @@ class LoathsomeChimeraTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castFromGraveyard(player1, 0);
+        harness.castFromGraveyardThrough("permanent-cast",
+                () -> harness.castFromGraveyard(player1, 0));
         harness.passBothPriorities();
 
         Permanent chimera = findPermanent(player1, "Loathsome Chimera");
         assertThat(chimera.isEscaped()).isFalse();
         assertThat(chimera.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @CardUsed({LoathsomeChimera.class, MuldrothaTheGravetide.class})
+    @DisplayName("Choosing Muldrotha's creature slot names Muldrotha's permission rather than escape")
+    void choosingAMuldrothaSlotNamesMuldrothasPermission() {
+        harness.addToBattlefield(player1, new MuldrothaTheGravetide());
+        harness.setGraveyard(player1, List.of(new LoathsomeChimera()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castFromGraveyard(player1, 0, CardType.CREATURE);
+        harness.passBothPriorities();
+
+        Permanent chimera = findPermanent(player1, "Loathsome Chimera");
+        assertThat(chimera.isEscaped()).isFalse();
+        assertThat(chimera.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @CardUsed({LoathsomeChimera.class, MuldrothaTheGravetide.class})
+    @DisplayName("A Muldrotha slot chosen for a cast naming escape is refused before paying")
+    void muldrothaSlotBesideAnotherNamedPermissionIsRefused() {
+        harness.addToBattlefield(player1, new MuldrothaTheGravetide());
+        LoathsomeChimera chimera = new LoathsomeChimera();
+        harness.setGraveyard(player1, List.of(chimera));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> harness.castFromGraveyardThrough("graveyard-cast",
+                () -> harness.castFromGraveyard(player1, 0, CardType.CREATURE)))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(chimera);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
     }
 
     @Test

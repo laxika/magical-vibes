@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.cards.a.AxebaneBeast;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -177,5 +178,24 @@ class RafterDemonTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "Rafter Demon");
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Cast from exile for its spectacle cost, each opponent discards a card when it enters")
+    void spectacleNamedFromExileMakesOpponentsDiscard() {
+        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        RafterDemon demon = exileWithPlayPermission(player1, new RafterDemon());
+        harness.setHand(player2, List.of(new AxebaneBeast()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        gs.castForAlternativeCost(gd, HandAlternativeCost.PRINTED_ID,
+                () -> harness.castFromExile(player1, demon.getId()));
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 }

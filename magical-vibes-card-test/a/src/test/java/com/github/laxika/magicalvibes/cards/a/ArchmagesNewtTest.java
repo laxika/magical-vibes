@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.ScorchingShot;
 import com.github.laxika.magicalvibes.model.Card;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ArchmagesNewt.class, Shock.class, ScorchingShot.class})
+@CardUsed({ArchmagesNewt.class, Blaze.class, Shock.class, ScorchingShot.class})
 class ArchmagesNewtTest extends BaseCardTest {
 
     @Test
@@ -119,6 +120,26 @@ class ArchmagesNewtTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(shot);
+    }
+
+    @Test
+    @DisplayName("Flashback {0} from a saddled Newt includes no X, so an X spell cast with it has X = 0")
+    void saddledFlashbackForcesXToZero() {
+        Blaze blaze = new Blaze();
+        Permanent newt = addCreatureReady(player1, new ArchmagesNewt());
+        newt.setSaddled(true);
+        newt.setAttacking(true);
+        harness.setGraveyard(player1, List.of(blaze));
+
+        resolveCombatAndChoose(blaze);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        assertThatThrownBy(() -> harness.castFlashback(player1, 0, 3, player2.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertInGraveyard(player1, "Blaze");
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore);
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Omniscience;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -108,7 +109,7 @@ class HarbingerOfTheTidesTest extends BaseCardTest {
         harness.setHand(player1, List.of(new HarbingerOfTheTides()));
         harness.addMana(player1, ManaColor.BLUE, 4);
 
-        harness.castCreatureWithEvoke(player1, 0, null);
+        harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Harbinger of the Tides");
@@ -116,12 +117,12 @@ class HarbingerOfTheTidesTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cannot be hardcast on an opponent's turn")
+    @DisplayName("Cannot be cast on an opponent's turn for its mana cost alone")
     void noFlashWithoutTheSurcharge() {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(new HarbingerOfTheTides()));
-        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.addMana(player1, ManaColor.BLUE, 3);
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
@@ -154,7 +155,7 @@ class HarbingerOfTheTidesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.castCreatureWithEvoke(player1, 0, null))
+        assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Harbinger of the Tides");
@@ -186,11 +187,45 @@ class HarbingerOfTheTidesTest extends BaseCardTest {
         harness.setHand(player1, List.of(new HarbingerOfTheTides()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castCreatureWithEvoke(player1, 0, null);
+        harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Harbinger of the Tides");
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed(FutureSight.class)
+    @DisplayName("From the top of the library on an opponent's turn, paying only its mana cost is refused")
+    void libraryTopCastOnOpponentsTurnRefusesTheManaCostAlone() {
+        harness.addToBattlefield(player1, new FutureSight());
+        HarbingerOfTheTides harbinger = new HarbingerOfTheTides();
+        harness.setLibrary(player1, List.of(harbinger));
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        assertThatThrownBy(() -> harness.castFromLibraryTop(player1))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(harbinger);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
+    }
+
+    @Test
+    @CardUsed(FutureSight.class)
+    @DisplayName("From the top of the library on an opponent's turn it is cast as though it had flash for {2} more")
+    void libraryTopCastOnOpponentsTurnPaysTwoMore() {
+        harness.addToBattlefield(player1, new FutureSight());
+        harness.setLibrary(player1, List.of(new HarbingerOfTheTides()));
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.BLUE, 4);
+
+        harness.castFromLibraryTop(player1);
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Harbinger of the Tides"));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 }

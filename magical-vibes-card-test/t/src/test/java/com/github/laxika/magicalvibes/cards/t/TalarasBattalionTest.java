@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
 import com.github.laxika.magicalvibes.cards.s.SlipperyBogle;
@@ -130,5 +131,20 @@ class TalarasBattalionTest extends BaseCardTest {
         harness.assertLife(player2, 17);
         harness.assertInGraveyard(player2, "Slippery Bogle");
         harness.assertOnBattlefield(player1, "Talara's Battalion");
+    }
+
+    @Test
+    @CardUsed(FutureSight.class)
+    @DisplayName("Can't be cast from the top of the library unless another green spell was cast this turn")
+    void notCastableFromLibraryTopWithoutAnotherGreenSpell() {
+        harness.addToBattlefield(player1, new FutureSight());
+        TalarasBattalion battalion = new TalarasBattalion();
+        harness.setLibrary(player1, List.of(battalion));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        assertThatThrownBy(() -> harness.castFromLibraryTop(player1))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(battalion);
+        assertThat(gd.stack).isEmpty();
     }
 }

@@ -4,7 +4,10 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Humble;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.d.DiregrafGhoul;
+import com.github.laxika.magicalvibes.cards.r.RooftopStorm;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -295,5 +298,23 @@ class NormanOsbornTest extends BaseCardTest {
         prepareMainPhase();
 
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed({RooftopStorm.class, DiregrafGhoul.class})
+    @DisplayName("Mayhem is an alternative cost, so Rooftop Storm's {0} can't be paid instead of it")
+    void grantedMayhemDoesNotCombineWithRooftopStorm() {
+        addBackReady(player1);
+        harness.addToBattlefield(player1, new RooftopStorm());
+        DiregrafGhoul ghoul = new DiregrafGhoul();
+        harness.setGraveyard(player1, List.of(ghoul));
+        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(ghoul.getId())));
+        prepareMainPhase();
+
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).build()))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertInGraveyard(player1, "Diregraf Ghoul");
+        assertThat(gd.stack).isEmpty();
     }
 }

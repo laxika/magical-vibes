@@ -326,7 +326,8 @@ class JayaBallardTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castFromGraveyard(player1, 0);
+        harness.castFromGraveyardThrough("filtered-permission",
+                () -> harness.castFromGraveyard(player1, 0));
 
         assertThat(gd.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.isCastWithFlashback()).isFalse());

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -71,14 +72,16 @@ class WickerfolkIndomitableTest extends BaseCardTest {
     }
 
     @Test
-    void cannotOmitSacrificeEvenWithAnEligiblePermanent() {
+    @DisplayName("A graveyard cast naming no permanent to sacrifice asks for it before paying anything")
+    void omittedSacrificeIsAskedForBeforePaying() {
         harness.addToBattlefield(player1, new WickerfolkIndomitable());
         harness.setGraveyard(player1, List.of(new WickerfolkIndomitable()));
         prepareGraveyardCast();
 
-        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0))
-                .isInstanceOf(IllegalStateException.class);
+        harness.castFromGraveyard(player1, 0);
 
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player1, "Wickerfolk Indomitable");
         harness.assertInGraveyard(player1, "Wickerfolk Indomitable");
         harness.assertLife(player1, 20);

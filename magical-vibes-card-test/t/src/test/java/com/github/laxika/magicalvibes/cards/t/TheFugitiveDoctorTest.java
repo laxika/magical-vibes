@@ -180,6 +180,21 @@ class TheFugitiveDoctorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The granted flashback costs {2}{R}{G}, not the card's mana cost")
+    void grantedFlashbackCostsItsFixedCost() {
+        Shock shock = new Shock();
+        grantFlashback(shock);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.castFlashback(player1, 0, player2.getId());
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
     @DisplayName("The granted flashback expires after the turn")
     void flashbackPermissionExpiresAfterTheTurn() {
         Shock shock = new Shock();

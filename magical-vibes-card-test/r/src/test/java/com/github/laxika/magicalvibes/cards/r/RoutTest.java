@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.j.JodahArchmageEternal;
 import com.github.laxika.magicalvibes.cards.s.SterlingGrove;
 import com.github.laxika.magicalvibes.cards.s.SnapcasterMage;
 import com.github.laxika.magicalvibes.cards.s.SphereOfResistance;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Rout.class, RazorfootGriffin.class, SterlingGrove.class, SnapcasterMage.class, SphereOfResistance.class})
+@CardUsed({Rout.class, JodahArchmageEternal.class, RazorfootGriffin.class, SterlingGrove.class, SnapcasterMage.class, SphereOfResistance.class})
 class RoutTest extends BaseCardTest {
 
     @Test
@@ -83,7 +84,7 @@ class RoutTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.castSorcery(player1, 0, 0);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Razorfoot Griffin");
@@ -112,7 +113,7 @@ class RoutTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, 0))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "Rout");
         assertThat(gd.stack).isEmpty();
@@ -127,7 +128,7 @@ class RoutTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, 0))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "Rout");
         assertThat(gd.stack).isEmpty();
@@ -147,7 +148,7 @@ class RoutTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Rout()));
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
-        harness.castWithAlternateCost(player1, 0, List.of());
+        harness.castSorcery(player1, 0, 0);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Razorfoot Griffin");
@@ -184,5 +185,63 @@ class RoutTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Razorfoot Griffin");
         harness.assertNotInGraveyard(player1, "Rout");
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(rout);
+    }
+
+    @Test
+    @DisplayName("At instant speed the {2} more is added to an alternative cost the cast pays")
+    void instantSpeedSurchargeAddsToAnAlternativeCost() {
+        harness.addToBattlefield(player1, new JodahArchmageEternal());
+        harness.addToBattlefield(player2, new RazorfootGriffin());
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(new Rout()));
+        addWubrgMana();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castNaming(harness.permanentAlternativeCostId(player1, "Jodah, Archmage Eternal"),
+                () -> harness.castSorcery(player1, 0, 0));
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Razorfoot Griffin");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("At instant speed an alternative cost without the {2} more can't be paid")
+    void instantSpeedAlternativeCostAloneIsNotEnough() {
+        harness.addToBattlefield(player1, new JodahArchmageEternal());
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(new Rout()));
+        addWubrgMana();
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.castNaming(
+                harness.permanentAlternativeCostId(player1, "Jodah, Archmage Eternal"),
+                () -> harness.castSorcery(player1, 0, 0)))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertInHand(player1, "Rout");
+    }
+
+    @Test
+    @DisplayName("At sorcery speed an alternative cost is paid without the {2} more")
+    void sorcerySpeedAlternativeCostHasNoSurcharge() {
+        harness.addToBattlefield(player1, new JodahArchmageEternal());
+        harness.setHand(player1, List.of(new Rout()));
+        addWubrgMana();
+
+        harness.castNaming(harness.permanentAlternativeCostId(player1, "Jodah, Archmage Eternal"),
+                () -> harness.castSorcery(player1, 0, 0));
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    private void addWubrgMana() {
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
     }
 }

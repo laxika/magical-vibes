@@ -143,7 +143,8 @@ class PastInFlamesTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.castFlashback(player1, 0);
+        harness.castFromGraveyardThrough("granted-flashback",
+                () -> harness.castFlashback(player1, 0));
         harness.passBothPriorities();
 
         harness.assertNotInGraveyard(player1, "Nightbird's Clutches");
@@ -217,7 +218,8 @@ class PastInFlamesTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.castFlashback(player1, 0);
+        harness.castFromGraveyardThrough("granted-flashback",
+                () -> harness.castFlashback(player1, 0));
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);

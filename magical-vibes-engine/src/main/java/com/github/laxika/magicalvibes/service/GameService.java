@@ -795,6 +795,7 @@ public class GameService {
         Player actionPlayer = player;
         if (runAsActionIfNeeded(gameData, () -> playFlashbackSpell(gameData, actionPlayer, request))) return;
         synchronized (gameData) {
+            requireNotControlledByAnotherPlayer(gameData, player);
             player = resolveActingPlayer(gameData, player);
             requirePriority(gameData, player);
             spellCastingService.playFlashbackSpell(gameData, player, request);
@@ -802,13 +803,21 @@ public class GameService {
     }
 
     public void playGraveyardLand(GameData gameData, Player player, UUID graveyardCardId) {
+        playGraveyardLand(gameData, player, graveyardCardId, 0);
+    }
+
+    /**
+     * Plays the land card {@code graveyardCardId} from a graveyard as the face X = {@code xValue} selects, a special
+     * action of its own (CR 116.2a); see {@link SpellCastingService#playGraveyardLand}.
+     */
+    public void playGraveyardLand(GameData gameData, Player player, UUID graveyardCardId, Integer xValue) {
         Player actionPlayer = player;
         if (runAsActionIfNeeded(gameData,
-                () -> playGraveyardLand(gameData, actionPlayer, graveyardCardId))) return;
+                () -> playGraveyardLand(gameData, actionPlayer, graveyardCardId, xValue))) return;
         synchronized (gameData) {
             player = resolveActingPlayer(gameData, player);
             requirePriority(gameData, player);
-            spellCastingService.playGraveyardLand(gameData, player, graveyardCardId, 0);
+            spellCastingService.playGraveyardLand(gameData, player, graveyardCardId, xValue);
         }
     }
 
@@ -898,7 +907,9 @@ public class GameService {
 
     /**
      * As the overload without {@code costChoices}, the cast also announcing the kicker and the payments of a
-     * repeatable cost the Adventure has, and the objects they name, in {@code costChoices} (CR 601.2b).
+     * repeatable cost the Adventure has, and the objects they name, in {@code costChoices} (CR 601.2b). The Adventure
+     * is cast from the graveyard as any graveyard cast is ({@link SpellCastingService#playFlashbackSpell}), its
+     * characteristics alone checked against the permission it uses (CR 716.3a).
      */
     public void playAdventureCardFromGraveyard(GameData gameData, Player player, int cardIndex,
                                                 Integer xValue, UUID targetId, List<UUID> targetIds,
@@ -908,11 +919,12 @@ public class GameService {
                 () -> playAdventureCardFromGraveyard(gameData, actionPlayer, cardIndex, xValue,
                         targetId, targetIds, damageAssignments, costChoices))) return;
         synchronized (gameData) {
+            requireNotControlledByAnotherPlayer(gameData, player);
             player = resolveActingPlayer(gameData, player);
             requirePriority(gameData, player);
-            spellCastingService.playAdventureCardFromGraveyard(gameData, player, cardIndex, xValue,
-                    targetId, targetIds != null ? targetIds : List.of(), damageAssignments,
-                    costChoices != null ? costChoices : CastCostChoices.NONE);
+            spellCastingService.playFlashbackSpell(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue)
+                    .targetId(targetId).targetIds(targetIds).damageAssignments(damageAssignments)
+                    .costChoices(costChoices != null ? costChoices : CastCostChoices.NONE).adventure(true).build());
         }
     }
 

@@ -41,29 +41,11 @@ public sealed interface ChoiceContext {
 
 
     /**
-     * The caster of a spell from the top of a library chooses which kind of counter to remove from a creature for
-     * the permission's counter-removal cost (Falco Spara, Pactweaver); {@code cast} is the request to make again with
-     * the kinds chosen so far.
+     * The caster of a spell chooses which kind of counter to remove from the next creature its counter-removal cost
+     * names (Falco Spara, Pactweaver); {@code cast} is the cast to make again, its request carrying the kinds chosen so
+     * far ({@link CastRequest#chosenCounterTypes}).
      */
-    record LibraryTopCastCounterTypeChoice(GameData.LibraryTopCastReplay cast) implements ChoiceContext {
-    }
-
-    /** Retains an exile cast while its controller chooses the types of counters to remove. */
-    record ExileCastCounterTypeChoice(UUID exileCardId, Integer xValue, UUID targetId,
-                                      List<UUID> counterPermanentIds, List<UUID> convokeCreatureIds,
-                                      List<UUID> waterbendPermanentIds, boolean waterbendPaid,
-                                      List<UUID> targetIds, boolean resolutionCast, boolean autoPass,
-                                      boolean copy, boolean putOnBottom, boolean flashforwardCast,
-                                      Zone sourceZoneOverride, boolean fromBattlefield,
-                                      List<CounterType> chosenTypes, boolean castAsAdventure,
-                                      boolean castAsModalBackFace) implements ChoiceContext {
-        public ExileCastCounterTypeChoice {
-            counterPermanentIds = List.copyOf(counterPermanentIds);
-            convokeCreatureIds = List.copyOf(convokeCreatureIds);
-            waterbendPermanentIds = List.copyOf(waterbendPermanentIds);
-            targetIds = List.copyOf(targetIds);
-            chosenTypes = List.copyOf(chosenTypes);
-        }
+    record CastCounterTypeChoice(GameData.SpellCastReplay cast) implements ChoiceContext {
     }
 
     /** A controller chooses which of their exiled permanents is replaced next. */

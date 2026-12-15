@@ -101,10 +101,10 @@ public class GraveyardTargetOperationState {
     /** Selected graveyard cards kept separately for each cast-time target group. */
     public final Map<CardEffect, List<UUID>> spellGraveyardCardIdsByEffect = new IdentityHashMap<>();
     /**
-     * The cast from hand, from exile, from the top of a library or from a graveyard that stopped before paying anything
-     * to ask for its graveyard targets (CR 601.2c); the answer makes it again with them announced. Null otherwise.
+     * The cast, from whichever zone, that stopped before paying anything to ask for its graveyard targets (CR 601.2c);
+     * the answer makes it again with them announced. Null otherwise.
      */
-    public GameData.DeathReplacementChoiceReplay zoneCastReplay;
+    public GameData.SpellCastReplay stoppedCast;
     /**
      * The prepared spell a cast made while something resolves paused to ask for its graveyard targets (CR 601.2c);
      * the answer names them on it and the cast goes on with its additional costs. Null when no such cast waits.

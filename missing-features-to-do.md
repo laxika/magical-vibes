@@ -143,60 +143,38 @@ tests. Run only touched test classes by FQCN. Don't commit.
 
 ---
 
-## 118. A cast from exile paying waterbend drops its extra targets
+## 118. The exile view doesn't list a card's alternative costs, nor ask for its additional costs' objects
 
-**Status:** open · **Found:** 2026-12-14, the `CastRequest` refactor (refactors entry 64)
+**Status:** open · **Found:** 2026-12-14, moving casts from exile onto the hand's cast pipeline
 
-**Failing tests:** none yet. A spell Hama, the Bloodbender exiled, with more than one target, cast by waterbending
-from exile, would show it.
+**Failing tests:** none; the engine accepts the requests, only the view and the client don't offer them.
 
-**What the rules require.** The caster announces a target for each target the spell requires (CR 601.2c) whichever
-cost they pay. `PlayCardRequestDispatchService.exileCast` adds `targetIds` to a cast from exile that names
-waterbend permanents or a waterbend answer only when the request also names other cost choices
-(`CastCostChoices`). A waterbend-only cast from exile (Hama's "waterbending {X} rather than paying its mana cost")
-keeps its first `targetId` but loses every other target. The old `playCardFromExile` overload chain had no
-overload taking both waterbend permanents and `targetIds`, and the dispatch kept that gap.
+**What the rules require.** A player casting a spell names the alternative cost they pay and the objects that pay its
+additional costs as the cast begins (CR 601.2b, 118.9a), from any zone. A player's cast from exile now goes through the
+hand's cast pipeline and names an alternative cost by `alternativeCostId` (printed spectacle or evoke, a permanent's
+"rather than pay the mana cost", `HandAlternativeCost.Source.FORETELL`, `FLASHFORWARD`, `EXILE_WATERBEND`,
+`PERMISSION_LIFE`), but `GameViewProjectionFactory.getPlayableExileCards` lists none of them in
+`CardView.alternativeCosts`, so the client can't offer them; the engine names only the one a permission forces
+(`SpellCastingService.forcedExileAlternativeCostId`). Likewise the client names no sacrifice, discard or behold for a
+cast from exile, so the engine stops such a cast before paying anything and asks for the one object
+(`SpellCastingService.CastStoppedForUnnamedCost`, answered by `completeCastCostChoice`), an extra round trip the client
+could save by naming it up front.
 
-**Why it's large.** Not large: pass `targetIds` on every non-flashforward branch of `exileCast`. Check that
-`playCardFromExileInternal` validates them like a hand cast's.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 118: a cast from exile paying waterbend (Hama, the Bloodbender) must keep every
-announced target. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then PlayCardRequestDispatchService.exileCast.
-Verify CR numbers with get_rule. First write a failing HamaTheBloodbenderTest that exiles a spell with two targets and
-casts it by waterbending with both named, then pass targetIds on every non-flashforward branch. Update
-PlayCardRequestDispatchServiceTest's waterbend case. Run only touched test classes by FQCN. Don't commit.
-```
-
----
-
-## 119. A flashforward cast naming convoke or counter-removal permanents loses its flashforward cost
-
-**Status:** open · **Found:** 2026-12-14, the `CastRequest` refactor (refactors entry 64)
-
-**Failing tests:** none yet. Boltfire cast for its flashforward cost with convoke creatures named (convoke granted by
-another permanent or effect) would show it.
-
-**What the rules require.** A spell cast from exile for its flashforward cost pays that cost in place of its mana
-cost (CR 601.2b), and the total cost is that cost plus additional costs and increases, minus reductions (CR 601.2f).
-Convoke pays part of that total cost (CR 702.51a). `PlayCardRequestDispatchService.exileCast` sends
-`flashforwardCast` only when the request names no waterbend answer, waterbend permanents, counter-removal
-permanents or convoke creatures. Otherwise it sends a plain cast from exile. Boltfire has no other permission to be
-cast from exile, so that cast is refused ("No permission to play this exiled card").
-
-**Why it's large.** Not large: keep `flashforwardCast` on the request whatever else it names. Check that the exile
-cast path then pays convoke and counter removal against the flashforward cost.
+**Why it's large.** The exile view already carries foretell, flashforward and waterbend fields of its own; listing the
+alternative costs through `withAlternativeCosts` (as `playableLibraryTopSpellView` does) means retiring those fields in
+the view and in `targeting-choice.service.ts` together, and the client has to ask for the additional costs' objects
+before it sends an exile cast.
 
 **Prompt to start it:**
 
 ```
-Do missing-features-to-do.md entry 119: a flashforward cast (Boltfire) that also names convoke creatures or
-counter-removal permanents must still be a flashforward cast. Read AGENTS.md and agent-docs/ARCHITECTURE.md first,
-then PlayCardRequestDispatchService.exileCast and the flashforward handling in SpellCastingService's exile cast.
-Verify CR numbers with get_rule. Write a failing test first (dispatch test plus a Boltfire card test with granted
-convoke), then keep flashforwardCast on every branch. Run only touched test classes by FQCN. Don't commit.
+Do missing-features-to-do.md entry 118: list a castable exiled card's alternative costs in its CardView (printed,
+permanent-granted, foretell, flashforward, waterbend, permission life) the way playableLibraryTopSpellView does, have the
+client name the chosen one by alternativeCostId and name the objects of a sacrifice, discard or behold additional cost
+before sending a cast from exile, so the server's unnamed-cost stop (SpellCastingService.CastStoppedForUnnamedCost) is
+only a fallback. Read AGENTS.md,
+agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md first; verify CR numbers with get_rule. Add view
+and frontend tests. Run only touched test classes by FQCN. Don't commit.
 ```
 
 ---
@@ -221,3 +199,35 @@ Template — copy everything between the lines, give it the next number, and app
 <A self-contained prompt that can be pasted to kick off the feature.>
 ```
 -->
+
+---
+
+## 119. The client can't name the permission for a graveyard Adventure or MDFC back-face cast
+
+**Status:** open · **Found:** 2026-12-15, making every graveyard cast name its permission
+
+**Failing tests:** none; the engine accepts the requests, only the view and the client don't offer them.
+
+**What the rules require.** A player casting a spell from a graveyard chooses which permission or alternative cost they
+cast it through as the cast begins (CR 601.2b, 118.9a), and the engine now refuses a graveyard cast that names none
+when several apply (`SpellCastingService.graveyardCastPermission`). The graveyard view lists a card's permissions
+(`CardView.castPermissions`, `GameViewProjectionFactory.withGraveyardCastPermissions`) only for its front face, and the
+client sends a graveyard cast only from the flashback route (`game.component.ts` `playFlashback`). It offers no
+Adventure, modal double-faced back-face or Dream Halls discard-instead cast from a graveyard, though the dispatch takes
+a `castPermissionId` on those requests, and no Muldrotha card-type slot (`chosenGraveyardType`). A card whose Adventure
+or back face may be cast through two permissions (Yawgmoth's Will beside a permanent's grant) can't be cast from the
+client at all, and one with a single permission only from a test.
+
+**Proposed direction.** List the permissions per face the graveyard view counts as castable (as the library-top view
+counts either face), let the client offer the Adventure and back face beside the front, ask for the permission among
+those of the chosen face, and offer Muldrotha's free type slots.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 119: list a graveyard card's cast permissions per castable face in the graveyard
+view and let the client cast an Adventure, an MDFC back face or a Dream Halls discard-instead from the graveyard,
+naming the permission (castPermissionId) and Muldrotha's type slot. Read AGENTS.md, agent-docs/ARCHITECTURE.md and
+casting-stack.md ("A graveyard cast names the permission it uses"). Verify CR numbers with get_rule. Add engine and frontend tests. Run
+only touched test classes by FQCN. Don't commit.
+```

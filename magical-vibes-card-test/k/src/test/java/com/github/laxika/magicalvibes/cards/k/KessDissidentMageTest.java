@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.d.Divination;
+import com.github.laxika.magicalvibes.cards.f.FistOfSuns;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HeartsDesire;
 import com.github.laxika.magicalvibes.cards.l.LovestruckBeast;
+import com.github.laxika.magicalvibes.cards.m.MurderousRider;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import com.github.laxika.magicalvibes.model.CastCostChoices;
@@ -116,7 +118,8 @@ class KessDissidentMageTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         prepareMainPhase(player1);
 
-        harness.castFromGraveyard(player1, 0);
+        harness.castFromGraveyardThrough("filtered-permission",
+                () -> harness.castFromGraveyard(player1, 0));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -135,7 +138,8 @@ class KessDissidentMageTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         prepareMainPhase(player1);
 
-        harness.castFlashback(player1, 0);
+        harness.castFromGraveyardThrough("flashback",
+                () -> harness.castFlashback(player1, 0));
         harness.passBothPriorities();
         harness.castFromGraveyardTargeting(player1, 0, player2.getId());
         harness.passBothPriorities();
@@ -298,6 +302,31 @@ class KessDissidentMageTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(beast);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("An Adventure cast from the graveyard pays a permanent's alternative cost only when it names it")
+    void adventureFromTheGraveyardDoesNotFallBackToAPermanentsAlternativeCost() {
+        harness.addToBattlefield(player1, new KessDissidentMage());
+        harness.addToBattlefield(player1, new FistOfSuns());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        MurderousRider rider = new MurderousRider();
+        harness.setGraveyard(player1, List.of(rider));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        prepareMainPhase(player1);
+
+        // Swift End costs {1}{B}{B}; only Fist of Suns' {W}{U}{B}{R}{G}, which the cast doesn't name, is affordable.
+        assertThatThrownBy(() -> gs.playAdventureCardFromGraveyard(gd, player1, 0, null,
+                harness.getPermanentId(player2, "Grizzly Bears"), List.of(), null))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(rider);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(5);
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
     }
 
     private void prepareMainPhase(com.github.laxika.magicalvibes.model.Player activePlayer) {

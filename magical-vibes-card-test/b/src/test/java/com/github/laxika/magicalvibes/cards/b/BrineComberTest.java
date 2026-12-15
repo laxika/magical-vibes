@@ -247,4 +247,21 @@ class BrineComberTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Spirit")).hasSize(1);
     }
+
+    @Test
+    @DisplayName("A disturb cast refused for its target pays nothing and leaves the card in the graveyard")
+    void refusedDisturbCastPaysNothing() {
+        Permanent artifact = harness.addToBattlefieldAndReturn(player1, new FountainOfYouth());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setGraveyard(player1, List.of(new BrineComber()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        assertThatThrownBy(() -> harness.castFlashback(player1, 0, artifact.getId()))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertInGraveyard(player1, "Brine Comber");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(2);
+    }
 }

@@ -254,7 +254,7 @@ class UvildaDeanOfPerfectionTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).singleElement().satisfies(entry -> {
-            assertThat(entry.getCard()).isSameAs(horn);
+            assertThat(entry.getPhysicalCard()).isSameAs(horn);
             assertThat(entry.isCastWithAdventure()).isTrue();
             assertThat(entry.getXValue()).isEqualTo(2);
         });

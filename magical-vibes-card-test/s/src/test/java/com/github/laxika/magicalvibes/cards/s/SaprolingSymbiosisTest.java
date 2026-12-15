@@ -14,7 +14,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -65,7 +64,7 @@ class SaprolingSymbiosisTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SaprolingSymbiosis()));
         harness.addMana(player1, ManaColor.GREEN, 6);
 
-        harness.castWithAlternateCost(player1, 0, (UUID) null);
+        harness.castSorcery(player1, 0, 0);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Saproling Symbiosis");

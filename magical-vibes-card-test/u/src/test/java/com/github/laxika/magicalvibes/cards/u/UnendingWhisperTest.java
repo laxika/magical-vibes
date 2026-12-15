@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.u;
 
+import com.github.laxika.magicalvibes.cards.e.EmmaraSoulOfTheAccord;
 import com.github.laxika.magicalvibes.cards.j.JeskaiDevotee;
 import com.github.laxika.magicalvibes.cards.s.SpectralDenial;
 import com.github.laxika.magicalvibes.model.Card;
@@ -7,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -14,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({UnendingWhisper.class, JeskaiDevotee.class, SpectralDenial.class})
+@CardUsed({UnendingWhisper.class, JeskaiDevotee.class, SpectralDenial.class, EmmaraSoulOfTheAccord.class})
 class UnendingWhisperTest extends BaseCardTest {
 
     @Test
@@ -65,6 +67,24 @@ class UnendingWhisperTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(spell);
+    }
+
+    @Test
+    @DisplayName("Tapping a creature for harmonize makes its becomes-tapped ability trigger")
+    void harmonizeTapTriggersBecomesTappedAbility() {
+        Card spell = new UnendingWhisper();
+        Permanent emmara = harness.addToBattlefieldAndReturn(player1, new EmmaraSoulOfTheAccord());
+        harness.setLibrary(player1, List.of(new JeskaiDevotee()));
+        harness.setHand(player1, List.of());
+        harness.setGraveyard(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castFlashbackWithTapCost(player1, 0, List.of(emmara.getId()));
+
+        assertThat(emmara.isTapped()).isTrue();
+        assertThat(gd.stack).hasSize(2);
+        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Emmara, Soul of the Accord");
     }
 
     @Test

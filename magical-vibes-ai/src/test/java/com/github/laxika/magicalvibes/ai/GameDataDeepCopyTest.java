@@ -40,6 +40,7 @@ import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.DepartureSnapshot;
 import com.github.laxika.magicalvibes.model.DepartureStage;
 import com.github.laxika.magicalvibes.model.EachPlayerRummageState;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.GameLogSegment;
@@ -1010,6 +1011,64 @@ class GameDataDeepCopyTest {
 
         assertThat(gd.simulationCopy().announcedAlternativeCostId).isEqualTo("perpetual-1");
         assertThat(gd.announcedAlternativeCostId).isEqualTo("perpetual-1");
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps the library a cast in progress takes its card from")
+    void deepCopyPreservesCastSource() {
+        UUID casterId = UUID.randomUUID();
+        UUID libraryOwnerId = UUID.randomUUID();
+        gd.castSourcePlayerId = casterId;
+        gd.castSource = new CastSource.LibraryTop(libraryOwnerId);
+
+        GameData copy = gd.simulationCopy();
+        copy.castSourcePlayerId = null;
+        copy.castSource = null;
+
+        GameData second = gd.simulationCopy();
+        assertThat(second.castSourcePlayerId).isEqualTo(casterId);
+        assertThat(second.castSource).isEqualTo(new CastSource.LibraryTop(libraryOwnerId));
+        assertThat(second.castingSourceZone(casterId)).isEqualTo(Zone.LIBRARY);
+        assertThat(gd.castSource).isEqualTo(new CastSource.LibraryTop(libraryOwnerId));
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps the exile entry a cast from exile in progress took out, and its position")
+    void deepCopyPreservesExiledCastCard() {
+        Card exiled = new Card();
+        exiled.setName("Cast From Exile");
+        UUID ownerId = UUID.randomUUID();
+        gd.addToExile(ownerId, new Card());
+        gd.addToExile(ownerId, exiled);
+        ExiledCardEntry entry = gd.findExiledCard(exiled.getId());
+        gd.takeOutExiledCastCard(entry);
+
+        GameData copy = gd.simulationCopy();
+        copy.putBackExiledCastCard();
+
+        assertThat(copy.exiledCards.get(1)).isSameAs(entry);
+        assertThat(gd.castSourceExiledEntry).isSameAs(entry);
+        assertThat(gd.castSourceExiledIndex).isEqualTo(1);
+        assertThat(gd.exiledCards).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps the graveyard card a cast from a graveyard in progress took out, and its position")
+    void deepCopyPreservesGraveyardCastCard() {
+        Card cast = new Card();
+        cast.setName("Cast From Graveyard");
+        UUID ownerId = UUID.randomUUID();
+        gd.playerGraveyards.put(ownerId, new ArrayList<>(List.of(new Card(), cast, new Card())));
+        gd.takeOutGraveyardCastCard(ownerId, cast);
+
+        GameData copy = gd.simulationCopy();
+        copy.putBackGraveyardCastCard();
+
+        assertThat(copy.playerGraveyards.get(ownerId)).hasSize(3);
+        assertThat(copy.playerGraveyards.get(ownerId).get(1).getId()).isEqualTo(cast.getId());
+        assertThat(gd.castSourceGraveyardCard).isSameAs(cast);
+        assertThat(gd.castSourceGraveyardIndex).isEqualTo(1);
+        assertThat(gd.playerGraveyards.get(ownerId)).hasSize(2);
     }
 
     @Test

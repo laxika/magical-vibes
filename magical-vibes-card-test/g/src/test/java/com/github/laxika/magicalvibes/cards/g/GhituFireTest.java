@@ -49,7 +49,7 @@ class GhituFireTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castWithAlternateCost(player1, 0, player2.getId());
+        harness.castSorcery(player1, 0, 0, player2.getId());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Ghitu Fire");
@@ -66,7 +66,7 @@ class GhituFireTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.ensurePriority(player1);
-        gs.playCardWithAlternateCost(gd, player1, 0, 2, player2.getId(), null, List.of());
+        harness.castSorcery(player1, 0, 2, player2.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);
@@ -134,8 +134,7 @@ class GhituFireTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(
-                gd, player1, 0, 2, player2.getId(), null, List.of()))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, 2, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -151,7 +150,7 @@ class GhituFireTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.castSorcery(player1, 0, 1, player2.getId());
-        harness.castWithAlternateCost(player1, 0, player2.getId());
+        harness.castSorcery(player1, 0, 0, player2.getId());
         assertThat(gd.stack).hasSize(2);
         harness.passBothPriorities();
 

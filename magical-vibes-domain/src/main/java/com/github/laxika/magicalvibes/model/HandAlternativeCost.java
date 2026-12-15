@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.effect.AlternativeSpellCost;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -74,6 +75,53 @@ public record HandAlternativeCost(String id, Source source, AlternateHandCast ca
         GRANTED_BY_PERMANENT("permanent"),
         /** Life equal to the spell's mana value that a "next spell" permission of its caster's lets them pay. */
         NEXT_SPELL_LIFE("next-spell-life"),
+        /**
+         * Life equal to the spell's mana value that a permission to cast the top card of a library or a card in exile
+         * lets its caster pay rather than its mana cost (Bolas's Citadel), offered only for a cast from there.
+         */
+        PERMISSION_LIFE("permission-life"),
+        /**
+         * A foretold card's foretell cost, paid rather than its mana cost (CR 702.143a): offered only for a cast of the
+         * foretold card from exile by its owner after the turn it was foretold.
+         */
+        FORETELL("foretell"),
+        /** The flashforward cost of a card cast from exile through its own flashforward permission. */
+        FLASHFORWARD("flashforward"),
+        /**
+         * Waterbending {X}, X its mana value, that a permission to cast a card exiled with a permanent lets its caster
+         * pay rather than its mana cost; the cast request names the permanents it taps with its alternative-cost
+         * permanents.
+         */
+        EXILE_WATERBEND("exile-waterbend"),
+        /**
+         * The flashback cost of a card cast from a graveyard (CR 702.34a): its own, the one an effect granted it, or a
+         * permanent's; offered only for a cast from a graveyard through that flashback.
+         */
+        FLASHBACK("flashback"),
+        /**
+         * The disturb cost of a card cast transformed from its owner's graveyard (CR 702.146a): the cast is its back
+         * face; offered only for a cast from a graveyard through its disturb.
+         */
+        DISTURB("disturb"),
+        /**
+         * The harmonize cost of a card cast from a graveyard (CR 702.180a): its own, or its mana cost for a harmonize
+         * an effect granted it; offered only for a cast from a graveyard through its harmonize. The creature it may tap
+         * is a cost of the permission, and that creature's power reduces the spell's total cost.
+         */
+        HARMONIZE("harmonize"),
+        /**
+         * The mana a card's own "cast this card from your graveyard by paying [cost] rather than its mana cost" pays:
+         * escape's (CR 702.138a), mayhem's (CR 702.187b), a blitz or warp allowed from a graveyard; offered only for a
+         * cast from a graveyard through that permission. Escape's exiled cards are a cost of the permission.
+         */
+        GRAVEYARD_CAST("graveyard-cast"),
+        /**
+         * The mana a permission to cast cards from a graveyard lets its caster pay rather than the card's mana cost:
+         * an escape cost it grants (The Grim Captain's Locker, CR 702.138a) or a sneak cost (Ninja Teen,
+         * CR 702.190a); offered only for a cast from a graveyard through that permission. The cards escape exiles and
+         * the attacker sneak returns are costs of the permission.
+         */
+        GRAVEYARD_PERMISSION("graveyard-permission"),
         /** Warp an effect gave the card in its owner's hand (Gravitic Herald's warp {0}, CR 702.185a). */
         GRANTED_WARP("granted-warp"),
         /**
@@ -160,12 +208,61 @@ public record HandAlternativeCost(String id, Source source, AlternateHandCast ca
     }
 
     /**
-     * Whether a cast paying it pays a permanent's or a "next spell" permission's cost through the spell's mana payment
-     * rather than as the card's own alternative cost ({@link Source#GRANTED_BY_PERMANENT},
-     * {@link Source#NEXT_SPELL_LIFE}).
+     * Life equal to the spell's mana value, {@code manaValue}, through a permission to cast the top card of a library
+     * (Bolas's Citadel) or a card in exile.
+     */
+    public static HandAlternativeCost permissionLife(int manaValue, CostEffect nonManaCost) {
+        return new HandAlternativeCost(Source.PERMISSION_LIFE.id, Source.PERMISSION_LIFE,
+                new AlternateHandCast(List.of(new LifeCastingCost(manaValue))), false, null, nonManaCost, false);
+    }
+
+    /**
+     * A cost of kind {@code source} ({@link Source#FORETELL}, {@link Source#FLASHFORWARD},
+     * {@link Source#EXILE_WATERBEND}, {@link Source#FLASHBACK}, {@link Source#DISTURB}, {@link Source#HARMONIZE},
+     * {@link Source#GRAVEYARD_CAST}, {@link Source#GRAVEYARD_PERMISSION}) that a cast from exile or a graveyard pays
+     * rather than its mana cost: {@code manaCost} through the spell's mana payment.
+     */
+    public static HandAlternativeCost exileMana(Source source, String manaCost) {
+        if (!isZoneManaSource(source)) {
+            throw new IllegalArgumentException("Not an exile or graveyard cast's mana cost: " + source);
+        }
+        return new HandAlternativeCost(source.id, source,
+                new AlternateHandCast(List.of(new ManaCastingCost(manaCost))), false);
+    }
+
+    /**
+     * The mana cost a cast from exile or a graveyard pays for it ({@link #exileMana}), or {@code null} for another kind
+     * of cost.
+     */
+    public String exileManaCost() {
+        return isZoneManaSource(source)
+                ? cast.getCost(ManaCastingCost.class).map(ManaCastingCost::manaCost).orElse(null) : null;
+    }
+
+    /**
+     * Whether {@code id} names a cost a cast from exile or a graveyard pays rather than the mana cost
+     * ({@link #exileMana}): foretell, flashforward, waterbend, flashback, disturb, harmonize or the card's own graveyard
+     * cast or a graveyard permission's.
+     */
+    public static boolean isZoneManaCostId(String id) {
+        return id != null && Arrays.stream(Source.values())
+                .anyMatch(source -> isZoneManaSource(source) && source.id().equals(id));
+    }
+
+    private static boolean isZoneManaSource(Source source) {
+        return source == Source.FORETELL || source == Source.FLASHFORWARD || source == Source.EXILE_WATERBEND
+                || source == Source.FLASHBACK || source == Source.DISTURB || source == Source.HARMONIZE
+                || source == Source.GRAVEYARD_CAST || source == Source.GRAVEYARD_PERMISSION;
+    }
+
+    /**
+     * Whether a cast paying it pays a permanent's or a permission's cost through the spell's mana payment rather than
+     * as the card's own alternative cost ({@link Source#GRANTED_BY_PERMANENT}, {@link Source#NEXT_SPELL_LIFE},
+     * {@link Source#PERMISSION_LIFE}) or a cast from exile's ({@link #exileManaCost}).
      */
     public boolean paidAsManaPayment() {
-        return source == Source.GRANTED_BY_PERMANENT || source == Source.NEXT_SPELL_LIFE;
+        return source == Source.GRANTED_BY_PERMANENT || source == Source.NEXT_SPELL_LIFE
+                || source == Source.PERMISSION_LIFE || exileManaCost() != null;
     }
 
     /**
@@ -204,7 +301,14 @@ public record HandAlternativeCost(String id, Source source, AlternateHandCast ca
         if (source == Source.BESTOW) return "Bestow";
         if (source == Source.GRANTED_WARP || castsWithWarp) return "Warp";
         if (source == Source.GRANTED_COLLECT_EVIDENCE) return "Collect evidence";
-        if (source == Source.NEXT_SPELL_LIFE) return "Pay life";
+        if (source == Source.NEXT_SPELL_LIFE || source == Source.PERMISSION_LIFE) return "Pay life";
+        if (source == Source.FORETELL) return "Foretell";
+        if (source == Source.FLASHFORWARD) return "Flashforward";
+        if (source == Source.DISTURB) return "Disturb";
+        if (source == Source.HARMONIZE) return "Harmonize";
+        if (source == Source.GRAVEYARD_CAST) return "Graveyard cast";
+        if (source == Source.GRAVEYARD_PERMISSION) return "Graveyard permission";
+        if (source == Source.EXILE_WATERBEND) return "Waterbend";
         if (source == Source.GRANTED_BY_PERMANENT) {
             if (energyPayment() > 0) return "Pay energy";
             if (nonManaCost instanceof AlternativeSpellCost) return "Pay life";

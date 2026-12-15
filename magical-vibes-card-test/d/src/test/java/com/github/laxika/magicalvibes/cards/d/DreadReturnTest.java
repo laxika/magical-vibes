@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.b.BloodArtist;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.a.AshcoatBear;
 import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
@@ -217,5 +219,27 @@ class DreadReturnTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell);
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactlyInAnyOrder(first, second, third);
+    }
+
+    @Test
+    @CardUsed(BloodArtist.class)
+    @DisplayName("Death triggers of the creatures sacrificed for flashback go on the stack above Dread Return")
+    void sacrificeTriggersGoAboveTheSpell() {
+        harness.addToBattlefield(player1, new BloodArtist());
+        Permanent first = addCreatureReady(player1, new AshcoatBear());
+        Permanent second = addCreatureReady(player1, new AshcoatBear());
+        Permanent third = addCreatureReady(player1, new AshcoatBear());
+        Card creature = new AshcoatBear();
+        DreadReturn spell = new DreadReturn();
+        harness.setGraveyard(player1, List.of(spell, creature));
+
+        harness.castFromGraveyardWithSacrifices(player1, 0, creature.getId(),
+                List.of(first.getId(), second.getId(), third.getId()));
+        while (gd.interaction.activeInteraction() instanceof PendingInteraction.PermanentChoice) {
+            harness.handlePermanentChosen(player1, player2.getId());
+        }
+
+        assertThat(gd.stack).hasSize(4);
+        assertThat(gd.stack.getFirst().getCard().getId()).isEqualTo(spell.getId());
     }
 }

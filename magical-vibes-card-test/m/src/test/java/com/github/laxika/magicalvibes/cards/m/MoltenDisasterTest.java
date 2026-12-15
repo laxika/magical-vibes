@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.CastCostChoices;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -114,5 +118,39 @@ class MoltenDisasterTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.castInstant(player2, 0, player1.getId());
         assertThat(harness.getGameData().stack).hasSize(1);
+    }
+
+    @Test
+    @CardUsed(FutureSight.class)
+    @DisplayName("Kicked from the top of the library, it has split second")
+    void kickedFromLibraryTopHasSplitSecond() {
+        harness.addToBattlefield(player1, new FutureSight());
+        harness.setLibrary(player1, List.of(new MoltenDisaster()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.ensurePriority(player1);
+
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder()
+                .costChoices(CastCostChoices.paying(true, List.of())).build());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThatThrownBy(() -> harness.castInstant(player2, 0, player1.getId()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Kicked from exile, it has split second")
+    void kickedFromExileHasSplitSecond() {
+        MoltenDisaster disaster = exileWithPlayPermission(player1, new MoltenDisaster());
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        harness.castFromExilePaying(player1, disaster.getId(), null, CastCostChoices.paying(true, List.of()));
+
+        assertThat(gd.stack).hasSize(1);
+        assertThatThrownBy(() -> harness.castInstant(player2, 0, player1.getId()))
+                .isInstanceOf(IllegalStateException.class);
     }
 }

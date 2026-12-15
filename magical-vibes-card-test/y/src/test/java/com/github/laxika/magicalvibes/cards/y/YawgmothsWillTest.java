@@ -167,7 +167,8 @@ class YawgmothsWillTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         harness.castAndResolveSorcery(player1, 0, List.of());
-        harness.castFromGraveyardTargeting(player1, 0, player2.getId());
+        harness.castFromGraveyardThrough("play-permission",
+                () -> harness.castFromGraveyardTargeting(player1, 0, player2.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
@@ -197,6 +198,38 @@ class YawgmothsWillTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(firebolt);
+    }
+
+    @Test
+    @DisplayName("A cast naming no permission while flashback and the play permission both apply is refused before paying")
+    void castNamingNoPermissionAmongSeveralIsRefused() {
+        Firebolt firebolt = new Firebolt();
+        resolveWillWithGraveyard(firebolt);
+        harness.addMana(player1, ManaColor.RED, 5);
+
+        assertThatThrownBy(() -> harness.castFromGraveyardTargeting(player1, 0, player2.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Name the permission");
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(firebolt);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("Naming flashback pays the flashback cost, refusing the cast rather than paying the cheaper mana cost")
+    void namedCostlierPermissionIsNotSwappedForTheCheaperOne() {
+        Firebolt firebolt = new Firebolt();
+        resolveWillWithGraveyard(firebolt);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        assertThatThrownBy(() -> harness.castFromGraveyardThrough("flashback",
+                () -> harness.castFromGraveyardTargeting(player1, 0, player2.getId())))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(firebolt);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
     }
 
     @Test
@@ -252,7 +285,8 @@ class YawgmothsWillTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.castAndResolveSorcery(player1, 0, List.of());
         harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.castFromGraveyard(player1, 0);
+        harness.castFromGraveyardThrough("play-permission",
+                () -> harness.castFromGraveyard(player1, 0));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Lunarch Veteran");
@@ -549,7 +583,8 @@ class YawgmothsWillTest extends BaseCardTest {
         resolveWillWithGraveyard(cutRibbons);
         harness.addMana(player1, ManaColor.RED, 2);
 
-        harness.castFromGraveyardTargeting(player1, 0, bears.getId());
+        harness.castFromGraveyardThrough("play-permission",
+                () -> harness.castFromGraveyardTargeting(player1, 0, bears.getId()));
 
         assertThat(gd.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Cut"));

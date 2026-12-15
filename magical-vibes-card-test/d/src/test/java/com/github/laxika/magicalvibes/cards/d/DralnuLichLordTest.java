@@ -133,7 +133,8 @@ class DralnuLichLordTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, spell.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
-        harness.castFlashback(player1, 0);
+        harness.castFromGraveyardThrough("granted-flashback",
+                () -> harness.castFlashback(player1, 0));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(drawnCard);

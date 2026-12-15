@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -288,6 +289,28 @@ class MindslaverTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed(ThinkTwice.class)
+    @DisplayName("Controlled player cannot choose to flash back a spell themselves")
+    void controlledPlayerCannotFlashBackIndependently() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addToBattlefield(player1, new Mindslaver());
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.passBothPriorities();
+        advanceTurn(player2);
+        harness.setGraveyard(player2, List.of(new ThinkTwice()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player2, 0, null, null))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertInGraveyard(player2, "Think Twice");
         assertThat(gd.stack).isEmpty();
     }
 }

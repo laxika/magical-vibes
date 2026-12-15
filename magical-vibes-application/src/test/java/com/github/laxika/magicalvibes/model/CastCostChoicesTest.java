@@ -66,73 +66,6 @@ class CastCostChoicesTest {
     }
 
     @Nested
-    @DisplayName("Kicker and repeated payments")
-    class KickerAndRepeated {
-
-        @Test
-        @DisplayName("Announcing the kicker files its objects under the kicker, whatever cost they came as")
-        void withKickerFilesUnderKicker() {
-            CastCostChoices choices = CastCostChoices.NONE.withKicker(CostPayment.permanent(CostId.SACRIFICE, FIRST));
-
-            assertThat(choices.kicked()).isTrue();
-            assertThat(choices.payment(CostId.KICKER).permanentIds()).containsExactly(FIRST);
-            assertThat(choices.payment(CostId.SACRIFICE).isEmpty()).isTrue();
-        }
-
-        @Test
-        @DisplayName("Announcing the kicker without objects names none")
-        void withKickerWithoutObjects() {
-            CastCostChoices choices = CastCostChoices.NONE.withKicker(null);
-
-            assertThat(choices.kicked()).isTrue();
-            assertThat(choices.payments()).isEmpty();
-            assertThat(choices).isEqualTo(CastCostChoices.paying(true, List.of()));
-        }
-
-        @Test
-        @DisplayName("Repeated payments file their objects under the repeated cost")
-        void withRepeatedPaymentsFilesUnderRepeatedCost() {
-            CastCostChoices choices = CastCostChoices.NONE.withRepeatedPayments(List.of("{2}", "{2}"),
-                    CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1)));
-
-            assertThat(choices.repeatedAdditionalCosts()).containsExactly("{2}", "{2}");
-            assertThat(choices.payment(CostId.REPEATED_COST).graveyardCardIndices()).containsExactly(0, 1);
-            assertThat(choices.payment(CostId.GRAVEYARD_EXILE).isEmpty()).isTrue();
-        }
-
-        @Test
-        @DisplayName("The kicker's own objects are read before the shared ones")
-        void kickerObjectsWin() {
-            CostPayment kicker = CostPayment.permanent(CostId.KICKER, SECOND);
-            CastCostChoices choices = CastCostChoices.naming(List.of(CostPayment.permanent(CostId.SACRIFICE, FIRST),
-                    kicker));
-
-            assertThat(choices.kickerCostObjects()).isEqualTo(kicker);
-        }
-
-        @Test
-        @DisplayName("Without objects of its own the kicker reads the sacrifice, discard and graveyard-exile choices")
-        void kickerFallsBackToSharedPayments() {
-            CastCostChoices choices = CastCostChoices.naming(List.of(CostPayment.permanent(CostId.SACRIFICE, FIRST),
-                    CostPayment.permanents(CostId.TAP, List.of(SECOND)), CostPayment.handCard(CostId.DISCARD, 3),
-                    CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(4, 5))));
-
-            assertThat(choices.kickerCostObjects())
-                    .isEqualTo(CostPayment.of(CostId.KICKER, List.of(FIRST), List.of(3), List.of(4, 5)));
-        }
-
-        @Test
-        @DisplayName("With no sacrifice named the kicker reads the tapped permanents")
-        void kickerFallsBackToTap() {
-            CastCostChoices choices = CastCostChoices.naming(
-                    List.of(CostPayment.permanents(CostId.TAP, List.of(FIRST, SECOND))));
-
-            assertThat(choices.kickerCostObjects().permanentIds()).containsExactly(FIRST, SECOND);
-            assertThat(CastCostChoices.NONE.kickerCostObjects()).isEqualTo(CostPayment.none(CostId.KICKER));
-        }
-    }
-
-    @Nested
     @DisplayName("Emptiness")
     class Emptiness {
 
@@ -140,19 +73,10 @@ class CastCostChoicesTest {
         @DisplayName("Any announced cost choice makes the choices non-empty")
         void anyChoiceCounts() {
             assertThat(CastCostChoices.discarding(0).isEmpty()).isFalse();
-            assertThat(CastCostChoices.NONE.withLifePaid(true).isEmpty()).isFalse();
+            assertThat(new CastCostChoices(List.of(), true, false, List.of(), null).isEmpty()).isFalse();
             assertThat(CastCostChoices.paying(true, List.of()).isEmpty()).isFalse();
             assertThat(CastCostChoices.paying(false, List.of("{1}")).isEmpty()).isFalse();
             assertThat(CastCostChoices.NONE.withModalXValue(2).isEmpty()).isFalse();
-        }
-
-        @Test
-        @DisplayName("Chosen graveyard targets aren't a cost and leave the choices empty")
-        void graveyardTargetsDoNotCount() {
-            CastCostChoices choices = CastCostChoices.NONE.withChosenGraveyardTargetCardIds(List.of(FIRST));
-
-            assertThat(choices.chosenGraveyardTargetCardIds()).containsExactly(FIRST);
-            assertThat(choices.isEmpty()).isTrue();
         }
     }
 }

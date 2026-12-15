@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.a.AvenFogbringer;
+import com.github.laxika.magicalvibes.cards.e.EmmaraSoulOfTheAccord;
 import com.github.laxika.magicalvibes.cards.k.KrosanVerge;
 import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
 import com.github.laxika.magicalvibes.cards.s.SphereOfResistance;
@@ -20,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AvenFogbringer.class, BattleScreech.class, Brawn.class, KrosanVerge.class, SphereOfResistance.class, SuntailHawk.class})
+@CardUsed({AvenFogbringer.class, BattleScreech.class, Brawn.class, EmmaraSoulOfTheAccord.class, KrosanVerge.class, SphereOfResistance.class, SuntailHawk.class})
 class BattleScreechTest extends BaseCardTest {
 
     @Test
@@ -61,6 +62,23 @@ class BattleScreechTest extends BaseCardTest {
         assertThat(third.isTapped()).isTrue();
         assertThat(findPermanents(player1, "Bird")).hasSize(2);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(spell);
+    }
+
+    @Test
+    @DisplayName("A creature tapped for the flashback cost becomes tapped, so its becomes-tapped trigger fires")
+    void tappingForFlashbackCostTriggersBecomesTapped() {
+        Permanent emmara = harness.addToBattlefieldAndReturn(player1, new EmmaraSoulOfTheAccord());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new SuntailHawk());
+        Permanent third = harness.addToBattlefieldAndReturn(player1, new SuntailHawk());
+        harness.setGraveyard(player1, List.of(new BattleScreech()));
+
+        harness.castFlashbackWithTapCost(player1, 0, List.of(emmara.getId(), second.getId(), third.getId()));
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(emmara.isTapped()).isTrue();
+        assertThat(findPermanents(player1, "Soldier")).hasSize(1);
+        assertThat(findPermanents(player1, "Bird")).hasSize(2);
     }
 
     @Test

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.CastRequest;
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.f.ForceAway;
 import com.github.laxika.magicalvibes.cards.s.SaguMauler;
 import com.github.laxika.magicalvibes.cards.s.SarkhanTheDragonspeaker;
@@ -178,5 +181,39 @@ class ArcLightningTest extends BaseCardTest {
         harness.assertLife(player2, 20);
         harness.assertInGraveyard(player1, "Arc Lightning");
         assertThat(harness.getGameData().stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed(FutureSight.class)
+    @DisplayName("Cast from the top of the library, its damage is dealt as divided when cast")
+    void libraryTopCastDealsDamageAsDivided() {
+        harness.addToBattlefield(player1, new FutureSight());
+        Permanent grizzly = harness.addToBattlefieldAndReturn(player2, new AlpineGrizzly());
+        harness.setLibrary(player1, List.of(new ArcLightning()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.ensurePriority(player1);
+
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder()
+                .damageAssignments(Map.of(grizzly.getId(), 2, player2.getId(), 1)).build());
+        harness.passBothPriorities();
+
+        assertThat(grizzly.getMarkedDamage()).isEqualTo(2);
+        harness.assertLife(player2, 19);
+    }
+
+    @Test
+    @DisplayName("Cast from exile, its damage is dealt as divided when cast")
+    void exileCastDealsDamageAsDivided() {
+        Permanent grizzly = harness.addToBattlefieldAndReturn(player2, new AlpineGrizzly());
+        ArcLightning arc = exileWithPlayPermission(player1, new ArcLightning());
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.ensurePriority(player1);
+
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(arc.getId())
+                .damageAssignments(Map.of(grizzly.getId(), 2, player2.getId(), 1)).build());
+        harness.passBothPriorities();
+
+        assertThat(grizzly.getMarkedDamage()).isEqualTo(2);
+        harness.assertLife(player2, 19);
     }
 }

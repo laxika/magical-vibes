@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.s.SnapcasterMage;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -140,5 +143,61 @@ class GitaxianProbeTest extends BaseCardTest {
         harness.assertLife(player1, 1);
         harness.assertInHand(player1, "Gitaxian Probe");
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed(FutureSight.class)
+    @DisplayName("Cast from the top of the library, its Phyrexian mana can be paid with life with blue mana floating")
+    void libraryTopCastPaysPhyrexianManaWithLifeAsAnnounced() {
+        harness.addToBattlefield(player1, new FutureSight());
+        harness.setLibrary(player1, List.of(new GitaxianProbe(), new GitaxianProbe()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.ensurePriority(player1);
+
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().targetId(player2.getId())
+                .phyrexianLifeCount(1).build());
+
+        assertThat(gd.stack).hasSize(1);
+        harness.assertLife(player1, 18);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Cast from exile, its Phyrexian mana can be paid with life with blue mana floating")
+    void exileCastPaysPhyrexianManaWithLifeAsAnnounced() {
+        GitaxianProbe probe = exileWithPlayPermission(player1, new GitaxianProbe());
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.ensurePriority(player1);
+
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(probe.getId()).targetId(player2.getId())
+                .phyrexianLifeCount(1).build());
+
+        assertThat(gd.stack).hasSize(1);
+        harness.assertLife(player1, 18);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed(SnapcasterMage.class)
+    @DisplayName("Flashed back through Snapcaster Mage, its Phyrexian mana can be paid with life with blue mana floating")
+    void flashbackPaysPhyrexianManaWithLifeAsAnnounced() {
+        GitaxianProbe probe = new GitaxianProbe();
+        harness.setGraveyard(player1, List.of(probe));
+        grantFlashbackWithSnapcaster(probe);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
+                .phyrexianLifeCount(1).build());
+
+        assertThat(gd.stack).hasSize(1);
+        harness.assertLife(player1, 18);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
+    }
+
+    private void grantFlashbackWithSnapcaster(Card card) {
+        harness.castFromHand(player1, new SnapcasterMage(), "{1}{U}");
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
+        harness.passBothPriorities();
     }
 }

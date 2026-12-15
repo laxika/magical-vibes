@@ -34,6 +34,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.DamageBonusGrant;
+import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
@@ -2224,6 +2225,16 @@ public class GameQueryService {
      */
     public List<HandAlternativeCost> handAlternativeCosts(GameData gameData, UUID playerId, Card card,
                                                           Integer xValue) {
+        return handAlternativeCosts(gameData, playerId, card, xValue, Zone.HAND);
+    }
+
+    /**
+     * {@link #handAlternativeCosts(GameData, UUID, Card, Integer)} for a cast through the hand's cast pipeline from
+     * {@code sourceZone} (the top of a library): a permanent's "rather than pay the mana cost" only when it reaches
+     * that zone.
+     */
+    public List<HandAlternativeCost> handAlternativeCosts(GameData gameData, UUID playerId, Card card,
+                                                          Integer xValue, Zone sourceZone) {
         if (card == null) {
             return List.of();
         }
@@ -2268,7 +2279,7 @@ public class GameQueryService {
                     new AlternateHandCast(List.of(new LifeCastingCost(gameData.manaValueOf(card)))),
                     new PayLifeEqualToSpellManaValueCost()));
         }
-        costs.addAll(permanentAlternativeCosts(gameData, playerId, card));
+        costs.addAll(permanentAlternativeCosts(gameData, playerId, card, sourceZone));
         return List.copyOf(costs);
     }
 
@@ -2299,14 +2310,16 @@ public class GameQueryService {
      * permanent's restrictions (its controller's turn, once each turn, a mana value cap) allow it. A zero cost isn't
      * one: it is a free cast, which applies by itself. Whether it can be paid is the caster's to check.
      */
-    private List<HandAlternativeCost> permanentAlternativeCosts(GameData gameData, UUID playerId, Card card) {
+    private List<HandAlternativeCost> permanentAlternativeCosts(GameData gameData, UUID playerId, Card card,
+                                                                Zone sourceZone) {
         List<HandAlternativeCost> costs = new ArrayList<>();
         int manaValue = gameData.manaValueOf(card);
         for (ActiveStaticEffect<AlternativeCostForSpellsEffect> active
                 : activeStaticEffects(gameData, playerId, AlternativeCostForSpellsEffect.class)) {
             AlternativeCostForSpellsEffect grant = active.effect();
             Permanent source = active.source();
-            if ((grant.allowedZones() != null && !grant.allowedZones().contains(Zone.HAND))
+            if ((grant.allowedZones() != null && !grant.allowedZones().contains(sourceZone))
+                    || (sourceZone != Zone.HAND && grant.fromHandOnly())
                     || (grant.controllerTurnOnly() && !playerId.equals(gameData.activePlayerId))
                     || (grant.oncePerTurn() && gameData.freeCastPermanentUsedThisTurn.contains(source.getId()))
                     || !permanentAlternativeCostCapAllows(gameData, playerId, source, card, grant)
@@ -5085,6 +5098,11 @@ public class GameQueryService {
                     || containsCard(gameData.getPlayerExiledCards(playerId), card)) {
                 return playerId;
             }
+        }
+        // An exiled card being cast left the zone as the cast began (CR 601.2a); its entry still names its owner.
+        ExiledCardEntry exiled = gameData.findExiledCard(card.getId());
+        if (exiled != null) {
+            return exiled.ownerId();
         }
         for (StackEntry entry : gameData.stack) {
             if (entry.getCard() != null && entry.getCard().getId().equals(card.getId())) {

@@ -1006,14 +1006,6 @@ public class ExileFreeCastQueueSupport {
     }
 
     /**
-     * As {@link #beginSacrificeCostIfNeeded(GameData, StackEntry)}, for a prepared spell whose targets are all chosen
-     * already: only its additional costs are asked for.
-     */
-    public boolean beginCostsWithTargetsChosen(GameData gameData, StackEntry entry) {
-        return beginCosts(gameData, entry);
-    }
-
-    /**
      * Asks for the graveyard cards the prepared spell targets, when they are chosen as it is cast (CR 601.2c), before
      * its costs are paid (CR 601.2h); the answer goes on through {@link #completeCastAfterGraveyardTargets}. When
      * there are none to ask for, its costs are paid at once ({@link #payCostsAfterTargets}).

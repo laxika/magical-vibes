@@ -238,8 +238,8 @@ class RuthlessRadratTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("Cast from exile, squad paid without naming graveyard cards is refused and nothing is paid")
-        void squadWithoutNamedCardsIsRefusedFromExile() {
+        @DisplayName("Cast from exile, squad paid with too few named graveyard cards is refused and nothing is paid")
+        void squadWithTooFewNamedCardsIsRefusedFromExile() {
             RuthlessRadrat radrat = new RuthlessRadrat();
             harness.setExile(player1, List.of(radrat));
             gd.grantExilePlayPermission(radrat.getId(), player1.getId(), Duration.PERMANENT);
@@ -247,8 +247,8 @@ class RuthlessRadratTest extends BaseCardTest {
             prepareCast();
 
             assertThatThrownBy(() -> dispatch(PlayCardRequest.forCard(0).fromExileCardId(radrat.getId())
-                    .repeatedAdditionalCosts(List.of("{0}"))
-                    .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of(0, 1, 2, 3))).build()))
+                    .repeatedAdditionalCosts(List.of("{0}")).build()
+                    .withPayment(CostPayment.graveyardCards(CostId.REPEATED_COST, List.of(0, 1, 2)))))
                     .isInstanceOf(IllegalStateException.class);
 
             assertThat(gd.findExiledCard(radrat.getId())).isNotNull();

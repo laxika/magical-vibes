@@ -110,7 +110,8 @@ class WorldheartPhoenixTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.castFromGraveyard(player1, phoenix.getId());
+        harness.castFromGraveyardThrough("card-permission",
+                () -> harness.castFromGraveyard(player1, phoenix.getId()));
         harness.passBothPriorities();
         harness.passBothPriorities();
 

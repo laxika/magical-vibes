@@ -383,7 +383,8 @@ class YawgmothsAgendaTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        harness.castFromGraveyardTargeting(player1, 0, player2.getId());
+        harness.castFromGraveyardThrough("filtered-permission",
+                () -> harness.castFromGraveyardTargeting(player1, 0, player2.getId()));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);

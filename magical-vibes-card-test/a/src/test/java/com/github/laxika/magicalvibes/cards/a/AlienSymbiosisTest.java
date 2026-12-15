@@ -162,7 +162,7 @@ class AlienSymbiosisTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(bears.getId())
                 .pay(CostPayment.handCard(CostId.RETRACE_DISCARD, 0)).build()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Cannot cast sorcery-speed spell from graveyard now");
+                .hasMessageContaining("Cannot cast sorcery-speed spell from a graveyard now");
 
         harness.assertInGraveyard(player1, "Alien Symbiosis");
         harness.assertInHand(player1, "Mountain");

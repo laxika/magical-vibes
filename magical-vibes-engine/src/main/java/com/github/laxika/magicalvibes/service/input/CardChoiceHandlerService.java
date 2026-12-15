@@ -105,6 +105,9 @@ public class CardChoiceHandlerService {
     private com.github.laxika.magicalvibes.service.effect.normalfx.StepDepartureSupport stepDepartureSupport;
 
     private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.spell.SpellCastingService spellCastingService;
     private final DurationClock durationClock;
 
     private final DrawService drawService;
@@ -730,6 +733,14 @@ public class CardChoiceHandlerService {
                         discardChoice.prompt(), discardChoice.remainingCount(), discardChoice.followUp(),
                         discardChoice.stopAfterDiscardingType(), discardChoice.declinable());
             }
+            return;
+        }
+
+        if (discardChoice.followUp().castCostReplay() != null) {
+            // The choice names the card a stopped cast's discard cost discards; the cast discards it as it pays.
+            gameData.interaction.clearAwaitingInput();
+            spellCastingService.completeCastCostChoice(gameData, discardChoice.followUp().castCostReplay(),
+                    com.github.laxika.magicalvibes.model.CostId.DISCARD, null, cardIndex);
             return;
         }
 

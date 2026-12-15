@@ -1,9 +1,8 @@
 package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
-import com.github.laxika.magicalvibes.model.AlternateHandCast;
+import com.github.laxika.magicalvibes.model.FlashSurchargeCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -21,8 +20,7 @@ import java.util.List;
 public class MysticalTether extends Card {
 
     public MysticalTether() {
-        addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{4}{W}")), null, true)
-                .withFlashAdditionalGenericCost(2));
+        addCastingOption(new FlashSurchargeCast(2));
 
         target(new PermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(

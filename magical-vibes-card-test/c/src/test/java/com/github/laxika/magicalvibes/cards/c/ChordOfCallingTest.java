@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.s.SnapcasterMage;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.b.BrambleElemental;
 import com.github.laxika.magicalvibes.cards.d.DimirInfiltrator;
 import com.github.laxika.magicalvibes.cards.e.ElvesOfDeepShadow;
@@ -215,5 +218,49 @@ class ChordOfCallingTest extends BaseCardTest {
         // Plains: MV 0 (not a creature).
         harness.setLibrary(player1, List.of(new ElvesOfDeepShadow(), new DimirInfiltrator(),
                 new BrambleElemental(), new Plains()));
+    }
+
+    @Test
+    @CardUsed(FutureSight.class)
+    @DisplayName("Cast from the top of the library, convoke taps a creature to pay for it")
+    void convokeFromLibraryTop() {
+        harness.addToBattlefield(player1, new FutureSight());
+        Permanent elves = harness.addToBattlefieldAndReturn(player1, new ElvesOfDeepShadow());
+        harness.setLibrary(player1, List.of(new ChordOfCalling()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.ensurePriority(player1);
+
+        gs.playCardFromLibraryTop(gd, player1, CastRequest.builder().xValue(1)
+                .convokeCreatureIds(List.of(elves.getId())).build());
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Chord of Calling"));
+        assertThat(elves.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({SnapcasterMage.class, GrizzlyBears.class})
+    @DisplayName("Flashed back through Snapcaster Mage, convoke pays its green mana with green creatures")
+    void flashbackPaysWithConvoke() {
+        ChordOfCalling chord = new ChordOfCalling();
+        harness.setGraveyard(player1, List.of(chord));
+        grantFlashbackWithSnapcaster(chord);
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent third = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(0)
+                .convokeCreatureIds(List.of(first.getId(), second.getId(), third.getId())).build());
+
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getId()).containsExactly(chord.getId());
+        assertThat(List.of(first, second, third)).allMatch(Permanent::isTapped);
+    }
+
+    private void grantFlashbackWithSnapcaster(Card card) {
+        harness.castFromHand(player1, new SnapcasterMage(), "{1}{U}");
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
+        harness.passBothPriorities();
     }
 }

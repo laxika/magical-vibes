@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.f.Fling;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
+import com.github.laxika.magicalvibes.cards.g.GorillaWarCry;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.Jadzi;
 import com.github.laxika.magicalvibes.cards.m.MemorysJourney;
@@ -424,5 +425,21 @@ class YourWishIsMyCommandTest extends BaseCardTest {
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == instant);
         assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(instant);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({GorillaWarCry.class})
+    @DisplayName("A sideboard spell's own \"cast only during combat\" still applies during the resolution, so it stays outside the game")
+    void sideboardSpellKeepsItsOwnTimingRestriction() {
+        Card warCry = new GorillaWarCry();
+        gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(warCry)));
+
+        castWish();
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard() == warCry);
+        assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(warCry);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(2);
     }
 }

@@ -1,13 +1,21 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.r.RadicalIdea;
+import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.Contamination;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
+import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.d.DrippingTongueZubera;
+import com.github.laxika.magicalvibes.cards.e.ElectrosBolt;
 import com.github.laxika.magicalvibes.cards.h.HarvestMage;
 import com.github.laxika.magicalvibes.cards.m.Mossdog;
+import com.github.laxika.magicalvibes.cards.t.TheirNumberIsLegion;
 import com.github.laxika.magicalvibes.cards.t.Thoughtbind;
 import com.github.laxika.magicalvibes.cards.m.ManaReflection;
 import com.github.laxika.magicalvibes.cards.y.YamabushisFlame;
+import com.github.laxika.magicalvibes.cards.y.YawgmothsWill;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -18,7 +26,9 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -304,5 +314,141 @@ class BoseijuWhoSheltersAllTest extends BaseCardTest {
         assertThat(pool.get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(pool.get(ManaColor.COLORLESS)).isZero();
         assertThat(pool.getUncounterableGrantingManaTotal()).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({ThinkTwice.class, GrizzlyBears.class})
+    @DisplayName("A flashback spell paid for with Boseiju's mana can't be countered")
+    void flashbackPaidWithBoseijuManaCannotBeCountered() {
+        addBoseiju(1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        ThinkTwice thinkTwice = new ThinkTwice();
+        harness.setGraveyard(player1, List.of(thinkTwice));
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.setHand(player2, List.of(new Thoughtbind()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+        harness.forceActivePlayer(player1);
+
+        harness.castFlashback(player1, 0);
+        harness.ensurePriority(player2);
+        harness.castInstant(player2, 0, thinkTwice.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Thoughtbind");
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @CardUsed({RadicalIdea.class, GrizzlyBears.class})
+    @DisplayName("A jump-start spell paid for with Boseiju's mana can't be countered")
+    void jumpStartPaidWithBoseijuManaCannotBeCountered() {
+        addBoseiju(1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        RadicalIdea radicalIdea = new RadicalIdea();
+        harness.setGraveyard(player1, List.of(radicalIdea));
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.setHand(player2, List.of(new Thoughtbind()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+        harness.forceActivePlayer(player1);
+
+        harness.castJumpStart(player1, 0, 0);
+        harness.ensurePriority(player2);
+        harness.castInstant(player2, 0, radicalIdea.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Thoughtbind");
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(radicalIdea);
+    }
+
+    @Test
+    @CardUsed({ElectrosBolt.class, Counterspell.class, GrizzlyBears.class})
+    @DisplayName("A mayhem spell paid for with Boseiju's mana can't be countered")
+    void mayhemPaidWithBoseijuManaCannotBeCountered() {
+        addBoseiju(1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.addMana(player1, ManaColor.RED, 1);
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        ElectrosBolt bolt = new ElectrosBolt();
+        harness.setGraveyard(player1, List.of(bolt));
+        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(bolt.getId())));
+        harness.setHand(player2, List.of(new Counterspell()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.castFromGraveyardTargeting(player1, 0, bears.getId());
+        harness.ensurePriority(player2);
+        harness.castInstant(player2, 0, bolt.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.assertInGraveyard(player2, "Counterspell");
+    }
+
+    @Test
+    @CardUsed({TheirNumberIsLegion.class, Counterspell.class})
+    @DisplayName("A sorcery cast from the graveyard through its own permission, paid for with Boseiju's mana, can't be countered")
+    void graveyardCastSorceryPaidWithBoseijuManaCannotBeCountered() {
+        addBoseiju(1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.addMana(player1, ManaColor.BLACK, 4);
+        TheirNumberIsLegion legion = new TheirNumberIsLegion();
+        harness.setGraveyard(player1, List.of(legion));
+        harness.setHand(player2, List.of(new Counterspell()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).xValue(1).build());
+        harness.ensurePriority(player2);
+        harness.castInstant(player2, 0, legion.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player2, "Counterspell");
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard().getName().equals("Necron Warrior"));
+    }
+
+    @Test
+    @CardUsed({YawgmothsWill.class, CounselOfTheSoratami.class, DrippingTongueZubera.class, Counterspell.class})
+    @DisplayName("A sorcery cast from the graveyard through Yawgmoth's Will, paid for with Boseiju's mana, can't be countered")
+    void playPermissionCastPaidWithBoseijuManaCannotBeCountered() {
+        addBoseiju(1);
+        CounselOfTheSoratami counsel = new CounselOfTheSoratami();
+        harness.setGraveyard(player1, List.of(counsel));
+        harness.setHand(player1, List.of(new YawgmothsWill()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castAndResolveSorcery(player1, 0, List.of());
+        harness.activateAbility(player1, 0, null, null);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.setLibrary(player1, List.of(new DrippingTongueZubera(), new DrippingTongueZubera()));
+        harness.setHand(player2, List.of(new Counterspell()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+
+        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(counsel.getId()).build());
+        harness.ensurePriority(player2);
+        harness.castInstant(player2, 0, counsel.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Counterspell");
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        assertThat(gd.stack).isEmpty();
     }
 }

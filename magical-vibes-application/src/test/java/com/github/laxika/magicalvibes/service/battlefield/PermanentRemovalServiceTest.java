@@ -1011,6 +1011,32 @@ class PermanentRemovalServiceTest {
     }
 
     @Nested
+    @DisplayName("completeGraveyardDeparture")
+    class CompleteGraveyardDeparture {
+
+        @Test
+        @DisplayName("Forgets the card's tracking and discard this turn and reports it leaving the graveyard")
+        void forgetsTrackingAndReportsDeparture() {
+            Card bears = createCreature("Grizzly Bears");
+            gd.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn
+                    .computeIfAbsent(player1Id, k -> new HashSet<>()).add(bears.getId());
+            gd.cardsPutIntoGraveyardFromBattlefieldThisTurn
+                    .computeIfAbsent(player1Id, k -> new HashSet<>()).add(bears.getId());
+            gd.cardsDiscardedOrCycledThisTurn
+                    .computeIfAbsent(player1Id, k -> new HashSet<>()).add(bears.getId());
+
+            prs.completeGraveyardDeparture(gd, player1Id, bears);
+
+            assertThat(gd.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn.get(player1Id))
+                    .doesNotContain(bears.getId());
+            assertThat(gd.cardsPutIntoGraveyardFromBattlefieldThisTurn.get(player1Id))
+                    .doesNotContain(bears.getId());
+            assertThat(gd.cardsDiscardedOrCycledThisTurn.get(player1Id)).doesNotContain(bears.getId());
+            verify(graveyardService).notifyCardLeftGraveyard(gd, player1Id, bears);
+        }
+    }
+
+    @Nested
     @DisplayName("Permanent leave batches")
     class PermanentLeaveBatches {
 

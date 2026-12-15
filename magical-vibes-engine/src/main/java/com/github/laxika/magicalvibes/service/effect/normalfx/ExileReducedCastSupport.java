@@ -250,9 +250,9 @@ public class ExileReducedCastSupport {
                     asOtherFace && physicalCard.isModalDoubleFaced(), GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST);
         } catch (IllegalStateException ex) {
             gameData.setExilePlayCostModifier(exileCardId, null);
-            log.info("Game {} - {} could not pay the {} for {}", gameData.id,
+            log.info("Game {} - {} could not pay the {} for {}: {}", gameData.id,
                     player.getUsername(), genericCostReduction > 0 ? "reduced cost" : "normal cost",
-                    card.getName());
+                    card.getName(), ex.getMessage());
         }
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }

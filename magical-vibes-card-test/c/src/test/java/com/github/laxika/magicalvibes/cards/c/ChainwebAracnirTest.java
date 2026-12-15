@@ -145,7 +145,8 @@ class ChainwebAracnirTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        harness.castFromGraveyard(player1, 0);
+        harness.castFromGraveyardThrough("filtered-permission",
+                () -> harness.castFromGraveyard(player1, 0));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Chainweb Aracnir");

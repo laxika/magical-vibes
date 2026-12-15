@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({HuskbursterSwarm.class, Savor.class})
@@ -113,5 +114,25 @@ class HuskbursterSwarmTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
+    }
+
+    @Test
+    @DisplayName("Cast from exile, it leaves exile as it is cast and so doesn't count itself")
+    void castFromExileDoesNotCountItself() {
+        HuskbursterSwarm exiled = exileWithPlayPermission(player1, new HuskbursterSwarm());
+        harness.setGraveyard(player1, List.of(new HuskbursterSwarm()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, exiled.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(exiled.getId())).isNotNull();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(exiled);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castFromExile(player1, exiled.getId());
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Huskburster Swarm");
     }
 }

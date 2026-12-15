@@ -445,6 +445,16 @@ public abstract class BaseCardTest {
     }
 
     /**
+     * Exiles {@code card}, owned by {@code player}, and lets that player play it from exile for the rest of the game,
+     * as "you may play that card" does; returns the card.
+     */
+    protected <C extends Card> C exileWithPlayPermission(Player player, C card) {
+        gd.addToExile(player.getId(), card);
+        gd.grantExilePlayPermission(card.getId(), player.getId(), Duration.PERMANENT);
+        return card;
+    }
+
+    /**
      * How many "when you next cast or activate ... this turn" delayed triggered abilities {@code player} controls that
      * haven't triggered yet.
      */

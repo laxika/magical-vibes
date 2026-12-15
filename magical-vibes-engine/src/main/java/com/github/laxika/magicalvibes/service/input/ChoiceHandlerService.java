@@ -326,18 +326,11 @@ public class ChoiceHandlerService {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
-        if (colorChoice.context() instanceof ChoiceContext.ExileCastCounterTypeChoice choice) {
+        if (colorChoice.context() instanceof ChoiceContext.CastCounterTypeChoice choice) {
             if (!player.getId().equals(colorChoice.playerId())) throw new IllegalStateException("Not your turn to choose");
             if (!colorChoice.keys().contains(colorName)) throw new IllegalArgumentException("Invalid counter type");
             gameData.interaction.clearAwaitingInput();
-            spellCastingService.completeExileCounterTypeChoice(gameData, player, choice, colorName);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.LibraryTopCastCounterTypeChoice choice) {
-            if (!player.getId().equals(colorChoice.playerId())) throw new IllegalStateException("Not your turn to choose");
-            if (!colorChoice.keys().contains(colorName)) throw new IllegalArgumentException("Invalid counter type");
-            gameData.interaction.clearAwaitingInput();
-            spellCastingService.completeLibraryTopCounterTypeChoice(gameData, player, choice, colorName);
+            spellCastingService.completeCastCounterTypeChoice(gameData, choice, colorName);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.CreaturePreventionLifeGainChoice choice) {

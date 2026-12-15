@@ -224,7 +224,8 @@ class LostInMemoriesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         int handSize = gd.playerHands.get(player1.getId()).size();
 
-        harness.castFlashback(player1, 0);
+        harness.castFromGraveyardThrough("granted-flashback",
+                () -> harness.castFlashback(player1, 0));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSize + 1);
@@ -262,7 +263,8 @@ class LostInMemoriesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         int handSize = gd.playerHands.get(player1.getId()).size();
 
-        harness.castAndResolveFlashback(player1, 0, player1.getId());
+        harness.castFromGraveyardThrough("granted-flashback",
+                () -> harness.castAndResolveFlashback(player1, 0, player1.getId()));
 
         harness.assertLife(player1, 1);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSize + 2);

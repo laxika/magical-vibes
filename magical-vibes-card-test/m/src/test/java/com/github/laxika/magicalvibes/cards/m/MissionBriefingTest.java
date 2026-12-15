@@ -150,7 +150,8 @@ class MissionBriefingTest extends BaseCardTest {
         resolveMissionBriefing(new BartizanBats(), new BartizanBats());
         harness.addMana(player1, ManaColor.RED, 3);
 
-        harness.castFromGraveyardTargeting(player1, 0, player2.getId());
+        harness.castFromGraveyardThrough("play-permission",
+                () -> harness.castFromGraveyardTargeting(player1, 0, player2.getId()));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);

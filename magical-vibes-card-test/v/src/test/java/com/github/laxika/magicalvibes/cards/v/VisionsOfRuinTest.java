@@ -170,7 +170,8 @@ class VisionsOfRuinTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.castFromGraveyard(player1, 0);
+        harness.castFromGraveyardThrough("play-permission",
+                () -> harness.castFromGraveyard(player1, 0));
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
         harness.passBothPriorities();

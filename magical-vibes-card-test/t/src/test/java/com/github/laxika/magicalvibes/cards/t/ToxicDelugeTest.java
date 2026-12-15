@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.s.SnapcasterMage;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GiantTortoise;
@@ -158,5 +161,45 @@ class ToxicDelugeTest extends BaseCardTest {
         assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
         assertThat(PermanentGrants.powerBoostOf(gd, tortoise)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, tortoise)).isZero();
+    }
+
+    @Test
+    @DisplayName("Cast from exile, it pays X life and gives all creatures -X/-X")
+    void castFromExilePaysXLife() {
+        Permanent opposingBear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        ToxicDeluge deluge = exileWithPlayPermission(player1, new ToxicDeluge());
+        harness.setLife(player1, 20);
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.ensurePriority(player1);
+
+        gs.playCardFromExile(gd, player1, CastRequest.forCard(deluge.getId()).xValue(2).build());
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 18);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, opposingBear)).isEqualTo(-2);
+    }
+
+    @Test
+    @CardUsed(SnapcasterMage.class)
+    @DisplayName("Flashed back through Snapcaster Mage, it still costs X life")
+    void flashbackPaysXLife() {
+        ToxicDeluge deluge = new ToxicDeluge();
+        harness.setGraveyard(player1, List.of(deluge));
+        grantFlashbackWithSnapcaster(deluge);
+        harness.setLife(player1, 20);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castFlashback(player1, 0, 3, null);
+
+        assertThat(gd.stack).hasSize(1);
+        harness.assertLife(player1, 17);
+    }
+
+    private void grantFlashbackWithSnapcaster(Card card) {
+        harness.castFromHand(player1, new SnapcasterMage(), "{1}{U}");
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
+        harness.passBothPriorities();
     }
 }

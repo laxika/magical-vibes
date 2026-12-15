@@ -96,7 +96,8 @@ class PharikasSpawnTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.castFromGraveyard(player1, spawn.getId());
+        harness.castFromGraveyardThrough("card-permission",
+                () -> harness.castFromGraveyard(player1, spawn.getId()));
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Pharika's Spawn")
@@ -115,7 +116,8 @@ class PharikasSpawnTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.castFromGraveyard(player1, spawn.getId());
+        harness.castFromGraveyardThrough("card-permission",
+                () -> harness.castFromGraveyard(player1, spawn.getId()));
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player2, "Nyxborn Courser");

@@ -67,7 +67,7 @@ class OakshadeStalkerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.castCreatureWithEvoke(player1, 0, null);
+        harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
@@ -117,7 +117,7 @@ class OakshadeStalkerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.castCreatureWithEvoke(player1, 0, null);
+        harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
         Permanent ambusher = findPermanent(player1, "Moonlit Ambusher");
@@ -135,7 +135,7 @@ class OakshadeStalkerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.castCreatureWithEvoke(player1, 0, null))
+        assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.stack).isEmpty();

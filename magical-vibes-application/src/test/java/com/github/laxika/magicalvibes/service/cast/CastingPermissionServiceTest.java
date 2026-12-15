@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.LimitControllerToOneMoreSpellThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestrictionEffect;
@@ -12,6 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.FlashSurchargeCast;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
@@ -22,6 +24,7 @@ import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.OracleData;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
+import com.github.laxika.magicalvibes.model.HarmonizeCast;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -332,6 +335,91 @@ class CastingPermissionServiceTest {
 
         when(conditionEvaluationService.isMet(eq(gd), eq(controlsKavu), any())).thenReturn(true);
         assertThat(svc.hasExilePlayPermission(gd, player1Id, exiled.getId())).isTrue();
+    }
+
+    @Nested
+    @DisplayName("grantedFlashbackManaCost")
+    class GrantedFlashbackManaCost {
+
+        private Card grantedFlashback(GrantedCardAbilityEffect grant) {
+            Card card = new Card();
+            card.setType(CardType.INSTANT);
+            card.setManaCost("{1}{R}");
+            Card source = new Card();
+            gd.addCardEffect(new StackEntry(com.github.laxika.magicalvibes.model.StackEntryType.SORCERY_SPELL,
+                            source, player1Id, "Grant", List.of(), 0),
+                    grant, card.getId(), Zone.GRAVEYARD, Duration.UNTIL_END_OF_TURN);
+            return card;
+        }
+
+        @Test
+        @DisplayName("A grant at the card's mana cost costs its mana cost")
+        void grantAtManaCostCostsManaCost() {
+            Card card = grantedFlashback(GrantedCardAbilityEffect.of(GrantedCardAbilityEffect.Ability.FLASHBACK));
+
+            assertThat(svc.grantedFlashbackManaCost(gd, card)).isEqualTo("{1}{R}");
+        }
+
+        @Test
+        @DisplayName("A grant that fixes the cost costs that cost")
+        void grantWithFixedCostCostsIt() {
+            Card card = grantedFlashback(new GrantedCardAbilityEffect(GrantedCardAbilityEffect.Ability.FLASHBACK,
+                    "{2}{R}{G}", false, false));
+
+            assertThat(svc.grantedFlashbackManaCost(gd, card)).isEqualTo("{2}{R}{G}");
+        }
+
+        @Test
+        @DisplayName("Flashback {0} costs {0}")
+        void freeGrantCostsZero() {
+            Card card = grantedFlashback(new GrantedCardAbilityEffect(GrantedCardAbilityEffect.Ability.FLASHBACK,
+                    null, true, false));
+
+            assertThat(svc.grantedFlashbackManaCost(gd, card)).isEqualTo("{0}");
+        }
+    }
+
+    @Nested
+    @DisplayName("graveyardCastPermissions — harmonize")
+    class GraveyardHarmonizePermissions {
+
+        private Card sorcery(boolean printedHarmonize, boolean grantedHarmonize) {
+            Card card = new Card();
+            card.setType(CardType.SORCERY);
+            card.setManaCost("{X}{G}{G}");
+            if (printedHarmonize) {
+                card.addCastingOption(new HarmonizeCast("{X}{G}{G}{G}{G}"));
+            }
+            if (grantedHarmonize) {
+                gd.addCardEffect(new StackEntry(com.github.laxika.magicalvibes.model.StackEntryType.SORCERY_SPELL,
+                                new Card(), player1Id, "Grant", List.of(), 0),
+                        GrantedCardAbilityEffect.of(GrantedCardAbilityEffect.Ability.HARMONIZE), card.getId(),
+                        Zone.GRAVEYARD, Duration.UNTIL_END_OF_TURN);
+            }
+            return card;
+        }
+
+        @Test
+        @DisplayName("A printed harmonize is listed for its own cost")
+        void listsPrintedHarmonize() {
+            assertThat(svc.graveyardCastPermissions(gd, player1Id, sorcery(true, false))).containsExactly(
+                    new GraveyardCastPermission(GraveyardCastPermission.Kind.HARMONIZE, "{X}{G}{G}{G}{G}"));
+        }
+
+        @Test
+        @DisplayName("A granted harmonize is listed for the card's mana cost")
+        void listsGrantedHarmonize() {
+            assertThat(svc.graveyardCastPermissions(gd, player1Id, sorcery(false, true))).containsExactly(
+                    new GraveyardCastPermission(GraveyardCastPermission.Kind.GRANTED_HARMONIZE, "{X}{G}{G}"));
+        }
+
+        @Test
+        @DisplayName("A granted harmonize beside a printed one is a second permission to name")
+        void listsBothHarmonizes() {
+            assertThat(svc.graveyardCastPermissions(gd, player1Id, sorcery(true, true))).containsExactly(
+                    new GraveyardCastPermission(GraveyardCastPermission.Kind.HARMONIZE, "{X}{G}{G}{G}{G}"),
+                    new GraveyardCastPermission(GraveyardCastPermission.Kind.GRANTED_HARMONIZE, "{X}{G}{G}"));
+        }
     }
 
     @Nested
@@ -1133,11 +1221,10 @@ class CastingPermissionServiceTest {
 
         private Card flashAlternateCastCreature() {
             Card card = new Card();
-            card.setName("Harbinger of the Tides");
+            card.setName("Qasali Ambusher");
             card.setType(CardType.CREATURE);
-            card.setManaCost("{U}{U}");
-            card.addCastingOption(new AlternateHandCast(
-                    List.of(new ManaCastingCost("{2}{U}{U}")), null, true));
+            card.setManaCost("{1}{G}{W}");
+            card.addCastingOption(new AlternateHandCast(List.of(), null, true));
             return card;
         }
 
@@ -1175,6 +1262,52 @@ class CastingPermissionServiceTest {
             card.setManaCost("{1}{G}");
 
             assertThat(svc.flashTimingRequiresAlternateCast(gd, player1Id, card)).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("flashSurcharge — \"as though it had flash if you pay {N} more\"")
+    class FlashSurcharge {
+
+        private Card surchargeSorcery() {
+            Card card = new Card();
+            card.setName("Rout");
+            card.setType(CardType.SORCERY);
+            card.setManaCost("{3}{W}{W}");
+            card.addCastingOption(new FlashSurchargeCast(2));
+            return card;
+        }
+
+        @Test
+        @DisplayName("Is the surcharge when a sorcery couldn't be cast now")
+        void chargesOutsideSorceryTiming() {
+            gd.activePlayerId = player2Id;
+
+            assertThat(svc.flashSurcharge(gd, player1Id, surchargeSorcery())).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("Is nothing when a sorcery could be cast now")
+        void freeAtSorceryTiming() {
+            assertThat(svc.flashSurcharge(gd, player1Id, surchargeSorcery())).isZero();
+        }
+
+        @Test
+        @DisplayName("Is nothing when the card has flash anyway")
+        void freeWhenTheCardHasFlash() {
+            gd.activePlayerId = player2Id;
+            Card card = surchargeSorcery();
+            card.setKeywords(Set.of(Keyword.FLASH));
+
+            assertThat(svc.flashSurcharge(gd, player1Id, card)).isZero();
+        }
+
+        @Test
+        @DisplayName("Lets the card be cast any time its caster could cast an instant")
+        void opensInstantTiming() {
+            gd.activePlayerId = player2Id;
+
+            assertThat(svc.canCastWithTiming(gd, player1Id, surchargeSorcery(), false, true, true)).isTrue();
         }
     }
 

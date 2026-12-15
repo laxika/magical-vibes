@@ -138,8 +138,10 @@ class ShamansTranceTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(defyGravity.getId()).targetId(target.getId())
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of())).build());
+        harness.castFromGraveyardThrough("flashback",
+                () -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(defyGravity.getId())
+                        .targetId(target.getId())
+                        .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of())).build()));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.FLYING)).isTrue();
@@ -248,8 +250,10 @@ class ShamansTranceTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        gs.playFlashbackSpell(gd, player1, CastRequest.forCard(ray.getId()).targetId(target.getId())
-                .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of())).build());
+        harness.castFromGraveyardThrough("flashback",
+                () -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(ray.getId())
+                        .targetId(target.getId())
+                        .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE, List.of())).build()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Mirari's Wake");

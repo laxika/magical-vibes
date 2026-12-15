@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
+import com.github.laxika.magicalvibes.cards.d.DemonBolt;
 import com.github.laxika.magicalvibes.cards.r.RhysticTutor;
 
 import com.github.laxika.magicalvibes.cards.w.WhirlwindDenial;
@@ -972,6 +974,50 @@ class TaxTakerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
+        assertThat(countPermanents(player1, "Treasure")).isOne();
+    }
+
+    @Test
+    @CardUsed({DemonBolt.class, GrizzlyBears.class})
+    @DisplayName("Creates a Treasure when an opponent pays Tithe Taker's tax on a foretold spell")
+    void createsTreasureWhenAnOpponentPaysTaxOnAForetoldSpell() {
+        harness.addToBattlefield(player1, new TaxTaker());
+        harness.addToBattlefield(player1, new TitheTaker());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        DemonBolt bolt = new DemonBolt();
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player2, List.of(bolt));
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+        harness.foretell(player2, 0);
+        gd.turnNumber++;
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        harness.passPriority(player1);
+        harness.castFromExile(player2, bolt.getId(), bears.getId());
+        resolveAllTriggers();
+
+        assertThat(countPermanents(player1, "Treasure")).isOne();
+    }
+
+    @Test
+    @CardUsed({ThinkTwice.class, ThaliaGuardianOfThraben.class})
+    @DisplayName("An opponent paying Thalia's tax for a flashback spell makes a Treasure")
+    void flashbackTaxPayment() {
+        harness.addToBattlefield(player1, new TaxTaker());
+        harness.addToBattlefield(player1, new ThaliaGuardianOfThraben());
+        harness.setGraveyard(player2, List.of(new ThinkTwice()));
+        prepareOpponentTurn();
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 3);
+
+        harness.castFlashback(player2, 0);
+        resolveAllTriggers();
+
         assertThat(countPermanents(player1, "Treasure")).isOne();
     }
 }

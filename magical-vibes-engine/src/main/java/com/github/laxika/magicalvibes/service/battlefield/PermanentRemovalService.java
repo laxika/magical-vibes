@@ -1987,21 +1987,29 @@ public class PermanentRemovalService {
             if (graveyard == null) continue;
             Card leaving = graveyard.stream().filter(c -> c.getId().equals(cardId)).findFirst().orElse(null);
             if (graveyard.removeIf(c -> c.getId().equals(cardId))) {
-                Set<UUID> tracked = gameData.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn.get(playerId);
-                if (tracked != null) {
-                    tracked.remove(cardId);
-                }
-                Set<UUID> allTracked = gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn.get(playerId);
-                if (allTracked != null) {
-                    allTracked.remove(cardId);
-                }
-                // Leaving the graveyard makes the card a new object (CR 400.7), so a later return to
-                // the graveyard is not a discard made this turn.
-                gameData.cardsDiscardedOrCycledThisTurn.values().forEach(discardedIds -> discardedIds.remove(cardId));
-                graveyardService.notifyCardLeftGraveyard(gameData, playerId, leaving);
+                completeGraveyardDeparture(gameData, playerId, leaving);
                 return;
             }
         }
+    }
+
+    /**
+     * Completes the departure of {@code card}, already taken out of {@code ownerId}'s graveyard: it is a new object
+     * (CR 400.7), so it is no longer one put there from the battlefield or discarded this turn, and what watches cards
+     * leaving a graveyard learns of it.
+     */
+    public void completeGraveyardDeparture(GameData gameData, UUID ownerId, Card card) {
+        UUID cardId = card.getId();
+        Set<UUID> tracked = gameData.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn.get(ownerId);
+        if (tracked != null) {
+            tracked.remove(cardId);
+        }
+        Set<UUID> allTracked = gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn.get(ownerId);
+        if (allTracked != null) {
+            allTracked.remove(cardId);
+        }
+        gameData.cardsDiscardedOrCycledThisTurn.values().forEach(discardedIds -> discardedIds.remove(cardId));
+        graveyardService.notifyCardLeftGraveyard(gameData, ownerId, card);
     }
 
     public void addCardToHandFromGraveyard(GameData gameData, UUID graveyardOwnerId, UUID handOwnerId,

@@ -283,18 +283,9 @@ public class PermanentChoiceHandlerService {
             case GameData.SpellCastReplay castReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> spellCastingServiceProvider.getObject()
                             .completeCastAfterCostSacrificeAnswers(gameData, castReplay));
-            case GameData.GraveyardCastReplay castReplay -> payAgainAfterDeathReplacements(gameData,
-                    () -> spellCastingServiceProvider.getObject()
-                            .completeGraveyardCastAfterCostSacrificeAnswers(gameData, castReplay));
-            case GameData.LibraryTopCastReplay castReplay -> payAgainAfterDeathReplacements(gameData,
-                    () -> spellCastingServiceProvider.getObject()
-                            .completeLibraryTopCastAfterCostSacrificeAnswers(gameData, castReplay));
             case GameData.TurnFaceUpReplay turnFaceUpReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> gameServiceProvider.getObject()
                             .completeTurnFaceUpAfterCostSacrificeAnswers(gameData, turnFaceUpReplay));
-            case GameData.ExileCastReplay exileReplay -> payAgainAfterDeathReplacements(gameData,
-                    () -> spellCastingServiceProvider.getObject()
-                            .completeExileCastAfterCostSacrificeAnswers(gameData, exileReplay));
             case GameData.SplitCastPaymentReplay splitReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> splitCardCastSupportProvider.getObject()
                             .putOnStackAfterLifeCostAnswers(gameData, splitReplay));
@@ -646,6 +637,9 @@ public class PermanentChoiceHandlerService {
             exileFreeCastQueueSupport.completeSacrificeCost(gameData, permanentId, sacrificeCost);
         } else if (context instanceof PermanentChoiceContext.FreeCastBeholdCost beholdCost) {
             exileFreeCastQueueSupport.completeBeholdCost(gameData, permanentId, beholdCost);
+        } else if (context instanceof PermanentChoiceContext.CastCostChoice castCost) {
+            spellCastingServiceProvider.getObject().completeCastCostChoice(gameData, castCost.cast(),
+                    castCost.costId(), permanentId, null);
         } else if (context instanceof PermanentChoiceContext.SplitFreeCastTarget splitTarget) {
             splitCardCastSupport.handleTarget(gameData, permanentId, splitTarget);
         } else if (context instanceof PermanentChoiceContext.ExileCastSpellTarget ect) {

@@ -70,6 +70,19 @@ public enum CostId {
     COUNTER_REMOVAL(ANY, NONE, NONE),
 
     /**
+     * The permanents the additional cost of the permission a spell is cast through sacrifices: a permission to cast
+     * the top card of a library for an additional sacrifice (Into the Pit).
+     */
+    PERMISSION_SACRIFICE(ANY, NONE, NONE),
+
+    /**
+     * The cards the costs of the permission a spell is cast from a graveyard through take: the hand cards a flashback
+     * cost discards and the cards it exiles from its caster's graveyard, counted as that graveyard is once the spell's
+     * card has left it.
+     */
+    PERMISSION_CARDS(NONE, ANY, ANY),
+
+    /**
      * The objects a kicker's costs use on a cast from a graveyard, from exile or from the top of a library: the
      * permanents it sacrifices, taps or returns, the one hand card it discards and the graveyard cards a forage exiles.
      */

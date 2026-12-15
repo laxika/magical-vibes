@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +17,7 @@ import org.springframework.stereotype.Service;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 
 /**
@@ -79,7 +79,13 @@ public class PlayCardRequestDispatchService {
             return;
         }
         if (request.castPermissionId() != null) {
-            if (!Boolean.TRUE.equals(request.flashback()) || Boolean.TRUE.equals(request.adventure())) {
+            // A graveyard cast names its permission whichever route it takes: a flashback-flagged cast, an Adventure
+            // cast from a graveyard, or one paying a discard rather than its mana cost; a land played from there is
+            // not cast (CR 601.2b, 118.9a, 116.2a).
+            boolean graveyardCast = Boolean.TRUE.equals(request.fromGraveyard())
+                    && (Boolean.TRUE.equals(request.adventure()) || request.names(CostId.ALTERNATIVE_COST_DISCARD))
+                    || Boolean.TRUE.equals(request.flashback()) && !Boolean.TRUE.equals(request.adventure());
+            if (!graveyardCast) {
                 throw new IllegalArgumentException("Only a cast from a graveyard names a cast permission");
             }
             gameService.castThroughGraveyardPermission(gameData, request.castPermissionId(),
@@ -87,15 +93,14 @@ public class PlayCardRequestDispatchService {
             return;
         }
         if (request.alternativeCostId() != null) {
-            // Naming the mana cost declines a free cast, which a cast from exile or the top of a library may be
-            // offered too (CR 118.9, 601.2b); a graveyard cast pays its own permission's cost. An Adventure cast from
-            // hand may pay an alternative cost the Adventure has (CR 716.3a, 118.9).
-            boolean namesManaCost = HandAlternativeCost.MANA_COST_ID.equals(request.alternativeCostId());
+            // A graveyard cast pays its own permission's cost. A cast from the top of a library or from exile names its
+            // alternative cost as a cast from hand does, naming the mana cost to decline a free cast (CR 118.9,
+            // 601.2b), and an Adventure cast from hand may pay an alternative cost the Adventure has (CR 716.3a,
+            // 118.9).
             if (Boolean.TRUE.equals(request.foretell())
-                    || Boolean.TRUE.equals(request.fromGraveyard()) || Boolean.TRUE.equals(request.flashback())
-                    || !namesManaCost && (Boolean.TRUE.equals(request.fromLibraryTop())
-                    || request.fromExileCardId() != null)) {
-                throw new IllegalArgumentException("Only a cast from hand names an alternative cost");
+                    || Boolean.TRUE.equals(request.fromGraveyard()) || Boolean.TRUE.equals(request.flashback())) {
+                throw new IllegalArgumentException(
+                        "Only a cast from hand, exile or a library's top names an alternative cost");
             }
             gameService.castForAlternativeCost(gameData, request.alternativeCostId(),
                     () -> dispatch(gameData, player, request.withoutAlternativeCost()));
@@ -115,12 +120,7 @@ public class PlayCardRequestDispatchService {
                     || Boolean.TRUE.equals(request.morph())) {
                 throw new IllegalArgumentException("Conflicting Adventure casting source");
             }
-            gameService.playCardFromExile(gameData, player, CastRequest.forCard(request.fromExileCardId())
-                    .xValue(request.xValue()).targetId(request.targetId()).targetIds(request.targetIds())
-                    .pay(named(request, CostId.COUNTER_REMOVAL))
-                    .convokeCreatureIds(request.convokeCreatureIds())
-                    .pay(named(request, CostId.ADDITIONAL_COST_SACRIFICE))
-                    .waterbendPaid(request.waterbendPaid()).costChoices(costChoices(request)).adventure(true).build());
+            gameService.playCardFromExile(gameData, player, exileCast(request, true));
             return;
         }
         if (Boolean.TRUE.equals(request.adventure()) && Boolean.TRUE.equals(request.fromGraveyard())) {
@@ -138,13 +138,18 @@ public class PlayCardRequestDispatchService {
             return;
         }
         if (Boolean.TRUE.equals(request.fromLibraryTop())) {
-            gameService.playCardFromLibraryTop(gameData, player, CastRequest.builder().xValue(request.xValue())
-                    .targetId(request.targetId()).targetIds(request.targetIds())
+            // A cast from the top of a library goes through the hand's cast pipeline, so it announces every cost and
+            // choice a cast from hand does (CR 601.2b), with the counters and the sacrifice its permission's costs
+            // take, and its kicker's and repeated payments' objects in payments of their own.
+            gameService.playCardFromLibraryTop(gameData, player, handCastRequest(request,
+                    Boolean.TRUE.equals(request.alternateCost()), Boolean.TRUE.equals(request.adventure()))
                     .pay(named(request, CostId.COUNTER_REMOVAL))
-                    .pay(named(request, CostId.ADDITIONAL_COST_SACRIFICE))
+                    .pay(named(request, CostId.PERMISSION_SACRIFICE))
                     .castFaceDown(Boolean.TRUE.equals(request.morph()))
-                    .adventure(Boolean.TRUE.equals(request.adventure())).libraryOwnerId(request.libraryOwnerId())
-                    .costChoices(costChoices(request)).build());
+                    .libraryOwnerId(request.libraryOwnerId())
+                    .costChoices(CastCostChoices.naming(List.of(request.payment(CostId.KICKER),
+                            request.payment(CostId.REPEATED_COST))))
+                    .build());
             return;
         }
         if (Boolean.TRUE.equals(request.flashback())) {
@@ -164,7 +169,20 @@ public class PlayCardRequestDispatchService {
             return;
         }
         if (request.fromExileCardId() != null) {
-            gameService.playCardFromExile(gameData, player, exileCast(request));
+            gameService.playCardFromExile(gameData, player, exileCast(request, false));
+            return;
+        }
+        if (Boolean.TRUE.equals(request.fromGraveyard())) {
+            if (request.names(CostId.ALTERNATIVE_COST_DISCARD)) {
+                // A graveyard spell cast for a discard rather than its mana cost (Dream Halls) is a cast from the
+                // graveyard.
+                gameService.playFlashbackSpell(gameData, player, handCastRequest(request,
+                        Boolean.TRUE.equals(request.alternateCost()), false).build());
+            } else {
+                // Playing a land from a graveyard is a special action of its own (CR 116.2a).
+                gameService.playGraveyardLand(gameData, player,
+                        ownGraveyardCardId(gameData, player, request.cardIndex()), request.xValue());
+            }
             return;
         }
         requireNoOptionalCostObjectsApart(request);
@@ -186,6 +204,15 @@ public class PlayCardRequestDispatchService {
                 alternateCost || isWarpAlternateCast(gameData, player, request), false);
     }
 
+    /** The id of the card at {@code cardIndex} of {@code player}'s graveyard. */
+    private static UUID ownGraveyardCardId(GameData gameData, Player player, int cardIndex) {
+        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(player.getId(), List.of());
+        if (cardIndex < 0 || cardIndex >= graveyard.size()) {
+            throw new IllegalArgumentException("Invalid graveyard card index");
+        }
+        return graveyard.get(cardIndex).getId();
+    }
+
     /**
      * Casts from hand (or the command zone, or another player's hand) through the fullest {@code playCard}, with
      * every cost and choice the request announces (CR 601.2b): for an alternative cost no other field names when
@@ -193,14 +220,23 @@ public class PlayCardRequestDispatchService {
      */
     private void castFromHand(GameData gameData, Player player, PlayCardRequest request, boolean forceAlternateCost,
                               boolean adventure) {
+        gameService.playCard(gameData, player, handCastRequest(request, forceAlternateCost, adventure).build());
+    }
+
+    /**
+     * The cast {@code request} announces through the hand's cast pipeline, from hand or the top of a library: every
+     * cost and choice it names (CR 601.2b), forced onto an alternative cost no other field names when
+     * {@code forceAlternateCost}, and as an adventurer card's Adventure when {@code adventure} (CR 716.3).
+     */
+    private static CastRequest.Builder handCastRequest(PlayCardRequest request, boolean forceAlternateCost,
+                                                       boolean adventure) {
         CardSubtype chosenBeholdType = request.beholdCreatureType() != null
                 ? CardSubtype.valueOf(request.beholdCreatureType()) : null;
         CardSubtype chosenCreatureType = request.chosenCreatureType() != null
                 ? CardSubtype.valueOf(request.chosenCreatureType()) : null;
-        gameService.playCard(gameData, player, CastRequest.forCard(request.cardIndex()).xValue(request.xValue())
+        return CastRequest.forCard(request.cardIndex()).xValue(request.xValue())
                 .targetId(request.targetId()).damageAssignments(request.damageAssignments())
                 .targetIds(request.targetIds()).convokeCreatureIds(request.convokeCreatureIds())
-                .fromGraveyard(Boolean.TRUE.equals(request.fromGraveyard()))
                 .phyrexianLifeCount(request.phyrexianLifeCount())
                 .costPayments(request.costPayments().stream()
                         .filter(payment -> HAND_CAST_COSTS.contains(payment.costId())).toList())
@@ -214,7 +250,7 @@ public class PlayCardRequestDispatchService {
                 .chosenAdditionalCostObjectId(request.chosenAdditionalCostObjectId())
                 .modalXValue(request.modalXValue())
                 .forceAlternateCost(forceAlternateCost).giftPromised(Boolean.TRUE.equals(request.giftPromised()))
-                .adventure(adventure).build());
+                .adventure(adventure);
     }
 
     /**
@@ -242,32 +278,19 @@ public class PlayCardRequestDispatchService {
     }
 
     /**
-     * The cast from exile {@code request} makes. A flashforward cast naming no other cost announces only its X and
-     * target. Any other announces its counter-removal cost and convoke; with cost choices also its targets and those
-     * choices; with cost choices, a waterbend answer or permanents for its additional cost also those permanents and
-     * the answer, and otherwise its targets.
+     * The cast from exile {@code request} makes, through the hand's cast pipeline as a cast from the top of a library
+     * does: every cost and choice a cast from hand announces (CR 601.2b), the counters a permission's counter-removal
+     * cost removes, and its kicker's and repeated payments' objects in payments of their own; as an adventurer card's
+     * Adventure when {@code adventure} (CR 716.3). Forcing the alternative cost casts it for its flashforward cost.
      */
-    private static CastRequest exileCast(PlayCardRequest request) {
-        CastRequest.Builder cast = CastRequest.forCard(request.fromExileCardId()).xValue(request.xValue())
-                .targetId(request.targetId());
-        boolean flashforwardCast = Boolean.TRUE.equals(request.alternateCost());
-        if (flashforwardCast && request.waterbendPaid() == null
-                && request.payment(CostId.ADDITIONAL_COST_SACRIFICE).permanentIds().isEmpty()
-                && request.payment(CostId.COUNTER_REMOVAL).permanentIds().isEmpty()
-                && listOrEmpty(request.convokeCreatureIds()).isEmpty()) {
-            return cast.flashforwardCast(true).build();
-        }
-        cast.pay(named(request, CostId.COUNTER_REMOVAL)).convokeCreatureIds(request.convokeCreatureIds());
-        CastCostChoices costChoices = costChoices(request);
-        if (!costChoices.isEmpty()) {
-            cast.targetIds(request.targetIds()).costChoices(costChoices);
-        }
-        if (!costChoices.isEmpty() || request.waterbendPaid() != null
-                || !request.payment(CostId.ADDITIONAL_COST_SACRIFICE).permanentIds().isEmpty()) {
-            return cast.pay(named(request, CostId.ADDITIONAL_COST_SACRIFICE))
-                    .waterbendPaid(request.waterbendPaid()).build();
-        }
-        return cast.targetIds(request.targetIds()).build();
+    private static CastRequest exileCast(PlayCardRequest request, boolean adventure) {
+        return handCastRequest(request, false, adventure)
+                .cardIndex(-1).cardId(request.fromExileCardId())
+                .pay(named(request, CostId.COUNTER_REMOVAL))
+                .flashforwardCast(Boolean.TRUE.equals(request.alternateCost()))
+                .costChoices(CastCostChoices.naming(List.of(request.payment(CostId.KICKER),
+                        request.payment(CostId.REPEATED_COST))))
+                .build();
     }
 
     /**
@@ -284,7 +307,7 @@ public class PlayCardRequestDispatchService {
                 request.payment(CostId.ALTERNATIVE_COST).as(CostId.TAP), request.payment(CostId.GRAVEYARD_EXILE),
                 request.payment(CostId.DISCARD), request.payment(CostId.KICKER), request.payment(CostId.REPEATED_COST)),
                 Boolean.TRUE.equals(request.payLifeForAdditionalCost()), Boolean.TRUE.equals(request.kicked()),
-                listOrEmpty(request.repeatedAdditionalCosts()), request.modalXValue(), null);
+                listOrEmpty(request.repeatedAdditionalCosts()), request.modalXValue());
     }
 
     /**

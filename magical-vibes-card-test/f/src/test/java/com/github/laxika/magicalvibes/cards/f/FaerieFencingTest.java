@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HamletGlutton;
 import com.github.laxika.magicalvibes.cards.l.LuminousRebuke;
@@ -123,5 +124,20 @@ class FaerieFencingTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(4);
+    }
+
+    @Test
+    @CardUsed(FutureSight.class)
+    @DisplayName("Cast from the top of the library, it applies the Faerie bonus when a Faerie was controlled")
+    void appliesFaerieBonusFromLibraryTop() {
+        harness.addToBattlefield(player1, new FutureSight());
+        harness.addToBattlefield(player1, new FaerieDreamthief());
+        Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(new FaerieFencing()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castAndResolveFromLibraryTop(player1, bear.getId());
+
+        harness.assertInGraveyard(player2, "Grizzly Bears");
     }
 }

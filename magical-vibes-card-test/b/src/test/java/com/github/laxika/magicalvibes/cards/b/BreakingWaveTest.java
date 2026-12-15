@@ -53,7 +53,7 @@ class BreakingWaveTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.castWithAlternateCost(player1, 0, (UUID) null);
+        harness.castSorcery(player1, 0, 0);
         harness.passBothPriorities();
 
         assertThat(creature.isTapped()).isTrue();
@@ -81,7 +81,7 @@ class BreakingWaveTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, (UUID) null))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, 0))
                 .isInstanceOf(IllegalStateException.class);
     }
 

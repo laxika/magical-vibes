@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
+import com.github.laxika.magicalvibes.model.effect.PayLifeEqualToSpellManaValueCost;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
@@ -1322,14 +1323,6 @@ public class GameViewProjectionFactory {
             return null;
         }
 
-        // The from-library-top cast path pays only a sole "[A] or [B]" additional cost, its alternative announced with
-        // the cast (CR 601.2b) — never advertise a card with other additional costs as playable.
-        if (castingCostService.hasAdditionalSpellCosts(gameData, playerId, topCard)
-                && !(topCard.getCastingCosts().size() == 1
-                && com.github.laxika.magicalvibes.service.spell.SpellCastingService.isLibraryTopAlternativeCost(topCard.getCastingCosts().getFirst()))) {
-            return null;
-        }
-
         boolean isActivePlayer = playerId.equals(gameData.activePlayerId);
         boolean isMainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
                 || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
@@ -1363,6 +1356,11 @@ public class GameViewProjectionFactory {
         CardView topCardView = withAdditionalCostAlternatives(gameData, playerId, viewCard, view);
         if (!castFaceDown) {
             topCardView = withFreeCastOffer(gameData, playerId, viewCard, Zone.LIBRARY, topCardView);
+        }
+        if (!castFaceDown && castingPermissionService.canCastFromTopOfLibraryNormally(gameData, playerId, topCard)) {
+            // Only a permission to pay the mana cost leaves the cast another cost to name (CR 118.9a).
+            topCardView = withAlternativeCosts(gameData, playerId, castableFaces(viewCard), topCardView,
+                    face -> libraryTopAlternativeCosts(gameData, playerId, face));
         }
         if (!freeTopPlay && !canPayLifeAlternative && !alternativeZeroCost) {
             int counterCost = castingPermissionService.findAdditionalCounterCostFromTopOfLibrary(
@@ -1658,12 +1656,34 @@ public class GameViewProjectionFactory {
      * of each face, each face judged alone and each cost tagged with the faces it is offered for (CR 712.8c).
      */
     private CardView withHandAlternativeCosts(GameData gameData, UUID playerId, List<Card> faces, CardView view) {
+        return withAlternativeCosts(gameData, playerId, faces, view,
+                face -> gameQueryService.handAlternativeCosts(gameData, playerId, face, null));
+    }
+
+    /**
+     * The alternative costs {@code face} can be cast for from the top of a library through a permission to pay its
+     * mana cost: those that reach the library, and the life equal to its mana value another permission lets its
+     * caster pay instead (Bolas's Citadel).
+     */
+    private List<HandAlternativeCost> libraryTopAlternativeCosts(GameData gameData, UUID playerId, Card face) {
+        List<HandAlternativeCost> costs = new ArrayList<>(
+                gameQueryService.handAlternativeCosts(gameData, playerId, face, null, Zone.LIBRARY));
+        if (castingPermissionService.canCastFromTopOfLibraryByPayingLifeEqualToManaValue(gameData, playerId, face)) {
+            costs.add(HandAlternativeCost.permissionLife(gameData.manaValueOf(face),
+                    new PayLifeEqualToSpellManaValueCost()));
+        }
+        return costs;
+    }
+
+    /** {@link #withHandAlternativeCosts} with each face's alternative costs listed by {@code costsOf}. */
+    private CardView withAlternativeCosts(GameData gameData, UUID playerId, List<Card> faces, CardView view,
+                                          java.util.function.Function<Card, List<HandAlternativeCost>> costsOf) {
         List<HandAlternativeCost> alternativeCosts = new ArrayList<>();
         Map<String, List<Integer>> facesByCostId = new HashMap<>();
         for (int faceIndex = 0; faceIndex < faces.size(); faceIndex++) {
             Card face = faces.get(faceIndex);
             int index = faceIndex;
-            gameQueryService.handAlternativeCosts(gameData, playerId, face, null).stream()
+            costsOf.apply(face).stream()
                     .filter(cost -> cost.source() != HandAlternativeCost.Source.GRANTED_DISCARD
                             || castingCostService.canPayDiscardAlternativeCostFromBattlefield(
                                     gameData, playerId, face))

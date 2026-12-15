@@ -44,6 +44,7 @@ import com.github.laxika.magicalvibes.cards.w.WalkingSponge;
 import com.github.laxika.magicalvibes.cards.w.WheelOfSunAndMoon;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -1363,7 +1364,8 @@ class GameSimulatorTest {
         harness.castFlashbackWithSacrifice(player1, 0, player2.getId(), zombie.getId());
 
         assertThat(gd.pendingDepartureBatch.awaitingAnswerIds()).containsExactly(zombie.getId());
-        assertThat(gd.pendingDeathReplacementChoiceReplay).isInstanceOf(GameData.GraveyardCastReplay.class);
+        assertThat(gd.pendingDeathReplacementChoiceReplay).isInstanceOfSatisfying(GameData.SpellCastReplay.class,
+                replay -> assertThat(replay.castSource()).isInstanceOf(CastSource.Graveyard.class));
 
         GameData copy = gd.simulationCopy();
         simulator.applyAction(copy, player1.getId(),

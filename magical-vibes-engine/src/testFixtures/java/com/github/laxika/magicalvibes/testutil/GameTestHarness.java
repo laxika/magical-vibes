@@ -537,8 +537,7 @@ public class GameTestHarness {
     }
 
     public void playLandFromGraveyard(Player player, int cardIndex) {
-        ensurePriority(player);
-        gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).fromGraveyard(true).build());
+        playGraveyardLand(player, cardIndex);
     }
 
     public void castCreature(Player player, int cardIndex) {
@@ -1298,9 +1297,14 @@ public class GameTestHarness {
         castCreature(player, cardIndex, 0, targetId);
     }
 
+    /** Plays the land at {@code cardIndex} of {@code player}'s graveyard, a special action of its own (CR 116.2a). */
     public void playGraveyardLand(Player player, int cardIndex) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).fromGraveyard(true).build());
+        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(player.getId(), List.of());
+        if (cardIndex < 0 || cardIndex >= graveyard.size()) {
+            throw new IllegalArgumentException("Invalid graveyard card index");
+        }
+        gameService.playGraveyardLand(gameData, player, graveyard.get(cardIndex).getId());
     }
 
     public void playGraveyardLand(Player player, UUID graveyardCardId) {
@@ -1505,11 +1509,16 @@ public class GameTestHarness {
                                                    boolean fromGraveyard, Integer discardHandCardIndex,
                                                    List<Integer> discardHandCardIndices,
                                                    int alternativeCostDiscardHandCardIndex) {
-        gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
-                .fromGraveyard(fromGraveyard).pay(CostPayment.handCard(CostId.DISCARD, discardHandCardIndex))
+        CastRequest request = CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
+                .pay(CostPayment.handCard(CostId.DISCARD, discardHandCardIndex))
                 .pay(CostPayment.handCards(CostId.DISCARDS, discardHandCardIndices))
                 .pay(CostPayment.handCard(CostId.ALTERNATIVE_COST_DISCARD,
-                        alternativeCostDiscardHandCardIndex)).build());
+                        alternativeCostDiscardHandCardIndex)).build();
+        if (fromGraveyard) {
+            gameService.playFlashbackSpell(gameData, player, request);
+        } else {
+            gameService.playCard(gameData, player, request);
+        }
     }
 
     /** Cast a targeted instant, discarding the hand card at {@code discardHandCardIndex} as an additional cost. */

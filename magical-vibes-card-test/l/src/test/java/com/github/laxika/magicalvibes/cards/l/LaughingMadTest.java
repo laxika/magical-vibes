@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -86,14 +87,20 @@ class LaughingMadTest extends BaseCardTest {
     }
 
     @Test
-    void cannotFlashbackWithoutPayingTheAdditionalDiscardCost() {
+    @DisplayName("A flashback cast naming no card for the discard asks for it before paying anything")
+    void flashbackWithoutNamingTheDiscardAsksForIt() {
         harness.setGraveyard(player1, List.of(new LaughingMad()));
         harness.setHand(player1, List.of(new Island()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> harness.castFlashback(player1, 0))
-                .isInstanceOf(IllegalStateException.class);
+        harness.castFlashback(player1, 0);
+
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        assertThat(gd.stack).isEmpty();
+        harness.assertInGraveyard(player1, "Laughing Mad");
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(4);
     }
 
     @Test

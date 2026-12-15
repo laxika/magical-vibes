@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -198,5 +199,38 @@ class DefiantStandTest extends BaseCardTest {
         Permanent perm = addCreatureReady(player, new GrizzlyBears());
         perm.tap();
         return perm;
+    }
+
+    @Test
+    @CardUsed(FutureSight.class)
+    @DisplayName("Can't be cast from the top of the library outside the declare attackers step")
+    void cannotBeCastFromLibraryTopOutsideDeclareAttackers() {
+        harness.addToBattlefield(player1, new FutureSight());
+        Permanent bears = tappedCreature(player1);
+        DefiantStand stand = new DefiantStand();
+        harness.setLibrary(player1, List.of(stand));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        assertThatThrownBy(() -> harness.castFromLibraryTop(player1, bears.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(stand);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Can't be cast from exile outside the declare attackers step")
+    void cannotBeCastFromExileOutsideDeclareAttackers() {
+        Permanent bears = tappedCreature(player1);
+        DefiantStand stand = exileWithPlayPermission(player1, new DefiantStand());
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, stand.getId(), bears.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(stand.getId())).isNotNull();
+        assertThat(gd.stack).isEmpty();
     }
 }

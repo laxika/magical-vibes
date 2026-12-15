@@ -197,7 +197,8 @@ class VisionsOfDuplicityTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         addManaForNormalCast();
 
-        harness.castFlashback(player1, 0, List.of(first.getId(), second.getId()));
+        harness.castFromGraveyardThrough("play-permission",
+                () -> harness.castFlashback(player1, 0, List.of(first.getId(), second.getId())));
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();

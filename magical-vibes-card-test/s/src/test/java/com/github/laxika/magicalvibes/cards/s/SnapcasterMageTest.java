@@ -223,7 +223,8 @@ class SnapcasterMageTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         int lifeBefore = gd.getLife(player2.getId());
 
-        harness.castFlashback(player1, 0, player2.getId());
+        harness.castFromGraveyardThrough("granted-flashback",
+                () -> harness.castFlashback(player1, 0, player2.getId()));
         harness.passBothPriorities();
 
         harness.assertLife(player2, lifeBefore - 3);
@@ -243,8 +244,8 @@ class SnapcasterMageTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 5);
         int lifeBefore = gd.getLife(player2.getId());
 
-        harness.castFlashbackForXWithDiscards(
-                player1, 0, 2, Map.of(player2.getId(), 2), List.of());
+        harness.castFromGraveyardThrough("granted-flashback",
+                () -> harness.castFlashbackForXWithDiscards(player1, 0, 2, Map.of(player2.getId(), 2), List.of()));
         harness.passBothPriorities();
 
         harness.assertLife(player2, lifeBefore - 2);

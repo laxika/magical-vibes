@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.ExileCardFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.ExileNCardsFromGraveyardCastingCost;
 import com.github.laxika.magicalvibes.model.ExilePermanentCastingCost;
 import com.github.laxika.magicalvibes.model.ExileTopCardsFromGraveyardCastingCost;
+import com.github.laxika.magicalvibes.model.FlashSurchargeCast;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.ForetellCast;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
@@ -615,6 +616,9 @@ public class CastingCostService {
                 && playerId.equals(exilePlayCostModifier.permittedPlayerId())
                 && !playerId.equals(exilePlayCostModifier.sourceControllerId())) {
             delta += exilePlayCostModifier.amount();
+        }
+        if (!plottingFromHand && !castFaceDown && card.getId().equals(gameData.flashSurchargeCardId)) {
+            delta += card.getCastingOption(FlashSurchargeCast.class).map(FlashSurchargeCast::genericAmount).orElse(0);
         }
         for (CardEffect effect : card.getStaticEffects()) {
             if (plottingFromHand && !(effect instanceof ReduceCastCostForMatchingSpellsEffect reduce
@@ -1957,11 +1961,13 @@ public class CastingCostService {
      * consulted first; permanents are then searched across every battlefield, but an opponent's
      * source only counts when it applies to all players (Aluren). None while the cast in progress
      * announced its mana cost ({@link GameData#castAnnouncesManaCost}) or a permanent's other alternative cost
-     * ({@link #announcesManaPaymentAlternativeCost}): a free cast is an alternative cost its caster may decline, and
+     * ({@link #announcesManaPaymentAlternativeCost}) or a cost a cast from exile or a graveyard pays rather than the mana
+     * cost ({@link HandAlternativeCost#isZoneManaCostId}): a free cast is an alternative cost its caster may decline, and
      * only one applies (CR 118.9a, 601.2b).
      */
     private FreeCastSource findFreeCastSource(GameData gameData, UUID playerId, Card card, Zone sourceZone) {
-        if (gameData.castAnnouncesManaCost() || announcesManaPaymentAlternativeCost(gameData)) {
+        if (gameData.castAnnouncesManaCost() || announcesManaPaymentAlternativeCost(gameData)
+                || HandAlternativeCost.isZoneManaCostId(gameData.announcedAlternativeCostId)) {
             return null;
         }
         FreeCastSource cardSelfSource = findCardSelfFreeCastSource(gameData, card, sourceZone);
@@ -2046,26 +2052,6 @@ public class CastingCostService {
             return sourcePermanent != null && manaValueCapSatisfied(gameData, playerId, sourcePermanent, card, altCost);
         }
         return false;
-    }
-
-    /**
-     * The mana a flash-granting {@link AlternateHandCast} charges. Such a cast models "cast as though
-     * it had flash if you pay {N} more" as an alternate cost of the printed cost plus {N}; when an
-     * unlimited zero-cost permission (Omniscience) applies to the hand cast, the printed cost is
-     * waived but the {N} surcharge is still paid (CR 118.8: an additional cost is paid on top of
-     * whatever cost is chosen). Any other alternate cost keeps its printed mana.
-     */
-    public String alternateHandCastManaCost(GameData gameData, UUID playerId, Card card,
-                                            AlternateHandCast altCast, String printedManaCost) {
-        if (!altCast.grantsFlash() || altCast.flashAdditionalGenericCost() == null) {
-            return printedManaCost;
-        }
-        FreeCastSource source = findFreeCastSource(gameData, playerId, card, Zone.HAND);
-        if (source == null || source.nextSpellPredicate() != null
-                || (source.effect() != null && source.effect().oncePerTurn())) {
-            return printedManaCost;
-        }
-        return "{" + altCast.flashAdditionalGenericCost() + "}";
     }
 
     private boolean matchesAlternativeCostPredicate(GameData gameData, UUID playerId, Card card,
@@ -2219,6 +2205,15 @@ public class CastingCostService {
                     ? new AlternativeCostSelection(null, false, new PayLifeEqualToSpellManaValueCost(), null, false)
                     : null;
         }
+        // The permission to cast the top card of a library or a card in exile that offers it is checked as the cast
+        // begins, and only such a cast offers it.
+        if (HandAlternativeCost.Source.PERMISSION_LIFE.id().equals(announced)) {
+            return sourceZone != Zone.HAND
+                    && canPayLifeEqualToManaValue(gameData, playerId, card)
+                    && canPayAdditionalManaCost(pool, additionalCostFor.applyAsInt(""))
+                    ? new AlternativeCostSelection(null, false, new PayLifeEqualToSpellManaValueCost(), null, false)
+                    : null;
+        }
         UUID sourcePermanentId = HandAlternativeCost.permanentIdOf(announced);
         if (sourcePermanentId == null) {
             return null;
@@ -2236,10 +2231,11 @@ public class CastingCostService {
         return null;
     }
 
-    /** Whether the cast in progress names a permanent's or a "next spell" permission's alternative cost. */
+    /** Whether the cast in progress names a permanent's or a permission's alternative cost paid with its mana payment. */
     public static boolean announcesManaPaymentAlternativeCost(GameData gameData) {
         String announced = gameData.announcedAlternativeCostId;
         return announced != null && (HandAlternativeCost.Source.NEXT_SPELL_LIFE.id().equals(announced)
+                || HandAlternativeCost.Source.PERMISSION_LIFE.id().equals(announced)
                 || HandAlternativeCost.permanentIdOf(announced) != null);
     }
 
@@ -2443,6 +2439,9 @@ public class CastingCostService {
                     && canPayLifeEqualToManaValue(gameData, playerId, card)
                     && canPayAdditionalManaCost(pool,
                             getTotalCostChange(gameData, playerId, card, 0, Zone.HAND, "", additionalGenericCost));
+            case PERMISSION_LIFE -> canPayLifeEqualToManaValue(gameData, playerId, card)
+                    && canPayAdditionalManaCost(pool,
+                            getTotalCostChange(gameData, playerId, card, 0, Zone.LIBRARY, "", additionalGenericCost));
             case GRANTED_BY_PERMANENT -> gameQueryService.activeStaticEffects(gameData, playerId,
                             AlternativeCostForSpellsEffect.class).stream()
                     .filter(active -> active.source().getId().equals(cost.sourcePermanentId()))
@@ -2473,12 +2472,14 @@ public class CastingCostService {
      * prices itself: the chosen targets' taxes and reductions, an additional cost's), and last a minimum total cost
      * (Trinisphere) judged against that cost with those changes. {@code paidManaCost} is the mana of an alternative
      * cost the cast pays ("" for one without mana or a cast without paying its mana cost), or null when it pays its
-     * mana cost. The result includes {@code changeOutsideModifiers}.
+     * mana cost. The result includes {@code changeOutsideModifiers}. During a cast from a graveyard paying a flashback
+     * cost ({@link GameData#castPaysFlashbackCost}) the changes to flashback costs apply too.
      */
     public int getTotalCostChange(GameData gameData, UUID playerId, Card card, int xValue, Zone sourceZone,
                                   boolean kicked, boolean collectEvidenceCostPaid, String paidManaCost,
                                   int changeOutsideModifiers) {
-        return getCastCostModifier(gameData, playerId, card, buildCostModifierSnapshot(gameData, playerId), false,
+        return getCastCostModifier(gameData, playerId, card, buildCostModifierSnapshot(gameData, playerId),
+                gameData.castPaysFlashbackCost(playerId),
                 xValue, false, sourceZone, false, collectEvidenceCostPaid, kicked, paidManaCost, changeOutsideModifiers)
                 + changeOutsideModifiers;
     }
@@ -2621,8 +2622,7 @@ public class CastingCostService {
 
         var manaCost = altCast.getCost(ManaCastingCost.class);
         if (manaCost.isPresent()) {
-            ManaCost printedAlternativeCost = new ManaCost(alternateHandCastManaCost(
-                    gameData, playerId, card, altCast, manaCost.get().manaCost()));
+            ManaCost printedAlternativeCost = new ManaCost(manaCost.get().manaCost());
             boolean plot = printed && card.getKeywords().contains(Keyword.PLOT);
             ManaCost cost = plot
                     ? printedAlternativeCost
@@ -3347,12 +3347,22 @@ public class CastingCostService {
     /** Returns the maximum generic mana reduction currently available from delve, if present. */
     public int maximumDelveReduction(GameData gameData, UUID playerId, Card card,
                                      int effectiveXValue, int additionalGenericCost) {
+        return maximumDelveReduction(gameData, playerId, card, effectiveXValue, additionalGenericCost, null);
+    }
+
+    /**
+     * The maximum generic mana reduction delve can give now, the cast paying {@code paidManaCost} rather than the
+     * card's mana cost (an alternative cost's mana: flashback, foretell) when it isn't {@code null}: delve pays the
+     * total cost, whichever cost it starts from (CR 702.66a, 601.2f).
+     */
+    public int maximumDelveReduction(GameData gameData, UUID playerId, Card card,
+                                     int effectiveXValue, int additionalGenericCost, String paidManaCost) {
         if (additionalSpellCostService.peek(card).delveCost() == null
                 && !gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card,
                 com.github.laxika.magicalvibes.model.Keyword.DELVE)) {
             return 0;
         }
-        ManaCost manaCost = gameData.manaCostOf(card);
+        ManaCost manaCost = paidManaCost != null ? new ManaCost(paidManaCost) : gameData.manaCostOf(card);
         if (manaCost == null) {
             return 0;
         }

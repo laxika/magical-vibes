@@ -129,7 +129,7 @@ class MarangRiverProwlerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Cannot cast sorcery-speed spell from graveyard now");
+                .hasMessageContaining("Cannot cast sorcery-speed spell from a graveyard now");
     }
 
     @Test

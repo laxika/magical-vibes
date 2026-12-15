@@ -68,7 +68,8 @@ class ReturnThePastTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castFlashback(player1, 0);
+        harness.castFromGraveyardThrough("static-flashback",
+                () -> harness.castFlashback(player1, 0));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isSameAs(spell);

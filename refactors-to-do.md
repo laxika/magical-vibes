@@ -175,33 +175,38 @@ only the touched test classes by FQCN. Don't commit.
 
 ---
 
-## 61. Casts outside the hand still fall back to a permanent's alternative cost by affordability
+## 61. Casts made while something resolves still fall back to a permanent's alternative cost by affordability
 
-**Status:** open · **Found:** 2026-12-13, doing entry 43 (a hand cast names every alternative cost it pays)
+**Status:** open; every cast a player makes (from hand, the command zone, another player's hand, the top of a library,
+exile, outside the game, the battlefield or a graveyard) names its alternative cost or permission and never falls back
+(2026-12-15); only casts an effect makes while it resolves still do ·
+**Found:** 2026-12-13, doing entry 43 (a hand cast names every alternative cost it pays)
 
-**Problem.** A cast from hand or the command zone pays a permanent's "rather than pay the mana cost" (Jodah, Fist of
-Suns, Kentaro, Demon of Fate's Design, Nissa, Worldsoul Speaker) only when it names it. A cast from exile, the top of a
-library or a graveyard still has no way to name one: `SpellCastingService.computeSpellManaPaymentInternal` falls back to
-the first affordable one (`CastingCostService.findAffordableAlternativeCostSelection`) when the mana cost can't be paid,
-and never uses one when the mana cost can be.
+**Problem.** A mana payment outside the hand's cast pipeline (`SpellCastingService.computeSpellManaPaymentInternal`
+with no `GameData.castSource` and a zone other than the hand or the command zone) still pays a permanent's "rather than
+pay the mana cost" (Jodah, Fist of Suns, Kentaro, Demon of Fate's Design, Nissa) by itself when the mana cost can't be
+paid (`CastingCostService.findAffordableAlternativeCostSelection`), and never when it can. Those payments are the casts
+an effect makes while it resolves and pays for: `payResolutionExileCastCost`, `castCardFromLibraryWhileSearching`, the
+free-cast queue's graveyard casts (`ExileFreeCastQueueSupport`), `SplitCardCastSupport` and
+`AlternativeCostPaymentSupport`'s spell-cost payments from a zone other than the hand.
 
-**Why it matters.** CR 601.2b and 118.9a: the player picks the one alternative cost, from any zone. A card cast from
-exile whose mana cost can be paid can't be cast for Jodah's {W}{U}{B}{R}{G}, and one that can pay either gets whichever
-the engine finds first.
+**Why it matters.** CR 601.2b and 118.9a: the player picks the one alternative cost, also for a cast made during a
+resolution. Such a cast whose mana cost can be paid can't be made for Jodah's {W}{U}{B}{R}{G}, and one that can pay
+either gets whichever the engine finds first.
 
-**Proposed direction.** List a permanent's costs for exile and library-top casts too (as the hand list does,
+**Proposed direction.** Offer a permanent's alternative costs in those casts' prompts (as the hand list does,
 `GameQueryService.handAlternativeCosts` with `HandAlternativeCost.Source.GRANTED_BY_PERMANENT`), carry the chosen id on
-those requests and views (the graveyard's own `castPermissionId` list for graveyard casts), and drop the fallback.
+the answer, and drop the fallback, so `findAffordableAlternativeCostSelection` is left to the views' playability checks.
 
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 61: let exile, library-top and graveyard casts name a permanent's alternative cost
+Do refactors-to-do.md entry 61: let casts an effect makes while it resolves name a permanent's alternative cost
 (Jodah, Kentaro, Demon of Fate's Design, Nissa) and drop the affordability fallback in
 SpellCastingService.computeSpellManaPaymentInternal. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
 casting-stack.md ("A hand cast names the alternative cost it pays"). Verify CR 601.2b and 118.9a with get_rule. Start
-with a failing card test: a card cast from exile with an affordable mana cost, cast for Jodah's {W}{U}{B}{R}{G}. Run
-only the touched test classes by FQCN. Don't commit.
+with a failing card test: a card an effect lets be cast from the graveyard while it resolves, with an affordable mana
+cost, cast for Jodah's {W}{U}{B}{R}{G}. Run only the touched test classes by FQCN. Don't commit.
 ```
 
 ---
@@ -255,46 +260,6 @@ group for a legal target before prompting for the first; remove the ability (CR 
 when one has none, and fix the "enter-the-battlefield ability" wording of its skip log. Read AGENTS.md and
 agent-docs/ARCHITECTURE.md first. Add a test to EarthRumbleTest (no opposing creature: no prompt at all) and FavoredEnemyTest.
 Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
-## 65. One casting pipeline for every zone instead of one per zone
-
-**Status:** open · **Found:** 2026-12-14, a code-size survey
-
-**Problem.** A spell cast from hand (`playCard`), a graveyard (`playFlashbackSpell`), the top of a library
-(`playCardFromLibraryTop`) or exile (`playCardFromExile`) goes through its own pipeline in `SpellCastingService`, each with
-its own pause and resume code: `SpellCastReplay`, `GraveyardCastReplay`, `ExileCastReplay` and `LibraryTopCastReplay`;
-`completeCastAfterCostSacrificeAnswers`, `completeGraveyardCastAfterCostSacrificeAnswers`,
-`completeExileCastAfterCostSacrificeAnswers` and `completeLibraryTopCastAfterCostSacrificeAnswers`;
-`completeExileCounterTypeChoice` and `completeLibraryTopCounterTypeChoice`; `paySpellManaCost` (9 overloads) and
-`paySpellManaCostFromNonHandZone` (11). `ChoiceContext.ExileCastCounterTypeChoice` repeats about 18 cast parameters as
-record components of its own.
-
-**Why it matters.** CR 601.2 is one process wherever the card is: the zone only decides whether a rule or effect allows
-the cast (CR 601.3) and which alternative costs are on offer (CR 601.2b, 601.2f). Separate pipelines drift: entry 61 is
-one such drift (exile, library-top and graveyard casts still fall back to a permanent's alternative cost by
-affordability), and `casting-stack.md` lists several more zone-by-zone differences. A fix or a new cost has to be made
-four times.
-
-**Proposed direction.** One pipeline over the `CastRequest`, with the source (hand, another player's hand,
-command zone, graveyard, exile, library top, outside the game) and the card. A small per-zone strategy supplies only what
-differs: the permission that allows the cast, the alternative costs offered, how the card leaves its zone, and what an
-abandoned cast puts back. One replay, one set of `complete*` resumes, one counter-type choice. Migrate one zone at a time
-onto the hand pipeline, deleting that zone's methods as it lands.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 65: merge SpellCastingService's per-zone cast pipelines (graveyard,
-exile, library top) into the hand pipeline, so one CR 601.2 process serves every zone. Read AGENTS.md,
-agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md first; verify every CR number with get_rule. First
-map, for each zone, every way its pipeline differs from the hand's, and mark each difference as either a real rules
-difference (permission, offered alternative costs, zone exit, undo) or drift. Show me that table before changing code; a
-drift difference that is rules-incorrect gets a failing card test first. Then migrate one zone per step, deleting its
-replay record, its complete* methods and its ChoiceContext variants as it lands. Run only the touched test classes by FQCN
-plus the card tests I name for each zone. Don't commit.
 ```
 
 ---
@@ -388,8 +353,12 @@ they empty. Run only the touched test classes by FQCN plus the card tests of eac
   (`PutCounterOnControlledCreatureCost`), a return to hand, an exile, or an "[A] or [B]" alternative.
 - `ADDITIONAL_COST_SACRIFICE` carries the permanents of a tap cost.
 - `PlayCardRequestDispatchService` renames ids for each cast route: the wire's `ALTERNATIVE_COST` becomes `TAP` on a
-  flashback cast, and `DISCARD` becomes `RETRACE_DISCARD`.
-- `CastCostChoices.kickerCostObjects()` falls back to the shared entries when `KICKER` names nothing.
+  flashback cast, and `DISCARD` becomes `RETRACE_DISCARD`, which `SpellCastingService.graveyardPermissionRequest` then
+  moves again to the ids the graveyard permission's costs read (`PERMISSION_CARDS`, `PERMISSION_SACRIFICE`,
+  `COUNTER_REMOVAL`).
+- A cast from the top of a library, exile or a graveyard names its kicker's and repeated payments' objects under
+  `KICKER` and `REPEATED_COST`, which `SpellCastingService.sourceHandRequest` moves onto the shared entries a hand cast
+  names them with.
 
 **Why it matters.** Two costs of one spell that both want "one permanent" can't both be paid in one request, and the
 dispatch's per-route renaming is a table that must be kept in step with every cast path. A reader can't tell from a
@@ -397,8 +366,7 @@ payment which cost it pays (CR 601.2b announces the choices for each cost).
 
 **Proposed direction.** Key each payment to the cost it pays: the card's cost (casting cost, optional cost, kicker,
 alternative cost) by its position, or a stable cost id the card view publishes. The client then names objects per
-offered cost, and the dispatch stops renaming. Best done with or after entry 65, once one casting pipeline reads the
-payments.
+offered cost, and the dispatch stops renaming. One casting pipeline reads the payments for every zone now.
 
 **Prompt to start it:**
 
@@ -406,9 +374,10 @@ payments.
 Do refactors-to-do.md entry 70: key CostPayment to the specific cost of the spell it pays instead of the CostId kinds.
 Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md first; verify every CR number
 with get_rule. First map every CostId to the cost effects whose objects it carries today (per cast route, including the
-dispatch's renamings and kickerCostObjects' fallback), and propose how a cost is identified on the card view and in the
-request. Show me that design before changing code. Migrate one cost family per step, deleting the old id when it
-empties. Run only the touched test classes by FQCN plus the card tests I name. Don't commit.
+dispatch's and graveyardPermissionRequest's renamings and sourceHandRequest's moves), and propose how a cost is
+identified on the card view and in the request. Show me that design before changing code. Migrate one cost family per
+step, deleting the old id when it empties. Run only the touched test classes by FQCN plus the card tests I name.
+Don't commit.
 ```
 
 ---

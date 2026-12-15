@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.a.ArcaneSubtraction;
 import com.github.laxika.magicalvibes.cards.c.CampusGuide;
 import com.github.laxika.magicalvibes.cards.e.EnvironmentalSciences;
@@ -161,5 +163,22 @@ class GalazethPrismariTest extends BaseCardTest {
     private void castGalazeth() {
         harness.castFromHand(player1, new GalazethPrismari(), "{2}{U}{R}");
         resolveAllTriggers();
+    }
+
+    @Test
+    @CardUsed(ThinkTwice.class)
+    @DisplayName("The instant-or-sorcery mana pays a printed flashback cost")
+    void restrictedManaPaysPrintedFlashbackCost() {
+        castGalazeth();
+        addTreasureMana("BLUE");
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        ThinkTwice thinkTwice = new ThinkTwice();
+        harness.setGraveyard(player1, List.of(thinkTwice));
+
+        harness.castFlashback(player1, 0);
+
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getId()).containsExactly(thinkTwice.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColored(ManaColor.BLUE))
+                .isZero();
     }
 }

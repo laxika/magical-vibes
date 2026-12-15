@@ -117,7 +117,8 @@ class UnderworldBreachTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         prepareMainPhase();
 
-        harness.castFromGraveyard(player1, 0, List.of(0, 1, 2));
+        harness.castFromGraveyardThrough("filtered-permission",
+                () -> harness.castFromGraveyard(player1, 0, List.of(0, 1, 2)));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Phoenix of Ash");

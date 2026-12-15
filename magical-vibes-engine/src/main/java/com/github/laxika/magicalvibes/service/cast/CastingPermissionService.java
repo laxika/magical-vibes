@@ -25,6 +25,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.ExileAccessScope;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
+import com.github.laxika.magicalvibes.model.FlashSurchargeCast;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
@@ -992,6 +993,16 @@ public class CastingPermissionService {
         return canCastWithTiming(gameData, playerId, card, isActivePlayer, isMainPhase, stackEmpty, true, 0);
     }
 
+    /**
+     * {@link #canCastWithTimingFromLibraryTop(GameData, UUID, Card, boolean, boolean, boolean)} with the X chosen for
+     * the cast, which a timing permission's filter may read.
+     */
+    public boolean canCastWithTimingFromLibraryTop(GameData gameData, UUID playerId, Card card,
+                                                   boolean isActivePlayer, boolean isMainPhase,
+                                                   boolean stackEmpty, int xValue) {
+        return canCastWithTiming(gameData, playerId, card, isActivePlayer, isMainPhase, stackEmpty, true, xValue);
+    }
+
     public boolean canCastWithTiming(GameData gameData, UUID playerId, Card card,
                                      boolean isActivePlayer, boolean isMainPhase, boolean stackEmpty,
                                      int xValue) {
@@ -1030,6 +1041,7 @@ public class CastingPermissionService {
                 || hasMetFlashCastCondition(gameData, playerId, card, xValue)
                 || card.getFlashCastTargetPredicate() != null
                 || hasAvailableFlashAlternateCast(gameData, playerId, card)
+                || card.getCastingOption(FlashSurchargeCast.class).isPresent()
                 || hasSneakTiming(gameData, playerId, card);
         // A card-specific timing restriction is itself the permission to cast outside normal
         // sorcery timing (e.g. Throat Wolf during an opponent's combat phase). The restriction
@@ -1084,7 +1096,11 @@ public class CastingPermissionService {
                 : canCastDuringResolution(gameData, playerId, card);
     }
 
-    private boolean hasTopLibraryFlashGrant(GameData gameData, UUID playerId, Card card) {
+    /**
+     * Whether a permission to cast {@code card} from the top of a library also lets it be cast as though it had flash
+     * ({@link AllowCastFromTopOfLibraryEffect#grantsFlash()}).
+     */
+    public boolean hasTopLibraryFlashGrant(GameData gameData, UUID playerId, Card card) {
         if (card.hasType(CardType.LAND)) return false;
         for (LibraryTopGrant grant : libraryTopGrants(gameData, playerId)) {
             if (grant.effect() instanceof AllowCastFromTopOfLibraryEffect allow
@@ -1099,12 +1115,11 @@ public class CastingPermissionService {
     }
 
     /**
-     * True when the only thing letting {@code card} be cast right now is a flash-granting
-     * {@link AlternateHandCast}. The flash timing belongs to that alternate cast, so a cast that
-     * pays the normal mana cost instead is illegal at this moment (Harbinger of the Tides only has
-     * flash if the {2} surcharge is paid). {@link #canCastWithTiming} stays permissive — the card
-     * really is castable, just not for its normal cost — and the hand-cast path rejects the
-     * normal-cost cast with this check.
+     * True when the only thing letting {@code card} be cast right now is a flash-granting {@link AlternateHandCast}
+     * (an offering, Qasali Ambusher's free cast). The flash timing belongs to that alternate cast, so a cast that pays
+     * the normal mana cost instead is illegal at this moment. {@link #canCastWithTiming} stays permissive — the card
+     * really is castable, just not for its normal cost — and the hand-cast path rejects the normal-cost cast with this
+     * check.
      */
     public boolean flashTimingRequiresAlternateCast(GameData gameData, UUID playerId, Card card) {
         if (sorceryTimingAvailable(gameData, playerId)) return false;
@@ -1115,6 +1130,25 @@ public class CastingPermissionService {
                 && !hasFlashGrantForCard(gameData, playerId, card)
                 && !grantsItselfFlashTiming(card)
                 && !hasMetFlashCastCondition(gameData, playerId, card);
+    }
+
+    /**
+     * The generic mana {@code card}'s own "you may cast this spell as though it had flash if you pay {N} more"
+     * ({@link FlashSurchargeCast}) adds to its total cost (CR 601.2f) when {@code playerId} casts it now: {N} when that
+     * permission is what lets the card be cast now, as a sorcery couldn't be and nothing else gives it flash; else 0.
+     */
+    public int flashSurcharge(GameData gameData, UUID playerId, Card card) {
+        FlashSurchargeCast surcharge = card.getCastingOption(FlashSurchargeCast.class).orElse(null);
+        if (surcharge == null || sorceryTimingAvailable(gameData, playerId)
+                || card.hasType(CardType.INSTANT)
+                || cardHasFlash(gameData, card)
+                || hasFlashGrantForCard(gameData, playerId, card)
+                || grantsItselfFlashTiming(card)
+                || hasMetFlashCastCondition(gameData, playerId, card)
+                || hasAvailableFlashAlternateCast(gameData, playerId, card)) {
+            return 0;
+        }
+        return surcharge.genericAmount();
     }
 
     /**
@@ -2126,6 +2160,19 @@ public class CastingPermissionService {
         return Optional.empty();
     }
 
+    /**
+     * The mana cost of the flashback an effect granted {@code card} for a while (CR 702.34a): {0} for flashback {0}
+     * (a saddled Archmage's Newt's), the cost the grant fixes (The Fugitive Doctor's {2}{R}{G}), else the card's mana
+     * cost.
+     */
+    public String grantedFlashbackManaCost(GameData gameData, Card card) {
+        if (gameData.hasFlashbackGrantWithoutPayingManaCost(card.getId())) {
+            return "{0}";
+        }
+        String fixedCost = gameData.grantedFlashbackCost(card.getId());
+        return fixedCost != null ? fixedCost : gameData.baseManaCostOf(card);
+    }
+
     /** The flashback a permanent or plane grants {@code card} in {@code playerId}'s graveyard, with its cost. */
     public Optional<FlashbackCast> findGrantedFlashback(GameData gameData, UUID playerId, Card card) {
         if (!isCastableSpellCard(card)) {
@@ -2156,11 +2203,10 @@ public class CastingPermissionService {
                             GraveyardCastPermission.Kind.FLASHBACK, manaCostOf(flashback))));
             card.getCastingOption(DisturbCast.class).ifPresent(disturb -> permissions.add(
                     new GraveyardCastPermission(GraveyardCastPermission.Kind.DISTURB, manaCostOf(disturb))));
-            Optional<HarmonizeCast> harmonize = card.getCastingOption(HarmonizeCast.class);
-            if (harmonize.isPresent()
-                    || gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.HARMONIZE)) {
-                permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.HARMONIZE,
-                        harmonize.map(this::manaCostOf).orElse(null)));
+            card.getCastingOption(HarmonizeCast.class).ifPresent(harmonize -> permissions.add(
+                    new GraveyardCastPermission(GraveyardCastPermission.Kind.HARMONIZE, manaCostOf(harmonize))));
+            if (gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.HARMONIZE)) {
+                permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.GRANTED_HARMONIZE, manaCost));
             }
             if (card.getCastingOption(JumpStartCast.class).isPresent()
                     || gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.JUMP_START,
@@ -2176,7 +2222,8 @@ public class CastingPermissionService {
         }
         if ((!abilitiesLost || gameData.hasFlashbackGrantDespiteLostAbilities(card.getId()))
                 && gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.FLASHBACK)) {
-            permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.GRANTED_FLASHBACK, manaCost));
+            permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.GRANTED_FLASHBACK,
+                    grantedFlashbackManaCost(gameData, card)));
         }
         if (!abilitiesLost) {
             findGrantedFlashback(gameData, playerId, card).ifPresent(flashback -> permissions.add(
@@ -2205,6 +2252,11 @@ public class CastingPermissionService {
         if (canCastTopInstantOrSorceryFromGraveyard(gameData, playerId, card)) {
             permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.TOP_OF_GRAVEYARD, manaCost));
         }
+        if (hasGrantedGraveyardAdventureCastPermission(gameData, card, playerId)) {
+            Card adventure = adventureSpellCharacteristics(card);
+            permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.ADVENTURE,
+                    adventure == null ? manaCost : gameData.baseManaCostOf(adventure)));
+        }
         return List.copyOf(permissions);
     }
 
@@ -2212,7 +2264,11 @@ public class CastingPermissionService {
         return option.getCost(ManaCastingCost.class).map(ManaCastingCost::manaCost).orElse(null);
     }
 
-    private Optional<FlashbackCast> findStaticGrantedFlashback(GameData gameData, UUID playerId, Card card) {
+    /**
+     * The flashback a permanent or plane grants {@code card} as a card in {@code playerId}'s graveyard, with its cost,
+     * whether or not the card is there now (a cast from there has already taken it out, CR 601.2a).
+     */
+    public Optional<FlashbackCast> findStaticGrantedFlashback(GameData gameData, UUID playerId, Card card) {
         for (UUID sourceControllerId : gameData.orderedPlayerIds) {
             List<Permanent> battlefield = gameData.playerBattlefields.get(sourceControllerId);
             if (battlefield == null) continue;
@@ -2665,9 +2721,13 @@ public class CastingPermissionService {
         return canCastFromTopOfLibraryNormally(gameData, playerId, card, null);
     }
 
-    private boolean canCastFromTopOfLibraryNormally(GameData gameData, UUID playerId, Card card, Integer xValue) {
+    /**
+     * As {@link #canCastFromTopOfLibraryNormally(GameData, UUID, Card)}, checking a permission's mana value filter with
+     * the {@code X} chosen for the cast ({@link #canCastFromTopOfLibrary(GameData, UUID, Card, Integer)}).
+     */
+    public boolean canCastFromTopOfLibraryNormally(GameData gameData, UUID playerId, Card card, Integer xValue) {
         return hasSourceCardTopLibraryCastPermission(gameData, playerId, card)
-                || findTopLibraryCastPermissionSourceInternal(gameData, playerId, card, xValue) != null;
+                || findTopLibraryCastPermissionInternal(gameData, playerId, card, xValue) != null;
     }
 
     private boolean hasSourceCardTopLibraryCastPermission(GameData gameData, UUID playerId, Card card) {
@@ -2681,7 +2741,7 @@ public class CastingPermissionService {
 
     /** Returns the source permanent granting a normal-cost top-library cast. */
     public Optional<UUID> findTopLibraryCastPermissionSource(GameData gameData, UUID playerId, Card card) {
-        TopLibraryCastPermissionSource source = findTopLibraryCastPermissionSourceInternal(gameData, playerId, card, null);
+        TopLibraryCastPermission source = findTopLibraryCastPermissionInternal(gameData, playerId, card, null);
         return source == null ? Optional.empty() : Optional.ofNullable(source.permanentId());
     }
 
@@ -2691,13 +2751,32 @@ public class CastingPermissionService {
      * through a permission that grants none.
      */
     public Set<Keyword> findTopLibraryCastGrantedKeywords(GameData gameData, UUID playerId, Card card) {
-        TopLibraryCastPermissionSource source = findTopLibraryCastPermissionSourceInternal(gameData, playerId, card, null);
+        TopLibraryCastPermission source = findTopLibraryCastPermissionInternal(gameData, playerId, card, null);
         return source == null ? Set.of() : source.grantedKeywords();
     }
 
     /** Marks the selected once-each-turn top-library permission as used by a successful cast. */
     public void markTopLibraryCastPermissionUsed(GameData gameData, UUID playerId, Card card) {
-        TopLibraryCastPermissionSource source = findTopLibraryCastPermissionSourceInternal(gameData, playerId, card, null);
+        markTopLibraryCastPermissionUsed(gameData, card,
+                findTopLibraryCastPermissionInternal(gameData, playerId, card, null));
+    }
+
+    /**
+     * The normal-cost permission a cast of {@code card} from the top of a library uses, with the X chosen for it
+     * ({@link #canCastFromTopOfLibrary(GameData, UUID, Card, Integer)}), read while the card is still on top; null when
+     * none covers it. {@link #markTopLibraryCastPermissionUsed(GameData, Card, TopLibraryCastPermission)} marks it used
+     * once the cast is paid for.
+     */
+    public TopLibraryCastPermission findTopLibraryCastPermission(GameData gameData, UUID playerId, Card card,
+                                                                 Integer xValue) {
+        return findTopLibraryCastPermissionInternal(gameData, playerId, card, xValue);
+    }
+
+    /**
+     * Marks {@code source}, the permission a cast of {@code card} from the top of a library used, used for the turn
+     * when it is once each turn, and has a creature spell cast with it enter with the counters it gives.
+     */
+    public void markTopLibraryCastPermissionUsed(GameData gameData, Card card, TopLibraryCastPermission source) {
         if (source != null && source.enterWithCounterCount() > 0 && card.hasType(CardType.CREATURE)) {
             gameData.spellAdditionalEnterCounters.merge(card.getId(), source.enterWithCounterCount(), Integer::sum);
         }
@@ -2710,20 +2789,20 @@ public class CastingPermissionService {
         }
     }
 
-    private TopLibraryCastPermissionSource findTopLibraryCastPermissionSourceInternal(
+    private TopLibraryCastPermission findTopLibraryCastPermissionInternal(
             GameData gameData, UUID playerId, Card card, Integer xValue) {
         if (card.hasType(CardType.LAND)) return null;
         boolean onOwnLibrary = ownLibraryTopPermissionCovers(gameData, playerId, card);
-        TopLibraryCastPermissionSource oncePerTurnFallback = null;
-        TopLibraryCastPermissionSource sharedLandAndCastFallback = null;
-        TopLibraryCastPermissionSource unlimitedFallback = null;
+        TopLibraryCastPermission oncePerTurnFallback = null;
+        TopLibraryCastPermission sharedLandAndCastFallback = null;
+        TopLibraryCastPermission unlimitedFallback = null;
         for (LibraryTopGrant grant : libraryTopGrants(gameData, playerId)) {
             if (grant.effect() instanceof PlayLandOrCastSpellFromTopOfLibraryOncePerTurnEffect permission
                     && onOwnLibrary
                     && !gameData.oncePerTurnLibraryPlayPermissionsUsedThisTurn.contains(grant.sourceId())
                     && predicateEvaluationService.matchesCardPredicate(
                     card, permission.filter(), grant.sourceCardId(), gameData, playerId)) {
-                sharedLandAndCastFallback = new TopLibraryCastPermissionSource(
+                sharedLandAndCastFallback = new TopLibraryCastPermission(
                         grant.sourceId(), true, 0, true);
                 continue;
             }
@@ -2733,19 +2812,19 @@ public class CastingPermissionService {
                     && canPayTopLibraryAdditionalCosts(gameData, playerId, allow)) {
                 if (grant.source() == null) {
                     // A permission a resolution gave the player is used before any permanent's.
-                    return new TopLibraryCastPermissionSource(null, false, allow.enterWithCounterCount(), false,
+                    return new TopLibraryCastPermission(null, false, allow.enterWithCounterCount(), false,
                             allow.grantedKeywords());
                 }
                 if (!allow.oncePerTurn()
                         && (unlimitedFallback == null || !allow.grantedKeywords().isEmpty()
                         || unlimitedFallback.grantedKeywords().isEmpty())) {
-                    unlimitedFallback = new TopLibraryCastPermissionSource(
+                    unlimitedFallback = new TopLibraryCastPermission(
                             grant.sourceId(), false, allow.enterWithCounterCount(), false,
                             allow.grantedKeywords());
                 }
                 if (!gameData.oncePerTurnLibraryCastPermissionsUsedThisTurn.contains(grant.sourceId())
                         && oncePerTurnFallback == null) {
-                    oncePerTurnFallback = new TopLibraryCastPermissionSource(
+                    oncePerTurnFallback = new TopLibraryCastPermission(
                             grant.sourceId(), true, allow.enterWithCounterCount(), false);
                 }
             }
@@ -2754,11 +2833,16 @@ public class CastingPermissionService {
                 : unlimitedFallback != null ? unlimitedFallback : oncePerTurnFallback;
     }
 
-    private record TopLibraryCastPermissionSource(UUID permanentId, boolean oncePerTurn,
+    /**
+     * A normal-cost permission to cast a spell from the top of a library: the permanent that grants it ({@code null}
+     * for one an effect or plane gave), whether it is once each turn and shared with land plays, how many more counters
+     * a creature spell cast with it enters with and the keywords it gives the spell.
+     */
+    public record TopLibraryCastPermission(UUID permanentId, boolean oncePerTurn,
                                                   int enterWithCounterCount,
                                                   boolean sharedLandAndCast,
                                                   Set<Keyword> grantedKeywords) {
-        TopLibraryCastPermissionSource(UUID permanentId, boolean oncePerTurn, int enterWithCounterCount,
+        TopLibraryCastPermission(UUID permanentId, boolean oncePerTurn, int enterWithCounterCount,
                                        boolean sharedLandAndCast) {
             this(permanentId, oncePerTurn, enterWithCounterCount, sharedLandAndCast, Set.of());
         }

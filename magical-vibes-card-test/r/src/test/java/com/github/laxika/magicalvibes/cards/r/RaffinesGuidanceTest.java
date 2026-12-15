@@ -66,7 +66,7 @@ class RaffinesGuidanceTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromGraveyardTargeting(player1, 0, creature.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Not enough mana to pay graveyard cast cost");
+                .hasMessageContaining("Not enough mana to pay");
 
         harness.assertInGraveyard(player1, "Raffine's Guidance");
         assertThat(gd.stack).isEmpty();
@@ -83,7 +83,7 @@ class RaffinesGuidanceTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromGraveyardTargeting(player1, 0, creature.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Cannot cast sorcery-speed spell from graveyard now");
+                .hasMessageContaining("Cannot cast sorcery-speed spell from a graveyard now");
 
         harness.assertInGraveyard(player1, "Raffine's Guidance");
         assertThat(gd.stack).isEmpty();

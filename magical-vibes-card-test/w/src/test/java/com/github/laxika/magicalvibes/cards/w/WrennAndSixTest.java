@@ -253,7 +253,8 @@ class WrennAndSixTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SnowCoveredForest()));
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.castRetrace(player1, 0, 0, player2.getId());
+        harness.castFromGraveyardThrough("retrace",
+                () -> harness.castRetrace(player1, 0, 0, player2.getId()));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 19);

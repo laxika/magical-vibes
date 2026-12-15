@@ -113,4 +113,22 @@ class VeneratedLoxodonTest extends BaseCardTest {
         assertThat(survivingConvoker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(dyingConvoker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
+
+    @Test
+    @DisplayName("Cast from exile with convoke, puts a +1/+1 counter on each creature that convoked it")
+    void putsCountersOnConvokeCreaturesWhenCastFromExile() {
+        Permanent firstConvokeCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent secondConvokeCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent thirdConvokeCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        VeneratedLoxodon loxodon = exileWithPlayPermission(player1, new VeneratedLoxodon());
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        harness.castFromExileWithConvoke(player1, loxodon.getId(), List.of(firstConvokeCreature.getId(),
+                secondConvokeCreature.getId(), thirdConvokeCreature.getId()));
+        resolveAllTriggers();
+
+        assertThat(firstConvokeCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(secondConvokeCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(thirdConvokeCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
 }

@@ -200,7 +200,6 @@ class DisruptionProtocolTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Iron Apprentice");
     }
 
-
     @Nested
     @DisplayName("Choosing how to pay the additional cost")
     class AdditionalCostChoice {
@@ -265,7 +264,7 @@ class DisruptionProtocolTest extends BaseCardTest {
 
             new PlayCardRequestDispatchService(gs).dispatch(gd, player2, PlayCardRequest.forCard(0)
                     .targetId(bears.getId()).fromExileCardId(protocol.getId())
-                    .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of(artifact.getId()))).build());
+                    .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(artifact.getId()))).build());
 
             assertThat(artifact.isTapped()).isTrue();
             assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
@@ -284,7 +283,7 @@ class DisruptionProtocolTest extends BaseCardTest {
 
             new PlayCardRequestDispatchService(gs).dispatch(gd, player2, PlayCardRequest.forCard(0)
                     .targetId(bears.getId()).fromLibraryTop(true)
-                    .pay(CostPayment.permanents(CostId.ALTERNATIVE_COST, List.of(artifact.getId()))).build());
+                    .pay(CostPayment.permanents(CostId.ADDITIONAL_COST_SACRIFICE, List.of(artifact.getId()))).build());
 
             assertThat(artifact.isTapped()).isTrue();
             assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();

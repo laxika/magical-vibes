@@ -53,7 +53,7 @@ class TwilightsCallTest extends BaseCardTest {
         harness.setHand(player1, List.of(spell));
         harness.addMana(player1, ManaColor.BLACK, 8);
 
-        harness.castWithAlternateCost(player1, 0, (java.util.UUID) null);
+        harness.castSorcery(player1, 0, 0);
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
@@ -104,7 +104,7 @@ class TwilightsCallTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, (java.util.UUID) null))
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, 0))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Twilight's Call");

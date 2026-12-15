@@ -3029,7 +3029,7 @@ public abstract class AiDecisionEngine {
                 && pending.cardToCast().getId().equals(card.getId())) {
             return true;
         }
-        return stoppedCastOf(gameData.graveyardTargetOperation.zoneCastReplay, card)
+        return stoppedCastOf(gameData.graveyardTargetOperation.stoppedCast, card)
                 || stoppedCastOf(gameData.pendingDeathReplacementChoiceReplay, card);
     }
 

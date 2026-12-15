@@ -230,7 +230,8 @@ class WrennAndRealmbreakerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.castFromGraveyard(player1, gd.playerGraveyards.get(player1.getId()).indexOf(beggar));
+        harness.castFromGraveyardThrough("filtered-permission",
+                () -> harness.castFromGraveyard(player1, gd.playerGraveyards.get(player1.getId()).indexOf(beggar)));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Beloved Beggar");

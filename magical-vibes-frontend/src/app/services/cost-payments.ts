@@ -1,7 +1,8 @@
 /** Which cost of a cast a {@link CostPayment} pays; the server's `CostId`. */
 export type CostId = 'SACRIFICE' | 'ALTERNATIVE_COST' | 'GRAVEYARD_EXILE' | 'DISCARD' | 'DISCARDS'
   | 'IMPOSED_SACRIFICE' | 'ADDITIONAL_COST_SACRIFICE' | 'ALTERNATIVE_COST_DISCARD' | 'BEHOLD' | 'BEHOLD_SELECTION'
-  | 'CASUALTY' | 'CONSPIRE' | 'SPLICE' | 'TAP' | 'RETRACE_DISCARD' | 'COUNTER_REMOVAL' | 'KICKER' | 'REPEATED_COST';
+  | 'CASUALTY' | 'CONSPIRE' | 'SPLICE' | 'TAP' | 'RETRACE_DISCARD' | 'COUNTER_REMOVAL' | 'KICKER' | 'REPEATED_COST'
+  | 'PERMISSION_SACRIFICE';
 
 /** The objects a PLAY_CARD request names to pay one of its costs; the server's `CostPayment`. */
 export interface CostPayment {

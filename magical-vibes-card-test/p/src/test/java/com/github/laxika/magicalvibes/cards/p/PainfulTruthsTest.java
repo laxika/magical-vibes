@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -81,5 +82,24 @@ class PainfulTruthsTest extends BaseCardTest {
         harness.setLife(player1, 20);
 
         harness.castAndResolveSorcery(player1, 0, List.of());
+    }
+
+    @Test
+    @CardUsed(FutureSight.class)
+    @DisplayName("Cast from the top of the library, converge counts the colors spent")
+    void convergeCountsColorsSpentFromLibraryTop() {
+        harness.addToBattlefield(player1, new FutureSight());
+        harness.setLibrary(player1, List.of(new PainfulTruths(), new PainfulTruths(), new PainfulTruths(),
+                new PainfulTruths()));
+        harness.setHand(player1, List.of());
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.setLife(player1, 20);
+
+        harness.castAndResolveFromLibraryTop(player1);
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
+        harness.assertLife(player1, 17);
     }
 }

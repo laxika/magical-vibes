@@ -110,7 +110,8 @@ class UnderworldChargerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castFromGraveyard(player1, charger.getId());
+        harness.castFromGraveyardThrough("card-permission",
+                () -> harness.castFromGraveyard(player1, charger.getId()));
         resolveAllTriggers();
 
         Permanent permanent = findPermanent(player1, "Underworld Charger");

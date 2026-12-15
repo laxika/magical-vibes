@@ -15,14 +15,19 @@ import java.util.Optional;
  */
 public record GraveyardCastPermission(Kind kind, String manaCost) {
 
-    /** What lets a card be cast from a graveyard, in the order a cast that names none falls back through them. */
+    /** What lets a card be cast from a graveyard, in the order the view lists them. */
     public enum Kind {
         /** The card's own flashback (CR 702.34a), an aftermath half's included. */
         FLASHBACK("flashback", "Flashback"),
         /** The card's disturb, casting its back face (CR 702.146a). */
         DISTURB("disturb", "Disturb"),
-        /** Harmonize, printed or granted (CR 702.180a). */
+        /** The card's printed harmonize (CR 702.180a). */
         HARMONIZE("harmonize", "Harmonize"),
+        /**
+         * Harmonize an effect granted the card, whose cost is the card's mana cost (Songcrafter Mage): a harmonize
+         * ability of its own beside a printed one, which a cast names between (CR 601.2b, 118.9a).
+         */
+        GRANTED_HARMONIZE("granted-harmonize", "Granted harmonize"),
         /** Jump-start, printed or granted (CR 702.133a). */
         JUMP_START("jump-start", "Jump-start"),
         /** Retrace, printed or granted (CR 702.81a). */
@@ -45,7 +50,12 @@ public record GraveyardCastPermission(Kind kind, String manaCost) {
          */
         FILTERED_PERMISSION("filtered-permission", "Permission"),
         /** "You may cast the top instant or sorcery card of your graveyard" (Bösium Strip). */
-        TOP_OF_GRAVEYARD("top-of-graveyard", "Top of graveyard");
+        TOP_OF_GRAVEYARD("top-of-graveyard", "Top of graveyard"),
+        /**
+         * An effect's "you may cast it from your graveyard as an Adventure" for this one card (Mosswood Dreadknight):
+         * it casts only the card's Adventure (CR 716.3a).
+         */
+        ADVENTURE("adventure", "Adventure");
 
         private final String id;
         private final String label;

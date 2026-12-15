@@ -75,7 +75,8 @@ class UnderworldRageHoundTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.castFromGraveyard(player1, 0);
+        harness.castFromGraveyardThrough("play-permission",
+                () -> harness.castFromGraveyard(player1, 0));
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Underworld Rage-Hound")

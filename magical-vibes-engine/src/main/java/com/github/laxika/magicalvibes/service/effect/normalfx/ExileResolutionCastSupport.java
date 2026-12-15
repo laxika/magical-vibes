@@ -236,20 +236,24 @@ public class ExileResolutionCastSupport {
     }
 
     /**
-     * Makes again a cast made while something resolves that stopped before paying anything to ask for its graveyard
-     * targets (CR 601.2c, 601.2h), announcing {@code chosenCardIds} as them, and does what its
-     * {@link GameData.ResolutionCastFollowUp} names; the paused resolution then goes on. A cast that can't be made now,
-     * its cost no longer payable, isn't made: an offer's "if you don't" follows, or else the card is put back as it was
-     * ({@link #undoUncastCard}). A cast that is made is followed by the ability's "if you do" riders (CR 608.2c).
+     * Makes again a cast made while something resolves that stopped before paying anything to ask a question (its
+     * graveyard targets, a death replacement, the kind of counter a cost removes), with the answer the replay now
+     * announces, and does what its {@link GameData.ResolutionCastFollowUp} names; the paused resolution then goes on.
+     * A cast that stops again waits for the next answer. A cast that can't be made now isn't made: an offer's "if you
+     * don't" follows, or else the card is put back as it was ({@link #undoUncastCard}). A cast that is made is followed
+     * by the ability's "if you do" riders (CR 608.2c).
      */
-    public void completeCastAfterGraveyardTargets(GameData gameData, GameData.ExileCastReplay replay,
-                                                  List<UUID> chosenCardIds) {
-        GameData.ResolutionCastFollowUp followUp = replay.resolutionFollowUp();
-        ExiledCardEntry exiledEntry = gameData.findExiledCard(replay.exileCardId());
-        Card castCard = exiledEntry == null ? null : exiledEntry.card();
+    public void completeStoppedCast(GameData gameData, GameData.SpellCastReplay replay) {
+        GameData.ResolutionCastFollowUp followUp = replay.castSource().resolution().followUp();
+        UUID cardId = replay.castCardId();
         UUID playerId = replay.player().getId();
+        ExiledCardEntry exiledEntry = gameData.findExiledCard(cardId);
+        Card castCard = exiledEntry != null ? exiledEntry.card()
+                : com.github.laxika.magicalvibes.service.OutsideGameCards.view(gameData, playerId).stream()
+                        .filter(card -> card.getId().equals(cardId)).findFirst().orElse(null);
+        boolean cast;
         try {
-            spellCastingService.completeZoneCastAfterGraveyardTargets(gameData, replay, chosenCardIds);
+            cast = spellCastingService.castResolutionReplay(gameData, replay);
         } catch (IllegalStateException ex) {
             log.info("Game {} - {} could not cast a card from exile during a resolution",
                     gameData.id, replay.player().getUsername());
@@ -257,8 +261,11 @@ public class ExileResolutionCastSupport {
                 notCast(gameData, followUp.ifNotCastEffect());
                 return;
             }
-            undoUncastCard(gameData, replay);
+            undoUncastCard(gameData, cardId, replay.castSource().resolution().copy());
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            return;
+        }
+        if (!cast) {
             return;
         }
         if (castCard != null) {
@@ -275,11 +282,10 @@ public class ExileResolutionCastSupport {
      * permission spent; a copy ceases to exist (CR 707.10a); a card cast from exile stays exiled without the cost
      * change the offer gave it.
      */
-    private void undoUncastCard(GameData gameData, GameData.ExileCastReplay replay) {
-        UUID cardId = replay.exileCardId();
+    private void undoUncastCard(GameData gameData, UUID cardId, boolean copy) {
         if (gameData.mayPlayFromOutsideGame(cardId)) {
             gameData.spendPlayFromOutsideGame(cardId);
-        } else if (replay.copy()) {
+        } else if (copy) {
             ExiledCardEntry copyEntry = gameData.findExiledCard(cardId);
             gameData.removeFromExile(cardId);
             if (copyEntry != null) {

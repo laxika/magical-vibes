@@ -142,7 +142,8 @@ class FlashbackTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
         harness.castAndResolveInstant(player1, 0, bump.getId());
-        harness.castAndResolveFlashback(player1, 0, player2.getId());
+        harness.castFromGraveyardThrough("granted-flashback",
+                () -> harness.castAndResolveFlashback(player1, 0, player2.getId()));
 
         harness.assertLife(player2, 17);
         assertThat(gd.exiledCards).anyMatch(entry -> entry.card().getId().equals(bump.getId()));

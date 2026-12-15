@@ -1,0 +1,141 @@
+package com.github.laxika.magicalvibes.model;
+
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * Where a spell cast through the hand's cast pipeline is cast from, when that isn't the caster's hand or command zone:
+ * set on
+ * {@link GameData#castSource} around the cast, so the pipeline reads its card through
+ * {@link GameData#castingSourceCards} and its zone through {@link GameData#castingSourceZone} (CR 601.2a). Plain data,
+ * so a stopped cast keeps it in its {@link GameData.SpellCastReplay} and a simulation copy shares it.
+ */
+public sealed interface CastSource {
+
+    /** The zone the spell is cast from. */
+    Zone zone();
+
+    /** How the cast is made while an effect resolves ({@link ResolutionCast}), or {@code null} for a player's own cast. */
+    default ResolutionCast resolution() {
+        return null;
+    }
+
+    /**
+     * A cast an effect instructs or allows while it resolves (CR 608.2g): it is cast through the casting steps, with no
+     * timing of its own to meet and no player getting priority after it, and the resolution goes on afterwards.
+     * {@code copy} casts a copy of a card the effect made in exile, which ceases to exist if it isn't cast
+     * (CR 707.10a); {@code putOnBottomOfOwnersLibrary} puts the spell on the bottom of its owner's library instead of
+     * into a graveyard; {@code followUp} is what happens if it is cast or isn't ("if you do", "if you don't").
+     */
+    record ResolutionCast(boolean copy, boolean putOnBottomOfOwnersLibrary, GameData.ResolutionCastFollowUp followUp) {
+        public ResolutionCast {
+            Objects.requireNonNull(followUp, "followUp");
+        }
+    }
+
+    /**
+     * The top card of {@code libraryOwnerId}'s library, which another player's library may be when a permission opens
+     * it (Windriddle Palaces, Xanathar, Guild Kingpin).
+     */
+    record LibraryTop(UUID libraryOwnerId) implements CastSource {
+        public LibraryTop {
+            Objects.requireNonNull(libraryOwnerId, "libraryOwnerId");
+        }
+
+        @Override
+        public Zone zone() {
+            return Zone.LIBRARY;
+        }
+    }
+
+    /**
+     * The card {@code cardId}, which a permission lets its caster cast from exile (CR 601.3): {@code zone} is the zone
+     * it is cast from, exile or, for a copy of a card waiting in exile, the zone the copy was created in (CR 707.12).
+     * The card stays in exile, its permissions with it, until the cast is complete, and the cast reads it through
+     * {@link GameData#castSourceSlot}. {@code resolution} is set for a cast made while an effect resolves.
+     */
+    record Exile(UUID cardId, Zone zone, ResolutionCast resolution) implements CastSource {
+        public Exile {
+            Objects.requireNonNull(cardId, "cardId");
+            Objects.requireNonNull(zone, "zone");
+        }
+
+        /** A player's own cast of {@code cardId} from {@code zone}. */
+        public Exile(UUID cardId, Zone zone) {
+            this(cardId, zone, null);
+        }
+    }
+
+    /**
+     * The card {@code cardId} outside the game, in its owner's sideboard (CR 400.11a), which a permission lets its
+     * owner play this turn or an effect lets them cast while it resolves ({@code resolution}). The card stays outside
+     * the game until the cast is complete, and the cast reads it through {@link GameData#castSourceSlot}.
+     */
+    record OutsideGame(UUID cardId, ResolutionCast resolution) implements CastSource {
+        public OutsideGame {
+            Objects.requireNonNull(cardId, "cardId");
+        }
+
+        @Override
+        public Zone zone() {
+            return Zone.OUTSIDE_GAME;
+        }
+    }
+
+    /**
+     * The face-down permanent {@code permanentId}, a spellmorph card its controller casts from the battlefield for its
+     * mana cost. The permanent stays on the battlefield until the cast is complete, and the cast reads its card through
+     * {@link GameData#castSourceSlot}.
+     */
+    record Battlefield(UUID permanentId) implements CastSource {
+        public Battlefield {
+            Objects.requireNonNull(permanentId, "permanentId");
+        }
+
+        @Override
+        public Zone zone() {
+            return Zone.BATTLEFIELD;
+        }
+    }
+
+    /**
+     * The card {@code cardId} in {@code ownerId}'s graveyard, which its caster casts through the graveyard cast
+     * permission {@code permissionId} ({@link GraveyardCastPermission#id()}, CR 601.3). The card leaves the graveyard as
+     * the cast begins (CR 601.2a) and the cast reads it through {@link GameData#castSourceSlot}; a cast that stops or
+     * fails puts it back where it was (CR 734.1). What gave that permission is found while the card is still in the
+     * graveyard: {@code grantSourceId}, the permanent, plane or effect source that grants it ({@code null} when none or
+     * not tracked), and {@code grant}, the grant itself with its riders ({@code null} when the permission has none).
+     * {@code backFace} says that the card is cast as its back face (its Adventure, CR 716.3a; a modal double-faced
+     * card's back face, CR 712.8c), whose characteristics alone the permission is checked with.
+     */
+    record Graveyard(UUID ownerId, UUID cardId, String permissionId, UUID grantSourceId, CardEffect grant,
+                     boolean backFace) implements CastSource {
+        public Graveyard {
+            Objects.requireNonNull(ownerId, "ownerId");
+            Objects.requireNonNull(cardId, "cardId");
+            Objects.requireNonNull(permissionId, "permissionId");
+        }
+
+        /** One cast as the card's front face. */
+        public Graveyard(UUID ownerId, UUID cardId, String permissionId, UUID grantSourceId, CardEffect grant) {
+            this(ownerId, cardId, permissionId, grantSourceId, grant, false);
+        }
+
+        /** One through a permission that has no grant to remember. */
+        public Graveyard(UUID ownerId, UUID cardId, String permissionId) {
+            this(ownerId, cardId, permissionId, null, null);
+        }
+
+        /** This source, cast as the card's back face. */
+        public Graveyard asBackFace() {
+            return new Graveyard(ownerId, cardId, permissionId, grantSourceId, grant, true);
+        }
+
+        @Override
+        public Zone zone() {
+            return Zone.GRAVEYARD;
+        }
+    }
+}
