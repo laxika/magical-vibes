@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -72,7 +74,8 @@ class WightTest extends BaseCardTest {
 
         resolveCombatAndTrigger();
 
-        assertThat(gd.cardsExiledFromGraveyardThisTurn).contains(blocker.getCard().getId());
+        assertThat(ZoneMoveHistory.stayedSinceArrival(gd.turnHistory(), blocker.getCard().getId(), Zone.EXILE,
+                move -> move.from() == Zone.GRAVEYARD)).isTrue();
     }
 
     @Test

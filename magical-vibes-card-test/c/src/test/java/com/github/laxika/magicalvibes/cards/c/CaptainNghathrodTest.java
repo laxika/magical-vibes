@@ -10,11 +10,11 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashSet;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -105,10 +105,8 @@ class CaptainNghathrodTest extends BaseCardTest {
     void endStepReturnsOnlyAQualifyingCardPutIntoGraveyardFromLibrary() {
         Card eligible = new GrizzlyBears();
         Card ineligible = new GrizzlyBears();
-        harness.setGraveyard(player2, List.of(ineligible, eligible));
-        gd.cardsPutIntoGraveyardFromLibraryThisTurn
-                .computeIfAbsent(player2.getId(), ignored -> new HashSet<>())
-                .add(eligible.getId());
+        harness.setGraveyard(player2, List.of(ineligible));
+        putIntoGraveyardFromLibrary(player2, eligible);
         harness.addToBattlefield(player1, new CaptainNghathrod());
 
         advanceToEndStep(player1);
@@ -155,10 +153,7 @@ class CaptainNghathrodTest extends BaseCardTest {
     @Test
     void doesNotReanimateFromItsControllersGraveyard() {
         Card creature = new GrizzlyBears();
-        harness.setGraveyard(player1, List.of(creature));
-        gd.cardsPutIntoGraveyardFromLibraryThisTurn
-                .computeIfAbsent(player1.getId(), ignored -> new HashSet<>())
-                .add(creature.getId());
+        putIntoGraveyardFromLibrary(player1, creature);
         harness.addToBattlefield(player1, new CaptainNghathrod());
 
         advanceToEndStep(player1);
@@ -172,10 +167,7 @@ class CaptainNghathrodTest extends BaseCardTest {
     @Test
     void doesNotTriggerAtAnOpponentsEndStep() {
         Card creature = new GrizzlyBears();
-        harness.setGraveyard(player2, List.of(creature));
-        gd.cardsPutIntoGraveyardFromLibraryThisTurn
-                .computeIfAbsent(player2.getId(), ignored -> new HashSet<>())
-                .add(creature.getId());
+        putIntoGraveyardFromLibrary(player2, creature);
         harness.addToBattlefield(player1, new CaptainNghathrod());
 
         advanceToEndStep(player2);
@@ -183,6 +175,11 @@ class CaptainNghathrodTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(creature);
+    }
+
+    private void putIntoGraveyardFromLibrary(Player player, Card card) {
+        gd.rulesEvents.track(card, player.getId(), Zone.LIBRARY);
+        gd.playerGraveyards.get(player.getId()).add(card);
     }
 
     private void advanceToEndStep(Player activePlayer) {

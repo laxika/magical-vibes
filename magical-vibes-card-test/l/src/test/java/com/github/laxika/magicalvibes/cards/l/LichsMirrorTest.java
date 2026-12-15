@@ -13,6 +13,8 @@ import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -270,7 +272,7 @@ class LichsMirrorTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         // "If one or more cards left your graveyard this turn" must see the reset.
-        assertThat(gd.playersWhoseCardsLeftGraveyardThisTurn).contains(p1);
+        assertThat(ZoneMoveHistory.departures(gd.turnHistory(), p1, Zone.GRAVEYARD)).hasSize(3);
     }
 
     @Test

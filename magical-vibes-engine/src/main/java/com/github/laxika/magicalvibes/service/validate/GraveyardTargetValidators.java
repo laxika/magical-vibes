@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithImprintedCardPredicate;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
 import com.github.laxika.magicalvibes.service.effect.ValidatesTarget;
@@ -111,17 +112,16 @@ public class GraveyardTargetValidators {
         }
         if (effect.targetPutIntoGraveyardFromAnywhereThisTurn()) {
             boolean tracked = graveyardOwnerId != null
-                    && ctx.gameData().cardsPutIntoGraveyardFromAnywhereThisTurn
-                            .getOrDefault(graveyardOwnerId, Set.of())
-                            .contains(ctx.targetId());
+                    && ZoneMoveHistory.inGraveyardSinceArrival(ctx.gameData().turnHistory(), graveyardOwnerId,
+                            ctx.targetId(), move -> true);
             if (!tracked) {
                 throw new IllegalStateException("Target must be a card put into a graveyard this turn");
             }
         }
         if (effect.targetPutIntoGraveyardFromLibraryThisTurn()) {
             boolean milled = graveyardOwnerId != null
-                    && ctx.gameData().cardsPutIntoGraveyardFromLibraryThisTurn
-                    .getOrDefault(graveyardOwnerId, Set.of()).contains(ctx.targetId());
+                    && ZoneMoveHistory.inGraveyardSinceArrival(ctx.gameData().turnHistory(), graveyardOwnerId,
+                    ctx.targetId(), ZoneMoveHistory.CardMove::fromLibrary);
             if (!milled) {
                 throw new IllegalStateException(
                         "Target must be a card put into a graveyard from a library this turn");
@@ -129,8 +129,8 @@ public class GraveyardTargetValidators {
         }
         if (effect.targetMilledThisTurn()) {
             boolean milled = graveyardOwnerId != null
-                    && ctx.gameData().cardsMilledThisTurn
-                    .getOrDefault(graveyardOwnerId, Set.of()).contains(ctx.targetId());
+                    && ZoneMoveHistory.inGraveyardSinceArrival(ctx.gameData().turnHistory(), graveyardOwnerId,
+                    ctx.targetId(), ZoneMoveHistory.CardMove::milled);
             if (!milled) {
                 throw new IllegalStateException("Target must be a card milled this turn");
             }
@@ -139,8 +139,8 @@ public class GraveyardTargetValidators {
             boolean discardedOrMilled = graveyardOwnerId != null
                     && (ctx.gameData().cardsDiscardedOrCycledThisTurn
                     .getOrDefault(graveyardOwnerId, Set.of()).contains(ctx.targetId())
-                    || ctx.gameData().cardsPutIntoGraveyardFromLibraryThisTurn
-                    .getOrDefault(graveyardOwnerId, Set.of()).contains(ctx.targetId()));
+                    || ZoneMoveHistory.inGraveyardSinceArrival(ctx.gameData().turnHistory(), graveyardOwnerId,
+                    ctx.targetId(), ZoneMoveHistory.CardMove::fromLibrary));
             if (!discardedOrMilled) {
                 throw new IllegalStateException(
                         "Target must have been discarded or put into a graveyard from a library this turn");

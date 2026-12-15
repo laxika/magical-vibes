@@ -9,11 +9,11 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashSet;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,13 +50,9 @@ class KaghaShadowArchdruidTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KaghaShadowArchdruid());
         Card first = new GrizzlyBears();
         Card second = new GrizzlyBears();
-        harness.setGraveyard(player1, List.of(first, second));
-        gd.cardsPutIntoGraveyardFromLibraryThisTurn
-                .computeIfAbsent(player1.getId(), ignored -> new HashSet<>())
-                .add(first.getId());
-        gd.cardsPutIntoGraveyardFromLibraryThisTurn
-                .get(player1.getId())
-                .add(second.getId());
+        harness.setGraveyard(player1, List.of());
+        putIntoGraveyardFromLibrary(first);
+        putIntoGraveyardFromLibrary(second);
         harness.setHand(player1, List.of());
         harness.addMana(player1, ManaColor.GREEN, 4);
         prepareMainPhase();
@@ -85,10 +81,8 @@ class KaghaShadowArchdruidTest extends BaseCardTest {
     void playsAQualifyingLandFromGraveyard() {
         Forest forest = new Forest();
         harness.addToBattlefield(player1, new KaghaShadowArchdruid());
-        harness.setGraveyard(player1, List.of(forest));
-        gd.cardsPutIntoGraveyardFromLibraryThisTurn
-                .computeIfAbsent(player1.getId(), ignored -> new HashSet<>())
-                .add(forest.getId());
+        harness.setGraveyard(player1, List.of());
+        putIntoGraveyardFromLibrary(forest);
         prepareMainPhase();
 
         harness.playGraveyardLand(player1, 0);
@@ -232,6 +226,11 @@ class KaghaShadowArchdruidTest extends BaseCardTest {
         resolveAllTriggers();
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
+    }
+
+    private void putIntoGraveyardFromLibrary(Card card) {
+        gd.rulesEvents.track(card, player1.getId(), Zone.LIBRARY);
+        gd.playerGraveyards.get(player1.getId()).add(card);
     }
 
     private void prepareMainPhase() {

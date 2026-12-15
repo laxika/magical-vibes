@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.service.exile.ExileService;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -210,6 +211,7 @@ class GameDataExileTrackingTest {
     @Test
     @DisplayName("A stopped or failed cast puts the same exile entry back at its position")
     void puttingBackRestoresTheSameEntryInPlace() {
+        gd.activePlayerId = ownerId;
         Card first = card("First");
         Card cast = card("Cast");
         Card last = card("Last");
@@ -217,7 +219,7 @@ class GameDataExileTrackingTest {
         gd.addToExile(ownerId, cast);
         gd.addToExile(ownerId, last);
         ExiledCardEntry entry = gd.findExiledCard(cast.getId());
-        int exiledThisTurn = gd.cardsExiledThisTurn;
+        int exiledThisTurn = ZoneMoveHistory.countArrivals(gd.turnHistory(), null, Zone.EXILE, move -> true);
 
         gd.takeOutExiledCastCard(entry);
         gd.putBackExiledCastCard();
@@ -225,7 +227,8 @@ class GameDataExileTrackingTest {
         assertThat(gd.exiledCards.get(1)).isSameAs(entry);
         assertThat(gd.getPlayerExiledCards(ownerId)).containsExactly(first, cast, last);
         assertThat(gd.castSourceExiledEntry).isNull();
-        assertThat(gd.cardsExiledThisTurn).isEqualTo(exiledThisTurn);
+        assertThat(ZoneMoveHistory.countArrivals(gd.turnHistory(), null, Zone.EXILE, move -> true))
+                .isEqualTo(exiledThisTurn);
     }
 
     @Test

@@ -5,10 +5,12 @@ import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.model.rules.TurnHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -143,15 +145,35 @@ class GameDataTurnHistoryTest {
     void beginGameRecordsClearsLastTurnRecords() {
         gd.spellsCastLastTurn.put(playerId, 2);
         gd.lifeLostLastTurn.put(playerId, 3);
-        gd.cardsExiledThisTurn = 4;
         sacrifice(new Card());
 
         gd.beginGameRecords();
 
         assertThat(gd.spellsCastLastTurn).isEmpty();
         assertThat(gd.lifeLostLastTurn).isEmpty();
-        assertThat(gd.cardsExiledThisTurn).isZero();
         assertThat(gd.turnHistory().isEmpty()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A card put into a hand or a graveyard is recorded as it arrives, with the zone it came from")
+    void cardArrivalsAreRecorded() {
+        Card card = new Card();
+        gd.playerDecks.put(playerId, new ArrayList<>(List.of(card)));
+        gd.playerDecks.get(playerId).remove(card);
+        gd.playerHands.put(playerId, new ArrayList<>());
+        gd.playerHands.get(playerId).add(card);
+
+        assertThat(ZoneMoveHistory.stayedSinceArrival(gd.turnHistory(), card.getId(), Zone.HAND,
+                ZoneMoveHistory.CardMove::fromLibrary)).isTrue();
+
+        gd.playerHands.get(playerId).remove(card);
+        gd.playerGraveyards.put(playerId, new ArrayList<>());
+        gd.playerGraveyards.get(playerId).add(card);
+
+        assertThat(ZoneMoveHistory.inGraveyardSinceArrival(gd.turnHistory(), playerId, card.getId(),
+                move -> move.from() == Zone.HAND)).isTrue();
+        assertThat(ZoneMoveHistory.stayedSinceArrival(gd.turnHistory(), card.getId(), Zone.HAND, move -> true))
+                .isFalse();
     }
 
     private Permanent sacrifice(Card card) {

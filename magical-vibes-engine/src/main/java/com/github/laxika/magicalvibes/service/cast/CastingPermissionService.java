@@ -116,6 +116,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import com.github.laxika.magicalvibes.model.effect.MayCastTopInstantOrSorceryFromGraveyardUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantFlashToNextMatchingSpellEffect;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 
 /**
  * Single source of truth for whether a player may cast a given spell: per-turn spell limits,
@@ -1896,8 +1897,8 @@ public class CastingPermissionService {
             return false;
         }
         return (!permission.onlyCardsPutIntoGraveyardFromLibraryThisTurn()
-                || gameData.cardsPutIntoGraveyardFromLibraryThisTurn
-                .getOrDefault(graveyardOwnerId, Set.of()).contains(card.getId()));
+                || ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), graveyardOwnerId, card.getId(),
+                ZoneMoveHistory.CardMove::fromLibrary));
     }
 
     /**
@@ -2056,9 +2057,8 @@ public class CastingPermissionService {
     private boolean cardWasPutIntoGraveyardFromLibraryThisTurn(GameData gameData, Card card) {
         UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, card.getId());
         return graveyardOwnerId != null
-                && gameData.cardsPutIntoGraveyardFromLibraryThisTurn
-                .getOrDefault(graveyardOwnerId, Set.of())
-                .contains(card.getId());
+                && ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), graveyardOwnerId, card.getId(),
+                ZoneMoveHistory.CardMove::fromLibrary);
     }
 
     /**

@@ -5,6 +5,9 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -30,7 +33,7 @@ class GauFeralYouthTest extends BaseCardTest {
     void dealsPowerDamageAtEndStepAfterCardLeavesGraveyard() {
         Permanent gau = addReadyGau();
         gau.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        gd.playersWhoseCardsLeftGraveyardThisTurn.add(player1.getId());
+        cardLeavesGraveyard(player1);
 
         advanceToEndStep();
         harness.passBothPriorities();
@@ -52,7 +55,7 @@ class GauFeralYouthTest extends BaseCardTest {
     @Test
     void triggersDuringOpponentsEndStepForItsControllersGraveyard() {
         addReadyGau();
-        gd.playersWhoseCardsLeftGraveyardThisTurn.add(player1.getId());
+        cardLeavesGraveyard(player1);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
 
@@ -67,7 +70,7 @@ class GauFeralYouthTest extends BaseCardTest {
     @Test
     void opponentsGraveyardDoesNotSatisfyCondition() {
         addReadyGau();
-        gd.playersWhoseCardsLeftGraveyardThisTurn.add(player2.getId());
+        cardLeavesGraveyard(player2);
 
         advanceToEndStep();
 
@@ -78,7 +81,7 @@ class GauFeralYouthTest extends BaseCardTest {
     @Test
     void damageUsesPowerWhenAbilityResolves() {
         Permanent gau = addReadyGau();
-        gd.playersWhoseCardsLeftGraveyardThisTurn.add(player1.getId());
+        cardLeavesGraveyard(player1);
         advanceToEndStep();
         assertThat(gd.stack).hasSize(1);
         gau.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
@@ -91,7 +94,7 @@ class GauFeralYouthTest extends BaseCardTest {
     @Test
     void damageUsesLastKnownPowerAfterGauLeavesBattlefield() {
         Permanent gau = addReadyGau();
-        gd.playersWhoseCardsLeftGraveyardThisTurn.add(player1.getId());
+        cardLeavesGraveyard(player1);
         advanceToEndStep();
         assertThat(gd.stack).hasSize(1);
         gau.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
@@ -148,5 +151,11 @@ class GauFeralYouthTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.END_STEP);
+    }
+
+    private void cardLeavesGraveyard(Player player) {
+        Card card = new Card();
+        gd.rulesEvents.track(card, player.getId(), Zone.GRAVEYARD);
+        gd.addToExile(player.getId(), card);
     }
 }

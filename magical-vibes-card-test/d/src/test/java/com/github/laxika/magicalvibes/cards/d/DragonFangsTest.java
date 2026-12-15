@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -111,7 +113,7 @@ class DragonFangsTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Dragon Fangs");
         harness.assertNotOnBattlefield(player1, "Dragon Fangs");
-        assertThat(gd.playersWhoseCardsLeftGraveyardThisTurn).doesNotContain(player1.getId());
+        assertThat(ZoneMoveHistory.departures(gd.turnHistory(), player1.getId(), Zone.GRAVEYARD)).isEmpty();
         assertThat(gd.permanentsPutIntoGraveyardFromBattlefieldThisTurn).isEqualTo(deathsBeforeReturn);
     }
 

@@ -65,6 +65,7 @@ import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.model.amount.ManaSpentToCast;
 import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -1490,26 +1491,26 @@ public class TriggeredAbilityQueueService {
                         continue;
                     }
                     if (returnEffect != null && returnEffect.targetMilledThisTurn()
-                            && !gameData.cardsMilledThisTurn
-                                    .getOrDefault(playerId, Set.of()).contains(graveyardCard.getId())) {
+                            && !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), playerId,
+                                    graveyardCard.getId(), ZoneMoveHistory.CardMove::milled)) {
                         continue;
                     }
                     if (returnEffect != null && returnEffect.targetPutIntoGraveyardFromAnywhereThisTurn()
-                            && !gameData.cardsPutIntoGraveyardFromAnywhereThisTurn
-                                    .getOrDefault(playerId, Set.of()).contains(graveyardCard.getId())) {
+                            && !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), playerId,
+                                    graveyardCard.getId(), move -> true)) {
                         continue;
                     }
                     if (returnEffect != null && returnEffect.targetPutIntoGraveyardFromLibraryThisTurn()
-                            && !gameData.cardsPutIntoGraveyardFromLibraryThisTurn
-                                    .getOrDefault(playerId, Set.of()).contains(graveyardCard.getId())) {
+                            && !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), playerId,
+                                    graveyardCard.getId(), ZoneMoveHistory.CardMove::fromLibrary)) {
                         continue;
                     }
                     if (returnEffect != null
                             && returnEffect.targetDiscardedOrPutIntoGraveyardFromLibraryThisTurn()
                             && !gameData.cardsDiscardedOrCycledThisTurn
                                     .getOrDefault(playerId, Set.of()).contains(graveyardCard.getId())
-                            && !gameData.cardsPutIntoGraveyardFromLibraryThisTurn
-                                    .getOrDefault(playerId, Set.of()).contains(graveyardCard.getId())) {
+                            && !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), playerId,
+                                    graveyardCard.getId(), ZoneMoveHistory.CardMove::fromLibrary)) {
                         continue;
                     }
                     if (manaValueEqualsX

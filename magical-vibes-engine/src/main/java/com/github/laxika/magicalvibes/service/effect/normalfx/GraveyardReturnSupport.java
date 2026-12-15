@@ -89,6 +89,7 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 
 /**
@@ -588,28 +589,28 @@ public class GraveyardReturnSupport {
                 : gameQueryService.findGraveyardOwnerById(gameData, card.getId());
         if (effect.targetPutIntoGraveyardFromAnywhereThisTurn()
                 && (cardOwnerId == null
-                || !gameData.cardsPutIntoGraveyardFromAnywhereThisTurn
-                .getOrDefault(cardOwnerId, Set.of()).contains(card.getId()))) {
+                || !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), cardOwnerId, card.getId(),
+                move -> true))) {
             return false;
         }
         if (effect.targetPutIntoGraveyardFromLibraryThisTurn()
                 && (cardOwnerId == null
-                || !gameData.cardsPutIntoGraveyardFromLibraryThisTurn
-                .getOrDefault(cardOwnerId, Set.of()).contains(card.getId()))) {
+                || !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), cardOwnerId, card.getId(),
+                ZoneMoveHistory.CardMove::fromLibrary))) {
             return false;
         }
         if (effect.targetMilledThisTurn()
                 && (cardOwnerId == null
-                || !gameData.cardsMilledThisTurn
-                .getOrDefault(cardOwnerId, Set.of()).contains(card.getId()))) {
+                || !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), cardOwnerId, card.getId(),
+                ZoneMoveHistory.CardMove::milled))) {
             return false;
         }
         if (effect.targetDiscardedOrPutIntoGraveyardFromLibraryThisTurn()
                 && (cardOwnerId == null
                 || (!gameData.cardsDiscardedOrCycledThisTurn
                 .getOrDefault(cardOwnerId, Set.of()).contains(card.getId())
-                && !gameData.cardsPutIntoGraveyardFromLibraryThisTurn
-                .getOrDefault(cardOwnerId, Set.of()).contains(card.getId())))) {
+                && !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), cardOwnerId, card.getId(),
+                ZoneMoveHistory.CardMove::fromLibrary)))) {
             return false;
         }
         if (effect.sourceChosenSubtype()) {
@@ -1069,7 +1070,8 @@ public class GraveyardReturnSupport {
                 trackedIds = gameData.cardsDiscardedOrCycledThisTurn.getOrDefault(controllerId, Set.of());
                 sourceLabel = "by cycling or discarding";
             } else if (effect.fromAnywhereThisTurn()) {
-                trackedIds = gameData.cardsPutIntoGraveyardFromAnywhereThisTurn.getOrDefault(controllerId, Set.of());
+                trackedIds = ZoneMoveHistory.cardIdsStayedSinceArrival(gameData.turnHistory(), controllerId,
+                        Zone.GRAVEYARD, move -> true);
                 sourceLabel = "from anywhere";
             } else if (effect.fromBattlefieldThisTurn()) {
                 trackedIds = gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn.getOrDefault(controllerId, Set.of());
@@ -1293,7 +1295,7 @@ public class GraveyardReturnSupport {
             UUID controllerId, UUID sourceCardId) {
         Map<UUID, Set<UUID>> trackedCardsByGraveyard = effect.fromBattlefieldThisTurn()
                 ? gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn
-                : gameData.cardsPutIntoGraveyardFromAnywhereThisTurn;
+                : ZoneMoveHistory.cardIdsInGraveyardsSinceArrival(gameData.turnHistory());
         returnTrackedCardsFromAllGraveyards(gameData, entry, effect, controllerId, sourceCardId,
                 trackedCardsByGraveyard, entry.getDescription() + " - no cards were put into graveyards from anywhere this turn.");
     }

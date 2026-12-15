@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.rules.PermanentChange;
 import com.github.laxika.magicalvibes.model.rules.PermanentChangeEvent;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.PermanentChangeTrigger;
 import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
@@ -208,7 +209,8 @@ public class ZoneChangeRequests {
             return gameData.tokensCreatedThisTurn.getOrDefault(controllerId, 0) <= events.size();
         }
         if (trigger.to() == Zone.GRAVEYARD && Triggers.LAND_CARD.equals(trigger.filter())) {
-            return gameData.landCardGraveyardEntriesThisTurn.getOrDefault(controllerId, 0) <= events.size();
+            return ZoneMoveHistory.countArrivals(gameData.turnHistory(), controllerId, Zone.GRAVEYARD,
+                    move -> move.card().hasType(CardType.LAND)) <= events.size();
         }
         throw new IllegalStateException("No zone-change matcher counts \"for the first time each turn\" of "
                 + trigger + ": " + candidate.ability());

@@ -87,14 +87,13 @@ class ReturnCardFromGraveyardEffectHandlerTest {
     @Test
     @DisplayName("A graveyard choice can be restricted to cards put there from a library this turn")
     void graveyardChoiceCanBeRestrictedToCardsPutThereFromLibrary() {
+        gd.activePlayerId = player1Id;
         Card eligible = createCard("Eligible creature");
         eligible.setOwnerId(player2Id);
         Card ineligible = createCard("Ineligible creature");
         ineligible.setOwnerId(player2Id);
+        gd.rulesEvents.track(eligible, player2Id, Zone.LIBRARY);
         gd.playerGraveyards.get(player2Id).addAll(List.of(eligible, ineligible));
-        gd.cardsPutIntoGraveyardFromLibraryThisTurn
-                .computeIfAbsent(player2Id, ignored -> new java.util.HashSet<>())
-                .add(eligible.getId());
 
         CardPredicate filter = new CardTypePredicate(CardType.CREATURE);
         ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()

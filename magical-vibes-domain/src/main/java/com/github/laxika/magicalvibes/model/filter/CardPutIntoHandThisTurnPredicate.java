@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.model.filter;
 
-/** Matches cards that were put into a player's hand this turn. */
+/**
+ * Matches a card put into its owner's hand this turn that is still there, or a spell cast from there since ("a spell
+ * from among cards put into your hand this turn"); a card that left the hand otherwise is a new object (CR 400.7).
+ */
 public record CardPutIntoHandThisTurnPredicate() implements CardPredicate {
 }

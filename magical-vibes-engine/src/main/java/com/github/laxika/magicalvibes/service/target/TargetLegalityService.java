@@ -189,6 +189,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredica
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.OwnedPermanentPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -506,29 +507,29 @@ public class TargetLegalityService {
                     UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
                     if (returnEffect.targetPutIntoGraveyardFromAnywhereThisTurn()
                             && (graveyardOwnerId == null
-                            || !gameData.cardsPutIntoGraveyardFromAnywhereThisTurn
-                            .getOrDefault(graveyardOwnerId, Set.of()).contains(cardId))) {
+                            || !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), graveyardOwnerId,
+                            cardId, move -> true))) {
                         throw new IllegalStateException("Target must be a card put into a graveyard this turn");
                     }
                     if (returnEffect.targetPutIntoGraveyardFromLibraryThisTurn()
                             && (graveyardOwnerId == null
-                            || !gameData.cardsPutIntoGraveyardFromLibraryThisTurn
-                            .getOrDefault(graveyardOwnerId, Set.of()).contains(cardId))) {
+                            || !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), graveyardOwnerId,
+                            cardId, ZoneMoveHistory.CardMove::fromLibrary))) {
                         throw new IllegalStateException(
                                 "Target must be a card put into a graveyard from a library this turn");
                     }
                     if (returnEffect.targetMilledThisTurn()
                             && (graveyardOwnerId == null
-                            || !gameData.cardsMilledThisTurn
-                            .getOrDefault(graveyardOwnerId, Set.of()).contains(cardId))) {
+                            || !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), graveyardOwnerId,
+                            cardId, ZoneMoveHistory.CardMove::milled))) {
                         throw new IllegalStateException("Target must be a card milled this turn");
                     }
                     if (returnEffect.targetDiscardedOrPutIntoGraveyardFromLibraryThisTurn()
                             && (graveyardOwnerId == null
                             || (!gameData.cardsDiscardedOrCycledThisTurn
                             .getOrDefault(graveyardOwnerId, Set.of()).contains(cardId)
-                            && !gameData.cardsPutIntoGraveyardFromLibraryThisTurn
-                            .getOrDefault(graveyardOwnerId, Set.of()).contains(cardId)))) {
+                            && !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), graveyardOwnerId,
+                            cardId, ZoneMoveHistory.CardMove::fromLibrary)))) {
                         throw new IllegalStateException(
                                 "Target must have been discarded or put into a graveyard from a library this turn");
                     }

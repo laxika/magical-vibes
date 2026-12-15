@@ -539,6 +539,8 @@ import java.util.stream.Collectors;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
+import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 
 /**
  * The single evaluation point for the predicate and target-filter hierarchies
@@ -1539,33 +1541,34 @@ public class PredicateEvaluationService {
                             .getOrDefault(cardOwnerId, Set.of()).contains(card.getId());
             case CardPutIntoHandThisTurnPredicate ignored ->
                     gameData != null && cardOwnerId != null && card != null
-                            && gameData.cardsPutIntoHandThisTurn
-                            .getOrDefault(cardOwnerId, Set.of()).contains(card.getId());
+                            && (ZoneMoveHistory.stayedSinceArrival(gameData.turnHistory(), card.getId(), Zone.HAND,
+                            move -> cardOwnerId.equals(move.ownerId()))
+                            || ZoneMoveHistory.castSinceArrival(gameData.turnHistory(), card.getId(), Zone.HAND,
+                            move -> cardOwnerId.equals(move.ownerId())));
             case CardPutIntoGraveyardFromBattlefieldThisTurnPredicate ignored ->
                     gameData != null && cardOwnerId != null && card != null
                             && gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn
                             .getOrDefault(cardOwnerId, Set.of()).contains(card.getId());
             case CardMilledThisTurnPredicate ignored ->
                     gameData != null && cardOwnerId != null && card != null
-                            && gameData.cardsMilledThisTurn
-                            .getOrDefault(cardOwnerId, Set.of()).contains(card.getId());
+                            && ZoneMoveHistory.stayedSinceArrival(gameData.turnHistory(), card.getId(), Zone.GRAVEYARD,
+                            move -> cardOwnerId.equals(move.ownerId()) && move.cause() == ZoneChangeCause.MILL);
             case CardPutIntoGraveyardFromLibraryThisTurnPredicate ignored ->
                     gameData != null && cardOwnerId != null && card != null
-                            && gameData.cardsPutIntoGraveyardFromLibraryThisTurn
-                            .getOrDefault(cardOwnerId, Set.of()).contains(card.getId());
+                            && ZoneMoveHistory.stayedSinceArrival(gameData.turnHistory(), card.getId(), Zone.GRAVEYARD,
+                            move -> cardOwnerId.equals(move.ownerId()) && move.from() == Zone.LIBRARY);
             case CardPutIntoGraveyardThisTurnPredicate ignored ->
                     gameData != null && cardOwnerId != null && card != null
-                            && gameData.cardsPutIntoGraveyardFromAnywhereThisTurn
-                            .getOrDefault(cardOwnerId, Set.of()).contains(card.getId());
+                            && ZoneMoveHistory.stayedSinceArrival(gameData.turnHistory(), card.getId(), Zone.GRAVEYARD,
+                            move -> cardOwnerId.equals(move.ownerId()));
             case CardPutIntoExileFromGraveyardThisTurnPredicate ignored ->
                     gameData != null && card != null && gameData.findExiledCard(card.getId()) != null
-                            && gameData.cardsExiledFromGraveyardThisTurn.contains(card.getId());
+                            && ZoneMoveHistory.stayedSinceArrival(gameData.turnHistory(), card.getId(), Zone.EXILE,
+                            move -> move.from() == Zone.GRAVEYARD);
             case CardPutIntoGraveyardFromNonBattlefieldThisTurnPredicate ignored ->
                     gameData != null && cardOwnerId != null && card != null
-                            && gameData.cardsPutIntoGraveyardFromAnywhereThisTurn
-                            .getOrDefault(cardOwnerId, Set.of()).contains(card.getId())
-                            && !gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn
-                            .getOrDefault(cardOwnerId, Set.of()).contains(card.getId());
+                            && ZoneMoveHistory.stayedSinceArrival(gameData.turnHistory(), card.getId(), Zone.GRAVEYARD,
+                            move -> cardOwnerId.equals(move.ownerId()) && move.from() != Zone.BATTLEFIELD);
             case CardNameInControllerGraveyardPredicate ignored ->
                     gameData != null && cardOwnerId != null
                             && gameData.playerGraveyards.getOrDefault(cardOwnerId, List.of()).stream()

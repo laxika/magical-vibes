@@ -7,6 +7,9 @@ import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -66,7 +69,7 @@ class WiltInTheHeatTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        gd.playersWhoseCardsLeftGraveyardThisTurn.add(player1.getId());
+        cardLeavesGraveyard(player1);
 
         harness.castAndResolveInstant(player1, 0, targetId);
 
@@ -144,7 +147,7 @@ class WiltInTheHeatTest extends BaseCardTest {
     void opponentsGraveyardDoesNotEnableTheReduction() {
         UUID targetId = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).getId();
         harness.setHand(player1, List.of(new WiltInTheHeat()));
-        gd.playersWhoseCardsLeftGraveyardThisTurn.add(player2.getId());
+        cardLeavesGraveyard(player2);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
@@ -156,7 +159,7 @@ class WiltInTheHeatTest extends BaseCardTest {
     void reductionDoesNotRemoveColoredManaRequirements() {
         UUID targetId = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).getId();
         harness.setHand(player1, List.of(new WiltInTheHeat()));
-        gd.playersWhoseCardsLeftGraveyardThisTurn.add(player1.getId());
+        cardLeavesGraveyard(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, targetId))
@@ -198,5 +201,11 @@ class WiltInTheHeatTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Wilt in the Heat");
         assertThat(gd.exiledCards).isEmpty();
         assertThat(gd.stack).isEmpty();
+    }
+
+    private void cardLeavesGraveyard(Player player) {
+        Card card = new Card();
+        gd.rulesEvents.track(card, player.getId(), Zone.GRAVEYARD);
+        gd.addToExile(player.getId(), card);
     }
 }

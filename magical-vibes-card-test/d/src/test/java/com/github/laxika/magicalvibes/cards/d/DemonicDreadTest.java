@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -102,7 +104,7 @@ class DemonicDreadTest extends BaseCardTest {
 
         assertThat(gd.exiledCards).extracting(entry -> entry.card().getId())
                 .containsExactlyInAnyOrder(land.getId(), hit.getId());
-        assertThat(gd.cardsExiledThisTurn).isEqualTo(2);
+        assertThat(ZoneMoveHistory.countArrivals(gd.turnHistory(), null, Zone.EXILE, move -> true)).isEqualTo(2);
     }
 
     @Test

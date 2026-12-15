@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.s.StripedRiverwinder;
 import com.github.laxika.magicalvibes.cards.w.WanderInDeath;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -11,9 +12,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -180,11 +179,12 @@ class FrayingSanityTest extends BaseCardTest {
     }
 
     private void seedCardsPutIntoGraveyardThisTurn(Player player, int count) {
-        HashSet<UUID> ids = new HashSet<>();
+        List<Card> graveyard = gd.playerGraveyards.get(player.getId());
         for (int i = 0; i < count; i++) {
-            ids.add(UUID.randomUUID());
+            Card card = new Card();
+            graveyard.add(card);
+            graveyard.remove(card);
         }
-        gd.cardsPutIntoGraveyardFromAnywhereThisTurn.put(player.getId(), ids);
     }
 
     private void advanceToEndStep(Player activePlayer) {

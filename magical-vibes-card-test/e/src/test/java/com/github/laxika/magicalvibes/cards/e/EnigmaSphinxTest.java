@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -106,7 +108,7 @@ class EnigmaSphinxTest extends BaseCardTest {
                 .params().cards()).containsExactly(hit);
         assertThat(gd.exiledCards).extracting(e -> e.card().getId())
                 .containsExactlyInAnyOrder(land.getId(), hit.getId());
-        assertThat(gd.cardsExiledThisTurn).isEqualTo(2);
+        assertThat(ZoneMoveHistory.countArrivals(gd.turnHistory(), null, Zone.EXILE, move -> true)).isEqualTo(2);
     }
 
     @Test
@@ -159,7 +161,7 @@ class EnigmaSphinxTest extends BaseCardTest {
         harness.castFromHand(player1, new EnigmaSphinx(), "{4}{W}{U}{B}");
         harness.passBothPriorities();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(land, equal);
-        assertThat(gd.cardsExiledThisTurn).isEqualTo(2);
+        assertThat(ZoneMoveHistory.countArrivals(gd.turnHistory(), null, Zone.EXILE, move -> true)).isEqualTo(2);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Enigma Sphinx");

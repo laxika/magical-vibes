@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -174,7 +175,7 @@ class DenyRealityTest extends BaseCardTest {
 
         assertThat(gd.exiledCards).extracting(entry -> entry.card())
                 .containsExactlyInAnyOrder(skipped, hit);
-        assertThat(gd.cardsExiledThisTurn).isEqualTo(2);
+        assertThat(ZoneMoveHistory.countArrivals(gd.turnHistory(), null, Zone.EXILE, move -> true)).isEqualTo(2);
     }
 
     @Test

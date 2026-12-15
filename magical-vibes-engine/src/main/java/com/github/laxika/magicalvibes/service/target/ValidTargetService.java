@@ -51,6 +51,7 @@ import com.github.laxika.magicalvibes.model.filter.OwnedPermanentPredicateTarget
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
@@ -2138,25 +2139,25 @@ public class ValidTargetService {
                             continue;
                         }
                         if (rge.targetPutIntoGraveyardFromAnywhereThisTurn()
-                                && !gameData.cardsPutIntoGraveyardFromAnywhereThisTurn
-                                        .getOrDefault(playerId, Set.of()).contains(c.getId())) {
+                                && !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), playerId,
+                                        c.getId(), move -> true)) {
                             continue;
                         }
                         if (rge.targetPutIntoGraveyardFromLibraryThisTurn()
-                                && !gameData.cardsPutIntoGraveyardFromLibraryThisTurn
-                                        .getOrDefault(playerId, Set.of()).contains(c.getId())) {
+                                && !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), playerId,
+                                        c.getId(), ZoneMoveHistory.CardMove::fromLibrary)) {
                             continue;
                         }
                         if (rge.targetMilledThisTurn()
-                                && !gameData.cardsMilledThisTurn
-                                        .getOrDefault(playerId, Set.of()).contains(c.getId())) {
+                                && !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), playerId,
+                                        c.getId(), ZoneMoveHistory.CardMove::milled)) {
                             continue;
                         }
                         if (rge.targetDiscardedOrPutIntoGraveyardFromLibraryThisTurn()
                                 && !gameData.cardsDiscardedOrCycledThisTurn
                                         .getOrDefault(playerId, Set.of()).contains(c.getId())
-                                && !gameData.cardsPutIntoGraveyardFromLibraryThisTurn
-                                        .getOrDefault(playerId, Set.of()).contains(c.getId())) {
+                                && !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), playerId,
+                                        c.getId(), ZoneMoveHistory.CardMove::fromLibrary)) {
                             continue;
                         }
                         if (rge.targetNotPutIntoGraveyardThisCombat()
@@ -2337,8 +2338,8 @@ public class ValidTargetService {
                     || (graveyardOwnerId != null
                     && (gameData.cardsDiscardedOrCycledThisTurn
                     .getOrDefault(graveyardOwnerId, Set.of()).contains(c.getId())
-                    || gameData.cardsPutIntoGraveyardFromLibraryThisTurn
-                    .getOrDefault(graveyardOwnerId, Set.of()).contains(c.getId())));
+                    || ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), graveyardOwnerId, c.getId(),
+                    ZoneMoveHistory.CardMove::fromLibrary)));
         } else if (effect instanceof ReturnTargetCardFromGraveyardOrExileToHandEffect e) {
             return predicateEvaluationService.matchesCardPredicate(c, e.graveyardFilter(), sourceCardId, gameData);
         } else if (effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect e) {
@@ -2355,14 +2356,14 @@ public class ValidTargetService {
                 : gameQueryService.findGraveyardOwnerById(gameData, card.getId());
         if (effect.targetMilledThisTurn()
                 && (cardOwnerId == null
-                || !gameData.cardsMilledThisTurn
-                .getOrDefault(cardOwnerId, Set.of()).contains(card.getId()))) {
+                || !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), cardOwnerId, card.getId(),
+                ZoneMoveHistory.CardMove::milled))) {
             return false;
         }
         if (effect.targetPutIntoGraveyardFromLibraryThisTurn()
                 && (cardOwnerId == null
-                || !gameData.cardsPutIntoGraveyardFromLibraryThisTurn
-                .getOrDefault(cardOwnerId, Set.of()).contains(card.getId()))) {
+                || !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), cardOwnerId, card.getId(),
+                ZoneMoveHistory.CardMove::fromLibrary))) {
             return false;
         }
         if (effect.sourceChosenSubtype()) {

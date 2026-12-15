@@ -271,11 +271,6 @@ public class GraveyardService {
                 }
                 if (entered) {
                     cardsEnteredGraveyard.add(card);
-                    if (!isToken(gameData, card)) {
-                        gameData.cardsMilledThisTurn
-                                .computeIfAbsent(targetPlayerId, ignored -> ConcurrentHashMap.newKeySet())
-                                .add(card.getId());
-                    }
                 }
             }
         } finally {
@@ -766,42 +761,13 @@ public class GraveyardService {
                             battlefieldControllerId != null ? battlefieldControllerId : ownerId);
                 }
             }
-            if (!isToken(gameData, card) && isPermanentCard(card)) {
-                gameData.playersWhoDescendedThisTurn.add(ownerId);
-                gameData.descentsThisTurn.merge(ownerId, 1, Integer::sum);
-            }
             updateThisCombatGraveyardTracking(gameData, ownerId, card);
             updateThisTurnBattlefieldToGraveyardTracking(gameData, ownerId, card, sourceZone,
                     battlefieldSnapshot, creatureDeathTriggersSuppressed);
-            updateFromAnywhereThisTurnTracking(gameData, ownerId, card, sourceZone);
-            // These abilities all trigger on this one event (CR 603.2) and go on the stack later (CR 603.3); their
-            // collectors write nothing the layered board or the static-bonus assembly reads (the land-entry count is
-            // read only by trigger collection), so their per-permanent queries share one query scope instead of each
-            // re-fingerprinting the board.
-            Card enteredCard = card;
-            gameQueryService.withQueryScope(gameData, () -> {
-                collectCardPutIntoGraveyardTriggers(gameData, ownerId, enteredCard);
-                return null;
-            });
             return true;
         } finally {
             gameData.rulesEvents.endBatch();
         }
-    }
-
-    private void collectCardPutIntoGraveyardTriggers(GameData gameData, UUID ownerId, Card card) {
-        if (!isToken(gameData, card) && card.hasType(CardType.LAND)) {
-            gameData.landCardGraveyardEntriesThisTurn.merge(ownerId, 1, Integer::sum);
-        }
-    }
-
-    private boolean isPermanentCard(Card card) {
-        return card.hasType(CardType.LAND)
-                || card.hasType(CardType.CREATURE)
-                || card.hasType(CardType.ENCHANTMENT)
-                || card.hasType(CardType.ARTIFACT)
-                || card.hasType(CardType.PLANESWALKER)
-                || card.hasType(CardType.BATTLE);
     }
 
     /**
@@ -1822,47 +1788,6 @@ public class GraveyardService {
                         && replacement.graveyards() == GraveyardExileReplacementEffect.Graveyards.ANY);
     }
 
-    private void updateFromAnywhereThisTurnTracking(GameData gameData, UUID ownerId, Card card,
-                                                    Zone sourceZone) {
-        if (!isToken(gameData, card)) {
-            if (!gameData.cardsPutIntoGraveyardFromAnywhereThisTurn
-                    .computeIfAbsent(ownerId, ignored -> ConcurrentHashMap.newKeySet())
-                    .add(card.getId())) {
-                gameData.cardsPutIntoGraveyardAgainThisTurn.merge(ownerId, 1, Integer::sum);
-            }
-            if (sourceZone == Zone.LIBRARY) {
-                gameData.cardsPutIntoGraveyardFromLibraryThisTurn
-                        .computeIfAbsent(ownerId, ignored -> ConcurrentHashMap.newKeySet())
-                        .add(card.getId());
-                gameData.cardsPutIntoGraveyardFromLibraryCountThisTurn.merge(ownerId, 1, Integer::sum);
-            }
-            if (sourceZone == Zone.HAND) {
-                gameData.cardsPutIntoGraveyardFromHandThisTurn
-                        .computeIfAbsent(ownerId, ignored -> ConcurrentHashMap.newKeySet())
-                        .add(card.getId());
-            }
-            if (sourceZone == Zone.HAND || sourceZone == Zone.LIBRARY) {
-                gameData.cardsPutIntoGraveyardFromHandOrLibraryThisTurn
-                        .computeIfAbsent(ownerId, ignored -> ConcurrentHashMap.newKeySet())
-                        .add(card.getId());
-            }
-            if (card.hasType(CardType.CREATURE)) {
-                gameData.creatureCardsPutIntoGraveyardFromAnywhereThisTurn
-                        .computeIfAbsent(ownerId, ignored -> ConcurrentHashMap.newKeySet())
-                        .add(card.getId());
-                gameData.creatureCardGraveyardEntriesThisTurn.merge(ownerId, 1, Integer::sum);
-            }
-        }
-    }
-
-    private void updateFromLibraryThisTurnTracking(GameData gameData, UUID ownerId, Card card, Zone sourceZone) {
-        if (sourceZone == Zone.LIBRARY && !isToken(gameData, card)) {
-            gameData.cardsPutIntoGraveyardFromLibraryThisTurn
-                    .computeIfAbsent(ownerId, ignored -> ConcurrentHashMap.newKeySet())
-                    .add(card.getId());
-        }
-    }
-
     private void updateThisCombatGraveyardTracking(GameData gameData, UUID ownerId, Card card) {
         if (gameData.currentStep != null && gameData.currentStep.isCombatPhase() && !isToken(gameData, card)) {
             gameData.cardsPutIntoGraveyardThisCombat
@@ -2009,10 +1934,6 @@ public class GraveyardService {
         // is not a discard or cycling made this turn.
         cards.forEach(card -> gameData.cardsDiscardedOrCycledThisTurn.values()
                 .forEach(discardedIds -> discardedIds.remove(card.getId())));
-        // Record that one or more cards left this player's graveyard this turn (regardless of
-        // batching), for "if one or more cards left your graveyard this turn" effects.
-        gameData.playersWhoseCardsLeftGraveyardThisTurn.add(ownerId);
-        gameData.cardsLeftGraveyardCountThisTurn.merge(ownerId, count, Integer::sum);
         // Krovikan Vampire: a card that leaves the graveyard is no longer returnable even if it
         // re-enters the graveyard later this turn (loses track).
         pruneDamagedCreatureDiedTrackingNotInGraveyard(gameData);
@@ -2020,14 +1941,6 @@ public class GraveyardService {
 
     public void notifyCardsLeftGraveyard(GameData gameData, UUID ownerId, Card leavingCard) {
         if (leavingCard != null) {
-            Set<UUID> libraryTracked = gameData.cardsPutIntoGraveyardFromLibraryThisTurn.get(ownerId);
-            if (libraryTracked != null) {
-                libraryTracked.remove(leavingCard.getId());
-            }
-            Set<UUID> milled = gameData.cardsMilledThisTurn.get(ownerId);
-            if (milled != null) {
-                milled.remove(leavingCard.getId());
-            }
             Set<UUID> surveilled = gameData.cardsSurveilledThisTurn.get(ownerId);
             if (surveilled != null) {
                 surveilled.remove(leavingCard.getId());
@@ -2036,22 +1949,11 @@ public class GraveyardService {
         }
         notifyCardsLeftGraveyard(gameData, ownerId, 1,
                 leavingCard == null ? List.of() : List.of(leavingCard));
-        if (leavingCard != null && !isToken(gameData, leavingCard) && leavingCard.hasType(CardType.CREATURE)) {
-            gameData.playersWhoseCreatureCardsLeftGraveyardThisTurn.add(ownerId);
-        }
     }
 
     public void notifyCardsLeftGraveyard(GameData gameData, UUID ownerId, List<Card> leavingCards) {
         if (leavingCards == null || leavingCards.isEmpty()) {
             return;
-        }
-        Set<UUID> libraryTracked = gameData.cardsPutIntoGraveyardFromLibraryThisTurn.get(ownerId);
-        if (libraryTracked != null) {
-            leavingCards.forEach(card -> libraryTracked.remove(card.getId()));
-        }
-        Set<UUID> milled = gameData.cardsMilledThisTurn.get(ownerId);
-        if (milled != null) {
-            leavingCards.forEach(card -> milled.remove(card.getId()));
         }
         Set<UUID> surveilled = gameData.cardsSurveilledThisTurn.get(ownerId);
         if (surveilled != null) {
@@ -2059,16 +1961,10 @@ public class GraveyardService {
         }
         leavingCards.forEach(card -> gameData.keyedOncePerTurnTriggersFiredThisTurn.remove(card.getId()));
         notifyCardsLeftGraveyard(gameData, ownerId, leavingCards.size(), leavingCards);
-        if (leavingCards.stream().anyMatch(card -> !isToken(gameData, card) && card.hasType(CardType.CREATURE))) {
-            gameData.playersWhoseCreatureCardsLeftGraveyardThisTurn.add(ownerId);
-        }
     }
 
     /** Notifies the graveyard departure watchers that the cards left by this event were exiled. */
     public void notifyCardsExiledFromGraveyard(GameData gameData, UUID ownerId, Card exiledCard) {
-        if (exiledCard != null && !isToken(gameData, exiledCard)) {
-            gameData.cardsExiledFromGraveyardThisTurn.add(exiledCard.getId());
-        }
         notifyCardsLeftGraveyard(gameData, ownerId, exiledCard);
     }
 
@@ -2077,10 +1973,6 @@ public class GraveyardService {
         if (exiledCards == null || exiledCards.isEmpty()) {
             return;
         }
-        exiledCards.stream()
-                .filter(card -> card != null && !isToken(gameData, card))
-                .map(Card::getId)
-                .forEach(gameData.cardsExiledFromGraveyardThisTurn::add);
         notifyCardsLeftGraveyard(gameData, ownerId, exiledCards);
     }
 

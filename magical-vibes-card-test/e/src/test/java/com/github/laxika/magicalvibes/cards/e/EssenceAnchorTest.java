@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -40,7 +42,7 @@ class EssenceAnchorTest extends BaseCardTest {
     void createsZombieDruidTokenWhenCardLeftGraveyard() {
         forceMainPhase();
         harness.addToBattlefield(player1, new EssenceAnchor());
-        gd.playersWhoseCardsLeftGraveyardThisTurn.add(player1.getId());
+        cardLeavesGraveyard(player1);
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -70,7 +72,7 @@ class EssenceAnchorTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addToBattlefield(player1, new EssenceAnchor());
-        gd.playersWhoseCardsLeftGraveyardThisTurn.add(player1.getId());
+        cardLeavesGraveyard(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -170,5 +172,11 @@ class EssenceAnchorTest extends BaseCardTest {
     private void forceMainPhase() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+    }
+
+    private void cardLeavesGraveyard(Player player) {
+        Card card = new Card();
+        gd.rulesEvents.track(card, player.getId(), Zone.GRAVEYARD);
+        gd.addToExile(player.getId(), card);
     }
 }

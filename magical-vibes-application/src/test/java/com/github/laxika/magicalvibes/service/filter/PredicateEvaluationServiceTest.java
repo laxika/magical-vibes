@@ -458,11 +458,12 @@ class PredicateEvaluationServiceTest {
         @Test
         @DisplayName("A card in exile matches when it was put there from a graveyard this turn")
         void matchesCardPutIntoExileFromGraveyardThisTurn() {
+            gd.activePlayerId = player1Id;
             Card fromGraveyard = createCreature("Bear", 2, 2, CardColor.GREEN);
             Card fromElsewhere = createCreature("Elk", 3, 3, CardColor.GREEN);
+            gd.rulesEvents.track(fromGraveyard, player1Id, Zone.GRAVEYARD);
             gd.addToExile(player1Id, fromGraveyard);
             gd.addToExile(player1Id, fromElsewhere);
-            gd.cardsExiledFromGraveyardThisTurn.add(fromGraveyard.getId());
             var predicate = new CardPutIntoExileFromGraveyardThisTurnPredicate();
 
             assertThat(evaluator.matchesCardPredicate(fromGraveyard, predicate, null, gd, player1Id)).isTrue();
@@ -473,10 +474,12 @@ class PredicateEvaluationServiceTest {
         @Test
         @DisplayName("A card that left exile no longer matches as put into exile from a graveyard this turn")
         void cardThatLeftExileDoesNotMatchPutIntoExileFromGraveyardThisTurn() {
+            gd.activePlayerId = player1Id;
             Card card = createCreature("Bear", 2, 2, CardColor.GREEN);
+            gd.rulesEvents.track(card, player1Id, Zone.GRAVEYARD);
             gd.addToExile(player1Id, card);
-            gd.cardsExiledFromGraveyardThisTurn.add(card.getId());
             gd.removeFromExile(card.getId());
+            gd.playerHands.get(player1Id).add(card);
 
             assertThat(evaluator.matchesCardPredicate(card, new CardPutIntoExileFromGraveyardThisTurnPredicate(),
                     null, gd, player1Id)).isFalse();

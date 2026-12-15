@@ -69,9 +69,8 @@ import lombok.Builder;
  *                             uses the {@code cardsPutIntoGraveyardFromBattlefieldThisTurn} tracking; only
  *                             meaningful when {@link #returnAll} is {@code true}
  * @param fromAnywhereThisTurn {@code true} to restrict returned cards to those put into the graveyard
- *                             from any zone this turn (e.g. Garna, the Bloodflame); uses the
- *                             {@code cardsPutIntoGraveyardFromAnywhereThisTurn} tracking in GameData;
- *                             only meaningful when {@link #returnAll} is {@code true}
+ *                             from any zone this turn (e.g. Garna, the Bloodflame), read from the turn history
+ *                             ({@code ZoneMoveHistory}); only meaningful when {@link #returnAll} is {@code true}
  * @param discardedOrCycledThisTurn {@code true} to restrict returned cards to those the controller cycled
  *                             or discarded this turn (e.g. Shadow of the Grave); uses the
  *                             {@code cardsDiscardedOrCycledThisTurn} tracking in GameData; only meaningful
@@ -87,17 +86,15 @@ import lombok.Builder;
  *                             {@code true}
  * @param targetPutIntoGraveyardFromAnywhereThisTurn {@code true} to restrict the <b>targeted</b>
  *                             graveyard card to one that was put into a graveyard from anywhere this turn
- *                             (e.g. Night Nurse, Healer of Heroes); reads the
- *                             {@code cardsPutIntoGraveyardFromAnywhereThisTurn} tracking of the graveyard's
- *                             owner and is only meaningful when {@link #targetGraveyard} is {@code true}
+ *                             (e.g. Night Nurse, Healer of Heroes), whose latest move this turn is that arrival
+ *                             ({@code ZoneMoveHistory}, CR 400.7); only meaningful when {@link #targetGraveyard} is {@code true}
  * @param targetPutIntoGraveyardFromLibraryThisTurn {@code true} to restrict the <b>targeted</b>
- *                             graveyard card to one that was put into a graveyard from a library this turn;
- *                             reads the {@code cardsPutIntoGraveyardFromLibraryThisTurn} tracking of the
- *                             graveyard's owner and is only meaningful when {@link #targetGraveyard} is
+ *                             graveyard card to one that was put into a graveyard from a library this turn,
+ *                             its latest move this turn ({@code ZoneMoveHistory}, CR 400.7); only meaningful when {@link #targetGraveyard} is
  *                             {@code true}
  * @param targetMilledThisTurn {@code true} to restrict the <b>targeted</b> graveyard card to one milled
- *                             this turn (CR 701.17a, e.g. Tato Farmer); reads the {@code cardsMilledThisTurn}
- *                             tracking of the graveyard's owner and is only meaningful when
+ *                             this turn (CR 701.17a, e.g. Tato Farmer), its latest move this turn
+ *                             ({@code ZoneMoveHistory}, CR 400.7); only meaningful when
  *                             {@link #targetGraveyard} is {@code true}
  * @param targetDiscardedOrPutIntoGraveyardFromLibraryThisTurn {@code true} to restrict the <b>targeted</b>
  *                             graveyard card to one discarded or put into a graveyard from a library this turn

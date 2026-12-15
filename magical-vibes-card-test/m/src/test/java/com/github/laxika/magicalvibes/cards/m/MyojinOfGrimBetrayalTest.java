@@ -11,12 +11,12 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashSet;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -59,12 +59,9 @@ class MyojinOfGrimBetrayalTest extends BaseCardTest {
         Card opposingCreature = new GrizzlyBears();
         Card oldCreature = new GrizzlyBears();
         Card nonCreature = new Shock();
-        harness.setGraveyard(player1, List.of(ownCreature, oldCreature, nonCreature));
-        harness.setGraveyard(player2, List.of(opposingCreature));
-        gd.cardsPutIntoGraveyardFromAnywhereThisTurn.put(
-                player1.getId(), new HashSet<>(List.of(ownCreature.getId(), nonCreature.getId())));
-        gd.cardsPutIntoGraveyardFromAnywhereThisTurn.put(
-                player2.getId(), new HashSet<>(List.of(opposingCreature.getId())));
+        harness.setGraveyard(player1, List.of(oldCreature));
+        gd.playerGraveyards.get(player1.getId()).addAll(List.of(ownCreature, nonCreature));
+        gd.playerGraveyards.get(player2.getId()).add(opposingCreature);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -100,9 +97,7 @@ class MyojinOfGrimBetrayalTest extends BaseCardTest {
         addReadyMyojin(player1);
         Card bear = new GrizzlyBears();
         Card warden = new SoulWarden();
-        harness.setGraveyard(player1, List.of(bear, warden));
-        gd.cardsPutIntoGraveyardFromAnywhereThisTurn.put(
-                player1.getId(), new HashSet<>(List.of(bear.getId(), warden.getId())));
+        gd.playerGraveyards.get(player1.getId()).addAll(List.of(bear, warden));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         int startingLife = gd.playerLifeTotals.get(player1.getId());
@@ -122,9 +117,7 @@ class MyojinOfGrimBetrayalTest extends BaseCardTest {
         addReadyMyojin(player1);
         harness.addToBattlefield(player1, new GrafdiggersCage());
         Card bear = new GrizzlyBears();
-        harness.setGraveyard(player2, List.of(bear));
-        gd.cardsPutIntoGraveyardFromAnywhereThisTurn.put(
-                player2.getId(), new HashSet<>(List.of(bear.getId())));
+        gd.playerGraveyards.get(player2.getId()).add(bear);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
@@ -134,8 +127,8 @@ class MyojinOfGrimBetrayalTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(bear);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(bear);
-        assertThat(gd.cardsPutIntoGraveyardFromAnywhereThisTurn.get(player2.getId()))
-                .contains(bear.getId());
+        assertThat(ZoneMoveHistory.inGraveyardSinceArrival(gd.turnHistory(), player2.getId(), bear.getId(),
+                move -> true)).isTrue();
     }
 
     @Test

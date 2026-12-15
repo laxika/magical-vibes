@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.l.LanternKami;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -212,9 +213,7 @@ class StruggleForSanityTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(kept);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(binned);
-        assertThat(gd.cardsPutIntoGraveyardFromAnywhereThisTurn.get(player2.getId()))
-                .contains(binned.getId());
-        assertThat(gd.cardsPutIntoGraveyardFromHandThisTurn
-                .getOrDefault(player2.getId(), java.util.Set.of())).doesNotContain(binned.getId());
+        assertThat(ZoneMoveHistory.inGraveyardSinceArrival(gd.turnHistory(), player2.getId(), binned.getId(),
+                move -> move.from() == com.github.laxika.magicalvibes.model.Zone.EXILE)).isTrue();
     }
 }

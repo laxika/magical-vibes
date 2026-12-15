@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DayNight;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -834,16 +835,15 @@ public class ConditionEvaluationService {
                                     .getOrDefault(playerId, 0) > 0);
             case CreatureCardPutIntoYourGraveyardThisTurn ignored ->
                     ctx.controllerId() != null
-                            && !gameData.creatureCardsPutIntoGraveyardFromAnywhereThisTurn
-                            .getOrDefault(ctx.controllerId(), Set.of()).isEmpty();
+                            && ZoneMoveHistory.anyArrival(gameData.turnHistory(), ctx.controllerId(), Zone.GRAVEYARD,
+                            move -> move.card().hasType(CardType.CREATURE));
             case CreatureCardLeftGraveyardThisTurn ignored ->
                     ctx.controllerId() != null
-                            && gameData.playersWhoseCreatureCardsLeftGraveyardThisTurn
-                            .contains(ctx.controllerId());
+                            && ZoneMoveHistory.departures(gameData.turnHistory(), ctx.controllerId(), Zone.GRAVEYARD)
+                            .anyMatch(move -> !move.isToken() && move.card().hasType(CardType.CREATURE));
             case CreatureCardsPutIntoGraveyardThisTurnAtLeast c ->
-                    gameData.creatureCardGraveyardEntriesThisTurn.values().stream()
-                            .mapToInt(Integer::intValue)
-                            .sum() >= c.minimum();
+                    ZoneMoveHistory.countArrivals(gameData.turnHistory(), null, Zone.GRAVEYARD,
+                            move -> move.card().hasType(CardType.CREATURE)) >= c.minimum();
             case CreatureDeathsThisTurnAtLeast c ->
                     c.scope() == CountScope.CONTROLLER
                             ? ctx.controllerId() != null
@@ -1177,7 +1177,7 @@ public class ConditionEvaluationService {
             case CardsInExileMatchingAtLeast c ->
                     countMatchingCardsInExile(gameData, ctx.controllerId(), c.filter()) >= c.threshold();
             case CardPutIntoExileThisTurn ignored ->
-                    gameData.cardPutIntoExileThisTurn;
+                    ZoneMoveHistory.anyArrival(gameData.turnHistory(), null, Zone.EXILE, move -> true);
             case CardsInHandMatchingAtLeast c ->
                     countMatchingCardsInHand(gameData, ctx.controllerId(), c.filter()) >= c.threshold();
             case CardsInHandGraveyardAndLibraryMatchingAtLeast c ->
@@ -2402,19 +2402,22 @@ public class ConditionEvaluationService {
             }
             case ColorMostCommonAmongAllPermanents c ->
                     isMostCommonPermanentColor(gameData, c.color());
-            case CardsExiledThisTurn ignored -> gameData.cardsExiledThisTurn > 0;
+            case CardsExiledThisTurn ignored ->
+                    ZoneMoveHistory.anyArrival(gameData.turnHistory(), null, Zone.EXILE, move -> true);
             case AllNonartifactCreaturesShareColor ignored ->
                     allNonartifactCreaturesShareColor(gameData);
             case CardsLeftGraveyardThisTurn ignored ->
                     ctx.controllerId() != null
-                            && gameData.playersWhoseCardsLeftGraveyardThisTurn.contains(ctx.controllerId());
+                            && ZoneMoveHistory.departures(gameData.turnHistory(), ctx.controllerId(), Zone.GRAVEYARD)
+                            .findAny().isPresent();
             case CardsLeftGraveyardAtLeastThisTurn c ->
                     ctx.controllerId() != null
-                            && gameData.cardsLeftGraveyardCountThisTurn
-                            .getOrDefault(ctx.controllerId(), 0) >= c.minimum();
+                            && ZoneMoveHistory.departures(gameData.turnHistory(), ctx.controllerId(), Zone.GRAVEYARD)
+                            .count() >= c.minimum();
             case DescendedThisTurn ignored ->
                     ctx.controllerId() != null
-                            && gameData.playersWhoDescendedThisTurn.contains(ctx.controllerId());
+                            && ZoneMoveHistory.anyArrival(gameData.turnHistory(), ctx.controllerId(), Zone.GRAVEYARD,
+                            ZoneMoveHistory.CardMove::isPermanentCard);
             case WonClash ignored ->
                     ctx.controllerId() != null
                             && gameData.lastClashWonByController.getOrDefault(ctx.controllerId(), false);
@@ -3843,9 +3846,8 @@ public class ConditionEvaluationService {
         if (ctx.controllerId() == null) return false;
         return gameData.orderedPlayerIds.stream()
                 .filter(playerId -> !playerId.equals(ctx.controllerId()))
-                .anyMatch(playerId -> gameData.cardsPutIntoGraveyardFromAnywhereThisTurn
-                        .getOrDefault(playerId, Set.of()).size()
-                        + gameData.cardsPutIntoGraveyardAgainThisTurn.getOrDefault(playerId, 0) >= 3);
+                .anyMatch(playerId -> ZoneMoveHistory.countArrivals(gameData.turnHistory(), playerId,
+                        Zone.GRAVEYARD, move -> true) >= 3);
     }
 
     private boolean opponentPermanentEnteredThisTurn(GameData gameData, ConditionContext ctx,

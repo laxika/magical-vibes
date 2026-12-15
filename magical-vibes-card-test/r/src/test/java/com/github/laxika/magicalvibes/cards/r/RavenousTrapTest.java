@@ -14,7 +14,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -50,9 +49,7 @@ class RavenousTrapTest extends BaseCardTest {
         Card first = new KrakenHatchling();
         Card second = new SpellPierce();
         Card third = new KrakenHatchling();
-        harness.setGraveyard(player2, List.of(first, second, third));
-        gd.cardsPutIntoGraveyardFromAnywhereThisTurn.put(
-                player2.getId(), Set.of(first.getId(), second.getId(), third.getId()));
+        gd.playerGraveyards.get(player2.getId()).addAll(List.of(first, second, third));
         harness.setHand(player1, List.of(new RavenousTrap()));
 
         harness.castWithAlternateCost(player1, 0, player2.getId());
@@ -78,8 +75,7 @@ class RavenousTrapTest extends BaseCardTest {
     void alternateCostRequiresAtLeastThreeCards() {
         Card first = new KrakenHatchling();
         Card second = new SpellPierce();
-        harness.setGraveyard(player2, List.of(first, second));
-        gd.cardsPutIntoGraveyardFromAnywhereThisTurn.put(player2.getId(), Set.of(first.getId(), second.getId()));
+        gd.playerGraveyards.get(player2.getId()).addAll(List.of(first, second));
         harness.setHand(player1, List.of(new RavenousTrap()));
 
         assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, player2.getId()))
@@ -91,9 +87,7 @@ class RavenousTrapTest extends BaseCardTest {
         Card first = new KrakenHatchling();
         Card second = new SpellPierce();
         Card third = new KrakenHatchling();
-        harness.setGraveyard(player1, List.of(first, second, third));
-        gd.cardsPutIntoGraveyardFromAnywhereThisTurn.put(
-                player1.getId(), Set.of(first.getId(), second.getId(), third.getId()));
+        gd.playerGraveyards.get(player1.getId()).addAll(List.of(first, second, third));
         harness.setHand(player1, List.of(new RavenousTrap()));
 
         assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, player2.getId()))

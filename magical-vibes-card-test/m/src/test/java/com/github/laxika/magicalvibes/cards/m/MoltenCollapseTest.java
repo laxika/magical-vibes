@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.cards.t.TithingBlade;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -67,7 +69,7 @@ class MoltenCollapseTest extends BaseCardTest {
     void havingDescendedAllowsBothModes() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
-        gd.playersWhoDescendedThisTurn.add(player1.getId());
+        descend(player1);
         harness.setHand(player1, List.of(new MoltenCollapse()));
         addMana();
 
@@ -130,7 +132,7 @@ class MoltenCollapseTest extends BaseCardTest {
     void mayChooseOnlyOneModeAfterDescending() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GoblinTombRaider());
         harness.addToBattlefield(player2, new OrazcaPuzzleDoor());
-        gd.playersWhoDescendedThisTurn.add(player1.getId());
+        descend(player1);
         harness.setHand(player1, List.of(new MoltenCollapse()));
         addMana();
 
@@ -187,7 +189,7 @@ class MoltenCollapseTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GoblinTombRaider());
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new OrazcaPuzzleDoor());
         harness.setLibrary(player2, List.of(new GoblinTombRaider()));
-        gd.playersWhoDescendedThisTurn.add(player1.getId());
+        descend(player1);
         harness.setHand(player1, List.of(new MoltenCollapse()));
         addMana();
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -205,5 +207,13 @@ class MoltenCollapseTest extends BaseCardTest {
     private void addMana() {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
+    }
+
+    private void descend(Player player) {
+        Card card = new Card();
+        card.setType(CardType.CREATURE);
+        List<Card> graveyard = gd.playerGraveyards.get(player.getId());
+        graveyard.add(card);
+        graveyard.remove(card);
     }
 }

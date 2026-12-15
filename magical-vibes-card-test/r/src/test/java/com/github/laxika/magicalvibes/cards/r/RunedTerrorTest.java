@@ -118,6 +118,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantFlashToNextMatchingSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantConvokeToNextSpellThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.EmpowerNextCreatureSpellThisTurnEffect;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 
 @CardUsed({RunedTerror.class, TitanicGrowth.class, TurnToFrog.class, AerialManeuver.class, AbandonThePost.class,
         SamiteHealer.class, Fog.class, SafePassage.class, EerieInterference.class, Skullcrack.class, Silence.class,
@@ -1529,7 +1530,8 @@ class RunedTerrorTest extends BaseCardTest {
         Permanent regenerated = addCreatureReady(player1, new GrizzlyBears());
         regenerated.setTimesRegeneratedThisTurn(1);
         gd.playersWhoForetoldThisTurn.add(player1.getId());
-        gd.cardsExiledThisTurn = 2;
+        gd.addToExile(player1.getId(), new GrizzlyBears());
+        gd.addToExile(player1.getId(), new GrizzlyBears());
         gd.creatureExileCountThisTurn.merge(player1.getId(), 1, Integer::sum);
         FloatingCombatRules.skipThisTurn(gd, player1.getId(), SkipStepOrPhaseKind.DRAW_STEP);
         gs.advanceStep(gd);
@@ -1539,10 +1541,9 @@ class RunedTerrorTest extends BaseCardTest {
         gd.playersWhoseSpeedIncreasedThisTurn.add(player2.getId());
         gd.playersWhoPlayedCardFromExileThisTurn.add(player2.getId());
         gd.playersWhoPlayedOrCastFromOutsideHandThisTurn.add(player2.getId());
-        gd.playersWhoseCardsLeftGraveyardThisTurn.add(player2.getId());
-        gd.playersWhoseCreatureCardsLeftGraveyardThisTurn.add(player2.getId());
-        gd.cardsLeftGraveyardCountThisTurn.merge(player2.getId(), 3, Integer::sum);
-        gd.cardsExiledThisTurn++;
+        exileFromGraveyard(player2, new GrizzlyBears());
+        exileFromGraveyard(player2, new Card());
+        exileFromGraveyard(player2, new Card());
         gd.creatureExileCountThisTurn.merge(player1.getId(), 1, Integer::sum);
         FloatingCombatRules.skipThisTurn(gd, player2.getId(), SkipStepOrPhaseKind.COMBAT_PHASE);
         gs.advanceStep(gd);
@@ -1555,10 +1556,11 @@ class RunedTerrorTest extends BaseCardTest {
         assertThat(gd.playersWhoseSpeedIncreasedThisTurn).containsExactly(player2.getId());
         assertThat(gd.playersWhoPlayedCardFromExileThisTurn).containsExactly(player2.getId());
         assertThat(gd.playersWhoPlayedOrCastFromOutsideHandThisTurn).containsExactly(player2.getId());
-        assertThat(gd.playersWhoseCardsLeftGraveyardThisTurn).containsExactly(player2.getId());
-        assertThat(gd.playersWhoseCreatureCardsLeftGraveyardThisTurn).containsExactly(player2.getId());
-        assertThat(gd.cardsLeftGraveyardCountThisTurn).containsExactly(Map.entry(player2.getId(), 3));
-        assertThat(gd.cardsExiledThisTurn).isEqualTo(1);
+        assertThat(ZoneMoveHistory.departures(gd.turnHistory(), null, Zone.GRAVEYARD))
+                .extracting(ZoneMoveHistory.CardMove::ownerId).containsOnly(player2.getId()).hasSize(3);
+        assertThat(ZoneMoveHistory.departures(gd.turnHistory(), player2.getId(), Zone.GRAVEYARD))
+                .anyMatch(move -> move.card().hasType(CardType.CREATURE));
+        assertThat(ZoneMoveHistory.countArrivals(gd.turnHistory(), null, Zone.EXILE, move -> true)).isEqualTo(3);
         assertThat(gd.creatureExileCountThisTurn).containsExactly(Map.entry(player1.getId(), 1));
         assertThat(gd.skipsStepOrPhase(player1.getId(), SkipStepOrPhaseKind.DRAW_STEP)).isFalse();
         assertThat(gd.skipsStepOrPhase(player2.getId(), SkipStepOrPhaseKind.COMBAT_PHASE)).isTrue();
@@ -1569,10 +1571,8 @@ class RunedTerrorTest extends BaseCardTest {
         assertThat(gd.playersWhoseSpeedIncreasedThisTurn).isEmpty();
         assertThat(gd.playersWhoPlayedCardFromExileThisTurn).isEmpty();
         assertThat(gd.playersWhoPlayedOrCastFromOutsideHandThisTurn).isEmpty();
-        assertThat(gd.playersWhoseCardsLeftGraveyardThisTurn).isEmpty();
-        assertThat(gd.playersWhoseCreatureCardsLeftGraveyardThisTurn).isEmpty();
-        assertThat(gd.cardsLeftGraveyardCountThisTurn).isEmpty();
-        assertThat(gd.cardsExiledThisTurn).isZero();
+        assertThat(ZoneMoveHistory.departures(gd.turnHistory(), null, Zone.GRAVEYARD)).isEmpty();
+        assertThat(ZoneMoveHistory.countArrivals(gd.turnHistory(), null, Zone.EXILE, move -> true)).isZero();
         assertThat(gd.creatureExileCountThisTurn).isEmpty();
         assertThat(gd.floatingEffectsOfTypes(SkipDrawStepEffect.class)).isEmpty();
     }
@@ -1645,6 +1645,11 @@ class RunedTerrorTest extends BaseCardTest {
                 new TriggeredAbility(Triggers.youLoseControlOfThis(),
                         new UnattachEquipmentFromTargetPermanentsEffect(Subjects.triggering())),
                 equipmentId, null, true);
+    }
+
+    private void exileFromGraveyard(Player owner, Card card) {
+        gd.rulesEvents.track(card, owner.getId(), Zone.GRAVEYARD);
+        gd.addToExile(owner.getId(), card);
     }
 
     private void castQuicken(Player caster) {

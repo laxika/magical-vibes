@@ -833,45 +833,10 @@ public class GameData {
     public final Map<UUID, Set<UUID>> cardsPutIntoGraveyardFromBattlefieldThisTurn = new ConcurrentHashMap<>();
     /** Counts artifacts put into graveyards from the battlefield during this turn. */
     public int artifactsPutIntoGraveyardFromBattlefieldThisTurn;
-    /** Tracks all non-token card IDs put into each player's graveyard from any zone this turn (e.g. Garna, the Bloodflame). */
-    public final Map<UUID, Set<UUID>> cardsPutIntoGraveyardFromAnywhereThisTurn = new ConcurrentHashMap<>();
-    /** Per player, how many times a card already counted in {@link #cardsPutIntoGraveyardFromAnywhereThisTurn} entered a graveyard again this turn (each entry is a new object, CR 400.7). */
-    public final Map<UUID, Integer> cardsPutIntoGraveyardAgainThisTurn = new ConcurrentHashMap<>();
-    /** Tracks non-token card IDs put into each player's graveyard from a library this turn. */
-    public final Map<UUID, Set<UUID>> cardsPutIntoGraveyardFromLibraryThisTurn = new ConcurrentHashMap<>();
-    /**
-     * Per player, how many times a non-token card was put into their graveyard from a library this turn. Unlike
-     * {@link #cardsPutIntoGraveyardFromLibraryThisTurn} it is never pruned and counts repeats (Cruel Calculations).
-     */
-    public final Map<UUID, Integer> cardsPutIntoGraveyardFromLibraryCountThisTurn = new ConcurrentHashMap<>();
-    /** Tracks non-token card IDs milled into each player's graveyard this turn (CR 701.17a). */
-    public final Map<UUID, Set<UUID>> cardsMilledThisTurn = new ConcurrentHashMap<>();
     /** Tracks card IDs put into each player's graveyard by surveil this turn. */
     public final Map<UUID, Set<UUID>> cardsSurveilledThisTurn = new ConcurrentHashMap<>();
-    /** Tracks card IDs put into each player's hand this turn. */
-    public final Map<UUID, Set<UUID>> cardsPutIntoHandThisTurn = new ConcurrentHashMap<>();
-    /** Tracks non-token card IDs put into each player's graveyard from hand this turn. */
-    public final Map<UUID, Set<UUID>> cardsPutIntoGraveyardFromHandThisTurn = new ConcurrentHashMap<>();
-    /**
-     * Tracks non-token card IDs put into each player's graveyard from their hand or library this turn.
-     * Unlike {@link #cardsPutIntoGraveyardFromLibraryThisTurn}, entries are never pruned when a card later
-     * leaves the graveyard, because the count is of events that happened this turn (Welcome the Dead).
-     */
-    public final Map<UUID, Set<UUID>> cardsPutIntoGraveyardFromHandOrLibraryThisTurn = new ConcurrentHashMap<>();
-    /** Tracks non-token creature card IDs put into graveyards from any zone this turn. */
-    public final Map<UUID, Set<UUID>> creatureCardsPutIntoGraveyardFromAnywhereThisTurn = new ConcurrentHashMap<>();
-    /** Number of times creature cards were put into each owner's graveyard this turn (repeats count). */
-    public final Map<UUID, Integer> creatureCardGraveyardEntriesThisTurn = new ConcurrentHashMap<>();
-    /** Counts land-card arrivals even when no land-graveyard trigger source is present. */
-    public final Map<UUID, Integer> landCardGraveyardEntriesThisTurn = new ConcurrentHashMap<>();
-    /** Players who put a permanent card into their graveyard from anywhere this turn. */
-    public final Set<UUID> playersWhoDescendedThisTurn = ConcurrentHashMap.newKeySet();
-    /** Counts each permanent card put into each player's graveyard from anywhere this turn. */
-    public final Map<UUID, Integer> descentsThisTurn = new ConcurrentHashMap<>();
     /** Tracks non-token card IDs put into each player's graveyard during the current combat phase. */
     public final Map<UUID, Set<UUID>> cardsPutIntoGraveyardThisCombat = new ConcurrentHashMap<>();
-    /** Non-token card IDs exiled from a graveyard during this turn. */
-    public final Set<UUID> cardsExiledFromGraveyardThisTurn = ConcurrentHashMap.newKeySet();
     /** Players whose noncreature permanents were destroyed by an opponent's spell or ability this turn. */
     public final Set<UUID> playersWhoseNoncreaturePermanentsWereDestroyedByOpponentThisTurn = ConcurrentHashMap.newKeySet();
     /** Tracks card IDs each player cycled or discarded this turn (populated in the central discard hook
@@ -978,10 +943,6 @@ public class GameData {
     public Card castSourceGraveyardCard;
     public UUID castSourceGraveyardOwnerId;
     public int castSourceGraveyardIndex;
-    /** Number of cards put into exile during the current turn. */
-    public int cardsExiledThisTurn;
-    /** Whether any card has been put into exile during the current turn. */
-    public boolean cardPutIntoExileThisTurn;
     /** Greatest mana value noted by each permanent that observes cards entering exile this turn. */
     public final Map<UUID, Integer> greatestManaValueNotedForPermanentThisTurn = new ConcurrentHashMap<>();
     /** Number of distinct spells or abilities that caused a guess or pile grouping this turn. */
@@ -2339,12 +2300,6 @@ public class GameData {
             permanentTapTriggerBatchFiredAbilities.clear();
         }
     }
-    /** Players who had one or more cards leave their graveyard this turn (cleared at turn cleanup). Used by Wilt in the Heat cost reduction. */
-    public final Set<UUID> playersWhoseCardsLeftGraveyardThisTurn = ConcurrentHashMap.newKeySet();
-    /** Players whose graveyards had one or more creature cards leave this turn. */
-    public final Set<UUID> playersWhoseCreatureCardsLeftGraveyardThisTurn = ConcurrentHashMap.newKeySet();
-    /** Number of cards that left each player's graveyard this turn. */
-    public final Map<UUID, Integer> cardsLeftGraveyardCountThisTurn = new ConcurrentHashMap<>();
     /** Depth counter for batching non-dying battlefield departures into one trigger event. */
     public int permanentLeaveNotificationDepth;
     /**
@@ -4495,8 +4450,6 @@ public class GameData {
                         .anyMatch(CardEffect::notesManaValueOfExiledCards))
                 .forEach(permanent -> greatestManaValueNotedForPermanentThisTurn.merge(
                         permanent.getId(), manaValue, Math::max));
-        cardsExiledThisTurn++;
-        cardPutIntoExileThisTurn = true;
     }
 
     /**
@@ -4824,11 +4777,7 @@ public class GameData {
             case GAME_PLAYERS_WHO_PLAYED_CARD_FROM_EXILE -> playersWhoPlayedCardFromExileThisTurn;
             case GAME_PLAYERS_WHO_PLAYED_OR_CAST_FROM_OUTSIDE_HAND -> playersWhoPlayedOrCastFromOutsideHandThisTurn;
             case GAME_PLAYERS_WHO_FORETOLD -> playersWhoForetoldThisTurn;
-            case GAME_CARDS_EXILED -> cardsExiledThisTurn;
             case GAME_FIRST_NON_DRAW_STEP_DRAW_REPLACEMENTS_USED -> firstNonDrawStepDrawReplacementsUsedThisTurn;
-            case GAME_PLAYERS_WHOSE_CARDS_LEFT_GRAVEYARD -> playersWhoseCardsLeftGraveyardThisTurn;
-            case GAME_PLAYERS_WHOSE_CREATURE_CARDS_LEFT_GRAVEYARD -> playersWhoseCreatureCardsLeftGraveyardThisTurn;
-            case GAME_CARDS_LEFT_GRAVEYARD_COUNTS -> new HashMap<>(cardsLeftGraveyardCountThisTurn);
             case GAME_CREATURE_EXILE_COUNTS -> new HashMap<>(creatureExileCountThisTurn);
             default -> null;
         };
@@ -4849,15 +4798,8 @@ public class GameData {
             case GAME_PLAYERS_WHO_PLAYED_OR_CAST_FROM_OUTSIDE_HAND ->
                     playersWhoPlayedOrCastFromOutsideHandThisTurn.addAll((Set<UUID>) value);
             case GAME_PLAYERS_WHO_FORETOLD -> playersWhoForetoldThisTurn.addAll((Set<UUID>) value);
-            case GAME_CARDS_EXILED -> cardsExiledThisTurn += (Integer) value;
             case GAME_FIRST_NON_DRAW_STEP_DRAW_REPLACEMENTS_USED ->
                     firstNonDrawStepDrawReplacementsUsedThisTurn.addAll((Set<UUID>) value);
-            case GAME_PLAYERS_WHOSE_CARDS_LEFT_GRAVEYARD ->
-                    playersWhoseCardsLeftGraveyardThisTurn.addAll((Set<UUID>) value);
-            case GAME_PLAYERS_WHOSE_CREATURE_CARDS_LEFT_GRAVEYARD ->
-                    playersWhoseCreatureCardsLeftGraveyardThisTurn.addAll((Set<UUID>) value);
-            case GAME_CARDS_LEFT_GRAVEYARD_COUNTS ->
-                    addCounts(cardsLeftGraveyardCountThisTurn, (Map<UUID, Integer>) value);
             case GAME_CREATURE_EXILE_COUNTS -> addCounts(creatureExileCountThisTurn, (Map<UUID, Integer>) value);
             default -> {
             }
@@ -8690,7 +8632,6 @@ public class GameData {
         creaturesAbleToAttackAtDeclareAttackersThisTurn.clear();
         mainPhasesBegunThisTurn = 0;
         postcombatMainPhasesBegunThisTurn = 0;
-        cardPutIntoExileThisTurn = false;
         pileGroupingOrGuessCountThisTurn = 0;
         additionalUpkeepsRemaining = 0;
         currentUpkeepIsAdditional = false;
@@ -8751,22 +8692,8 @@ public class GameData {
         permanentAbilityResolutionsThisTurn.clear();
         creatureCardsPutIntoGraveyardFromBattlefieldThisTurn.clear();
         cardsPutIntoGraveyardFromBattlefieldThisTurn.clear();
-        cardsExiledFromGraveyardThisTurn.clear();
         artifactsPutIntoGraveyardFromBattlefieldThisTurn = 0;
-        cardsPutIntoGraveyardFromAnywhereThisTurn.clear();
-        cardsPutIntoGraveyardAgainThisTurn.clear();
-        cardsPutIntoGraveyardFromLibraryThisTurn.clear();
-        cardsPutIntoGraveyardFromLibraryCountThisTurn.clear();
-        cardsMilledThisTurn.clear();
         cardsSurveilledThisTurn.clear();
-        cardsPutIntoHandThisTurn.clear();
-        cardsPutIntoGraveyardFromHandThisTurn.clear();
-        cardsPutIntoGraveyardFromHandOrLibraryThisTurn.clear();
-        creatureCardsPutIntoGraveyardFromAnywhereThisTurn.clear();
-        creatureCardGraveyardEntriesThisTurn.clear();
-        landCardGraveyardEntriesThisTurn.clear();
-        playersWhoDescendedThisTurn.clear();
-        descentsThisTurn.clear();
         playersWhoseNoncreaturePermanentsWereDestroyedByOpponentThisTurn.clear();
         playersWhoseCreatureSpellsWereCounteredByOpponentsThisTurn.clear();
         cardsDiscardedOrCycledThisTurn.clear();
@@ -8938,10 +8865,6 @@ public class GameData {
         playersWhoseSpeedIncreasedThisTurn.clear();
         firstNonDrawStepDrawReplacementsUsedThisTurn.clear();
         spellsPaidUsingPendingAnyManaTypeThisTurn.clear();
-        cardsExiledThisTurn = 0;
-        playersWhoseCardsLeftGraveyardThisTurn.clear();
-        playersWhoseCreatureCardsLeftGraveyardThisTurn.clear();
-        cardsLeftGraveyardCountThisTurn.clear();
         creatureExileCountThisTurn.clear();
         playersWhoForetoldThisTurn.clear();
     }
@@ -9033,8 +8956,6 @@ public class GameData {
         }
 
         private void recordCardPutIntoHand(Card card) {
-            cardsPutIntoHandThisTurn.computeIfAbsent(playerId, ignored -> ConcurrentHashMap.newKeySet())
-                    .add(card.getId());
             rulesEvents.arrived(card, playerId, Zone.HAND);
         }
 
@@ -10337,7 +10258,6 @@ public class GameData {
             antedCardIds.remove(cardId);
             plottedCardIds.remove(cardId);
             endExileInsteadOfGraveyard(cardId);
-            cardsExiledFromGraveyardThisTurn.remove(cardId);
             exiledCardsWithNonSuspendTimeCounters.remove(cardId);
             exiledCardsWithAlaundoCastAbility.remove(cardId);
             // Whatever it was granted while exiled ends as it leaves: it becomes a new object (CR 400.7).
@@ -11163,7 +11083,6 @@ public class GameData {
         copy.mainPhasesBegunThisTurn = this.mainPhasesBegunThisTurn;
         copy.postcombatMainPhasesBegunThisTurn = this.postcombatMainPhasesBegunThisTurn;
         copy.greatestStackSourceCountThisTurn = this.greatestStackSourceCountThisTurn;
-        copy.cardPutIntoExileThisTurn = this.cardPutIntoExileThisTurn;
         copy.greatestManaValueNotedForPermanentThisTurn.putAll(
                 this.greatestManaValueNotedForPermanentThisTurn);
         copy.currentTurnIsExtraTurn = this.currentTurnIsExtraTurn;
@@ -11171,7 +11090,6 @@ public class GameData {
         copy.turnUntapStepSkipped = this.turnUntapStepSkipped;
         copy.extraTurnSkipsAllUntapSteps = this.extraTurnSkipsAllUntapSteps;
         copy.drawStepSkippedThisStep = this.drawStepSkippedThisStep;
-        copy.cardsExiledThisTurn = this.cardsExiledThisTurn;
         copy.pileGroupingOrGuessCountThisTurn = this.pileGroupingOrGuessCountThisTurn;
         copy.currentExtraTurnSequence = this.currentExtraTurnSequence;
         copy.nextExtraTurnSequence = this.nextExtraTurnSequence;
@@ -11830,7 +11748,6 @@ public class GameData {
         copy.exiledCardCounters.putAll(this.exiledCardCounters);
         copy.exiledCardsWithNonSuspendTimeCounters.addAll(this.exiledCardsWithNonSuspendTimeCounters);
         copy.exiledCardsWithAlaundoCastAbility.addAll(this.exiledCardsWithAlaundoCastAbility);
-        copy.cardsExiledFromGraveyardThisTurn.addAll(this.cardsExiledFromGraveyardThisTurn);
 
         // --- Map<UUID, List<Permanent>> (deep copy each Permanent) ---
         this.playerBattlefields.forEach((k, v) -> {
@@ -11891,28 +11808,8 @@ public class GameData {
         copy.artifactsPutIntoGraveyardFromBattlefieldThisTurn = this.artifactsPutIntoGraveyardFromBattlefieldThisTurn;
         copy.playersWhoseNoncreaturePermanentsWereDestroyedByOpponentThisTurn
                 .addAll(this.playersWhoseNoncreaturePermanentsWereDestroyedByOpponentThisTurn);
-        copy.playersWhoDescendedThisTurn.addAll(this.playersWhoDescendedThisTurn);
-        copy.descentsThisTurn.putAll(this.descentsThisTurn);
-        this.cardsPutIntoGraveyardFromAnywhereThisTurn.forEach((k, v) ->
-                copy.cardsPutIntoGraveyardFromAnywhereThisTurn.put(k, new HashSet<>(v)));
-        copy.cardsPutIntoGraveyardAgainThisTurn.putAll(this.cardsPutIntoGraveyardAgainThisTurn);
-        this.cardsPutIntoGraveyardFromLibraryThisTurn.forEach((k, v) ->
-                copy.cardsPutIntoGraveyardFromLibraryThisTurn.put(k, new HashSet<>(v)));
-        copy.cardsPutIntoGraveyardFromLibraryCountThisTurn.putAll(this.cardsPutIntoGraveyardFromLibraryCountThisTurn);
-        this.cardsMilledThisTurn.forEach((k, v) ->
-                copy.cardsMilledThisTurn.put(k, new HashSet<>(v)));
         this.cardsSurveilledThisTurn.forEach((k, v) ->
                 copy.cardsSurveilledThisTurn.put(k, new HashSet<>(v)));
-        this.cardsPutIntoHandThisTurn.forEach((k, v) ->
-                copy.cardsPutIntoHandThisTurn.put(k, new HashSet<>(v)));
-        this.cardsPutIntoGraveyardFromHandThisTurn.forEach((k, v) ->
-                copy.cardsPutIntoGraveyardFromHandThisTurn.put(k, new HashSet<>(v)));
-        this.cardsPutIntoGraveyardFromHandOrLibraryThisTurn.forEach((k, v) ->
-                copy.cardsPutIntoGraveyardFromHandOrLibraryThisTurn.put(k, new HashSet<>(v)));
-        this.creatureCardsPutIntoGraveyardFromAnywhereThisTurn.forEach((k, v) ->
-                copy.creatureCardsPutIntoGraveyardFromAnywhereThisTurn.put(k, new HashSet<>(v)));
-        copy.creatureCardGraveyardEntriesThisTurn.putAll(this.creatureCardGraveyardEntriesThisTurn);
-        copy.landCardGraveyardEntriesThisTurn.putAll(this.landCardGraveyardEntriesThisTurn);
         this.cardsPutIntoGraveyardThisCombat.forEach((k, v) ->
                 copy.cardsPutIntoGraveyardThisCombat.put(k, new HashSet<>(v)));
         copy.playersWhoPutEnchantmentIntoGraveyardFromBattlefieldThisTurn
@@ -12360,10 +12257,6 @@ public class GameData {
             copiedAbilities.addAll(abilities);
             copy.permanentTapTriggerBatchFiredAbilities.put(sourceId, copiedAbilities);
         });
-        copy.playersWhoseCardsLeftGraveyardThisTurn.addAll(this.playersWhoseCardsLeftGraveyardThisTurn);
-        copy.playersWhoseCreatureCardsLeftGraveyardThisTurn
-                .addAll(this.playersWhoseCreatureCardsLeftGraveyardThisTurn);
-        copy.cardsLeftGraveyardCountThisTurn.putAll(this.cardsLeftGraveyardCountThisTurn);
         copy.permanentLeaveNotificationDepth = this.permanentLeaveNotificationDepth;
         copy.permanentLeaveBatchJoined = this.permanentLeaveBatchJoined;
         copy.heldLeaveSnapshots.addAll(this.heldLeaveSnapshots);

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.model.rules.TurnHistory;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.effect.PartyAlwaysFullEffect;
@@ -1021,23 +1022,22 @@ public class AmountEvaluationService {
                             : gameData.cardsDiscardedThisTurn.getOrDefault(ctx.controllerId(), 0);
             case CardsPutIntoGraveyardByTargetPlayerThisTurn ignored ->
                     ctx.targetPermanentId() == null ? 0
-                            : gameData.cardsPutIntoGraveyardFromAnywhereThisTurn
-                                    .getOrDefault(ctx.targetPermanentId(), java.util.Set.of()).size()
-                                    + gameData.cardsPutIntoGraveyardAgainThisTurn
-                                    .getOrDefault(ctx.targetPermanentId(), 0);
+                            : ZoneMoveHistory.countArrivals(gameData.turnHistory(), ctx.targetPermanentId(),
+                                    Zone.GRAVEYARD, move -> true);
             case CardsPutIntoGraveyardFromLibraryByTargetPlayerThisTurn ignored ->
                     ctx.targetPermanentId() == null ? 0
-                            : gameData.cardsPutIntoGraveyardFromLibraryCountThisTurn
-                                    .getOrDefault(ctx.targetPermanentId(), 0);
+                            : ZoneMoveHistory.countArrivals(gameData.turnHistory(), ctx.targetPermanentId(),
+                                    Zone.GRAVEYARD, move -> move.from() == Zone.LIBRARY);
             case CardsPutIntoGraveyardFromHandOrLibraryThisTurn ignored -> {
                 if (ctx.controllerId() == null) {
                     yield 0;
                 }
-                yield gameData.cardsPutIntoGraveyardFromHandOrLibraryThisTurn
-                        .getOrDefault(ctx.controllerId(), java.util.Set.of()).size();
+                yield ZoneMoveHistory.countArrivals(gameData.turnHistory(), ctx.controllerId(), Zone.GRAVEYARD,
+                        move -> move.from() == Zone.HAND || move.from() == Zone.LIBRARY);
             }
             case DescentsThisTurn ignored ->
-                    ctx.controllerId() == null ? 0 : gameData.descentsThisTurn.getOrDefault(ctx.controllerId(), 0);
+                    ctx.controllerId() == null ? 0 : ZoneMoveHistory.countArrivals(gameData.turnHistory(),
+                            ctx.controllerId(), Zone.GRAVEYARD, ZoneMoveHistory.CardMove::isPermanentCard);
             case DamageDealtToControllerThisTurn ignored ->
                     ctx.controllerId() == null ? 0
                             : gameData.damageDealtToPlayersThisTurn.getOrDefault(ctx.controllerId(), 0);

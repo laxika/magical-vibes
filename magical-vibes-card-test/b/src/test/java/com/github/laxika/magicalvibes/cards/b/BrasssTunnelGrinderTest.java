@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -54,7 +55,7 @@ class BrasssTunnelGrinderTest extends BaseCardTest {
         BrasssTunnelGrinder grinder = new BrasssTunnelGrinder();
         Permanent permanent = harness.addToBattlefieldAndReturn(player1, grinder);
         permanent.setCounterCount(CounterType.BORE, 2);
-        gd.playersWhoDescendedThisTurn.add(player1.getId());
+        descend(player1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -128,7 +129,7 @@ class BrasssTunnelGrinderTest extends BaseCardTest {
     @Test
     void descendingAddsOnlyOneCounterBelowThreshold() {
         Permanent grinder = harness.addToBattlefieldAndReturn(player1, new BrasssTunnelGrinder());
-        gd.playersWhoDescendedThisTurn.add(player1.getId());
+        descend(player1);
         beginEndStep(player1);
         resolveAllTriggers();
 
@@ -139,7 +140,7 @@ class BrasssTunnelGrinderTest extends BaseCardTest {
     @Test
     void doesNotTriggerDuringOpponentsEndStep() {
         Permanent grinder = harness.addToBattlefieldAndReturn(player1, new BrasssTunnelGrinder());
-        gd.playersWhoDescendedThisTurn.add(player1.getId());
+        descend(player1);
         beginEndStep(player2);
 
         assertThat(gd.stack).isEmpty();
@@ -152,7 +153,7 @@ class BrasssTunnelGrinderTest extends BaseCardTest {
         Permanent grinder = harness.addToBattlefieldAndReturn(player1, new BrasssTunnelGrinder());
         grinder.setCounterCount(CounterType.BORE, 3);
         harness.addToBattlefield(player2, new Solemnity());
-        gd.playersWhoDescendedThisTurn.add(player1.getId());
+        descend(player1);
         beginEndStep(player1);
         resolveAllTriggers();
 
@@ -231,4 +232,12 @@ class BrasssTunnelGrinderTest extends BaseCardTest {
         return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
+
+    private void descend(Player player) {
+        Card card = new Card();
+        card.setType(CardType.CREATURE);
+        List<Card> graveyard = gd.playerGraveyards.get(player.getId());
+        graveyard.add(card);
+        graveyard.remove(card);
+    }
 }
