@@ -3326,9 +3326,6 @@ public class ChoiceHandlerService {
                     // removal is seen by "when you remove the last [kind] counter" abilities.
                     permanentCounterSupport.checkLastTimeCounterRemoved(gameData, target, kind, current);
                     permanentCounterSupport.notifyLastCounterRemoved(gameData, target, kind, 1, ctx.controllerId());
-                    if (kind == CounterType.OIL) {
-                        gameData.recordOilCounterRemoved(target, 1);
-                    }
                     gameData.reportCountersRemoved(target);
                     String label = kind.name().toLowerCase().replace('_', ' ');
                     gameLogService.append(gameData, GameLog.builder().text(ctx.source())
@@ -3405,9 +3402,6 @@ public class ChoiceHandlerService {
                     permanentCounterSupport.notifyLastCounterRemoved(gameData, target, ctx.counterType(),
                             1, gameData.pendingEffectResolutionEntry == null ? null
                                     : gameData.pendingEffectResolutionEntry.getControllerId());
-                    if (ctx.counterType() == CounterType.OIL) {
-                        gameData.recordOilCounterRemoved(target, 1);
-                    }
                     gameData.reportCountersRemoved(target);
                 }
             }
@@ -5020,9 +5014,6 @@ public class ChoiceHandlerService {
             int available = perm.getCounterCount(ctx.counterType());
             int removed = Math.min(chosen, available);
             perm.setCounterCount(ctx.counterType(), available - removed);
-            if (ctx.counterType() == CounterType.OIL) {
-                gameData.recordOilCounterRemoved(perm, removed);
-            }
             gameData.reportCountersRemoved(perm);
 
             int mana = removed * ctx.manaMultiplier();

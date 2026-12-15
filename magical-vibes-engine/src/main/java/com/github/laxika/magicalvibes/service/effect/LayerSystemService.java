@@ -927,9 +927,6 @@ public class LayerSystemService {
         h = mix(h, gameData.stolenCreatures.size());
         h = mix(h, gameData.ringStates.hashCode());
         h = mix(h, gameData.ringStates.size());
-        h = mix(h, gameData.permanentsThatReceivedPlusOnePlusOneCountersThisTurn.hashCode());
-        h = mix(h, gameData.permanentsThatReceivedPlusOnePlusOneCountersThisTurn.size());
-        h = mix(h, gameData.permanentsWithPlusOneCountersPutByPlayerThisTurn.hashCode());
         h = mix(h, gameData.cardIntensities.hashCode());
         h = mix(h, gameData.cardIntensities.size());
         h = mix(h, gameData.playersWhoLostGameThisMatch.hashCode());

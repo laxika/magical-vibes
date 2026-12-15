@@ -576,7 +576,6 @@ public class GameService {
             }
             hand.remove(cardIndex);
             gameData.addForetoldCardToExile(player.getId(), card, foretellCost);
-            gameData.playersWhoForetoldThisTurn.add(player.getId());
             ActionEvents.foretold(gameData, player.getId(), card);
             gameData.priorityPassedBy.clear();
             // The card is exiled face down, so the log, which every player reads, doesn't name it (CR 702.143a).
@@ -1397,8 +1396,6 @@ public class GameService {
     private void finishTurningFaceUp(GameData gameData, Permanent permanent, UUID controllerId,
                                      Integer xValue, boolean autoPass, boolean paidTurnFaceUpCost) {
         permanent.turnFaceUp();
-        gameData.playersWhoTurnedPermanentsFaceUpThisTurn.add(controllerId);
-        gameData.permanentsTurnedFaceUpThisTurn.add(permanent.getId());
         List<TurnFaceUpReplacementEffect> replacements = permanent.getCard()
                 .getStaticEffects().stream()
                 .filter(TurnFaceUpReplacementEffect.class::isInstance)
@@ -1414,7 +1411,7 @@ public class GameService {
                     gameData, null, permanent, replacement.counterType(), counterCount);
         }
         if (turnFaceUpCopyService != null
-                && turnFaceUpCopyService.prepareChoice(gameData, permanent, controllerId)) {
+                && turnFaceUpCopyService.prepareChoice(gameData, permanent, controllerId, paidTurnFaceUpCost)) {
             return;
         }
         gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " is turned face up."));

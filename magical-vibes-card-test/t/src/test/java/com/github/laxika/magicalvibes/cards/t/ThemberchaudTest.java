@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
@@ -118,7 +119,7 @@ class ThemberchaudTest extends BaseCardTest {
                 () -> harness.handleMayAbilityChosen(player1, true));
 
         assertThat(gd.nextUntapStepsSkipped(themberchaud.getId())).isEqualTo(1);
-        assertThat(gd.permanentsExertedThisTurn).contains(themberchaud.getId());
+        assertThat(KeywordActionHistory.exerted(gd.turnHistory(), themberchaud.getId())).isTrue();
         assertThat(gqs.hasKeyword(gd, themberchaud, Keyword.FLYING)).isFalse();
         assertThat(gd.stack).hasSize(1);
 

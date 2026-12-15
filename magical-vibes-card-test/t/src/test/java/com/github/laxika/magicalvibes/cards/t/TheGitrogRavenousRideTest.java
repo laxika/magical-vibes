@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.b.BristlepackSentry;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +29,7 @@ class TheGitrogRavenousRideTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        assertThat(gd.creaturesThatSaddledPermanentThisTurn.get(gitrog.getId()))
+        assertThat(CrewHistory.creaturesThatSaddled(gd.turnHistory(), gitrog.getId()))
                 .containsExactly(saddler.getId());
 
         declareAttackers(player1, List.of(0));

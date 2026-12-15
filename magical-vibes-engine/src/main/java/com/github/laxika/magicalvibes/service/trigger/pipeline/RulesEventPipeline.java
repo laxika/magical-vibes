@@ -725,11 +725,10 @@ public class RulesEventPipeline {
     }
 
     /**
-     * Records the turn history the taps of {@code batch} write, before any event of the batch is matched, so the tap
-     * matchers only read it (CR 603.2) and see it whatever path emitted the tap: a creature on the battlefield that
-     * became tapped counts one more tap this turn, which the "for the first time during each of your turns" abilities
-     * read with the tap being matched counted; a player who tapped a land for mana is recorded as having done so even
-     * when nothing triggers (Desolation, 2004-10-04 ruling).
+     * Records the taps of {@code batch}, before any event of the batch is matched, so the tap matchers only read them
+     * (CR 603.2) and see them whatever path emitted the tap: a creature on the battlefield that became tapped counts
+     * one more tap this turn, which the "for the first time during each of your turns" abilities read with the tap
+     * being matched counted.
      */
     private void recordTapHistory(GameData gameData, RulesEventBatch batch) {
         for (RulesEvent event : batch.events()) {
@@ -739,8 +738,6 @@ public class RulesEventPipeline {
                         && gameQueryService.isCreature(gameData, permanent)) {
                     gameData.creatureTapCountsThisTurn.merge(permanent.getId(), 1, Integer::sum);
                 }
-            } else if (event instanceof TapEvent.LandTappedForMana land) {
-                gameData.playersWhoTappedLandForManaThisTurn.add(land.tappingPlayerId());
             }
         }
     }

@@ -152,7 +152,6 @@ public class StateBasedActionService {
             if (gameQueryService.isTurnFaceUpPrevented(gameData, permanent)) {
                 continue;
             }
-            gameData.playersWhoTurnedPermanentsFaceUpThisTurn.add(turnedUp.getValue());
             turnFaceUpCopyService.turnFaceUpWithoutCost(gameData, permanent);
             if (gameData.interaction.isAwaitingInput()) return;
         }

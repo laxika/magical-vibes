@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.target;
 
 import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
+import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -6619,7 +6620,7 @@ public class TargetLegalityService {
                             .anyMatch(card -> predicateEvaluationService.matchesCardPredicate(
                                     card, cast.spellFilter(), null, gameData));
             case PlayerTappedLandForManaThisTurnPredicate ignored ->
-                    targetPlayerId != null && gameData.playersWhoTappedLandForManaThisTurn.contains(targetPlayerId);
+                    PermanentStatusHistory.tappedLandForMana(gameData.turnHistory(), targetPlayerId);
             case PlayerLostLifeThisTurnPredicate lostLife ->
                     LifeHistory.lifeLost(gameData.turnHistory(), targetPlayerId) >= lostLife.minimum();
             case PlayerHasPoisonCountersAtLeastPredicate poison ->

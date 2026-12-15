@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.model.rules;
 
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Permanent;
 
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -17,19 +19,32 @@ public sealed interface CrewEvent extends RulesEvent {
     /**
      * {@code creature} was tapped by {@code activatingPlayerId} to pay a crew or saddle cost of {@code permanent} (the
      * Vehicle or Mount, or {@code null} when the ability has no source permanent).
+     *
+     * @param crewsVehicle     whether the cost was a crew cost that crews a Vehicle (CR 702.122a)
+     * @param saddles          whether the cost was a saddle cost (CR 702.171a)
+     * @param creatureSubtypes the creature types {@code creature} had as it was tapped, every one for a changeling
+     *                         (CR 702.73a)
      */
-    record CreatureTappedToCrewOrSaddle(Permanent creature, Permanent permanent, UUID activatingPlayerId)
+    record CreatureTappedToCrewOrSaddle(Permanent creature, Permanent permanent, UUID activatingPlayerId,
+                                        boolean crewsVehicle, boolean saddles, Set<CardSubtype> creatureSubtypes)
             implements CrewEvent {
 
         public CreatureTappedToCrewOrSaddle {
             Objects.requireNonNull(creature, "creature");
             Objects.requireNonNull(activatingPlayerId, "activatingPlayerId");
+            creatureSubtypes = creatureSubtypes == null ? Set.of() : Set.copyOf(creatureSubtypes);
+        }
+
+        /** A creature tapped for a cost that is neither crewing a Vehicle nor saddling. */
+        public CreatureTappedToCrewOrSaddle(Permanent creature, Permanent permanent, UUID activatingPlayerId) {
+            this(creature, permanent, activatingPlayerId, false, false, Set.of());
         }
 
         @Override
         public CreatureTappedToCrewOrSaddle deepCopy() {
             return new CreatureTappedToCrewOrSaddle(new Permanent(creature),
-                    permanent == null ? null : new Permanent(permanent), activatingPlayerId);
+                    permanent == null ? null : new Permanent(permanent), activatingPlayerId, crewsVehicle, saddles,
+                    creatureSubtypes);
         }
     }
 

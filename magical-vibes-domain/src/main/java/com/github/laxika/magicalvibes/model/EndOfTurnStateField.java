@@ -48,7 +48,6 @@ public enum EndOfTurnStateField {
     CREATURES_THAT_CREWED(Kind.SET),
     GAME_TEMPORARY_GLOBAL_TRIGGERED_ABILITIES_THIS_TURN(Kind.LIST),
     GAME_PLAYERS_WHOSE_SPEED_INCREASED(Kind.SET),
-    GAME_PLAYERS_WHO_FORETOLD(Kind.SET),
     GAME_FIRST_NON_DRAW_STEP_DRAW_REPLACEMENTS_USED(Kind.SET);
 
     /** How a field's value is split between players and recombined. */

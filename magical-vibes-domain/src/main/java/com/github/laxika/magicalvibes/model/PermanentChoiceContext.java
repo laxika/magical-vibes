@@ -160,7 +160,14 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record CloneCopy() implements PermanentChoiceContext {}
 
     record CopyPermanentTargetedBySpell() implements PermanentChoiceContext {}
-    record TurnFaceUpCopy(UUID sourcePermanentId, UUID controllerId) implements PermanentChoiceContext {}
+    /**
+     * The choice of what a permanent being turned face up copies or enchants as it is turned face up.
+     *
+     * @param paidTurnFaceUpCost whether its turn-face-up cost was paid, which the copied "as this is turned face up"
+     *                           replacements that need it read
+     */
+    record TurnFaceUpCopy(UUID sourcePermanentId, UUID controllerId, boolean paidTurnFaceUpCost)
+            implements PermanentChoiceContext {}
 
     record CipherEncode() implements PermanentChoiceContext {}
 

@@ -30,6 +30,7 @@ import com.github.laxika.magicalvibes.model.condition.SpellXAtLeast;
 import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.Raid;
 import com.github.laxika.magicalvibes.model.effect.CantHaveCountersEffect;
+import com.github.laxika.magicalvibes.model.rules.CounterHistory;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlledCreaturesEnterWithAdditionalCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlledPermanentEntryReplacementEffect;
@@ -392,6 +393,29 @@ class BattlefieldPlacementServiceTest {
         putPermanentOntoBattlefield(service, gd, player1Id, entering);
 
         assertThat(entering.getCounterCount(CounterType.CHARGE)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A permanent entering with counters is one its controller put counters on this turn")
+    void enteringWithCountersRecordsTheControllerPuttingThem() {
+        Permanent entering = enteringWithEffect(
+                new EnterWithCountersEffect(CounterType.CHARGE, new Fixed(3)));
+
+        putPermanentOntoBattlefield(service, gd, player1Id, entering);
+
+        assertThat(CounterHistory.putCountersOn(gd.turnHistory(), player1Id, entering.getId())).isTrue();
+        assertThat(CounterHistory.putCountersOnCreature(gd.turnHistory(), player1Id)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A permanent entering without counters is not one anyone put counters on")
+    void enteringWithoutCountersRecordsNoPlacement() {
+        Permanent entering = enteringWithEffect(
+                new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new XValue()));
+
+        putPermanentOntoBattlefield(service, gd, player1Id, entering);
+
+        assertThat(CounterHistory.putCountersOn(gd.turnHistory(), player1Id, entering.getId())).isFalse();
     }
 
     @Test

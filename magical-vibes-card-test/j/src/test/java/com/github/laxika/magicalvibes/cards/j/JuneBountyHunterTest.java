@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -119,7 +120,7 @@ class JuneBountyHunterTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Clue")).hasSize(1);
-        assertThat(gd.playersWhoInvestigatedThisTurn).doesNotContain(player1.getId());
+        assertThat(KeywordActionHistory.investigated(gd.turnHistory(), player1.getId())).isFalse();
     }
 
     @Test

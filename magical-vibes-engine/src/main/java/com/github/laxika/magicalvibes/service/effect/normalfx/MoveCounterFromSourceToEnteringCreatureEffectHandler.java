@@ -46,9 +46,6 @@ public class MoveCounterFromSourceToEnteringCreatureEffectHandler implements Nor
         }
 
         source.setCounterCount(counterType, source.getCounterCount(counterType) - 1);
-        if (counterType == CounterType.OIL) {
-            gameData.recordOilCounterRemoved(source, 1);
-        }
         gameData.reportCountersRemoved(source);
         permanentCounterSupport.placeCounterOnPermanent(gameData, entry, enteringCreature, counterType, 1);
     }

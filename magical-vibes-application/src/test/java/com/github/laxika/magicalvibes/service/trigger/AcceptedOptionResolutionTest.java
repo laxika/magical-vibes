@@ -26,6 +26,7 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -160,7 +161,7 @@ class AcceptedOptionResolutionTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.permanentsExertedThisTurn).contains(attacker.getId());
+        assertThat(KeywordActionHistory.exerted(gd.turnHistory(), attacker.getId())).isTrue();
         assertThat(abilitiesOnStack()).hasSize(1);
         assertThat(abilitiesOnStack().getFirst().getEffectsToResolve()).containsExactly(new GainLifeEffect(3));
     }

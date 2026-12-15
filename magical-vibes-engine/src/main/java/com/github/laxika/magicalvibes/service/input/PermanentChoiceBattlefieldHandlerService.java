@@ -343,7 +343,8 @@ public class PermanentChoiceBattlefieldHandlerService {
 
     public void handleTurnFaceUpCopy(GameData gameData, UUID chosenId,
                                      PermanentChoiceContext.TurnFaceUpCopy context) {
-        turnFaceUpCopyService.completeChoice(gameData, context.sourcePermanentId(), context.controllerId(), chosenId);
+        turnFaceUpCopyService.completeChoice(gameData, context.sourcePermanentId(), context.controllerId(), chosenId,
+                context.paidTurnFaceUpCost());
     }
 
     public void handleCipherEncode(GameData gameData, UUID permanentId) {

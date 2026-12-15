@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.rules.CounterHistory;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
@@ -585,9 +587,7 @@ public class AmountEvaluationService {
             case PermanentCounterSum s ->
                     sumPermanentCounters(gameData, s, ctx);
             case PlusOnePlusOneCountersPutOnControlledCreaturesThisTurn ignored ->
-                    ctx.controllerId() == null ? 0
-                            : gameData.plusOnePlusOneCountersPutOnControlledCreaturesThisTurn
-                                    .getOrDefault(ctx.controllerId(), 0);
+                    CounterHistory.plusOneCountersPutOnOwnCreatures(gameData.turnHistory(), ctx.controllerId());
             case DistinctPermanentNamesCount c ->
                     countDistinctPermanentNames(gameData, c, ctx);
             case PermanentManaValueSum s ->
@@ -4588,9 +4588,7 @@ public class AmountEvaluationService {
         if (gameData == null || ctx.sourcePermanent() == null) {
             return 0;
         }
-        return gameData.creaturesThatCrewedPermanentThisTurn
-                .getOrDefault(ctx.sourcePermanent().getId(), java.util.Set.of())
-                .size();
+        return CrewHistory.creaturesThatCrewed(gameData.turnHistory(), ctx.sourcePermanent().getId()).size();
     }
 
     private int countLifeGainedThisTurn(GameData gameData, LifeGainedThisTurn count, AmountContext ctx) {

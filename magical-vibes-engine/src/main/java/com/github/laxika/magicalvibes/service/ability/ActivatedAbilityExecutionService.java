@@ -726,9 +726,6 @@ public class ActivatedAbilityExecutionService {
             if (counterSource != null) {
                 effectiveXValue = counterSource.getCounterCount(counterType);
                 counterSource.setCounterCount(counterType, 0);
-                if (counterType == CounterType.OIL) {
-                    gameData.recordOilCounterRemoved(counterSource, effectiveXValue);
-                }
                 counterCostSource = counterSource;
             }
         }
@@ -1856,7 +1853,6 @@ public class ActivatedAbilityExecutionService {
                     if (counters.counterType() == CounterType.PLUS_ONE_PLUS_ONE) {
                         permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnCreature(
                                 gameData, permanent, playerId);
-                        gameData.playersWhoControlledPermanentsThatReceivedPlusOneCountersThisTurn.add(playerId);
                         permanentCounterSupport.recordPlusOnePlusOneCountersPutOnControlledCreaturesThisTurn(
                                 gameData, permanent, count, playerId);
                     }

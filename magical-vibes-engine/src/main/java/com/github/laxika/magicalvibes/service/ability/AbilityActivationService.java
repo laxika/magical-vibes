@@ -5224,9 +5224,6 @@ public class AbilityActivationService {
                     if (gameData.chosenCostCounterTypes != null && gameData.chosenCostCounterTypes.size() == count) {
                         for (CounterType kind : gameData.chosenCostCounterTypes) {
                             permanent.setCounterCount(kind, permanent.getCounterCount(kind) - 1);
-                            if (kind == CounterType.OIL) {
-                                gameData.recordOilCounterRemoved(permanent, 1);
-                            }
                             if (kind == CounterType.MINUS_ONE_MINUS_ONE) removedMinus++;
                             if (kind == CounterType.PLUS_ONE_PLUS_ONE) removedPlus++;
                         }
@@ -5243,9 +5240,6 @@ public class AbilityActivationService {
                 }
                 case SILVER -> throw new IllegalStateException("Silver counters are not on permanents");
                 default -> permanent.setCounterCount(ct, permanent.getCounterCount(ct) - count);
-            }
-            if (ct == CounterType.OIL) {
-                gameData.recordOilCounterRemoved(permanent, count);
             }
             gameData.reportCountersRemoved(permanent);
             String counterTypeLabel;
@@ -5307,9 +5301,6 @@ public class AbilityActivationService {
                 default -> grantingPermanent.setCounterCount(ct,
                         grantingPermanent.getCounterCount(ct) - count);
             }
-            if (ct == CounterType.OIL) {
-                gameData.recordOilCounterRemoved(grantingPermanent, count);
-            }
             gameData.reportCountersRemoved(grantingPermanent);
             String counterTypeLabel;
             if (ct == CounterType.ANY) {
@@ -5342,9 +5333,6 @@ public class AbilityActivationService {
                 throw new IllegalStateException("Not enough counters to remove (need " + count + ", have " + available + ")");
             }
             permanent.setCounterCount(counterType, available - count);
-            if (counterType == CounterType.OIL) {
-                gameData.recordOilCounterRemoved(permanent, count);
-            }
             gameData.reportCountersRemoved(permanent);
             String counterLabel = counterType.name().toLowerCase().replace('_', ' ');
             String counterWord = count == 1 ? "a " + counterLabel + " counter" : count + " " + counterLabel + " counters";
@@ -5364,9 +5352,6 @@ public class AbilityActivationService {
                 throw new IllegalStateException("Not enough counters to remove");
             }
             permanent.setCounterCount(counterType, remaining);
-            if (counterType == CounterType.OIL) {
-                gameData.recordOilCounterRemoved(permanent, count);
-            }
             gameData.reportCountersRemoved(permanent);
             String counterLabel = counterType.name().toLowerCase().replace('_', ' ');
             String counterWord = count == 1 ? "a " + counterLabel + " counter" : count + " " + counterLabel + " counters";
@@ -5388,14 +5373,9 @@ public class AbilityActivationService {
             if (placedCount > 0) {
                 gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.YOU_PUT_COUNTERS,
                         playerId, placedCount));
-            }
-            if (gameQueryService.isCreature(gameData, permanent) && placedCount > 0) {
-                gameData.playersWhoPutCountersOnCreaturesThisTurn.add(playerId);
+                permanentCounterSupport.recordCountersPut(gameData, permanent, c.counterType(), playerId);
             }
             if (c.counterType() == CounterType.PLUS_ONE_PLUS_ONE && c.count() > 0) {
-                permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnCreature(
-                        gameData, permanent, playerId);
-                gameData.playersWhoControlledPermanentsThatReceivedPlusOneCountersThisTurn.add(playerId);
                 permanentCounterSupport.recordPlusOnePlusOneCountersPutOnControlledCreaturesThisTurn(
                         gameData, permanent, placedCount, playerId);
             }
@@ -8462,9 +8442,6 @@ public class AbilityActivationService {
             }
             int removed = Math.min(remaining, gameQueryService.removableCounterCount(gameData, permanent, type));
             permanent.setCounterCount(type, permanent.getCounterCount(type) - removed);
-            if (type == CounterType.OIL) {
-                gameData.recordOilCounterRemoved(permanent, removed);
-            }
             remaining -= removed;
         }
     }

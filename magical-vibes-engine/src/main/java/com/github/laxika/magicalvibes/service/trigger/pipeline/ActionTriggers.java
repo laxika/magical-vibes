@@ -154,6 +154,8 @@ public class ActionTriggers {
                         Facts.of(entry -> entry.setTriggeringPlayerId(monarchId)).namingThatPlayer());
                 triggeredAbilityQueueService.beginStackDoorChoices(gameData);
             }
+            case ActionEvent.CoinsFlipped ignored -> {
+            }
             case ActionEvent.CoinFlipWon won -> playerAction(gameData, PlayerAction.WINS_COIN_FLIP, won.playerId(),
                     Facts.NONE);
             case ActionEvent.CoinFlipLost lost -> playerAction(gameData, PlayerAction.LOSES_COIN_FLIP,

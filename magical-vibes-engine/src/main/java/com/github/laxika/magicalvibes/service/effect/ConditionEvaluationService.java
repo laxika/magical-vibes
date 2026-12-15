@@ -8,9 +8,13 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.rules.BlockHistory;
+import com.github.laxika.magicalvibes.model.rules.CounterHistory;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.rules.LifeHistory;
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
+import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
@@ -862,7 +866,7 @@ public class ConditionEvaluationService {
             case TeamworkCostPaid ignored ->
                     ctx.teamworkCostPaid();
             case AllBendingTypesCompletedThisTurn ignored ->
-                    gameData.completedAllBendingTypes(ctx.controllerId());
+                    KeywordActionHistory.bentEveryWay(gameData.turnHistory(), ctx.controllerId());
             case CollectEvidenceCostPaid ignored ->
                     ctx.collectEvidenceCostPaid();
             case CanBeholdSubtype c ->
@@ -949,8 +953,7 @@ public class ConditionEvaluationService {
             case FaceDownPermanentEnteredThisTurn ignored ->
                     EntryHistory.faceDownEnteredUnder(gameData.turnHistory(), ctx.controllerId());
             case PermanentTurnedFaceUpThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && gameData.playersWhoTurnedPermanentsFaceUpThisTurn.contains(ctx.controllerId());
+                    PermanentStatusHistory.permanentTurnedFaceUpUnder(gameData.turnHistory(), ctx.controllerId());
             case GainedLifeThisTurn gainedLife ->
                     ctx.controllerId() != null
                             && gameData.getLifeGainedThisTurn(ctx.controllerId()) >= gainedLife.minimumAmount();
@@ -1654,29 +1657,19 @@ public class ConditionEvaluationService {
             case PermanentEnteredThisTurn c ->
                     countPermanentsEnteredThisTurn(gameData, ctx, c) >= c.minCount();
             case PutCounterOnCreatureThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && gameData.playersWhoPutCountersOnCreaturesThisTurn.contains(ctx.controllerId());
+                    CounterHistory.putCountersOnCreature(gameData.turnHistory(), ctx.controllerId());
             case PutCounterOnSourceThisTurn c -> {
                 Permanent source = sourcePermanent(gameData, ctx);
                 yield source != null && (c.byAnyPlayer()
-                        ? gameData.permanentsWithCountersPutThisTurn.contains(source.getId())
-                        : ctx.controllerId() != null
-                        && gameData.permanentsWithCountersPutByPlayerThisTurn
-                                .getOrDefault(ctx.controllerId(), Set.of())
-                                .contains(source.getId()));
+                        ? CounterHistory.countersPutOn(gameData.turnHistory(), source.getId())
+                        : CounterHistory.putCountersOn(gameData.turnHistory(), ctx.controllerId(), source.getId()));
             }
             case PlusOnePlusOneCounterPutOnCreatureThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && gameData.playersWhoPutPlusOnePlusOneCountersOnCreaturesThisTurn
-                            .contains(ctx.controllerId());
+                    CounterHistory.putPlusOneCountersOnCreature(gameData.turnHistory(), ctx.controllerId());
             case PlusOnePlusOneCounterPutOnControlledPermanentThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && gameData.playersWhoControlledPermanentsThatReceivedPlusOneCountersThisTurn
-                            .contains(ctx.controllerId());
+                    CounterHistory.plusOneCountersPutOnPermanentOf(gameData.turnHistory(), ctx.controllerId());
             case OilCounterEventThisTurn ignored ->
-                    (ctx.controllerId() != null
-                            && gameData.playersWhoRemovedOilCountersFromControlledPermanentsThisTurn
-                            .contains(ctx.controllerId()))
+                    CounterHistory.oilCountersRemovedFromPermanentOf(gameData.turnHistory(), ctx.controllerId())
                             || DepartureHistory.deaths(gameData.turnHistory())
                             .anyMatch(death -> death.permanent().getCounterCount(CounterType.OIL) > 0);
             case ControllerCastAnotherSpellThisTurn c ->
@@ -2221,7 +2214,7 @@ public class ConditionEvaluationService {
                             && gameData.permanentsThatAddedManaWithAbilityThisTurn.contains(ctx.sourcePermanentId());
             case SourceExertedThisTurn ignored ->
                     ctx.sourcePermanentId() != null
-                            && gameData.permanentsExertedThisTurn.contains(ctx.sourcePermanentId());
+                            && KeywordActionHistory.exerted(gameData.turnHistory(), ctx.sourcePermanentId());
             case SourceAttackedBattleThisTurn ignored ->
                     AttackHistory.attackedBattle(gameData.turnHistory(), ctx.sourcePermanentId());
             case SourceAttackingPlayer ignored -> {
@@ -5043,10 +5036,7 @@ public class ConditionEvaluationService {
         UUID sourceId = ctx.sourcePermanentId() != null
                 ? ctx.sourcePermanentId()
                 : ctx.sourcePermanent() == null ? null : ctx.sourcePermanent().getId();
-        return sourceId != null
-                && gameData.crewedPermanentSubtypesThisTurn
-                        .getOrDefault(sourceId, Set.of())
-                        .contains(subtype);
+        return CrewHistory.crewedBySubtype(gameData.turnHistory(), sourceId, subtype);
     }
 
     private int countCardsInLibrary(GameData gameData, UUID controllerId) {

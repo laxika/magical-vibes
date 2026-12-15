@@ -175,8 +175,11 @@ import com.github.laxika.magicalvibes.model.filter.PermanentSharesColorWithProdu
 import com.github.laxika.magicalvibes.model.filter.PermanentHasTypeChosenThisResolutionPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledByPlayersPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerLessThanTargetPredicate;
+import com.github.laxika.magicalvibes.model.rules.CounterHistory;
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
+import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.model.rules.TurnHistory;
 import com.github.laxika.magicalvibes.model.trigger.SpellTrigger;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
@@ -580,12 +583,11 @@ public class PredicateEvaluationService {
             PermanentReceivedPlusOnePlusOneCounterThisTurnPredicate predicate, UUID controllerId) {
         if (gameData == null) return false;
         if (!predicate.byController()) {
-            return gameData.permanentsThatReceivedPlusOnePlusOneCountersThisTurn.contains(permanent.getId());
+            return CounterHistory.plusOneCountersPutOn(gameData.turnHistory(), permanent.getId());
         }
         UUID placingPlayerId = controllerId != null ? controllerId
                 : gameQueryService.findPermanentController(gameData, permanent.getId());
-        return placingPlayerId != null && gameData.permanentsWithPlusOneCountersPutByPlayerThisTurn
-                .getOrDefault(placingPlayerId, Set.of()).contains(permanent.getId());
+        return CounterHistory.putPlusOneCountersOn(gameData.turnHistory(), placingPlayerId, permanent.getId());
     }
 
     private static final Pattern AWAKEN_ABILITY_PATTERN = Pattern.compile("(?m)^Awaken\\s+\\d+\\s*\\u2014");
@@ -3021,16 +3023,16 @@ public class PredicateEvaluationService {
                     enteredBattlefieldThisTurn(gameData, permanent,
                             enteredPredicate.underSourceControllersControl() ? sourceControllerId : null);
             case PermanentTurnedFaceUpThisTurnPredicate ignored ->
-                    gameData != null && gameData.permanentsTurnedFaceUpThisTurn.contains(permanent.getId());
+                    gameData != null
+                            && PermanentStatusHistory.turnedFaceUp(gameData.turnHistory(), permanent.getId());
             case PermanentCrewedThisTurnBySourcePredicate ignored -> gameData != null && filterContext != null
                     && filterContext.sourcePermanentId() != null
-                    && gameData.creaturesThatCrewedPermanentThisTurn.getOrDefault(permanent.getId(), Set.of())
+                    && CrewHistory.creaturesThatCrewed(gameData.turnHistory(), permanent.getId())
                     .contains(filterContext.sourcePermanentId());
             case PermanentCrewedBySourceThisTurnPredicate ignored -> {
                 if (gameData != null && filterContext != null
                         && filterContext.sourcePermanentId() != null) {
-                    yield gameData.creaturesThatCrewedPermanentThisTurn
-                            .getOrDefault(filterContext.sourcePermanentId(), Set.of())
+                    yield CrewHistory.creaturesThatCrewed(gameData.turnHistory(), filterContext.sourcePermanentId())
                             .contains(permanent.getId());
                 }
                 Permanent sourcePermanent = filterContext == null
@@ -3317,8 +3319,7 @@ public class PredicateEvaluationService {
                     }
                 }
                 yield sourcePermanentId != null
-                        && gameData.creaturesThatSaddledPermanentThisTurn
-                                .getOrDefault(sourcePermanentId, java.util.Set.of())
+                        && CrewHistory.creaturesThatSaddled(gameData.turnHistory(), sourcePermanentId)
                                 .contains(permanent.getId());
             }
             case PermanentInCombatWithSourcePredicate combatWithSource -> {
@@ -4207,7 +4208,8 @@ public class PredicateEvaluationService {
                                     ? context.sourceControllerId() : null);
             case PermanentTurnedFaceUpThisTurnPredicate ignored -> {
                 GameData gameData = context == null ? null : context.gameData();
-                yield gameData != null && gameData.permanentsTurnedFaceUpThisTurn.contains(permanent.getId());
+                yield gameData != null
+                        && PermanentStatusHistory.turnedFaceUp(gameData.turnHistory(), permanent.getId());
             }
             case PermanentHasAtLeastCountersPredicate ignored -> matchesStaticLeaf(permanent, predicate);
             case PermanentHasExhaustAbilityPredicate ignored ->

@@ -57,9 +57,6 @@ public class PutOrRemoveCounterIfBlockedSinceLastUpkeepEffectHandler implements 
             return;
         }
         self.setCounterCount(e.counterType(), current - 1);
-        if (e.counterType() == CounterType.OIL) {
-            gameData.recordOilCounterRemoved(self, 1);
-        }
         gameData.reportCountersRemoved(self);
         gameLogService.append(gameData, GameLog.builder().card(self.getCard())
                 .text(" removes a " + counterName + " counter.").build());

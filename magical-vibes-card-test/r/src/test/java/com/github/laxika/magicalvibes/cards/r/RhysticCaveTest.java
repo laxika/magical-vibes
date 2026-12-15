@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -63,7 +64,7 @@ class RhysticCaveTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player2, false);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
-        assertThat(gd.playersWhoTappedLandForManaThisTurn).contains(player1.getId());
+        assertThat(PermanentStatusHistory.tappedLandForMana(gd.turnHistory(), player1.getId())).isTrue();
     }
 
     @Test
@@ -79,7 +80,7 @@ class RhysticCaveTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
-        assertThat(gd.playersWhoTappedLandForManaThisTurn).doesNotContain(player1.getId());
+        assertThat(PermanentStatusHistory.tappedLandForMana(gd.turnHistory(), player1.getId())).isFalse();
     }
 
     @Test
@@ -99,7 +100,7 @@ class RhysticCaveTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
-        assertThat(gd.playersWhoTappedLandForManaThisTurn).doesNotContain(player1.getId());
+        assertThat(PermanentStatusHistory.tappedLandForMana(gd.turnHistory(), player1.getId())).isFalse();
     }
 
     @Test

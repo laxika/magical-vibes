@@ -298,10 +298,6 @@ public class GameData {
      * ({@link FlashSurchargeCast}), so its total cost includes that {N} (CR 601.2f); null otherwise.
      */
     public UUID flashSurchargeCardId;
-    /** Players who turned a permanent face up this turn. */
-    public final Set<UUID> playersWhoTurnedPermanentsFaceUpThisTurn = ConcurrentHashMap.newKeySet();
-    /** Battlefield permanent identities that were turned face up this turn. */
-    public final Set<UUID> permanentsTurnedFaceUpThisTurn = ConcurrentHashMap.newKeySet();
     /** Snapshot of permanents that entered under each player's control during the immediately preceding turn. */
     public final Map<UUID, List<Card>> permanentsEnteredBattlefieldLastTurn = new ConcurrentHashMap<>();
     /**
@@ -344,10 +340,6 @@ public class GameData {
     public final Map<UUID, DungeonProgress> playerDungeonProgress = new ConcurrentHashMap<>();
     /** Players who ventured into a dungeon at least once this turn. */
     public final Set<UUID> playersWhoVenturedIntoDungeonThisTurn = ConcurrentHashMap.newKeySet();
-    /** Players who flipped at least one coin this turn. */
-    public final Set<UUID> playersWhoFlippedCoinsThisTurn = ConcurrentHashMap.newKeySet();
-    /** Players who investigated this turn. */
-    public final Set<UUID> playersWhoInvestigatedThisTurn = ConcurrentHashMap.newKeySet();
     /** Players who controlled a permanent that explored at least once this turn. */
     public final Set<UUID> playersWhoControlledPermanentThatExploredThisTurn = ConcurrentHashMap.newKeySet();
     /**
@@ -448,26 +440,6 @@ public class GameData {
     public final Set<UUID> creaturesThatEnlistedThisCombat = ConcurrentHashMap.newKeySet();
     /** Raging River: each attacking permanent maps to the independent nonflying pile restrictions
      * chosen for it during the current combat. */
-    /** Players who put at least one counter on a creature this turn. */
-    public final Set<UUID> playersWhoPutCountersOnCreaturesThisTurn = ConcurrentHashMap.newKeySet();
-    /** Permanent IDs keyed by the player who put a counter on them during this turn. */
-    public final Map<UUID, Set<UUID>> permanentsWithCountersPutByPlayerThisTurn = new ConcurrentHashMap<>();
-    /** Players who put at least one +1/+1 counter on a creature this turn. */
-    public final Set<UUID> playersWhoPutPlusOnePlusOneCountersOnCreaturesThisTurn = ConcurrentHashMap.newKeySet();
-    /** Players who removed at least one oil counter from a permanent they controlled this turn. */
-    public final Set<UUID> playersWhoRemovedOilCountersFromControlledPermanentsThisTurn = ConcurrentHashMap.newKeySet();
-    /** Players who controlled a permanent that received a +1/+1 counter this turn. */
-    public final Set<UUID> playersWhoControlledPermanentsThatReceivedPlusOneCountersThisTurn = ConcurrentHashMap.newKeySet();
-    public final Set<UUID> permanentsThatReceivedPlusOnePlusOneCountersThisTurn = ConcurrentHashMap.newKeySet();
-    /**
-     * Permanents that had +1/+1 counters put on them this turn, grouped by the player who put those
-     * counters. A placement stays recorded if the counters are later removed; cleared when the turn
-     * advances. Predicates in static abilities read it, so it is part of the layer-system
-     * fingerprint.
-     */
-    public final Map<UUID, Set<UUID>> permanentsWithPlusOneCountersPutByPlayerThisTurn = new ConcurrentHashMap<>();
-    /** Per-player count of +1/+1 counters put on creatures they controlled this turn. */
-    public final Map<UUID, Integer> plusOnePlusOneCountersPutOnControlledCreaturesThisTurn = new ConcurrentHashMap<>();
     /** Card identities that were made tokens by a continuous effect and are awaiting zone cleanup. */
     public final Set<UUID> dynamicTokenCardIds = ConcurrentHashMap.newKeySet();
     /** Permanent IDs of creatures that have fought at least once this turn. */
@@ -855,8 +827,6 @@ public class GameData {
     public final Map<UUID, UUID> exiledVoyageControllerIds = new ConcurrentHashMap<>();
     /** Cards exiled by the foretell special action and therefore castable for their foretell cost. */
     public final Set<UUID> foretoldCardIds = ConcurrentHashMap.newKeySet();
-    /** Players who have used the foretell special action during the current turn. */
-    public final Set<UUID> playersWhoForetoldThisTurn = ConcurrentHashMap.newKeySet();
     /** Foretell costs assigned when cards were granted foretell dynamically. */
     public final Map<UUID, ManaCost> foretoldCardCosts = new ConcurrentHashMap<>();
     /** Every player's turns-begun count when a card was foretold, so a later controller can count turns since. */
@@ -1568,12 +1538,6 @@ public class GameData {
 
 
 
-    /**
-     * Players who tapped a land for mana this turn (Desolation). Recorded by the trigger pipeline whenever a land is
-     * tapped for mana, before the tap is matched and regardless of whether Desolation is on the battlefield. Cleared at
-     * turn start.
-     */
-    public final Set<UUID> playersWhoTappedLandForManaThisTurn = ConcurrentHashMap.newKeySet();
 
 
 
@@ -2937,10 +2901,6 @@ public class GameData {
 
     /** Players directly attacked during the current combat's attacker declaration. */
     public final Set<UUID> playersAttackedThisCombat = ConcurrentHashMap.newKeySet();
-    public final Map<UUID, Set<UUID>> creaturesThatSaddledPermanentThisTurn = new ConcurrentHashMap<>();
-    public final Map<UUID, Set<UUID>> creaturesThatCrewedPermanentThisTurn = new ConcurrentHashMap<>();
-    /** Creature subtypes represented by creatures that crewed each permanent this turn. */
-    public final Map<UUID, Set<CardSubtype>> crewedPermanentSubtypesThisTurn = new ConcurrentHashMap<>();
     public final TargetOpponentsDiscardThenDrawState targetOpponentsDiscardThenDraw =
             new TargetOpponentsDiscardThenDrawState();
     /** Full beginning phases queued after the current combat phase. */
@@ -2973,27 +2933,6 @@ public class GameData {
         playersWhoAttackedPlayersLastTurn.entrySet().removeIf(entry -> entry.getValue().isEmpty());
     }
 
-
-    public void recordCreatureSaddlingPermanent(UUID saddledPermanentId, UUID creatureId) {
-        if (saddledPermanentId == null || creatureId == null) return;
-        creaturesThatSaddledPermanentThisTurn
-                .computeIfAbsent(saddledPermanentId, ignored -> ConcurrentHashMap.newKeySet())
-                .add(creatureId);
-    }
-
-    public void recordCreatureCrewingPermanent(UUID crewedPermanentId, UUID creatureId) {
-        if (crewedPermanentId == null || creatureId == null) return;
-        creaturesThatCrewedPermanentThisTurn
-                 .computeIfAbsent(crewedPermanentId, ignored -> ConcurrentHashMap.newKeySet())
-                 .add(creatureId);
-    }
-
-    public void recordCreatureCrewingPermanentSubtype(UUID crewedPermanentId, CardSubtype subtype) {
-        if (crewedPermanentId == null || subtype == null) return;
-        crewedPermanentSubtypesThisTurn
-                .computeIfAbsent(crewedPermanentId, ignored -> ConcurrentHashMap.newKeySet())
-                .add(subtype);
-    }
 
     /** Records that {@code sourcePermanentId} dealt noncombat damage to {@code playerId} this turn.
      *  No-op when the source permanent is unknown. */
@@ -3363,10 +3302,6 @@ public class GameData {
     public final Set<UUID> oncePerTurnLibraryPlayPermissionsUsedThisTurn = ConcurrentHashMap.newKeySet();
 
 
-    /** Tracks every permanent that has had counters put on it this turn, regardless of which
-     *  abilities it had at the time. Used for "for the first time each turn" counter triggers that
-     *  may be granted after an earlier placement. Cleared at start of new turn. */
-    public final Set<UUID> permanentsWithCountersPutThisTurn = ConcurrentHashMap.newKeySet();
 
     /**
      * The once-each-turn limits used this turn, by source permanent or graveyard card and then by the limited
@@ -3385,8 +3320,6 @@ public class GameData {
      *  this turn. Cleared at start of new turn. */
     public final Map<UUID, Set<UUID>> oncePerCreatureTriggersFiredThisTurn = new ConcurrentHashMap<>();
 
-    /** Creatures that have had counters put on them this turn (Stalwart Successor's "first time"). */
-    public final Set<UUID> creaturesThatReceivedCountersThisTurn = ConcurrentHashMap.newKeySet();
 
     /**
      * Counts how many times each creature permanent became tapped during the current turn, recorded by the trigger
@@ -3430,11 +3363,7 @@ public class GameData {
             Collections.synchronizedList(new ArrayList<>());
 
 
-    /** Permanents (by UUID) exerted this turn, as an attack choice or an activation cost — "if this
-     *  creature hasn't been exerted this turn" (Combat Celebrant). Cleared at start of new turn. */
-    public final Set<UUID> permanentsExertedThisTurn = ConcurrentHashMap.newKeySet();
 
-    public final Map<UUID, Set<BendingType>> bendingTypesCompletedThisTurn = new ConcurrentHashMap<>();
 
     /**
      * Creatures dying together in the current simultaneous-death event (CR 700.1 / destroy batch /
@@ -4555,7 +4484,6 @@ public class GameData {
                     .filter(TemporaryGlobalTriggeredAbility::endsThisTurn)
                     .toList();
             case GAME_PLAYERS_WHOSE_SPEED_INCREASED -> playersWhoseSpeedIncreasedThisTurn;
-            case GAME_PLAYERS_WHO_FORETOLD -> playersWhoForetoldThisTurn;
             case GAME_FIRST_NON_DRAW_STEP_DRAW_REPLACEMENTS_USED -> firstNonDrawStepDrawReplacementsUsedThisTurn;
             default -> null;
         };
@@ -4571,7 +4499,6 @@ public class GameData {
                                     .noneMatch(listed -> listed == delayed))
                             .forEach(temporaryGlobalTriggeredAbilities::add);
             case GAME_PLAYERS_WHOSE_SPEED_INCREASED -> playersWhoseSpeedIncreasedThisTurn.addAll((Set<UUID>) value);
-            case GAME_PLAYERS_WHO_FORETOLD -> playersWhoForetoldThisTurn.addAll((Set<UUID>) value);
             case GAME_FIRST_NON_DRAW_STEP_DRAW_REPLACEMENTS_USED ->
                     firstNonDrawStepDrawReplacementsUsedThisTurn.addAll((Set<UUID>) value);
             default -> {
@@ -7848,16 +7775,6 @@ public class GameData {
         spellCastUsedTreasureMana.remove(spellCardId);
     }
 
-    public void recordBending(UUID playerId, BendingType type) {
-        bendingTypesCompletedThisTurn
-                .computeIfAbsent(playerId, ignored -> ConcurrentHashMap.newKeySet())
-                .add(type);
-    }
-
-    public boolean completedAllBendingTypes(UUID playerId) {
-        Set<BendingType> completed = bendingTypesCompletedThisTurn.get(playerId);
-        return completed != null && completed.containsAll(java.util.EnumSet.allOf(BendingType.class));
-    }
 
     public void addSpellCastManaSource(UUID spellCardId, UUID sourcePermanentId) {
         if (sourcePermanentId != null) {
@@ -8155,18 +8072,6 @@ public class GameData {
         }
     }
 
-    /** Records an oil counter removal from a permanent currently controlled by a player. */
-    public void recordOilCounterRemoved(Permanent permanent, int amount) {
-        if (permanent == null || amount <= 0) {
-            return;
-        }
-        playerBattlefields.forEach((controllerId, battlefield) -> {
-            if (battlefield.contains(permanent)) {
-                playersWhoRemovedOilCountersFromControlledPermanentsThisTurn.add(controllerId);
-            }
-        });
-    }
-
     /**
      * Returns the total number of spells cast by all players this turn (used by the Storm keyword).
      */
@@ -8362,27 +8267,17 @@ public class GameData {
         additionalUpkeepsRemaining = 0;
         currentUpkeepIsAdditional = false;
         playersWhoWereWayBehindThisTurn.clear();
-        playersWhoTappedLandForManaThisTurn.clear();
         additionalLandsThisTurn.clear();
         landDropsPaidThisTurn.clear();
-        playersWhoTurnedPermanentsFaceUpThisTurn.clear();
         energyCountersPaidOrLostThisTurn.clear();
-        permanentsTurnedFaceUpThisTurn.clear();
         crimeCandidatesThisTurn.clear();
-        playersWhoInvestigatedThisTurn.clear();
         playersWhoVenturedIntoDungeonThisTurn.clear();
         playersWhoControlledPermanentThatExploredThisTurn.clear();
-        playersWhoFlippedCoinsThisTurn.clear();
         permanentTypesCastFromGraveyardThisTurn.clear();
         playersWhoActivatedAbilityOfGraveyardCardThisTurn.clear();
         oncePerTurnGraveyardCastPermissionsUsedThisTurn.clear();
         oncePerTurnGraveyardLandPermissionsUsedThisTurn.clear();
         oncePerTurnGraveyardSpellPermissionsUsedThisTurn.clear();
-        playersWhoPutCountersOnCreaturesThisTurn.clear();
-        permanentsWithCountersPutByPlayerThisTurn.clear();
-        playersWhoPutPlusOnePlusOneCountersOnCreaturesThisTurn.clear();
-        playersWhoRemovedOilCountersFromControlledPermanentsThisTurn.clear();
-        playersWhoControlledPermanentsThatReceivedPlusOneCountersThisTurn.clear();
         permanentsThatFoughtThisTurn.clear();
         activatedAbilityUsesThisTurn.clear();
         playersWhoUsedMaxSpeedFreeUnearthThisTurn.clear();
@@ -8401,9 +8296,6 @@ public class GameData {
         sorcerySpellDamageDealtThisTurn.clear();
         damageSourcesControlledByPlayerThisTurn.clear();
         playersAttackedThisCombat.clear();
-        creaturesThatSaddledPermanentThisTurn.clear();
-        creaturesThatCrewedPermanentThisTurn.clear();
-        crewedPermanentSubtypesThisTurn.clear();
         combatDamageSourceSubtypesThisTurn.clear();
         combatDamageSourceNamesThisTurn.clear();
         combatDamageSourcesWithChangelingThisTurn.clear();
@@ -8436,21 +8328,14 @@ public class GameData {
         oncePerTurnExileCastPermissionsUsedThisTurn.clear();
         oncePerTurnLibraryCastPermissionsUsedThisTurn.clear();
         oncePerTurnLibraryPlayPermissionsUsedThisTurn.clear();
-        permanentsWithCountersPutThisTurn.clear();
         departedPermanentSnapshots.clear();
         departedPermanentControllerIds.clear();
         firstNonDrawStepDrawReplacementsUsedThisTurn.clear();
         keyedOncePerTurnTriggersFiredThisTurn.clear();
         oncePerCreatureTriggersFiredThisTurn.clear();
-        creaturesThatReceivedCountersThisTurn.clear();
         creatureTapCountsThisTurn.clear();
         permanentsThatAddedManaWithAbilityThisTurn.clear();
         firstResolutionTriggerKeysThisTurn.clear();
-        permanentsThatReceivedPlusOnePlusOneCountersThisTurn.clear();
-        permanentsWithPlusOneCountersPutByPlayerThisTurn.clear();
-        plusOnePlusOneCountersPutOnControlledCreaturesThisTurn.clear();
-        permanentsExertedThisTurn.clear();
-        bendingTypesCompletedThisTurn.clear();
         tokenCreationReplacementUsedThisTurn.clear();
         creatureCardsDamagedThisTurnBySourcePermanent.clear();
         creatureCardsDamagedThisTurnBySource.clear();
@@ -8516,7 +8401,6 @@ public class GameData {
         playersWhoseSpeedIncreasedThisTurn.clear();
         firstNonDrawStepDrawReplacementsUsedThisTurn.clear();
         spellsPaidUsingPendingAnyManaTypeThisTurn.clear();
-        playersWhoForetoldThisTurn.clear();
     }
 
     /**
@@ -10990,13 +10874,6 @@ public class GameData {
         copy.priorityHolderId = this.priorityHolderId;
         copy.playersAttemptedDrawFromEmptyLibrary.addAll(this.playersAttemptedDrawFromEmptyLibrary);
         copy.resolvingDeclinedAllCreatureDamageRedirect = this.resolvingDeclinedAllCreatureDamageRedirect;
-        copy.playersWhoFlippedCoinsThisTurn.addAll(this.playersWhoFlippedCoinsThisTurn);
-        copy.permanentsThatReceivedPlusOnePlusOneCountersThisTurn
-                .addAll(this.permanentsThatReceivedPlusOnePlusOneCountersThisTurn);
-        this.permanentsWithPlusOneCountersPutByPlayerThisTurn.forEach((playerId, permanentIds) ->
-                copy.permanentsWithPlusOneCountersPutByPlayerThisTurn.put(playerId, new HashSet<>(permanentIds)));
-        copy.plusOnePlusOneCountersPutOnControlledCreaturesThisTurn
-                .putAll(this.plusOnePlusOneCountersPutOnControlledCreaturesThisTurn);
         copy.playersDealtCombatDamageSinceTheirLastTurn.addAll(this.playersDealtCombatDamageSinceTheirLastTurn);
         copy.playersDealtCombatDamageLastTurn.addAll(this.playersDealtCombatDamageLastTurn);
         copy.playersWhoActivatedAbilityOfGraveyardCardThisTurn
@@ -11080,8 +10957,6 @@ public class GameData {
         copy.turnsTakenByPlayer.putAll(this.turnsTakenByPlayer);
         copy.additionalLandsThisTurn.putAll(this.additionalLandsThisTurn);
         copy.currentCastSacrificedPermanentIds.addAll(this.currentCastSacrificedPermanentIds);
-        copy.playersWhoTurnedPermanentsFaceUpThisTurn.addAll(this.playersWhoTurnedPermanentsFaceUpThisTurn);
-        copy.permanentsTurnedFaceUpThisTurn.addAll(this.permanentsTurnedFaceUpThisTurn);
         this.permanentsEnteredBattlefieldLastTurn.forEach((k, v) ->
                 copy.permanentsEnteredBattlefieldLastTurn.put(k, new ArrayList<>(v)));
         this.permanentsEnteredSincePlayerLastTurnEnded.forEach((k, v) ->
@@ -11140,15 +11015,6 @@ public class GameData {
         copy.playersAttackedThisCombat.addAll(this.playersAttackedThisCombat);
         copy.declaredAttackerIdsThisCombat.addAll(this.declaredAttackerIdsThisCombat);
         copy.creaturesThatEnlistedThisCombat.addAll(this.creaturesThatEnlistedThisCombat);
-        copy.playersWhoPutCountersOnCreaturesThisTurn.addAll(this.playersWhoPutCountersOnCreaturesThisTurn);
-        this.permanentsWithCountersPutByPlayerThisTurn.forEach((playerId, permanentIds) ->
-                copy.permanentsWithCountersPutByPlayerThisTurn.put(playerId, new HashSet<>(permanentIds)));
-        copy.playersWhoPutPlusOnePlusOneCountersOnCreaturesThisTurn
-                .addAll(this.playersWhoPutPlusOnePlusOneCountersOnCreaturesThisTurn);
-        copy.playersWhoRemovedOilCountersFromControlledPermanentsThisTurn
-                .addAll(this.playersWhoRemovedOilCountersFromControlledPermanentsThisTurn);
-        copy.playersWhoControlledPermanentsThatReceivedPlusOneCountersThisTurn
-                .addAll(this.playersWhoControlledPermanentsThatReceivedPlusOneCountersThisTurn);
         copy.dynamicTokenCardIds.addAll(this.dynamicTokenCardIds);
         copy.permanentsThatFoughtThisTurn.addAll(this.permanentsThatFoughtThisTurn);
         copy.playerLifeTotals.putAll(this.playerLifeTotals);
@@ -11259,7 +11125,6 @@ public class GameData {
         copy.oneShotExileCastPermissionsUsed.addAll(this.oneShotExileCastPermissionsUsed);
         copy.oncePerTurnLibraryCastPermissionsUsedThisTurn.addAll(this.oncePerTurnLibraryCastPermissionsUsedThisTurn);
         copy.oncePerTurnLibraryPlayPermissionsUsedThisTurn.addAll(this.oncePerTurnLibraryPlayPermissionsUsedThisTurn);
-        copy.permanentsWithCountersPutThisTurn.addAll(this.permanentsWithCountersPutThisTurn);
         this.keyedOnceOnlyTriggersFired.forEach((sourceId, keys) -> {
             Set<String> copiedKeys = ConcurrentHashMap.newKeySet();
             copiedKeys.addAll(keys);
@@ -11272,7 +11137,6 @@ public class GameData {
         });
         this.oncePerCreatureTriggersFiredThisTurn.forEach((k, v) ->
                 copy.oncePerCreatureTriggersFiredThisTurn.put(k, new HashSet<>(v)));
-        copy.creaturesThatReceivedCountersThisTurn.addAll(this.creaturesThatReceivedCountersThisTurn);
         copy.creatureTapCountsThisTurn.putAll(this.creatureTapCountsThisTurn);
         copy.permanentsThatAddedManaWithAbilityThisTurn.addAll(this.permanentsThatAddedManaWithAbilityThisTurn);
         this.firstResolutionTriggerKeysThisTurn.forEach((k, v) -> {
@@ -11280,9 +11144,6 @@ public class GameData {
             keys.addAll(v);
             copy.firstResolutionTriggerKeysThisTurn.put(k, keys);
         });
-        copy.permanentsExertedThisTurn.addAll(this.permanentsExertedThisTurn);
-        this.bendingTypesCompletedThisTurn.forEach((k, v) ->
-                copy.bendingTypesCompletedThisTurn.put(k, new java.util.HashSet<>(v)));
         copy.tokenCreationReplacementUsedThisTurn.addAll(this.tokenCreationReplacementUsedThisTurn);
         copy.pendingTokenCreationReplacement = this.pendingTokenCreationReplacement;
         copy.orderedTokenCreation = this.orderedTokenCreation;
@@ -11781,7 +11642,6 @@ public class GameData {
         this.spellColorOverrides.forEach((k, v) -> copy.spellColorOverrides.put(k, new HashSet<>(v)));
 
         // --- Silence-style "opponents can't cast" flag ---
-        copy.playersWhoTappedLandForManaThisTurn.addAll(this.playersWhoTappedLandForManaThisTurn);
         copy.counteredSpellManaCosts.putAll(this.counteredSpellManaCosts);
 
         copy.conspiredSpellCopyCounts.putAll(this.conspiredSpellCopyCounts);
@@ -11801,7 +11661,6 @@ public class GameData {
         copy.exilePlayPermissionGroupUsesRemaining.putAll(this.exilePlayPermissionGroupUsesRemaining);
         copy.exileGroupSharedGraveyardPermissions.putAll(this.exileGroupSharedGraveyardPermissions);
         copy.discordCopySourcePermanents.putAll(this.discordCopySourcePermanents);
-        copy.playersWhoForetoldThisTurn.addAll(this.playersWhoForetoldThisTurn);
         copy.graveyardLeaveNotificationDepth = this.graveyardLeaveNotificationDepth;
         copy.discardCostBatchOpen = this.discardCostBatchOpen;
         copy.beholdCostWaivedCardId = this.beholdCostWaivedCardId;
@@ -11906,7 +11765,6 @@ public class GameData {
         // only reset at cleanup, so a copy taken mid-turn must carry them.
         copy.lifeLostLastTurn.putAll(this.lifeLostLastTurn);
         copy.lastClashWonByController.putAll(this.lastClashWonByController);
-        copy.playersWhoInvestigatedThisTurn.addAll(this.playersWhoInvestigatedThisTurn);
         copy.manaAbilityResolutionDepth = this.manaAbilityResolutionDepth;
         copy.manaAbilityActivationDepth = this.manaAbilityActivationDepth;
         copy.copyBatchDepth = this.copyBatchDepth;
@@ -11992,12 +11850,6 @@ public class GameData {
                 copy.crimeCandidatesThisTurn.put(key,
                         Collections.synchronizedList(new ArrayList<>(entries))));
         copy.plottedCardIds.addAll(this.plottedCardIds);
-        this.creaturesThatSaddledPermanentThisTurn.forEach((key, ids) ->
-                copy.creaturesThatSaddledPermanentThisTurn.put(key, new HashSet<>(ids)));
-        this.creaturesThatCrewedPermanentThisTurn.forEach((key, ids) ->
-                copy.creaturesThatCrewedPermanentThisTurn.put(key, new HashSet<>(ids)));
-        this.crewedPermanentSubtypesThisTurn.forEach((key, subtypes) ->
-                copy.crewedPermanentSubtypesThisTurn.put(key, new HashSet<>(subtypes)));
         copy.targetOpponentsDiscardThenDraw.active = this.targetOpponentsDiscardThenDraw.active;
         copy.targetOpponentsDiscardThenDraw.completed = this.targetOpponentsDiscardThenDraw.completed;
         copy.targetOpponentsDiscardThenDraw.controllerId = this.targetOpponentsDiscardThenDraw.controllerId;

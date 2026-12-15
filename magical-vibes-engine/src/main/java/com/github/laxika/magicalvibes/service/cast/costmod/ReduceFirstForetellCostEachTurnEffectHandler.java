@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.cast.costmod;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceFirstForetellCostEachTurnEffect;
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.service.cast.CostModificationHandlerBean;
 import com.github.laxika.magicalvibes.service.cast.CostModificationContext;
 import com.github.laxika.magicalvibes.service.cast.CostModificationSource;
@@ -29,7 +30,7 @@ public class ReduceFirstForetellCostEachTurnEffectHandler implements CostModific
         if (!source.controlledBy(playerId)) {
             return 0;
         }
-        return gameData.playersWhoForetoldThisTurn.contains(playerId)
+        return KeywordActionHistory.foretold(gameData.turnHistory(), playerId)
                 ? 0
                 : -((ReduceFirstForetellCostEachTurnEffect) effect).amount();
     }

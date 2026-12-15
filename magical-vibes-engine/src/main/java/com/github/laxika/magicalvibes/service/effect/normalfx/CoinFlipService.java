@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.model.effect.EdgarKingOfFigaroEffect;
 import com.github.laxika.magicalvibes.model.effect.KrarksThumbEffect;
 import com.github.laxika.magicalvibes.model.effect.PokeyTheScallywaggEffect;
 import com.github.laxika.magicalvibes.model.effect.RollWithAdvantageEffect;
+import com.github.laxika.magicalvibes.model.rules.ActionEvent;
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.MayEffectHandlerRegistry;
@@ -289,9 +291,10 @@ public class CoinFlipService {
         int thumbCount = gameQueryService.countPlayerControlledStaticEffects(
                 gameData, playerId, KrarksThumbEffect.class);
         int physicalFlips = 1 << thumbCount;
-        boolean edgarApplies = gameData.playersWhoFlippedCoinsThisTurn.add(playerId)
+        boolean edgarApplies = !KeywordActionHistory.flippedCoins(gameData.turnHistory(), playerId)
                 && gameQueryService.countPlayerControlledStaticEffects(
                         gameData, playerId, EdgarKingOfFigaroEffect.class) > 0;
+        gameData.rulesEvents.occur(new ActionEvent.CoinsFlipped(playerId, count));
 
         // Every coin of the event is flipped before any result is chosen, so the player knows all of them.
         List<RecordedCoinFlip> flips = new ArrayList<>(count);

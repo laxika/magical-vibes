@@ -469,26 +469,28 @@ public class BattlefieldPlacementService {
         int countersPutByOthers = putByOthers.values().stream().mapToInt(Integer::intValue).sum();
         int plusOnePlusOneCountersPutByOthers = putByOthers.getOrDefault(CounterType.PLUS_ONE_PLUS_ONE, 0);
         boolean enteringCreature = gameQueryService.isCreature(gameData, permanent);
-        if (counterCountAfterEntry - counterCountBeforeEntry > countersPutByOthers && enteringCreature) {
-            gameData.playersWhoPutCountersOnCreaturesThisTurn.add(controllerId);
+        // A permanent that enters with counters has them put on it (CR 122.6), by its controller unless they were
+        // another player's (CR 122.6a).
+        if (counterCountAfterEntry - counterCountBeforeEntry > countersPutByOthers) {
+            permanentCounterSupport.recordCountersPut(gameData, permanent, controllerId, null, controllerId,
+                    enteringCreature);
         }
         int ownPlusOnePlusOneCounters = plusOnePlusOneCountersAfterEntry - plusOnePlusOneCountersBeforeEntry
                 - plusOnePlusOneCountersPutByOthers;
         if (ownPlusOnePlusOneCounters > 0 || (plusOnePlusOneCountersPutByOthers == 0
                 && plusOnePlusOneCountersBeforeEntry > 0 && plusOnePlusOneCountersAfterEntry > 0)) {
-            permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnCreature(
-                    gameData, permanent, controllerId);
+            permanentCounterSupport.recordCountersPut(gameData, permanent, controllerId,
+                    CounterType.PLUS_ONE_PLUS_ONE, controllerId, enteringCreature);
             permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
                     gameData, permanent, controllerId, Math.max(1, ownPlusOnePlusOneCounters));
         }
         putByOtherPlayers.forEach((placingPlayerId, counters) -> {
-            if (enteringCreature) {
-                gameData.playersWhoPutCountersOnCreaturesThisTurn.add(placingPlayerId);
-            }
+            permanentCounterSupport.recordCountersPut(gameData, permanent, controllerId, null, placingPlayerId,
+                    enteringCreature);
             int plusOnePlusOneCounters = counters.getOrDefault(CounterType.PLUS_ONE_PLUS_ONE, 0);
             if (plusOnePlusOneCounters > 0) {
-                permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnCreature(
-                        gameData, permanent, placingPlayerId);
+                permanentCounterSupport.recordCountersPut(gameData, permanent, controllerId,
+                        CounterType.PLUS_ONE_PLUS_ONE, placingPlayerId, enteringCreature);
                 permanentCounterSupport.recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
                         gameData, permanent, controllerId, plusOnePlusOneCounters, placingPlayerId);
             }

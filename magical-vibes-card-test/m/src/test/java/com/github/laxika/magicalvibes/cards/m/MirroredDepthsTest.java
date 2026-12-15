@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.service.planar.PlanechaseService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -47,8 +48,8 @@ class MirroredDepthsTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.playersWhoFlippedCoinsThisTurn).contains(player2.getId());
-        assertThat(gd.playersWhoFlippedCoinsThisTurn).doesNotContain(player1.getId());
+        assertThat(KeywordActionHistory.flippedCoins(gd.turnHistory(), player2.getId())).isTrue();
+        assertThat(KeywordActionHistory.flippedCoins(gd.turnHistory(), player1.getId())).isFalse();
         harness.assertOnBattlefield(player2, "Grizzly Bears");
     }
 
@@ -106,11 +107,11 @@ class MirroredDepthsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
-        assertThat(gd.playersWhoFlippedCoinsThisTurn).doesNotContain(player2.getId());
+        assertThat(KeywordActionHistory.flippedCoins(gd.turnHistory(), player2.getId())).isFalse();
 
         harness.passBothPriorities();
 
-        assertThat(gd.playersWhoFlippedCoinsThisTurn).contains(player2.getId());
+        assertThat(KeywordActionHistory.flippedCoins(gd.turnHistory(), player2.getId())).isTrue();
     }
 
     @Test
@@ -149,7 +150,8 @@ class MirroredDepthsTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player2.getId())).first().isSameAs(bears);
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
-        assertThat(gd.playersWhoFlippedCoinsThisTurn).isEmpty();
+        assertThat(KeywordActionHistory.flippedCoins(gd.turnHistory(), player1.getId())).isFalse();
+        assertThat(KeywordActionHistory.flippedCoins(gd.turnHistory(), player2.getId())).isFalse();
     }
 
     @Test

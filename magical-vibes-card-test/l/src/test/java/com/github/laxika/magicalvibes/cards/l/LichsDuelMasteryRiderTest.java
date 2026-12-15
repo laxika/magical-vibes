@@ -567,7 +567,8 @@ class LichsDuelMasteryRiderTest extends BaseCardTest {
         Permanent mastery = harness.addToBattlefieldAndReturn(player2, new LichsDuelMastery());
         harness.addToBattlefieldAndReturn(player2, new WheelOfSunAndMoon()).setAttachedTo(player2.getId());
         harness.addToBattlefield(player1, new LeylineOfTheVoid());
-        gd.playersWhoFlippedCoinsThisTurn.clear();
+        // A new turn's records: the next flip is the turn's first again, which Edgar makes come up heads.
+        gd.beginTurnRecords();
 
         harness.handleMayAbilityChosen(player1, true);
 

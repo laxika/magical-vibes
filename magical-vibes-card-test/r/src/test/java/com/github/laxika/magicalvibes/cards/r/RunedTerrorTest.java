@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.rules.ActionEvent;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.SourceKeyedRedirectShield;
@@ -1533,7 +1535,7 @@ class RunedTerrorTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         Permanent regenerated = addCreatureReady(player1, new GrizzlyBears());
         regenerated.setTimesRegeneratedThisTurn(1);
-        gd.playersWhoForetoldThisTurn.add(player1.getId());
+        gd.recordEarlierThisTurn(new ActionEvent.Foretold(player1.getId(), new GrizzlyBears()));
         gd.addToExile(player1.getId(), new GrizzlyBears());
         gd.addToExile(player1.getId(), new GrizzlyBears());
         TurnHistoryFixtures.creatureExiled(gd, player1.getId());
@@ -1541,7 +1543,7 @@ class RunedTerrorTest extends BaseCardTest {
         gs.advanceStep(gd);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         regenerated.setTimesRegeneratedThisTurn(regenerated.getTimesRegeneratedThisTurn() + 1);
-        gd.playersWhoForetoldThisTurn.add(player2.getId());
+        gd.recordEarlierThisTurn(new ActionEvent.Foretold(player2.getId(), new GrizzlyBears()));
         gd.playersWhoseSpeedIncreasedThisTurn.add(player2.getId());
         gd.recordEarlierThisTurn(new SpellEvent.Cast(new GrizzlyBears(), player2.getId(), Zone.EXILE, null));
         exileFromGraveyard(player2, new GrizzlyBears());
@@ -1555,7 +1557,8 @@ class RunedTerrorTest extends BaseCardTest {
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(regenerated);
         assertThat(regenerated.getTimesRegeneratedThisTurn()).isEqualTo(1);
-        assertThat(gd.playersWhoForetoldThisTurn).containsExactly(player2.getId());
+        assertThat(KeywordActionHistory.foretold(gd.turnHistory(), player1.getId())).isFalse();
+        assertThat(KeywordActionHistory.foretold(gd.turnHistory(), player2.getId())).isTrue();
         assertThat(gd.playersWhoseSpeedIncreasedThisTurn).containsExactly(player2.getId());
         assertThat(CastHistory.playedCardFromExile(gd.turnHistory(), player2.getId())).isTrue();
         assertThat(CastHistory.playedOrCastFromOutsideHand(gd.turnHistory(), player2.getId())).isTrue();
@@ -1571,7 +1574,7 @@ class RunedTerrorTest extends BaseCardTest {
 
         harness.passUntil(player2, TurnStep.CLEANUP);
         assertThat(regenerated.getTimesRegeneratedThisTurn()).isZero();
-        assertThat(gd.playersWhoForetoldThisTurn).isEmpty();
+        assertThat(KeywordActionHistory.foretold(gd.turnHistory(), player2.getId())).isFalse();
         assertThat(gd.playersWhoseSpeedIncreasedThisTurn).isEmpty();
         assertThat(CastHistory.playedCardFromExile(gd.turnHistory(), player2.getId())).isFalse();
         assertThat(CastHistory.playedOrCastFromOutsideHand(gd.turnHistory(), player2.getId())).isFalse();

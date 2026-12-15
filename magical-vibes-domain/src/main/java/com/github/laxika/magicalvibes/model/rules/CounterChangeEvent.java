@@ -29,17 +29,26 @@ import java.util.UUID;
  * @param first         for the kinds that say so, whether this is the first such placement on the permanent this turn
  * @param excluded      the permanents whose abilities don't see this placement (the sources that made it)
  * @param removed       for {@link Kind#REMOVED}, how many counters of each kind were removed from {@code permanent}
+ * @param creature      for {@link Kind#PUT}, whether {@code permanent} was a creature as the counters were put on it
  */
 public record CounterChangeEvent(Kind kind, Permanent permanent, List<Permanent> permanents, Card card,
                                  UUID playerId, UUID controllerId, CounterType counterType, int amount,
                                  int previousCount, boolean first, List<Permanent> excluded,
-                                 Map<CounterType, Integer> removed) implements RulesEvent {
+                                 Map<CounterType, Integer> removed, boolean creature) implements RulesEvent {
 
     public CounterChangeEvent {
         Objects.requireNonNull(kind, "kind");
         permanents = permanents == null ? List.of() : List.copyOf(permanents);
         excluded = excluded == null ? List.of() : List.copyOf(excluded);
         removed = removed == null ? Map.of() : Map.copyOf(removed);
+    }
+
+    /** An event that says nothing about whether its permanent was a creature. */
+    public CounterChangeEvent(Kind kind, Permanent permanent, List<Permanent> permanents, Card card, UUID playerId,
+                              UUID controllerId, CounterType counterType, int amount, int previousCount,
+                              boolean first, List<Permanent> excluded, Map<CounterType, Integer> removed) {
+        this(kind, permanent, permanents, card, playerId, controllerId, counterType, amount, previousCount, first,
+                excluded, removed, false);
     }
 
     /** An event of {@code kind} about {@code permanent}, put on or removed by {@code playerId}. */
@@ -65,6 +74,17 @@ public record CounterChangeEvent(Kind kind, Permanent permanent, List<Permanent>
                 null, removed);
     }
 
+    /**
+     * {@code playerId} put counters of {@code counterType} ({@code null}: of a kind the record doesn't say) on
+     * {@code permanent}, which {@code controllerId} controls and which was a creature then when {@code creature}: a
+     * {@link Kind#PUT} event.
+     */
+    public static CounterChangeEvent put(Permanent permanent, UUID playerId, UUID controllerId,
+                                         CounterType counterType, boolean creature) {
+        return new CounterChangeEvent(Kind.PUT, permanent, null, null, playerId, controllerId, counterType, 0, 0,
+                false, null, null, creature);
+    }
+
     /** How many counters of {@code counterType} a {@link Kind#REMOVED} event's removal took off. */
     public int removedCount(CounterType counterType) {
         return removed.getOrDefault(counterType, 0);
@@ -73,26 +93,26 @@ public record CounterChangeEvent(Kind kind, Permanent permanent, List<Permanent>
     /** This event with {@code controllerId} as the permanent's controller as it happened. */
     public CounterChangeEvent withController(UUID controllerId) {
         return new CounterChangeEvent(kind, permanent, permanents, card, playerId, controllerId, counterType, amount,
-                previousCount, first, excluded, removed);
+                previousCount, first, excluded, removed, creature);
     }
 
     /** This event with {@code previousCount} and {@code first}. */
     public CounterChangeEvent withPrevious(int previousCount, boolean first) {
         return new CounterChangeEvent(kind, permanent, permanents, card, playerId, controllerId, counterType, amount,
-                previousCount, first, excluded, removed);
+                previousCount, first, excluded, removed, creature);
     }
 
     /** This event naming {@code permanents} and the {@code excluded} sources. */
     public CounterChangeEvent withPermanents(List<Permanent> permanents, List<Permanent> excluded) {
         return new CounterChangeEvent(kind, permanent, permanents, card, playerId, controllerId, counterType, amount,
-                previousCount, first, excluded, removed);
+                previousCount, first, excluded, removed, creature);
     }
 
     @Override
     public CounterChangeEvent deepCopy() {
         return new CounterChangeEvent(kind, permanent == null ? null : new Permanent(permanent),
                 permanents.stream().map(Permanent::new).toList(), card, playerId, controllerId, counterType, amount,
-                previousCount, first, excluded.stream().map(Permanent::new).toList(), removed);
+                previousCount, first, excluded.stream().map(Permanent::new).toList(), removed, creature);
     }
 
     /** What happened. */
@@ -160,6 +180,12 @@ public record CounterChangeEvent(Kind kind, Permanent permanent, List<Permanent>
         /** {@code playerId} got {@code amount} {E}. */
         ENERGY,
         /** {@code playerId} proliferated {@code amount} times. */
-        PROLIFERATED
+        PROLIFERATED,
+        /**
+         * {@code playerId} put counters of {@code counterType} on {@code permanent} ({@link #put}): the turn's record
+         * of who put counters on what ({@link CounterHistory}), emitted beside the kinds above, which nothing
+         * triggers on.
+         */
+        PUT
     }
 }

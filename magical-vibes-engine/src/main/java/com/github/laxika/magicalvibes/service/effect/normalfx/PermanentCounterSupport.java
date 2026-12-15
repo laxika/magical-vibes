@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.rules.CounterHistory;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -39,7 +40,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Shared permanent-counter helpers used by every migrated counter effect handler and by
@@ -668,9 +668,6 @@ public class PermanentCounterSupport {
             return 0;
         }
         from.setCounterCount(counterType, current - moved);
-        if (counterType == CounterType.OIL) {
-            gameData.recordOilCounterRemoved(from, moved);
-        }
         checkLastTimeCounterRemoved(gameData, from, counterType, current);
         // Moving counters removes them from the first permanent (Scrounging Bandar's ruling): "when you remove the
         // last [kind] counter" sees the mover remove them.
@@ -796,9 +793,6 @@ public class PermanentCounterSupport {
         int removed = Math.min(current, amount);
         target.setCounterCount(counterType, current - removed);
         checkLastTimeCounterRemoved(gameData, target, counterType, current);
-        if (counterType == CounterType.OIL) {
-            gameData.recordOilCounterRemoved(target, removed);
-        }
         gameData.reportCountersRemoved(target);
         gameLogService.append(gameData, GameLog.builder()
                 .card(target.getCard())
@@ -828,9 +822,6 @@ public class PermanentCounterSupport {
             int removed = Math.min(current, count);
             permanent.setCounterCount(counterType, current - removed);
             checkLastTimeCounterRemoved(gameData, permanent, counterType, current);
-            if (counterType == CounterType.OIL) {
-                gameData.recordOilCounterRemoved(permanent, removed);
-            }
         }
         gameData.reportCountersRemoved(permanent);
 
@@ -844,7 +835,7 @@ public class PermanentCounterSupport {
 
     /**
      * Removes every counter from {@code permanent} as {@code removingPlayerId} does ("remove all counters from"):
-     * the oil counters removed are recorded, the last counter of each kind raises its event ("when you remove the
+     * the last counter of each kind raises its event ("when you remove the
      * last intervention counter", Divine Intervention) and the last time counter triggers vanishing (CR 702.63a).
      * Silver counters are no permanent's. A battle's defense counters are the caller's to check.
      *
@@ -852,7 +843,6 @@ public class PermanentCounterSupport {
      */
     public int removeAllCounters(GameData gameData, Permanent permanent, UUID removingPlayerId) {
         int removed = 0;
-        int oilRemoved = permanent.getCounterCount(CounterType.OIL);
         int timeCountersBefore = permanent.getCounterCount(CounterType.TIME);
         Map<CounterType, Integer> removedByKind = new EnumMap<>(CounterType.class);
         for (CounterType counterType : CounterType.values()) {
@@ -867,7 +857,6 @@ public class PermanentCounterSupport {
             }
             permanent.setCounterCount(counterType, 0);
         }
-        gameData.recordOilCounterRemoved(permanent, oilRemoved);
         removedByKind.forEach((counterType, count) ->
                 notifyLastCounterRemoved(gameData, permanent, counterType, count, removingPlayerId));
         checkLastTimeCounterRemoved(gameData, permanent, CounterType.TIME, timeCountersBefore);
@@ -966,13 +955,13 @@ public class PermanentCounterSupport {
     }
 
     /**
-     * Records the turn's first placement on {@code target} and emits its own placement of {@code amount} counters of
-     * {@code counterType}, {@code previousCount} of them there before.
+     * Emits {@code target}'s own placement of {@code amount} counters of {@code counterType}, {@code previousCount} of
+     * them there before, and whether it is the turn's first placement on it.
      */
     public void notifySelfCountersPlaced(GameData gameData, StackEntry entry, Permanent target,
                                          CounterType counterType, int previousCount, int amount) {
         if (target != null && amount > 0) {
-            boolean firstPlacementThisTurn = gameData.permanentsWithCountersPutThisTurn.add(target.getId());
+            boolean firstPlacementThisTurn = !CounterHistory.countersPutOn(gameData.turnHistory(), target.getId());
             gameData.rulesEvents.occur(CounterChangeEvent.of(Kind.SELF_PLACED, target, null, counterType, amount)
                     .withPrevious(previousCount, firstPlacementThisTurn));
         }
@@ -1053,8 +1042,8 @@ public class PermanentCounterSupport {
     }
 
     /**
-     * Records that {@code creature} received counters this turn and emits {@code count} counters put on it, which
-     * its controller's permanents see.
+     * Emits {@code count} counters put on {@code creature}, which its controller's permanents see, and whether it is the
+     * turn's first such placement on it.
      */
     public void fireCounterPutOnControlledCreatureTriggers(GameData gameData, Permanent creature, int count,
                                                            UUID placingPlayerId) {
@@ -1065,7 +1054,8 @@ public class PermanentCounterSupport {
         if (controllerId == null || gameData.playerBattlefields.get(controllerId) == null) {
             return;
         }
-        boolean firstCountersThisTurn = gameData.creaturesThatReceivedCountersThisTurn.add(creature.getId());
+        boolean firstCountersThisTurn =
+                !CounterHistory.countersPutOnControlledCreature(gameData.turnHistory(), creature.getId());
         gameData.rulesEvents.occur(CounterChangeEvent.of(Kind.ON_CONTROLLED_CREATURE, creature, placingPlayerId,
                 null, count).withController(controllerId).withPrevious(0, firstCountersThisTurn));
     }
@@ -1130,16 +1120,36 @@ public class PermanentCounterSupport {
                 CounterType.PLUS_ONE_PLUS_ONE, count).withPermanents(List.of(), excludedSources));
     }
 
+    /** Records that {@code placingPlayerId} put counters on {@code target} ({@link CounterHistory}). */
     public void recordCounterPlacedOnCreature(GameData gameData, Permanent target, UUID placingPlayerId) {
+        recordCountersPut(gameData, target, null, placingPlayerId);
+    }
+
+    /**
+     * Records that {@code placingPlayerId} put counters of {@code counterType} ({@code null}: of a kind not said) on
+     * {@code target}, noting whether it is a creature now ({@link CounterHistory}).
+     */
+    public void recordCountersPut(GameData gameData, Permanent target, CounterType counterType,
+                                  UUID placingPlayerId) {
         if (placingPlayerId == null || target == null) {
             return;
         }
-        gameData.permanentsWithCountersPutByPlayerThisTurn
-                .computeIfAbsent(placingPlayerId, ignored -> ConcurrentHashMap.newKeySet())
-                .add(target.getId());
-        if (gameQueryService.isCreature(gameData, target)) {
-            gameData.playersWhoPutCountersOnCreaturesThisTurn.add(placingPlayerId);
+        recordCountersPut(gameData, target, gameQueryService.findPermanentController(gameData, target.getId()),
+                counterType, placingPlayerId, gameQueryService.isCreature(gameData, target));
+    }
+
+    /**
+     * Records that {@code placingPlayerId} put counters of {@code counterType} on {@code target}, which
+     * {@code controllerId} controls and which is a creature when {@code creature}: for a permanent entering with
+     * counters, which isn't on the battlefield yet to look those up (CR 122.6).
+     */
+    public void recordCountersPut(GameData gameData, Permanent target, UUID controllerId, CounterType counterType,
+                                  UUID placingPlayerId, boolean creature) {
+        if (placingPlayerId == null || target == null) {
+            return;
         }
+        gameData.rulesEvents.occur(CounterChangeEvent.put(target, placingPlayerId, controllerId, counterType,
+                creature));
     }
 
     public void recordPlusOnePlusOneCountersPutOnControlledCreaturesThisTurn(
@@ -1160,35 +1170,12 @@ public class PermanentCounterSupport {
         }
         gameData.rulesEvents.occur(CounterChangeEvent.of(Kind.GRAVEYARD_PLUS_ONE_ON_CREATURE, target, placingPlayerId,
                 CounterType.PLUS_ONE_PLUS_ONE, count).withController(controllerId));
-        if (controllerId.equals(placingPlayerId)) {
-            gameData.plusOnePlusOneCountersPutOnControlledCreaturesThisTurn.merge(
-                    controllerId, count, Integer::sum);
-        }
     }
 
-    /**
-     * Records that {@code target} received +1/+1 counters this turn from {@code placingPlayerId}, for the
-     * "put a +1/+1 counter on it this turn" checks. The placing handler owns any counter triggers.
-     */
-    public void recordPlusOnePlusOneCounterReceivedOnSource(GameData gameData, Permanent target,
-                                                            UUID placingPlayerId) {
-        if (target == null || placingPlayerId == null) {
-            return;
-        }
-        gameData.permanentsWithPlusOneCountersPutByPlayerThisTurn
-                .computeIfAbsent(placingPlayerId, ignored -> ConcurrentHashMap.newKeySet()).add(target.getId());
-        gameData.permanentsThatReceivedPlusOnePlusOneCountersThisTurn.add(target.getId());
-    }
-
+    /** Records that {@code placingPlayerId} put +1/+1 counters on {@code target} ({@link CounterHistory}). */
     public void recordPlusOnePlusOneCounterPlacedOnCreature(GameData gameData, Permanent target,
                                                             UUID placingPlayerId) {
-        if (placingPlayerId != null && target != null) {
-            gameData.permanentsWithPlusOneCountersPutByPlayerThisTurn
-                    .computeIfAbsent(placingPlayerId, ignored -> ConcurrentHashMap.newKeySet()).add(target.getId());
-        }
-        if (placingPlayerId != null && target != null && gameQueryService.isCreature(gameData, target)) {
-            gameData.playersWhoPutPlusOnePlusOneCountersOnCreaturesThisTurn.add(placingPlayerId);
-        }
+        recordCountersPut(gameData, target, CounterType.PLUS_ONE_PLUS_ONE, placingPlayerId);
     }
 
     public void recordPlusOnePlusOneCounterPlacedOnControlledPermanent(GameData gameData, Permanent target) {
@@ -1233,16 +1220,11 @@ public class PermanentCounterSupport {
      */
     public void recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
             GameData gameData, Permanent target, UUID controllerId, int count, UUID placingPlayerId) {
-        if (target != null && count > 0 && placingPlayerId != null) {
-            gameData.permanentsWithPlusOneCountersPutByPlayerThisTurn
-                    .computeIfAbsent(placingPlayerId, ignored -> ConcurrentHashMap.newKeySet()).add(target.getId());
-        }
         if (target != null && controllerId != null) {
+            boolean firstPlacementOnThisPermanent =
+                    !CounterHistory.plusOneCountersPutOn(gameData.turnHistory(), target.getId());
             recordPlusOnePlusOneCountersPutOnControlledCreaturesThisTurn(
                     gameData, target, controllerId, count, placingPlayerId);
-            boolean firstPlacementOnThisPermanent =
-                    gameData.permanentsThatReceivedPlusOnePlusOneCountersThisTurn.add(target.getId());
-            gameData.playersWhoControlledPermanentsThatReceivedPlusOneCountersThisTurn.add(controllerId);
             gameData.rulesEvents.occur(CounterChangeEvent.of(Kind.PLUS_ONE_ON_CONTROLLED_PERMANENT, target,
                     placingPlayerId, CounterType.PLUS_ONE_PLUS_ONE, count).withController(controllerId)
                     .withPrevious(0, firstPlacementOnThisPermanent));

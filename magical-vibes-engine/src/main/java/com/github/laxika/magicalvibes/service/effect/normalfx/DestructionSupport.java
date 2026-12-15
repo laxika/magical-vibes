@@ -560,9 +560,6 @@ public class DestructionSupport {
         }
         CounterType kind = kinds.getFirst();
         permanent.setCounterCount(kind, permanent.getCounterCount(kind) - 1);
-        if (kind == CounterType.OIL) {
-            gameData.recordOilCounterRemoved(permanent, 1);
-        }
         gameData.reportCountersRemoved(permanent);
         String playerName = gameData.playerIdToName.get(playerId);
         gameLogService.append(gameData, GameLog.textCardText(

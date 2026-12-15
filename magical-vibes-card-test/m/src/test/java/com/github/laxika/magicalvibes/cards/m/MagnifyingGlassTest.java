@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 
@@ -71,7 +72,7 @@ class MagnifyingGlassTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Clue")).hasSize(1);
         assertThat(findPermanents(player2, "Clue")).isEmpty();
-        assertThat(gd.playersWhoInvestigatedThisTurn).contains(player1.getId());
+        assertThat(KeywordActionHistory.investigated(gd.turnHistory(), player1.getId())).isTrue();
     }
 
     @Test

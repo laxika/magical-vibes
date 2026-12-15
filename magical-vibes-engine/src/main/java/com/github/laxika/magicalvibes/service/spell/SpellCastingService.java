@@ -527,12 +527,10 @@ public class SpellCastingService {
         creature.setCounterCount(type, creature.getCounterCount(type) + count);
         gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.YOU_PUT_COUNTERS,
                 player.getId(), count));
-        gameData.playersWhoPutCountersOnCreaturesThisTurn.add(player.getId());
+        gameData.rulesEvents.occur(CounterChangeEvent.put(creature, player.getId(), player.getId(), type, true));
         if (type == CounterType.PLUS_ONE_PLUS_ONE) {
-            gameData.playersWhoPutPlusOnePlusOneCountersOnCreaturesThisTurn.add(player.getId());
-            gameData.playersWhoControlledPermanentsThatReceivedPlusOneCountersThisTurn.add(player.getId());
-            gameData.plusOnePlusOneCountersPutOnControlledCreaturesThisTurn.merge(
-                    player.getId(), count, Integer::sum);
+            gameData.rulesEvents.occur(CounterChangeEvent.of(CounterChangeEvent.Kind.GRAVEYARD_PLUS_ONE_ON_CREATURE,
+                    creature, player.getId(), type, count).withController(player.getId()));
         }
         String counterName = type == CounterType.MINUS_ONE_MINUS_ONE ? "-1/-1"
                 : type == CounterType.PLUS_ONE_PLUS_ONE ? "+1/+1"
@@ -615,15 +613,9 @@ public class SpellCastingService {
             CounterType actualType = permanent.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE) > 0
                     ? CounterType.MINUS_ONE_MINUS_ONE : CounterType.PLUS_ONE_PLUS_ONE;
             permanent.setCounterCount(actualType, permanent.getCounterCount(actualType) - 1);
-            if (actualType == CounterType.OIL) {
-                gameData.recordOilCounterRemoved(permanent, 1);
-            }
             return;
         }
         permanent.setCounterCount(counterType, permanent.getCounterCount(counterType) - 1);
-        if (counterType == CounterType.OIL) {
-            gameData.recordOilCounterRemoved(permanent, 1);
-        }
     }
 
     private String counterLabel(CounterType counterType) {
@@ -11268,7 +11260,6 @@ public class SpellCastingService {
                     throw new IllegalStateException("Selected counter is no longer available");
                 }
                 permanent.setCounterCount(counterType, permanent.getCounterCount(counterType) - 1);
-                if (counterType == CounterType.OIL) gameData.recordOilCounterRemoved(permanent, 1);
             }
         }
         paidFrom.forEach(gameData::reportCountersRemoved);
@@ -11348,9 +11339,6 @@ public class SpellCastingService {
                 .orElseGet(() -> removable.stream().findFirst()
                         .orElseThrow(() -> new IllegalStateException("No counter to remove")));
         permanent.setCounterCount(counterType, permanent.getCounterCount(counterType) - 1);
-        if (counterType == CounterType.OIL) {
-            gameData.recordOilCounterRemoved(permanent, 1);
-        }
     }
 
     /**

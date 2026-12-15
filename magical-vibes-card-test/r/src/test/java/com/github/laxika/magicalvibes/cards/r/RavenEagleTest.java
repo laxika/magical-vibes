@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -123,7 +124,7 @@ class RavenEagleTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getId().equals(creature.getId()));
         assertThat(findPermanents(player1, "Clue")).hasSize(1);
-        assertThat(gd.playersWhoInvestigatedThisTurn).doesNotContain(player1.getId());
+        assertThat(KeywordActionHistory.investigated(gd.turnHistory(), player1.getId())).isFalse();
     }
 
     @Test

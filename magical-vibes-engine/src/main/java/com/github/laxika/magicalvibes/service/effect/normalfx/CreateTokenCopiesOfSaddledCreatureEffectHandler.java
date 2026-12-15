@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -108,8 +109,7 @@ public class CreateTokenCopiesOfSaddledCreatureEffectHandler implements NormalEf
         if (sourceId == null) {
             return List.of();
         }
-        Set<UUID> saddlerIds = gameData.creaturesThatSaddledPermanentThisTurn
-                .getOrDefault(sourceId, Set.of());
+        Set<UUID> saddlerIds = CrewHistory.creaturesThatSaddled(gameData.turnHistory(), sourceId);
         return saddlerIds.stream()
                 .map(id -> gameQueryService.findPermanentById(gameData, id))
                 .filter(permanent -> permanent != null

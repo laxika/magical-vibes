@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.SaddleCost;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -115,24 +116,23 @@ public class CrewCostHandler implements PermanentChoiceCostHandler {
         if (isCrew() && sourcePermanent != null) {
             sourcePermanent.recordCreatureThatCrewedThisTurn(chosen.getId());
         }
-        if (isCrew() && sourcePermanentId != null) {
-            gameData.recordCreatureCrewingPermanent(sourcePermanentId, chosen.getId());
-            Set<CardSubtype> subtypes = gameQueryService.effectiveCreatureSubtypes(gameData, chosen);
-            subtypes.stream()
+        // The creature types it crewed with, as it is tapped; a changeling is every one (CR 702.73a).
+        Set<CardSubtype> creatureSubtypes = EnumSet.noneOf(CardSubtype.class);
+        if (isCrew()) {
+            gameQueryService.effectiveCreatureSubtypes(gameData, chosen).stream()
                     .filter(gameQueryService::isCreatureSubtype)
-                    .forEach(subtype -> gameData.recordCreatureCrewingPermanentSubtype(sourcePermanentId, subtype));
+                    .forEach(creatureSubtypes::add);
             if (gameQueryService.hasKeyword(gameData, chosen, Keyword.CHANGELING)) {
                 for (CardSubtype subtype : CardSubtype.values()) {
                     if (gameQueryService.isCreatureSubtype(subtype)) {
-                        gameData.recordCreatureCrewingPermanentSubtype(sourcePermanentId, subtype);
+                        creatureSubtypes.add(subtype);
                     }
                 }
             }
-        } else if (cost instanceof SaddleCost && sourcePermanentId != null) {
-            gameData.recordCreatureSaddlingPermanent(sourcePermanentId, chosen.getId());
         }
         gameData.rulesEvents.occur(new TapEvent.BecameTapped(chosen, null, true));
-        gameData.rulesEvents.occur(new CrewEvent.CreatureTappedToCrewOrSaddle(chosen, sourcePermanent, player.getId()));
+        gameData.rulesEvents.occur(new CrewEvent.CreatureTappedToCrewOrSaddle(chosen, sourcePermanent, player.getId(),
+                isCrew(), cost instanceof SaddleCost, creatureSubtypes));
 
         gameLogService.append(gameData, GameLog.builder().text(player.getUsername() + " taps ").card(chosen.getCard()).text(" (power " + lastTappedCreaturePower + ") to " + cost.paymentNoun() + ".").build());
     }

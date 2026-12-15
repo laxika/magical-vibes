@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.VotingResult;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 
 import java.util.List;
@@ -102,9 +103,9 @@ public final class ActionEvents {
         gameData.rulesEvents.occur(new ActionEvent.TemptedByRing(temptedPlayerId));
     }
 
-    /** {@code investigatingPlayerId} investigated; the first time each turn is recorded. */
+    /** {@code investigatingPlayerId} investigated, for the first time this turn unless the turn history says so. */
     public static void investigated(GameData gameData, UUID investigatingPlayerId) {
-        boolean firstThisTurn = gameData.playersWhoInvestigatedThisTurn.add(investigatingPlayerId);
+        boolean firstThisTurn = !KeywordActionHistory.investigated(gameData.turnHistory(), investigatingPlayerId);
         gameData.rulesEvents.occur(new ActionEvent.Investigated(investigatingPlayerId, firstThisTurn));
     }
 
@@ -195,21 +196,19 @@ public final class ActionEvents {
         }
     }
 
-    /** {@code bendingPlayerId} bent; the bending is recorded for the turn. */
+    /** {@code bendingPlayerId} bent. */
     public static void bent(GameData gameData, UUID bendingPlayerId, BendingType type) {
         if (bendingPlayerId == null || type == null) {
             return;
         }
-        gameData.recordBending(bendingPlayerId, type);
         gameData.rulesEvents.occur(new ActionEvent.Bent(bendingPlayerId, type));
     }
 
-    /** {@code exertingPlayerId} exerted {@code exertedCreatureId}; the creature is recorded as exerted this turn. */
+    /** {@code exertingPlayerId} exerted {@code exertedCreatureId}. */
     public static void exerted(GameData gameData, UUID exertingPlayerId, UUID exertedCreatureId) {
         if (exertingPlayerId == null || exertedCreatureId == null) {
             return;
         }
-        gameData.permanentsExertedThisTurn.add(exertedCreatureId);
         gameData.rulesEvents.occur(new ActionEvent.Exerted(exertingPlayerId, exertedCreatureId));
     }
 

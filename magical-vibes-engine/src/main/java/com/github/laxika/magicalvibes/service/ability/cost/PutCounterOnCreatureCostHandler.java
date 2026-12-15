@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.ability.cost;
 
+import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -88,12 +89,10 @@ public class PutCounterOnCreatureCostHandler implements PermanentChoiceCostHandl
             return;
         }
         chosen.setCounterCount(type, chosen.getCounterCount(type) + count);
-        gameData.playersWhoPutCountersOnCreaturesThisTurn.add(player.getId());
+        gameData.rulesEvents.occur(CounterChangeEvent.put(chosen, player.getId(), player.getId(), type, true));
         if (type == CounterType.PLUS_ONE_PLUS_ONE) {
-            gameData.playersWhoPutPlusOnePlusOneCountersOnCreaturesThisTurn.add(player.getId());
-            gameData.playersWhoControlledPermanentsThatReceivedPlusOneCountersThisTurn.add(player.getId());
-            gameData.plusOnePlusOneCountersPutOnControlledCreaturesThisTurn.merge(
-                    player.getId(), count, Integer::sum);
+            gameData.rulesEvents.occur(CounterChangeEvent.of(CounterChangeEvent.Kind.GRAVEYARD_PLUS_ONE_ON_CREATURE,
+                    chosen, player.getId(), type, count).withController(player.getId()));
         }
 
         String counterWord = count == 1

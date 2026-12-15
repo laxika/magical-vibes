@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -161,7 +162,7 @@ class IllusionaryMaskTest extends BaseCardTest {
 
         assertThat(masked.isTapped()).isTrue();
         assertThat(masked.isFaceDown()).isTrue();
-        assertThat(gd.playersWhoTurnedPermanentsFaceUpThisTurn).doesNotContain(player1.getId());
+        assertThat(PermanentStatusHistory.permanentTurnedFaceUpUnder(gd.turnHistory(), player1.getId())).isFalse();
     }
 
     @Test

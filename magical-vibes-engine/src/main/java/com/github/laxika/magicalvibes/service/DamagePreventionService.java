@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToTargetFromC
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -3022,10 +3023,10 @@ public class DamagePreventionService {
             GameData gameData, Permanent permanent, int count) {
         UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
         if (controllerId != null && count > 0 && gameQueryService.isCreature(gameData, permanent)) {
-            gameData.playersWhoPutPlusOnePlusOneCountersOnCreaturesThisTurn.add(controllerId);
-            gameData.playersWhoControlledPermanentsThatReceivedPlusOneCountersThisTurn.add(controllerId);
-            gameData.plusOnePlusOneCountersPutOnControlledCreaturesThisTurn.merge(
-                    controllerId, count, Integer::sum);
+            gameData.rulesEvents.occur(CounterChangeEvent.put(permanent, controllerId, controllerId,
+                    CounterType.PLUS_ONE_PLUS_ONE, true));
+            gameData.rulesEvents.occur(CounterChangeEvent.of(CounterChangeEvent.Kind.GRAVEYARD_PLUS_ONE_ON_CREATURE,
+                    permanent, controllerId, CounterType.PLUS_ONE_PLUS_ONE, count).withController(controllerId));
         }
     }
 

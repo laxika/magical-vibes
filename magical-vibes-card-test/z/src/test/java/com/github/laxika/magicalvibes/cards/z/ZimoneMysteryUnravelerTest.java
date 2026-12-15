@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -146,7 +147,7 @@ class ZimoneMysteryUnravelerTest extends BaseCardTest {
 
         assertThat(manifestedPermanent.isFaceDown()).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(manifestedPermanent);
-        assertThat(gd.permanentsTurnedFaceUpThisTurn).doesNotContain(manifestedPermanent.getId());
+        assertThat(PermanentStatusHistory.turnedFaceUp(gd.turnHistory(), manifestedPermanent.getId())).isFalse();
     }
 
     @Test

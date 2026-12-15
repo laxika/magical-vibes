@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.v.ValMaroonedSurveyor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -84,7 +85,7 @@ class DeclarationInStoneTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, target.getId());
         harness.assertNotOnBattlefield(player2, "Devilthorn Fox");
         assertThat(findPermanents(player2, "Clue")).isEmpty();
-        assertThat(gd.playersWhoInvestigatedThisTurn).doesNotContain(player2.getId());
+        assertThat(KeywordActionHistory.investigated(gd.turnHistory(), player2.getId())).isFalse();
     }
 
     @Test

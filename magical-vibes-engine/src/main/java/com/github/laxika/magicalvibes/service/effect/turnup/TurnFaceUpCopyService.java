@@ -66,13 +66,20 @@ public class TurnFaceUpCopyService {
         }
         permanent.turnFaceUp();
         applyTurnFaceUpReplacements(gameData, controllerId, permanent, false);
-        if (prepareChoice(gameData, permanent, controllerId)) {
+        if (prepareChoice(gameData, permanent, controllerId, false)) {
             return;
         }
         finishTurnFaceUp(gameData, controllerId, permanent.getId(), false);
     }
 
-    public boolean prepareChoice(GameData gameData, Permanent source, UUID controllerId) {
+    /**
+     * Begins the choice of what {@code source}, being turned face up, copies or enchants, if it has one;
+     * {@code paidTurnFaceUpCost} says whether its turn-face-up cost was paid.
+     *
+     * @return whether a choice began
+     */
+    public boolean prepareChoice(GameData gameData, Permanent source, UUID controllerId,
+                                 boolean paidTurnFaceUpCost) {
         if (source.getCard().getStaticEffects().stream()
                 .anyMatch(TurnFaceUpAttachAuraEffect.class::isInstance)) {
             List<UUID> hosts = new ArrayList<>();
@@ -87,7 +94,7 @@ public class TurnFaceUpCopyService {
                 return false;
             }
             gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.TurnFaceUpCopy(source.getId(), controllerId));
+                    new PermanentChoiceContext.TurnFaceUpCopy(source.getId(), controllerId, paidTurnFaceUpCost));
             playerInputService.beginAnyTargetChoice(gameData, controllerId, hosts, List.of(controllerId),
                     "Choose a creature to enchant, or choose yourself not to attach this Aura.");
             return true;
@@ -112,13 +119,18 @@ public class TurnFaceUpCopyService {
         }
 
         gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.TurnFaceUpCopy(source.getId(), controllerId));
+                new PermanentChoiceContext.TurnFaceUpCopy(source.getId(), controllerId, paidTurnFaceUpCost));
         playerInputService.beginAnyTargetChoice(gameData, controllerId, validTargets, List.of(controllerId),
                 "Choose another creature to copy, or choose yourself not to copy.");
         return true;
     }
 
-    public void completeChoice(GameData gameData, UUID sourcePermanentId, UUID controllerId, UUID chosenId) {
+    /**
+     * Completes the choice {@link #prepareChoice} began with {@code chosenId}; {@code paidTurnFaceUpCost} says whether
+     * the turn-face-up cost was paid.
+     */
+    public void completeChoice(GameData gameData, UUID sourcePermanentId, UUID controllerId, UUID chosenId,
+                               boolean paidTurnFaceUpCost) {
         Permanent source = gameQueryService.findPermanentById(gameData, sourcePermanentId);
         if (source == null) {
             return;
@@ -139,8 +151,7 @@ public class TurnFaceUpCopyService {
                 addSourceCopyException(source, effect);
                 // The copied creature's "as this is turned face up" replacement applies to the
                 // permanent still being turned face up (Hooded Hydra copied by Vesuvan Shapeshifter).
-                applyTurnFaceUpReplacements(gameData, controllerId, source,
-                        gameData.permanentsTurnedFaceUpThisTurn.contains(source.getId()));
+                applyTurnFaceUpReplacements(gameData, controllerId, source, paidTurnFaceUpCost);
                 gameLogService.append(gameData,
                         GameLog.builder().ref(FaceDownVisibility.ref(gameData, source)).text(" becomes a copy of ")
                         .card(target.getCard()).text(".").build());

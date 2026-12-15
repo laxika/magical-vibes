@@ -211,6 +211,17 @@ public sealed interface ActionEvent extends RulesEvent {
         }
     }
 
+    /**
+     * {@code playerId} flipped {@code count} coins at once (CR 705.1), each flip of an event of flips whether anyone
+     * calls it or not; a flip a d20 roll replaced is not one.
+     */
+    record CoinsFlipped(UUID playerId, int count) implements ActionEvent {
+        @Override
+        public CoinsFlipped deepCopy() {
+            return this;
+        }
+    }
+
     /** {@code playerId} won a coin flip. */
     record CoinFlipWon(UUID playerId) implements ActionEvent {
         @Override

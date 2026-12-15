@@ -116,9 +116,6 @@ public class RemoveCounterFromPermanentCostHandler implements PermanentChoiceCos
         CounterType pickedType = gameData.chosenCostCounterType;
         if (toRemove == 1 && pickedType != null && removableKinds(gameData, chosen).contains(pickedType)) {
             chosen.setCounterCount(pickedType, chosen.getCounterCount(pickedType) - 1);
-            if (pickedType == CounterType.OIL) {
-                gameData.recordOilCounterRemoved(chosen, 1);
-            }
         } else {
             removeCounters(gameData, chosen, toRemove);
         }
@@ -217,9 +214,6 @@ public class RemoveCounterFromPermanentCostHandler implements PermanentChoiceCos
             int removed = Math.min(gameQueryService.removableCounterCount(gameData, permanent, counterType), remaining);
             if (removed > 0) {
                 permanent.setCounterCount(counterType, permanent.getCounterCount(counterType) - removed);
-                if (counterType == CounterType.OIL) {
-                    gameData.recordOilCounterRemoved(permanent, removed);
-                }
                 remaining -= removed;
             }
         }

@@ -185,6 +185,8 @@ public class CounterTriggers {
                     amount == 2 ? REACHES_LEVEL_TWO : REACHES_LEVEL_THREE);
             case ENERGY -> energy(gameData, playerId, amount);
             case PROLIFERATED -> proliferated(gameData, playerId, amount);
+            case PUT -> {
+            }
         }
     }
 
