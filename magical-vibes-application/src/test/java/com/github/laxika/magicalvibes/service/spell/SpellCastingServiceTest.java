@@ -431,7 +431,7 @@ class SpellCastingServiceTest {
                 targetLegalityService, new TargetGroupAssignmentService(gameQueryService, predicateEvaluationService),
                 permanentRemovalService, spellEvents, targetTriggers, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class),
                 graveyardService, exileService, amountEvaluationService, conditionEvaluationService,
-                additionalSpellCostService, new CastCosts(castingPermissionService, additionalSpellCostService),
+                additionalSpellCostService, new CastCosts(castingPermissionService, additionalSpellCostService, castingCostService),
                 waterbendPaymentService,
                 mutationCoordinator, stateBasedActionService, lifeSupport,
                 playerInputService);

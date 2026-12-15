@@ -7,13 +7,13 @@ import {
 } from './websocket.service';
 import { isPermanentArtifact, isPermanentCreature } from '../components/game/battlefield.utils';
 import {
-  addCostObjects, announceCost, CostAction, CostKey, CostRef, nameCostObjects, partFor, partsOf, paymentOf, permissionParts,
+  addCostObjects, announceCost, CostAction, CostKey, nameCostObjects, partFor, partsOf, paymentOf, permissionParts,
   spreadCostObjects
 } from './cost-payments';
 
 /** One graveyard-exile or discard prompt of a graveyard cast: the cost it collects for and how many objects. */
 interface GraveyardCastStep {
-  key: CostRef;
+  key: CostKey;
   count: number;
   prompt: string;
 }
@@ -539,15 +539,15 @@ export class TargetingChoiceService {
   /** The discard prompts of the graveyard cast still to open, one per cost; the open one is not in it. */
   private graveyardCastDiscardSteps: GraveyardCastStep[] = [];
   /** The cost the open graveyard-exile prompt collects for. */
-  private graveyardCastExileKey: CostRef | null = null;
+  private graveyardCastExileKey: CostKey | null = null;
   /** The cost the open discard prompt collects for; null while none is open. */
-  private graveyardCastDiscardKey: CostRef | null = null;
+  private graveyardCastDiscardKey: CostKey | null = null;
   /** The graveyard cards earlier exile prompts of the cast took, as the graveyard shows them with the spell in it. */
   private graveyardCastExileTaken: number[] = [];
   /** The graveyard cards each finished exile prompt names for its cost, counted without the spell (CR 601.2a). */
-  private pendingGraveyardCastExiles: { key: CostRef; indices: number[] }[] = [];
+  private pendingGraveyardCastExiles: { key: CostKey; indices: number[] }[] = [];
   /** The hand cards each finished discard prompt names for its cost. */
-  private pendingGraveyardCastDiscards: { key: CostRef; indices: number[] }[] = [];
+  private pendingGraveyardCastDiscards: { key: CostKey; indices: number[] }[] = [];
   selectingGraveyardCastExilePermanent = false;
   graveyardCastExilePermanentCardIndex = -1;
   graveyardCastExilePermanentCardName = '';

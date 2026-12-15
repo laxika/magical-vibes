@@ -7,6 +7,9 @@ import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
 import com.github.laxika.magicalvibes.cards.l.LichsDuelMastery;
 import com.github.laxika.magicalvibes.cards.m.MutagenicGrowth;
 import com.github.laxika.magicalvibes.cards.w.WheelOfSunAndMoon;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CostKey;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -55,7 +58,8 @@ class RaidingSchemesTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castWithConspire(player1, 0, null,
                 List.of(conspireA.getId(), conspireB.getId())))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("The spell has no cost CONSPIRE 0 to pay");
         assertThat(conspireA.isTapped()).isFalse();
         assertThat(conspireB.isTapped()).isFalse();
     }
@@ -100,6 +104,30 @@ class RaidingSchemesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With two conspire instances, paying only the second copies the spell once")
+    void payingOneOfTwoConspireInstancesCopiesOnce() {
+        harness.addToBattlefield(player1, new RaidingSchemes());
+        harness.addToBattlefield(player1, new RaidingSchemes());
+        Permanent a = addCreatureReady(player1, new GrizzlyBears());
+        Permanent b = addCreatureReady(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new RaidingSchemes()));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        gs.playCard(gd, player1, CastRequest.forCard(0)
+                .pay(CostPayment.permanents(CostKey.of(CostKey.Group.CONSPIRE, 1), List.of(a.getId(), b.getId())))
+                .build());
+
+        assertThat(List.of(a, b)).allMatch(Permanent::isTapped);
+        while (!gd.stack.isEmpty()) {
+            harness.passBothPriorities();
+        }
+
+        assertThat(findPermanents(player1, "Raiding Schemes").stream()
+                .filter(p -> p.getCard().isToken())).hasSize(1);
+    }
+
+    @Test
     void copiedEnchantmentResolvesAsToken() {
         harness.addToBattlefield(player1, new RaidingSchemes());
         Permanent a = addCreatureReady(player1, new GrizzlyBears());
@@ -127,7 +155,9 @@ class RaidingSchemesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         assertThatThrownBy(() -> harness.castWithConspire(player1, 0, a.getId(),
-                List.of(a.getId(), b.getId()))).isInstanceOf(IllegalStateException.class);
+                List.of(a.getId(), b.getId())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("The spell has no cost CONSPIRE 0 to pay");
         assertThat(a.isTapped()).isFalse();
         assertThat(b.isTapped()).isFalse();
     }

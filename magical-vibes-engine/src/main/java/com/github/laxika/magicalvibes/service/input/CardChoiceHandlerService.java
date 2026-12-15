@@ -740,7 +740,7 @@ public class CardChoiceHandlerService {
             // The choice names the card a stopped cast's discard cost discards; the cast discards it as it pays.
             gameData.interaction.clearAwaitingInput();
             spellCastingService.completeCastCostChoice(gameData, discardChoice.followUp().castCostReplay(),
-                    discardChoice.followUp().castCostId(), null, cardIndex);
+                    discardChoice.followUp().castCostKey(), null, cardIndex);
             return;
         }
 

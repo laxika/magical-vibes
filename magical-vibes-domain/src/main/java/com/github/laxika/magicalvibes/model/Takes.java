@@ -1,9 +1,8 @@
 package com.github.laxika.magicalvibes.model;
 
 /**
- * How many objects of one kind (permanents, hand cards or graveyard cards) a cost's payment may name: what a
- * {@link CostId} declares for its payments, and what the engine lists for each cost a cast may pay under its
- * {@link CostKey}.
+ * How many objects of one kind (permanents, hand cards or graveyard cards) a cost's payment may name, as the engine
+ * lists it for each cost a cast may pay under its {@link CostKey}.
  */
 public enum Takes {
 

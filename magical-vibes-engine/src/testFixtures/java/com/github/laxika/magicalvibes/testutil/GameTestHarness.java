@@ -11,10 +11,8 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CostAction;
-import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
-import com.github.laxika.magicalvibes.model.CostRef;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
 import com.github.laxika.magicalvibes.model.Takes;
@@ -672,10 +670,10 @@ public class GameTestHarness {
      * The key of the kicker part of the hand card at {@code cardIndex} that takes permanents (a sacrifice, tap or
      * return), or, when its kicker takes none, of the part of its own additional costs that reads {@code otherwise}.
      */
-    private CostRef kickerPermanentKey(Player player, int cardIndex, CastCosts.AdditionalSlot otherwise) {
+    private CostKey kickerPermanentKey(Player player, int cardIndex, CastCosts.AdditionalSlot otherwise) {
         return optionalCostParts(player, cardIndex, List.of()).stream()
                 .filter(part -> part.key().group() == CostKey.Group.KICKER && part.permanents() != Takes.NONE)
-                .<CostRef>map(CastCosts.PayableCost::key).findFirst()
+                .map(CastCosts.PayableCost::key).findFirst()
                 .orElseGet(() -> ownCostKey(player, cardIndex, otherwise));
     }
 
@@ -683,10 +681,10 @@ public class GameTestHarness {
      * The key of the buyback part of the hand card at {@code cardIndex} that does {@code action}, else of the part of
      * its own additional costs that reads {@code otherwise}.
      */
-    private CostRef buybackKey(Player player, int cardIndex, CostAction action, CastCosts.AdditionalSlot otherwise) {
+    private CostKey buybackKey(Player player, int cardIndex, CostAction action, CastCosts.AdditionalSlot otherwise) {
         return optionalCostParts(player, cardIndex, List.of()).stream()
                 .filter(part -> part.key().group() == CostKey.Group.BUYBACK && part.action() == action)
-                .<CostRef>map(CastCosts.PayableCost::key).findFirst()
+                .map(CastCosts.PayableCost::key).findFirst()
                 .orElseGet(() -> ownCostKey(player, cardIndex, otherwise));
     }
 
@@ -694,11 +692,11 @@ public class GameTestHarness {
      * The key of the repeated part of the hand card at {@code cardIndex} that does {@code action} for the payments
      * {@code repeatedAdditionalCosts}, else of the part of its own additional costs that reads {@code otherwise}.
      */
-    private CostRef repeatedKey(Player player, int cardIndex, List<String> repeatedAdditionalCosts, CostAction action,
+    private CostKey repeatedKey(Player player, int cardIndex, List<String> repeatedAdditionalCosts, CostAction action,
                                 CastCosts.AdditionalSlot otherwise) {
         return optionalCostParts(player, cardIndex, repeatedAdditionalCosts).stream()
                 .filter(part -> part.key().group() == CostKey.Group.REPEATED && part.action() == action)
-                .<CostRef>map(CastCosts.PayableCost::key).findFirst()
+                .map(CastCosts.PayableCost::key).findFirst()
                 .orElseGet(() -> ownCostKey(player, cardIndex, otherwise));
     }
 
@@ -1642,7 +1640,7 @@ public class GameTestHarness {
     public void castCreatureWithImposedSacrifice(Player player, int cardIndex, List<UUID> imposedSacrificePermanentIds) {
         ensurePriority(player);
         gameService.playCard(gameData, player, CastRequest.forCard(cardIndex)
-                .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, imposedSacrificePermanentIds)).build());
+                .pay(CostPayment.permanents(CastCosts.IMPOSED_SACRIFICE, imposedSacrificePermanentIds)).build());
     }
 
     /**
@@ -2254,12 +2252,19 @@ public class GameTestHarness {
         castWithCasualty(player, cardIndex, targetId, List.of(), casualtyCreatureIds);
     }
 
-    /** Casts with casualty a spell choosing {@code targetIds} as its several targets. */
+    /**
+     * Casts with casualty a spell choosing {@code targetIds} as its several targets, sacrificing the creature at each
+     * position of {@code casualtyCreatureIds} for the casualty instance granted to it at that position (its
+     * {@code CASUALTY} part).
+     */
     public void castWithCasualty(Player player, int cardIndex, UUID targetId, List<UUID> targetIds,
                                  List<UUID> casualtyCreatureIds) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, CastRequest.forCard(cardIndex).targetId(targetId)
-                .targetIds(targetIds).pay(CostPayment.permanents(CostId.CASUALTY, casualtyCreatureIds)).build());
+        CastRequest.Builder request = CastRequest.forCard(cardIndex).targetId(targetId).targetIds(targetIds);
+        for (int i = 0; i < casualtyCreatureIds.size(); i++) {
+            request.pay(CostPayment.permanent(CostKey.of(CostKey.Group.CASUALTY, i), casualtyCreatureIds.get(i)));
+        }
+        gameService.playCard(gameData, player, request.build());
     }
 
     public void castWithSplice(Player player, int cardIndex, UUID targetId, List<Integer> spliceHandCardIndices) {

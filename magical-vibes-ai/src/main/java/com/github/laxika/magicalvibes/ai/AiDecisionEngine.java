@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CombatAttackTarget;
-import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.effect.BeholdAndExileCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrRevealCreatureCardCost;
@@ -3002,7 +3001,7 @@ public abstract class AiDecisionEngine {
                                 discardHandCardIndex == null ? List.of() : List.of(discardHandCardIndex), List.of()))
                 .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.HAND_CARDS, List.of(), discardHandCardIndices,
                         List.of()))
-                .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, imposedSacrificePermanentIds))
+                .pay(CostPayment.permanents(CastCosts.IMPOSED_SACRIFICE, imposedSacrificePermanentIds))
                 .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.PERMANENTS,
                         additionalCostSacrificePermanentIds, List.of(), List.of()))
                 .pay(selection.payment(parts))

@@ -67,6 +67,7 @@ import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenNamePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
@@ -2514,6 +2515,55 @@ class CastingCostServiceTest {
             assertThat(svc.canPayBestowCost(gd, player1Id, bestowCard, 0)).isFalse();
             gd.playerManaPools.get(player1Id).add(ManaColor.WHITE);
             assertThat(svc.canPayBestowCost(gd, player1Id, bestowCard, 0)).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("spellCastingAbilityGrantValues — casualty and conspire granted to a spell")
+    class SpellCastingAbilityGrantValues {
+
+        /** A grant of {@code ability} with {@code value} to every spell cast from {@code zone} (any when null). */
+        private record Grant(Keyword grantedAbility, int abilityValue, Zone sourceZone)
+                implements SpellCastingAbilityGrantingEffect {
+            @Override
+            public CardPredicate filter() {
+                return null;
+            }
+        }
+
+        @Test
+        @DisplayName("Lists the card's perpetual grants, then each permanent's, of the asked ability and zone only")
+        void listsMatchingGrantsInOrder() {
+            Card spell = new Card();
+            gd.perpetualCardSpellCastingAbilityGrants.put(spell.getId(),
+                    new ArrayList<>(List.of(new Grant(Keyword.CASUALTY, 2, Zone.HAND))));
+            Card granter = new Card();
+            granter.addStaticEffect(new Grant(Keyword.CASUALTY, 1, null));
+            granter.addStaticEffect(new Grant(Keyword.CONSPIRE, 0, null));
+            granter.addStaticEffect(new Grant(Keyword.CASUALTY, 5, Zone.GRAVEYARD));
+            gd.playerBattlefields.get(player1Id).add(new Permanent(granter));
+            when(predicateEvaluationService.matchesCardPredicate(eq(spell), any(), any(), eq(gd), eq(player1Id)))
+                    .thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicate(eq(spell), any(), any(), eq(gd))).thenReturn(true);
+
+            assertThat(svc.spellCastingAbilityGrantValues(gd, player1Id, spell, Keyword.CASUALTY, Zone.HAND))
+                    .containsExactly(2, 1);
+            assertThat(svc.spellCastingAbilityGrantValues(gd, player1Id, spell, Keyword.CONSPIRE, Zone.HAND))
+                    .containsExactly(0);
+        }
+
+        @Test
+        @DisplayName("A permanent that lost its abilities grants nothing")
+        void lostAbilitiesGrantNothing() {
+            Card spell = new Card();
+            Card granter = new Card();
+            granter.addStaticEffect(new Grant(Keyword.CASUALTY, 1, null));
+            Permanent permanent = new Permanent(granter);
+            gd.playerBattlefields.get(player1Id).add(permanent);
+            when(gameQueryService.hasLostAllAbilities(gd, permanent)).thenReturn(true);
+
+            assertThat(svc.spellCastingAbilityGrantValues(gd, player1Id, spell, Keyword.CASUALTY, Zone.HAND))
+                    .isEmpty();
         }
     }
 }

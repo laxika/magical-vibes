@@ -719,7 +719,7 @@ describe('TargetingChoiceService hand Adventure cast', () => {
     expect(service.selectingAlternateCostHandCard).toBe(true);
     service.selectAlternateCostHandCard(1);
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, adventure: true,
-      costPayments: [{ costId: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, handCardIndices: [1] }] });
+      costPayments: [{ key: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, handCardIndices: [1] }] });
   });
 
   it('names the Adventure\'s alternative cost chosen among several with the Adventure cast', () => {
@@ -864,7 +864,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
     service.selectBeholdHandCard(1);
 
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0,
-      costPayments: [{ costId: { group: 'ADDITIONAL', part: 0, alternative: -1 }, permanentIds: ['elf'],
+      costPayments: [{ key: { group: 'ADDITIONAL', part: 0, alternative: -1 }, permanentIds: ['elf'],
         handCardIndices: [1] }] });
   });
 
@@ -990,7 +990,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
     expect(sent.filter(message => message.type === MessageType.PLAY_CARD)).toEqual([]);
     service.confirmKicker();
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0,
-      costPayments: [{ costId: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, handCardIndices: [1] }], kicked: true });
+      costPayments: [{ key: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, handCardIndices: [1] }], kicked: true });
   });
 
   it('asks for the buyback of a card cast for an alternative cost', () => {
@@ -1051,7 +1051,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
     chooseOnlyTarget(service, 'ogre');
 
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, targetId: 'ogre',
-      alternateCost: true, costPayments: [{ costId: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, permanentIds: ['island'] }] });
+      alternateCost: true, costPayments: [{ key: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, permanentIds: ['island'] }] });
   });
 
   it('asks for the kicker of a card cast for an alternative cost sacrificing a permanent, and sends both', () => {
@@ -1067,7 +1067,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
     service.confirmKicker();
 
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0,
-      costPayments: [{ costId: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, permanentIds: ['goblin'] }], kicked: true });
+      costPayments: [{ key: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, permanentIds: ['goblin'] }], kicked: true });
   });
 
   it('asks for the kicker and the target of a card cast for an alternative cost with a sacrifice, and sends all', () => {
@@ -1086,7 +1086,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
     chooseOnlyTarget(service, 'ogre');
 
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, targetId: 'ogre',
-      alternateCost: true, costPayments: [{ costId: { group: 'ADDITIONAL', part: 0, alternative: -1 },
+      alternateCost: true, costPayments: [{ key: { group: 'ADDITIONAL', part: 0, alternative: -1 },
         permanentIds: ['goblin'] }], kicked: true });
   });
 
@@ -1111,7 +1111,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
 
     const cast = sent[sent.length - 1];
     expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, targetId: 'ogre',
-      costPayments: [{ costId: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, graveyardCardIndices: [0] }],
+      costPayments: [{ key: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, graveyardCardIndices: [0] }],
       kicked: true, alternativeCostId: 'granted-collect-evidence' });
     expect(cast.xValue).toBeUndefined();
   });
@@ -1157,7 +1157,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
     service.selectAlternateCostHandCard(1);
     expect(service.choosingXValue).toBe(false);
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD,
-      costPayments: [{ costId: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, handCardIndices: [1] }] });
+      costPayments: [{ key: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, handCardIndices: [1] }] });
     expect(sent[sent.length - 1].xValue).toBeUndefined();
   });
 
@@ -1201,8 +1201,8 @@ describe('TargetingChoiceService alternative cost choice', () => {
     service.confirmAlternateCost();
 
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, alternateCost: true,
-      costPayments: [{ costId: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, permanentIds: ['goblin'] },
-        { costId: { group: 'ALTERNATIVE', part: 1, alternative: -1 }, permanentIds: ['elf', 'ogre'] }] });
+      costPayments: [{ key: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, permanentIds: ['goblin'] },
+        { key: { group: 'ALTERNATIVE', part: 1, alternative: -1 }, permanentIds: ['elf', 'ogre'] }] });
   });
 
   it('names every hand card a pitch cost exiles under its part', () => {
@@ -1218,7 +1218,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
 
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0,
       alternativeCostId: 'printed',
-      costPayments: [{ costId: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, handCardIndices: [1, 2] }] });
+      costPayments: [{ key: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, handCardIndices: [1, 2] }] });
   });
 
   it('forgets the sacrificed permanent of a cast abandoned at its target', () => {
@@ -1278,7 +1278,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
 
     const cast = sent[sent.length - 1];
     expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, alternateCost: true, kicked: true,
-      costPayments: [{ costId: { group: 'KICKER', part: 0, alternative: -1 }, permanentIds: ['elf'] }] });
+      costPayments: [{ key: { group: 'KICKER', part: 0, alternative: -1 }, permanentIds: ['elf'] }] });
     expect(cast.buyback).toBeUndefined();
   });
 
@@ -1295,7 +1295,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
 
     const cast = sent[sent.length - 1];
     expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, kicked: true,
-      costPayments: [{ costId: { group: 'KICKER', part: 0, alternative: -1 }, permanentIds: ['forest'] }] });
+      costPayments: [{ key: { group: 'KICKER', part: 0, alternative: -1 }, permanentIds: ['forest'] }] });
     expect(paymentOf(cast, { group: 'ADDITIONAL', part: 0 })).toBeUndefined();
   });
 
@@ -1312,7 +1312,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
 
     const cast = sent[sent.length - 1];
     expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, buyback: true,
-      costPayments: [{ costId: { group: 'BUYBACK', part: 0, alternative: -1 }, permanentIds: ['forest', 'island'] }] });
+      costPayments: [{ key: { group: 'BUYBACK', part: 0, alternative: -1 }, permanentIds: ['forest', 'island'] }] });
     expect(paymentOf(cast, { group: 'ADDITIONAL', part: 0 })).toBeUndefined();
   });
 
@@ -1329,7 +1329,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
 
     const cast = sent[sent.length - 1];
     expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, buyback: true,
-      costPayments: [{ costId: { group: 'BUYBACK', part: 0, alternative: -1 }, handCardIndices: [1, 2] }] });
+      costPayments: [{ key: { group: 'BUYBACK', part: 0, alternative: -1 }, handCardIndices: [1, 2] }] });
     expect(paymentOf(cast, { group: 'ADDITIONAL', part: 0 })).toBeUndefined();
   });
 
@@ -1348,7 +1348,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
 
     const cast = sent[sent.length - 1];
     expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, repeatedAdditionalCosts: ['{1}'],
-      costPayments: [{ costId: { group: 'REPEATED', part: 0, alternative: -1 }, handCardIndices: [2] }] });
+      costPayments: [{ key: { group: 'REPEATED', part: 0, alternative: -1 }, handCardIndices: [2] }] });
     expect(paymentOf(cast, { group: 'ADDITIONAL', part: 0 })).toBeUndefined();
   });
 
@@ -1391,7 +1391,7 @@ describe('TargetingChoiceService alternative cost choice', () => {
     service.skipConvoke();
 
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, targetId: 'ogre',
-      costPayments: [{ costId: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, permanentIds: ['goblin'] }], kicked: true });
+      costPayments: [{ key: { group: 'ALTERNATIVE', part: 0, alternative: -1 }, permanentIds: ['goblin'] }], kicked: true });
     expect(service.convoking).toBe(false);
   });
   const lifeKey: CostKey = { group: 'ADDITIONAL', part: 0, alternative: 0 };
@@ -1413,8 +1413,8 @@ describe('TargetingChoiceService alternative cost choice', () => {
     service.confirmBuyback();
 
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, alternateCost: true,
-      costPayments: [{ costId: lifeKey }], kicked: true, buyback: true });
-    expect(paymentOf(sent[sent.length - 1], lifeKey)).toEqual({ costId: lifeKey });
+      costPayments: [{ key: lifeKey }], kicked: true, buyback: true });
+    expect(paymentOf(sent[sent.length - 1], lifeKey)).toEqual({ key: lifeKey });
     expect(service.choosingAdditionalCost).toBe(false);
   });
 
@@ -1504,7 +1504,7 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice', () => {
 
     expect(casts()).toHaveLength(1);
     expect(casts()[0]).toMatchObject({ cardIndex: 0,
-      costPayments: [{ costId: side(1), permanentIds: ['cryptex'] }] });
+      costPayments: [{ key: side(1), permanentIds: ['cryptex'] }] });
     expect(paymentOf(casts()[0], side(0))).toBeUndefined();
     expect(service.pickingCostAlternative).toBeNull();
   });
@@ -1523,7 +1523,7 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice', () => {
 
     expect(casts()).toHaveLength(1);
     expect(casts()[0]).toMatchObject({ cardIndex: 0,
-      costPayments: [{ costId: side(1), permanentIds: ['cryptex'] }], convokeCreatureIds: [] });
+      costPayments: [{ key: side(1), permanentIds: ['cryptex'] }], convokeCreatureIds: [] });
   });
 
   it('then asks for a listed hand card and casts discarding it', () => {
@@ -1537,7 +1537,7 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice', () => {
     service.selectCostAlternativeHandCard(1);
 
     expect(casts()).toHaveLength(1);
-    expect(casts()[0]).toMatchObject({ cardIndex: 0, costPayments: [{ costId: side(0), handCardIndices: [1] }] });
+    expect(casts()[0]).toMatchObject({ cardIndex: 0, costPayments: [{ key: side(0), handCardIndices: [1] }] });
     expect(paymentOf(casts()[0], side(1))).toBeUndefined();
   });
 
@@ -1564,8 +1564,8 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice', () => {
     const { service, casts } = castService([discard(), alternative({ kind: 'PAY_LIFE', label: 'Pay 3 life' })]);
     service.playCard(0, () => true);
     service.chooseCostAlternative(service.costAlternativeOptions[1]);
-    expect(casts()[0]).toMatchObject({ cardIndex: 0, costPayments: [{ costId: side(1) }] });
-    expect(paymentOf(casts()[0], side(1))).toEqual({ costId: side(1) });
+    expect(casts()[0]).toMatchObject({ cardIndex: 0, costPayments: [{ key: side(1) }] });
+    expect(paymentOf(casts()[0], side(1))).toEqual({ key: side(1) });
   });
 
   it('casts tapping the picked permanents', () => {
@@ -1576,7 +1576,7 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice', () => {
     service.toggleCostAlternativePermanent('claws');
     service.confirmCostAlternativePermanents();
     expect(casts()[0]).toMatchObject({
-      costPayments: [{ costId: side(0), permanentIds: ['claws'] }] });
+      costPayments: [{ key: side(0), permanentIds: ['claws'] }] });
   });
 
   it('casts exiling exactly the required number of listed graveyard cards', () => {
@@ -1594,7 +1594,7 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice', () => {
     service.toggleCostAlternativeGraveyardCard(2);
     service.confirmCostAlternativeGraveyardCards();
 
-    expect(casts()[0]).toMatchObject({ costPayments: [{ costId: side(0), graveyardCardIndices: [0, 2] }] });
+    expect(casts()[0]).toMatchObject({ costPayments: [{ key: side(0), graveyardCardIndices: [0, 2] }] });
   });
 
   it('holds the cast back until the pool also covers the chosen mana alternative', () => {
@@ -1610,7 +1610,7 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice', () => {
 
     expect(casts()).toHaveLength(1);
     expect(paymentOf(casts()[0], side(0))).toBeUndefined();
-    expect(paymentOf(casts()[0], side(1))).toEqual({ costId: side(1) });
+    expect(paymentOf(casts()[0], side(1))).toEqual({ key: side(1) });
   });
 
   it('asks again on the next cast after the choice is cancelled', () => {
@@ -1670,7 +1670,7 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice outside a p
 
     expect(casts()).toHaveLength(1);
     expect(casts()[0]).toMatchObject({ commandCardId: 'titania',
-      costPayments: [{ costId: side(0), handCardIndices: [0] }] });
+      costPayments: [{ key: side(0), handCardIndices: [0] }] });
   });
 
   it('sends a commander cast paying the mana alternative without naming a discard', () => {
@@ -1683,7 +1683,7 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice outside a p
     expect(casts()).toHaveLength(1);
     expect(casts()[0].commandCardId).toBe('titania');
     expect(paymentOf(casts()[0], side(0))).toBeUndefined();
-    expect(paymentOf(casts()[0], side(1))).toEqual({ costId: side(1) });
+    expect(paymentOf(casts()[0], side(1))).toEqual({ key: side(1) });
   });
 
   it('asks a cast from exile which alternative to pay, and sends the sacrificed creature', () => {
@@ -1697,7 +1697,7 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice outside a p
 
     expect(casts()).toHaveLength(1);
     expect(casts()[0]).toMatchObject({ fromExileCardId: 'shards',
-      costPayments: [{ costId: side(1), permanentIds: ['bears'] }] });
+      costPayments: [{ key: side(1), permanentIds: ['bears'] }] });
   });
 
   it('asks a cast from the top of the library which alternative to pay, after its kicker', () => {
@@ -1712,7 +1712,7 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice outside a p
     service.chooseCostAlternative(service.costAlternativeOptions[0]);
 
     expect(casts()).toHaveLength(1);
-    expect(casts()[0]).toMatchObject({ fromLibraryTop: true, kicked: true, costPayments: [{ costId: side(0) }] });
+    expect(casts()[0]).toMatchObject({ fromLibraryTop: true, kicked: true, costPayments: [{ key: side(0) }] });
   });
 
   it('forgets a cast from exile when its choice is cancelled', () => {
@@ -1748,7 +1748,7 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice outside a p
 
     expect(casts()).toHaveLength(1);
     expect(casts()[0]).toMatchObject({ cardIndex: 0, alternateCost: true,
-      costPayments: [{ costId: side(1), permanentIds: ['bears'] }] });
+      costPayments: [{ key: side(1), permanentIds: ['bears'] }] });
   });
 
   it('sends the discarded hand card with a cast for an alternative cost', () => {
@@ -1761,7 +1761,7 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice outside a p
 
     expect(casts()).toHaveLength(1);
     expect(casts()[0]).toMatchObject({ cardIndex: 0, alternateCost: true,
-      costPayments: [{ costId: side(0), handCardIndices: [1] }] });
+      costPayments: [{ key: side(0), handCardIndices: [1] }] });
   });
 
   it('asks again on the next alternative-cost cast after the choice is cancelled', () => {
@@ -2477,7 +2477,7 @@ describe('TargetingChoiceService kicker and repeatable costs outside the hand', 
     service.confirmOptionalCostObjects();
 
     expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, flashback: true, kicked: true,
-      costPayments: [{ costId: kickerSacrifice.key, permanentIds: ['land'] }] });
+      costPayments: [{ key: kickerSacrifice.key, permanentIds: ['land'] }] });
     expect(paymentOf(sent[sent.length - 1], { group: 'ADDITIONAL', part: 0 })).toBeUndefined();
   });
 
@@ -2508,7 +2508,7 @@ describe('TargetingChoiceService kicker and repeatable costs outside the hand', 
     service.confirmOptionalCostObjects();
 
     expect(sent[sent.length - 1]).toMatchObject({ flashback: true, repeatedAdditionalCosts: ['{0}'],
-      costPayments: [{ costId: { group: 'REPEATED', part: 0, alternative: -1 }, graveyardCardIndices: [0, 1] }] });
+      costPayments: [{ key: { group: 'REPEATED', part: 0, alternative: -1 }, graveyardCardIndices: [0, 1] }] });
   });
 
   it('asks for the hand cards squad discards on a cast from exile', () => {
@@ -2522,7 +2522,7 @@ describe('TargetingChoiceService kicker and repeatable costs outside the hand', 
     service.confirmOptionalCostObjects();
 
     expect(sent[sent.length - 1]).toMatchObject({ fromExileCardId: 'warcaller',
-      costPayments: [{ costId: { group: 'REPEATED', part: 0, alternative: -1 }, handCardIndices: [3] }] });
+      costPayments: [{ key: { group: 'REPEATED', part: 0, alternative: -1 }, handCardIndices: [3] }] });
   });
 
   it('a forage kicker takes either one Food or all its graveyard cards', () => {
@@ -2938,7 +2938,7 @@ describe('TargetingChoiceService permission costs', () => {
 
     const cast = sent[sent.length - 1];
     expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, fromExileCardId: 'exiled' });
-    expect(cast.costPayments).toEqual([{ costId: firstPart, permanentIds: ['bear'] }]);
+    expect(cast.costPayments).toEqual([{ key: firstPart, permanentIds: ['bear'] }]);
   });
 
   it('sends the cards an escape exiles under its part\'s key, counted once the escaping card has left', () => {
@@ -2958,7 +2958,7 @@ describe('TargetingChoiceService permission costs', () => {
 
     const cast = sent[sent.length - 1];
     expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, flashback: true });
-    expect(cast.costPayments).toEqual([{ costId: exileKey, graveyardCardIndices: [0, 1] }]);
+    expect(cast.costPayments).toEqual([{ key: exileKey, graveyardCardIndices: [0, 1] }]);
   });
 
   it('sends a discard the flashback permission does not list under the card\'s own ADDITIONAL discard part', () => {
@@ -2975,7 +2975,7 @@ describe('TargetingChoiceService permission costs', () => {
 
     const cast = sent[sent.length - 1];
     expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, flashback: true });
-    expect(cast.costPayments).toEqual([{ costId: ownKey, handCardIndices: [2] }]);
+    expect(cast.costPayments).toEqual([{ key: ownKey, handCardIndices: [2] }]);
   });
 
   it('prompts once per graveyard-exile part and per discard part, each sent under its own key', () => {
@@ -3017,10 +3017,10 @@ describe('TargetingChoiceService permission costs', () => {
     const cast = sent[sent.length - 1];
     expect(cast).toMatchObject({ type: MessageType.PLAY_CARD, flashback: true });
     expect(cast.costPayments).toEqual([
-      { costId: key(1), handCardIndices: [4] },
-      { costId: key(3), handCardIndices: [0, 2] },
-      { costId: key(0), graveyardCardIndices: [2] },
-      { costId: key(2), graveyardCardIndices: [0, 1] }
+      { key: key(1), handCardIndices: [4] },
+      { key: key(3), handCardIndices: [0, 2] },
+      { key: key(0), graveyardCardIndices: [2] },
+      { key: key(2), graveyardCardIndices: [0, 1] }
     ]);
   });
 });

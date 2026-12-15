@@ -562,14 +562,14 @@ public class GameViewProjectionFactory {
         // An aftermath card is cast from a graveyard as its aftermath half, with that half's costs (CR 702.127a)
         Card face = card.graveyardCastHalf();
         if (permissions.size() == 1) {
-            return withOptionalCostParts(data, viewerId, face, view.toBuilder()
+            return withOptionalCostParts(data, viewerId, face, Zone.GRAVEYARD, view.toBuilder()
                     .costParts(permissionParts(data, viewerId, card, permissions.getFirst()))
                     .build());
         }
         if (permissions.size() < 2) {
-            return withOptionalCostParts(data, viewerId, face, view);
+            return withOptionalCostParts(data, viewerId, face, Zone.GRAVEYARD, view);
         }
-        return withOptionalCostParts(data, viewerId, face, view).toBuilder()
+        return withOptionalCostParts(data, viewerId, face, Zone.GRAVEYARD, view).toBuilder()
                 .castPermissions(permissions.stream()
                         .map(permission -> new CastPermissionView(permission.id(), permission.label(),
                                 permission.manaCost(), permissionParts(data, viewerId, card, permission)))
@@ -1238,7 +1238,7 @@ public class GameViewProjectionFactory {
             view = withAlternativeCostParts(view, HandAlternativeCost.exileMana(
                     HandAlternativeCost.Source.EXILE_WATERBEND, "{" + gameData.manaValueOf(card) + "}"));
         }
-        return withOptionalCostParts(gameData, playerId, card, counterCost == 0 ? view
+        return withOptionalCostParts(gameData, playerId, card, Zone.EXILE, counterCost == 0 ? view
                 : withSourcePermissionParts(gameData, playerId, card, new CastSource.Exile(card.getId(), Zone.EXILE),
                         view.toBuilder().exileCastCounterCost(counterCost).build()));
     }
@@ -1261,16 +1261,20 @@ public class GameViewProjectionFactory {
     }
 
     /**
-     * {@code view} of {@code face}, castable by {@code playerId} from a graveyard, from exile or from the top of a
-     * library, with the costs of its own additional costs, its kicker, its buyback and its repeatable costs' payment
+     * {@code view} of {@code face}, castable by {@code playerId} from {@code zone} (a graveyard, exile or the top of a
+     * library), with the costs of its own additional costs, its kicker, its buyback and its repeatable costs' payment
      * options a cast names objects for after its {@link CardView#costParts}, each under its {@code ADDITIONAL},
      * {@code KICKER}, {@code BUYBACK} or {@code REPEATED} key, offered as a view offers them: every optional cost
-     * announced. A view of a hand card lists them with its other costs.
+     * announced; then those a permanent imposes on it and those of its casualty, conspire and splice, under their
+     * {@code IMPOSED}, {@code CASUALTY}, {@code CONSPIRE} and {@code SPLICE} keys. A view of a hand card lists them
+     * with its other costs.
      */
-    private CardView withOptionalCostParts(GameData gameData, UUID playerId, Card face, CardView view) {
-        List<CostPartView> parts = Stream.concat(
-                        castCosts.additionalCosts(gameData, playerId, face).stream(),
-                        castCosts.optionalCosts(gameData, face, true, true, null).stream())
+    private CardView withOptionalCostParts(GameData gameData, UUID playerId, Card face, Zone zone, CardView view) {
+        List<CostPartView> parts = Stream.of(
+                        castCosts.additionalCosts(gameData, playerId, face),
+                        castCosts.optionalCosts(gameData, face, true, true, null),
+                        castCosts.imposedAndKeywordCosts(gameData, playerId, face, zone))
+                .flatMap(List::stream)
                 .map(GameViewProjectionFactory::costPartView)
                 .toList();
         if (parts.isEmpty()) {
@@ -1466,7 +1470,7 @@ public class GameViewProjectionFactory {
                     new CastSource.LibraryTop(libraryOwnerId), topCardView);
         }
         if (!castFaceDown) {
-            topCardView = withOptionalCostParts(gameData, playerId, topCard, topCardView);
+            topCardView = withOptionalCostParts(gameData, playerId, topCard, Zone.LIBRARY, topCardView);
         }
         if (freeTopPlay || canPayLifeAlternative || alternativeZeroCost) {
             return topCardView;

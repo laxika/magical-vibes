@@ -46,8 +46,8 @@ class LifeningElementalTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.castWithSplice(player1, 0, null, List.of(1)))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("only be used when casting an instant or sorcery");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("The spell has no cost SPLICE 0 to pay");
     }
 
     @Test

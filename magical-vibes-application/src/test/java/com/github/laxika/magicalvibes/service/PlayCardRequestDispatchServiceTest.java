@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -41,6 +40,11 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
  */
 @ExtendWith(MockitoExtension.class)
 class PlayCardRequestDispatchServiceTest {
+
+    private static final CostKey IMPOSED = CostKey.of(CostKey.Group.IMPOSED, 0);
+    private static final CostKey CASUALTY = CostKey.of(CostKey.Group.CASUALTY, 0);
+    private static final CostKey CONSPIRE = CostKey.of(CostKey.Group.CONSPIRE, 0);
+    private static final CostKey SPLICE = CostKey.of(CostKey.Group.SPLICE, 0);
 
     /** The life side of an "[A] or [B]" additional cost, which a payment naming nothing announces. */
     private static final CostKey LIFE_SIDE = CostKey.alternative(CostKey.Group.ADDITIONAL, 7, 1);
@@ -97,7 +101,7 @@ class PlayCardRequestDispatchServiceTest {
                 .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of(6, 7)))
                 .pay(CostPayment.handCard(CostKey.additional(2), 8))
                 .pay(CostPayment.handCards(CostKey.additional(3), List.of(9, 10)))
-                .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, List.of(imposedSacrifice)))
+                .pay(CostPayment.permanents(IMPOSED, List.of(imposedSacrifice)))
                 .pay(CostPayment.permanents(CostKey.additional(4), List.of(multiSacrifice)))
                 .pay(CostPayment.permanent(CostKey.additional(5), beholdPermanent))
                 .pay(CostPayment.of(CostKey.additional(6), List.of(multiBeholdPermanent), List.of(12, 13), null))
@@ -113,7 +117,7 @@ class PlayCardRequestDispatchServiceTest {
                 .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of(6, 7)))
                 .kicked(true).pay(CostPayment.handCard(CostKey.additional(2), 8))
                 .pay(CostPayment.handCards(CostKey.additional(3), List.of(9, 10)))
-                .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, List.of(imposedSacrifice)))
+                .pay(CostPayment.permanents(IMPOSED, List.of(imposedSacrifice)))
                 .pay(CostPayment.permanents(CostKey.additional(4),
                         List.of(multiSacrifice))).repeatedAdditionalCosts(List.of("{1}{G}"))
                 .buyback(true).pay(CostPayment.permanent(CostKey.additional(5), beholdPermanent))
@@ -153,14 +157,14 @@ class PlayCardRequestDispatchServiceTest {
         PlayCardRequest request = PlayCardRequest.forCard(0).kicked(true).chosenCreatureType("GOBLIN")
                 .waterbendPaid(true).announce(LIFE_SIDE).chosenAdditionalCostObjectId(chosenObject)
                 .modalXValue(4).pay(CostPayment.handCard(CostKey.additional(2), 2))
-                .pay(CostPayment.permanents(CostId.CASUALTY, List.of(casualty))).build();
+                .pay(CostPayment.permanents(CASUALTY, List.of(casualty))).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCard(gameData, player, CastRequest.forCard(0).modalXValue(4).kicked(true)
                 .pay(CostPayment.handCard(CostKey.additional(2), 2)).chosenCreatureType(CardSubtype.GOBLIN).waterbendPaid(true)
                 .announce(LIFE_SIDE).chosenAdditionalCostObjectId(chosenObject)
-                .pay(CostPayment.permanents(CostId.CASUALTY, List.of(casualty))).build());
+                .pay(CostPayment.permanents(CASUALTY, List.of(casualty))).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -259,16 +263,19 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
-    @DisplayName("A hand cast leaves out the payments only other routes read")
-    void handCastLeavesOutOtherRoutesPayments() {
+    @DisplayName("A hand cast passes on its conspire and splice payments under their keys, as every other payment")
+    void handCastPassesConspireAndSplicePayments() {
+        UUID conspirer = UUID.randomUUID();
         PlayCardRequest request = PlayCardRequest.forCard(0)
-                .pay(CostPayment.permanents(CostId.CONSPIRE, List.of(UUID.randomUUID())))
-                .pay(CostPayment.handCards(CostId.SPLICE, List.of(1)))
+                .pay(CostPayment.permanents(CONSPIRE, List.of(conspirer)))
+                .pay(CostPayment.handCards(SPLICE, List.of(1)))
                 .pay(CostPayment.handCard(CostKey.additional(2), 2)).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCard(gameData, player, CastRequest.forCard(0)
+                .pay(CostPayment.permanents(CONSPIRE, List.of(conspirer)))
+                .pay(CostPayment.handCards(SPLICE, List.of(1)))
                 .pay(CostPayment.handCard(CostKey.additional(2), 2)).build());
         verifyNoMoreInteractions(gameService);
     }
@@ -290,7 +297,7 @@ class PlayCardRequestDispatchServiceTest {
                 .pay(CostPayment.permanents(CostKey.alternativeCost(0), List.of()))
                 .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of()))
                 .pay(CostPayment.handCards(CostKey.additional(3), List.of()))
-                .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, List.of()))
+                .pay(CostPayment.permanents(IMPOSED, List.of()))
                 .pay(CostPayment.permanents(CostKey.additional(4), List.of())).build();
 
         dispatchService.dispatch(gameData, player, request);
@@ -435,12 +442,12 @@ class PlayCardRequestDispatchServiceTest {
     void alternateCostKeepsGiftAndCasualty() {
         UUID casualty = UUID.randomUUID();
         PlayCardRequest request = PlayCardRequest.forCard(0).alternateCost(true).giftPromised(true)
-                .pay(CostPayment.permanents(CostId.CASUALTY, List.of(casualty))).build();
+                .pay(CostPayment.permanents(CASUALTY, List.of(casualty))).build();
 
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCard(gameData, player, CastRequest.forCard(0).forceAlternateCost(true)
-                .giftPromised(true).pay(CostPayment.permanents(CostId.CASUALTY, List.of(casualty))).build());
+                .giftPromised(true).pay(CostPayment.permanents(CASUALTY, List.of(casualty))).build());
         verifyNoMoreInteractions(gameService);
     }
 

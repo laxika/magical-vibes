@@ -3,8 +3,6 @@ package com.github.laxika.magicalvibes.model;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -15,10 +13,15 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@DisplayName("The objects a cast names to pay one of its costs")
 class CostPaymentTest {
 
     private static final UUID FIRST = UUID.randomUUID();
     private static final UUID SECOND = UUID.randomUUID();
+    private static final CostKey IMPOSED = CostKey.of(CostKey.Group.IMPOSED, 0);
+    private static final CostKey CASUALTY = CostKey.of(CostKey.Group.CASUALTY, 0);
+    private static final CostKey CONSPIRE = CostKey.of(CostKey.Group.CONSPIRE, 0);
+    private static final CostKey SPLICE = CostKey.of(CostKey.Group.SPLICE, 0);
 
     @Nested
     @DisplayName("Construction")
@@ -27,7 +30,7 @@ class CostPaymentTest {
         @Test
         @DisplayName("Null lists name no object")
         void nullListsAreEmpty() {
-            CostPayment payment = new CostPayment(CostId.IMPOSED_SACRIFICE, null, null, null);
+            CostPayment payment = new CostPayment(IMPOSED, null, null, null);
 
             assertThat(payment.permanentIds()).isEmpty();
             assertThat(payment.handCardIndices()).isEmpty();
@@ -37,7 +40,7 @@ class CostPaymentTest {
 
         @Test
         @DisplayName("A payment needs the cost it pays")
-        void costIdIsRequired() {
+        void keyIsRequired() {
             assertThatThrownBy(() -> new CostPayment(null, List.of(), List.of(), List.of()))
                     .isInstanceOf(NullPointerException.class);
         }
@@ -47,7 +50,7 @@ class CostPaymentTest {
         void listsAreUnmodifiableCopies() {
             List<UUID> permanents = new ArrayList<>(List.of(FIRST));
 
-            CostPayment payment = CostPayment.permanents(CostId.CONSPIRE, permanents);
+            CostPayment payment = CostPayment.permanents(CONSPIRE, permanents);
             permanents.add(SECOND);
 
             assertThat(payment.permanentIds()).containsExactly(FIRST);
@@ -58,11 +61,11 @@ class CostPaymentTest {
         @Test
         @DisplayName("Each factory fills its own slot")
         void factoriesFillTheirSlot() {
-            assertThat(CostPayment.permanent(CostId.IMPOSED_SACRIFICE, FIRST).permanentIds()).containsExactly(FIRST);
-            assertThat(CostPayment.permanents(CostId.CONSPIRE, List.of(FIRST, SECOND)).permanentIds())
+            assertThat(CostPayment.permanent(IMPOSED, FIRST).permanentIds()).containsExactly(FIRST);
+            assertThat(CostPayment.permanents(CONSPIRE, List.of(FIRST, SECOND)).permanentIds())
                     .containsExactly(FIRST, SECOND);
-            assertThat(CostPayment.handCard(CostId.SPLICE, 3).handCardIndices()).containsExactly(3);
-            assertThat(CostPayment.handCards(CostId.SPLICE, List.of(1, 2)).handCardIndices()).containsExactly(1, 2);
+            assertThat(CostPayment.handCard(SPLICE, 3).handCardIndices()).containsExactly(3);
+            assertThat(CostPayment.handCards(SPLICE, List.of(1, 2)).handCardIndices()).containsExactly(1, 2);
             assertThat(CostPayment.graveyardCards(CostKey.additional(0), List.of(0, 4)).graveyardCardIndices())
                     .containsExactly(0, 4);
             assertThat(CostPayment.of(CostKey.kicker(0), List.of(FIRST), List.of(1), List.of(2)))
@@ -72,10 +75,10 @@ class CostPaymentTest {
         @Test
         @DisplayName("A factory given nothing to name returns no payment")
         void factoriesReturnNullForNull() {
-            assertThat(CostPayment.permanent(CostId.IMPOSED_SACRIFICE, null)).isNull();
-            assertThat(CostPayment.permanents(CostId.CONSPIRE, null)).isNull();
-            assertThat(CostPayment.handCard(CostId.SPLICE, null)).isNull();
-            assertThat(CostPayment.handCards(CostId.SPLICE, null)).isNull();
+            assertThat(CostPayment.permanent(IMPOSED, null)).isNull();
+            assertThat(CostPayment.permanents(CONSPIRE, null)).isNull();
+            assertThat(CostPayment.handCard(SPLICE, null)).isNull();
+            assertThat(CostPayment.handCards(SPLICE, null)).isNull();
             assertThat(CostPayment.graveyardCards(CostKey.additional(0), null)).isNull();
         }
 
@@ -96,7 +99,7 @@ class CostPaymentTest {
         @Test
         @DisplayName("The one permanent and hand card are read when exactly one is named")
         void readsTheOnlyObject() {
-            CostPayment payment = CostPayment.of(CostId.SPLICE, List.of(FIRST), List.of(5), List.of());
+            CostPayment payment = CostPayment.of(SPLICE, List.of(FIRST), List.of(5), List.of());
 
             assertThat(payment.permanentId()).isEqualTo(FIRST);
             assertThat(payment.handCardIndex()).isEqualTo(5);
@@ -105,12 +108,12 @@ class CostPaymentTest {
         @Test
         @DisplayName("No single object is read when none or several are named")
         void noSingleObjectWhenNoneOrSeveral() {
-            CostPayment several = CostPayment.of(CostId.SPLICE, List.of(FIRST, SECOND), List.of(1, 2), null);
+            CostPayment several = CostPayment.of(SPLICE, List.of(FIRST, SECOND), List.of(1, 2), null);
 
             assertThat(several.permanentId()).isNull();
             assertThat(several.handCardIndex()).isNull();
-            assertThat(CostPayment.none(CostId.SPLICE).permanentId()).isNull();
-            assertThat(CostPayment.none(CostId.SPLICE).handCardIndex()).isNull();
+            assertThat(CostPayment.none(SPLICE).permanentId()).isNull();
+            assertThat(CostPayment.none(SPLICE).handCardIndex()).isNull();
         }
 
         @Test
@@ -121,16 +124,6 @@ class CostPaymentTest {
             assertThat(CostPayment.permanent(CostKey.kicker(0), FIRST).isEmpty()).isFalse();
         }
 
-        @Test
-        @DisplayName("A payment moved to another cost names the same objects")
-        void asKeepsObjects() {
-            CostPayment payment = CostPayment.of(CostId.SPLICE, List.of(FIRST), List.of(1), List.of());
-
-            assertThat(payment.as(CostKey.additional(0)))
-                    .isEqualTo(CostPayment.of(CostKey.additional(0), List.of(FIRST), List.of(1), List.of()));
-            assertThat(CostPayment.permanent(CostId.CASUALTY, FIRST).as(CostId.CONSPIRE))
-                    .isEqualTo(CostPayment.permanent(CostId.CONSPIRE, FIRST));
-        }
     }
 
     @Nested
@@ -141,11 +134,11 @@ class CostPaymentTest {
         @DisplayName("Normalizing sorts the payments by cost, whatever order they came in")
         void normalizeSortsByCost() {
             CostPayment kicker = CostPayment.permanent(CostKey.kicker(0), FIRST);
-            CostPayment sacrifice = CostPayment.permanent(CostId.IMPOSED_SACRIFICE, SECOND);
+            CostPayment sacrifice = CostPayment.permanent(IMPOSED, SECOND);
             CostPayment discard = CostPayment.handCard(CostKey.additional(0), 0);
 
             assertThat(CostPayment.normalize(List.of(kicker, discard, sacrifice)))
-                    .containsExactly(sacrifice, discard, kicker)
+                    .containsExactly(discard, kicker, sacrifice)
                     .isEqualTo(CostPayment.normalize(List.of(discard, sacrifice, kicker)));
         }
 
@@ -159,41 +152,31 @@ class CostPaymentTest {
         @Test
         @DisplayName("Normalizing refuses a missing entry and two payments of one cost")
         void normalizeRefusesNullAndDuplicates() {
-            assertThatThrownBy(() -> CostPayment.normalize(Arrays.asList(CostPayment.none(CostId.CONSPIRE), null)))
+            assertThatThrownBy(() -> CostPayment.normalize(Arrays.asList(CostPayment.none(CONSPIRE), null)))
                     .isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> CostPayment.normalize(List.of(CostPayment.permanent(CostId.CONSPIRE, FIRST),
-                    CostPayment.permanent(CostId.CONSPIRE, SECOND))))
+            assertThatThrownBy(() -> CostPayment.normalize(List.of(CostPayment.permanent(CONSPIRE, FIRST),
+                    CostPayment.permanent(CONSPIRE, SECOND))))
                     .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("CONSPIRE");
-        }
-
-        @Test
-        @DisplayName("Dropping empties keeps the payments that name something and drops the ids naming nothing")
-        void dropEmptyKeepsNamed() {
-            CostPayment tap = CostPayment.permanent(CostId.CONSPIRE, FIRST);
-            List<CostPayment> payments = List.of(CostPayment.none(CostId.IMPOSED_SACRIFICE), tap,
-                    CostPayment.none(CostId.CASUALTY));
-
-            assertThat(CostPayment.dropEmpty(payments)).containsExactly(tap);
+                    .hasMessageContaining("CONSPIRE 0");
         }
 
         @Test
         @DisplayName("Finding reads the entry of a cost, or nothing when there is none")
         void findReadsEntry() {
-            CostPayment tap = CostPayment.permanent(CostId.CONSPIRE, FIRST);
+            CostPayment tap = CostPayment.permanent(CONSPIRE, FIRST);
 
-            assertThat(CostPayment.find(List.of(tap), CostId.CONSPIRE)).isSameAs(tap);
-            assertThat(CostPayment.find(List.of(tap), CostId.CASUALTY)).isNull();
-            assertThat(CostPayment.findOrEmpty(List.of(tap), CostId.CASUALTY))
-                    .isEqualTo(CostPayment.none(CostId.CASUALTY));
+            assertThat(CostPayment.find(List.of(tap), CONSPIRE)).isSameAs(tap);
+            assertThat(CostPayment.find(List.of(tap), CASUALTY)).isNull();
+            assertThat(CostPayment.findOrEmpty(List.of(tap), CASUALTY))
+                    .isEqualTo(CostPayment.none(CASUALTY));
         }
 
         @Test
         @DisplayName("With replaces the entry of the same cost and adds a new one at the end")
         void withReplacesOrAdds() {
-            CostPayment tap = CostPayment.permanent(CostId.CONSPIRE, FIRST);
-            CostPayment discard = CostPayment.handCard(CostId.SPLICE, 0);
-            CostPayment otherTap = CostPayment.permanent(CostId.CONSPIRE, SECOND);
+            CostPayment tap = CostPayment.permanent(CONSPIRE, FIRST);
+            CostPayment discard = CostPayment.handCard(SPLICE, 0);
+            CostPayment otherTap = CostPayment.permanent(CONSPIRE, SECOND);
 
             assertThat(CostPayment.with(List.of(tap, discard), otherTap)).containsExactly(otherTap, discard);
             assertThat(CostPayment.with(List.of(tap), discard)).containsExactly(tap, discard);
@@ -204,47 +187,13 @@ class CostPaymentTest {
         @DisplayName("Adding joins the objects of the same cost into one entry")
         void addingMerges() {
             List<CostPayment> payments = CostPayment.adding(List.of(),
-                    CostPayment.permanent(CostId.SPLICE, FIRST));
-            payments = CostPayment.adding(payments, CostPayment.handCard(CostId.SPLICE, 2));
-            payments = CostPayment.adding(payments, CostPayment.permanent(CostId.SPLICE, SECOND));
+                    CostPayment.permanent(SPLICE, FIRST));
+            payments = CostPayment.adding(payments, CostPayment.handCard(SPLICE, 2));
+            payments = CostPayment.adding(payments, CostPayment.permanent(SPLICE, SECOND));
 
             assertThat(payments).containsExactly(
-                    CostPayment.of(CostId.SPLICE, List.of(FIRST, SECOND), List.of(2), List.of()));
+                    CostPayment.of(SPLICE, List.of(FIRST, SECOND), List.of(2), List.of()));
             assertThat(CostPayment.adding(payments, null)).isSameAs(payments);
-        }
-    }
-
-    @Nested
-    @DisplayName("What a cost takes")
-    class WhatACostTakes {
-
-        @ParameterizedTest(name = "{0}")
-        @EnumSource(CostId.class)
-        @DisplayName("Every cost takes some object, and a payment of it may name none")
-        void everyCostTakesSomething(CostId costId) {
-            assertThat(List.of(costId.permanents(), costId.handCards(), costId.graveyardCards()))
-                    .anyMatch(takes -> takes != Takes.NONE);
-            assertThat(CostPayment.none(costId).isEmpty()).isTrue();
-        }
-
-        @Test
-        @DisplayName("A payment naming objects in a slot its cost takes none of is refused")
-        void otherSlotRefused() {
-            assertThatThrownBy(() -> CostPayment.handCard(CostId.CONSPIRE, 0))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("CONSPIRE").hasMessageContaining("no hand card");
-            assertThatThrownBy(() -> CostPayment.graveyardCards(CostId.SPLICE, List.of(0)))
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("no graveyard card");
-        }
-
-        @Test
-        @DisplayName("Moving a payment to a cost that doesn't take its objects is refused")
-        void asRefusesMisfit() {
-            CostPayment spliced = CostPayment.handCards(CostId.SPLICE, List.of(0, 1));
-
-            assertThat(spliced.as(CostKey.additional(0)).handCardIndices()).containsExactly(0, 1);
-            assertThatThrownBy(() -> spliced.as(CostId.CONSPIRE)).isInstanceOf(IllegalArgumentException.class);
         }
     }
 
@@ -305,16 +254,16 @@ class CostPaymentTest {
         }
 
         @Test
-        @DisplayName("Normalizing puts the ids first, then the keys by group, part and side")
-        void normalizeOrdersIdsThenKeys() {
-            CostPayment sacrifice = CostPayment.permanent(CostId.IMPOSED_SACRIFICE, FIRST);
+        @DisplayName("Normalizing orders the keys by group, part and side")
+        void normalizeOrdersKeys() {
+            CostPayment sacrifice = CostPayment.permanent(IMPOSED, FIRST);
             CostPayment kicked = CostPayment.permanent(kicker, FIRST);
             CostPayment first = CostPayment.permanent(firstAdditional, SECOND);
             CostPayment second = CostPayment.permanent(secondAdditional, SECOND);
             CostPayment side = CostPayment.handCard(discardSide, 0);
 
             assertThat(CostPayment.normalize(List.of(kicked, side, second, sacrifice, first)))
-                    .containsExactly(sacrifice, first, side, second, kicked)
+                    .containsExactly(first, side, second, kicked, sacrifice)
                     .isEqualTo(CostPayment.normalize(List.of(first, kicked, sacrifice, second, side)));
         }
 
@@ -330,10 +279,10 @@ class CostPaymentTest {
         }
 
         @Test
-        @DisplayName("Finding, replacing, adding, moving and dropping work for keyed payments as for ids")
+        @DisplayName("Finding, replacing and adding work across payments of keys of several groups")
         void listOperationsWorkForKeys() {
             CostPayment kicked = CostPayment.permanent(kicker, FIRST);
-            CostPayment tap = CostPayment.permanent(CostId.CONSPIRE, FIRST);
+            CostPayment tap = CostPayment.permanent(CONSPIRE, FIRST);
             List<CostPayment> payments = List.of(tap, kicked);
 
             assertThat(CostPayment.find(payments, CostKey.of(CostKey.Group.KICKER, 0))).isSameAs(kicked);
@@ -343,26 +292,23 @@ class CostPaymentTest {
                     .containsExactly(tap, CostPayment.permanent(kicker, SECOND));
             assertThat(CostPayment.adding(payments, CostPayment.handCard(kicker, 2)))
                     .containsExactly(tap, CostPayment.of(kicker, List.of(FIRST), List.of(2), List.of()));
-            assertThat(tap.as(kicker)).isEqualTo(kicked);
-            assertThat(kicked.as(CostId.CONSPIRE)).isEqualTo(tap);
-            assertThat(CostPayment.dropEmpty(List.of(CostPayment.none(kicker), CostPayment.none(firstAdditional),
-                    tap, CostPayment.none(CostId.CONSPIRE))))
-                    .containsExactly(CostPayment.none(kicker), CostPayment.none(firstAdditional), tap);
         }
 
         @Test
-        @DisplayName("A wire value names an id by its name and a key by its components")
-        void costRefFromWireValue() {
-            assertThat(CostRef.fromJson("CASUALTY")).isEqualTo(CostId.CASUALTY);
-            assertThat(CostRef.fromJson(Map.of("group", "KICKER", "part", 2)))
+        @DisplayName("A wire value names a key by its components, its side -1 when left out")
+        void costKeyFromWireValue() {
+            assertThatThrownBy(() -> CostKey.fromJson("CASUALTY")).isInstanceOf(IllegalArgumentException.class);
+            assertThat(CostKey.fromJson(Map.of("group", "CASUALTY", "part", 1)))
+                    .isEqualTo(new CostKey(CostKey.Group.CASUALTY, 1, -1));
+            assertThat(CostKey.fromJson(Map.of("group", "KICKER", "part", 2)))
                     .isEqualTo(CostKey.of(CostKey.Group.KICKER, 2));
-            assertThat(CostRef.fromJson(Map.of("group", "ADDITIONAL", "part", 0, "alternative", 1)))
+            assertThat(CostKey.fromJson(Map.of("group", "ADDITIONAL", "part", 0, "alternative", 1)))
                     .isEqualTo(discardSide);
-            assertThatThrownBy(() -> CostRef.fromJson(Map.of("group", "KICKER")))
+            assertThatThrownBy(() -> CostKey.fromJson(Map.of("group", "KICKER")))
                     .isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> CostRef.fromJson(Map.of("part", 0)))
+            assertThatThrownBy(() -> CostKey.fromJson(Map.of("part", 0)))
                     .isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> CostRef.fromJson(3)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> CostKey.fromJson(3)).isInstanceOf(IllegalArgumentException.class);
         }
     }
 }

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.cards.h.Hex;
 import com.github.laxika.magicalvibes.cards.s.SpiritWaterRevival;
 import com.github.laxika.magicalvibes.cards.w.WanderingMusicians;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -76,8 +76,8 @@ class AnheloThePainterTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         assertThatThrownBy(() -> harness.castWithCasualty(player1, 0, player2.getId(), List.of(fodder.getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("no matching casualty cost");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("The spell has no cost CASUALTY 0 to pay");
         assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(p -> p.getId().equals(fodder.getId()));
     }
 
@@ -145,8 +145,8 @@ class AnheloThePainterTest extends BaseCardTest {
         Permanent fodder = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
         assertThatThrownBy(() -> harness.castWithCasualty(player1, 0, player2.getId(), List.of(fodder.getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("no matching casualty cost");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("The spell has no cost CASUALTY 0 to pay");
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(fodder);
     }
 
@@ -207,8 +207,8 @@ class AnheloThePainterTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 1);
 
         assertThatThrownBy(() -> harness.castWithCasualty(player2, 0, player1.getId(), List.of(opposingFodder.getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("no matching casualty cost");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("The spell has no cost CASUALTY 0 to pay");
         harness.castAndResolveInstant(player2, 0, player1.getId());
         harness.setHand(player1, List.of(new LightningBolt()));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -251,7 +251,7 @@ class AnheloThePainterTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         new PlayCardRequestDispatchService(gs).dispatch(gd, player1, PlayCardRequest.forCard(0)
-                .waterbendPaid(true).pay(CostPayment.permanents(CostId.CASUALTY, List.of(fodder.getId())))
+                .waterbendPaid(true).pay(CostPayment.permanents(CostKey.of(CostKey.Group.CASUALTY, 0), List.of(fodder.getId())))
                 .build());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(fodder);

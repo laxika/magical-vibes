@@ -639,7 +639,7 @@ public class PermanentChoiceHandlerService {
             exileFreeCastQueueSupport.completeBeholdCost(gameData, permanentId, beholdCost);
         } else if (context instanceof PermanentChoiceContext.CastCostChoice castCost) {
             spellCastingServiceProvider.getObject().completeCastCostChoice(gameData, castCost.cast(),
-                    castCost.costId(), permanentId, null);
+                    castCost.key(), permanentId, null);
         } else if (context instanceof PermanentChoiceContext.SplitFreeCastTarget splitTarget) {
             splitCardCastSupport.handleTarget(gameData, permanentId, splitTarget);
         } else if (context instanceof PermanentChoiceContext.ExileCastSpellTarget ect) {

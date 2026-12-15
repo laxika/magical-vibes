@@ -15,6 +15,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CastRequestTest {
 
+    private static final CostKey CASUALTY = CostKey.of(CostKey.Group.CASUALTY, 0);
+    private static final CostKey CONSPIRE = CostKey.of(CostKey.Group.CONSPIRE, 0);
+
     @Nested
     @DisplayName("Defaults")
     class Defaults {
@@ -128,16 +131,16 @@ class CastRequestTest {
     class CostPayments {
 
         @Test
-        @DisplayName("A cost's payment is read by its id, and a cost named by no payment names no object")
-        void paymentIsReadById() {
+        @DisplayName("A cost's payment is read by its key, and a cost named by no payment names no object")
+        void paymentIsReadByKey() {
             UUID casualty = UUID.randomUUID();
             CastRequest request = CastRequest.forCard(0)
-                    .pay(CostPayment.permanents(CostId.CASUALTY, List.of(casualty))).build();
+                    .pay(CostPayment.permanents(CASUALTY, List.of(casualty))).build();
 
-            assertThat(request.payment(CostId.CASUALTY).permanentIds()).containsExactly(casualty);
-            assertThat(request.names(CostId.CASUALTY)).isTrue();
-            assertThat(request.payment(CostId.CONSPIRE).isEmpty()).isTrue();
-            assertThat(request.names(CostId.CONSPIRE)).isFalse();
+            assertThat(request.payment(CASUALTY).permanentIds()).containsExactly(casualty);
+            assertThat(request.names(CASUALTY)).isTrue();
+            assertThat(request.payment(CONSPIRE).isEmpty()).isTrue();
+            assertThat(request.names(CONSPIRE)).isFalse();
         }
 
         @Test
@@ -145,11 +148,12 @@ class CastRequestTest {
         void payingOneCostTwiceNamesBoth() {
             UUID permanent = UUID.randomUUID();
 
-            CastRequest request = CastRequest.forCard(0).pay(CostPayment.handCards(CostId.SPLICE, List.of(2)))
-                    .pay(CostPayment.permanents(CostId.SPLICE, List.of(permanent))).build();
+            CostKey forage = CostKey.kicker(0);
+            CastRequest request = CastRequest.forCard(0).pay(CostPayment.graveyardCards(forage, List.of(2)))
+                    .pay(CostPayment.permanents(forage, List.of(permanent))).build();
 
-            assertThat(request.payment(CostId.SPLICE).handCardIndices()).containsExactly(2);
-            assertThat(request.payment(CostId.SPLICE).permanentIds()).containsExactly(permanent);
+            assertThat(request.payment(forage).graveyardCardIndices()).containsExactly(2);
+            assertThat(request.payment(forage).permanentIds()).containsExactly(permanent);
         }
 
         @Test
@@ -163,10 +167,10 @@ class CastRequestTest {
         @Test
         @DisplayName("Paying with a payment naming no object names nothing, whatever cost it pays")
         void emptyPaymentNamesNothing() {
-            CastRequest request = CastRequest.forCard(0).pay(CostPayment.permanents(CostId.CONSPIRE, List.of()))
+            CastRequest request = CastRequest.forCard(0).pay(CostPayment.permanents(CONSPIRE, List.of()))
                     .pay(CostPayment.graveyardCards(CostKey.additional(0), List.of())).build();
 
-            assertThat(request.names(CostId.CONSPIRE)).isFalse();
+            assertThat(request.names(CONSPIRE)).isFalse();
             assertThat(request.names(CostKey.additional(0))).isFalse();
             assertThat(request.costPayments()).isEmpty();
         }
@@ -195,12 +199,13 @@ class CastRequestTest {
         }
 
         @Test
-        @DisplayName("A keyed payment naming no object in the list given is kept, one paying a cost id is dropped")
-        void listedEmptyKeyedPaymentIsKept() {
+        @DisplayName("A payment naming no object in the list given is kept, as it announces its cost")
+        void listedEmptyPaymentIsKept() {
             CastRequest request = CastRequest.forCard(0).costPayments(List.of(
-                    CostPayment.none(CostKey.additional(0)), CostPayment.none(CostId.CONSPIRE))).build();
+                    CostPayment.none(CostKey.additional(0)), CostPayment.none(CONSPIRE))).build();
 
-            assertThat(request.costPayments()).containsExactly(CostPayment.none(CostKey.additional(0)));
+            assertThat(request.costPayments())
+                    .containsExactly(CostPayment.none(CostKey.additional(0)), CostPayment.none(CONSPIRE));
         }
 
         @Test
@@ -253,7 +258,7 @@ class CastRequestTest {
                     .pay(CostPayment.graveyardCards(CostKey.additional(1), List.of(1))).kicked(true)
                     .pay(CostPayment.handCard(CostKey.alternative(CostKey.Group.ADDITIONAL, 2, 0), 2))
                     .pay(CostPayment.handCards(CostKey.additional(3), List.of(3)))
-                    .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, List.of(UUID.randomUUID())))
+                    .pay(CostPayment.permanents(CostKey.of(CostKey.Group.IMPOSED, 0), List.of(UUID.randomUUID())))
                     .pay(CostPayment.permanents(CostKey.additional(4), List.of(UUID.randomUUID())))
                     .repeatedAdditionalCosts(List.of("{1}")).buyback(true)
                     .pay(CostPayment.handCard(CostKey.alternativeCost(1), 5))
@@ -263,10 +268,10 @@ class CastRequestTest {
                     .beholdChosenSubtype(CardSubtype.ELF).chosenCreatureType(CardSubtype.GOBLIN)
                     .announce(CostKey.alternative(CostKey.Group.ADDITIONAL, 7, 1))
                     .chosenAdditionalCostObjectId(UUID.randomUUID())
-                    .giftPromised(true).pay(CostPayment.permanents(CostId.CASUALTY, List.of(UUID.randomUUID())))
-                    .pay(CostPayment.permanents(CostId.CONSPIRE, List.of(UUID.randomUUID())))
-                    .pay(CostPayment.handCards(CostId.SPLICE, List.of(8)))
-                    .pay(CostPayment.permanents(CostId.SPLICE,
+                    .giftPromised(true).pay(CostPayment.permanents(CASUALTY, List.of(UUID.randomUUID())))
+                    .pay(CostPayment.permanents(CONSPIRE, List.of(UUID.randomUUID())))
+                    .pay(CostPayment.handCards(CostKey.of(CostKey.Group.SPLICE, 0), List.of(8)))
+                    .pay(CostPayment.permanents(CostKey.of(CostKey.Group.SPLICE, 1),
                             List.of(UUID.randomUUID()))).chosenGraveyardType(CardType.CREATURE)
                     .pay(CostPayment.permanents(CostKey.permission(0), List.of(UUID.randomUUID())))
                     .pay(CostPayment.handCard(CostKey.permission(1), 9))

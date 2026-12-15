@@ -88,8 +88,8 @@ class WortTheRaidmotherTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castWithConspire(player1, 0, targetBears.getId(),
                 List.of(conspireA.getId(), conspireB.getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("doesn't have conspire");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("The spell has no cost CONSPIRE 0 to pay");
 
         assertThat(conspireA.isTapped()).isFalse();
         assertThat(conspireB.isTapped()).isFalse();
@@ -143,8 +143,8 @@ class WortTheRaidmotherTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castWithConspire(player1, 0, first.getId(),
                 List.of(first.getId(), second.getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("doesn't have conspire");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("The spell has no cost CONSPIRE 0 to pay");
         assertThat(first.isTapped()).isFalse();
         assertThat(second.isTapped()).isFalse();
     }

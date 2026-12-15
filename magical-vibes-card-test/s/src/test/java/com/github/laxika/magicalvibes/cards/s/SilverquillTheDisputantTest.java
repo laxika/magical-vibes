@@ -141,8 +141,8 @@ class SilverquillTheDisputantTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 1);
 
         assertThatThrownBy(() -> harness.castWithCasualty(player2, 0, dragon.getId(), List.of(fodder.getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("no matching casualty cost");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("The spell has no cost CASUALTY 0 to pay");
         harness.assertOnBattlefield(player2, "Bogwater Lumaret");
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
         assertThat(gd.stack).isEmpty();
@@ -157,8 +157,8 @@ class SilverquillTheDisputantTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         assertThatThrownBy(() -> harness.castWithCasualty(player1, 0, null, List.of(fodder.getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("no matching casualty cost");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("The spell has no cost CASUALTY 0 to pay");
         harness.assertOnBattlefield(player1, "Bogwater Lumaret");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.stack).isEmpty();
@@ -208,8 +208,8 @@ class SilverquillTheDisputantTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castWithCasualty(player1, 0, dragon.getId(),
                 List.of(firstFodder.getId(), secondFodder.getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("no matching casualty cost");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("The spell has no cost CASUALTY 1 to pay");
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(firstFodder, secondFodder);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.stack).isEmpty();

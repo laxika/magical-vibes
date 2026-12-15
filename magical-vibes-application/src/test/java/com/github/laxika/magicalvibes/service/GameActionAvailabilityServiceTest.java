@@ -156,7 +156,7 @@ class GameActionAvailabilityServiceTest {
                 castingCostService, castingPermissionService,
                 new GrantedAbilityViewFactory(), svc, secretMissionService,
                 new com.github.laxika.magicalvibes.service.spell.CastCosts(castingPermissionService,
-                        additionalSpellCostService));
+                        additionalSpellCostService, castingCostService));
 
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();

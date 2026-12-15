@@ -40,12 +40,12 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     }
 
     /**
-     * Names the object {@code cast}'s single sacrifice ({@link CostId#SACRIFICE}), behold ({@link CostId#BEHOLD}), or
+     * Names the object {@code cast}'s single sacrifice or behold (a {@link CostKey.Group#ADDITIONAL} key), or
      * one-permanent cost of its cast permission (a {@link CostKey.Group#PERMISSION} key) pays, a cast stopped before
      * paying anything to ask for it (CR 601.2b): the cast is made again with the chosen permanent, or hand card for a
-     * behold, named for {@code costId}, and pays its costs then.
+     * behold, named for {@code key}, and pays its costs then.
      */
-    record CastCostChoice(GameData.SpellCastReplay cast, CostRef costId) implements PermanentChoiceContext {}
+    record CastCostChoice(GameData.SpellCastReplay cast, CostKey key) implements PermanentChoiceContext {}
 
     /** Pays a matching permanent or hand card exiled as a prepared spell's behold cost. */
     record FreeCastBeholdCost(StackEntry entry) implements PermanentChoiceContext {

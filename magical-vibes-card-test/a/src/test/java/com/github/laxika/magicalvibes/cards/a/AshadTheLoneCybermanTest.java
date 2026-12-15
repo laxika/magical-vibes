@@ -52,8 +52,8 @@ class AshadTheLoneCybermanTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThatThrownBy(() -> harness.castWithCasualty(player1, 0, null, List.of(secondFodder.getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("no matching casualty cost");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("The spell has no cost CASUALTY 0 to pay");
     }
 
     @Test
@@ -87,8 +87,8 @@ class AshadTheLoneCybermanTest extends BaseCardTest {
 
         assertThat(ashad.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThatThrownBy(() -> harness.castWithCasualty(player1, 0, null, List.of(fodder.getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("no matching casualty cost");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("The spell has no cost CASUALTY 0 to pay");
     }
 
     @Test
@@ -103,8 +103,8 @@ class AshadTheLoneCybermanTest extends BaseCardTest {
         Permanent fodder = addCreatureReady(player1, new GrizzlyBears());
 
         assertThatThrownBy(() -> harness.castWithCasualty(player1, 0, null, List.of(fodder.getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("no matching casualty cost");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("The spell has no cost CASUALTY 0 to pay");
     }
 
     @Test
@@ -119,8 +119,8 @@ class AshadTheLoneCybermanTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         assertThatThrownBy(() -> harness.castWithCasualty(player1, 0, null, List.of(fodder.getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("no matching casualty cost");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("The spell has no cost CASUALTY 0 to pay");
     }
 
     @Test

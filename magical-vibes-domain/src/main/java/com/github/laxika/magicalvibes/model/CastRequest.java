@@ -17,7 +17,7 @@ import java.util.UUID;
  *
  * <p>Every list is an unmodifiable copy, and a {@code null} list is empty. {@code damageAssignments} is {@code null}
  * when the request assigns nothing, which isn't the same as an empty assignment. A cost payment naming no object is
- * kept when it is keyed to a cost, which it announces ({@link CostPayment}), and dropped otherwise.
+ * kept, as it announces its cost ({@link CostPayment}).
  *
  * <p>The card: {@code cardIndex} is its index in the hand (or the cards it is cast from instead,
  * {@code GameData.castingSourceCards}) or, for a cast from a graveyard, in that graveyard; {@code cardId} names an
@@ -35,8 +35,8 @@ import java.util.UUID;
  * <p>How its costs are paid: {@code convokeCreatureIds} tap for convoke, {@code phyrexianLifeCount} Phyrexian symbols
  * are paid with life, {@code waterbendPaid} pays an optional waterbend cost ({@code null}: when the request names a
  * permanent for the spell's waterbend part). {@code costPayments} name what each additional or alternative cost
- * sacrifices, taps, discards, exiles, beholds or reveals, one entry per cost ({@link CostRef}, {@link #payment}; a
- * {@link CostKey} one is checked against the cast's costs before anything is paid), on every cast route; a payment
+ * sacrifices, taps, discards, exiles, beholds or reveals, one entry per cost ({@link CostKey}, {@link #payment}),
+ * checked against the cast's costs before anything is paid, on every cast route; a payment
  * keyed to a side of an "[A] or [B]" additional cost announces that side ({@link CostKey#alternative()}), one naming no
  * object ({@link Builder#announce}) the side that takes none, such as paying life or mana (CR 601.2b). An "[A] or [B]"
  * cost no payment announces a side of pays its mana side, else its life side; a life-or-mana cost
@@ -62,7 +62,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
                 : Collections.unmodifiableMap(new LinkedHashMap<>(damageAssignments));
         convokeCreatureIds = copyOrEmpty(convokeCreatureIds);
         repeatedAdditionalCosts = copyOrEmpty(repeatedAdditionalCosts);
-        costPayments = CostPayment.dropEmpty(CostPayment.normalize(costPayments));
+        costPayments = CostPayment.normalize(costPayments);
         costChoices = costChoices == null ? CastCostChoices.NONE : costChoices;
         chosenCounterTypes = copyOrEmpty(chosenCounterTypes);
     }
@@ -87,14 +87,14 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         return new Builder(this);
     }
 
-    /** The objects the request names to pay {@code costId}: its entry, or one naming nothing when it has none. */
-    public CostPayment payment(CostRef costId) {
-        return CostPayment.findOrEmpty(costPayments, costId);
+    /** The objects the request names to pay {@code key}: its entry, or one naming nothing when it has none. */
+    public CostPayment payment(CostKey key) {
+        return CostPayment.findOrEmpty(costPayments, key);
     }
 
-    /** Whether the request has an entry for {@code costId}, even one naming no object. */
-    public boolean names(CostRef costId) {
-        return CostPayment.find(costPayments, costId) != null;
+    /** Whether the request has an entry for {@code key}, even one naming no object. */
+    public boolean names(CostKey key) {
+        return CostPayment.find(costPayments, key) != null;
     }
 
     private static <T> List<T> copyOrEmpty(List<T> list) {

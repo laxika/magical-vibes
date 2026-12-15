@@ -1,9 +1,7 @@
 package com.github.laxika.magicalvibes.networking.message;
 
-import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
-import com.github.laxika.magicalvibes.model.CostRef;
 
 import java.util.List;
 import java.util.Map;
@@ -17,14 +15,16 @@ import java.util.UUID;
  * selection {@code xValue} carries instead (CR 601.2b), or is {@code null} when the request announces none; a "choose X"
  * modal (Doomsday Confluence) must announce it, and its X equals the number of modes chosen.
  *
- * <p>{@code costPayments} name the objects each cost of the cast uses, one entry per cost ({@link CostRef},
- * {@link #payment}): under a {@link CostId} the cast route the request takes decides which of its own costs each pays;
- * under a {@code CostKey} the payment pays the one cost the card view lists under that key, on every route. The
+ * <p>{@code costPayments} name the objects each cost of the cast uses, one entry per cost ({@link CostKey},
+ * {@link #payment}): each pays the one cost the card view lists under its key, on every route. The
  * objects the spell's own additional costs take are named under their {@code ADDITIONAL} keys, an "[A] or [B]" cost's
  * under the key of the side paid, which announces that side (CR 601.2b); a payment keyed to a side naming no object
  * announces a side that takes none, such as paying life or mana ({@link CostPayment}). The objects a kicker, a buyback or a repeatable cost's payments take (squad) are named under
  * their {@code KICKER}, {@code BUYBACK} and {@code REPEATED} keys, and those the alternative cost the cast pays takes
- * under its {@code ALTERNATIVE} keys, on every route, apart from the spell's own costs (CR 601.2b). A warp cast names
+ * under its {@code ALTERNATIVE} keys, on every route, apart from the spell's own costs (CR 601.2b). A sacrifice tax a
+ * permanent imposes is paid under its {@code IMPOSED} key, a granted casualty or a conspire under the key of its
+ * instance ({@code CASUALTY}, {@code CONSPIRE}), and the cards spliced onto the spell and the permanents their splice
+ * costs take under their {@code SPLICE} keys. A warp cast names
  * its warp cost as its {@code alternativeCostId}, as any other alternative cost. A graveyard index on a cast from a graveyard
  * counts that graveyard without the card being cast.
  *
@@ -65,9 +65,9 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
         return new Builder(this);
     }
 
-    /** The objects the request names to pay {@code costId}: its entry, or one naming nothing when it has none. */
-    public CostPayment payment(CostRef costId) {
-        return CostPayment.findOrEmpty(costPayments, costId);
+    /** The objects the request names to pay {@code key}: its entry, or one naming nothing when it has none. */
+    public CostPayment payment(CostKey key) {
+        return CostPayment.findOrEmpty(costPayments, key);
     }
 
     /** This request naming {@code payment} in place of any payment of the same cost; unchanged when it is null. */

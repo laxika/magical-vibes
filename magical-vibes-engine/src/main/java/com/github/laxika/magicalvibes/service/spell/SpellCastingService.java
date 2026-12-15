@@ -21,10 +21,8 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CastingCost;
 import com.github.laxika.magicalvibes.model.CostAction;
-import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
-import com.github.laxika.magicalvibes.model.CostRef;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
@@ -399,39 +397,6 @@ public class SpellCastingService {
                 || card.hasType(CardType.SORCERY)
                 || gameQueryService.getCardSubtypes(card, gameData, playerId).stream()
                 .anyMatch(SEANCE_BOARD_SUBTYPES::contains);
-    }
-
-    private List<Integer> spellCastingAbilityGrantValuesForCard(GameData gameData, UUID playerId,
-                                                                 Card card, Keyword ability, Zone sourceZone) {
-        List<Integer> values = new ArrayList<>();
-        gameData.perpetualCardSpellCastingAbilityGrants
-                .getOrDefault(card.getId(), List.of()).stream()
-                .filter(grant -> grant.grantedAbility() == ability
-                        && grant.appliesToSourceZone(sourceZone)
-                        && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null,
-                        gameData, playerId))
-                .map(SpellCastingAbilityGrantingEffect::abilityValue)
-                .forEach(values::add);
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) return values;
-        for (Permanent permanent : battlefield) {
-            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                if (effect instanceof SpellCastingAbilityGrantingEffect grant
-                        && grant.grantedAbility() == ability
-                        && grant.appliesToSourceZone(sourceZone)
-                        && !gameQueryService.hasLostAllAbilities(gameData, permanent)
-                        && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData)) {
-                    if (grant.appliesOnlyToFirstMatchingSpellEachTurn()
-                            && gameData.getSpellsCastThisTurn(playerId).stream().anyMatch(previousSpell ->
-                            predicateEvaluationService.matchesCardPredicate(
-                                    previousSpell, grant.filter(), permanent.getCard().getId(), gameData, playerId))) {
-                        continue;
-                    }
-                    values.add(grant.abilityValue());
-                }
-            }
-        }
-        return values;
     }
 
     private void validateCasualtyPayments(GameData gameData, Player player, Card card,
@@ -2467,13 +2432,28 @@ public class SpellCastingService {
                 spliceHandCardIndices, List.of());
     }
 
+    /**
+     * {@link #playCardWithSplice(GameData, Player, int, Integer, UUID, Map, List, List)} paying the splice costs of
+     * the revealed cards with {@code spliceCostPermanentIds}, in the order those costs take them, each named under
+     * the {@code SPLICE} part that does what its cost does ({@link CastCosts#splicePayments}).
+     */
     public void playCardWithSplice(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
                                    Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
                                    List<Integer> spliceHandCardIndices, List<UUID> spliceCostPermanentIds) {
-        playNamedHandCast(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
+        CastRequest.Builder request = CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
                 .damageAssignments(damageAssignments).targetIds(targetIds)
-                .pay(CostPayment.handCards(CostId.SPLICE, spliceHandCardIndices))
-                .pay(CostPayment.permanents(CostId.SPLICE, spliceCostPermanentIds)).build());
+                .pay(CostPayment.handCards(CastCosts.SPLICE_REVEAL, spliceHandCardIndices));
+        List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
+        Card host = cardIndex >= 0 && cardIndex < hand.size() ? hand.get(cardIndex) : null;
+        if (host != null && spliceHandCardIndices != null) {
+            List<SpliceEffect> spliced = spliceHandCardIndices.stream()
+                    .filter(index -> index != null && index >= 0 && index < hand.size())
+                    .map(index -> findMatchingSpliceEffect(hand.get(index), host))
+                    .filter(Objects::nonNull).toList();
+            CastCosts.splicePayments(castCosts.imposedAndKeywordCosts(gameData, player.getId(), host, Zone.HAND),
+                    spliced, spliceCostPermanentIds).forEach(request::pay);
+        }
+        playNamedHandCast(gameData, player, request.build());
     }
 
     /**
@@ -3016,18 +2996,29 @@ public class SpellCastingService {
     }
 
     /**
-     * Casts a card and pays its conspire cost (CR 702.78): as the spell is cast, two untapped
-     * creatures the caster controls that each share a color with the spell are tapped. Paying the
-     * cost queues a "when you do, copy it and you may choose a new target for the copy" trigger.
-     * Unlike evoke/prowl, conspire is an <em>additional</em> cost — the spell's normal mana cost is
-     * still paid.
+     * Casts a card and pays its conspire costs (CR 702.78a): as the spell is cast, two untapped creatures the caster
+     * controls that each share a color with the spell are tapped for each instance paid. {@code conspireCreatureIds}
+     * name them in pairs, one pair per instance in the order of the spell's {@code CONSPIRE} parts, any creatures past
+     * the last instance's pair named for that instance, for the cast to refuse. Each instance paid queues a "when you
+     * do, copy it and you may choose a new target for the copy" trigger. Unlike evoke/prowl, conspire is an
+     * <em>additional</em> cost — the spell's normal mana cost is still paid.
      */
     public void playCardWithConspire(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
                                      Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> conspireCreatureIds) {
-        playNamedHandCast(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
-                .damageAssignments(damageAssignments).targetIds(targetIds)
-                .pay(CostPayment.permanents(CostId.CONSPIRE, conspireCreatureIds))
-                .build());
+        CastRequest.Builder request = CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
+                .damageAssignments(damageAssignments).targetIds(targetIds);
+        List<UUID> creatures = conspireCreatureIds == null ? List.of() : conspireCreatureIds;
+        List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
+        long instances = cardIndex >= 0 && cardIndex < hand.size()
+                ? castCosts.imposedAndKeywordCosts(gameData, player.getId(), hand.get(cardIndex), Zone.HAND).stream()
+                .filter(part -> part.key().group() == CostKey.Group.CONSPIRE).count() : 0;
+        int lastInstance = (int) Math.max(0, instances - 1);
+        for (int instance = 0; 2 * instance < creatures.size() && instance <= lastInstance; instance++) {
+            int end = instance == lastInstance ? creatures.size() : Math.min(creatures.size(), 2 * instance + 2);
+            request.pay(CostPayment.permanents(CostKey.of(CostKey.Group.CONSPIRE, instance),
+                    creatures.subList(2 * instance, end)));
+        }
+        playNamedHandCast(gameData, player, request.build());
     }
 
     private static void restoreAttemptedCardAfterFailedCast(GameData gameData, List<Card> hand,
@@ -3317,7 +3308,6 @@ public class SpellCastingService {
             }
         }
         CastCosts.AdditionalCostObjects additional = additionalCostObjects(gameData, player.getId(), request);
-        CostPayment splice = request.payment(CostId.SPLICE);
         registerExplicitBeholdWaiver(gameData, player, cardIndex, additional.beholdPermanent(),
                 additional.beholdHandCard());
         CastAssistanceTaps assistanceTaps = new CastAssistanceTaps();
@@ -3328,17 +3318,17 @@ public class SpellCastingService {
                     additional.permanent(), request.phyrexianLifeCount(),
                     additional.graveyardCards(), kicked,
                     additional.handCard(), additional.handCards(),
-                    request.forceAlternateCost(), request.payment(CostId.CONSPIRE).permanentIds(),
-                    request.modalXValue(), splice.handCardIndices(),
-                    request.payment(CostId.IMPOSED_SACRIFICE).permanentIds(),
+                    request.forceAlternateCost(),
+                    CastCosts.conspirePayments(request.costPayments()).stream().flatMap(List::stream).toList(),
+                    request.modalXValue(), request.payment(CastCosts.SPLICE_REVEAL).handCardIndices(),
+                    request.payment(CastCosts.IMPOSED_SACRIFICE).permanentIds(),
                     additional.permanents(),
                     request.repeatedAdditionalCosts(), request.buyback(), request.overloaded(),
-                    splice.permanentIds(), additional.beholdPermanent(), additional.beholdHandCard(),
+                    additional.beholdPermanent(), additional.beholdHandCard(),
                     additional.beholdPermanents(), additional.beholdHandCards(), request.beholdChosenSubtype(),
                     request.chosenCreatureType(), paysWaterbend(request, additional), additional.sides(),
                     request.adventure(),
-                    request.giftPromised(), request.chosenAdditionalCostObjectId(),
-                    request.payment(CostId.CASUALTY).permanentIds(), assistanceTaps, request);
+                    request.giftPromised(), request.chosenAdditionalCostObjectId(), assistanceTaps, request);
             assistanceTaps.complete(gameData);
         } catch (RuntimeException stoppedOrFailed) {
             assistanceTaps.reverse();
@@ -3432,8 +3422,7 @@ public class SpellCastingService {
         }
         String announced = gameData.announcedAlternativeCostId;
         boolean namesAlternativeObjects = request.costPayments().stream()
-                .anyMatch(payment -> payment.costId() instanceof CostKey key
-                        && key.group() == CostKey.Group.ALTERNATIVE);
+                .anyMatch(payment -> payment.key().group() == CostKey.Group.ALTERNATIVE);
         HandAlternativeCost paid;
         try {
             paid = chooseHandAlternativeCost(castAlternativeCosts(gameData, playerId, face, request.xValue()),
@@ -3536,9 +3525,9 @@ public class SpellCastingService {
                   List<UUID> conspireCreatureIds, Integer modalXValue, List<Integer> spliceHandCardIndices,
                   List<UUID> imposedSacrificePermanentIds, List<UUID> additionalCostSacrificePermanentIds,
                   List<String> repeatedAdditionalCosts, boolean buyback, boolean overloaded,
-                  List<UUID> spliceCostPermanentIds, UUID beholdPermanentId, Integer beholdHandCardIndex,
+                  UUID beholdPermanentId, Integer beholdHandCardIndex,
                   List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices,
-                  CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType, boolean waterbendPaid, Map<Integer, Integer> additionalCostSides, boolean adventure, boolean giftPromised, UUID chosenAdditionalCostObjectId, List<UUID> casualtyCreatureIds,
+                  CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType, boolean waterbendPaid, Map<Integer, Integer> additionalCostSides, boolean adventure, boolean giftPromised, UUID chosenAdditionalCostObjectId,
                   CastAssistanceTaps assistanceTaps, CastRequest castRequest) {
         int effectiveXValue = xValue != null ? xValue : 0;
         if (repeatedAdditionalCosts == null) repeatedAdditionalCosts = List.of();
@@ -3554,11 +3543,9 @@ public class SpellCastingService {
         if (convokeCreatureIds == null) convokeCreatureIds = List.of();
         if (conspireCreatureIds == null) conspireCreatureIds = List.of();
         if (spliceHandCardIndices == null) spliceHandCardIndices = List.of();
-        if (spliceCostPermanentIds == null) spliceCostPermanentIds = List.of();
         if (imposedSacrificePermanentIds == null) imposedSacrificePermanentIds = List.of();
         if (beholdPermanentIds == null) beholdPermanentIds = List.of();
         if (beholdHandCardIndices == null) beholdHandCardIndices = List.of();
-        if (casualtyCreatureIds == null) casualtyCreatureIds = List.of();
         if (discardHandCardIndices == null) discardHandCardIndices = List.of();
         List<Integer> dividedDamageTargetGroupSizes = List.of();
         List<Integer> variableMixedTargetGroupSizes = List.of();
@@ -4141,14 +4128,29 @@ public class SpellCastingService {
         AdditionalSpellCostService.ExtractedCosts additionalCosts =
                 additionalSpellCostService.extractAndRemove(gameData, playerId, card, preliminarySpellEffects,
                         includeBaseManaReduction);
-        List<Integer> casualtyValues = spellCastingAbilityGrantValuesForCard(
+        List<Integer> grantedCasualtyValues = castingCostService.spellCastingAbilityGrantValues(
                 gameData, playerId, card, Keyword.CASUALTY, castSourceZone);
+        List<Integer> casualtyValues = new ArrayList<>();
+        List<UUID> casualtyCreatureIds = new ArrayList<>();
+        for (CostPayment casualty : castRequest.costPayments()) {
+            if (casualty.key().group() != CostKey.Group.CASUALTY || casualty.isEmpty()) {
+                continue;
+            }
+            if (casualty.key().part() >= grantedCasualtyValues.size() || casualty.permanentId() == null) {
+                throw new IllegalStateException("This spell has no matching casualty cost");
+            }
+            casualtyValues.add(grantedCasualtyValues.get(casualty.key().part()));
+            casualtyCreatureIds.add(casualty.permanentId());
+        }
         validateCasualtyPayments(gameData, player, card, casualtyValues, casualtyCreatureIds,
                 sacrificePermanentId, convokeCreatureIds, conspireCreatureIds,
                 alternateCostSacrificePermanentIds, imposedSacrificePermanentIds,
                 additionalCostSacrificePermanentIds);
         List<SpliceEffect> pendingSpliceCosts = resolveAndAppendSpliceEffects(
                 gameData, playerId, gameData.playerHands.get(playerId), card, handCostIndex, spliceHandCardIndices, filteredSpellEffects);
+        List<UUID> spliceCostPermanentIds = pendingSpliceCosts.isEmpty() ? List.of()
+                : CastCosts.splicePermanents(castCosts.imposedAndKeywordCosts(gameData, playerId, card,
+                        castSourceZone), castRequest.costPayments(), pendingSpliceCosts, card.getName());
         if (card.getAdditionalCostPerExtraTarget() > 0
                 && additionalCosts.repeatableManaCost() != null
                 && additionalCosts.repeatableManaCost().multikicker()
@@ -5535,19 +5537,21 @@ public class SpellCastingService {
             convokeContributions = contributions;
         }
 
-        // Validate and apply conspire (CR 702.78): each instance of conspire is paid separately by
-        // tapping two untapped creatures you control that each share a color with this spell. Conspire
-        // is an additional cost, so the normal mana cost is still paid below. Paying it records one
-        // pending copy per instance (gameData.conspiredSpellCopyCounts), queuing a "copy it, you may
-        // choose a new target for the copy" trigger per instance above the spell when spell-cast
-        // triggers are collected in finishSpellCast().
+        // Validate and apply conspire (CR 702.78a, 702.78b): each instance of conspire is paid separately,
+        // under its own CONSPIRE part, by tapping two untapped creatures you control that each share a
+        // color with this spell. Conspire is an additional cost, so the normal mana cost is still paid
+        // below. Paying it records one pending copy per instance paid (gameData.conspiredSpellCopyCounts),
+        // queuing a "copy it, you may choose a new target for the copy" trigger per instance above the
+        // spell when spell-cast triggers are collected in finishSpellCast().
         if (!conspireCreatureIds.isEmpty()) {
             int conspireInstances = (card.getKeywords().contains(Keyword.CONSPIRE) ? 1 : 0)
-                    + spellCastingAbilityGrantValuesForCard(gameData, playerId, card, Keyword.CONSPIRE, Zone.HAND).size();
+                    + castingCostService.spellCastingAbilityGrantValues(gameData, playerId, card, Keyword.CONSPIRE, Zone.HAND).size();
             if (conspireInstances == 0) {
                 throw new IllegalStateException(card.getName() + " doesn't have conspire");
             }
-            if (conspireCreatureIds.size() != 2 * conspireInstances
+            List<List<UUID>> conspirePayments = CastCosts.conspirePayments(castRequest.costPayments()).stream()
+                    .filter(paid -> !paid.isEmpty()).toList();
+            if (conspirePayments.stream().anyMatch(paid -> paid.size() != 2)
                     || conspireCreatureIds.stream().distinct().count() != conspireCreatureIds.size()) {
                 throw new IllegalStateException("Conspire requires two different untapped creatures you control");
             }
@@ -5591,7 +5595,7 @@ public class SpellCastingService {
                 conspireCreatures.add(creature);
             }
             assistanceTaps.tap(conspireCreatures);
-            assistanceTaps.conspire(card.getId(), conspireInstances);
+            assistanceTaps.conspire(card.getId(), conspirePayments.size());
         }
 
         if (usingGrantedDiscardAlternativeCost) {
@@ -5902,7 +5906,7 @@ public class SpellCastingService {
                     !usingAlternateCost);
             payCasualtyCosts(gameData, player, card, casualtyValues, casualtyCreatureIds);
             if (!casualtyCreatureIds.isEmpty()) {
-                List<Integer> remainingCasualtyValues = new ArrayList<>(spellCastingAbilityGrantValuesForCard(
+                List<Integer> remainingCasualtyValues = new ArrayList<>(castingCostService.spellCastingAbilityGrantValues(
                         gameData, playerId, card, Keyword.CASUALTY, castSourceZone));
                 int activePaidCasualties = 0;
                 for (int i = 0; i < casualtyCreatureIds.size(); i++) {
@@ -6348,7 +6352,7 @@ public class SpellCastingService {
             resolvedXValue = additionalCostPayment.resolvedXValue();
             payCasualtyCosts(gameData, player, card, casualtyValues, casualtyCreatureIds);
             if (!casualtyCreatureIds.isEmpty()) {
-                List<Integer> remainingCasualtyValues = new ArrayList<>(spellCastingAbilityGrantValuesForCard(
+                List<Integer> remainingCasualtyValues = new ArrayList<>(castingCostService.spellCastingAbilityGrantValues(
                         gameData, playerId, card, Keyword.CASUALTY, castSourceZone));
                 int activePaidCasualties = 0;
                 for (int i = 0; i < casualtyCreatureIds.size(); i++) {
@@ -8928,12 +8932,12 @@ public class SpellCastingService {
     }
 
     /**
-     * The object a cast's single sacrifice ({@link CostId#SACRIFICE}), discard ({@link CostId#DISCARD}), behold
-     * ({@link CostId#BEHOLD}) or single sacrifice, tap or discard of its cast permission (that part's
-     * {@code PERMISSION} key) takes, still to be named: {@code candidates} are the permanents (and, for a behold, the
+     * The object a cast's single sacrifice, discard or behold (that part's {@code ADDITIONAL} key) or single
+     * sacrifice, tap or discard of its cast permission (that part's {@code PERMISSION} key), named by {@code key},
+     * takes, still to be named: {@code candidates} are the permanents (and, for a behold, the
      * hand cards) that may pay it, {@code handIndices} the hand cards a discard may take.
      */
-    private record UnnamedCastCost(CostRef costId, List<UUID> candidates, List<Integer> handIndices, String prompt) {
+    private record UnnamedCastCost(CostKey key, List<UUID> candidates, List<Integer> handIndices, String prompt) {
     }
 
     /**
@@ -11690,8 +11694,7 @@ public class SpellCastingService {
         }
         List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
         List<Integer> ownExiles = request.costPayments().stream()
-                .filter(payment -> payment.costId() instanceof CostKey key
-                        && key.group() == CostKey.Group.ADDITIONAL)
+                .filter(payment -> payment.key().group() == CostKey.Group.ADDITIONAL)
                 .flatMap(payment -> payment.graveyardCardIndices().stream()).toList();
         for (int index : ownExiles) {
             if (index >= 0 && index < graveyard.size()
@@ -13144,11 +13147,11 @@ public class SpellCastingService {
                                      GameData.SpellCastReplay replay) {
         if (!cost.handIndices().isEmpty()) {
             playerInputService.beginDiscardChoice(gameData, playerId, cost.handIndices(), cost.prompt(), 1,
-                    com.github.laxika.magicalvibes.model.DiscardFollowUp.castCostChoice(replay, cost.costId()));
+                    com.github.laxika.magicalvibes.model.DiscardFollowUp.castCostChoice(replay, cost.key()));
             return;
         }
         gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.CastCostChoice(replay,
-                cost.costId()));
+                cost.key()));
         playerInputService.beginPermanentChoice(gameData, playerId, cost.candidates(), cost.prompt());
     }
 
@@ -13156,19 +13159,19 @@ public class SpellCastingService {
      * Makes again the cast {@code replay} holds, stopped to ask for the object its unnamed single sacrifice, discard
      * or behold, or its permission's single sacrifice, tap or discard, takes ({@link #unnamedSourceCastCost}), with
      * {@code chosenId} (a permanent, or a card in hand for a behold) or the hand card at {@code handIndex} named for
-     * {@code costId} (CR 601.2b). A cast that is no longer
+     * {@code key} (CR 601.2b). A cast that is no longer
      * legal fails as any cast does, with the card back where it was.
      */
-    public void completeCastCostChoice(GameData gameData, GameData.SpellCastReplay replay, CostRef costId,
+    public void completeCastCostChoice(GameData gameData, GameData.SpellCastReplay replay, CostKey key,
                                        UUID chosenId, Integer handIndex) {
         CostPayment payment;
         if (handIndex != null) {
-            payment = CostPayment.handCard(costId, handIndex);
+            payment = CostPayment.handCard(key, handIndex);
         } else if (gameQueryService.findPermanentById(gameData, chosenId) == null
                 && handIndexOf(gameData, replay.player().getId(), chosenId) >= 0) {
-            payment = CostPayment.handCard(costId, handIndexOf(gameData, replay.player().getId(), chosenId));
+            payment = CostPayment.handCard(key, handIndexOf(gameData, replay.player().getId(), chosenId));
         } else {
-            payment = CostPayment.permanent(costId, chosenId);
+            payment = CostPayment.permanent(key, chosenId);
         }
         completeCastAfterCostSacrificeAnswers(gameData,
                 replay.withRequest(replay.request().toBuilder().pay(payment).build()));

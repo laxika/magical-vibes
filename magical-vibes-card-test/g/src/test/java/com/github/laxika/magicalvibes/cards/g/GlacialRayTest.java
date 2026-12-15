@@ -2,8 +2,8 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.s.SnapcasterMage;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostPayment;
+import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.l.LavaSpike;
 import com.github.laxika.magicalvibes.cards.r.ReachThroughMists;
@@ -163,7 +163,7 @@ class GlacialRayTest extends BaseCardTest {
 
         gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0)
                 .targetIds(List.of(player2.getId(), player2.getId()))
-                .pay(CostPayment.handCards(CostId.SPLICE, List.of(0))).build());
+                .pay(CostPayment.handCards(CastCosts.SPLICE_REVEAL, List.of(0))).build());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 16);

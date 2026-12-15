@@ -4,53 +4,58 @@ import {
 } from './cost-payments';
 import type { CostPartView } from './websocket.service';
 
+const imposed: CostKey = { group: 'IMPOSED', part: 0 };
+const casualty: CostKey = { group: 'CASUALTY', part: 0 };
+const conspire: CostKey = { group: 'CONSPIRE', part: 0 };
+const splice: CostKey = { group: 'SPLICE', part: 0 };
+
 describe('nameCostObjects', () => {
   it('adds a payment of the cost naming the objects', () => {
     const message: PaysCosts = {};
 
-    nameCostObjects(message, 'IMPOSED_SACRIFICE', 'permanentIds', ['goblin']);
+    nameCostObjects(message, imposed, 'permanentIds', ['goblin']);
 
-    expect(message.costPayments).toEqual([{ costId: 'IMPOSED_SACRIFICE', permanentIds: ['goblin'] }]);
+    expect(message.costPayments).toEqual([{ key: imposed, permanentIds: ['goblin'] }]);
   });
 
   it('keeps every cost in a payment of its own', () => {
     const message: PaysCosts = {};
 
     nameCostObjects(message, { group: 'ADDITIONAL', part: 0 }, 'graveyardCardIndices', [0, 3]);
-    nameCostObjects(message, 'SPLICE', 'handCardIndices', [2]);
-    nameCostObjects(message, 'CONSPIRE', 'permanentIds', ['bear']);
+    nameCostObjects(message, splice, 'handCardIndices', [2]);
+    nameCostObjects(message, conspire, 'permanentIds', ['bear']);
 
     expect(message.costPayments).toEqual([
-      { costId: { group: 'ADDITIONAL', part: 0 }, graveyardCardIndices: [0, 3] },
-      { costId: 'SPLICE', handCardIndices: [2] },
-      { costId: 'CONSPIRE', permanentIds: ['bear'] },
+      { key: { group: 'ADDITIONAL', part: 0 }, graveyardCardIndices: [0, 3] },
+      { key: splice, handCardIndices: [2] },
+      { key: conspire, permanentIds: ['bear'] },
     ]);
   });
 
   it('puts the objects of one cost of different kinds into one payment', () => {
     const message: PaysCosts = {};
 
-    nameCostObjects(message, 'SPLICE', 'permanentIds', ['elf']);
-    nameCostObjects(message, 'SPLICE', 'handCardIndices', [1]);
+    nameCostObjects(message, splice, 'permanentIds', ['elf']);
+    nameCostObjects(message, splice, 'handCardIndices', [1]);
 
-    expect(message.costPayments).toEqual([{ costId: 'SPLICE', permanentIds: ['elf'], handCardIndices: [1] }]);
+    expect(message.costPayments).toEqual([{ key: splice, permanentIds: ['elf'], handCardIndices: [1] }]);
   });
 
   it('replaces what the slot named before', () => {
     const message: PaysCosts = {};
 
-    nameCostObjects(message, 'SPLICE', 'handCardIndices', [1, 2]);
-    nameCostObjects(message, 'SPLICE', 'handCardIndices', [5]);
+    nameCostObjects(message, splice, 'handCardIndices', [1, 2]);
+    nameCostObjects(message, splice, 'handCardIndices', [5]);
 
-    expect(paymentOf(message, 'SPLICE')).toEqual({ costId: 'SPLICE', handCardIndices: [5] });
+    expect(paymentOf(message, splice)).toEqual({ key: splice, handCardIndices: [5] });
   });
 
   it('keeps a cost named with no object', () => {
     const message: PaysCosts = {};
 
-    nameCostObjects(message, 'SPLICE', 'handCardIndices', []);
+    nameCostObjects(message, splice, 'handCardIndices', []);
 
-    expect(message.costPayments).toEqual([{ costId: 'SPLICE', handCardIndices: [] }]);
+    expect(message.costPayments).toEqual([{ key: splice, handCardIndices: [] }]);
   });
 
   it('spreads objects collected at once over the parts taking their kind, each its count, any number the rest', () => {
@@ -63,29 +68,29 @@ describe('nameCostObjects', () => {
       'permanentIds', ['a', 'b', 'c', 'd', 'e']);
 
     expect(message.costPayments).toEqual([
-      { costId: { group: 'ALTERNATIVE', part: 0 }, permanentIds: ['a'] },
-      { costId: { group: 'ALTERNATIVE', part: 2 }, permanentIds: ['b', 'c'] },
-      { costId: { group: 'ALTERNATIVE', part: 3 }, permanentIds: ['d', 'e'] }]);
+      { key: { group: 'ALTERNATIVE', part: 0 }, permanentIds: ['a'] },
+      { key: { group: 'ALTERNATIVE', part: 2 }, permanentIds: ['b', 'c'] },
+      { key: { group: 'ALTERNATIVE', part: 3 }, permanentIds: ['d', 'e'] }]);
   });
 
   it('names nothing for null and adds no payments', () => {
     const message: PaysCosts = {};
 
-    nameCostObjects(message, 'IMPOSED_SACRIFICE', 'permanentIds', null);
-    nameCostObjects(message, 'SPLICE', 'handCardIndices', undefined);
+    nameCostObjects(message, imposed, 'permanentIds', null);
+    nameCostObjects(message, splice, 'handCardIndices', undefined);
 
     expect('costPayments' in message).toBe(false);
   });
 
   it('clears a slot named null and drops a payment and a list left empty', () => {
     const message: PaysCosts = {};
-    nameCostObjects(message, 'SPLICE', 'permanentIds', ['elf']);
-    nameCostObjects(message, 'SPLICE', 'handCardIndices', [0]);
+    nameCostObjects(message, splice, 'permanentIds', ['elf']);
+    nameCostObjects(message, splice, 'handCardIndices', [0]);
 
-    nameCostObjects(message, 'SPLICE', 'permanentIds', null);
-    expect(message.costPayments).toEqual([{ costId: 'SPLICE', handCardIndices: [0] }]);
+    nameCostObjects(message, splice, 'permanentIds', null);
+    expect(message.costPayments).toEqual([{ key: splice, handCardIndices: [0] }]);
 
-    nameCostObjects(message, 'SPLICE', 'handCardIndices', null);
+    nameCostObjects(message, splice, 'handCardIndices', null);
     expect('costPayments' in message).toBe(false);
   });
 
@@ -93,21 +98,21 @@ describe('nameCostObjects', () => {
     const message: PaysCosts = {};
     const indices = [1];
 
-    nameCostObjects(message, 'SPLICE', 'handCardIndices', indices);
+    nameCostObjects(message, splice, 'handCardIndices', indices);
     indices.push(2);
 
-    expect(paymentOf(message, 'SPLICE')?.handCardIndices).toEqual([1]);
+    expect(paymentOf(message, splice)?.handCardIndices).toEqual([1]);
   });
 });
 
 describe('addCostObjects', () => {
   it('adds the objects after those the slot names', () => {
     const message: PaysCosts = {};
-    nameCostObjects(message, 'SPLICE', 'handCardIndices', [1]);
+    nameCostObjects(message, splice, 'handCardIndices', [1]);
 
-    addCostObjects(message, 'SPLICE', 'handCardIndices', [3, 4]);
+    addCostObjects(message, splice, 'handCardIndices', [3, 4]);
 
-    expect(message.costPayments).toEqual([{ costId: 'SPLICE', handCardIndices: [1, 3, 4] }]);
+    expect(message.costPayments).toEqual([{ key: splice, handCardIndices: [1, 3, 4] }]);
   });
 
   it('adds a payment when the cost names none yet', () => {
@@ -115,7 +120,7 @@ describe('addCostObjects', () => {
 
     addCostObjects(message, { group: 'ADDITIONAL', part: 1 }, 'graveyardCardIndices', [2]);
 
-    expect(message.costPayments).toEqual([{ costId: { group: 'ADDITIONAL', part: 1 }, graveyardCardIndices: [2] }]);
+    expect(message.costPayments).toEqual([{ key: { group: 'ADDITIONAL', part: 1 }, graveyardCardIndices: [2] }]);
   });
 });
 
@@ -127,7 +132,7 @@ describe('announceCost', () => {
 
     announceCost(message, lifeSide);
 
-    expect(message.costPayments).toEqual([{ costId: lifeSide }]);
+    expect(message.costPayments).toEqual([{ key: lifeSide }]);
   });
 
   it('keeps the objects a payment of the key names already', () => {
@@ -136,14 +141,14 @@ describe('announceCost', () => {
 
     announceCost(message, { group: 'ADDITIONAL', part: 0, alternative: 1 });
 
-    expect(message.costPayments).toEqual([{ costId: lifeSide, permanentIds: ['bears'] }]);
+    expect(message.costPayments).toEqual([{ key: lifeSide, permanentIds: ['bears'] }]);
   });
 });
 
 describe('paymentOf', () => {
   it('finds no payment for a cost the message does not name', () => {
-    expect(paymentOf({ costPayments: [{ costId: 'CONSPIRE', permanentIds: ['x'] }] }, 'CASUALTY')).toBeUndefined();
-    expect(paymentOf({}, 'CASUALTY')).toBeUndefined();
+    expect(paymentOf({ costPayments: [{ key: conspire, permanentIds: ['x'] }] }, casualty)).toBeUndefined();
+    expect(paymentOf({}, casualty)).toBeUndefined();
   });
 });
 
@@ -151,15 +156,15 @@ describe('keyed cost payments', () => {
   const kicker: CostKey = { group: 'KICKER', part: 0, alternative: -1 };
   const discardSide: CostKey = { group: 'ADDITIONAL', part: 0, alternative: 1 };
 
-  it('names objects under the key it is given, beside payments named by id', () => {
+  it('names objects under the key it is given, beside payments of other groups', () => {
     const message: PaysCosts = {};
 
-    nameCostObjects(message, 'IMPOSED_SACRIFICE', 'permanentIds', ['goblin']);
+    nameCostObjects(message, imposed, 'permanentIds', ['goblin']);
     nameCostObjects(message, kicker, 'permanentIds', ['land']);
 
     expect(message.costPayments).toEqual([
-      { costId: 'IMPOSED_SACRIFICE', permanentIds: ['goblin'] },
-      { costId: kicker, permanentIds: ['land'] },
+      { key: imposed, permanentIds: ['goblin'] },
+      { key: kicker, permanentIds: ['land'] },
     ]);
   });
 
@@ -170,7 +175,7 @@ describe('keyed cost payments', () => {
     addCostObjects(message, { group: 'KICKER', part: 0, alternative: -1 }, 'handCardIndices', [2]);
 
     expect(paymentOf(message, { group: 'KICKER', part: 0 }))
-      .toEqual({ costId: kicker, permanentIds: ['land'], handCardIndices: [2] });
+      .toEqual({ key: kicker, permanentIds: ['land'], handCardIndices: [2] });
     expect(message.costPayments?.length).toBe(1);
   });
 
@@ -182,7 +187,7 @@ describe('keyed cost payments', () => {
     nameCostObjects(message, { group: 'ADDITIONAL', part: 1 }, 'permanentIds', ['elf']);
 
     expect(message.costPayments?.length).toBe(3);
-    expect(paymentOf(message, discardSide)).toEqual({ costId: discardSide, handCardIndices: [1] });
+    expect(paymentOf(message, discardSide)).toEqual({ key: discardSide, handCardIndices: [1] });
   });
 
   it('drops a keyed payment cleared of its objects', () => {
@@ -196,14 +201,14 @@ describe('keyed cost payments', () => {
 });
 
 describe('sameCost', () => {
-  it('matches ids by name and keys by group, part and side, a missing side being -1', () => {
-    expect(sameCost('SPLICE', 'SPLICE')).toBe(true);
-    expect(sameCost('SPLICE', 'CONSPIRE')).toBe(false);
+  it('matches keys by group, part and side, a missing side being -1', () => {
+    expect(sameCost(splice, { group: 'SPLICE', part: 0, alternative: -1 })).toBe(true);
+    expect(sameCost(splice, conspire)).toBe(false);
     expect(sameCost({ group: 'SPLICE', part: 1 }, { group: 'SPLICE', part: 1, alternative: -1 })).toBe(true);
     expect(sameCost({ group: 'SPLICE', part: 1 }, { group: 'SPLICE', part: 2 })).toBe(false);
     expect(sameCost({ group: 'SPLICE', part: 1 }, { group: 'CONSPIRE', part: 1 })).toBe(false);
     expect(sameCost({ group: 'ADDITIONAL', part: 0, alternative: 0 }, { group: 'ADDITIONAL', part: 0 })).toBe(false);
-    expect(sameCost('IMPOSED_SACRIFICE', { group: 'KICKER', part: 0 })).toBe(false);
+    expect(sameCost(imposed, { group: 'KICKER', part: 0 })).toBe(false);
   });
 });
 

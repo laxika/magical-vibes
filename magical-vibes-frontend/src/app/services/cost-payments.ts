@@ -1,11 +1,5 @@
 import type { CostPartView } from './websocket.service';
 
-/**
- * A kind of cost of a cast a {@link CostPayment} pays, which each cast route maps onto its own costs; the server's
- * `CostId`. The spell's own additional costs are paid under their {@link CostKey}s instead.
- */
-export type CostId = 'IMPOSED_SACRIFICE' | 'CASUALTY' | 'CONSPIRE' | 'SPLICE';
-
 /** The group a {@link CostKey}'s part counts within; the server's `CostKey.Group`. */
 export type CostKeyGroup = 'ADDITIONAL' | 'KICKER' | 'BUYBACK' | 'REPEATED' | 'ALTERNATIVE' | 'PERMISSION' | 'IMPOSED'
   | 'CASUALTY' | 'CONSPIRE' | 'SPLICE';
@@ -21,9 +15,6 @@ export interface CostKey {
   alternative?: number;
 }
 
-/** Which cost a {@link CostPayment} pays: a {@link CostId} kind or a {@link CostKey}; the server's `CostRef`. */
-export type CostRef = CostId | CostKey;
-
 /** What a cost does with the objects its payment names; the server's `CostAction`. */
 export type CostAction = 'SACRIFICE' | 'EXILE_PERMANENT' | 'TAP' | 'RETURN_TO_HAND' | 'REMOVE_COUNTERS'
   | 'PUT_COUNTERS' | 'DISCARD' | 'EXILE_FROM_GRAVEYARD' | 'BEHOLD' | 'FORAGE' | 'EXILE_FROM_HAND' | 'REVEAL'
@@ -32,23 +23,22 @@ export type CostAction = 'SACRIFICE' | 'EXILE_PERMANENT' | 'TAP' | 'RETURN_TO_HA
 /** How many objects of one kind a cost's payment may name; the server's `Takes`. */
 export type Takes = 'NONE' | 'ONE' | 'ANY';
 
-/** Whether two costs are the same: the same id, or keys with the same group, part and side. */
-export function sameCost(first: CostRef, second: CostRef): boolean {
-  if (typeof first === 'string' || typeof second === 'string') return first === second;
+/** Whether two keys name the same cost: the same group, part and side, a missing side being -1. */
+export function sameCost(first: CostKey, second: CostKey): boolean {
   return first.group === second.group && first.part === second.part
     && (first.alternative ?? -1) === (second.alternative ?? -1);
 }
 
 /** The objects a PLAY_CARD request names to pay one of its costs; the server's `CostPayment`. */
 export interface CostPayment {
-  costId: CostRef;
+  key: CostKey;
   permanentIds?: string[];
   handCardIndices?: number[];
   graveyardCardIndices?: number[];
 }
 
 /** The lists of a {@link CostPayment} that name its objects, by the kind of object each names. */
-export type CostObjectSlots = Required<Omit<CostPayment, 'costId'>>;
+export type CostObjectSlots = Required<Omit<CostPayment, 'key'>>;
 
 /** A message that names its costs' objects in one `costPayments` list, at most one payment per cost. */
 export interface PaysCosts {
@@ -56,12 +46,12 @@ export interface PaysCosts {
 }
 
 /**
- * Names {@code objects} in the {@code slot} of the payment of {@code costId} on {@code message}, in place of what that
+ * Names {@code objects} in the {@code slot} of the payment of {@code key} on {@code message}, in place of what that
  * slot named before. An empty list still names the cost; null or undefined names nothing there, and a payment left naming nothing is removed, as is an empty `costPayments`.
  */
-export function nameCostObjects<S extends keyof CostObjectSlots>(message: PaysCosts, costId: CostRef, slot: S,
+export function nameCostObjects<S extends keyof CostObjectSlots>(message: PaysCosts, key: CostKey, slot: S,
                                                                  objects: CostObjectSlots[S] | null | undefined): void {
-  const payment = paymentOf(message, costId);
+  const payment = paymentOf(message, key);
   if (objects === null || objects === undefined) {
     if (!payment) return;
     delete payment[slot];
@@ -72,7 +62,7 @@ export function nameCostObjects<S extends keyof CostObjectSlots>(message: PaysCo
   }
   const slots: Partial<CostObjectSlots> = payment ?? {};
   slots[slot] = [...objects] as CostObjectSlots[S];
-  if (!payment) message.costPayments = [...(message.costPayments ?? []), { costId, ...slots }];
+  if (!payment) message.costPayments = [...(message.costPayments ?? []), { key, ...slots }];
 }
 
 /**
@@ -81,19 +71,19 @@ export function nameCostObjects<S extends keyof CostObjectSlots>(message: PaysCo
  */
 export function announceCost(message: PaysCosts, key: CostKey): void {
   if (paymentOf(message, key)) return;
-  message.costPayments = [...(message.costPayments ?? []), { costId: key }];
+  message.costPayments = [...(message.costPayments ?? []), { key }];
 }
 
-/** Adds {@code objects} after those the {@code slot} of the payment of {@code costId} on {@code message} names. */
-export function addCostObjects<S extends keyof CostObjectSlots>(message: PaysCosts, costId: CostRef, slot: S,
+/** Adds {@code objects} after those the {@code slot} of the payment of {@code key} on {@code message} names. */
+export function addCostObjects<S extends keyof CostObjectSlots>(message: PaysCosts, key: CostKey, slot: S,
                                                                 objects: CostObjectSlots[S]): void {
-  const named = paymentOf(message, costId)?.[slot] ?? [];
-  nameCostObjects(message, costId, slot, [...named, ...objects] as CostObjectSlots[S]);
+  const named = paymentOf(message, key)?.[slot] ?? [];
+  nameCostObjects(message, key, slot, [...named, ...objects] as CostObjectSlots[S]);
 }
 
-/** The payment of `costId` a message names, or undefined when it names none. */
-export function paymentOf(message: PaysCosts, costId: CostRef): CostPayment | undefined {
-  return message.costPayments?.find(payment => sameCost(payment.costId, costId));
+/** The payment of `key` a message names, or undefined when it names none. */
+export function paymentOf(message: PaysCosts, key: CostKey): CostPayment | undefined {
+  return message.costPayments?.find(payment => sameCost(payment.key, key));
 }
 
 /** The parts of {@code parts} that pay the costs of the permission a cast uses: those under a PERMISSION key. */

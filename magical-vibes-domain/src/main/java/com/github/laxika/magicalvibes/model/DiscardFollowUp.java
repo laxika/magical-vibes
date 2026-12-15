@@ -41,9 +41,9 @@ import java.util.UUID;
  * @param castCostReplay                    a cast stopped before paying anything to ask which card its discard cost
  *                                          discards: the choice names that card and nothing is discarded until the
  *                                          cast is made again and pays its costs
- * @param castCostId                        the cost of {@code castCostReplay}'s cast the chosen card pays: the
- *                                          spell's own discard ({@link CostId#DISCARD}) or a discard of its cast
- *                                          permission (a {@link CostKey.Group#PERMISSION} key)
+ * @param castCostKey                       the cost of {@code castCostReplay}'s cast the chosen card pays: the
+ *                                          spell's own discard (a {@link CostKey.Group#ADDITIONAL} key) or a
+ *                                          discard of its cast permission (a {@link CostKey.Group#PERMISSION} key)
  */
 public record DiscardFollowUp(int rummageDrawCount,
                               List<UUID> remainingEachPlayerDiscards, UUID eachPlayerControllerId,
@@ -57,7 +57,7 @@ public record DiscardFollowUp(int rummageDrawCount,
                               boolean collectsDiscardedCards, List<UUID> discardedCardIds,
                               Permanent enteringPermanent, UUID enteringControllerId,
                               StackEntry pendingSpellCast, GameData.SpellCastReplay castCostReplay,
-                              CostRef castCostId) {
+                              CostKey castCostKey) {
 
     public static final DiscardFollowUp NONE = new Builder().build();
 
@@ -142,13 +142,13 @@ public record DiscardFollowUp(int rummageDrawCount,
     }
 
     /**
-     * Names the card {@code replay}'s cast discards for its discard cost {@code costId}, a cast stopped before paying
+     * Names the card {@code replay}'s cast discards for its discard cost {@code key}, a cast stopped before paying
      * anything to ask for it; the choice discards nothing itself.
      */
-    public static DiscardFollowUp castCostChoice(GameData.SpellCastReplay replay, CostRef costId) {
+    public static DiscardFollowUp castCostChoice(GameData.SpellCastReplay replay, CostKey key) {
         Builder b = new Builder();
         b.castCostReplay = replay;
-        b.castCostId = costId;
+        b.castCostKey = key;
         return b.build();
     }
 
@@ -216,7 +216,7 @@ public record DiscardFollowUp(int rummageDrawCount,
         b.enteringControllerId = enteringControllerId;
         b.pendingSpellCast = pendingSpellCast;
         b.castCostReplay = castCostReplay;
-        b.castCostId = castCostId;
+        b.castCostKey = castCostKey;
         return b;
     }
 
@@ -245,7 +245,7 @@ public record DiscardFollowUp(int rummageDrawCount,
         private UUID enteringControllerId;
         private StackEntry pendingSpellCast;
         private GameData.SpellCastReplay castCostReplay;
-        private CostRef castCostId;
+        private CostKey castCostKey;
 
         private DiscardFollowUp build() {
             return new DiscardFollowUp(rummageDrawCount,
@@ -259,7 +259,7 @@ public record DiscardFollowUp(int rummageDrawCount,
                     resolveThenDuringSameResolution,
                     collectsDiscardedCards, discardedCardIds,
                     enteringPermanent, enteringControllerId,
-                    pendingSpellCast, castCostReplay, castCostId);
+                    pendingSpellCast, castCostReplay, castCostKey);
         }
     }
 }

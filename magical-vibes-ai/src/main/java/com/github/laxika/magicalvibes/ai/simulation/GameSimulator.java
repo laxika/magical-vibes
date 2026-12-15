@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
-import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -849,7 +848,7 @@ public class GameSimulator {
                             listOf(discardIndex), List.of()))
                     .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.HAND_CARDS, List.of(),
                             discardIndices, List.of()))
-                    .pay(CostPayment.permanents(CostId.IMPOSED_SACRIFICE, imposedSacrificeIds))
+                    .pay(CostPayment.permanents(CastCosts.IMPOSED_SACRIFICE, imposedSacrificeIds))
                     .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.PERMANENTS, multiSacrificeIds,
                             List.of(), List.of()))
                     .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.BEHOLD,

@@ -52,6 +52,7 @@ import com.github.laxika.magicalvibes.model.effect.AdditionalSacrificePerManaSym
 import com.github.laxika.magicalvibes.model.effect.AlternativeCostForSpellsEffect;
 import com.github.laxika.magicalvibes.model.effect.AlternativeSpellCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeInsteadOfCommanderTaxEffect;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
@@ -1689,6 +1690,45 @@ public class CastingCostService {
             current = conditional.wrapped();
         }
         return current instanceof ActivatedAbilityCostReducingEffect reducer ? reducer : null;
+    }
+
+    /**
+     * The values of the instances of {@code ability} (casualty, conspire) that permanents {@code playerId} controls and
+     * perpetual effects grant {@code card} as it is cast from {@code sourceZone}, one per instance: those of the
+     * perpetual grants on the card first, then those of each permanent's static grant in battlefield order. A grant
+     * limited to its controller's first matching spell each turn adds nothing once such a spell was cast this turn.
+     */
+    public List<Integer> spellCastingAbilityGrantValues(GameData gameData, UUID playerId, Card card,
+                                                        Keyword ability, Zone sourceZone) {
+        List<Integer> values = new ArrayList<>();
+        gameData.perpetualCardSpellCastingAbilityGrants
+                .getOrDefault(card.getId(), List.of()).stream()
+                .filter(grant -> grant.grantedAbility() == ability
+                        && grant.appliesToSourceZone(sourceZone)
+                        && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null,
+                        gameData, playerId))
+                .map(SpellCastingAbilityGrantingEffect::abilityValue)
+                .forEach(values::add);
+        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
+        if (battlefield == null) return values;
+        for (Permanent permanent : battlefield) {
+            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+                if (effect instanceof SpellCastingAbilityGrantingEffect grant
+                        && grant.grantedAbility() == ability
+                        && grant.appliesToSourceZone(sourceZone)
+                        && !gameQueryService.hasLostAllAbilities(gameData, permanent)
+                        && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData)) {
+                    if (grant.appliesOnlyToFirstMatchingSpellEachTurn()
+                            && gameData.getSpellsCastThisTurn(playerId).stream().anyMatch(previousSpell ->
+                            predicateEvaluationService.matchesCardPredicate(
+                                    previousSpell, grant.filter(), permanent.getCard().getId(), gameData, playerId))) {
+                        continue;
+                    }
+                    values.add(grant.abilityValue());
+                }
+            }
+        }
+        return values;
     }
 
     /**
