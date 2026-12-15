@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +26,7 @@ class GerminateRecruitsTest extends BaseCardTest {
     @Test
     @DisplayName("Creates one 2/2 colorless Wizard Soldier Cadet for each life gained this turn")
     void createsCadetsEqualToLifeGained() {
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         castGerminateRecruits();
 
@@ -52,8 +53,8 @@ class GerminateRecruitsTest extends BaseCardTest {
     @Test
     @DisplayName("Counts only life you gained, not an opponent's")
     void ignoresOpponentLifeGain() {
-        gd.lifeGainedThisTurn.put(player2.getId(), 5);
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 5);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         castGerminateRecruits();
 

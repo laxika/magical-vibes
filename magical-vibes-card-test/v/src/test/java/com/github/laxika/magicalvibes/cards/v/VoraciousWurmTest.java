@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -31,7 +32,7 @@ class VoraciousWurmTest extends BaseCardTest {
     @Test
     @DisplayName("Enters with counters equal to life gained this turn by controller")
     void entersWithCountersEqualToLifeGained() {
-        gd.lifeGainedThisTurn.put(player1.getId(), 5);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 5);
 
         harness.castFromHand(player1, new VoraciousWurm(), "{1}{G}");
         harness.passBothPriorities();
@@ -44,7 +45,7 @@ class VoraciousWurmTest extends BaseCardTest {
     @Test
     @DisplayName("Does not count opponent's life gained this turn")
     void ignoresOpponentLifeGained() {
-        gd.lifeGainedThisTurn.put(player2.getId(), 7);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 7);
 
         harness.castFromHand(player1, new VoraciousWurm(), "{1}{G}");
         harness.passBothPriorities();

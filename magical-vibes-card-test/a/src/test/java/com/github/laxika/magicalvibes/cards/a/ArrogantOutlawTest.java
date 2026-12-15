@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +26,7 @@ class ArrogantOutlawTest extends BaseCardTest {
     @Test
     @DisplayName("Each opponent loses 2 life and you gain 2 life after an opponent lost life")
     void drainsAfterOpponentLifeLoss() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         castOutlaw();
         harness.passBothPriorities();

@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -55,7 +56,7 @@ class LuckyThePizzaDogTest extends BaseCardTest {
     @DisplayName("Gaining life puts a +1/+1 counter on Lucky at each end step")
     void gainedLifePutsCounterAtAnyEndStep() {
         Permanent lucky = harness.addToBattlefieldAndReturn(player1, new LuckyThePizzaDog());
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player2);
         harness.passBothPriorities();
@@ -116,7 +117,7 @@ class LuckyThePizzaDogTest extends BaseCardTest {
     @Test
     void opponentsLifeGainDoesNotGrowLucky() {
         Permanent lucky = harness.addToBattlefieldAndReturn(player1, new LuckyThePizzaDog());
-        gd.lifeGainedThisTurn.put(player2.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 3);
 
         advanceToEndStep(player2);
         resolveAllTriggers();

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -24,7 +25,7 @@ class GollumObsessedStalkerTest extends BaseCardTest {
         Permanent gollum = addCreatureReady(player1, new GollumObsessedStalker());
         gollum.setAttacking(true);
         harness.setLife(player2, 20);
-        gd.lifeGainedThisTurn.put(player1.getId(), 4);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
 
         resolveCombat();
         advanceToEndStepAndResolve(player1);
@@ -37,7 +38,7 @@ class GollumObsessedStalkerTest extends BaseCardTest {
     void doesNothingWithoutCombatDamageByGollum() {
         addCreatureReady(player1, new GollumObsessedStalker());
         harness.setLife(player2, 20);
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStepAndResolve(player1);
 
@@ -52,15 +53,15 @@ class GollumObsessedStalkerTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         resolveCombat();
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
         advanceToEndStepAndResolve(player1);
 
         harness.forceStep(TurnStep.UNTAP);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         gd.combatDamageToPlayersThisTurn.clear();
-        gd.lifeGainedThisTurn.clear();
-        gd.lifeGainedThisTurn.put(player1.getId(), 5);
+        gd.beginTurnRecords();
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 5);
         advanceToEndStepAndResolve(player1);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(12);

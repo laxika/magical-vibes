@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -22,8 +23,8 @@ class WillowduskEssenceSeerTest extends BaseCardTest {
     void putsCountersEqualToGreaterLifeChange() {
         Permanent willowdusk = addCreatureReady(player1, new WillowduskEssenceSeer());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
-        gd.lifeLostThisTurn.put(player1.getId(), 5);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 5);
         prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -39,8 +40,8 @@ class WillowduskEssenceSeerTest extends BaseCardTest {
     void usesLifeGainedWhenGreater() {
         Permanent willowdusk = addCreatureReady(player1, new WillowduskEssenceSeer());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
-        gd.lifeGainedThisTurn.put(player1.getId(), 4);
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
         prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -96,10 +97,10 @@ class WillowduskEssenceSeerTest extends BaseCardTest {
     void equalLifeGainAndLossDoNotCancelEachOther() {
         Permanent willowdusk = addCreatureReady(player1, new WillowduskEssenceSeer());
         Permanent target = addCreatureReady(player2, new WillowduskEssenceSeer());
-        gd.lifeGainedThisTurn.put(player1.getId(), 4);
-        gd.lifeLostThisTurn.put(player1.getId(), 4);
-        gd.lifeGainedThisTurn.put(player2.getId(), 10);
-        gd.lifeLostThisTurn.put(player2.getId(), 12);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 4);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 10);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 12);
         prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -113,12 +114,12 @@ class WillowduskEssenceSeerTest extends BaseCardTest {
     void determinesLifeAmountAtResolution() {
         Permanent willowdusk = addCreatureReady(player1, new WillowduskEssenceSeer());
         Permanent target = addCreatureReady(player2, new WillowduskEssenceSeer());
-        gd.lifeLostThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 3);
         prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, battlefieldIndex(willowdusk), null, target.getId());
-        gd.lifeGainedThisTurn.put(player1.getId(), 7);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 7);
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(7);
@@ -128,7 +129,7 @@ class WillowduskEssenceSeerTest extends BaseCardTest {
     void resolvesAfterSourceLeavesBattlefield() {
         Permanent willowdusk = addCreatureReady(player1, new WillowduskEssenceSeer());
         Permanent target = addCreatureReady(player2, new WillowduskEssenceSeer());
-        gd.lifeLostThisTurn.put(player1.getId(), 5);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 5);
         prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 

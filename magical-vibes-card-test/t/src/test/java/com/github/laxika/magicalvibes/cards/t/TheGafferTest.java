@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +27,7 @@ class TheGafferTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TheGaffer());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new TheGaffer()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -40,7 +41,7 @@ class TheGafferTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TheGaffer());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new TheGaffer()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -55,7 +56,7 @@ class TheGafferTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TheGaffer());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new TheGaffer()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player2);
         harness.passBothPriorities();

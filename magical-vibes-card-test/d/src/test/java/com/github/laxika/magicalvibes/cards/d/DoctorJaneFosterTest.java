@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.t.TrainedArmodon;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -37,7 +38,7 @@ class DoctorJaneFosterTest extends BaseCardTest {
     void returnsCreatureToBattlefieldWithLifeGain() {
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         castDoctorJaneFoster();
         chooseTarget(target);

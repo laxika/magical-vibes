@@ -23,6 +23,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -378,7 +379,7 @@ class BoseijuWhoSheltersAllTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         ElectrosBolt bolt = new ElectrosBolt();
         harness.setGraveyard(player1, List.of(bolt));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(bolt.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), bolt);
         harness.setHand(player2, List.of(new Counterspell()));
         harness.addMana(player2, ManaColor.BLUE, 2);
         harness.forceActivePlayer(player1);

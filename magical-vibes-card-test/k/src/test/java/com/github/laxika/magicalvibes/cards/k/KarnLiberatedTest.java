@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
+import com.github.laxika.magicalvibes.model.rules.LifeEvent;
 import com.github.laxika.magicalvibes.model.trigger.AbilityTrigger;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -31,6 +32,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -500,8 +502,8 @@ class KarnLiberatedTest extends BaseCardTest {
             karn.setCounterCount(CounterType.LOYALTY, 14);
             gd.combatPhasesThisTurn = 1;
             gd.endStepsThisTurn = 1;
-            gd.lifeLostThisTurn.put(player2.getId(), 3);
-            gd.lifeGainedThisTurn.put(player1.getId(), 2);
+            LifeHistoryFixtures.lostLife(gd, player2.getId(), 3);
+            LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
             castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
 
             harness.activateAbility(player1, 0, 2, null, null);
@@ -514,8 +516,8 @@ class KarnLiberatedTest extends BaseCardTest {
             assertThat(ActivationHistory.activations(gd.turnHistory())).isEmpty();
             assertThat(gd.combatPhasesThisTurn).isZero();
             assertThat(gd.endStepsThisTurn).isZero();
-            assertThat(gd.lifeLostThisTurn).isEmpty();
-            assertThat(gd.lifeGainedThisTurn).isEmpty();
+            assertThat(gd.turnHistory().events(LifeEvent.Lost.class)).isEmpty();
+            assertThat(gd.turnHistory().events(LifeEvent.Gained.class)).isEmpty();
             assertThat(gd.getSpellsCastThisTurnCount(player1.getId())).isZero();
             assertThat(gd.spellsCastLastTurn).isEmpty();
         }

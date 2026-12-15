@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerMayDrawUpToNGainLifePerCardBelowEffect;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -91,7 +92,7 @@ public class EachPlayerMayDrawUpToNGainLifePerCardBelowEffectHandler implements 
             }
             Map<UUID, Integer> initialCounts = new LinkedHashMap<>();
             gameData.pendingEachPlayerDrawUpToChoices.keySet().forEach(id ->
-                    initialCounts.put(id, gameData.cardsDrawnThisTurn.getOrDefault(id, 0)));
+                    initialCounts.put(id, LibraryHistory.cardsDrawn(gameData.turnHistory(), id)));
             gameData.pendingEachPlayerDrawUpToInitialCounts = initialCounts;
             gameData.pendingEachPlayerDrawUpToQueue.addAll(gameData.pendingEachPlayerDrawUpToChoices.keySet());
             drawThenGainLife(gameData, entry, e);
@@ -168,7 +169,7 @@ public class EachPlayerMayDrawUpToNGainLifePerCardBelowEffectHandler implements 
         List<UUID> players = List.copyOf(gameData.pendingEachPlayerDrawUpToChoices.keySet());
         gameData.pendingEachPlayerDrawUpToChoices.clear();
         for (UUID playerId : players) {
-            int drawn = gameData.cardsDrawnThisTurn.getOrDefault(playerId, 0) - initialCounts.get(playerId);
+            int drawn = LibraryHistory.cardsDrawn(gameData.turnHistory(), playerId) - initialCounts.get(playerId);
             int lifeGained = e.lifePerCardBelow() * Math.max(0, e.maxDraw() - drawn);
             if (lifeGained > 0) {
                 lifeSupport.applyGainLife(gameData, playerId, lifeGained, null,

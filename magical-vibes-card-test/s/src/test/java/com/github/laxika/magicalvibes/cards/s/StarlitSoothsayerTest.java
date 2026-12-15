@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +21,7 @@ class StarlitSoothsayerTest extends BaseCardTest {
         Card topCard = new StarlitSoothsayer();
         harness.addToBattlefield(player1, new StarlitSoothsayer());
         harness.setLibrary(player1, List.of(topCard));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep();
         harness.passBothPriorities();
@@ -35,7 +36,7 @@ class StarlitSoothsayerTest extends BaseCardTest {
         Card topCard = new StarlitSoothsayer();
         harness.addToBattlefield(player1, new StarlitSoothsayer());
         harness.setLibrary(player1, List.of(topCard));
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
 
         advanceToEndStep();
         harness.passBothPriorities();
@@ -60,7 +61,7 @@ class StarlitSoothsayerTest extends BaseCardTest {
         Card topCard = new StarlitSoothsayer();
         harness.addToBattlefield(player1, new StarlitSoothsayer());
         harness.setLibrary(player1, List.of(topCard));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep();
         harness.passBothPriorities();
@@ -77,8 +78,8 @@ class StarlitSoothsayerTest extends BaseCardTest {
         Card nextCard = new StarlitSoothsayer();
         harness.addToBattlefield(player1, new StarlitSoothsayer());
         harness.setLibrary(player1, List.of(topCard, nextCard));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
 
         advanceToEndStep();
         assertThat(gd.stack).hasSize(1);
@@ -93,8 +94,8 @@ class StarlitSoothsayerTest extends BaseCardTest {
     @DisplayName("Opponent life changes do not satisfy the condition")
     void opponentLifeChangesDoNotTrigger() {
         harness.addToBattlefield(player1, new StarlitSoothsayer());
-        gd.lifeGainedThisTurn.put(player2.getId(), 1);
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         advanceToEndStep();
 
@@ -105,7 +106,7 @@ class StarlitSoothsayerTest extends BaseCardTest {
     @DisplayName("Does not trigger during an opponent's end step")
     void doesNotTriggerOnOpponentEndStep() {
         harness.addToBattlefield(player2, new StarlitSoothsayer());
-        gd.lifeGainedThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 1);
 
         advanceToEndStep();
 
@@ -117,7 +118,7 @@ class StarlitSoothsayerTest extends BaseCardTest {
     void surveilsEmptyLibrary() {
         harness.addToBattlefield(player1, new StarlitSoothsayer());
         harness.setLibrary(player1, List.of());
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
 
         advanceToEndStep();
         assertThat(gd.stack).hasSize(1);

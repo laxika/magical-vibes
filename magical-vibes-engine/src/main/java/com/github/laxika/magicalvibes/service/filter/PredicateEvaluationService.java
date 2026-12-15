@@ -176,6 +176,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasTypeChosenThisRes
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledByPlayersPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerLessThanTargetPredicate;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.rules.TurnHistory;
 import com.github.laxika.magicalvibes.model.trigger.SpellTrigger;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
@@ -1542,8 +1543,9 @@ public class PredicateEvaluationService {
                     card.getName() != null && card.getName().startsWith(p.prefix());
             case CardSurveilledThisTurnPredicate ignored ->
                     gameData != null && cardOwnerId != null
-                            && gameData.cardsSurveilledThisTurn
-                            .getOrDefault(cardOwnerId, Set.of()).contains(card.getId());
+                            && card != null
+                            && LibraryHistory.surveilledIntoGraveyard(gameData.turnHistory(), cardOwnerId,
+                            card.getId());
             case CardPutIntoHandThisTurnPredicate ignored ->
                     gameData != null && cardOwnerId != null && card != null
                             && (ZoneMoveHistory.stayedSinceArrival(gameData.turnHistory(), card.getId(), Zone.HAND,

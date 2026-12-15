@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -37,7 +38,7 @@ class RakdosLordOfRiotsTest extends BaseCardTest {
     @Test
     @DisplayName("Castable after an opponent lost life this turn")
     void castableAfterOpponentLifeLoss() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.setHand(player1, List.of(new RakdosLordOfRiots()));
         addRakdosMana();
 
@@ -50,7 +51,7 @@ class RakdosLordOfRiotsTest extends BaseCardTest {
     @Test
     @DisplayName("Controller's own life loss does not enable the cast")
     void ownLifeLossDoesNotEnableCast() {
-        gd.lifeLostThisTurn.put(player1.getId(), 5);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 5);
         harness.setHand(player1, List.of(new RakdosLordOfRiots()));
         addRakdosMana();
 
@@ -63,7 +64,7 @@ class RakdosLordOfRiotsTest extends BaseCardTest {
     @DisplayName("Creature spells cost {1} less per life opponents lost this turn")
     void reducesCreatureSpellCost() {
         harness.addToBattlefield(player1, new RakdosLordOfRiots());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         // Drudge Beetle costs {1}{G} — with {1} reduction it costs just {G}
         harness.setHand(player1, List.of(new DrudgeBeetle()));
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -89,7 +90,7 @@ class RakdosLordOfRiotsTest extends BaseCardTest {
     @DisplayName("Noncreature spells are not reduced")
     void noncreatureSpellsNotReduced() {
         harness.addToBattlefield(player1, new RakdosLordOfRiots());
-        gd.lifeLostThisTurn.put(player2.getId(), 5);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 5);
         harness.setHand(player1, List.of(new AnnihilatingFire()));
         harness.addMana(player1, ManaColor.RED, 2);
 
@@ -101,7 +102,7 @@ class RakdosLordOfRiotsTest extends BaseCardTest {
     @DisplayName("Controller's own life loss does not reduce creature costs")
     void ownLifeLossDoesNotReduce() {
         harness.addToBattlefield(player1, new RakdosLordOfRiots());
-        gd.lifeLostThisTurn.put(player1.getId(), 5);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 5);
         harness.setHand(player1, List.of(new DrudgeBeetle()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -125,7 +126,7 @@ class RakdosLordOfRiotsTest extends BaseCardTest {
 
     @Test
     void reductionCountsEveryLifeLostBeforeRakdosEntered() {
-        gd.lifeLostThisTurn.put(player2.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 3);
         harness.addToBattlefield(player1, new RakdosLordOfRiots());
         harness.setHand(player1, List.of(new RubblebackRhino()));
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -139,7 +140,7 @@ class RakdosLordOfRiotsTest extends BaseCardTest {
     @Test
     void excessiveReductionStillRequiresColoredMana() {
         harness.addToBattlefield(player1, new RakdosLordOfRiots());
-        gd.lifeLostThisTurn.put(player2.getId(), 10);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 10);
         harness.setHand(player1, List.of(new DrudgeBeetle()));
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
@@ -154,7 +155,7 @@ class RakdosLordOfRiotsTest extends BaseCardTest {
     @Test
     void reductionAppliesToEveryCreatureSpell() {
         harness.addToBattlefield(player1, new RakdosLordOfRiots());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.setHand(player1, List.of(new DrudgeBeetle(), new DrudgeBeetle()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
@@ -171,7 +172,7 @@ class RakdosLordOfRiotsTest extends BaseCardTest {
     @Test
     void opponentsCreatureSpellsAreNotReduced() {
         harness.addToBattlefield(player2, new RakdosLordOfRiots());
-        gd.lifeLostThisTurn.put(player1.getId(), 5);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 5);
         harness.setHand(player1, List.of(new DrudgeBeetle()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -182,7 +183,7 @@ class RakdosLordOfRiotsTest extends BaseCardTest {
     @Test
     void reductionAppliesToEvokeAlternativeCost() {
         harness.addToBattlefield(player1, new RakdosLordOfRiots());
-        gd.lifeLostThisTurn.put(player2.getId(), 2);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 2);
         harness.setHand(player1, List.of(new Mulldrifter()));
         harness.addMana(player1, ManaColor.BLUE, 1);
 

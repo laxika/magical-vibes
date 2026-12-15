@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +26,7 @@ class GevScaledScorchTest extends BaseCardTest {
     @DisplayName("Gives another creature one +1/+1 counter when an opponent lost life")
     void givesOtherCreatureCountersBasedOnOpponentsWhoLostLife() {
         addReadyGev();
-        gd.lifeLostThisTurn.put(player2.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 3);
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -77,7 +78,7 @@ class GevScaledScorchTest extends BaseCardTest {
 
     @Test
     void gevDoesNotGiveItselfCountersOrTriggerForItsOwnCast() {
-        gd.lifeLostThisTurn.put(player2.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 3);
         harness.setHand(player1, List.of(new GevScaledScorch()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
@@ -93,7 +94,7 @@ class GevScaledScorchTest extends BaseCardTest {
     @Test
     void controllerLifeLossDoesNotGiveCountersOrTriggerForNonLizard() {
         addReadyGev();
-        gd.lifeLostThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 3);
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -109,7 +110,7 @@ class GevScaledScorchTest extends BaseCardTest {
     @Test
     void opposingLizardDoesNotTriggerOrReceiveCounters() {
         addReadyGev();
-        gd.lifeLostThisTurn.put(player2.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 3);
         harness.forceActivePlayer(player2);
         harness.setHand(player2, List.of(new RavineRaider()));
         harness.addMana(player2, ManaColor.BLACK, 1);
@@ -169,7 +170,7 @@ class GevScaledScorchTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castEnchantment(player1, 0, gev.getId());
         harness.passBothPriorities();
-        gd.lifeLostThisTurn.put(player2.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 3);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.castCreature(player1, 0);

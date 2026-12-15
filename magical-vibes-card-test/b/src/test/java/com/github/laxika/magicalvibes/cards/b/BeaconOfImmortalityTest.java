@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -145,7 +146,7 @@ class BeaconOfImmortalityTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 14);
-        assertThat(gd.lifeGainedThisTurn.get(player1.getId())).isEqualTo(7);
+        assertThat(LifeHistory.lifeGained(gd.turnHistory(), player1.getId())).isEqualTo(7);
     }
 
     @Test
@@ -175,7 +176,7 @@ class BeaconOfImmortalityTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player1.getId());
 
         harness.assertLife(player1, 0);
-        assertThat(gd.lifeGainedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LifeHistory.lifeGained(gd.turnHistory(), player1.getId())).isZero();
         assertThat(gd.playerDecks.get(player1.getId()))
                 .anyMatch(card -> card instanceof BeaconOfImmortality);
         harness.assertNotInGraveyard(player1, "Beacon of Immortality");

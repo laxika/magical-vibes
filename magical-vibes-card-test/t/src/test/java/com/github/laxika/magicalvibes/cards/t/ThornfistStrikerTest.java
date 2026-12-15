@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -51,7 +52,7 @@ class ThornfistStrikerTest extends BaseCardTest {
     void anthemWhileLifeGained() {
         Permanent striker = harness.addToBattlefieldAndReturn(player1, new ThornfistStriker());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, bears, Keyword.TRAMPLE)).isTrue();

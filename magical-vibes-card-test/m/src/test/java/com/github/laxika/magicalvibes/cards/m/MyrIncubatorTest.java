@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -179,7 +180,7 @@ class MyrIncubatorTest extends BaseCardTest {
         resolveActivation(List.of(new AuriokBladewarden()));
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).contains(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
     }
 
     private void resolveActivation(List<com.github.laxika.magicalvibes.model.Card> library) {

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
@@ -197,7 +198,7 @@ class TrynnChampionOfFreedomTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(partner);
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        assertThat(gd.turnHistory().events(LibraryEvent.Searched.class)).isEmpty();
         harness.assertLife(player2, 20);
     }
 }

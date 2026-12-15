@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -17,7 +18,7 @@ class SpikewheelAcrobatTest extends BaseCardTest {
     @Test
     @DisplayName("Spectacle casts Spikewheel Acrobat for {2}{R} after an opponent loses life")
     void spectacleUsesAlternateCost() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.setHand(player1, List.of(new SpikewheelAcrobat()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -51,7 +52,7 @@ class SpikewheelAcrobatTest extends BaseCardTest {
 
     @Test
     void controllersLifeLossDoesNotEnableSpectacle() {
-        gd.lifeLostThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 3);
         harness.setHand(player1, List.of(new SpikewheelAcrobat()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -62,7 +63,7 @@ class SpikewheelAcrobatTest extends BaseCardTest {
 
     @Test
     void spectacleStillRequiresFullAlternateManaCost() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.setHand(player1, List.of(new SpikewheelAcrobat()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);

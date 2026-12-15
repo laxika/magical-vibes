@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.e.ExultantCultist;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -112,7 +113,7 @@ class ContingencyPlanTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .anyMatch(ContingencyPlan.class::isInstance);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.playersWhoSurveilledThisTurn).contains(player1.getId());
+        assertThat(LibraryHistory.surveilled(gd.turnHistory(), player1.getId())).isTrue();
     }
 
     private Card[] cards(int count) {

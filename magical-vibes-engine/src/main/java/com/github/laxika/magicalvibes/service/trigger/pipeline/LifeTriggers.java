@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.rules.LifeEvent;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.model.trigger.LifeTrigger;
 import com.github.laxika.magicalvibes.model.trigger.PlayerRelation;
 import com.github.laxika.magicalvibes.model.trigger.Trigger;
@@ -76,6 +77,8 @@ public class LifeTriggers {
             case LifeEvent.Lost lost -> lifeLost(gameData, lost.playerId(), lost.amount());
             case LifeEvent.Paid paid -> lifePaid(gameData, paid.playerId(), paid.amount());
             case LifeEvent.Gained gained -> lifeGained(gameData, gained);
+            case LifeEvent.LossCanceled ignored -> {
+            }
         }
     }
 
@@ -97,7 +100,7 @@ public class LifeTriggers {
                 // "For the first time each turn": the player's first loss of life this turn, counting those before
                 // the source was on the battlefield.
                 if (trigger.firstEachTurn()
-                        && gameData.lifeLostThisTurn.getOrDefault(losingPlayerId, 0) != lifeLostAmount) {
+                        && LifeHistory.lifeLost(gameData.turnHistory(), losingPlayerId) != lifeLostAmount) {
                     continue;
                 }
                 if (putLifeAbility(gameData, watcher, ability, losingPlayerId, lifeLostAmount)) {
@@ -123,7 +126,7 @@ public class LifeTriggers {
         String firstLossKey = null;
         if (trigger.event() == LifeTrigger.LifeEvent.LOSES_FOR_FIRST_TIME_DURING_THEIR_TURN) {
             if (!losingPlayerId.equals(gameData.activePlayerId)
-                    || gameData.lifeLostThisTurn.getOrDefault(losingPlayerId, 0) - lifeLostAmount > 0) {
+                    || LifeHistory.lifeLost(gameData.turnHistory(), losingPlayerId) - lifeLostAmount > 0) {
                 return false;
             }
             firstLossKey = ability.limitKey() + ":" + losingPlayerId;

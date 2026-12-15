@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.service.cast.PerpetualCardCastCostSupport;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -53,7 +54,7 @@ class PestilentCauldronTest extends BaseCardTest {
     @Test
     void millsOpponentsByLifeGainedThisTurn() {
         addReadyCauldron();
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
         int deckSizeBefore = gd.playerDecks.get(player2.getId()).size();
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);

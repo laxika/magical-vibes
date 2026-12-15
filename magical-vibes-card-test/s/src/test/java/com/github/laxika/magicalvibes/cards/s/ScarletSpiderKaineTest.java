@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -77,7 +78,7 @@ class ScarletSpiderKaineTest extends BaseCardTest {
         ScarletSpiderKaine card = new ScarletSpiderKaine();
         ScarletSpiderKaine other = new ScarletSpiderKaine();
         harness.setGraveyard(player1, List.of(card, other));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(other.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), other);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -126,7 +127,7 @@ class ScarletSpiderKaineTest extends BaseCardTest {
     private void prepareMayhem() {
         ScarletSpiderKaine card = new ScarletSpiderKaine();
         harness.setGraveyard(player1, List.of(card));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(card.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), card);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

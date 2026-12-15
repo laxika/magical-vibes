@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -38,7 +39,7 @@ class FoolishFateTest extends BaseCardTest {
 
         harness.setHand(player1, List.of(new FoolishFate()));
         harness.addMana(player1, ManaColor.BLACK, 3);
-        harness.getGameData().lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(harness.getGameData(), player1.getId(), 2);
 
         harness.castAndResolveInstant(player1, 0, creature.getId());
 
@@ -53,7 +54,7 @@ class FoolishFateTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.castInstant(player1, 0, creature.getId());
-        harness.getGameData().lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(harness.getGameData(), player1.getId(), 1);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Hungry Graffalon");
@@ -66,7 +67,7 @@ class FoolishFateTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new HungryGraffalon());
         harness.setHand(player1, List.of(new FoolishFate()));
         harness.addMana(player1, ManaColor.BLACK, 3);
-        harness.getGameData().lifeGainedThisTurn.put(player2.getId(), 2);
+        LifeHistoryFixtures.gainedLife(harness.getGameData(), player2.getId(), 2);
 
         harness.castAndResolveInstant(player1, 0, creature.getId());
 
@@ -79,7 +80,7 @@ class FoolishFateTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new HungryGraffalon());
         harness.setHand(player1, List.of(new FoolishFate()));
         harness.addMana(player1, ManaColor.BLACK, 3);
-        harness.getGameData().lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(harness.getGameData(), player1.getId(), 1);
 
         harness.castAndResolveInstant(player1, 0, creature.getId());
 
@@ -97,7 +98,7 @@ class FoolishFateTest extends BaseCardTest {
 
         harness.setHand(player1, List.of(new FoolishFate()));
         harness.addMana(player1, ManaColor.BLACK, 3);
-        harness.getGameData().lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(harness.getGameData(), player1.getId(), 1);
         harness.castAndResolveInstant(player1, 0, creature.getId());
 
         harness.assertOnBattlefield(player2, "Hungry Graffalon");
@@ -111,7 +112,7 @@ class FoolishFateTest extends BaseCardTest {
         gd.addRegenerationShields(creature.getId(), 1);
         harness.setHand(player1, List.of(new FoolishFate()));
         harness.addMana(player1, ManaColor.BLACK, 3);
-        harness.getGameData().lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(harness.getGameData(), player1.getId(), 1);
 
         harness.castAndResolveInstant(player1, 0, creature.getId());
 
@@ -128,7 +129,7 @@ class FoolishFateTest extends BaseCardTest {
         harness.setHand(player2, List.of(new FoolishFate()));
         harness.addMana(player1, ManaColor.BLACK, 3);
         harness.addMana(player2, ManaColor.BLACK, 3);
-        harness.getGameData().lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(harness.getGameData(), player1.getId(), 1);
 
         harness.castInstant(player1, 0, creature.getId());
         harness.castAndResolveInstant(player2, 0, creature.getId());

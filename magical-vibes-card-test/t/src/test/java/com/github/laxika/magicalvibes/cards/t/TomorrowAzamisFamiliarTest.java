@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -83,7 +84,7 @@ class TomorrowAzamisFamiliarTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
-        assertThat(gd.cardsDrawnThisTurn).doesNotContainKey(player1.getId());
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test
@@ -150,7 +151,7 @@ class TomorrowAzamisFamiliarTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(first, fourth);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(second, third, fifth, sixth);
-        assertThat(gd.cardsDrawnThisTurn).doesNotContainKey(player1.getId());
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test
@@ -244,7 +245,7 @@ class TomorrowAzamisFamiliarTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(top);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(second, third);
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
     }
 
     @Test

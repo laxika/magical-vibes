@@ -86,6 +86,7 @@ import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -233,7 +234,7 @@ class CastingCostServiceTest {
 
         assertThat(svc.paysZeroRatherThanAbilityCost(gd, player1Id, equip)).isFalse();
         assertThat(svc.paysZeroRatherThanAbilityCost(gd, player1Id, cycling)).isTrue();
-        gd.cardsCycledThisTurn.put(player1Id, 3);
+        LibraryHistoryFixtures.cycled(gd, player1Id, 3);
         assertThat(svc.paysZeroRatherThanAbilityCost(gd, player1Id, cycling)).isTrue();
         assertThat(svc.paysZeroRatherThanAbilityCost(gd, player2Id, cycling)).isFalse();
     }
@@ -2378,7 +2379,7 @@ class CastingCostServiceTest {
             Card spell = new Card();
             spell.setManaCost("{4}{R}");
             spell.setKeywords(Set.of());
-            gd.cardsDrawnThisTurnIds.computeIfAbsent(player1Id, id -> new ArrayList<>()).add(spell.getId());
+            LibraryHistoryFixtures.drewCard(gd, player1Id, spell);
             AlternateHandCast evoke = new AlternateHandCast(List.of(new ManaCastingCost("{1}{R}")));
 
             assertThat(svc.alternativeManaCostChange(gd, player1Id, spell, evoke, "{1}{R}", 0, 0)).isEqualTo(2);
@@ -2460,7 +2461,7 @@ class CastingCostServiceTest {
             Card captain = new Card();
             captain.addStaticEffect(new ModifyCastCostForCardsDrawnThisTurnEffect(1, true));
             gd.playerBattlefields.get(player2Id).add(new Permanent(captain));
-            gd.cardsDrawnThisTurnIds.computeIfAbsent(player1Id, id -> new ArrayList<>()).add(card.getId());
+            LibraryHistoryFixtures.drewCard(gd, player1Id, card);
             lenient().when(gameQueryService.canPlayerLoseLife(gd, player1Id)).thenReturn(true);
             AlternateHandCast payLife = new AlternateHandCast(List.of(new LifeCastingCost(2)));
             HandAlternativeCost printedLife = HandAlternativeCost.printed(payLife);

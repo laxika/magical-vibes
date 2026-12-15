@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -151,7 +152,7 @@ class BorderlandExplorerTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
 
         assertThat(gd.gameLog).noneMatch(entry -> entry.plainText().contains("finds no"));
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).doesNotContain(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isFalse();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyElementsOf(library);
     }
 

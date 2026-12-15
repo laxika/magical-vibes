@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.AlpineGrizzly;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -116,7 +117,7 @@ class TaigamsSchemingTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player1, "Taigam's Scheming");
-        assertThat(gd.playersWhoSurveilledThisTurn).contains(player1.getId());
+        assertThat(LibraryHistory.surveilled(gd.turnHistory(), player1.getId())).isTrue();
     }
 
     private Card[] cards(int count) {

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -66,7 +67,7 @@ class HiredClawTest extends BaseCardTest {
     @DisplayName("Counter ability can be activated only once each turn")
     void counterAbilityOnlyOncePerTurn() {
         Permanent claw = addCreatureReady(player1, new HiredClaw());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         addActivationMana();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -129,7 +130,7 @@ class HiredClawTest extends BaseCardTest {
     @Test
     void controllersLifeLossDoesNotEnableCounterAbility() {
         harness.addToBattlefield(player1, new HiredClaw());
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
         addActivationMana();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -142,7 +143,7 @@ class HiredClawTest extends BaseCardTest {
     @Test
     void canActivateWhileSummoningSickOnOpponentsTurn() {
         harness.addToBattlefield(player1, new HiredClaw());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         addActivationMana();
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

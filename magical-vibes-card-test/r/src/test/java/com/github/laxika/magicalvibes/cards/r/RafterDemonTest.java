@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +22,7 @@ class RafterDemonTest extends BaseCardTest {
     @DisplayName("For spectacle, each opponent discards a card when Rafter Demon enters")
     void spectacleETBForcesEachOpponentToDiscard() {
         AxebaneBeast discarded = new AxebaneBeast();
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.setHand(player1, List.of(new RafterDemon()));
         harness.setHand(player2, List.of(discarded));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -78,7 +79,7 @@ class RafterDemonTest extends BaseCardTest {
         AxebaneBeast kept = new AxebaneBeast();
         AxebaneBeast discarded = new AxebaneBeast();
         AxebaneBeast controllersCard = new AxebaneBeast();
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.setHand(player1, List.of(new RafterDemon(), controllersCard));
         harness.setHand(player2, List.of(kept, discarded));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -99,7 +100,7 @@ class RafterDemonTest extends BaseCardTest {
     @Test
     @DisplayName("Spectacle resolves when the opponent has an empty hand")
     void spectacleWithEmptyOpponentHand() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.setHand(player1, List.of(new RafterDemon()));
         harness.setHand(player2, List.of());
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -118,7 +119,7 @@ class RafterDemonTest extends BaseCardTest {
     @Test
     @DisplayName("Entering without casting does not trigger discard even after opponent life loss")
     void enteringWithoutCastingDoesNotTriggerDiscard() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         AxebaneBeast opponentsCard = new AxebaneBeast();
         harness.setHand(player2, List.of(opponentsCard));
 
@@ -133,7 +134,7 @@ class RafterDemonTest extends BaseCardTest {
     @Test
     @DisplayName("The controller's own life loss does not enable spectacle")
     void ownLifeLossDoesNotEnableSpectacle() {
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
         harness.setHand(player1, List.of(new RafterDemon()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
@@ -148,7 +149,7 @@ class RafterDemonTest extends BaseCardTest {
     @Test
     @DisplayName("Paying the normal cost after opponent life loss does not trigger discard")
     void normalCostAfterOpponentLifeLossDoesNotTriggerDiscard() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         AxebaneBeast opponentsCard = new AxebaneBeast();
         harness.setHand(player1, List.of(new RafterDemon()));
         harness.setHand(player2, List.of(opponentsCard));
@@ -168,7 +169,7 @@ class RafterDemonTest extends BaseCardTest {
     @Test
     @DisplayName("Spectacle requires its higher cost rather than the normal mana cost")
     void spectacleRequiresFiveMana() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.setHand(player1, List.of(new RafterDemon()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
@@ -183,7 +184,7 @@ class RafterDemonTest extends BaseCardTest {
     @Test
     @DisplayName("Cast from exile for its spectacle cost, each opponent discards a card when it enters")
     void spectacleNamedFromExileMakesOpponentsDiscard() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         RafterDemon demon = exileWithPlayPermission(player1, new RafterDemon());
         harness.setHand(player2, List.of(new AxebaneBeast()));
         harness.addMana(player1, ManaColor.BLACK, 1);

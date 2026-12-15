@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -314,7 +316,7 @@ class ArachnusSpinnerTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertWebAttachedTo(bearsId);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        assertThat(gd.turnHistory().events(LibraryEvent.Searched.class)).isEmpty();
         harness.assertLife(player1, 20);
     }
 
@@ -332,7 +334,7 @@ class ArachnusSpinnerTest extends BaseCardTest {
         harness.handleListChoice(player1, "Search your library");
         resolveAllTriggers();
 
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
         harness.assertLife(player1, 20);
     }
 }

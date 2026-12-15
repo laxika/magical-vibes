@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -111,7 +112,7 @@ class SurveilEffectTest extends BaseCardTest {
         Permanent permanent = addCreatureReady(player1, bears);
         harness.addToBattlefield(player1, new EnhancedSurveillance());
         harness.setHand(player1, List.of());
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         Card kept = new Forest();
         Card first = new Forest();
         Card second = new Forest();

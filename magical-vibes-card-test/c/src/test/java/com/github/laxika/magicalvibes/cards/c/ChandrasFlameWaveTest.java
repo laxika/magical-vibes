@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -154,7 +155,7 @@ class ChandrasFlameWaveTest extends BaseCardTest {
             harness.handleMultipleCardsChosen(player1, List.of(graveyardCopy.getId()));
 
             harness.assertInHand(player1, "Chandra, Flame's Fury");
-            assertThat(gd.playersWhoSearchedLibraryThisTurn).doesNotContain(player1.getId());
+            assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isFalse();
             assertThat(gd.stack).isEmpty();
         }
 
@@ -170,7 +171,7 @@ class ChandrasFlameWaveTest extends BaseCardTest {
             harness.handleMultipleCardsChosen(player1, List.of());
 
             harness.assertInGraveyard(player1, "Chandra, Flame's Fury");
-            assertThat(gd.playersWhoSearchedLibraryThisTurn).contains(player1.getId());
+            assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
         }
 
         private PendingInteraction.SearchLibraryAndOrGraveyardChoice choice() {

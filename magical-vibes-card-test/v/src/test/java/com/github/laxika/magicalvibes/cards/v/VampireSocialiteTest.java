@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +26,7 @@ class VampireSocialiteTest extends BaseCardTest {
     void entryCountersOtherVampiresAfterOpponentLostLife() {
         Permanent vampire = harness.addToBattlefieldAndReturn(player1, new CaptivatingVampire());
         Permanent nonVampire = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         castSocialite();
         harness.passBothPriorities();
@@ -52,7 +53,7 @@ class VampireSocialiteTest extends BaseCardTest {
     @DisplayName("An entering Vampire gets an additional counter while an opponent has lost life")
     void enteringVampireGetsAdditionalCounter() {
         harness.addToBattlefield(player1, new VampireSocialite());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         harness.castFromHand(player1, new CaptivatingVampire(), "{1}{B}{B}");
         harness.passBothPriorities();
@@ -76,7 +77,7 @@ class VampireSocialiteTest extends BaseCardTest {
     @Test
     void controllerLifeLossDoesNotEnableEitherAbility() {
         Permanent vampire = harness.addToBattlefieldAndReturn(player1, new CaptivatingVampire());
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
 
         castSocialite();
 
@@ -92,7 +93,7 @@ class VampireSocialiteTest extends BaseCardTest {
     @Test
     void secondSocialiteGetsEntryCounterAndCountersOnlyTheFirstOnResolution() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new VampireSocialite());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         castSocialite();
 
@@ -110,7 +111,7 @@ class VampireSocialiteTest extends BaseCardTest {
     void multipleSocialitesApplyIndependentEntryCounters() {
         harness.addToBattlefield(player1, new VampireSocialite());
         harness.addToBattlefield(player1, new VampireSocialite());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         harness.castFromHand(player1, new CaptivatingVampire(), "{1}{B}{B}");
         harness.passBothPriorities();
@@ -122,7 +123,7 @@ class VampireSocialiteTest extends BaseCardTest {
     @Test
     void neitherAbilityCountersOpponentsVampiresOrEnteringNonVampires() {
         Permanent opponentVampire = harness.addToBattlefieldAndReturn(player2, new VampireSocialite());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         castSocialite();
         harness.passBothPriorities();
@@ -138,7 +139,7 @@ class VampireSocialiteTest extends BaseCardTest {
     @Test
     void enteringNoncreatureVampireGetsAdditionalCounter() {
         harness.addToBattlefield(player1, new VampireSocialite());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         harness.castFromHand(player1, new Bitterblossom(), "{1}{B}");
         var spellId = gd.stack.getFirst().getCard().getId();
@@ -181,7 +182,7 @@ class VampireSocialiteTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, enchantment.getId());
         harness.handleListChoice(player1, "FAERIE");
         harness.handleListChoice(player1, "VAMPIRE");
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         castSocialite();
         harness.passBothPriorities();

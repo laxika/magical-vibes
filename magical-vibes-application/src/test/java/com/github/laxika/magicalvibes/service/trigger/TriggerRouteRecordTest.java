@@ -124,6 +124,7 @@ import com.github.laxika.magicalvibes.service.turn.UntapStepService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -2625,7 +2626,7 @@ class TriggerRouteRecordTest extends BaseCardTest {
     private void opponentDraws(List<Card> cards, int count) {
         fixturePermanents(cards);
         mainPhaseOf(player1);
-        gd.cardsDrawnThisTurn.put(player2.getId(), 0);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 0);
         DrawService draw = bean(DrawService.class);
         harness.inMutationScope(() -> draw.resolveDrawCards(gd, player2.getId(), count));
     }

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +23,7 @@ class PearlCollectorTest extends BaseCardTest {
     void conjuresMoxPearlAfterGainingFourLife() {
         addPearlCollector();
         harness.setHand(player1, java.util.List.of());
-        gd.lifeGainedThisTurn.put(player1.getId(), 4);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
 
         enterPostcombatMain();
         harness.passBothPriorities();
@@ -34,7 +35,7 @@ class PearlCollectorTest extends BaseCardTest {
     @DisplayName("Does not conjure Mox Pearl after gaining less than four life")
     void doesNotConjureMoxPearlAfterGainingLessThanFourLife() {
         addPearlCollector();
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         enterPostcombatMain();
         harness.passBothPriorities();
@@ -50,13 +51,13 @@ class PearlCollectorTest extends BaseCardTest {
         addPearlCollector();
         harness.setHand(player1, java.util.List.of());
         harness.setHand(player2, java.util.List.of());
-        gd.lifeGainedThisTurn.put(player1.getId(), 4);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
 
         enterPostcombatMain();
         resolveAllTriggers();
 
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-        gd.lifeGainedThisTurn.put(player1.getId(), 4);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
         enterPostcombatMain();
         harness.passBothPriorities();
 

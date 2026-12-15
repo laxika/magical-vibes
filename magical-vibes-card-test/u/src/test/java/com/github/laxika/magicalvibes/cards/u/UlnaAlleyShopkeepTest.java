@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +29,7 @@ class UlnaAlleyShopkeepTest extends BaseCardTest {
     @DisplayName("Gets +2/+0 while you have gained life this turn")
     void bonusWhileLifeGained() {
         Permanent shopkeep = harness.addToBattlefieldAndReturn(player1, new UlnaAlleyShopkeep());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         assertThat(gqs.getEffectivePower(gd, shopkeep)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, shopkeep)).isEqualTo(3);

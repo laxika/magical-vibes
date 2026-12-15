@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.p.PygmyRazorback;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -63,8 +64,8 @@ class BlessedWindTest extends BaseCardTest {
         castTargeting(player2);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
-        assertThat(gd.lifeGainedThisTurn.getOrDefault(player2.getId(), 0)).isEqualTo(13);
-        assertThat(gd.lifeGainedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LifeHistory.lifeGained(gd.turnHistory(), player2.getId())).isEqualTo(13);
+        assertThat(LifeHistory.lifeGained(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test
@@ -74,7 +75,7 @@ class BlessedWindTest extends BaseCardTest {
         castTargeting(player2);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
-        assertThat(gd.lifeGainedThisTurn.getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(LifeHistory.lifeGained(gd.turnHistory(), player2.getId())).isZero();
     }
 
     @Test
@@ -84,7 +85,7 @@ class BlessedWindTest extends BaseCardTest {
         castTargeting(player2);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
-        assertThat(gd.lifeGainedThisTurn.getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(LifeHistory.lifeGained(gd.turnHistory(), player2.getId())).isZero();
     }
 
     private void castTargeting(Player target) {

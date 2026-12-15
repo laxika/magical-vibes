@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.trigger.LibraryTrigger;
 import com.github.laxika.magicalvibes.model.trigger.Trigger;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
@@ -508,7 +509,7 @@ public class LibraryTriggers {
             }
             if (!read.counts().isEmpty()) {
                 requireNoCountButFirst(read, watched);
-                if (gameData.cardsDiscardedThisTurn.getOrDefault(discardingPlayerId, 0) != cards.size()) {
+                if (LibraryHistory.countDiscarded(gameData.turnHistory(), discardingPlayerId) != cards.size()) {
                     continue;
                 }
             }
@@ -548,10 +549,10 @@ public class LibraryTriggers {
         }
         requireNoCountButFirst(read, YOU_DISCARD);
         if (read.event() == LibraryTrigger.LibraryEvent.CYCLES && read.filter() == null) {
-            return gameData.cardsCycledThisTurn.getOrDefault(event.playerId(), 0) == 1;
+            return LibraryHistory.countCycled(gameData.turnHistory(), event.playerId()) == 1;
         }
         if (read.event() == LibraryTrigger.LibraryEvent.DISCARDS && NONLAND_CARD.equals(read.filter())) {
-            return gameData.nonlandCardsDiscardedThisTurn.getOrDefault(event.playerId(), 0) == 1;
+            return LibraryHistory.countNonlandDiscarded(gameData.turnHistory(), event.playerId()) == 1;
         }
         throw new IllegalStateException("The \"you discard a card\" matcher counts only the first cycling and the "
                 + "first nonland discard of the turn: " + read.ability());

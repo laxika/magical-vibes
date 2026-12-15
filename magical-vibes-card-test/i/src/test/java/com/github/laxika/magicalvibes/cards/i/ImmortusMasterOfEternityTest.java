@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,7 +21,7 @@ class ImmortusMasterOfEternityTest extends BaseCardTest {
     @Test
     void tapsForBlueManaEqualToCardsDrawnThisTurnAndRestrictsItToNoncreatureSpells() {
         Permanent immortus = addCreatureReady(player1, new ImmortusMasterOfEternity());
-        gd.cardsDrawnThisTurn.put(player1.getId(), 3);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 3);
 
         harness.activateAbility(player1, 0, 0, null, null);
 
@@ -70,8 +71,8 @@ class ImmortusMasterOfEternityTest extends BaseCardTest {
     @Test
     void manaAbilityIgnoresOpponentsDrawsAndResolvesWithoutUsingTheStack() {
         Permanent immortus = addCreatureReady(player1, new ImmortusMasterOfEternity());
-        gd.cardsDrawnThisTurn.put(player1.getId(), 2);
-        gd.cardsDrawnThisTurn.put(player2.getId(), 7);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 2);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 7);
 
         harness.activateAbility(player1, 0, 0, null, null);
 
@@ -84,7 +85,7 @@ class ImmortusMasterOfEternityTest extends BaseCardTest {
     @Test
     void manaAbilityCanTapWhenNoCardsHaveBeenDrawn() {
         Permanent immortus = addCreatureReady(player1, new ImmortusMasterOfEternity());
-        gd.cardsDrawnThisTurn.clear();
+        gd.beginTurnRecords();
 
         harness.activateAbility(player1, 0, 0, null, null);
 
@@ -97,7 +98,7 @@ class ImmortusMasterOfEternityTest extends BaseCardTest {
     @Test
     void newlyEnteredImmortusCannotActivateTapAbility() {
         Permanent immortus = harness.enterBattlefieldAndReturn(player1, new ImmortusMasterOfEternity());
-        gd.cardsDrawnThisTurn.put(player1.getId(), 3);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 3);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -130,7 +131,7 @@ class ImmortusMasterOfEternityTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player1, cards(8));
         harness.setLibrary(player2, cards(8));
-        gd.cardsDrawnThisTurn.clear();
+        gd.beginTurnRecords();
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.addMana(player1, ManaColor.BLUE, 2);
 
@@ -148,7 +149,7 @@ class ImmortusMasterOfEternityTest extends BaseCardTest {
     void restrictedManaCannotPayForPowerUp() {
         Permanent immortus = harness.enterBattlefieldAndReturn(player1, new ImmortusMasterOfEternity());
         immortus.setSummoningSick(false);
-        gd.cardsDrawnThisTurn.put(player1.getId(), 3);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 3);
         harness.activateAbility(player1, 0, 0, null, null);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))

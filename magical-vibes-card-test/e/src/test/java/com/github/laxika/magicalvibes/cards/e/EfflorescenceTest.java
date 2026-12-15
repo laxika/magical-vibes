@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.h.HungryGraffalon;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -38,7 +39,7 @@ class EfflorescenceTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new HungryGraffalon());
         harness.setHand(player1, List.of(new Efflorescence()));
         harness.addMana(player1, ManaColor.GREEN, 3);
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         harness.castAndResolveInstant(player1, 0, creature.getId());
 

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.p.PhyrexianWalker;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -90,7 +91,7 @@ class KaerveksSpiteTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
-        assertThat(gd.lifeLostThisTurn.get(player2.getId())).isEqualTo(5);
+        assertThat(LifeHistory.lifeLost(gd.turnHistory(), player2.getId())).isEqualTo(5);
     }
 
     @Test

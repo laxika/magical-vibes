@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -112,7 +113,7 @@ class PalantirOfOrthancTest extends BaseCardTest {
     void opponentUnableToDrawCanStillChooseForControllerToDraw() {
         Permanent narset = harness.addToBattlefieldAndReturn(player1, new NarsetParterOfVeils());
         narset.setCounterCount(CounterType.LOYALTY, 5);
-        gd.cardsDrawnThisTurn.put(player2.getId(), 1);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 1);
         Card drawn = new SerraAngel();
         prepareTrigger(new GrizzlyBears(), new Shock(), drawn);
         finishScryPuttingCardsOnBottom();
@@ -128,7 +129,7 @@ class PalantirOfOrthancTest extends BaseCardTest {
     void controllerUnableToDrawMustMillAndOpponentLosesLife() {
         Permanent narset = harness.addToBattlefieldAndReturn(player2, new NarsetParterOfVeils());
         narset.setCounterCount(CounterType.LOYALTY, 5);
-        gd.cardsDrawnThisTurn.put(player1.getId(), 1);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 1);
         Card milled = new SerraAngel();
         prepareTrigger(new GrizzlyBears(), new Shock(), milled);
         finishScryPuttingCardsOnBottom();

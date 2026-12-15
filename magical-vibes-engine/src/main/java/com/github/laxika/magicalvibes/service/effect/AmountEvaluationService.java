@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.model.rules.TurnHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
@@ -610,11 +612,11 @@ public class AmountEvaluationService {
                             .sum();
             case PlayersWhoDiscardedThisTurn ignored ->
                     (int) gameData.orderedPlayerIds.stream()
-                            .filter(playerId -> gameData.cardsDiscardedThisTurn.getOrDefault(playerId, 0) > 0)
+                            .filter(playerId -> LibraryHistory.countDiscarded(gameData.turnHistory(), playerId) > 0)
                             .count();
             case PlayersWhoLostLifeThisTurn ignored ->
                     (int) gameData.orderedPlayerIds.stream()
-                            .filter(playerId -> gameData.lifeLostThisTurn.getOrDefault(playerId, 0) > 0)
+                            .filter(playerId -> LifeHistory.lifeLost(gameData.turnHistory(), playerId) > 0)
                             .count();
             case AttachedPermanentColorCount ignored ->
                     attachedPermanentColorCount(gameData, ctx);
@@ -1017,10 +1019,10 @@ public class AmountEvaluationService {
                             : gameData.untappedLandsAtTurnStart.getOrDefault(ctx.targetPermanentId(), 0);
             case CardsDiscardedByTargetPlayerThisTurn ignored ->
                     ctx.targetPermanentId() == null ? 0
-                            : gameData.cardsDiscardedThisTurn.getOrDefault(ctx.targetPermanentId(), 0);
+                            : LibraryHistory.countDiscarded(gameData.turnHistory(), ctx.targetPermanentId());
             case CardsDiscardedOrCycledThisTurn ignored ->
                     ctx.controllerId() == null ? 0
-                            : gameData.cardsDiscardedThisTurn.getOrDefault(ctx.controllerId(), 0);
+                            : LibraryHistory.countDiscarded(gameData.turnHistory(), ctx.controllerId());
             case CardsPutIntoGraveyardByTargetPlayerThisTurn ignored ->
                     ctx.targetPermanentId() == null ? 0
                             : ZoneMoveHistory.countArrivals(gameData.turnHistory(), ctx.targetPermanentId(),
@@ -4406,7 +4408,7 @@ public class AmountEvaluationService {
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            total += gameData.lifeLostThisTurn.getOrDefault(playerId, 0);
+            total += LifeHistory.lifeLost(gameData.turnHistory(), playerId);
         }
         return total;
     }
@@ -4604,7 +4606,7 @@ public class AmountEvaluationService {
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            total += gameData.cardsDrawnThisTurn.getOrDefault(playerId, 0);
+            total += LibraryHistory.cardsDrawn(gameData.turnHistory(), playerId);
         }
         return total;
     }
@@ -4632,7 +4634,7 @@ public class AmountEvaluationService {
         int qualifyingOpponents = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!playerId.equals(ctx.controllerId())
-                    && gameData.cardsDrawnThisTurn.getOrDefault(playerId, 0) >= count.minimum()) {
+                    && LibraryHistory.cardsDrawn(gameData.turnHistory(), playerId) >= count.minimum()) {
                 qualifyingOpponents++;
             }
         }
@@ -4716,7 +4718,7 @@ public class AmountEvaluationService {
         int greatest = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (playerId.equals(ctx.controllerId())) continue;
-            greatest = Math.max(greatest, gameData.cardsDrawnThisTurn.getOrDefault(playerId, 0));
+            greatest = Math.max(greatest, LibraryHistory.cardsDrawn(gameData.turnHistory(), playerId));
         }
         return greatest;
     }
@@ -4853,7 +4855,7 @@ public class AmountEvaluationService {
         int count = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!playerId.equals(ctx.controllerId())
-                    && gameData.lifeLostThisTurn.getOrDefault(playerId, 0) > 0) {
+                    && LifeHistory.lifeLost(gameData.turnHistory(), playerId) > 0) {
                 count++;
             }
         }

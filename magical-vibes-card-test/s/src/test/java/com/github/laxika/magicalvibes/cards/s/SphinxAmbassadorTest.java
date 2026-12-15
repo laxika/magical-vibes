@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
@@ -327,7 +328,7 @@ class SphinxAmbassadorTest extends BaseCardTest {
         // Psychogenic Probe deals 2 to each player who shuffles: only the damaged player does.
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20 - 5 - 2);
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        assertThat(gd.turnHistory().events(LibraryEvent.Searched.class)).isEmpty();
     }
 
     @Test

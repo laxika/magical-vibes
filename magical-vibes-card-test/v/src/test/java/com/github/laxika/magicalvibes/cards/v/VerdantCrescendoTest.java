@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -146,7 +147,7 @@ class VerdantCrescendoTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
         assertThat(gd.playerHands.get(player1.getId())).contains(nissa);
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        assertThat(gd.turnHistory().events(LibraryEvent.Searched.class)).isEmpty();
         // Only Psychogenic Probe's 2 for the one shuffle; no Ob Nixilis trigger.
         harness.assertLife(player1, 28);
     }

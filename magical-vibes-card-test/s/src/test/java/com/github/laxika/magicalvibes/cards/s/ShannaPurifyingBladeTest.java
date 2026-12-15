@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +23,7 @@ class ShannaPurifyingBladeTest extends BaseCardTest {
     void paysUpToLifeGainedAndDrawsCards() {
         harness.addToBattlefield(player1, new ShannaPurifyingBlade());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
         advanceToEndStep(player1);
@@ -44,7 +45,7 @@ class ShannaPurifyingBladeTest extends BaseCardTest {
     void noManaDoesNotPrompt() {
         harness.addToBattlefield(player1, new ShannaPurifyingBlade());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -58,7 +59,7 @@ class ShannaPurifyingBladeTest extends BaseCardTest {
     void onlyTriggersOnControllerEndStep() {
         harness.addToBattlefield(player1, new ShannaPurifyingBlade());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         advanceToEndStep(player2);
@@ -100,7 +101,7 @@ class ShannaPurifyingBladeTest extends BaseCardTest {
     void mayDeclinePayment() {
         harness.addToBattlefield(player1, new ShannaPurifyingBlade());
         harness.setLibrary(player1, List.of(new ShannaPurifyingBlade()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
         advanceToEndStep(player1);
@@ -118,7 +119,7 @@ class ShannaPurifyingBladeTest extends BaseCardTest {
     void opponentsLifeGainDoesNotCount() {
         harness.addToBattlefield(player1, new ShannaPurifyingBlade());
         harness.setLibrary(player1, List.of(new ShannaPurifyingBlade()));
-        gd.lifeGainedThisTurn.put(player2.getId(), 5);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 5);
 
         advanceToEndStep(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
@@ -137,7 +138,7 @@ class ShannaPurifyingBladeTest extends BaseCardTest {
 
         advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.passBothPriorities();
 
@@ -152,7 +153,7 @@ class ShannaPurifyingBladeTest extends BaseCardTest {
     void triggerSurvivesSourceLeaving() {
         harness.addToBattlefield(player1, new ShannaPurifyingBlade());
         harness.setLibrary(player1, List.of(new ShannaPurifyingBlade()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
         advanceToEndStep(player1);

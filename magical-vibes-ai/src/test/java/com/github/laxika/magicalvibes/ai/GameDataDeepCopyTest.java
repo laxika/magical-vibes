@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentActions;
 import com.github.laxika.magicalvibes.service.cast.PerpetualCardCastCostSupport;
@@ -81,6 +82,7 @@ import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.model.rules.RulesEventBatch;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -1630,7 +1632,7 @@ class GameDataDeepCopyTest {
     @DisplayName("Deep copy preserves turn-scoped counters independently")
     void deepCopyPreservesTurnScopedCounters() {
         UUID p1 = player1.getId();
-        gd.lifeLostThisTurn.put(p1, 6);
+        LifeHistoryFixtures.lostLife(gd, p1, 6);
         FloatingCombatRules.skipNext(gd, p1, SkipKind.COMBAT_PHASE, 2);
         gd.lastClashWonByController.put(p1, true);
         gd.permanentTypesCastFromGraveyardThisTurn.put(p1, new HashSet<>(Set.of(CardType.CREATURE)));
@@ -1639,17 +1641,17 @@ class GameDataDeepCopyTest {
         GameData copy = gd.simulationCopy();
 
         // These persist until cleanup, so a copy taken mid-turn must carry them.
-        assertThat(copy.lifeLostThisTurn).containsEntry(p1, 6);
+        assertThat(LifeHistory.lifeLost(copy.turnHistory(), p1)).isEqualTo(6);
         assertThat(copy.skipNextCount(p1, SkipKind.COMBAT_PHASE)).isEqualTo(2);
         assertThat(copy.lastClashWonByController).containsEntry(p1, true);
         assertThat(copy.permanentTypesCastFromGraveyardThisTurn.get(p1)).containsExactly(CardType.CREATURE);
         assertThat(copy.landDropsUsedThisTurn(p1)).isEqualTo(1);
 
         // Independent — simulating a turn must not write back into the real game.
-        copy.lifeLostThisTurn.put(p1, 99);
+        LifeHistoryFixtures.lostLife(copy, p1, 99);
         copy.permanentTypesCastFromGraveyardThisTurn.get(p1).add(CardType.LAND);
         copy.payLandDrop(p1);
-        assertThat(gd.lifeLostThisTurn).containsEntry(p1, 6);
+        assertThat(LifeHistory.lifeLost(gd.turnHistory(), p1)).isEqualTo(6);
         assertThat(gd.landDropsUsedThisTurn(p1)).isEqualTo(1);
         assertThat(gd.permanentTypesCastFromGraveyardThisTurn.get(p1)).containsExactly(CardType.CREATURE);
     }

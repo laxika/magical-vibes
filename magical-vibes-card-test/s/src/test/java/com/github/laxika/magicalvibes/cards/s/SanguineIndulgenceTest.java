@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +22,7 @@ class SanguineIndulgenceTest extends BaseCardTest {
     @Test
     @DisplayName("Costs {3} less when its controller has gained at least 3 life this turn")
     void costReductionAfterGainingThreeLife() {
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
         harness.setHand(player1, List.of(new SanguineIndulgence()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -35,7 +36,7 @@ class SanguineIndulgenceTest extends BaseCardTest {
     @Test
     @DisplayName("Does not get the cost reduction after gaining only 2 life this turn")
     void noCostReductionBelowThreshold() {
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
         harness.setHand(player1, List.of(new SanguineIndulgence()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -131,7 +132,7 @@ class SanguineIndulgenceTest extends BaseCardTest {
 
     @Test
     void opponentsLifeGainDoesNotReduceCost() {
-        gd.lifeGainedThisTurn.put(player2.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 3);
         harness.setHand(player1, List.of(new SanguineIndulgence()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -142,7 +143,7 @@ class SanguineIndulgenceTest extends BaseCardTest {
 
     @Test
     void gainingMoreThanThreeLifeStillRequiresBlackMana() {
-        gd.lifeGainedThisTurn.put(player1.getId(), 5);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 5);
         harness.setHand(player1, List.of(new SanguineIndulgence()));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
@@ -153,7 +154,7 @@ class SanguineIndulgenceTest extends BaseCardTest {
 
     @Test
     void canResolveWithEmptyGraveyardAfterGainingMoreThanThreeLife() {
-        gd.lifeGainedThisTurn.put(player1.getId(), 5);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 5);
         harness.setGraveyard(player1, List.of());
         harness.setHand(player1, List.of(new SanguineIndulgence()));
         harness.addMana(player1, ManaColor.BLACK, 1);

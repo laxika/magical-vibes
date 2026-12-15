@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -59,7 +60,7 @@ class ShoreLurkerTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(graveyardBefore);
-        assertThat(gd.playersWhoSurveilledThisTurn).contains(player1.getId());
+        assertThat(LibraryHistory.surveilled(gd.turnHistory(), player1.getId())).isTrue();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player1, "Shore Lurker");
@@ -84,6 +85,7 @@ class ShoreLurkerTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(topCard);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentTopCard);
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
-        assertThat(gd.playersWhoSurveilledThisTurn).contains(player1.getId()).doesNotContain(player2.getId());
+        assertThat(LibraryHistory.surveilled(gd.turnHistory(), player1.getId())).isTrue();
+        assertThat(LibraryHistory.surveilled(gd.turnHistory(), player2.getId())).isFalse();
     }
 }

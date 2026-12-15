@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.l.LeoninSkyhunter;
 import com.github.laxika.magicalvibes.cards.l.LichsMastery;
 import com.github.laxika.magicalvibes.cards.s.SwordOfFeastAndFamine;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -330,7 +331,7 @@ class TezzeretAgentOfBolasTest extends BaseCardTest {
 
         harness.assertLife(player2, 18);
         harness.assertLife(player1, 22);
-        assertThat(gd.lifeLostThisTurn.get(player2.getId())).isEqualTo(2);
+        assertThat(LifeHistory.lifeLost(gd.turnHistory(), player2.getId())).isEqualTo(2);
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Lich's Mastery");
     }

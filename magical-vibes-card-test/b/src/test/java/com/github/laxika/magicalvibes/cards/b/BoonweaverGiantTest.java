@@ -14,6 +14,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -206,7 +208,7 @@ class BoonweaverGiantTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
         harness.assertLife(player1, 18);
     }
 
@@ -255,7 +257,7 @@ class BoonweaverGiantTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(handAura.getId()));
         resolveAllTriggers();
 
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
         harness.assertLife(player1, 18);
         assertThat(findPermanent(player1, "Marked by Honor").getAttachedTo())
                 .isEqualTo(findPermanent(player1, "Boonweaver Giant").getId());
@@ -275,7 +277,7 @@ class BoonweaverGiantTest extends BaseCardTest {
         assertThat(gd.stack).noneMatch(entry ->
                 entry.getCard().getName().equals("Cosi's Trickster")
                         || entry.getCard().getName().equals("Ob Nixilis, Unshackled"));
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        assertThat(gd.turnHistory().events(LibraryEvent.Searched.class)).isEmpty();
     }
 
     @Test
@@ -297,7 +299,7 @@ class BoonweaverGiantTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryAura);
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        assertThat(gd.turnHistory().events(LibraryEvent.Searched.class)).isEmpty();
         harness.assertLife(player1, 20);
     }
 
@@ -312,7 +314,7 @@ class BoonweaverGiantTest extends BaseCardTest {
         castGiantAndSearch(true);
         harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
 
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName).isEmpty();
     }
 

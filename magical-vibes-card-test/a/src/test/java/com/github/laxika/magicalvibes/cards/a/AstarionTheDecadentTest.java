@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -21,8 +22,8 @@ class AstarionTheDecadentTest extends BaseCardTest {
     void feedMakesTargetOpponentLoseLifeTheyLostThisTurn() {
         harness.addToBattlefield(player1, new AstarionTheDecadent());
         harness.setLife(player2, 20);
-        gd.lifeLostThisTurn.put(player1.getId(), 7);
-        gd.lifeLostThisTurn.put(player2.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 7);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 3);
 
         resolveEndStep(player1);
         harness.handleListChoice(player1, FEED);
@@ -35,7 +36,7 @@ class AstarionTheDecadentTest extends BaseCardTest {
     @Test
     void feedCannotTargetItsController() {
         harness.addToBattlefield(player1, new AstarionTheDecadent());
-        gd.lifeLostThisTurn.put(player2.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 3);
 
         resolveEndStep(player1);
         harness.handleListChoice(player1, FEED);
@@ -48,8 +49,8 @@ class AstarionTheDecadentTest extends BaseCardTest {
     void friendsMakesItsControllerGainLifeTheyGainedThisTurn() {
         harness.addToBattlefield(player1, new AstarionTheDecadent());
         int lifeBefore = gd.getLife(player1.getId());
-        gd.lifeGainedThisTurn.put(player1.getId(), 4);
-        gd.lifeGainedThisTurn.put(player2.getId(), 9);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 9);
 
         resolveEndStep(player1);
         harness.handleListChoice(player1, FRIENDS);

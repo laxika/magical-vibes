@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -22,7 +23,7 @@ class ThoughtStalkerWarlockTest extends BaseCardTest {
     @DisplayName("If the target opponent lost life, you choose a nonland card to discard")
     void targetLostLifeAllowsChoosingNonlandCard() {
         harness.setHand(player2, new ArrayList<>(List.of(new ThoughtStalkerWarlock(), new Forest())));
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         castThoughtStalkerWarlock();
 
         PendingInteraction.RevealedHandChoice choice =
@@ -61,7 +62,7 @@ class ThoughtStalkerWarlockTest extends BaseCardTest {
     void lifeLostAfterTriggeringIsCheckedAtResolution() {
         harness.setHand(player2, List.of(new ThoughtStalkerWarlock(), new Forest()));
         putThoughtStalkerWarlockTriggerOnStack();
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         harness.passBothPriorities();
 
@@ -74,7 +75,7 @@ class ThoughtStalkerWarlockTest extends BaseCardTest {
     @Test
     void gainingLifeDoesNotUndoEarlierLifeLoss() {
         harness.setHand(player2, List.of(new ThoughtStalkerWarlock(), new Forest()));
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.setLife(player2, 21);
 
         castThoughtStalkerWarlock();
@@ -87,7 +88,7 @@ class ThoughtStalkerWarlockTest extends BaseCardTest {
     @Test
     void controllerLifeLossDoesNotUpgradeOpponentsDiscard() {
         harness.setHand(player2, List.of(new ThoughtStalkerWarlock(), new Forest()));
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
 
         castThoughtStalkerWarlock();
 
@@ -99,7 +100,7 @@ class ThoughtStalkerWarlockTest extends BaseCardTest {
     @Test
     void landOnlyHandIsRevealedWithoutDiscardAfterLifeLoss() {
         harness.setHand(player2, List.of(new Forest(), new Forest()));
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         castThoughtStalkerWarlock();
 
@@ -114,7 +115,7 @@ class ThoughtStalkerWarlockTest extends BaseCardTest {
     @ValueSource(ints = {0, 1})
     void emptyHandCompletesEitherBranch(int lifeLost) {
         harness.setHand(player2, List.of());
-        gd.lifeLostThisTurn.put(player2.getId(), lifeLost);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), lifeLost);
 
         castThoughtStalkerWarlock();
 

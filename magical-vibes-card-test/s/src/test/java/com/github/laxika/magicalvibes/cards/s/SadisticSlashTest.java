@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
@@ -69,7 +70,7 @@ class SadisticSlashTest extends BaseCardTest {
         SadisticSlash card = new SadisticSlash();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(card));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(card.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), card);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -100,7 +101,7 @@ class SadisticSlashTest extends BaseCardTest {
         Permanent firstTarget = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent secondTarget = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(card));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(card.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), card);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -120,7 +121,7 @@ class SadisticSlashTest extends BaseCardTest {
         SadisticSlash card = new SadisticSlash();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(card));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(card.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), card);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UPKEEP);
         harness.clearPriorityPassed();
@@ -140,7 +141,7 @@ class SadisticSlashTest extends BaseCardTest {
         SadisticSlash card = new SadisticSlash();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(card));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(card.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), card);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();

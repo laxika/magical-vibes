@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +20,7 @@ class LiciaSanguineTribuneTest extends BaseCardTest {
     @Test
     @DisplayName("Costs one less to cast for each life gained by its controller this turn")
     void costReductionUsesControllersLifeGain() {
-        gd.lifeGainedThisTurn.put(player1.getId(), 4);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
         harness.setHand(player1, List.of(new LiciaSanguineTribune()));
         addColoredMana(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -33,7 +34,7 @@ class LiciaSanguineTribuneTest extends BaseCardTest {
     @Test
     @DisplayName("Opponent life gain does not reduce the casting cost")
     void costReductionIgnoresOpponentsLifeGain() {
-        gd.lifeGainedThisTurn.put(player2.getId(), 4);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 4);
         harness.setHand(player1, List.of(new LiciaSanguineTribune()));
         addColoredMana(player1);
 

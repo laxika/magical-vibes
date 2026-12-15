@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -62,7 +63,7 @@ class HeliodTheRadiantDawnTest extends BaseCardTest {
     @Test
     void warpedEclipseGrantsFlashAndReducesCostsByCardsOpponentsDrew() {
         addTransformedHeliod();
-        gd.cardsDrawnThisTurn.put(player2.getId(), 2);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 2);
         harness.setHand(player1, List.of(new Divination()));
         harness.addMana(player1, ManaColor.BLUE, 1);
 
@@ -185,8 +186,8 @@ class HeliodTheRadiantDawnTest extends BaseCardTest {
     @Test
     void controllersDrawsDoNotReduceSpellCosts() {
         addTransformedHeliod();
-        gd.cardsDrawnThisTurn.put(player1.getId(), 5);
-        gd.cardsDrawnThisTurn.put(player2.getId(), 0);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 5);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 0);
         harness.setHand(player1, List.of(new Divination()));
         harness.addMana(player1, ManaColor.BLUE, 1);
 
@@ -198,7 +199,7 @@ class HeliodTheRadiantDawnTest extends BaseCardTest {
     @Test
     void reductionDoesNotPayColoredManaEvenWhenOpponentsDrewManyCards() {
         addTransformedHeliod();
-        gd.cardsDrawnThisTurn.put(player2.getId(), 10);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 10);
         harness.setHand(player1, List.of(new Divination()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
@@ -210,7 +211,7 @@ class HeliodTheRadiantDawnTest extends BaseCardTest {
     @Test
     void drawsBeforeTransformationCountForCostReduction() {
         addHeliod();
-        gd.cardsDrawnThisTurn.put(player2.getId(), 2);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -226,7 +227,7 @@ class HeliodTheRadiantDawnTest extends BaseCardTest {
     @Test
     void opponentDoesNotReceiveTheCostReduction() {
         addTransformedHeliod();
-        gd.cardsDrawnThisTurn.put(player1.getId(), 5);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 5);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player2, List.of(new Divination()));

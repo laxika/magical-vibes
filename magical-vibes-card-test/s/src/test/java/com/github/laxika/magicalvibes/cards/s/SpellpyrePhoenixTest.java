@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.r.RakingClaws;
 import com.github.laxika.magicalvibes.cards.y.YokedPlowbeast;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -47,7 +48,7 @@ class SpellpyrePhoenixTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(TurnStep.END_STEP);
 
-        assertThat(gd.cardsCycledThisTurn.get(player1.getId())).isEqualTo(2);
+        assertThat(LibraryHistory.countCycled(gd.turnHistory(), player1.getId())).isEqualTo(2);
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player1.getId())).extracting(card -> card.getId()).contains(phoenix.getId());
         harness.assertNotInGraveyard(player1, "Spellpyre Phoenix");

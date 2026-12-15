@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -46,7 +47,7 @@ class DeadRevelsTest extends BaseCardTest {
     @Test
     @DisplayName("Casting for spectacle uses {1}{B} after an opponent loses life")
     void spectacleUsesAlternateCost() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.setHand(player1, List.of(new DeadRevels()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -142,7 +143,7 @@ class DeadRevelsTest extends BaseCardTest {
     @Test
     @DisplayName("The caster's life loss does not enable spectacle")
     void ownLifeLossDoesNotEnableSpectacle() {
-        gd.lifeLostThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 3);
         harness.setHand(player1, List.of(new DeadRevels()));
         harness.addMana(player1, ManaColor.BLACK, 2);
 
@@ -154,7 +155,7 @@ class DeadRevelsTest extends BaseCardTest {
     @DisplayName("Spectacle returns creatures using the alternate cost")
     void spectacleReturnsCreatures() {
         Card creature = new GrizzlyBears();
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.setGraveyard(player1, List.of(creature));
         harness.setHand(player1, List.of(new DeadRevels()));
         harness.addMana(player1, ManaColor.BLACK, 1);

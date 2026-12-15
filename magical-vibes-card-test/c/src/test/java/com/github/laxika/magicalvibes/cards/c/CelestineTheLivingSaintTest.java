@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +27,7 @@ class CelestineTheLivingSaintTest extends BaseCardTest {
         Card legal = new GrizzlyBears();
         Card tooExpensive = new HillGiant();
         harness.setGraveyard(player1, List.of(legal, tooExpensive));
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
 
@@ -67,7 +68,7 @@ class CelestineTheLivingSaintTest extends BaseCardTest {
     void doesNotOfferCreatureAboveLifeGainedLimit() {
         harness.addToBattlefield(player1, new CelestineTheLivingSaint());
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
 
@@ -81,7 +82,7 @@ class CelestineTheLivingSaintTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CelestineTheLivingSaint());
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player1);
         harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
@@ -116,7 +117,7 @@ class CelestineTheLivingSaintTest extends BaseCardTest {
         Card opponentsCard = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(ownCard));
         harness.setGraveyard(player2, List.of(opponentsCard));
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player1);
 
@@ -156,7 +157,7 @@ class CelestineTheLivingSaintTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CelestineTheLivingSaint());
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player1);
         harness.handleMultipleCardsChosen(player1, List.of(target.getId()));

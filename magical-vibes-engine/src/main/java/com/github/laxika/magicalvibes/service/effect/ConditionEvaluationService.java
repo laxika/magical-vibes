@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
@@ -724,19 +726,18 @@ public class ConditionEvaluationService {
             case CardDiscardedThisTurn ignored ->
                     ctx.controllerId() != null
                             && ctx.sourceCard() != null
-                            && gameData.cardsDiscardedOrCycledThisTurn
-                            .getOrDefault(ctx.controllerId(), Set.of())
-                            .contains(ctx.sourceCard().getId());
+                            && LibraryHistory.discardedAndInGraveyard(gameData.turnHistory(), ctx.controllerId(),
+                            ctx.sourceCard().getId());
             case AnOpponentDiscardedCardThisTurn ignored ->
                     ctx.controllerId() != null
                             && gameData.orderedPlayerIds.stream()
                             .anyMatch(playerId -> !playerId.equals(ctx.controllerId())
-                                    && gameData.cardsDiscardedThisTurn.getOrDefault(playerId, 0) > 0);
+                                    && LibraryHistory.countDiscarded(gameData.turnHistory(), playerId) > 0);
             case ControllerDiscardedCardThisTurn ignored ->
                     ctx.controllerId() != null
-                            && gameData.cardsDiscardedThisTurn.getOrDefault(ctx.controllerId(), 0) > 0;
+                            && LibraryHistory.countDiscarded(gameData.turnHistory(), ctx.controllerId()) > 0;
             case AnyPlayerDiscardedCardThisTurn ignored ->
-                    gameData.cardsDiscardedThisTurn.values().stream().anyMatch(count -> count > 0);
+                    LibraryHistory.anyDiscarded(gameData.turnHistory());
             case SourceEnteredThisTurn ignored ->
                     sourceEnteredThisTurn(gameData, ctx);
             case SourceEnteredBattlefieldThisTurn ignored -> {
@@ -1277,7 +1278,7 @@ public class ConditionEvaluationService {
                     ctx.targetId() != null && gameData.getLife(ctx.targetId()) <= c.threshold();
             case TargetPlayerLostLifeThisTurn c ->
                     ctx.targetId() != null
-                            && gameData.lifeLostThisTurn.getOrDefault(ctx.targetId(), 0) >= c.minimumAmount();
+                            && LifeHistory.lifeLost(gameData.turnHistory(), ctx.targetId()) >= c.minimumAmount();
             case TargetPlayerHasRadCounters ignored ->
                     ctx.targetId() != null
                             && gameData.playerRadCounters.getOrDefault(ctx.targetId(), 0) > 0;
@@ -1477,7 +1478,7 @@ public class ConditionEvaluationService {
                     ctx.controllerId() != null
                             && gameData.orderedPlayerIds.stream()
                             .filter(playerId -> !playerId.equals(ctx.controllerId()))
-                            .anyMatch(gameData.playersWhoSearchedLibraryThisTurn::contains);
+                            .anyMatch(playerId -> LibraryHistory.searched(gameData.turnHistory(), playerId));
             case PermanentPutIntoYourHandFromBattlefieldThisTurn ignored ->
                     ctx.controllerId() != null
                             && DepartureHistory.departures(gameData.turnHistory())
@@ -1586,7 +1587,7 @@ public class ConditionEvaluationService {
                             >= Math.max(1, c.minimumCreatures());
             case ControllerDrewAtLeastCardsThisTurn c ->
                     ctx.controllerId() != null
-                            && gameData.cardsDrawnThisTurn.getOrDefault(ctx.controllerId(), 0) >= c.minimum();
+                            && LibraryHistory.cardsDrawn(gameData.turnHistory(), ctx.controllerId()) >= c.minimum();
             case ControllerDrewAtLeastCardsLastTurn c ->
                     ctx.controllerId() != null
                             && gameData.cardsDrawnLastTurn.getOrDefault(ctx.controllerId(), 0) >= c.minimum();
@@ -1595,10 +1596,10 @@ public class ConditionEvaluationService {
                             ctx.controllerId(), card -> card.getSubtypes().contains(c.subtype())) >= c.minimum();
             case ControllerSurveiledThisTurn ignored ->
                     ctx.controllerId() != null
-                            && gameData.playersWhoSurveilledThisTurn.contains(ctx.controllerId());
+                            && LibraryHistory.surveilled(gameData.turnHistory(), ctx.controllerId());
             case ControllerScriedThisTurn ignored ->
                     ctx.controllerId() != null
-                            && gameData.playersWhoScriedThisTurn.contains(ctx.controllerId());
+                            && LibraryHistory.scried(gameData.turnHistory(), ctx.controllerId());
             case SelfDealtDamageToOpponentThisTurn ignored ->
                     sourceDealtDamageToOpponentThisTurn(gameData, ctx);
             case SourceDealtDamageToTargetPlayerThisTurn c -> {
@@ -1634,10 +1635,10 @@ public class ConditionEvaluationService {
                     didAnyOpponentLoseLifeLastTurn(gameData, ctx.controllerId());
             case ControllerDidntLoseLifeThisTurn ignored ->
                     ctx.controllerId() != null
-                            && gameData.lifeLostThisTurn.getOrDefault(ctx.controllerId(), 0) <= 0;
+                            && LifeHistory.lifeLost(gameData.turnHistory(), ctx.controllerId()) <= 0;
             case ControllerLostLifeThisTurn c ->
                     ctx.controllerId() != null
-                            && gameData.lifeLostThisTurn.getOrDefault(ctx.controllerId(), 0)
+                            && LifeHistory.lifeLost(gameData.turnHistory(), ctx.controllerId())
                             >= Math.max(1, c.minimumAmount());
             case ControllerLostLifeLastTurn ignored ->
                     ctx.controllerId() != null
@@ -1694,7 +1695,7 @@ public class ConditionEvaluationService {
                             && gameData.getCardsCycledThisGameByNameCount(ctx.controllerId(), c.cardName()) >= c.minimum();
             case ControllerCycledAtLeastCardsThisTurn c ->
                     ctx.controllerId() != null
-                            && gameData.cardsCycledThisTurn.getOrDefault(ctx.controllerId(), 0) >= c.minimum();
+                            && LibraryHistory.countCycled(gameData.turnHistory(), ctx.controllerId()) >= c.minimum();
             case ControllerCastSpellThisTurn c ->
                     ctx.controllerId() != null && gameQueryService.hasControllerCastAnotherSpellThisTurn(
                             gameData, ctx.controllerId(), null, c.filter(), c.fromHandOnly());
@@ -4898,7 +4899,7 @@ public class ConditionEvaluationService {
         if (controllerId == null) return false;
         return gameData.orderedPlayerIds.stream()
                 .filter(playerId -> !playerId.equals(controllerId))
-                .anyMatch(playerId -> gameData.cardsDrawnThisTurn.getOrDefault(playerId, 0) >= minimum);
+                .anyMatch(playerId -> LibraryHistory.cardsDrawn(gameData.turnHistory(), playerId) >= minimum);
     }
 
     /**
@@ -4916,7 +4917,7 @@ public class ConditionEvaluationService {
         if (controllerId == null) return false;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (playerId.equals(controllerId)) continue;
-            int lost = gameData.lifeLostThisTurn.getOrDefault(playerId, 0);
+            int lost = LifeHistory.lifeLost(gameData.turnHistory(), playerId);
             if (lost >= Math.max(1, minimumAmount)) {
                 return true;
             }
@@ -4946,7 +4947,7 @@ public class ConditionEvaluationService {
     private boolean didAnyPlayerLoseLifeThisTurn(GameData gameData, int minimumAmount) {
         int threshold = Math.max(1, minimumAmount);
         return gameData.orderedPlayerIds.stream()
-                .anyMatch(playerId -> gameData.lifeLostThisTurn.getOrDefault(playerId, 0) >= threshold);
+                .anyMatch(playerId -> LifeHistory.lifeLost(gameData.turnHistory(), playerId) >= threshold);
     }
 
     private boolean didAnyPlayerReceiveCombatDamageAtLeast(GameData gameData, int minimumAmount) {

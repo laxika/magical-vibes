@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -136,7 +137,7 @@ class ScrollRackTest extends BaseCardTest {
         Card giant = new LowlandGiant();
         harness.setHand(player1, List.of(pegasus, giant));
         harness.setLibrary(player1, List.of());
-        int drawsBefore = gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0);
+        int drawsBefore = LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId());
 
         activateScrollRack();
         harness.handleMultipleCardsChosen(player1, List.of(pegasus.getId(), giant.getId()));
@@ -144,7 +145,7 @@ class ScrollRackTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(giant, pegasus);
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isEqualTo(drawsBefore);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(drawsBefore);
         assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
@@ -195,7 +196,7 @@ class ScrollRackTest extends BaseCardTest {
         Card kithkin = new KithkinBrinefarer();
         harness.setHand(player1, List.of(pegasus));
         harness.setLibrary(player1, List.of(kithkin));
-        int drawsBefore = gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0);
+        int drawsBefore = LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId());
 
         activateScrollRack();
         harness.handleMultipleCardsChosen(player1, List.of(pegasus.getId()));
@@ -205,7 +206,7 @@ class ScrollRackTest extends BaseCardTest {
                 .allMatch(card -> card.getName().equals("Kithkin Brinefarer"))
                 .anyMatch(card -> !card.getId().equals(kithkin.getId()));
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(pegasus);
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isEqualTo(drawsBefore);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(drawsBefore);
     }
 
     @Test

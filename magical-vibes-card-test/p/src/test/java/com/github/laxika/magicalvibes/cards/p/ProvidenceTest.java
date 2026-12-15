@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
@@ -28,7 +29,7 @@ class ProvidenceTest extends BaseCardTest {
 
         harness.assertLife(player1, 26);
         harness.assertLife(player2, 20);
-        assertThat(gd.lifeGainedThisTurn.get(player1.getId())).isEqualTo(19);
+        assertThat(LifeHistory.lifeGained(gd.turnHistory(), player1.getId())).isEqualTo(19);
         harness.assertInGraveyard(player1, "Providence");
     }
 
@@ -50,7 +51,7 @@ class ProvidenceTest extends BaseCardTest {
 
         openingHarness.assertLife(openingPlayer, 26);
         openingHarness.assertLife(openingHarness.getPlayer2(), 20);
-        assertThat(openingHarness.getGameData().lifeGainedThisTurn.get(openingPlayer.getId())).isEqualTo(17);
+        assertThat(LifeHistory.lifeGained(openingHarness.getGameData().turnHistory(), openingPlayer.getId())).isEqualTo(17);
     }
 
     @Test
@@ -82,7 +83,7 @@ class ProvidenceTest extends BaseCardTest {
 
         harness.assertLife(player1, 26);
         harness.assertLife(player2, 20);
-        assertThat(gd.lifeGainedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LifeHistory.lifeGained(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test
@@ -95,7 +96,7 @@ class ProvidenceTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
 
         harness.assertLife(player1, 26);
-        assertThat(gd.lifeGainedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LifeHistory.lifeGained(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test

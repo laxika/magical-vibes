@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.y.YavimayaScion;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -51,7 +52,7 @@ class StonehewerGiantTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).contains(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 

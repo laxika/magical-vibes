@@ -15,6 +15,8 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -246,7 +248,7 @@ class JaceArchitectOfThoughtTest extends BaseCardTest {
         harness.handleCardChosen(player1, -1);
         harness.handleCardChosen(player1, -1);
 
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
     }
 
     @Test
@@ -270,7 +272,7 @@ class JaceArchitectOfThoughtTest extends BaseCardTest {
         assertThat(search.params().targetPlayerId()).isEqualTo(player2.getId());
         assertThat(search.params().cards()).containsExactly(opponentBears);
         assertThat(gd.playerDecks.get(player1.getId())).contains(deepShock);
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).contains(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
     }
 
     @Test
@@ -292,7 +294,7 @@ class JaceArchitectOfThoughtTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(ownShock);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentBears);
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        assertThat(gd.turnHistory().events(LibraryEvent.Searched.class)).isEmpty();
         // "Then that player shuffles" still happens: Psychogenic Probe deals 2 to each shuffling player.
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 18);

@@ -14,6 +14,8 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -201,7 +203,7 @@ class ShardConvergenceTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId()).stream().map(Card::getName))
                 .containsExactlyInAnyOrder("Plains", "Swamp");
         harness.assertLife(player1, 20);
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
     }
 
     @Test
@@ -233,7 +235,7 @@ class ShardConvergenceTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        assertThat(gd.turnHistory().events(LibraryEvent.Searched.class)).isEmpty();
         // Only Psychogenic Probe's 2 for the one shuffle; no Ob Nixilis trigger.
         harness.assertLife(player1, 28);
         harness.assertInGraveyard(player1, "Shard Convergence");

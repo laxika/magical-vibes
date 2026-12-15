@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -18,8 +19,8 @@ class ReapersScytheTest extends BaseCardTest {
     @Test
     void addsOneSoulCounterForEachPlayerWhoLostLifeThisTurn() {
         Permanent scythe = harness.addToBattlefieldAndReturn(player1, new ReapersScythe());
-        gd.lifeLostThisTurn.put(player1.getId(), 3);
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -85,7 +86,7 @@ class ReapersScytheTest extends BaseCardTest {
     @Test
     void doesNotTriggerDuringOpponentsEndStep() {
         Permanent scythe = harness.addToBattlefieldAndReturn(player1, new ReapersScythe());
-        gd.lifeLostThisTurn.put(player2.getId(), 5);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 5);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
 
@@ -104,7 +105,7 @@ class ReapersScytheTest extends BaseCardTest {
         harness.passUntil(TurnStep.END_STEP);
         assertThat(gd.stack).hasSize(1);
 
-        gd.lifeLostThisTurn.put(player2.getId(), 7);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 7);
         resolveAllTriggers();
 
         assertThat(scythe.getCounterCount(CounterType.SOUL)).isEqualTo(3);

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.f.FlametongueYearling;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -214,7 +215,7 @@ class SwordOfHearthAndHomeTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Grizzly Bears")).hasSize(1).doesNotContain(creature);
         assertThat(gd.playerDecks.get(player1.getId())).contains(forest);
         harness.assertNotOnBattlefield(player1, "Forest");
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).contains(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
     }
 
     private Permanent addSwordReady() {

@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.mockito.InOrder;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -2126,7 +2127,7 @@ class StepTriggerServiceTest {
             card.addTrigger(Triggers.endStep(ActivePlayer.ANY), new ConditionalEffect(
                     new OpponentLostLifeThisTurn(3), new MayEffect(new GainLifeEffect(1), "Draw?")));
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
-            gd.lifeLostThisTurn.put(player2Id, 3);
+            LifeHistoryFixtures.lostLife(gd, player2Id, 3);
 
             sut.handleEndStepTriggers(gd);
 
@@ -2141,7 +2142,7 @@ class StepTriggerServiceTest {
             card.addTrigger(Triggers.endStep(ActivePlayer.ANY), TriggerOptions.DEFAULT.withInterveningIf(new OpponentLostLifeThisTurn(3)),
                     new MayEffect(new GainLifeEffect(1), "Draw?"));
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
-            gd.lifeLostThisTurn.put(player2Id, 2);
+            LifeHistoryFixtures.lostLife(gd, player2Id, 2);
 
             sut.handleEndStepTriggers(gd);
 
@@ -2747,7 +2748,7 @@ class StepTriggerServiceTest {
             card.addTrigger(Triggers.postcombatMainPhase(ActivePlayer.YOU), TriggerOptions.DEFAULT.withInterveningIf(effect.condition()), effect.wrapped());
             Permanent perm = new Permanent(card);
             gd.playerBattlefields.get(player1Id).add(perm);
-            gd.lifeGainedThisTurn.put(player1Id, 1);
+            LifeHistoryFixtures.gainedLife(gd, player1Id, 1);
 
             sut.handlePostcombatMainTriggers(gd);
 
@@ -2763,7 +2764,7 @@ class StepTriggerServiceTest {
             card.addTrigger(Triggers.postcombatMainPhase(ActivePlayer.YOU), effect);
             Permanent perm = new Permanent(card);
             gd.playerBattlefields.get(player1Id).add(perm);
-            gd.lifeGainedThisTurn.put(player1Id, 2);
+            LifeHistoryFixtures.gainedLife(gd, player1Id, 2);
 
             sut.handlePostcombatMainTriggers(gd);
 

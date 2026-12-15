@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +19,7 @@ class FlamecacheGeckoTest extends BaseCardTest {
     void controllerLifeLossDoesNotEnableManaTrigger() {
         harness.forceActivePlayer(player1);
         harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.PRECOMBAT_MAIN);
-        gd.lifeLostThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 3);
 
         harness.castFromHand(player1, new FlamecacheGecko(), "{1}{R}");
         harness.passBothPriorities();
@@ -36,7 +37,7 @@ class FlamecacheGeckoTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
@@ -46,7 +47,7 @@ class FlamecacheGeckoTest extends BaseCardTest {
     void manaTriggerUsesStackAndAlwaysAddsOnlyOneOfEachColor() {
         harness.forceActivePlayer(player1);
         harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.PRECOMBAT_MAIN);
-        gd.lifeLostThisTurn.put(player2.getId(), 7);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 7);
         harness.castFromHand(player1, new FlamecacheGecko(), "{1}{R}");
         harness.passBothPriorities();
 
@@ -90,7 +91,7 @@ class FlamecacheGeckoTest extends BaseCardTest {
     void addsManaAfterOpponentLostLife() {
         harness.forceActivePlayer(player1);
         harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.PRECOMBAT_MAIN);
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.castFromHand(player1, new FlamecacheGecko(), "{1}{R}");
         harness.passBothPriorities();
         harness.passBothPriorities();

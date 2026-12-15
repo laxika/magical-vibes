@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.v.Vandalblast;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -33,7 +34,7 @@ class YennettCrypticSovereignTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
         harness.handleCardChosen(player1, 0);
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Llanowar Elves");
@@ -55,7 +56,7 @@ class YennettCrypticSovereignTest extends BaseCardTest {
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == topCard
                 && player2.getId().equals(entry.getTargetId()));
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test
@@ -70,7 +71,7 @@ class YennettCrypticSovereignTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -85,7 +86,7 @@ class YennettCrypticSovereignTest extends BaseCardTest {
         harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -100,7 +101,7 @@ class YennettCrypticSovereignTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
         harness.assertNotOnBattlefield(player1, "Forest");
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -128,7 +129,7 @@ class YennettCrypticSovereignTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -144,7 +145,7 @@ class YennettCrypticSovereignTest extends BaseCardTest {
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == topCard);
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
     }
 
     private void addReadyYennett() {

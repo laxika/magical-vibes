@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +26,7 @@ class AngelicAccordTest extends BaseCardTest {
     @DisplayName("Creates a 4/4 white flying Angel token when you gained 4 life this turn")
     void createsAngelTokenOnFourLifeGained() {
         harness.addToBattlefield(player1, new AngelicAccord());
-        gd.lifeGainedThisTurn.put(player1.getId(), 4);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
 
         advanceToEndStep(player1);
         assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
@@ -45,7 +46,7 @@ class AngelicAccordTest extends BaseCardTest {
     @DisplayName("Creates a token when you gained more than 4 life this turn")
     void createsAngelTokenOnMoreThanFourLifeGained() {
         harness.addToBattlefield(player1, new AngelicAccord());
-        gd.lifeGainedThisTurn.put(player1.getId(), 7);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 7);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -57,7 +58,7 @@ class AngelicAccordTest extends BaseCardTest {
     @DisplayName("Creates no token when you gained fewer than 4 life this turn")
     void noTokenBelowThreshold() {
         harness.addToBattlefield(player1, new AngelicAccord());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -82,7 +83,7 @@ class AngelicAccordTest extends BaseCardTest {
     @DisplayName("Triggers on each end step, including the opponent's")
     void triggersOnOpponentEndStep() {
         harness.addToBattlefield(player1, new AngelicAccord());
-        gd.lifeGainedThisTurn.put(player1.getId(), 4);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
 
         advanceToEndStep(player2);
         harness.passBothPriorities();
@@ -94,7 +95,7 @@ class AngelicAccordTest extends BaseCardTest {
     @DisplayName("Life gained by the opponent does not trigger your Angelic Accord")
     void opponentLifeGainDoesNotTrigger() {
         harness.addToBattlefield(player1, new AngelicAccord());
-        gd.lifeGainedThisTurn.put(player2.getId(), 8);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 8);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -143,7 +144,7 @@ class AngelicAccordTest extends BaseCardTest {
     void multipleAccordsEachTriggerOnce() {
         harness.addToBattlefield(player1, new AngelicAccord());
         harness.addToBattlefield(player1, new AngelicAccord());
-        gd.lifeGainedThisTurn.put(player1.getId(), 12);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 12);
 
         advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(2);
@@ -157,7 +158,7 @@ class AngelicAccordTest extends BaseCardTest {
     @DisplayName("Losing life after qualifying does not undo the trigger")
     void lowerLifeTotalDoesNotUndoLifeGained() {
         harness.addToBattlefield(player1, new AngelicAccord());
-        gd.lifeGainedThisTurn.put(player1.getId(), 4);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
 
         advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);

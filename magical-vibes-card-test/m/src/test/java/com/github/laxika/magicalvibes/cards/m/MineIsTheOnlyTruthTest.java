@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.service.turn.StepTriggerService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -84,7 +85,7 @@ class MineIsTheOnlyTruthTest extends BaseCardTest {
     @Test
     void drawingThisTurnDoesNotSatisfyLastTurnCondition() {
         MineIsTheOnlyTruth scheme = addFaceUpScheme();
-        gd.cardsDrawnThisTurn.put(player1.getId(), 1);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 1);
 
         beginUpkeepAndCollectTriggers(player1);
 

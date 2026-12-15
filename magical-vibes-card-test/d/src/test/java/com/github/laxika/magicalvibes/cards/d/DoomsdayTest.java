@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.model.InteractionOptions;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -290,7 +292,7 @@ class DoomsdayTest extends BaseCardTest {
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(0, 1)));
         resolveAllTriggers();
 
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
         // Half of 40 for Doomsday, then 10 for the one Ob Nixilis trigger.
         harness.assertLife(player1, 10);
     }
@@ -310,7 +312,7 @@ class DoomsdayTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(graveyardCard.getId()));
         resolveAllTriggers();
 
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        assertThat(gd.turnHistory().events(LibraryEvent.Searched.class)).isEmpty();
         harness.assertLife(player1, 10);
     }
 

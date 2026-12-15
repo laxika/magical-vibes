@@ -14,12 +14,14 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -236,14 +238,14 @@ class ExileFreeCastQueueSupportTest {
         @DisplayName("Abandoning a cast whose mana was paid with life gives its caster that life back")
         void abandoningACastWhoseManaWasPaidWithLifeGivesTheLifeBack() {
             gd.playerLifeTotals.put(PLAYER_ID, 16);
-            gd.lifeLostThisTurn.put(PLAYER_ID, 4);
+            LifeHistoryFixtures.lostLife(gd, PLAYER_ID, 4);
             GameData.PausedGraveyardCast paused = gd.pausedGraveyardCasts.get(card.getId());
             gd.pausedGraveyardCasts.put(card.getId(), paused.withManaPaid(new ManaPool(), List.of(), 4));
 
             support.abandonGraveyardCast(gd, paused.cast(), " can't be cast because its additional cost can't be paid.");
 
             assertThat(gd.getLife(PLAYER_ID)).isEqualTo(20);
-            assertThat(gd.lifeLostThisTurn).doesNotContainKey(PLAYER_ID);
+            assertThat(LifeHistory.lifeLost(gd.turnHistory(), PLAYER_ID)).isZero();
         }
 
         @Test

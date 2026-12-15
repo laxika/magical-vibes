@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -195,7 +196,7 @@ class SettleTheWreckageTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards()).isEmpty();
         harness.handleCardChosen(player2, -1);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).contains(player2.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player2.getId())).isTrue();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("library is shuffled"));
     }
 
@@ -213,7 +214,7 @@ class SettleTheWreckageTest extends BaseCardTest {
         // Creature is exiled; searching an empty library finds nothing and shows nothing, so no choice is offered
         assertThat(exiledCardsOwnedBy(player2)).hasSize(1);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).doesNotContain(player2.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player2.getId())).isFalse();
     }
 
     @Test
@@ -311,7 +312,7 @@ class SettleTheWreckageTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards()).isEmpty();
         harness.handleCardChosen(player2, -1);
 
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).contains(player2.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player2.getId())).isTrue();
         assertThat(exiledCardsOwnedBy(player2)).hasSize(1);
     }
 

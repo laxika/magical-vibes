@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.CantSearchLibrariesEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -388,7 +389,7 @@ assertThat(maySearch().playerId()).isEqualTo(player2.getId());
         harness.handleMayAbilityChosen(player2, false);
         resolveAllTriggers();
 
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
     }
 
     @Test
@@ -409,7 +410,7 @@ assertThat(maySearch().playerId()).isEqualTo(player2.getId());
         resolveAllTriggers();
 
         assertThat(maySearch()).isNull();
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 20);
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(3);

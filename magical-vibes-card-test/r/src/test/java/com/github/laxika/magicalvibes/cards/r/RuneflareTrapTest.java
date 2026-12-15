@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -95,7 +96,7 @@ class RuneflareTrapTest extends BaseCardTest {
     void twoOpponentDrawsDoNotUnlockAlternateCost() {
         harness.setHand(player1, List.of(new RuneflareTrap()));
         harness.addMana(player1, ManaColor.RED, 1);
-        gd.cardsDrawnThisTurn.put(player2.getId(), 2);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 2);
 
         assertThatThrownBy(() -> harness.castInstantWithAlternateCost(
                 player1, 0, player2.getId(), List.of()))
@@ -106,7 +107,7 @@ class RuneflareTrapTest extends BaseCardTest {
     void casterDrawsDoNotUnlockAlternateCost() {
         harness.setHand(player1, List.of(new RuneflareTrap()));
         harness.addMana(player1, ManaColor.RED, 1);
-        gd.cardsDrawnThisTurn.put(player1.getId(), 3);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 3);
 
         assertThatThrownBy(() -> harness.castInstantWithAlternateCost(
                 player1, 0, player2.getId(), List.of()))
@@ -117,7 +118,7 @@ class RuneflareTrapTest extends BaseCardTest {
     void exactlyThreeOpponentDrawsAllowAlternateCostWhileTargetingCaster() {
         harness.setHand(player1, List.of(new RuneflareTrap(), new RuneflareTrap()));
         harness.addMana(player1, ManaColor.RED, 1);
-        gd.cardsDrawnThisTurn.put(player2.getId(), 3);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 3);
 
         harness.castInstantWithAlternateCost(player1, 0, player1.getId(), List.of());
         harness.passBothPriorities();

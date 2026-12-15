@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -43,7 +44,7 @@ class MoseoVeinsNewDeanTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MoseoVeinsNewDean());
         GrizzlyBears bears = new GrizzlyBears(); // mana value 2
         harness.setGraveyard(player1, List.of(bears));
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
 
@@ -66,7 +67,7 @@ class MoseoVeinsNewDeanTest extends BaseCardTest {
     void creatureAboveLifeGainedNotValid() {
         harness.addToBattlefield(player1, new MoseoVeinsNewDean());
         harness.setGraveyard(player1, List.of(new GrizzlyBears())); // mana value 2
-        gd.lifeGainedThisTurn.put(player1.getId(), 1); // only 1 life gained
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1); // only 1 life gained
 
         advanceToEndStep(player1);
 
@@ -94,7 +95,7 @@ class MoseoVeinsNewDeanTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MoseoVeinsNewDean());
         GrizzlyBears bears = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(bears));
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
@@ -130,7 +131,7 @@ class MoseoVeinsNewDeanTest extends BaseCardTest {
     void infusionDoesNotTriggerOnOpponentsEndStep() {
         harness.addToBattlefield(player1, new MoseoVeinsNewDean());
         harness.setGraveyard(player1, List.of(new MoseoVeinsNewDean()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player2);
 
@@ -143,7 +144,7 @@ class MoseoVeinsNewDeanTest extends BaseCardTest {
     void opponentsLifeGainDoesNotEnableInfusion() {
         harness.addToBattlefield(player1, new MoseoVeinsNewDean());
         harness.setGraveyard(player1, List.of(new MoseoVeinsNewDean()));
-        gd.lifeGainedThisTurn.put(player2.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 3);
 
         advanceToEndStep(player1);
 
@@ -176,7 +177,7 @@ class MoseoVeinsNewDeanTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MoseoVeinsNewDean());
         GrizzlyBears bears = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(bears));
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player1);
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));

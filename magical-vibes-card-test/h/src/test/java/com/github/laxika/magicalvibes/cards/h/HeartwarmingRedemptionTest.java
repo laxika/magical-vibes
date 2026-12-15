@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -55,7 +56,7 @@ class HeartwarmingRedemptionTest extends BaseCardTest {
     void restrictedDrawsReduceLifeGain() {
         harness.addToBattlefieldAndReturn(player2, new NarsetParterOfVeils())
                 .setCounterCount(CounterType.LOYALTY, 5);
-        gd.cardsDrawnThisTurn.put(player1.getId(), 0);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 0);
         Island drawn = new Island();
         Island remaining = new Island();
         Island last = new Island();

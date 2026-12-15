@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -39,7 +40,7 @@ class RowanScholarOfSparksTest extends BaseCardTest {
     @Test
     void rowanDealsThreeDamageAfterThreeDraws() {
         addReadyRowan(5);
-        gd.cardsDrawnThisTurn.put(player1.getId(), 3);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 3);
         int lifeBefore = gd.getLife(player2.getId());
 
         harness.activateAbility(player1, 0, 0, null, null);
@@ -101,8 +102,8 @@ class RowanScholarOfSparksTest extends BaseCardTest {
     @Test
     void rowanDoesNotCountOpponentsDrawsOrTwoControllerDraws() {
         addReadyRowan(5);
-        gd.cardsDrawnThisTurn.put(player1.getId(), 2);
-        gd.cardsDrawnThisTurn.put(player2.getId(), 10);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 2);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 10);
         int lifeBefore = gd.getLife(player2.getId());
 
         harness.activateAbility(player1, 0, 0, null, null);
@@ -116,7 +117,7 @@ class RowanScholarOfSparksTest extends BaseCardTest {
         addReadyRowan(5);
         int lifeBefore = gd.getLife(player2.getId());
         harness.activateAbility(player1, 0, 0, null, null);
-        gd.cardsDrawnThisTurn.put(player1.getId(), 4);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 4);
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore - 3);

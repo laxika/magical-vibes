@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -212,7 +213,7 @@ class FiremindsForesightTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(harness.getGameData().playersWhoSearchedLibraryThisTurn).contains(player1.getId());
+        assertThat(LibraryHistory.searched(harness.getGameData().turnHistory(), player1.getId())).isTrue();
     }
 
     @Test
@@ -223,7 +224,7 @@ class FiremindsForesightTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(harness.getGameData().playersWhoSearchedLibraryThisTurn).contains(player1.getId());
+        assertThat(LibraryHistory.searched(harness.getGameData().turnHistory(), player1.getId())).isTrue();
     }
 
     @Test

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +33,7 @@ class CrestedSunmareTest extends BaseCardTest {
     @DisplayName("Creates a 5/5 white Horse token at end step if you gained life this turn")
     void createsHorseTokenWhenLifeGained() {
         harness.addToBattlefield(player1, new CrestedSunmare());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
         assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
@@ -63,7 +64,7 @@ class CrestedSunmareTest extends BaseCardTest {
     @DisplayName("Triggers on each end step, including the opponent's, when you gained life")
     void triggersOnOpponentEndStep() {
         harness.addToBattlefield(player1, new CrestedSunmare());
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         // It is the opponent's turn/end step.
         advanceToEndStep(player2);
@@ -128,7 +129,7 @@ class CrestedSunmareTest extends BaseCardTest {
     @Test
     void opponentsLifeGainDoesNotTriggerSunmare() {
         harness.addToBattlefield(player1, new CrestedSunmare());
-        gd.lifeGainedThisTurn.put(player2.getId(), 5);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 5);
 
         advanceToEndStep(player2);
 
@@ -142,7 +143,7 @@ class CrestedSunmareTest extends BaseCardTest {
         advanceToEndStep(player1);
         assertThat(gd.stack).isEmpty();
 
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         harness.passBothPriorities();
 
         assertThat(horseTokenCount(player1)).isZero();
@@ -160,7 +161,7 @@ class CrestedSunmareTest extends BaseCardTest {
     @Test
     void horseTokenSurvivesFirstWrathButLosesProtectionWhenSunmareDies() {
         harness.addToBattlefield(player1, new CrestedSunmare());
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         advanceToEndStep(player1);
         harness.passBothPriorities();
         Permanent horse = findPermanents(player1, "Horse").getFirst();

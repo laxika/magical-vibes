@@ -33,6 +33,7 @@ import com.github.laxika.magicalvibes.model.effect.RegisterOpeningHandUpkeepTrig
 import com.github.laxika.magicalvibes.model.effect.ReplaceSingleDrawEffect;
 import com.github.laxika.magicalvibes.model.effect.StartInGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SubtypeChoiceOnEnterEffect;
+import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.DrawService;
@@ -375,17 +376,19 @@ public class MayMiscHandlerService {
 
         if (accepted && !deck.isEmpty()) {
             Card topCard = deck.removeFirst();
-            graveyardService.addCardToGraveyard(gameData, controllerId, topCard, Zone.LIBRARY);
+            ZoneChangeCause previousCause = gameData.rulesEvents.setCause(topCard.getId(), ZoneChangeCause.SURVEIL);
+            try {
+                graveyardService.addCardToGraveyard(gameData, controllerId, topCard, Zone.LIBRARY);
+            } finally {
+                gameData.rulesEvents.restoreCause(topCard.getId(), previousCause);
+            }
             StackEntry surveilling = gameData.pendingEffectResolutionEntry;
             if (surveilling != null) {
                 surveilling.recordStep(StepKind.PUT_INTO_GRAVEYARD, StepOutcome.ofObjects(List.of(topCard.getId()),
                         List.of(controllerId),
                         List.of(new MovedCard(topCard.getId(), topCard.getId(), Zone.GRAVEYARD, controllerId))));
             }
-            gameData.cardsSurveilledThisTurn
-                    .computeIfAbsent(controllerId, ignored -> java.util.concurrent.ConcurrentHashMap.newKeySet())
-                    .add(topCard.getId());
-            
+
             gameLogService.append(gameData, GameLog.textCardText(
                     player.getUsername() + " puts ", topCard, " into their graveyard (surveil)."));
             log.info("Game {} - {} puts {} into graveyard (surveil)",

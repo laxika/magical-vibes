@@ -1008,15 +1008,12 @@ class PermanentRemovalServiceTest {
     class CompleteGraveyardDeparture {
 
         @Test
-        @DisplayName("Forgets the card's tracking and discard this turn and reports it leaving the graveyard")
-        void forgetsTrackingAndReportsDeparture() {
+        @DisplayName("Reports the card leaving the graveyard")
+        void reportsDeparture() {
             Card bears = createCreature("Grizzly Bears");
-            gd.cardsDiscardedOrCycledThisTurn
-                    .computeIfAbsent(player1Id, k -> new HashSet<>()).add(bears.getId());
 
             prs.completeGraveyardDeparture(gd, player1Id, bears);
 
-            assertThat(gd.cardsDiscardedOrCycledThisTurn.get(player1Id)).doesNotContain(bears.getId());
             verify(graveyardService).notifyCardLeftGraveyard(gd, player1Id, bears);
         }
     }

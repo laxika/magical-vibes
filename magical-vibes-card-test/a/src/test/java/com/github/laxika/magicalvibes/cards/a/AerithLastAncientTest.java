@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +25,7 @@ class AerithLastAncientTest extends BaseCardTest {
         GrizzlyBears target = new GrizzlyBears();
         harness.addToBattlefield(player1, new AerithLastAncient());
         harness.setGraveyard(player1, List.of(target));
-        gd.lifeGainedThisTurn.put(player1.getId(), 6);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 6);
 
         advanceToEndStep(player1);
         chooseTarget(target);
@@ -40,7 +41,7 @@ class AerithLastAncientTest extends BaseCardTest {
         GrizzlyBears target = new GrizzlyBears();
         harness.addToBattlefield(player1, new AerithLastAncient());
         harness.setGraveyard(player1, List.of(target));
-        gd.lifeGainedThisTurn.put(player1.getId(), 7);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 7);
 
         advanceToEndStep(player1);
         chooseTarget(target);
@@ -67,7 +68,7 @@ class AerithLastAncientTest extends BaseCardTest {
     void doesNotTargetNoncreatureCards() {
         harness.addToBattlefield(player1, new AerithLastAncient());
         harness.setGraveyard(player1, List.of(new Shock()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 7);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 7);
 
         advanceToEndStep(player1);
 
@@ -85,7 +86,7 @@ class AerithLastAncientTest extends BaseCardTest {
     void doesNotTriggerDuringOpponentsEndStep() {
         harness.addToBattlefield(player1, new AerithLastAncient());
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 7);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 7);
 
         advanceToEndStep(player2);
 
@@ -99,7 +100,7 @@ class AerithLastAncientTest extends BaseCardTest {
     void doesNotTriggerFromOpponentsLifeGain() {
         harness.addToBattlefield(player1, new AerithLastAncient());
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
-        gd.lifeGainedThisTurn.put(player2.getId(), 7);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 7);
 
         advanceToEndStep(player1);
 
@@ -113,7 +114,7 @@ class AerithLastAncientTest extends BaseCardTest {
     void doesNotTargetOpponentsGraveyard() {
         harness.addToBattlefield(player1, new AerithLastAncient());
         harness.setGraveyard(player2, List.of(new GrizzlyBears()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 7);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 7);
 
         advanceToEndStep(player1);
 
@@ -128,7 +129,7 @@ class AerithLastAncientTest extends BaseCardTest {
         GrizzlyBears target = new GrizzlyBears();
         harness.addToBattlefield(player1, new AerithLastAncient());
         harness.setGraveyard(player1, List.of(target));
-        gd.lifeGainedThisTurn.put(player1.getId(), 6);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 6);
 
         advanceToEndStep(player1);
         chooseTarget(target);
@@ -165,7 +166,7 @@ class AerithLastAncientTest extends BaseCardTest {
         GrizzlyBears target = new GrizzlyBears();
         harness.addToBattlefield(player1, new AerithLastAncient());
         harness.setGraveyard(player1, List.of(target));
-        gd.lifeGainedThisTurn.put(player1.getId(), 7);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 7);
 
         advanceToEndStep(player1);
         chooseTarget(target);
@@ -203,7 +204,7 @@ class AerithLastAncientTest extends BaseCardTest {
         AerithLastAncient aerith = new AerithLastAncient();
         harness.addToBattlefield(player1, aerith);
         harness.setGraveyard(player1, List.of(target));
-        gd.lifeGainedThisTurn.put(player1.getId(), 8);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 8);
 
         advanceToEndStep(player1);
         chooseTarget(target);

@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.model.filter;
 
 /**
  * Matches players that have lost life this turn (from any source — damage included).
- * Evaluated against {@code GameData.lifeLostThisTurn}.
+ * Read from the turn history ({@code LifeHistory}).
  */
 public record PlayerLostLifeThisTurnPredicate(int minimum) implements PlayerPredicate {
 

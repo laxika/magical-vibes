@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +21,7 @@ class ValkyrieHarbingerTest extends BaseCardTest {
     @DisplayName("Creates a 4/4 Angel token with flying and vigilance after gaining 4 life")
     void createsAngelTokenAtLifeThreshold() {
         harness.addToBattlefield(player1, new ValkyrieHarbinger());
-        gd.lifeGainedThisTurn.put(player1.getId(), 4);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -39,7 +40,7 @@ class ValkyrieHarbingerTest extends BaseCardTest {
     @DisplayName("Creates no Angel token after gaining less than 4 life")
     void noTokenBelowLifeThreshold() {
         harness.addToBattlefield(player1, new ValkyrieHarbinger());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -52,7 +53,7 @@ class ValkyrieHarbingerTest extends BaseCardTest {
     @DisplayName("Triggers at the opponent's end step when its controller gained 4 life")
     void triggersOnOpponentEndStep() {
         harness.addToBattlefield(player1, new ValkyrieHarbinger());
-        gd.lifeGainedThisTurn.put(player1.getId(), 4);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
 
         advanceToEndStep(player2);
         harness.passBothPriorities();

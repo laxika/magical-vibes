@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -68,7 +69,7 @@ class KaitoBaneOfNightmaresTest extends BaseCardTest {
         Card drawn = new FearOfIsolation();
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(first, second, drawn));
-        gd.lifeLostThisTurn.put(player2.getId(), 7);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 7);
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
         gs.handleInteractionAnswer(gd, player1,
@@ -84,7 +85,7 @@ class KaitoBaneOfNightmaresTest extends BaseCardTest {
         Card second = new FearOfIsolation();
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(first, second));
-        gd.lifeLostThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 3);
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
         gs.handleInteractionAnswer(gd, player1,

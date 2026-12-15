@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -46,7 +47,7 @@ class FollowTheLumaretsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new LlanowarElves(), new GrizzlyBears(), new Forest(), new Shock()));
         harness.setHand(player1, List.of(new FollowTheLumarets()));
         harness.addMana(player1, ManaColor.GREEN, 2);
-        harness.getGameData().lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(harness.getGameData(), player1.getId(), 3);
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
@@ -64,7 +65,7 @@ class FollowTheLumaretsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(elves, new Shock(), forest, new GrizzlyBears()));
         harness.setHand(player1, List.of(new FollowTheLumarets()));
         harness.addMana(player1, ManaColor.GREEN, 2);
-        harness.getGameData().lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(harness.getGameData(), player1.getId(), 3);
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
@@ -114,7 +115,7 @@ class FollowTheLumaretsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(forest, new LlanowarElves(), new GrizzlyBears(), new Shock(), untouched));
         harness.setHand(player1, List.of(new FollowTheLumarets()));
         harness.addMana(player1, ManaColor.GREEN, 2);
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
@@ -145,7 +146,7 @@ class FollowTheLumaretsTest extends BaseCardTest {
         harness.setLibrary(player1, cards);
         harness.setHand(player1, List.of(new FollowTheLumarets()));
         harness.addMana(player1, ManaColor.GREEN, 2);
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -175,7 +176,7 @@ class FollowTheLumaretsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(forest, new LlanowarElves(), new GrizzlyBears(), new Shock()));
         harness.setHand(player1, List.of(new FollowTheLumarets()));
         harness.addMana(player1, ManaColor.GREEN, 2);
-        gd.lifeGainedThisTurn.put(player2.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 3);
 
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
@@ -192,7 +193,7 @@ class FollowTheLumaretsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(forest, elves));
         harness.setHand(player1, List.of(new FollowTheLumarets()));
         harness.addMana(player1, ManaColor.GREEN, 2);
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMultipleCardsChosen(player1, List.of(forest.getId(), elves.getId()));

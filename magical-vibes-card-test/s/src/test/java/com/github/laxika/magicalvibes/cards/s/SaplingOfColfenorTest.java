@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -90,13 +91,13 @@ class SaplingOfColfenorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         harness.setHand(player1, List.of());
         harness.setLife(player1, 20);
-        gd.lifeGainedThisTurn.clear();
+        gd.beginTurnRecords();
 
         attackWith(player1);
 
         // Sapling's two hybrid symbols each count as a green mana symbol.
         harness.assertLife(player1, 20);
-        assertThat(gd.lifeGainedThisTurn.getOrDefault(player1.getId(), 0)).isEqualTo(2);
+        assertThat(LifeHistory.lifeGained(gd.turnHistory(), player1.getId())).isEqualTo(2);
         assertThat(gd.gameLog).anyMatch(entry -> entry.plainText().contains("loses 2 life"));
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(topCard);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();

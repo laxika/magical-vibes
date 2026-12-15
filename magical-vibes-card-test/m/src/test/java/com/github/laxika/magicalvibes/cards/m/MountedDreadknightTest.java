@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +20,7 @@ class MountedDreadknightTest extends BaseCardTest {
     @Test
     @DisplayName("Enters with a +1/+1 counter when an opponent lost life this turn")
     void entersWithCounterAfterOpponentLifeLoss() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         castMountedDreadknight();
 
@@ -37,7 +38,7 @@ class MountedDreadknightTest extends BaseCardTest {
     @Test
     @DisplayName("Does not get a +1/+1 counter when only its controller lost life this turn")
     void ignoresControllerLifeLoss() {
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
 
         castMountedDreadknight();
 
@@ -47,7 +48,7 @@ class MountedDreadknightTest extends BaseCardTest {
     @Test
     @DisplayName("Losing more life still grants only one counter")
     void largerLifeLossStillGrantsOneCounter() {
-        gd.lifeLostThisTurn.put(player2.getId(), 7);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 7);
 
         castMountedDreadknight();
 
@@ -58,7 +59,7 @@ class MountedDreadknightTest extends BaseCardTest {
     @DisplayName("Life loss after casting is checked when the creature enters")
     void checksLifeLossAtEntryRatherThanCasting() {
         harness.castFromHand(player1, new MountedDreadknight(), "{4}{R}");
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         resolveAllTriggers();
 
@@ -68,7 +69,7 @@ class MountedDreadknightTest extends BaseCardTest {
     @Test
     @DisplayName("Noncast entry has its counter immediately and creates no counter trigger")
     void noncastEntryHasCounterWithoutUsingStack() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         Permanent dreadknight = harness.enterBattlefieldAndReturn(player1, new MountedDreadknight());
 

@@ -972,7 +972,6 @@ public class LayerSystemService {
             h = mix(h, gameData.playerLifeTotals.getOrDefault(playerId, 0));
             h = mix(h, gameData.turnsTakenByPlayer.getOrDefault(playerId, 0));
             h = mix(h, gameData.commanderCastsFromCommandZoneThisGame.getOrDefault(playerId, 0));
-            h = mix(h, gameData.cardsDrawnThisTurn.getOrDefault(playerId, 0));
             List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
             if (battlefield != null) {
                 h = mix(h, battlefield.size());

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SylvanLibraryDrawEffect;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +39,7 @@ public class SylvanLibraryDrawEffectHandler implements NormalEffectHandlerBean {
         String sourceName = entry.getCard().getName();
 
         // Determine which cards still in hand were drawn this turn (hand order preserved).
-        List<UUID> drawnThisTurn = gameData.cardsDrawnThisTurnIds.getOrDefault(controllerId, List.of());
+        List<UUID> drawnThisTurn = LibraryHistory.drawnCardIds(gameData.turnHistory(), controllerId);
         List<Card> hand = gameData.playerHands.get(controllerId);
         List<UUID> pool = new ArrayList<>();
         if (hand != null) {

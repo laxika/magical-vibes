@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -27,7 +28,7 @@ class SmugglersShareTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SmugglersShare());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
-        gd.cardsDrawnThisTurn.put(player2.getId(), 2);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 2);
         enteredEarlierThisTurn(gd, player2.getId(),
                 List.of(new Forest(), new Forest()));
 
@@ -42,7 +43,7 @@ class SmugglersShareTest extends BaseCardTest {
     void doesNothingWhenNoOpponentMeetsEitherThreshold() {
         harness.addToBattlefield(player1, new SmugglersShare());
         harness.setHand(player1, List.of());
-        gd.cardsDrawnThisTurn.put(player2.getId(), 1);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 1);
         enteredEarlierThisTurn(gd, player2.getId(),
                 List.of(new Forest()));
 
@@ -58,7 +59,7 @@ class SmugglersShareTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SmugglersShare());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
-        gd.cardsDrawnThisTurn.put(player2.getId(), 4);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 4);
         enteredEarlierThisTurn(gd, player2.getId(), List.of(new Forest()));
 
         advanceToEndStep(player2);
@@ -72,7 +73,7 @@ class SmugglersShareTest extends BaseCardTest {
     void createsOnlyOneTreasureForOpponentWithMoreThanTwoLandEntriesWithoutDrawing() {
         harness.addToBattlefield(player1, new SmugglersShare());
         harness.setHand(player1, List.of());
-        gd.cardsDrawnThisTurn.put(player2.getId(), 1);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 1);
         enteredEarlierThisTurn(gd, player2.getId(),
                 List.of(new Forest(), new Forest(), new Forest()));
 
@@ -88,7 +89,7 @@ class SmugglersShareTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SmugglersShare());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest()));
-        gd.cardsDrawnThisTurn.put(player1.getId(), 3);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 3);
         enteredEarlierThisTurn(gd, player1.getId(),
                 List.of(new Forest(), new Forest()));
         enteredEarlierThisTurn(gd, player2.getId(),
@@ -106,12 +107,12 @@ class SmugglersShareTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SmugglersShare());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest()));
-        gd.cardsDrawnThisTurn.put(player2.getId(), 1);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 1);
         enteredEarlierThisTurn(gd, player2.getId(), List.of(new Forest()));
 
         advanceToEndStep(player2);
         assertThat(gd.stack).hasSize(1);
-        gd.cardsDrawnThisTurn.put(player2.getId(), 2);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 2);
         enteredEarlierThisTurn(gd, player2.getId(),
                 List.of(new Forest(), new Forest()));
         harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
@@ -125,7 +126,7 @@ class SmugglersShareTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SmugglersShare());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest()));
-        gd.cardsDrawnThisTurn.put(player2.getId(), 2);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 2);
         enteredEarlierThisTurn(gd, player2.getId(),
                 List.of(new Forest(), new Forest()));
 

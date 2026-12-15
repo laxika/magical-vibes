@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -116,7 +117,7 @@ class SorinMarkovTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 15);
-        assertThat(gd.lifeGainedThisTurn.get(player1.getId())).isEqualTo(2);
+        assertThat(LifeHistory.lifeGained(gd.turnHistory(), player1.getId())).isEqualTo(2);
     }
 
     @Test

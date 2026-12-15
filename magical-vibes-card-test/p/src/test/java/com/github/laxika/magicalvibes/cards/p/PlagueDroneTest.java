@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.b.BoonReflection;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -80,7 +81,7 @@ class PlagueDroneTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getLifeSupport().applyGainLife(gd, player2.getId(), 0));
 
         harness.assertLife(player2, 20);
-        assertThat(gd.lifeGainedThisTurn.getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(LifeHistory.lifeGained(gd.turnHistory(), player2.getId())).isZero();
     }
 
     @Test
@@ -91,7 +92,7 @@ class PlagueDroneTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getLifeSupport().applyGainLife(gd, player2.getId(), 4));
 
         harness.assertLife(player2, 16);
-        assertThat(gd.lifeGainedThisTurn.getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(LifeHistory.lifeGained(gd.turnHistory(), player2.getId())).isZero();
     }
 
     @Test

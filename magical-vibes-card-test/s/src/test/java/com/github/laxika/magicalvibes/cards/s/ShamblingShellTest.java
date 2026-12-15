@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -61,7 +62,7 @@ class ShamblingShellTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(shell);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(milled);
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test
@@ -82,7 +83,7 @@ class ShamblingShellTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(shell);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(secondCard, thirdCard, fourthCard);
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -100,7 +101,7 @@ class ShamblingShellTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(shell);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remainingCard);
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
     }
 
     private void resolveDraw() {
@@ -155,6 +156,6 @@ class ShamblingShellTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(selected).doesNotContain(milledShell, remaining);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(milled);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 }

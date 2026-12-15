@@ -129,7 +129,7 @@ class WindsOfChangeTest extends BaseCardTest {
     @CardUsed({NotionThief.class, SpiritOfTheLabyrinth.class})
     void allHandsAreShuffledBeforeAnyRedirectedDraws() {
         harness.forceActivePlayer(player1);
-        gd.cardsDrawnThisTurn.clear();
+        gd.beginTurnRecords();
         harness.addToBattlefield(player2, new NotionThief());
         harness.addToBattlefield(player1, new SpiritOfTheLabyrinth());
         harness.setHand(player1, List.of(new WindsOfChange(), new GrizzlyBears(), new GrizzlyBears()));

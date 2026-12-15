@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -39,7 +40,7 @@ class RecalibrateTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         harness.setHand(player1, List.of(new Recalibrate()));
-        gd.cardsDiscardedThisTurn.put(player1.getId(), 1);
+        LibraryHistoryFixtures.discarded(gd, player1.getId(), 1);
         addMana();
 
         harness.castAndResolveInstant(player1, 0, target.getId());
@@ -69,7 +70,7 @@ class RecalibrateTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         harness.setHand(player1, List.of(new Recalibrate()));
-        gd.cardsDiscardedThisTurn.put(player2.getId(), 1);
+        LibraryHistoryFixtures.discarded(gd, player2.getId(), 1);
         addMana();
 
         harness.castAndResolveInstant(player1, 0, target.getId());
@@ -85,7 +86,7 @@ class RecalibrateTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
         harness.setHand(player1, List.of(new Recalibrate()));
-        gd.cardsDiscardedThisTurn.put(player1.getId(), 3);
+        LibraryHistoryFixtures.discarded(gd, player1.getId(), 3);
         addMana();
 
         harness.castAndResolveInstant(player1, 0, target.getId());
@@ -104,7 +105,7 @@ class RecalibrateTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         harness.setHand(player1, List.of(new Recalibrate()));
         harness.setHand(player2, List.of(new Recalibrate()));
-        gd.cardsDiscardedThisTurn.put(player1.getId(), 1);
+        LibraryHistoryFixtures.discarded(gd, player1.getId(), 1);
         addMana();
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);

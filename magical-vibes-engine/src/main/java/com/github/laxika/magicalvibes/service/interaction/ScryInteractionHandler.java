@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.MayCastHandlerService;
@@ -142,14 +143,16 @@ public class ScryInteractionHandler implements InteractionHandler<PendingInterac
             List<Card> toGraveyard = new ArrayList<>();
             for (int idx : bottomCardOrder) {
                 Card card = scryCards.get(idx);
-                if (graveyardService != null) {
-                    graveyardService.addCardToGraveyard(gameData, libraryOwnerId, card, Zone.LIBRARY);
-                } else {
-                    graveyard.add(card);
+                ZoneChangeCause previousCause = gameData.rulesEvents.setCause(card.getId(), ZoneChangeCause.SURVEIL);
+                try {
+                    if (graveyardService != null) {
+                        graveyardService.addCardToGraveyard(gameData, libraryOwnerId, card, Zone.LIBRARY);
+                    } else {
+                        graveyard.add(card);
+                    }
+                } finally {
+                    gameData.rulesEvents.restoreCause(card.getId(), previousCause);
                 }
-                gameData.cardsSurveilledThisTurn
-                        .computeIfAbsent(player.getId(), ignored -> java.util.concurrent.ConcurrentHashMap.newKeySet())
-                        .add(card.getId());
                 toGraveyard.add(card);
             }
             recordCardsKeptOnTop(gameData, deck, topCardOrder.size(), libraryOwnerId);

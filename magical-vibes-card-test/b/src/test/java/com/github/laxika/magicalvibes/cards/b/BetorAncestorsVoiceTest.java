@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +26,7 @@ class BetorAncestorsVoiceTest extends BaseCardTest {
         Permanent betor = addCreatureReady(player1, new BetorAncestorsVoice());
         Permanent ownTarget = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponentTarget = addCreatureReady(player2, new GrizzlyBears());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
 
@@ -48,7 +49,7 @@ class BetorAncestorsVoiceTest extends BaseCardTest {
         GrizzlyBears eligible = new GrizzlyBears();
         ThunderingGiant ineligible = new ThunderingGiant();
         harness.setGraveyard(player1, List.of(eligible, ineligible));
-        gd.lifeLostThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
 
@@ -70,7 +71,7 @@ class BetorAncestorsVoiceTest extends BaseCardTest {
     void doesNotTargetCreatureAboveLifeLost() {
         harness.addToBattlefield(player1, new BetorAncestorsVoice());
         harness.setGraveyard(player1, List.of(new ThunderingGiant()));
-        gd.lifeLostThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
 
@@ -85,8 +86,8 @@ class BetorAncestorsVoiceTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         GrizzlyBears graveyardTarget = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(graveyardTarget));
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
-        gd.lifeLostThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player1);
         harness.handlePermanentChosen(player1, target.getId());
@@ -105,11 +106,11 @@ class BetorAncestorsVoiceTest extends BaseCardTest {
     void countsLifeGainedBeforeResolution() {
         addCreatureReady(player1, new BetorAncestorsVoice());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
         harness.handlePermanentChosen(player1, target.getId());
-        gd.lifeGainedThisTurn.put(player1.getId(), 4);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
         resolveAllTriggers();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
@@ -121,7 +122,7 @@ class BetorAncestorsVoiceTest extends BaseCardTest {
         Permanent betor = addCreatureReady(player1, new BetorAncestorsVoice());
         GrizzlyBears target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
-        gd.lifeLostThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
@@ -139,8 +140,8 @@ class BetorAncestorsVoiceTest extends BaseCardTest {
         addCreatureReady(player1, new BetorAncestorsVoice());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
-        gd.lifeLostThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player2);
 
@@ -155,7 +156,7 @@ class BetorAncestorsVoiceTest extends BaseCardTest {
     void mayDeclineReanimation() {
         harness.addToBattlefield(player1, new BetorAncestorsVoice());
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
-        gd.lifeLostThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of());

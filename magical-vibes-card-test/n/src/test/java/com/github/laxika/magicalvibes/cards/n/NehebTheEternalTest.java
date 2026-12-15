@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -97,7 +98,7 @@ class NehebTheEternalTest extends BaseCardTest {
     @DisplayName("Does not trigger on precombat main")
     void doesNotTriggerOnPrecombatMain() {
         harness.addToBattlefield(player1, new NehebTheEternal());
-        gd.lifeLostThisTurn.put(player2.getId(), 5);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 5);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DRAW);
@@ -112,7 +113,7 @@ class NehebTheEternalTest extends BaseCardTest {
     @DisplayName("Does not trigger on an opponent's postcombat main")
     void doesNotTriggerOnOpponentsPostcombatMain() {
         harness.addToBattlefield(player1, new NehebTheEternal());
-        gd.lifeLostThisTurn.put(player1.getId(), 5);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 5);
 
         advanceToPostcombatMain(player2);
 

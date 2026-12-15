@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -60,7 +61,7 @@ class ProctorOfPotentialTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(top);
-        assertThat(gd.playersWhoSurveilledThisTurn).contains(player1.getId());
+        assertThat(LibraryHistory.surveilled(gd.turnHistory(), player1.getId())).isTrue();
     }
 
     @Test
@@ -76,7 +77,7 @@ class ProctorOfPotentialTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playersWhoSurveilledThisTurn).doesNotContain(player1.getId());
+        assertThat(LibraryHistory.surveilled(gd.turnHistory(), player1.getId())).isFalse();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
     }
 

@@ -8,8 +8,10 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -49,7 +51,7 @@ class PanickedBystanderTest extends BaseCardTest {
     @DisplayName("Transforms at its controller's end step after 3 life is gained")
     void transformsAfterGainingThreeLife() {
         Permanent bystander = harness.addToBattlefieldAndReturn(player1, new PanickedBystander());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -62,7 +64,7 @@ class PanickedBystanderTest extends BaseCardTest {
     @DisplayName("Does not transform when its controller gained less than 3 life")
     void doesNotTransformBelowLifeThreshold() {
         Permanent bystander = harness.addToBattlefieldAndReturn(player1, new PanickedBystander());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -162,7 +164,7 @@ class PanickedBystanderTest extends BaseCardTest {
     @Test
     void doesNotTransformAtOpponentsEndStep() {
         Permanent bystander = harness.addToBattlefieldAndReturn(player1, new PanickedBystander());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player2);
 
@@ -174,7 +176,7 @@ class PanickedBystanderTest extends BaseCardTest {
     void gainingThirdLifeDuringEndStepDoesNotCreateTransformTrigger() {
         Permanent bystander = harness.addToBattlefieldAndReturn(player1, new PanickedBystander());
         Permanent ally = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -188,7 +190,7 @@ class PanickedBystanderTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
 
-        assertThat(gd.lifeGainedThisTurn.get(player1.getId())).isEqualTo(3);
+        assertThat(LifeHistory.lifeGained(gd.turnHistory(), player1.getId())).isEqualTo(3);
         assertThat(bystander.isTransformed()).isFalse();
         assertThat(gd.stack).isEmpty();
     }
@@ -221,7 +223,7 @@ class PanickedBystanderTest extends BaseCardTest {
     }
 
     private void transformToBack(Permanent permanent) {
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
         advanceToEndStep(player1);
         harness.passBothPriorities();
         assertThat(permanent.isTransformed()).isTrue();

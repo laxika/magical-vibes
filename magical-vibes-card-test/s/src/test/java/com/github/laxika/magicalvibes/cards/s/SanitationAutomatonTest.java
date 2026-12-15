@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -52,7 +53,8 @@ class SanitationAutomatonTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard, nextCard);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(topCard, nextCard);
-        assertThat(gd.playersWhoSurveilledThisTurn).contains(player1.getId()).doesNotContain(player2.getId());
+        assertThat(LibraryHistory.surveilled(gd.turnHistory(), player1.getId())).isTrue();
+        assertThat(LibraryHistory.surveilled(gd.turnHistory(), player2.getId())).isFalse();
     }
 
     @Test
@@ -67,7 +69,7 @@ class SanitationAutomatonTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.playersWhoSurveilledThisTurn).contains(player1.getId());
+        assertThat(LibraryHistory.surveilled(gd.turnHistory(), player1.getId())).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
     }
 }

@@ -6,8 +6,10 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -27,10 +29,10 @@ class DuelistOfTheMindTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, duelist)).isZero();
         assertThat(gqs.getEffectiveToughness(gd, duelist)).isEqualTo(3);
 
-        gd.cardsDrawnThisTurn.put(player1.getId(), 2);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 2);
         assertThat(gqs.getEffectivePower(gd, duelist)).isEqualTo(2);
 
-        gd.cardsDrawnThisTurn.put(player1.getId(), 4);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 2);
         assertThat(gqs.getEffectivePower(gd, duelist)).isEqualTo(4);
     }
 
@@ -52,7 +54,7 @@ class DuelistOfTheMindTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertInHand(player1, "Forest");
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -69,7 +71,7 @@ class DuelistOfTheMindTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).extracting(card -> card.getName())
                 .containsExactly("Grizzly Bears");
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test
@@ -88,7 +90,7 @@ class DuelistOfTheMindTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test
@@ -116,7 +118,7 @@ class DuelistOfTheMindTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, player1.getId());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test
@@ -142,13 +144,12 @@ class DuelistOfTheMindTest extends BaseCardTest {
     void powerInHandTracksOwnerDraws() {
         DuelistOfTheMind duelist = new DuelistOfTheMind();
         harness.setHand(player1, List.of(duelist));
-        gd.cardsDrawnThisTurn.put(player1.getId(), 2);
-        gd.cardsDrawnThisTurn.put(player2.getId(), 5);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 5);
 
-        assertThat(gqs.getEffectiveCardPower(gd, duelist)).isEqualTo(2);
-
-        gd.cardsDrawnThisTurn.put(player1.getId(), 0);
         assertThat(gqs.getEffectiveCardPower(gd, duelist)).isZero();
+
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 2);
+        assertThat(gqs.getEffectiveCardPower(gd, duelist)).isEqualTo(2);
     }
 
     @Test

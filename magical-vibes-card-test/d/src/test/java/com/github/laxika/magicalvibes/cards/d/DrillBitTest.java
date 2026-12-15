@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -57,7 +58,7 @@ class DrillBitTest extends BaseCardTest {
     @Test
     @DisplayName("Spectacle casts Drill Bit for {B} after an opponent loses life")
     void spectacleUsesAlternateCost() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.setHand(player2, List.of(new SauroformHybrid()));
         harness.setHand(player1, List.of(new DrillBit()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -130,7 +131,7 @@ class DrillBitTest extends BaseCardTest {
 
     @Test
     void controllersLifeLossDoesNotEnableSpectacle() {
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
         harness.setHand(player1, List.of(new DrillBit()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -140,7 +141,7 @@ class DrillBitTest extends BaseCardTest {
 
     @Test
     void spectacleStillAllowsTargetingSelfAfterOpponentRegainsLife() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.setLife(player2, 21);
         harness.setHand(player1, List.of(new DrillBit(), new SauroformHybrid()));
         harness.addMana(player1, ManaColor.BLACK, 1);

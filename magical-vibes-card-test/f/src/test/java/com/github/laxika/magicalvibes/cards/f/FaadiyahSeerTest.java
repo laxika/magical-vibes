@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.d.DromarsCavern;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -30,7 +31,7 @@ class FaadiyahSeerTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(existing);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(drawn);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
-        assertThat(gd.cardsDrawnThisTurnIds.get(player1.getId())).containsExactly(drawn.getId());
+        assertThat(LibraryHistory.drawnCardIds(gd.turnHistory(), player1.getId())).containsExactly(drawn.getId());
     }
 
     @Test

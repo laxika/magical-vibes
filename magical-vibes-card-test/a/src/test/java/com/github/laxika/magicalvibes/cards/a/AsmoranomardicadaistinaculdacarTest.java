@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +29,7 @@ class AsmoranomardicadaistinaculdacarTest extends BaseCardTest {
     void castsAfterDiscardingAndSearchesForCookbook() {
         harness.setHand(player1, List.of(new Asmoranomardicadaistinaculdacar()));
         harness.setLibrary(player1, List.of(new TheUnderworldCookbook(), new OrnithopterOfParadise()));
-        gd.cardsDiscardedThisTurn.put(player1.getId(), 1);
+        LibraryHistoryFixtures.discarded(gd, player1.getId(), 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.castCreatureWithAlternateCost(player1, 0, List.of());
@@ -77,7 +78,7 @@ class AsmoranomardicadaistinaculdacarTest extends BaseCardTest {
     @Test
     void cannotBypassHybridCostByCastingNormally() {
         harness.setHand(player1, List.of(new Asmoranomardicadaistinaculdacar()));
-        gd.cardsDiscardedThisTurn.put(player1.getId(), 1);
+        LibraryHistoryFixtures.discarded(gd, player1.getId(), 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
@@ -91,7 +92,7 @@ class AsmoranomardicadaistinaculdacarTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Asmoranomardicadaistinaculdacar()));
         TheUnderworldCookbook cookbook = new TheUnderworldCookbook();
         harness.setLibrary(player1, List.of(cookbook));
-        gd.cardsDiscardedThisTurn.put(player1.getId(), 1);
+        LibraryHistoryFixtures.discarded(gd, player1.getId(), 1);
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castCreatureWithAlternateCost(player1, 0, List.of());
@@ -107,7 +108,7 @@ class AsmoranomardicadaistinaculdacarTest extends BaseCardTest {
     @Test
     void opponentsDiscardDoesNotEnableAlternateCost() {
         harness.setHand(player1, List.of(new Asmoranomardicadaistinaculdacar()));
-        gd.cardsDiscardedThisTurn.put(player2.getId(), 1);
+        LibraryHistoryFixtures.discarded(gd, player2.getId(), 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         assertThatThrownBy(() -> harness.castCreatureWithAlternateCost(player1, 0, List.of()))
@@ -118,7 +119,7 @@ class AsmoranomardicadaistinaculdacarTest extends BaseCardTest {
     void acceptedSearchCanFailToFindCookbook() {
         harness.setHand(player1, List.of(new Asmoranomardicadaistinaculdacar()));
         harness.setLibrary(player1, List.of(new TheUnderworldCookbook()));
-        gd.cardsDiscardedThisTurn.put(player1.getId(), 1);
+        LibraryHistoryFixtures.discarded(gd, player1.getId(), 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.castCreatureWithAlternateCost(player1, 0, List.of());

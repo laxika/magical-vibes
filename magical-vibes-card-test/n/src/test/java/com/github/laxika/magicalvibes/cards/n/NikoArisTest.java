@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -88,7 +89,7 @@ class NikoArisTest extends BaseCardTest {
         addReadyNiko(player1, 3);
         Permanent creature = addCreatureReady(player2, new HillGiant());
         creature.tap();
-        gd.cardsDrawnThisTurn.put(player1.getId(), 2);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 2);
 
         harness.activateAbility(player1, 0, 1, null, creature.getId());
         harness.passBothPriorities();
@@ -193,7 +194,7 @@ class NikoArisTest extends BaseCardTest {
         addReadyNiko(player1, 3);
         Permanent creature = addCreatureReady(player2, new HillGiant());
         creature.tap();
-        gd.cardsDrawnThisTurn.put(player1.getId(), 2);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 2);
         harness.activateAbility(player1, 0, 1, null, creature.getId());
         creature.untap();
 
@@ -208,10 +209,10 @@ class NikoArisTest extends BaseCardTest {
         addReadyNiko(player1, 3);
         Permanent creature = addCreatureReady(player2, new HillGiant());
         creature.tap();
-        gd.cardsDrawnThisTurn.put(player1.getId(), 0);
-        gd.cardsDrawnThisTurn.put(player2.getId(), 4);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 0);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 4);
         harness.activateAbility(player1, 0, 1, null, creature.getId());
-        gd.cardsDrawnThisTurn.put(player1.getId(), 1);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 1);
 
         resolveAllTriggers();
 
@@ -270,8 +271,8 @@ class NikoArisTest extends BaseCardTest {
         addReadyNiko(player1, 3);
         Permanent creature = addCreatureReady(player2, new HillGiant());
         creature.tap();
-        gd.cardsDrawnThisTurn.put(player1.getId(), 0);
-        gd.cardsDrawnThisTurn.put(player2.getId(), 3);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 0);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 3);
 
         harness.activateAbility(player1, 0, 1, null, creature.getId());
         resolveAllTriggers();

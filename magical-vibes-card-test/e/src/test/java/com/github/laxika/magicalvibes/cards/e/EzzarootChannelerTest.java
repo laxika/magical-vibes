@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +23,7 @@ class EzzarootChannelerTest extends BaseCardTest {
     @DisplayName("Creature spells cost less by the amount of life gained this turn")
     void reducesCreatureSpellCostByLifeGained() {
         harness.addToBattlefield(player1, new EzzarootChanneler());
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         Card creature = new GrizzlyBears();
         harness.setHand(player1, List.of(creature));
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -36,7 +37,7 @@ class EzzarootChannelerTest extends BaseCardTest {
     @DisplayName("The reduction does not apply to noncreature spells")
     void doesNotReduceNoncreatureSpellCost() {
         harness.addToBattlefield(player1, new EzzarootChanneler());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
         harness.setHand(player1, List.of(new Divination()));
         harness.addMana(player1, ManaColor.BLUE, 1);
 
@@ -90,7 +91,7 @@ class EzzarootChannelerTest extends BaseCardTest {
     @DisplayName("Cost reduction never pays the colored mana requirement")
     void reductionDoesNotRemoveColoredMana() {
         harness.addToBattlefield(player1, new EzzarootChanneler());
-        gd.lifeGainedThisTurn.put(player1.getId(), 20);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 20);
         harness.setHand(player1, List.of(new EzzarootChanneler()));
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
@@ -102,7 +103,7 @@ class EzzarootChannelerTest extends BaseCardTest {
     @DisplayName("An opponent's Channeler does not reduce your creature costs")
     void opposingChannelerDoesNotReduceCost() {
         harness.addToBattlefield(player2, new EzzarootChanneler());
-        gd.lifeGainedThisTurn.put(player1.getId(), 5);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 5);
         harness.setHand(player1, List.of(new EzzarootChanneler()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -114,7 +115,7 @@ class EzzarootChannelerTest extends BaseCardTest {
     @DisplayName("Only the controller's life gain contributes to the reduction")
     void opponentsLifeGainDoesNotReduceCost() {
         harness.addToBattlefield(player1, new EzzarootChanneler());
-        gd.lifeGainedThisTurn.put(player2.getId(), 5);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 5);
         harness.setHand(player1, List.of(new EzzarootChanneler()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -147,7 +148,7 @@ class EzzarootChannelerTest extends BaseCardTest {
     @Test
     @DisplayName("A Channeler in hand cannot reduce its own cost")
     void channelerMustBeOnBattlefield() {
-        gd.lifeGainedThisTurn.put(player1.getId(), 5);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 5);
         harness.setHand(player1, List.of(new EzzarootChanneler()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 

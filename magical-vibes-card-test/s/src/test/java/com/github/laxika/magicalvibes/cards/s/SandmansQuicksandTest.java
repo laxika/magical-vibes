@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -43,8 +44,7 @@ class SandmansQuicksandTest extends BaseCardTest {
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         Card sandmansQuicksand = new SandmansQuicksand();
         harness.setGraveyard(player1, List.of(sandmansQuicksand));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(),
-                new HashSet<>(Set.of(sandmansQuicksand.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), sandmansQuicksand);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -93,7 +93,7 @@ class SandmansQuicksandTest extends BaseCardTest {
     void mayhemDoesNotAllowCastingOutsideMainPhase() {
         Card card = new SandmansQuicksand();
         harness.setGraveyard(player1, List.of(card));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(card.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), card);
         prepareMainPhase();
         harness.forceStep(TurnStep.UPKEEP);
         harness.addMana(player1, ManaColor.BLACK, 1);

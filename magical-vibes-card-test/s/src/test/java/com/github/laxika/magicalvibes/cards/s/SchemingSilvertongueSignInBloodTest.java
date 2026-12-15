@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +19,7 @@ class SchemingSilvertongueSignInBloodTest extends BaseCardTest {
     @DisplayName("Becomes prepared in the second main phase after gaining at least 2 life")
     void becomesPreparedAfterGainingTwoLife() {
         Permanent silvertongue = addCreatureReady(player1, new SchemingSilvertongueSignInBlood());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         advanceToPostcombatMain();
         harness.passBothPriorities();
@@ -32,7 +33,7 @@ class SchemingSilvertongueSignInBloodTest extends BaseCardTest {
     @DisplayName("Does not become prepared without gaining at least 2 life")
     void doesNotBecomePreparedWithoutEnoughLifeGain() {
         Permanent silvertongue = addCreatureReady(player1, new SchemingSilvertongueSignInBlood());
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToPostcombatMain();
 
@@ -43,7 +44,7 @@ class SchemingSilvertongueSignInBloodTest extends BaseCardTest {
     @Test
     void preparedSpellCanTargetOpponentAndUnpreparesOnCasting() {
         Permanent silvertongue = addCreatureReady(player1, new SchemingSilvertongueSignInBlood());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
         advanceToPostcombatMain();
         harness.passBothPriorities();
         var copyId = silvertongue.getPreparedSpellCardId();
@@ -64,7 +65,7 @@ class SchemingSilvertongueSignInBloodTest extends BaseCardTest {
     @Test
     void preparedSpellCanTargetController() {
         Permanent silvertongue = addCreatureReady(player1, new SchemingSilvertongueSignInBlood());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
         advanceToPostcombatMain();
         harness.passBothPriorities();
         int handBefore = gd.playerHands.get(player1.getId()).size();
@@ -81,7 +82,7 @@ class SchemingSilvertongueSignInBloodTest extends BaseCardTest {
     @Test
     void castingPreparedSpellRequiresItsManaCost() {
         Permanent silvertongue = addCreatureReady(player1, new SchemingSilvertongueSignInBlood());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
         advanceToPostcombatMain();
         harness.passBothPriorities();
         var copyId = silvertongue.getPreparedSpellCardId();
@@ -95,7 +96,7 @@ class SchemingSilvertongueSignInBloodTest extends BaseCardTest {
     @Test
     void doesNotPrepareDuringOpponentsSecondMainPhase() {
         Permanent silvertongue = addCreatureReady(player1, new SchemingSilvertongueSignInBlood());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.END_OF_COMBAT);
 
@@ -108,7 +109,7 @@ class SchemingSilvertongueSignInBloodTest extends BaseCardTest {
     @Test
     void preparingAgainKeepsTheExistingSpellCopy() {
         Permanent silvertongue = addCreatureReady(player1, new SchemingSilvertongueSignInBlood());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
         advanceToPostcombatMain();
         harness.passBothPriorities();
         var copyId = silvertongue.getPreparedSpellCardId();

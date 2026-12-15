@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +22,7 @@ class StromkirkBloodthiefTest extends BaseCardTest {
     void putsCounterOnTargetVampire() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new CaptivatingVampire());
         Permanent bloodthief = addBloodthief();
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         advanceToEndStep();
         harness.handlePermanentChosen(player1, target.getId());
@@ -51,7 +52,7 @@ class StromkirkBloodthiefTest extends BaseCardTest {
         Permanent nonVampire = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentVampire = harness.addToBattlefieldAndReturn(player2, new CaptivatingVampire());
         Permanent bloodthief = addBloodthief();
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         advanceToEndStep();
 

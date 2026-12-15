@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -40,7 +41,7 @@ class GwaihirGreatestOfTheEaglesTest extends BaseCardTest {
     @DisplayName("Gwaihir creates a Bird token after gaining at least 3 life")
     void createsBirdTokenAfterGainingThreeLife() {
         addCreatureReady(player1, new GwaihirGreatestOfTheEagles());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -56,7 +57,7 @@ class GwaihirGreatestOfTheEaglesTest extends BaseCardTest {
     @DisplayName("The created Bird's attack trigger grants flying")
     void createdBirdHasAttackTrigger() {
         addCreatureReady(player1, new GwaihirGreatestOfTheEagles());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
         advanceToEndStep(player1);
         harness.passBothPriorities();
 
@@ -78,7 +79,7 @@ class GwaihirGreatestOfTheEaglesTest extends BaseCardTest {
     @DisplayName("Gwaihir does not create a Bird token below the life threshold")
     void doesNotCreateBirdTokenBelowThreshold() {
         addCreatureReady(player1, new GwaihirGreatestOfTheEagles());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -90,7 +91,7 @@ class GwaihirGreatestOfTheEaglesTest extends BaseCardTest {
     @DisplayName("Gwaihir creates a Bird during an opponent's end step")
     void createsBirdDuringOpponentsEndStep() {
         addCreatureReady(player1, new GwaihirGreatestOfTheEagles());
-        gd.lifeGainedThisTurn.put(player1.getId(), 4);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
 
         advanceToEndStep(player2);
         resolveAllTriggers();
@@ -103,7 +104,7 @@ class GwaihirGreatestOfTheEaglesTest extends BaseCardTest {
     @DisplayName("An opponent's life gain does not satisfy Gwaihir's condition")
     void opponentsLifeGainDoesNotCreateBird() {
         addCreatureReady(player1, new GwaihirGreatestOfTheEagles());
-        gd.lifeGainedThisTurn.put(player2.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 3);
 
         advanceToEndStep(player2);
 
@@ -115,12 +116,12 @@ class GwaihirGreatestOfTheEaglesTest extends BaseCardTest {
     @DisplayName("Life gained after the end step begins does not trigger Gwaihir")
     void lifeGainedTooLateDoesNotTrigger() {
         addCreatureReady(player1, new GwaihirGreatestOfTheEagles());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         harness.withAutoStop(TurnStep.END_STEP, () -> advanceToEndStep(player1));
         assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
         assertThat(gd.stack).isEmpty();
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
         resolveAllTriggers();
 
         assertThat(gd.stack).isEmpty();

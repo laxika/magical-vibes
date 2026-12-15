@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -39,7 +40,7 @@ class LeovoldEmissaryOfTrestTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player2.getId())).contains(first).doesNotContain(second);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(second);
-        assertThat(gd.cardsDrawnThisTurn.get(player2.getId())).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player2.getId())).isEqualTo(1);
     }
 
     @Test

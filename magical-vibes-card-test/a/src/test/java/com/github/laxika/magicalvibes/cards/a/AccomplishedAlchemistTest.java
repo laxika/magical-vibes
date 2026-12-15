@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -37,7 +38,7 @@ class AccomplishedAlchemistTest extends BaseCardTest {
     @DisplayName("Second ability adds mana equal to life gained this turn")
     void secondAbilityAddsManaEqualToLifeGained() {
         Permanent alchemist = addReadyAlchemist();
-        gd.lifeGainedThisTurn.put(player1.getId(), 4);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
 
         harness.activateAbility(player1, 0, 1, null, null);
         assertThat(alchemist.isTapped()).isTrue();
@@ -52,7 +53,7 @@ class AccomplishedAlchemistTest extends BaseCardTest {
     @DisplayName("Second ability counts only life gained by its controller")
     void secondAbilityIgnoresOpponentsLifeGained() {
         addReadyAlchemist();
-        gd.lifeGainedThisTurn.put(player2.getId(), 4);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 4);
 
         harness.activateAbility(player1, 0, 1, null, null);
 
@@ -104,7 +105,7 @@ class AccomplishedAlchemistTest extends BaseCardTest {
     @DisplayName("Both tap abilities are blocked by summoning sickness")
     void cannotActivateWhileSummoningSick(int abilityIndex) {
         harness.addToBattlefield(player1, new AccomplishedAlchemist());
-        gd.lifeGainedThisTurn.put(player1.getId(), 4);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, abilityIndex, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -116,7 +117,7 @@ class AccomplishedAlchemistTest extends BaseCardTest {
     void cannotActivateWhileTapped(int abilityIndex) {
         Permanent alchemist = addReadyAlchemist();
         alchemist.tap();
-        gd.lifeGainedThisTurn.put(player1.getId(), 4);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, abilityIndex, null, null))
                 .isInstanceOf(IllegalStateException.class);

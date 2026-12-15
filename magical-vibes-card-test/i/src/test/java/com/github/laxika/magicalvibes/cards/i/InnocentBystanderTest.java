@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -87,7 +88,7 @@ class InnocentBystanderTest extends BaseCardTest {
         harness.addToBattlefield(player2, new InnocentBystander());
         harness.setHand(player1, List.of(new Galvanize()));
         harness.addMana(player1, ManaColor.RED, 2);
-        gd.cardsDrawnThisTurn.put(player1.getId(), 2);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 2);
 
         harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player2, "Innocent Bystander"));
         harness.assertInGraveyard(player2, "Innocent Bystander");

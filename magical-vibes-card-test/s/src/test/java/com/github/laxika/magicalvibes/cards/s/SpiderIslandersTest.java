@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,7 @@ class SpiderIslandersTest extends BaseCardTest {
     void mayhemCastsAfterDiscarding() {
         SpiderIslanders card = new SpiderIslanders();
         harness.setGraveyard(player1, List.of(card));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(card.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), card);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -53,7 +54,7 @@ class SpiderIslandersTest extends BaseCardTest {
         SpiderIslanders card = new SpiderIslanders();
         SpiderIslanders otherCard = new SpiderIslanders();
         harness.setGraveyard(player1, List.of(card, otherCard));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(otherCard.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), otherCard);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 2);
 
@@ -131,7 +132,7 @@ class SpiderIslandersTest extends BaseCardTest {
     private SpiderIslanders prepareMayhemCard() {
         SpiderIslanders card = new SpiderIslanders();
         harness.setGraveyard(player1, List.of(card));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(card.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), card);
         prepareMainPhase();
         return card;
     }

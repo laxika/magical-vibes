@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -37,7 +38,7 @@ class PapalymoTotolymoTest extends BaseCardTest {
         addCreatureReady(player1, new PapalymoTotolymo());
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.addToBattlefield(player2, new HillGiant());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.activateAbility(player1, 0, null, null);
@@ -99,7 +100,7 @@ class PapalymoTotolymoTest extends BaseCardTest {
         Permanent firstGiant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         Permanent secondGiant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         harness.addToBattlefield(player2, new GrizzlyBears());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.activateAbility(player1, 0, null, null);
@@ -116,7 +117,7 @@ class PapalymoTotolymoTest extends BaseCardTest {
     void losingLifeThenGainingLifeStillRequiresSacrifice() {
         addCreatureReady(player1, new PapalymoTotolymo());
         harness.addToBattlefield(player2, new HillGiant());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.setLife(player2, 25);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
@@ -132,7 +133,7 @@ class PapalymoTotolymoTest extends BaseCardTest {
         addCreatureReady(player1, new PapalymoTotolymo());
         harness.addToBattlefield(player1, new HillGiant());
         harness.addToBattlefield(player2, new GrizzlyBears());
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.activateAbility(player1, 0, null, null);
@@ -166,7 +167,7 @@ class PapalymoTotolymoTest extends BaseCardTest {
     @Test
     void opponentWithoutCreaturesHasNothingToSacrifice() {
         addCreatureReady(player1, new PapalymoTotolymo());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.activateAbility(player1, 0, null, null);
@@ -183,7 +184,7 @@ class PapalymoTotolymoTest extends BaseCardTest {
         addCreatureReady(player1, new PapalymoTotolymo());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addToBattlefield(player2, new HillGiant());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.activateAbility(player1, 0, null, null);
@@ -201,7 +202,7 @@ class PapalymoTotolymoTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.activateAbility(player1, 0, null, null);
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Hill Giant");

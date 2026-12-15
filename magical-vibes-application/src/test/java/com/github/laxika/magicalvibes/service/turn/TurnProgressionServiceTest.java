@@ -1,8 +1,12 @@
 package com.github.laxika.magicalvibes.service.turn;
 
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
+import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
+import com.github.laxika.magicalvibes.model.rules.LifeEvent;
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.effect.SkipStepOrPhaseKind;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
@@ -750,8 +754,8 @@ class TurnProgressionServiceTest {
             CombatHistoryFixtures.attacked(gd, player1Id);
             gd.activatedAbilityUsesThisTurn.put(player1Id, new HashMap<>());
             TurnHistoryFixtures.creaturesDied(gd, player1Id, 2);
-            gd.cardsDrawnThisTurn.put(player1Id, 3);
-            gd.lifeGainedThisTurn.put(player1Id, 4);
+            LibraryHistoryFixtures.drew(gd, player1Id, 3);
+            LifeHistoryFixtures.gainedLife(gd, player1Id, 4);
             gd.combatDamageToPlayersThisTurn.put(UUID.randomUUID(), new HashSet<>());
             gd.recordDamageDealtBySource(UUID.randomUUID(), 3);
             gd.playersDealtDamageThisTurn.add(player1Id);
@@ -768,8 +772,8 @@ class TurnProgressionServiceTest {
             assertThat(AttackHistory.declarations(gd.turnHistory())).isEmpty();
             assertThat(gd.activatedAbilityUsesThisTurn).isEmpty();
             assertThat(DepartureHistory.creatureDeaths(gd.turnHistory())).isEmpty();
-            assertThat(gd.cardsDrawnThisTurn).isEmpty();
-            assertThat(gd.lifeGainedThisTurn).isEmpty();
+            assertThat(gd.turnHistory().events(LibraryEvent.Drew.class)).isEmpty();
+            assertThat(gd.turnHistory().events(LifeEvent.Gained.class)).isEmpty();
             assertThat(gd.combatDamageToPlayersThisTurn).isEmpty();
             assertThat(gd.damageDealtThisTurnBySource).isEmpty();
             assertThat(gd.playersDealtDamageThisTurn).isEmpty();
@@ -798,15 +802,15 @@ class TurnProgressionServiceTest {
         @Test
         @DisplayName("Snapshots cards drawn this turn into cardsDrawnLastTurn before clearing")
         void snapshotsCardsDrawnLastTurn() {
-            gd.cardsDrawnThisTurn.put(player1Id, 2);
-            gd.cardsDrawnThisTurn.put(player2Id, 1);
+            LibraryHistoryFixtures.drew(gd, player1Id, 2);
+            LibraryHistoryFixtures.drew(gd, player2Id, 1);
             gd.cardsDrawnLastTurn.put(player1Id, 99);
 
             turnProgressionService.advanceTurn(gd);
 
             assertThat(gd.cardsDrawnLastTurn).containsEntry(player1Id, 2);
             assertThat(gd.cardsDrawnLastTurn).containsEntry(player2Id, 1);
-            assertThat(gd.cardsDrawnThisTurn).isEmpty();
+            assertThat(gd.turnHistory().events(LibraryEvent.Drew.class)).isEmpty();
         }
 
         @Test

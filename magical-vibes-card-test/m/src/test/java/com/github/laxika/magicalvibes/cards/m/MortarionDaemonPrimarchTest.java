@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +25,7 @@ class MortarionDaemonPrimarchTest extends BaseCardTest {
     @DisplayName("At your end step, X is capped at life lost this turn and creates black Astartes Warrior tokens")
     void paysUpToLifeLostAndCreatesTokens() {
         harness.addToBattlefield(player1, new MortarionDaemonPrimarch());
-        gd.lifeLostThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
@@ -63,7 +64,7 @@ class MortarionDaemonPrimarchTest extends BaseCardTest {
     @Test
     void canDeclinePaymentDespiteHavingManaAndLosingLife() {
         harness.addToBattlefield(player1, new MortarionDaemonPrimarch());
-        gd.lifeLostThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -78,7 +79,7 @@ class MortarionDaemonPrimarchTest extends BaseCardTest {
     @Test
     void canChooseLessThanLifeLostAndPaysExactlyChosenAmount() {
         harness.addToBattlefield(player1, new MortarionDaemonPrimarch());
-        gd.lifeLostThisTurn.put(player1.getId(), 4);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 4);
 
         advanceToEndStep(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
@@ -95,7 +96,7 @@ class MortarionDaemonPrimarchTest extends BaseCardTest {
     @Test
     void availableManaAlsoLimitsX() {
         harness.addToBattlefield(player1, new MortarionDaemonPrimarch());
-        gd.lifeLostThisTurn.put(player1.getId(), 5);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 5);
 
         advanceToEndStep(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -112,7 +113,7 @@ class MortarionDaemonPrimarchTest extends BaseCardTest {
     @Test
     void opponentsLifeLossDoesNotIncreaseX() {
         harness.addToBattlefield(player1, new MortarionDaemonPrimarch());
-        gd.lifeLostThisTurn.put(player2.getId(), 5);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 5);
 
         advanceToEndStep(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
@@ -125,7 +126,7 @@ class MortarionDaemonPrimarchTest extends BaseCardTest {
     @Test
     void doesNotTriggerDuringOpponentsEndStep() {
         harness.addToBattlefield(player1, new MortarionDaemonPrimarch());
-        gd.lifeLostThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);

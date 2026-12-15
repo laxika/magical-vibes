@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.e.EvolutionSage;
@@ -50,7 +51,7 @@ class BodyCountTest extends BaseCardTest {
     @Test
     @DisplayName("Spectacle casts Body Count for {B} after an opponent loses life")
     void spectacleUsesAlternateCost() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         TurnHistoryFixtures.creaturesDied(gd, player1.getId(), 1);
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setHand(player1, List.of(new BodyCount()));
@@ -94,7 +95,7 @@ class BodyCountTest extends BaseCardTest {
     @Test
     @DisplayName("Losing life yourself does not enable spectacle")
     void controllerLifeLossDoesNotEnableSpectacle() {
-        gd.lifeLostThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 3);
         harness.setHand(player1, List.of(new BodyCount()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -105,7 +106,7 @@ class BodyCountTest extends BaseCardTest {
     @Test
     @DisplayName("Can pay the normal cost even when spectacle is available")
     void normalCostRemainsOptionalWithSpectacle() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.setHand(player1, List.of(new BodyCount()));
         harness.addMana(player1, ManaColor.BLACK, 3);
 

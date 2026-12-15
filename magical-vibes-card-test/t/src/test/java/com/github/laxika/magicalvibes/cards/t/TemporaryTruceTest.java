@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -116,8 +117,8 @@ class TemporaryTruceTest extends BaseCardTest {
     @DisplayName("Cards drawn earlier in the turn do not reduce the life gained")
     void earlierDrawsDoNotCount() {
         castTemporaryTruce();
-        gd.cardsDrawnThisTurn.put(player1.getId(), 3);
-        gd.cardsDrawnThisTurn.put(player2.getId(), 4);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 3);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 4);
 
         harness.handleXValueChosen(player1, 1);
         harness.handleXValueChosen(player2, 0);

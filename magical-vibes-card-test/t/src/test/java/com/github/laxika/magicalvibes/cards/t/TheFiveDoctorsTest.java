@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -40,7 +41,7 @@ class TheFiveDoctorsTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(graveyardDoctor.getId()));
 
         harness.assertOnBattlefield(player1, "The Fourth Doctor");
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).doesNotContain(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isFalse();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryDoctor);
     }
 

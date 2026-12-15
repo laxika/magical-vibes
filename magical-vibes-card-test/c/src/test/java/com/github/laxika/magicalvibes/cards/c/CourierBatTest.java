@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +34,7 @@ class CourierBatTest extends BaseCardTest {
     void returnsCreatureCardAfterLifeGain() {
         DoomedDissenter creatureCard = new DoomedDissenter();
         harness.setGraveyard(player1, List.of(creatureCard));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         castCourierBat();
 
@@ -49,7 +50,7 @@ class CourierBatTest extends BaseCardTest {
     @DisplayName("Does not offer noncreature cards")
     void doesNotOfferNoncreatureCards() {
         harness.setGraveyard(player1, List.of(new BloodFountain()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         castCourierBat();
 
@@ -64,7 +65,7 @@ class CourierBatTest extends BaseCardTest {
         DoomedDissenter opposingCreature = new DoomedDissenter();
         harness.setGraveyard(player1, List.of(ownCreature, new BloodFountain()));
         harness.setGraveyard(player2, List.of(opposingCreature));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         castCourierBat();
 
@@ -131,7 +132,7 @@ class CourierBatTest extends BaseCardTest {
         DoomedDissenter target = new DoomedDissenter();
         CourierBat otherCreature = new CourierBat();
         harness.setGraveyard(player1, List.of(target, otherCreature));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         castCourierBat();
         harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
         harness.setGraveyard(player1, List.of(otherCreature));
@@ -148,7 +149,7 @@ class CourierBatTest extends BaseCardTest {
     @DisplayName("An empty graveyard requires no target selection")
     void emptyGraveyardNeedsNoChoice() {
         harness.setGraveyard(player1, List.of());
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         castCourierBat();
         harness.passBothPriorities();
@@ -161,7 +162,7 @@ class CourierBatTest extends BaseCardTest {
     @DisplayName("Can decline the optional creature return")
     void canDeclineReturn() {
         harness.setGraveyard(player1, List.of(new DoomedDissenter()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         castCourierBat();
 

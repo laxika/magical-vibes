@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.d.DoublingSeason;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +36,7 @@ class FractalAnomalyTest extends BaseCardTest {
     @Test
     @DisplayName("Creates a Fractal with +1/+1 counters equal to cards drawn this turn")
     void createsFractalWithCounters() {
-        gd.cardsDrawnThisTurn.put(player1.getId(), 3);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 3);
 
         harness.castFromHand(player1, new FractalAnomaly(), "{U}");
         harness.passBothPriorities();
@@ -49,7 +50,7 @@ class FractalAnomalyTest extends BaseCardTest {
     @Test
     @DisplayName("With no cards drawn, the 0/0 Fractal dies to state-based actions")
     void zeroCountersFractalDies() {
-        gd.cardsDrawnThisTurn.put(player1.getId(), 0);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 0);
 
         harness.castFromHand(player1, new FractalAnomaly(), "{U}");
         harness.passBothPriorities();
@@ -60,8 +61,8 @@ class FractalAnomalyTest extends BaseCardTest {
     @Test
     @DisplayName("Uses the spell controller's draws even on an opponent's turn")
     void usesControllersDrawCount() {
-        gd.cardsDrawnThisTurn.put(player1.getId(), 5);
-        gd.cardsDrawnThisTurn.put(player2.getId(), 1);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 5);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 1);
 
         harness.castFromHand(player2, new FractalAnomaly(), "{U}");
         harness.passBothPriorities();
@@ -75,7 +76,7 @@ class FractalAnomalyTest extends BaseCardTest {
     @DisplayName("Puts counters on every token created with Doubling Season")
     void putsCountersOnEveryDoubledToken() {
         harness.addToBattlefield(player1, new DoublingSeason());
-        gd.cardsDrawnThisTurn.put(player1.getId(), 3);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 3);
 
         harness.castFromHand(player1, new FractalAnomaly(), "{U}");
         harness.passBothPriorities();
@@ -90,12 +91,12 @@ class FractalAnomalyTest extends BaseCardTest {
     @Test
     @DisplayName("A second casting puts counters only on its newly created token")
     void leavesEarlierFractalUnchanged() {
-        gd.cardsDrawnThisTurn.put(player1.getId(), 1);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 1);
         harness.castFromHand(player1, new FractalAnomaly(), "{U}");
         harness.passBothPriorities();
         Permanent earlier = findPermanent(player1, "Fractal");
 
-        gd.cardsDrawnThisTurn.put(player1.getId(), 3);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 2);
         harness.castFromHand(player1, new FractalAnomaly(), "{U}");
         harness.passBothPriorities();
 
@@ -110,7 +111,7 @@ class FractalAnomalyTest extends BaseCardTest {
     @DisplayName("The token a replacement creates instead gets the counters")
     void replacedTokenGetsTheCounters() {
         harness.addToBattlefield(player1, new DivineVisitation());
-        gd.cardsDrawnThisTurn.put(player1.getId(), 3);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 3);
 
         harness.castFromHand(player1, new FractalAnomaly(), "{U}");
         harness.passBothPriorities();

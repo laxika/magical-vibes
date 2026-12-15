@@ -12,6 +12,8 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
@@ -81,7 +83,7 @@ class ArchmageAscensionTest extends BaseCardTest {
         harness.handleCardChosen(player1, 1);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(puma);
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test
@@ -97,7 +99,7 @@ class ArchmageAscensionTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(puma);
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -113,7 +115,7 @@ class ArchmageAscensionTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(puma);
-        assertThat(gd.cardsDrawnThisTurn.get(player2.getId())).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player2.getId())).isEqualTo(1);
     }
 
     @Test
@@ -141,7 +143,7 @@ class ArchmageAscensionTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(island);
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -156,7 +158,7 @@ class ArchmageAscensionTest extends BaseCardTest {
 
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -179,7 +181,7 @@ class ArchmageAscensionTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(first, second);
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -200,7 +202,7 @@ class ArchmageAscensionTest extends BaseCardTest {
         harness.handleListChoice(player1, "Archmage Ascension");
         harness.handleMayAbilityChosen(player1, false);
         harness.assertInHand(player1, "Stonework Puma");
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 
     private Permanent addAscension() {
@@ -255,8 +257,8 @@ class ArchmageAscensionTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(puma);
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(1);
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).isEmpty();
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
+        assertThat(gd.turnHistory().events(LibraryEvent.Searched.class)).isEmpty();
         assertThat(gd.stack).isEmpty();
         harness.assertLife(player1, 20);
     }

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -45,7 +46,7 @@ class DiresightTest extends BaseCardTest {
 
         assertThat(gameData.playerHands.get(player1.getId())).containsExactly(keptCard, drawnCard);
         assertThat(gameData.playerDecks.get(player1.getId())).containsExactly(secondDrawnCard);
-        assertThat(gameData.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(2);
+        assertThat(LibraryHistory.cardsDrawn(gameData.turnHistory(), player1.getId())).isEqualTo(2);
         assertThat(gameData.playerGraveyards.get(player1.getId())).contains(surveilledCard);
         assertThat(gameData.getLife(player1.getId())).isEqualTo(startingLife - 2);
         assertThat(gameData.interaction.activeInteraction()).isNull();
@@ -99,7 +100,7 @@ class DiresightTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstDraw, secondDraw);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(firstCard, secondCard, spell);
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(2);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(2);
         assertThat(gd.getLife(player1.getId())).isEqualTo(startingLife - 2);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }

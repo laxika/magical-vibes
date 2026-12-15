@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -57,7 +58,7 @@ class TheSquadronSinisterTest extends BaseCardTest {
     void mayhemCastsAfterDiscarding() {
         TheSquadronSinister card = new TheSquadronSinister();
         harness.setGraveyard(player1, List.of(card));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(card.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), card);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.RED, 1);
@@ -118,7 +119,7 @@ class TheSquadronSinisterTest extends BaseCardTest {
     void mayhemPreservesSorceryTiming() {
         TheSquadronSinister card = new TheSquadronSinister();
         harness.setGraveyard(player1, List.of(card));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(card.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), card);
         prepareMainPhase();
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -136,7 +137,7 @@ class TheSquadronSinisterTest extends BaseCardTest {
     void mayhemRequiresCorrectColoredMana() {
         TheSquadronSinister card = new TheSquadronSinister();
         harness.setGraveyard(player1, List.of(card));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(card.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), card);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -153,7 +154,7 @@ class TheSquadronSinisterTest extends BaseCardTest {
         TheSquadronSinister card = new TheSquadronSinister();
         DocOcksHenchmen discarded = new DocOcksHenchmen();
         harness.setGraveyard(player1, List.of(card, discarded));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(discarded.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), discarded);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.RED, 1);
@@ -169,7 +170,7 @@ class TheSquadronSinisterTest extends BaseCardTest {
     void mayhemDoesNotSurviveLeavingTheGraveyard() {
         TheSquadronSinister card = new TheSquadronSinister();
         harness.setGraveyard(player1, List.of(card));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(card.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), card);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.RED, 1);

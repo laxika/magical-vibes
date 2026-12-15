@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -65,7 +66,7 @@ class PatternMatcherTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertNotInHand(player1, "Grizzly Bears");
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).contains(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
         assertThat(gameLogContains("Library is shuffled.")).isTrue();
     }
 
@@ -76,7 +77,7 @@ class PatternMatcherTest extends BaseCardTest {
         castPatternMatcher();
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).doesNotContain(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isFalse();
         harness.assertNotInHand(player1, "Pattern Matcher");
     }
 

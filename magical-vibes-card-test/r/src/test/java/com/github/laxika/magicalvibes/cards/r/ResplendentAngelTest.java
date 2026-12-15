@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -27,7 +28,7 @@ class ResplendentAngelTest extends BaseCardTest {
     @DisplayName("Creates a 4/4 flying, vigilant Angel token when you gained 5 life this turn")
     void createsAngelTokenOnFiveLifeGained() {
         harness.addToBattlefield(player1, new ResplendentAngel());
-        gd.lifeGainedThisTurn.put(player1.getId(), 5);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 5);
 
         advanceToEndStep(player1);
         assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
@@ -48,7 +49,7 @@ class ResplendentAngelTest extends BaseCardTest {
     @DisplayName("Creates no token when you gained fewer than 5 life this turn")
     void noTokenBelowThreshold() {
         harness.addToBattlefield(player1, new ResplendentAngel());
-        gd.lifeGainedThisTurn.put(player1.getId(), 4);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -61,7 +62,7 @@ class ResplendentAngelTest extends BaseCardTest {
     @DisplayName("Triggers on each end step, including the opponent's")
     void triggersOnOpponentEndStep() {
         harness.addToBattlefield(player1, new ResplendentAngel());
-        gd.lifeGainedThisTurn.put(player1.getId(), 5);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 5);
 
         advanceToEndStep(player2);
         harness.passBothPriorities();
@@ -73,7 +74,7 @@ class ResplendentAngelTest extends BaseCardTest {
     @DisplayName("Life gained by the opponent does not trigger the ability")
     void opponentLifeGainDoesNotTrigger() {
         harness.addToBattlefield(player1, new ResplendentAngel());
-        gd.lifeGainedThisTurn.put(player2.getId(), 9);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 9);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -108,7 +109,7 @@ class ResplendentAngelTest extends BaseCardTest {
     void eachCopyCreatesOneTokenAboveThreshold() {
         harness.addToBattlefield(player1, new ResplendentAngel());
         harness.addToBattlefield(player1, new ResplendentAngel());
-        gd.lifeGainedThisTurn.put(player1.getId(), 12);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 12);
 
         advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(2);
@@ -122,11 +123,11 @@ class ResplendentAngelTest extends BaseCardTest {
     @DisplayName("Gaining the fifth life after the end step begins does not trigger")
     void reachingThresholdDuringEndStepDoesNotTrigger() {
         harness.addToBattlefield(player1, new ResplendentAngel());
-        gd.lifeGainedThisTurn.put(player1.getId(), 4);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
 
         advanceToEndStep(player1);
         assertThat(gd.stack).isEmpty();
-        gd.lifeGainedThisTurn.put(player1.getId(), 5);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 5);
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(countPermanents(player1, "Angel")).isZero();

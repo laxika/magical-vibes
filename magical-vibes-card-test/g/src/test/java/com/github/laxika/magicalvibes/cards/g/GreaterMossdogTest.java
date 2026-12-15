@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +32,7 @@ class GreaterMossdogTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(mossdog);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(milled);
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test
@@ -47,7 +48,7 @@ class GreaterMossdogTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(mossdog);
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -81,7 +82,7 @@ class GreaterMossdogTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(mossdog);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(milled);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test
@@ -101,7 +102,7 @@ class GreaterMossdogTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .containsExactly(first, milled.get(0), milled.get(1), milled.get(2));
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test
@@ -120,7 +121,7 @@ class GreaterMossdogTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(topCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(mossdog);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
-        assertThat(gd.cardsDrawnThisTurn.get(player2.getId())).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player2.getId())).isEqualTo(1);
     }
 
     private void resolveDraw() {

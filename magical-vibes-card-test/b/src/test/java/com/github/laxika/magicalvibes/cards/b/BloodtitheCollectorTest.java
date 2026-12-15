@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +29,7 @@ class BloodtitheCollectorTest extends BaseCardTest {
     @Test
     @DisplayName("Each opponent discards a card after an opponent lost life")
     void eachOpponentDiscardsAfterOpponentLifeLoss() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.setHand(player2, List.of(new BloodtitheCollector(), new BloodtitheCollector()));
 
         castBloodtitheCollector();
@@ -47,7 +48,7 @@ class BloodtitheCollectorTest extends BaseCardTest {
     @Test
     @DisplayName("Does nothing when only you lost life this turn")
     void noTriggerFromControllerLifeLoss() {
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
         harness.setHand(player2, List.of(new BloodtitheCollector()));
 
         castBloodtitheCollector();
@@ -59,7 +60,7 @@ class BloodtitheCollectorTest extends BaseCardTest {
     @Test
     @DisplayName("Does nothing when the opponent has no cards in hand")
     void noDiscardWithEmptyOpponentHand() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.setHand(player2, List.of());
 
         castBloodtitheCollector();

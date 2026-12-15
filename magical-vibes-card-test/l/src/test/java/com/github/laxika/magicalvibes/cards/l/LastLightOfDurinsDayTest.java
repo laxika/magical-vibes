@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -141,7 +142,7 @@ class LastLightOfDurinsDayTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Last Light of Durin's Day");
         harness.assertOnBattlefield(player1, "Smaug, Wicked Worm");
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(dragon);
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).contains(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
     }
 
     @Test
@@ -161,7 +162,7 @@ class LastLightOfDurinsDayTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(dragon.getId()));
 
         harness.assertOnBattlefield(player1, "Smaug, Wicked Worm");
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).doesNotContain(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isFalse();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest, mountain);
     }
 
@@ -179,7 +180,7 @@ class LastLightOfDurinsDayTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Last Light of Durin's Day");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).contains(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
     }
 
     @Test
@@ -229,7 +230,7 @@ class LastLightOfDurinsDayTest extends BaseCardTest {
             harness.handleMultipleCardsChosen(player1, List.of());
 
             harness.assertInHand(player1, "Smaug, Wicked Worm");
-            assertThat(gd.playersWhoSearchedLibraryThisTurn).doesNotContain(player1.getId());
+            assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isFalse();
             assertThat(gd.stack).isEmpty();
         }
 
@@ -245,7 +246,7 @@ class LastLightOfDurinsDayTest extends BaseCardTest {
             harness.handleMultipleCardsChosen(player1, List.of(dragon.getId()));
 
             harness.assertOnBattlefield(player1, "Smaug, Wicked Worm");
-            assertThat(gd.playersWhoSearchedLibraryThisTurn).contains(player1.getId());
+            assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
             harness.passBothPriorities();
             harness.assertLife(player1, 18);
         }

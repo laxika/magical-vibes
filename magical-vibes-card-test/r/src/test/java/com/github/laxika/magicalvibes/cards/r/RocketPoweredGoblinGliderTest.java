@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -27,7 +28,7 @@ class RocketPoweredGoblinGliderTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         RocketPoweredGoblinGlider glider = new RocketPoweredGoblinGlider();
         harness.setGraveyard(player1, List.of(glider));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(glider.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), glider);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -66,7 +67,7 @@ class RocketPoweredGoblinGliderTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         RocketPoweredGoblinGlider glider = new RocketPoweredGoblinGlider();
         harness.setGraveyard(player1, List.of(glider));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(glider.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), glider);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -110,7 +111,7 @@ class RocketPoweredGoblinGliderTest extends BaseCardTest {
         RocketPoweredGoblinGlider glider = new RocketPoweredGoblinGlider();
         RocketPoweredGoblinGlider otherGlider = new RocketPoweredGoblinGlider();
         harness.setGraveyard(player1, List.of(glider, otherGlider));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(otherGlider.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), otherGlider);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -124,7 +125,7 @@ class RocketPoweredGoblinGliderTest extends BaseCardTest {
     void mayhemWithoutLegalAttachmentTargetStillResolves() {
         RocketPoweredGoblinGlider glider = new RocketPoweredGoblinGlider();
         harness.setGraveyard(player1, List.of(glider));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(glider.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), glider);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -140,7 +141,7 @@ class RocketPoweredGoblinGliderTest extends BaseCardTest {
     void mayhemDoesNotAllowCastingOutsideMainPhase() {
         RocketPoweredGoblinGlider glider = new RocketPoweredGoblinGlider();
         harness.setGraveyard(player1, List.of(glider));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(glider.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), glider);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UPKEEP);
         harness.clearPriorityPassed();

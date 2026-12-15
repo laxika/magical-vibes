@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -75,7 +76,7 @@ class ApathyTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
 
-        assertThat(gd.cardsDiscardedByOpponentThisTurn.getOrDefault(player2.getId(), java.util.Set.of()))
+        assertThat(LibraryHistory.discardedByOpponentCardIdsInGraveyard(gd.turnHistory(), player2.getId()))
                 .contains(discarded.getId());
     }
 

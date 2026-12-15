@@ -7,8 +7,10 @@ import com.github.laxika.magicalvibes.cards.n.NotionThief;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -148,7 +150,7 @@ class MoltenPsycheTest extends BaseCardTest {
         addThreeArtifacts(player1);
 
         // Simulate player2 having drawn 1 card already this turn (e.g. from draw step)
-        gd.cardsDrawnThisTurn.put(player2.getId(), 1);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 1);
 
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -246,7 +248,7 @@ class MoltenPsycheTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player2.getId())).hasSize(3);
-        assertThat(gd.cardsDrawnThisTurn.get(player2.getId())).isEqualTo(3);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player2.getId())).isEqualTo(3);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);
     }
 

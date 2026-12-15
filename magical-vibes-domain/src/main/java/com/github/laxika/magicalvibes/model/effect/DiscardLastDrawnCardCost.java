@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,9 +31,8 @@ public record DiscardLastDrawnCardCost() implements HandCardCost {
 
     @Override
     public boolean isEligible(GameData gameData, UUID playerId, Card card) {
-        List<UUID> drawnCardIds = gameData.cardsDrawnThisTurnIds.get(playerId);
-        return drawnCardIds != null
-                && !drawnCardIds.isEmpty()
+        List<UUID> drawnCardIds = LibraryHistory.drawnCardIds(gameData.turnHistory(), playerId);
+        return !drawnCardIds.isEmpty()
                 && drawnCardIds.get(drawnCardIds.size() - 1).equals(card.getId());
     }
 }

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -71,7 +72,7 @@ class RixMaadiGuildmageTest extends BaseCardTest {
     @DisplayName("{B}{R}: target player who lost life this turn loses 1 life")
     void drainsPlayerWhoLostLife() {
         readyGuildmage();
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
         harness.activateAbility(player1, 0, 1, null, player2.getId());
@@ -84,7 +85,7 @@ class RixMaadiGuildmageTest extends BaseCardTest {
     @DisplayName("Can target self if you lost life this turn")
     void canTargetSelfWhoLostLife() {
         readyGuildmage();
-        gd.lifeLostThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 2);
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
         harness.activateAbility(player1, 0, 1, null, player1.getId());

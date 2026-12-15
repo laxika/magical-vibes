@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.a.AlhammarretsArchive;
 import com.github.laxika.magicalvibes.cards.c.ClericOfTheForwardOrder;
 import com.github.laxika.magicalvibes.cards.l.LeylineOfPunishment;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -93,7 +94,7 @@ class TaintedRemedyTest extends BaseCardTest {
 
         harness.assertLife(player2, 18);
         harness.assertLife(player1, 20);
-        assertThat(gd.lifeGainedThisTurn.getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(LifeHistory.lifeGained(gd.turnHistory(), player2.getId())).isZero();
     }
 
     @Test

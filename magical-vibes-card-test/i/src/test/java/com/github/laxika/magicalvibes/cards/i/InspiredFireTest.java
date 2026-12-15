@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,7 @@ class InspiredFireTest extends BaseCardTest {
     void reducesCostByCardsDrawnAndDealsDamage() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new InspiredFire()));
-        gd.cardsDrawnThisTurn.put(player1.getId(), 3);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 3);
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castInstant(player1, 0, target.getId());
@@ -63,7 +64,7 @@ class InspiredFireTest extends BaseCardTest {
     void oneDrawReducesOnlyOneGenericMana() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new InspiredFire()));
-        gd.cardsDrawnThisTurn.put(player1.getId(), 1);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -77,7 +78,7 @@ class InspiredFireTest extends BaseCardTest {
     void opponentDrawsDoNotReduceCost() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new InspiredFire()));
-        gd.cardsDrawnThisTurn.put(player2.getId(), 3);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 3);
         harness.addMana(player1, ManaColor.RED, 1);
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, target.getId()))
@@ -89,7 +90,7 @@ class InspiredFireTest extends BaseCardTest {
     void excessDrawsStillRequireRedMana() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new InspiredFire()));
-        gd.cardsDrawnThisTurn.put(player1.getId(), 5);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 5);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, target.getId()))
@@ -101,7 +102,7 @@ class InspiredFireTest extends BaseCardTest {
     void dealsExactlyFourDamageToOwnCreatureWithExcessDraws() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new EarthElemental());
         harness.setHand(player1, List.of(new InspiredFire()));
-        gd.cardsDrawnThisTurn.put(player1.getId(), 5);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 5);
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castAndResolveInstant(player1, 0, target.getId());

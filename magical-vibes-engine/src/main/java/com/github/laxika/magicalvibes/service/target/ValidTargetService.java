@@ -52,6 +52,7 @@ import com.github.laxika.magicalvibes.model.filter.OwnedPermanentPredicateTarget
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
@@ -2153,8 +2154,8 @@ public class ValidTargetService {
                             continue;
                         }
                         if (rge.targetDiscardedOrPutIntoGraveyardFromLibraryThisTurn()
-                                && !gameData.cardsDiscardedOrCycledThisTurn
-                                        .getOrDefault(playerId, Set.of()).contains(c.getId())
+                                && !LibraryHistory.discardedAndInGraveyard(gameData.turnHistory(), playerId,
+                                        c.getId())
                                 && !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), playerId,
                                         c.getId(), ZoneMoveHistory.CardMove::fromLibrary)) {
                             continue;
@@ -2335,8 +2336,7 @@ public class ValidTargetService {
             UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, c.getId());
             return !e.targetDiscardedOrPutIntoGraveyardFromLibraryThisTurn()
                     || (graveyardOwnerId != null
-                    && (gameData.cardsDiscardedOrCycledThisTurn
-                    .getOrDefault(graveyardOwnerId, Set.of()).contains(c.getId())
+                    && (LibraryHistory.discardedAndInGraveyard(gameData.turnHistory(), graveyardOwnerId, c.getId())
                     || ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), graveyardOwnerId, c.getId(),
                     ZoneMoveHistory.CardMove::fromLibrary)));
         } else if (effect instanceof ReturnTargetCardFromGraveyardOrExileToHandEffect e) {

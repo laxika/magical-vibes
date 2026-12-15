@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.m.Mindcrank;
 import com.github.laxika.magicalvibes.cards.p.PlatinumEmperion;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -142,6 +143,6 @@ class FoulTongueShriekTest extends BaseCardTest {
         harness.assertLife(player2, 19);
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(1);
         harness.assertInGraveyard(player2, "Grizzly Bears");
-        assertThat(gd.lifeLostThisTurn.getOrDefault(player2.getId(), 0)).isEqualTo(1);
+        assertThat(LifeHistory.lifeLost(gd.turnHistory(), player2.getId())).isEqualTo(1);
     }
 }

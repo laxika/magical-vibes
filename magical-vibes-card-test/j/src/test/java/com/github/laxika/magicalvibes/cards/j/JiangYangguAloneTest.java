@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,7 @@ class JiangYangguAloneTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.setLibrary(player1, List.of(new Island(), new Island()));
-        gd.cardsDiscardedThisTurn.put(player1.getId(), 1);
+        LibraryHistoryFixtures.discarded(gd, player1.getId(), 1);
 
         declareAttackers(player1, List.of(1));
         resolveAllTriggers();

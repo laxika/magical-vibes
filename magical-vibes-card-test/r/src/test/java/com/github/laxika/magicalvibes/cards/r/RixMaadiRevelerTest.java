@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +43,7 @@ class RixMaadiRevelerTest extends BaseCardTest {
     @Test
     @DisplayName("For spectacle, discards the hand and draws three cards")
     void spectacleDiscardsHandThenDrawsThree() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.setLibrary(player1, List.of(new Island(), new Island(), new Island()));
         harness.setHand(player1, List.of(
                 new RixMaadiReveler(), new BurningTreeVandal(), new Scorchmark()));
@@ -90,7 +91,7 @@ class RixMaadiRevelerTest extends BaseCardTest {
     @Test
     @DisplayName("Spectacle draws three even when the hand is empty")
     void spectacleDrawsWithEmptyHand() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         List<Island> drawnCards = List.of(new Island(), new Island(), new Island());
         harness.setLibrary(player1, drawnCards);
         harness.setHand(player1, List.of(new RixMaadiReveler()));
@@ -110,7 +111,7 @@ class RixMaadiRevelerTest extends BaseCardTest {
     @Test
     @DisplayName("The controller's life loss alone does not enable spectacle")
     void ownLifeLossDoesNotEnableSpectacle() {
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
         harness.setHand(player1, List.of(new RixMaadiReveler()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
@@ -123,7 +124,7 @@ class RixMaadiRevelerTest extends BaseCardTest {
     @Test
     @DisplayName("Paying the normal cost uses the normal ability even when spectacle is available")
     void normalCostStillDiscardsOneWhenSpectacleIsAvailable() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         Island drawnCard = new Island();
         BurningTreeVandal discardedCard = new BurningTreeVandal();
         Scorchmark retainedCard = new Scorchmark();

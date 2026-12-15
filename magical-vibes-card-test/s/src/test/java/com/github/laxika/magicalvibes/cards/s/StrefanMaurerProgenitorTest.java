@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,8 +24,8 @@ class StrefanMaurerProgenitorTest extends BaseCardTest {
     @DisplayName("Creates a Blood token for each player who lost life this turn")
     void createsOneBloodForEachPlayerWhoLostLife() {
         harness.addToBattlefield(player1, new StrefanMaurerProgenitor());
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
-        gd.lifeLostThisTurn.put(player2.getId(), 2);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 2);
 
         advanceToEndStep();
 
@@ -45,8 +46,8 @@ class StrefanMaurerProgenitorTest extends BaseCardTest {
     @DisplayName("Sacrificing two Blood tokens puts a Vampire onto the battlefield tapped and attacking with indestructible")
     void sacrificesTwoBloodToPutVampireOntoBattlefieldTappedAndAttackingWithIndestructible() {
         Permanent strefan = addCreatureReady(player1, new StrefanMaurerProgenitor());
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         advanceToEndStep();
 
         harness.setHand(player1, List.of(new CaptivatingVampire()));
@@ -84,7 +85,7 @@ class StrefanMaurerProgenitorTest extends BaseCardTest {
     @DisplayName("Creates one Blood token when only an opponent lost life")
     void createsOneBloodWhenOnlyOpponentLostLife() {
         harness.addToBattlefield(player1, new StrefanMaurerProgenitor());
-        gd.lifeLostThisTurn.put(player2.getId(), 7);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 7);
 
         advanceToEndStep();
 
@@ -95,7 +96,7 @@ class StrefanMaurerProgenitorTest extends BaseCardTest {
     @DisplayName("Doesn't trigger at an opponent's end step")
     void doesNotTriggerAtOpponentsEndStep() {
         harness.addToBattlefield(player1, new StrefanMaurerProgenitor());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -172,8 +173,8 @@ class StrefanMaurerProgenitorTest extends BaseCardTest {
     @DisplayName("Chooses exactly two Blood tokens when more are available")
     void choosesExactlyTwoBloodWhenMoreAreAvailable() {
         Permanent strefan = prepareAttackWithBlood(2);
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         advanceToEndStep();
         List<Permanent> blood = findPermanents(player1, "Blood");
         assertThat(blood).hasSize(4);
@@ -240,9 +241,9 @@ class StrefanMaurerProgenitorTest extends BaseCardTest {
 
     private Permanent prepareAttackWithBlood(int count) {
         Permanent strefan = addCreatureReady(player1, new StrefanMaurerProgenitor());
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
         if (count == 2) {
-            gd.lifeLostThisTurn.put(player2.getId(), 1);
+            LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         }
         advanceToEndStep();
         return strefan;

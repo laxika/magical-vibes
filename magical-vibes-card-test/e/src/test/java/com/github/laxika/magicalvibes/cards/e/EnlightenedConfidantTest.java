@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -109,7 +110,7 @@ class EnlightenedConfidantTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(topCard, new GrizzlyBears()));
         if (lifeGained > 0) {
-            gd.lifeGainedThisTurn.put(player1.getId(), lifeGained);
+            LifeHistoryFixtures.gainedLife(gd, player1.getId(), lifeGained);
         }
     }
 

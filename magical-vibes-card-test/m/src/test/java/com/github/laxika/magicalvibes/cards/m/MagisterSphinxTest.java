@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -85,8 +86,8 @@ class MagisterSphinxTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(10);
-        assertThat(gd.lifeGainedThisTurn.getOrDefault(player2.getId(), 0)).isZero();
-        assertThat(gd.lifeLostThisTurn.getOrDefault(player2.getId(), 0)).isZero();
+        assertThat(LifeHistory.lifeGained(gd.turnHistory(), player2.getId())).isZero();
+        assertThat(LifeHistory.lifeLost(gd.turnHistory(), player2.getId())).isZero();
     }
 
     @Test
@@ -104,6 +105,6 @@ class MagisterSphinxTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(10);
-        assertThat(gd.lifeGainedThisTurn.getOrDefault(player2.getId(), 0)).isEqualTo(7);
+        assertThat(LifeHistory.lifeGained(gd.turnHistory(), player2.getId())).isEqualTo(7);
     }
 }

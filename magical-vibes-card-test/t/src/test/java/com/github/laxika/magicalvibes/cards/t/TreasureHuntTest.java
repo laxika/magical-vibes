@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.k.KhalniGarden;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
@@ -53,14 +54,14 @@ class TreasureHuntTest extends BaseCardTest {
         Card opponentsCard = new KhalniGarden();
         harness.setLibrary(player1, List.of(nonland, landBelow, secondNonland));
         harness.setLibrary(player2, List.of(opponentsCard));
-        int drawsBefore = gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0);
+        int drawsBefore = LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId());
 
         castTreasureHunt();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(nonland);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(landBelow, secondNonland);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentsCard);
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isEqualTo(drawsBefore);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(drawsBefore);
     }
 
     @Test

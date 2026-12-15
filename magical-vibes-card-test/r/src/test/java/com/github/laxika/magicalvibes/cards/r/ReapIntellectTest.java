@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -223,6 +224,6 @@ class ReapIntellectTest extends BaseCardTest {
         harness.handleCardChosen(player1, -1);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).doesNotContain(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isFalse();
     }
 }

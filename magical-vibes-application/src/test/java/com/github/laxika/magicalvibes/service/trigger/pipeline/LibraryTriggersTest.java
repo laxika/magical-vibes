@@ -28,6 +28,7 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -173,8 +174,10 @@ class LibraryTriggersTest {
     }
 
     private void draw(UUID playerId, Card drawn) {
-        int count = gd.cardsDrawnThisTurn.merge(playerId, 1, Integer::sum);
-        sut.trigger(gd, new LibraryEvent.Drew(playerId, drawn, false, count));
+        LibraryEvent.Drew drew = new LibraryEvent.Drew(playerId, drawn, false,
+                LibraryHistory.cardsDrawn(gd.turnHistory(), playerId) + 1);
+        gd.recordEarlierThisTurn(drew);
+        sut.trigger(gd, drew);
     }
 
     @Nested
@@ -511,10 +514,11 @@ class LibraryTriggersTest {
                     eq(player1Id))).thenReturn(true);
             gd.playerGraveyards.put(player1Id, new ArrayList<>(List.of(bears)));
 
-            gd.nonlandCardsDiscardedThisTurn.put(player1Id, 1);
-            sut.trigger(gd, new LibraryEvent.Discarded(player1Id, bears, false, false, false));
-            gd.nonlandCardsDiscardedThisTurn.put(player1Id, 2);
-            sut.trigger(gd, new LibraryEvent.Discarded(player1Id, bears, false, false, false));
+            for (int i = 0; i < 2; i++) {
+                LibraryEvent.Discarded discard = new LibraryEvent.Discarded(player1Id, bears, false, false, false);
+                gd.recordEarlierThisTurn(discard);
+                sut.trigger(gd, discard);
+            }
 
             assertThat(gd.stack).hasSize(1);
         }

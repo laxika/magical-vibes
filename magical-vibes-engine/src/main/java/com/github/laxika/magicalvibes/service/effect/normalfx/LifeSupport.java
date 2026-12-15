@@ -108,7 +108,6 @@ public class LifeSupport {
         if (amount <= 0) {
             return;
         }
-        gameData.lifeLostThisTurn.merge(playerId, amount, Integer::sum);
         increaseActivePlayerSpeedIfEligible(gameData, playerId);
         gameData.rulesEvents.occur(new LifeEvent.Lost(playerId, amount));
     }
@@ -242,9 +241,6 @@ public class LifeSupport {
         }
         gameData.playerLifeTotals.put(controllerId, currentLife + amount);
         closeDeathReplacementRerunWindow(gameData);
-        if (amount > 0) {
-            gameData.lifeGainedThisTurn.merge(controllerId, amount, Integer::sum);
-        }
         emitLifeCue(gameData, VisualCueType.LIFE_GAINED, controllerId, amount, sourceCard);
 
         String playerName = gameData.playerIdToName.get(controllerId);
@@ -302,7 +298,6 @@ public class LifeSupport {
             }
             gameData.playerLifeTotals.put(playerId, currentLife + gained);
             closeDeathReplacementRerunWindow(gameData);
-            gameData.lifeGainedThisTurn.merge(playerId, gained, Integer::sum);
             emitLifeCue(gameData, VisualCueType.LIFE_GAINED, playerId, gained, null);
             gameData.rulesEvents.occur(new LifeEvent.Gained(playerId, gained, null, null));
         } else {

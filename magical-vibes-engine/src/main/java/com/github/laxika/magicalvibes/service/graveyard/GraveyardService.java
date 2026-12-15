@@ -1877,10 +1877,6 @@ public class GraveyardService {
         // A card that left the graveyard is a new object (CR 400.7): what a resolution granted it ends.
         cards.forEach(card -> gameData.endFloatingEffectsOnCard(card.getId(), Zone.GRAVEYARD));
         cards.forEach(card -> gameData.markGraveyardExit(card.getId()));
-        // A card that left the graveyard is a new object (CR 400.7), so a later return to the graveyard
-        // is not a discard or cycling made this turn.
-        cards.forEach(card -> gameData.cardsDiscardedOrCycledThisTurn.values()
-                .forEach(discardedIds -> discardedIds.remove(card.getId())));
         // Krovikan Vampire: a card that leaves the graveyard is no longer returnable even if it
         // re-enters the graveyard later this turn (loses track).
         pruneDamagedCreatureDiedTrackingNotInGraveyard(gameData);
@@ -1888,10 +1884,6 @@ public class GraveyardService {
 
     public void notifyCardsLeftGraveyard(GameData gameData, UUID ownerId, Card leavingCard) {
         if (leavingCard != null) {
-            Set<UUID> surveilled = gameData.cardsSurveilledThisTurn.get(ownerId);
-            if (surveilled != null) {
-                surveilled.remove(leavingCard.getId());
-            }
             gameData.keyedOncePerTurnTriggersFiredThisTurn.remove(leavingCard.getId());
         }
         notifyCardsLeftGraveyard(gameData, ownerId, 1,
@@ -1901,10 +1893,6 @@ public class GraveyardService {
     public void notifyCardsLeftGraveyard(GameData gameData, UUID ownerId, List<Card> leavingCards) {
         if (leavingCards == null || leavingCards.isEmpty()) {
             return;
-        }
-        Set<UUID> surveilled = gameData.cardsSurveilledThisTurn.get(ownerId);
-        if (surveilled != null) {
-            leavingCards.forEach(card -> surveilled.remove(card.getId()));
         }
         leavingCards.forEach(card -> gameData.keyedOncePerTurnTriggersFiredThisTurn.remove(card.getId()));
         notifyCardsLeftGraveyard(gameData, ownerId, leavingCards.size(), leavingCards);

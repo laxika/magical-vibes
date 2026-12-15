@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +21,7 @@ class CryptbornHorrorTest extends BaseCardTest {
     @Test
     @DisplayName("Enters with +1/+1 counters equal to life lost by opponents this turn")
     void entersWithCountersEqualToOpponentsLifeLoss() {
-        gd.lifeLostThisTurn.put(player2.getId(), 5);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 5);
 
         harness.setHand(player1, List.of(new CryptbornHorror()));
         harness.addMana(player1, ManaColor.BLACK, 2);
@@ -36,7 +37,7 @@ class CryptbornHorrorTest extends BaseCardTest {
     @Test
     @DisplayName("Does not count life lost by its controller")
     void ignoresControllersLifeLoss() {
-        gd.lifeLostThisTurn.put(player1.getId(), 5);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 5);
 
         harness.setHand(player1, List.of(new CryptbornHorror()));
         harness.addMana(player1, ManaColor.BLACK, 2);
@@ -95,8 +96,8 @@ class CryptbornHorrorTest extends BaseCardTest {
     @Test
     @DisplayName("Gets its counters when entering without being cast")
     void entersWithCountersWithoutBeingCast() {
-        gd.lifeLostThisTurn.put(player2.getId(), 4);
-        gd.lifeLostThisTurn.put(player1.getId(), 9);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 4);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 9);
 
         Permanent horror = harness.enterBattlefieldAndReturn(player1, new CryptbornHorror());
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -21,7 +22,7 @@ class GrevenPredatorCaptainTest extends BaseCardTest {
         Permanent greven = addCreatureReady(player1, new GrevenPredatorCaptain());
 
         assertThat(gqs.getEffectivePower(gd, greven)).isEqualTo(5);
-        gd.lifeLostThisTurn.put(player1.getId(), 4);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 4);
 
         assertThat(gqs.getEffectivePower(gd, greven)).isEqualTo(9);
         assertThat(gqs.getEffectiveToughness(gd, greven)).isEqualTo(5);
@@ -31,7 +32,7 @@ class GrevenPredatorCaptainTest extends BaseCardTest {
     void attackingMaySacrificeAnotherCreatureToDrawAndLoseLife() {
         Permanent greven = addCreatureReady(player1, new GrevenPredatorCaptain());
         addCreatureReady(player1, new HillGiant());
-        gd.lifeLostThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 2);
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new HillGiant(), new GrizzlyBears()));
 

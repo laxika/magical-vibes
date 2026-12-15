@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -90,7 +91,7 @@ class CarnageCrimsonChaosTest extends BaseCardTest {
         GrizzlyBears eligible = new GrizzlyBears();
         CarnageCrimsonChaos carnage = new CarnageCrimsonChaos();
         harness.setGraveyard(player1, List.of(eligible, carnage));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(carnage.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), carnage);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
@@ -208,7 +209,7 @@ class CarnageCrimsonChaosTest extends BaseCardTest {
     void discardingAnotherCardDoesNotEnableMayhem() {
         GrizzlyBears discarded = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(new CarnageCrimsonChaos(), discarded));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(discarded.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), discarded);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +22,7 @@ class GriffinAerieTest extends BaseCardTest {
     @DisplayName("Creates a 2/2 white flying Griffin token after gaining 3 life")
     void createsGriffinTokenAtThreeLifeGained() {
         harness.addToBattlefield(player1, new GriffinAerie());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -40,7 +41,7 @@ class GriffinAerieTest extends BaseCardTest {
     @DisplayName("Does not create a token below the life-gain threshold")
     void noTokenBelowThreshold() {
         harness.addToBattlefield(player1, new GriffinAerie());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -53,7 +54,7 @@ class GriffinAerieTest extends BaseCardTest {
     @DisplayName("Does not trigger at an opponent's end step")
     void doesNotTriggerAtOpponentEndStep() {
         harness.addToBattlefield(player1, new GriffinAerie());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player2);
         harness.passBothPriorities();

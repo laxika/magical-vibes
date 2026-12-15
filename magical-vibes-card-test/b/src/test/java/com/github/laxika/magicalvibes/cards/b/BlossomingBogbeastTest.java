@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +23,7 @@ class BlossomingBogbeastTest extends BaseCardTest {
         Permanent bogbeast = addCreatureReady(player1, new BlossomingBogbeast());
         Permanent ally = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponent = addCreatureReady(player2, new GrizzlyBears());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         attackWith(bogbeast);
 

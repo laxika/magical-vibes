@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,7 @@ class TivashGloomSummonerTest extends BaseCardTest {
     @DisplayName("May pay life gained this turn to create an X/X Demon token")
     void mayPayLifeToCreateDemonToken() {
         harness.addToBattlefield(player1, new TivashGloomSummoner());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -45,7 +46,7 @@ class TivashGloomSummonerTest extends BaseCardTest {
     @DisplayName("Declining the payment creates no Demon token")
     void canDeclinePayment() {
         harness.addToBattlefield(player1, new TivashGloomSummoner());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -72,7 +73,7 @@ class TivashGloomSummonerTest extends BaseCardTest {
     void cannotPayMoreLifeThanAvailable() {
         harness.addToBattlefield(player1, new TivashGloomSummoner());
         harness.setLife(player1, 2);
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();

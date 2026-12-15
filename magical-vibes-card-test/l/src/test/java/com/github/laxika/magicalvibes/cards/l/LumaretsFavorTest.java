@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
@@ -47,7 +48,7 @@ class LumaretsFavorTest extends BaseCardTest {
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new LumaretsFavor()));
         harness.addMana(player1, ManaColor.GREEN, 2);
-        harness.getGameData().lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(harness.getGameData(), player1.getId(), 2);
 
         harness.castInstant(player1, 0, bear.getId());
 
@@ -77,7 +78,7 @@ class LumaretsFavorTest extends BaseCardTest {
     void copyCanTargetOpponentsCreatureIndependently() {
         Permanent original = harness.addToBattlefieldAndReturn(player1, new BogwaterLumaret());
         Permanent other = harness.addToBattlefieldAndReturn(player2, new BogwaterLumaret());
-        harness.getGameData().lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(harness.getGameData(), player1.getId(), 1);
         harness.setHand(player1, List.of(new LumaretsFavor()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
@@ -118,7 +119,7 @@ class LumaretsFavorTest extends BaseCardTest {
     @Test
     void opponentsLifeGainDoesNotEnableCopy() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new BogwaterLumaret());
-        harness.getGameData().lifeGainedThisTurn.put(player2.getId(), 3);
+        LifeHistoryFixtures.gainedLife(harness.getGameData(), player2.getId(), 3);
         harness.setHand(player1, List.of(new LumaretsFavor()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
@@ -135,7 +136,7 @@ class LumaretsFavorTest extends BaseCardTest {
     void copyCanResolveWhenOriginalTargetLeavesBattlefield() {
         Permanent original = harness.addToBattlefieldAndReturn(player1, new BogwaterLumaret());
         Permanent other = harness.addToBattlefieldAndReturn(player2, new BogwaterLumaret());
-        harness.getGameData().lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(harness.getGameData(), player1.getId(), 1);
         harness.setHand(player1, List.of(new LumaretsFavor()));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castInstant(player1, 0, original.getId());
@@ -156,7 +157,7 @@ class LumaretsFavorTest extends BaseCardTest {
     @Test
     void bothBoostsExpireAtEndOfTurn() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new BogwaterLumaret());
-        harness.getGameData().lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(harness.getGameData(), player1.getId(), 1);
         harness.setHand(player1, List.of(new LumaretsFavor()));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castAndResolveInstant(player1, 0, target.getId());

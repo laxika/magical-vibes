@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -262,7 +263,7 @@ class SylvanLibraryTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(hand()).extracting(Card::getId)
                 .containsExactlyInAnyOrder(bears.getId(), elves.getId(), thirdCard.getId());
-        assertThat(gd.cardsDrawnThisTurnIds).doesNotContainKey(player1.getId());
+        assertThat(LibraryHistory.drawnCardIds(gd.turnHistory(), player1.getId())).isEmpty();
         harness.assertLife(player1, 20);
     }
 

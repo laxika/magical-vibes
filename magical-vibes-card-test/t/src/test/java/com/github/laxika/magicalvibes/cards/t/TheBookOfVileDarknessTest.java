@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -32,7 +33,7 @@ class TheBookOfVileDarknessTest extends BaseCardTest {
     @Test
     void createsZombieAtEndStepAfterControllerLosesTwoLife() {
         harness.addToBattlefield(player1, new TheBookOfVileDarkness());
-        gd.lifeLostThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -46,7 +47,7 @@ class TheBookOfVileDarknessTest extends BaseCardTest {
     @Test
     void doesNotCreateZombieWhenControllerLostOnlyOneLife() {
         harness.addToBattlefield(player1, new TheBookOfVileDarkness());
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -172,7 +173,7 @@ class TheBookOfVileDarknessTest extends BaseCardTest {
     @Test
     void controllerLifeLossDoesNotTriggerDuringOpponentsEndStep() {
         harness.addToBattlefield(player1, new TheBookOfVileDarkness());
-        gd.lifeLostThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player2);
 
@@ -183,10 +184,10 @@ class TheBookOfVileDarknessTest extends BaseCardTest {
     @Test
     void losingLifeAfterEndStepBeginsDoesNotRetroactivelyTrigger() {
         harness.addToBattlefield(player1, new TheBookOfVileDarkness());
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
-        gd.lifeLostThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Zombie")).isEmpty();

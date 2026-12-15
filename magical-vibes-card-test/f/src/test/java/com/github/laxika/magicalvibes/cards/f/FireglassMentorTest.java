@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -28,7 +29,7 @@ class FireglassMentorTest extends BaseCardTest {
         var chosen = new Island();
         var other = new Shock();
         harness.setLibrary(player1, List.of(chosen, other));
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         advanceToPostcombatMain(player1);
 
@@ -65,7 +66,7 @@ class FireglassMentorTest extends BaseCardTest {
     void doesNotTriggerFromControllerLifeLoss() {
         harness.addToBattlefield(player1, new FireglassMentor());
         harness.setLibrary(player1, List.of(new Island(), new Shock()));
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
 
         advanceToPostcombatMain(player1);
 
@@ -78,7 +79,7 @@ class FireglassMentorTest extends BaseCardTest {
     void doesNotTriggerInPrecombatMain() {
         harness.addToBattlefield(player1, new FireglassMentor());
         harness.setLibrary(player1, List.of(new Island(), new Shock()));
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         harness.inMutationScope(() -> gd.mainPhasesBegunThisTurn = 0);
         harness.forceActivePlayer(player1);
@@ -100,7 +101,7 @@ class FireglassMentorTest extends BaseCardTest {
     @Test
     void doesNotTriggerDuringOpponentsMainPhase() {
         harness.addToBattlefield(player1, new FireglassMentor());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         advanceToPostcombatMain(player2);
 
@@ -111,7 +112,7 @@ class FireglassMentorTest extends BaseCardTest {
     void emptyLibraryDoesNotRequireAChoice() {
         harness.addToBattlefield(player1, new FireglassMentor());
         harness.setLibrary(player1, List.of());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         advanceToPostcombatMain(player1);
         harness.passBothPriorities();
@@ -125,7 +126,7 @@ class FireglassMentorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FireglassMentor());
         var land = new Island();
         harness.setLibrary(player1, List.of(land));
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         advanceToPostcombatMain(player1);
         harness.passBothPriorities();
@@ -142,7 +143,7 @@ class FireglassMentorTest extends BaseCardTest {
         var chosen = new FireglassMentor();
         var other = new Island();
         harness.setLibrary(player1, List.of(chosen, other));
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         advanceToPostcombatMain(player1);
         harness.passBothPriorities();
@@ -167,7 +168,7 @@ class FireglassMentorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FireglassMentor());
         var chosen = new Island();
         harness.setLibrary(player1, List.of(chosen));
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         advanceToPostcombatMain(player1);
         harness.passBothPriorities();
@@ -185,7 +186,7 @@ class FireglassMentorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FireglassMentor());
         var chosen = new Island();
         harness.setLibrary(player1, List.of(chosen));
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.setLife(player2, 21);
 
         advanceToPostcombatMain(player1);
@@ -201,7 +202,7 @@ class FireglassMentorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FireglassMentor());
         var chosen = new Island();
         harness.setLibrary(player1, List.of(chosen));
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         advanceToPostcombatMain(player1);
         harness.passBothPriorities();
@@ -219,7 +220,7 @@ class FireglassMentorTest extends BaseCardTest {
         var second = new Island();
         var remainder = new Island();
         harness.setLibrary(player1, List.of(first, second, remainder));
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +27,7 @@ class VoldarenAmbusherTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         Permanent liliana = harness.addToBattlefieldAndReturn(player2, new LilianaOfTheVeil());
         liliana.setCounterCount(CounterType.LOYALTY, 3);
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         harness.castFromHand(player1, new VoldarenAmbusher(), "{2}{R}");
         harness.passBothPriorities();
@@ -42,7 +43,7 @@ class VoldarenAmbusherTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         harness.castFromHand(player1, new VoldarenAmbusher(), "{2}{R}");
         harness.passBothPriorities();
@@ -58,7 +59,7 @@ class VoldarenAmbusherTest extends BaseCardTest {
     void controllerLifeLossDoesNotEnableTrigger() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        gd.lifeLostThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 2);
 
         harness.castFromHand(player1, new VoldarenAmbusher(), "{2}{R}");
         harness.passBothPriorities();
@@ -89,7 +90,7 @@ class VoldarenAmbusherTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addToBattlefield(player2, new GrizzlyBears()); // 2/2
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         UUID targetId = harness.getPermanentId(player2, "Grizzly Bears");
         harness.castFromHand(player1, new VoldarenAmbusher(), "{2}{R}");
@@ -110,7 +111,7 @@ class VoldarenAmbusherTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addToBattlefield(player1, new CaptivatingVampire());
         harness.addToBattlefield(player2, new GrizzlyBears()); // 2/2
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         UUID targetId = harness.getPermanentId(player2, "Grizzly Bears");
         harness.castFromHand(player1, new VoldarenAmbusher(), "{2}{R}");
@@ -130,7 +131,7 @@ class VoldarenAmbusherTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addToBattlefield(player2, new CaptivatingVampire());
         harness.addToBattlefield(player2, new GrizzlyBears());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         UUID targetId = harness.getPermanentId(player2, "Grizzly Bears");
         harness.castFromHand(player1, new VoldarenAmbusher(), "{2}{R}");
@@ -150,7 +151,7 @@ class VoldarenAmbusherTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addToBattlefield(player2, new GrizzlyBears());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         harness.castFromHand(player1, new VoldarenAmbusher(), "{2}{R}");
         harness.passBothPriorities();
@@ -169,7 +170,7 @@ class VoldarenAmbusherTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addToBattlefield(player2, new GrizzlyBears());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         UUID targetId = harness.getPermanentId(player2, "Grizzly Bears");
         harness.castFromHand(player1, new VoldarenAmbusher(), "{2}{R}");
@@ -187,7 +188,7 @@ class VoldarenAmbusherTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addToBattlefield(player2, new GrizzlyBears());
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
         harness.castFromHand(player1, new VoldarenAmbusher(), "{2}{R}");

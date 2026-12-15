@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -17,7 +18,7 @@ class LoneRiderTest extends BaseCardTest {
     @DisplayName("Transforms at the end step when its controller gained exactly 3 life")
     void transformsAtThreeLifeGained() {
         Permanent rider = harness.addToBattlefieldAndReturn(player1, new LoneRider());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -29,7 +30,7 @@ class LoneRiderTest extends BaseCardTest {
     @DisplayName("Does not transform when its controller gained fewer than 3 life")
     void doesNotTransformBelowLifeThreshold() {
         Permanent rider = harness.addToBattlefieldAndReturn(player1, new LoneRider());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -41,7 +42,7 @@ class LoneRiderTest extends BaseCardTest {
     @DisplayName("Does not transform from an opponent's life gain")
     void opponentLifeGainDoesNotTransform() {
         Permanent rider = harness.addToBattlefieldAndReturn(player1, new LoneRider());
-        gd.lifeGainedThisTurn.put(player2.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 3);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -153,7 +154,7 @@ class TheGoldenThroneTest extends BaseCardTest {
         harness.runStateBasedActions();
 
         harness.assertLife(player1, 1);
-        assertThat(gd.lifeGainedThisTurn.get(player1.getId())).isEqualTo(5);
+        assertThat(LifeHistory.lifeGained(gd.turnHistory(), player1.getId())).isEqualTo(5);
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
 
         harness.setLife(player1, 0);

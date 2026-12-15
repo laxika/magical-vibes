@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +33,7 @@ class TenuredConcocterTest extends BaseCardTest {
     @DisplayName("Gets +2/+0 while you have gained life this turn")
     void bonusWhileLifeGained() {
         harness.addToBattlefield(player1, new TenuredConcocter());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         Permanent concocter = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(gqs.getEffectivePower(gd, concocter)).isEqualTo(6);
@@ -148,7 +149,7 @@ class TenuredConcocterTest extends BaseCardTest {
     @Test
     void opponentsLifeGainDoesNotEnableInfusion() {
         Permanent concocter = harness.addToBattlefieldAndReturn(player1, new TenuredConcocter());
-        gd.lifeGainedThisTurn.put(player2.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 3);
 
         assertThat(gqs.getEffectivePower(gd, concocter)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, concocter)).isEqualTo(5);
@@ -157,7 +158,7 @@ class TenuredConcocterTest extends BaseCardTest {
     @Test
     void infusionDoesNotStackForAdditionalLifeGain() {
         Permanent concocter = harness.addToBattlefieldAndReturn(player1, new TenuredConcocter());
-        gd.lifeGainedThisTurn.put(player1.getId(), 10);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 10);
 
         assertThat(gqs.getEffectivePower(gd, concocter)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, concocter)).isEqualTo(5);
@@ -166,7 +167,7 @@ class TenuredConcocterTest extends BaseCardTest {
     @Test
     void infusionEndsAtNextTurn() {
         Permanent concocter = harness.addToBattlefieldAndReturn(player1, new TenuredConcocter());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
         assertThat(gqs.getEffectivePower(gd, concocter)).isEqualTo(6);
         harness.forceStep(TurnStep.END_STEP);
 

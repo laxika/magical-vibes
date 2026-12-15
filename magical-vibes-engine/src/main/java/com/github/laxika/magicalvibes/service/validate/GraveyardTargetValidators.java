@@ -17,6 +17,8 @@ import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCardTypeWithImprintedCardPredicate;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationService;
@@ -136,8 +138,8 @@ public class GraveyardTargetValidators {
         }
         if (effect.targetDiscardedOrPutIntoGraveyardFromLibraryThisTurn()) {
             boolean discardedOrMilled = graveyardOwnerId != null
-                    && (ctx.gameData().cardsDiscardedOrCycledThisTurn
-                    .getOrDefault(graveyardOwnerId, Set.of()).contains(ctx.targetId())
+                    && (LibraryHistory.discardedAndInGraveyard(ctx.gameData().turnHistory(), graveyardOwnerId,
+                    ctx.targetId())
                     || ZoneMoveHistory.inGraveyardSinceArrival(ctx.gameData().turnHistory(), graveyardOwnerId,
                     ctx.targetId(), ZoneMoveHistory.CardMove::fromLibrary));
             if (!discardedOrMilled) {
@@ -187,7 +189,7 @@ public class GraveyardTargetValidators {
             UUID sourceControllerId = ctx.sourceControllerId() != null
                     ? ctx.sourceControllerId() : tvs.findSourcePermanentController(ctx);
             int lifeLost = sourceControllerId == null
-                    ? 0 : ctx.gameData().lifeLostThisTurn.getOrDefault(sourceControllerId, 0);
+                    ? 0 : LifeHistory.lifeLost(ctx.gameData().turnHistory(), sourceControllerId);
             if (ctx.gameData().manaValueOf(graveyardCard) > lifeLost) {
                 throw new IllegalStateException(
                         "Target card's mana value must be " + lifeLost + " or less");

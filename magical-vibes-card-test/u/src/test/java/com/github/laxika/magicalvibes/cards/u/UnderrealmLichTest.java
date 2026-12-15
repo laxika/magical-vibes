@@ -14,8 +14,10 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -100,7 +102,7 @@ class UnderrealmLichTest extends BaseCardTest {
     void oneRemainingCardGoesToHandWithoutBeingDrawn() {
         Card forest = new Forest();
         harness.setLibrary(player1, List.of(forest));
-        gd.cardsDrawnThisTurn.put(player1.getId(), 0);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 0);
 
         drawWithLich();
 
@@ -108,7 +110,7 @@ class UnderrealmLichTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isZero();
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test
@@ -122,7 +124,7 @@ class UnderrealmLichTest extends BaseCardTest {
         harness.addToBattlefield(player1, new UnderrealmLich());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(first, second, third, fourth, fifth, sixth));
-        gd.cardsDrawnThisTurn.put(player1.getId(), 0);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 0);
 
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCards(gd, player1.getId(), 2));
 
@@ -138,7 +140,7 @@ class UnderrealmLichTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first, third, fifth, sixth);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isZero();
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test

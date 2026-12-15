@@ -223,13 +223,12 @@ public class LibrarySearchSupport {
     }
 
     /**
-     * The one place a search is recorded: a player searching their own library is added to
-     * {@code playersWhoSearchedLibraryThisTurn} and the search is emitted as a rules event, which the "whenever ...
-     * searches their library" abilities trigger on. A search of another player's library is not "their library".
+     * The one place a search is recorded: a player searching their own library is emitted as a rules event, the
+     * turn's record of the search ({@code LibraryHistory.searched}) and what the "whenever ... searches their
+     * library" abilities trigger on. A search of another player's library is not "their library".
      */
     private void recordSearch(GameData gameData, BegunSearch begun) {
         if (begun.ownLibrary()) {
-            gameData.playersWhoSearchedLibraryThisTurn.add(begun.searcherId());
             gameData.rulesEvents.emit(LibraryEvent.searched(begun.searcherId()));
         }
     }

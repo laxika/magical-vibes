@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.s.SagesOfTheAnima;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -104,7 +105,7 @@ class GolgariThugTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(thug);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(milled);
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test
@@ -120,7 +121,7 @@ class GolgariThugTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(thug);
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -178,7 +179,7 @@ class GolgariThugTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(thug).doesNotContain(firstRemaining);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(firstRemaining, lastRemaining);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(milled);
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test
@@ -195,7 +196,7 @@ class GolgariThugTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
         harness.assertOnBattlefield(player1, "Golgari Thug");
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -213,7 +214,7 @@ class GolgariThugTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard).doesNotContain(thug);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(thug);
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
     }
 
     private void destroyThug() {

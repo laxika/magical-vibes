@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +37,7 @@ class FortifyingDraughtTest extends BaseCardTest {
     @DisplayName("Includes prior life gained this turn plus the 2 from the spell in X")
     void includesPriorLifeGainedPlusOwnGain() {
         Permanent target = addCreature(player2);
-        gd.lifeGainedThisTurn.put(player1.getId(), 5);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 5);
         harness.setHand(player1, List.of(new FortifyingDraught()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -51,7 +52,7 @@ class FortifyingDraughtTest extends BaseCardTest {
     @DisplayName("Does not count opponent's life gained this turn")
     void ignoresOpponentLifeGained() {
         Permanent target = addCreature(player2);
-        gd.lifeGainedThisTurn.put(player2.getId(), 7);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 7);
         harness.setHand(player1, List.of(new FortifyingDraught()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 

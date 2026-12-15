@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -141,7 +142,7 @@ class RatchetFieldMedicTest extends BaseCardTest {
 
     @Test
     void returnCapIncludesLifeGainedEarlierThisTurn() {
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         harness.addToBattlefield(player1, new SoulWarden());
         MindStone stone = new MindStone();
         harness.setGraveyard(player1, List.of(stone));
@@ -200,7 +201,7 @@ class RatchetFieldMedicTest extends BaseCardTest {
         Permanent ratchet = harness.addToBattlefieldAndReturn(player1, new RatchetFieldMedic());
         harness.inMutationScope(() -> {
             harness.setLife(player1, 22);
-            gd.lifeGainedThisTurn.put(player1.getId(), 2);
+            LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
             gd.rulesEvents.occur(new LifeEvent.Gained(player1.getId(), 1, null, null));
             gd.rulesEvents.occur(new LifeEvent.Gained(player1.getId(), 1, null, null));
         });

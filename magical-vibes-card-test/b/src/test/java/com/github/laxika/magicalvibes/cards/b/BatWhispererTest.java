@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +27,7 @@ class BatWhispererTest extends BaseCardTest {
     @Test
     @DisplayName("Creates a 1/1 black Bat creature token with flying after an opponent lost life")
     void createsBatAfterOpponentLifeLoss() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         castBatWhisperer();
 
@@ -39,7 +40,7 @@ class BatWhispererTest extends BaseCardTest {
     @Test
     @DisplayName("Does not create a Bat when only you lost life this turn")
     void noBatFromControllerLifeLoss() {
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
 
         castBatWhisperer();
 
@@ -71,7 +72,7 @@ class BatWhispererTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         assertThat(countPermanents(player1, "Bat")).isZero();
     }
@@ -79,7 +80,7 @@ class BatWhispererTest extends BaseCardTest {
     @Test
     @DisplayName("Life gain does not undo earlier life loss for the entry condition")
     void createsBatEvenIfOpponentHasMoreLifeThanAtTurnStart() {
-        gd.lifeLostThisTurn.put(player2.getId(), 5);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 5);
         harness.setLife(player2, 25);
 
         castBatWhisperer();

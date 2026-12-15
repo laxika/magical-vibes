@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -60,7 +61,7 @@ class OscorpIndustriesTest extends BaseCardTest {
     void mayhemPlaysFromGraveyard() {
         OscorpIndustries card = new OscorpIndustries();
         harness.setGraveyard(player1, List.of(card));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(card.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), card);
         prepareMainPhase();
 
         harness.playLandFromGraveyard(player1, 0);
@@ -119,7 +120,7 @@ class OscorpIndustriesTest extends BaseCardTest {
     void mayhemRequiresMainPhase(TurnStep step) {
         OscorpIndustries card = new OscorpIndustries();
         harness.setGraveyard(player1, List.of(card));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(card.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), card);
         prepareMainPhase();
         harness.forceStep(step);
 
@@ -135,7 +136,7 @@ class OscorpIndustriesTest extends BaseCardTest {
     void mayhemRequiresOwnTurn() {
         OscorpIndustries card = new OscorpIndustries();
         harness.setGraveyard(player1, List.of(card));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(card.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), card);
         prepareMainPhase();
         harness.forceActivePlayer(player2);
 
@@ -151,8 +152,8 @@ class OscorpIndustriesTest extends BaseCardTest {
         OscorpIndustries first = new OscorpIndustries();
         OscorpIndustries second = new OscorpIndustries();
         harness.setGraveyard(player1, List.of(first, second));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(),
-                new HashSet<>(Set.of(first.getId(), second.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), first);
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), second);
         prepareMainPhase();
 
         harness.playLandFromGraveyard(player1, 0);
@@ -174,7 +175,7 @@ class OscorpIndustriesTest extends BaseCardTest {
         OscorpIndustries discarded = new OscorpIndustries();
         OscorpIndustries other = new OscorpIndustries();
         harness.setGraveyard(player1, List.of(other, discarded));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(discarded.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), discarded);
         prepareMainPhase();
 
         assertThatThrownBy(() -> harness.playLandFromGraveyard(player1, 0))

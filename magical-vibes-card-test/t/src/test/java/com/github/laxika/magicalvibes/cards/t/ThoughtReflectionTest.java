@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import java.util.Set;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -94,7 +95,7 @@ class ThoughtReflectionTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(4);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(4);
     }
 
     @Test

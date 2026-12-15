@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -40,7 +41,7 @@ class FrodoAdventurousHobbitTest extends BaseCardTest {
     void attackingAfterSecondRingTemptationDrawsIfFrodoIsRingBearer() {
         Permanent frodo = addCreatureReady(player1, new FrodoAdventurousHobbit());
         gd.ringStates.put(player1.getId(), new RingState(1, frodo.getId()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new SamLoyalAttendant()));
 
@@ -54,7 +55,7 @@ class FrodoAdventurousHobbitTest extends BaseCardTest {
     @Test
     void doesNotTemptTheRingWithoutThreeLifeGained() {
         addCreatureReady(player1, new FrodoAdventurousHobbit());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of());
 
@@ -99,7 +100,7 @@ class FrodoAdventurousHobbitTest extends BaseCardTest {
     @Test
     void firstTemptationMakesFrodoRingBearerWithoutDrawing() {
         Permanent frodo = addCreatureReady(player1, new FrodoAdventurousHobbit());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
         harness.setHand(player1, List.of());
         Card sam = new SamLoyalAttendant();
         harness.setLibrary(player1, List.of(sam));
@@ -118,7 +119,7 @@ class FrodoAdventurousHobbitTest extends BaseCardTest {
         Permanent frodo = addCreatureReady(player1, new FrodoAdventurousHobbit());
         Permanent sam = addCreatureReady(player1, new SamLoyalAttendant());
         gd.ringStates.put(player1.getId(), new RingState(1, sam.getId()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
         harness.setHand(player1, List.of());
         Card drawnCard = new SamLoyalAttendant();
         harness.setLibrary(player1, List.of(drawnCard));
@@ -142,7 +143,7 @@ class FrodoAdventurousHobbitTest extends BaseCardTest {
         Permanent frodo = addCreatureReady(player1, new FrodoAdventurousHobbit());
         Permanent sam = addCreatureReady(player1, new SamLoyalAttendant());
         gd.ringStates.put(player1.getId(), new RingState(1, frodo.getId()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
         harness.setHand(player1, List.of());
         Card libraryCard = new SamLoyalAttendant();
         harness.setLibrary(player1, List.of(libraryCard));
@@ -161,7 +162,7 @@ class FrodoAdventurousHobbitTest extends BaseCardTest {
 
     @Test
     void excessLifeGainBeforeFrodoEntersStillTemptsOnlyOnceDespiteLifeLoss() {
-        gd.lifeGainedThisTurn.put(player1.getId(), 9);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 9);
         harness.setLife(player1, 10);
         addCreatureReady(player1, new FrodoAdventurousHobbit());
         gd.ringStates.put(player1.getId(), new RingState(1, null));
@@ -179,7 +180,7 @@ class FrodoAdventurousHobbitTest extends BaseCardTest {
     @Test
     void opponentsLifeGainDoesNotEnableTheAttackTrigger() {
         addCreatureReady(player1, new FrodoAdventurousHobbit());
-        gd.lifeGainedThisTurn.put(player2.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 3);
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new SamLoyalAttendant()));
 

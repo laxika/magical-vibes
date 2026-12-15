@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -134,7 +135,7 @@ class BanishingBetrayalTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(topCard);
         assertThat(gd.pendingMayAbilities).isEmpty();
-        assertThat(gd.playersWhoSurveilledThisTurn).doesNotContain(player1.getId());
+        assertThat(LibraryHistory.surveilled(gd.turnHistory(), player1.getId())).isFalse();
         harness.assertInGraveyard(player1, "Banishing Betrayal");
     }
 
@@ -152,7 +153,7 @@ class BanishingBetrayalTest extends BaseCardTest {
         harness.assertInHand(player2, "Grizzly Bears");
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.pendingMayAbilities).isEmpty();
-        assertThat(gd.playersWhoSurveilledThisTurn).contains(player1.getId());
+        assertThat(LibraryHistory.surveilled(gd.turnHistory(), player1.getId())).isTrue();
         harness.assertInGraveyard(player1, "Banishing Betrayal");
     }
 

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -77,7 +78,7 @@ class BoldwyrHeavyweightsTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(before);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).doesNotContain(player2.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player2.getId())).isFalse();
     }
 
     @Test
@@ -88,7 +89,7 @@ class BoldwyrHeavyweightsTest extends BaseCardTest {
         resolveEtb();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).doesNotContain(player2.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player2.getId())).isFalse();
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
     }
 
@@ -100,7 +101,7 @@ class BoldwyrHeavyweightsTest extends BaseCardTest {
         resolveEtb();
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).doesNotContain(player2.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player2.getId())).isFalse();
     }
 
     @Test
@@ -110,7 +111,7 @@ class BoldwyrHeavyweightsTest extends BaseCardTest {
         harness.setLibrary(player2, List.of());
         resolveEtb();
 
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).doesNotContain(player2.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player2.getId())).isFalse();
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
     }
 
@@ -130,8 +131,8 @@ class BoldwyrHeavyweightsTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.playerDecks.get(player2.getId())).extracting(Card::getName)
                 .containsExactlyInAnyOrder("Plains", "Forest");
-        assertThat(gd.playersWhoSearchedLibraryThisTurn)
-                .contains(player2.getId()).doesNotContain(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player2.getId())).isTrue();
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isFalse();
     }
 
     @Test

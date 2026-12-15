@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,7 +27,7 @@ class PoisonersApprenticeTest extends BaseCardTest {
         int initialToughness = gqs.getEffectiveToughness(gd, target);
         harness.setHand(player1, List.of(new PoisonersApprentice()));
         harness.addMana(player1, ManaColor.BLACK, 3);
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
@@ -50,7 +51,7 @@ class PoisonersApprenticeTest extends BaseCardTest {
         int initialToughness = gqs.getEffectiveToughness(gd, target);
         harness.setHand(player1, List.of(new PoisonersApprentice()));
         harness.addMana(player1, ManaColor.BLACK, 3);
-        gd.lifeGainedThisTurn.put(player2.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 3);
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
@@ -65,7 +66,7 @@ class PoisonersApprenticeTest extends BaseCardTest {
     void entersNormallyWhenOpponentHasNoCreatures() {
         harness.setHand(player1, List.of(new PoisonersApprentice()));
         harness.addMana(player1, ManaColor.BLACK, 3);
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
@@ -81,7 +82,7 @@ class PoisonersApprenticeTest extends BaseCardTest {
         harness.addToBattlefield(player2, new HillGiant());
         harness.setHand(player1, List.of(new PoisonersApprentice()));
         harness.addMana(player1, ManaColor.BLACK, 3);
-        harness.getGameData().lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(harness.getGameData(), player1.getId(), 1);
 
         UUID targetId = harness.getPermanentId(player2, "Hill Giant");
         harness.castCreature(player1, 0);
@@ -120,7 +121,7 @@ class PoisonersApprenticeTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, targetId);
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Hill Giant");

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +42,7 @@ class ElectrosBoltTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new LurkingLizards());
         ElectrosBolt bolt = new ElectrosBolt();
         harness.setGraveyard(player1, List.of(bolt));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(bolt.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), bolt);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -84,7 +85,7 @@ class ElectrosBoltTest extends BaseCardTest {
         Permanent secondTarget = harness.addToBattlefieldAndReturn(player2, new LurkingLizards());
         ElectrosBolt bolt = new ElectrosBolt();
         harness.setGraveyard(player1, List.of(bolt));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(bolt.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), bolt);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -104,7 +105,7 @@ class ElectrosBoltTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new LurkingLizards());
         ElectrosBolt bolt = new ElectrosBolt();
         harness.setGraveyard(player1, List.of(bolt));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(bolt.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), bolt);
         prepareMainPhase();
         harness.forceActivePlayer(player2);
         harness.addMana(player1, ManaColor.RED, 1);
@@ -121,7 +122,7 @@ class ElectrosBoltTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new RhinoBarrelingBrute());
         ElectrosBolt discardedBolt = new ElectrosBolt();
         harness.setGraveyard(player1, List.of(discardedBolt));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(discardedBolt.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), discardedBolt);
         harness.setHand(player1, List.of(new ElectrosBolt()));
         prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 2);
@@ -140,7 +141,7 @@ class ElectrosBoltTest extends BaseCardTest {
         ElectrosBolt bolt = new ElectrosBolt();
         Forest discardedCard = new Forest();
         harness.setGraveyard(player1, List.of(bolt, discardedCard));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(discardedCard.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), discardedCard);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);

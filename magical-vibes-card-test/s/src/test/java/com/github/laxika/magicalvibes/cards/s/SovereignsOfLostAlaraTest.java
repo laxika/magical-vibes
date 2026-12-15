@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.m.MarkOfTheVampire;
 import com.github.laxika.magicalvibes.cards.w.WhiteKnight;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -177,7 +178,7 @@ class SovereignsOfLostAlaraTest extends BaseCardTest {
         resolveUntilMayPrompt();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).contains(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
     }
 
     @Test
@@ -198,7 +199,7 @@ class SovereignsOfLostAlaraTest extends BaseCardTest {
         resolveAllTriggers();
 
         // The ruling: "You may still choose to search your library just to shuffle it."
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).contains(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
         assertThat(gameLogContains("shuffles their library.")).isTrue();
         assertThat(findPermanents(player1, "Mark of the Vampire")).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(aura);

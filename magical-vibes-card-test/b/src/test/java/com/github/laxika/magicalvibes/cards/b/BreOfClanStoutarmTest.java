@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -183,7 +184,7 @@ class BreOfClanStoutarmTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(player1, TurnStep.END_STEP);
         assertThat(gd.stack).hasSize(1);
-        gd.lifeGainedThisTurn.put(player1.getId(), 6);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 6);
 
         harness.passBothPriorities();
 
@@ -224,7 +225,7 @@ class BreOfClanStoutarmTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BreOfClanStoutarm());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, library);
-        gd.lifeGainedThisTurn.put(player1.getId(), lifeGained);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), lifeGained);
     }
 
     private void resolveBreEndStepTrigger() {

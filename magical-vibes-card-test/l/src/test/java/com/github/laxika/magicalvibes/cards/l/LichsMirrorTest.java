@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.a.AshesOfTheAbhorrent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.ImmortalCoil;
@@ -287,7 +288,7 @@ class LichsMirrorTest extends BaseCardTest {
 
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
         assertThat(gd.stack).filteredOn(entry -> entry.getCard() instanceof UnderworldDreams).hasSize(7);
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(7);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(7);
     }
 
     @Test

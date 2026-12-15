@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.CylianElf;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -100,7 +101,7 @@ class SoulsGraceTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, creature.getId());
 
         harness.assertLife(player1, 20);
-        assertThat(gd.lifeGainedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LifeHistory.lifeGained(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test
@@ -113,7 +114,7 @@ class SoulsGraceTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, creature.getId());
 
         harness.assertLife(player1, 20);
-        assertThat(gd.lifeGainedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LifeHistory.lifeGained(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -45,7 +46,7 @@ class ElendaAndAzorTest extends BaseCardTest {
     @DisplayName("Each end step may pay life to create tokens for cards drawn this turn")
     void endStepCreatesTokensForCardsDrawnThisTurn() {
         addCreatureReady(player1, new ElendaAndAzor());
-        gd.cardsDrawnThisTurn.put(player1.getId(), 2);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 2);
         harness.setLife(player1, 20);
 
         advanceToEndStep(player2);
@@ -62,7 +63,7 @@ class ElendaAndAzorTest extends BaseCardTest {
     @DisplayName("Declining the end-step payment creates no tokens")
     void decliningEndStepPaymentDoesNothing() {
         addCreatureReady(player1, new ElendaAndAzor());
-        gd.cardsDrawnThisTurn.put(player1.getId(), 2);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 2);
         harness.setLife(player1, 20);
 
         advanceToEndStep(player1);
@@ -125,7 +126,7 @@ class ElendaAndAzorTest extends BaseCardTest {
     @DisplayName("End-step tokens have the specified creature characteristics")
     void endStepCreatesBlackVampireKnightsWithLifelink() {
         addCreatureReady(player1, new ElendaAndAzor());
-        gd.cardsDrawnThisTurn.put(player1.getId(), 1);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 1);
         harness.setLife(player1, 20);
 
         advanceToEndStep(player1);
@@ -148,8 +149,8 @@ class ElendaAndAzorTest extends BaseCardTest {
     void endStepCountsDrawsAtResolutionAndOnlyForController() {
         addCreatureReady(player1, new ElendaAndAzor());
         harness.setLibrary(player1, List.of(new ElendaAndAzor(), new ElendaAndAzor()));
-        gd.cardsDrawnThisTurn.put(player1.getId(), 0);
-        gd.cardsDrawnThisTurn.put(player2.getId(), 5);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 0);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 5);
         harness.setLife(player1, 20);
 
         advanceToEndStep(player2);
@@ -166,7 +167,7 @@ class ElendaAndAzorTest extends BaseCardTest {
     @DisplayName("Life may be paid at the end step even with no cards drawn")
     void endStepCanPayLifeForZeroTokens() {
         addCreatureReady(player1, new ElendaAndAzor());
-        gd.cardsDrawnThisTurn.put(player1.getId(), 0);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 0);
         harness.setLife(player1, 20);
 
         advanceToEndStep(player1);
@@ -181,7 +182,7 @@ class ElendaAndAzorTest extends BaseCardTest {
     @DisplayName("Less than four life cannot pay for end-step tokens")
     void insufficientLifeCannotCreateTokens() {
         addCreatureReady(player1, new ElendaAndAzor());
-        gd.cardsDrawnThisTurn.put(player1.getId(), 2);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 2);
         harness.setLife(player1, 3);
 
         advanceToEndStep(player1);

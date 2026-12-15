@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +25,7 @@ class MarkovPurifierTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         DoomedDissenter card = new DoomedDissenter();
         harness.setLibrary(player1, List.of(card));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -48,7 +49,7 @@ class MarkovPurifierTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MarkovPurifier());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new DoomedDissenter()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -74,7 +75,7 @@ class MarkovPurifierTest extends BaseCardTest {
     @DisplayName("Life gained by an opponent does not qualify")
     void opponentLifeGainDoesNotQualify() {
         harness.addToBattlefield(player1, new MarkovPurifier());
-        gd.lifeGainedThisTurn.put(player2.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 3);
 
         advanceToEndStep(player1);
 
@@ -86,7 +87,7 @@ class MarkovPurifierTest extends BaseCardTest {
     @DisplayName("Does not trigger during an opponent's end step")
     void doesNotTriggerDuringOpponentsEndStep() {
         harness.addToBattlefield(player1, new MarkovPurifier());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player2);
 
@@ -102,7 +103,7 @@ class MarkovPurifierTest extends BaseCardTest {
         DoomedDissenter first = new DoomedDissenter();
         DoomedDissenter second = new DoomedDissenter();
         harness.setLibrary(player1, List.of(first, second));
-        gd.lifeGainedThisTurn.put(player1.getId(), 7);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 7);
         harness.setLife(player1, 10);
 
         advanceToEndStep(player1);
@@ -124,7 +125,7 @@ class MarkovPurifierTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         DoomedDissenter card = new DoomedDissenter();
         harness.setLibrary(player1, List.of(card));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);

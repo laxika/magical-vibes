@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +30,7 @@ class EssenceChannelerTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, channeler, Keyword.FLYING)).isFalse();
         assertThat(gqs.hasKeyword(gd, channeler, Keyword.VIGILANCE)).isFalse();
 
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
 
         assertThat(gqs.hasKeyword(gd, channeler, Keyword.FLYING)).isTrue();
         assertThat(gqs.hasKeyword(gd, channeler, Keyword.VIGILANCE)).isTrue();

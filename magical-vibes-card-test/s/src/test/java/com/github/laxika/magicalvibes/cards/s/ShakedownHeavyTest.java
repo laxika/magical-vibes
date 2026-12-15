@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -113,7 +114,7 @@ class ShakedownHeavyTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player2, new NarsetParterOfVeils()).setCounterCount(CounterType.LOYALTY, 5);
         Forest card = new Forest();
         harness.setLibrary(player1, List.of(card));
-        gd.cardsDrawnThisTurn.put(player1.getId(), 1);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 1);
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         declareAttackers(List.of(0));
@@ -134,7 +135,7 @@ class ShakedownHeavyTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new NarsetParterOfVeils()).setCounterCount(CounterType.LOYALTY, 5);
         Forest card = new Forest();
         harness.setLibrary(player1, List.of(card));
-        gd.cardsDrawnThisTurn.put(player2.getId(), 1);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 1);
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();

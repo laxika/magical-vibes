@@ -36,6 +36,7 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TieredManaCost;
+import com.github.laxika.magicalvibes.model.rules.LifeEvent;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
@@ -1208,8 +1209,7 @@ public class ExileFreeCastQueueSupport {
         }
         if (paused != null && paused.lifePaid() > 0) {
             gameData.playerLifeTotals.merge(gct.controllerId(), paused.lifePaid(), Integer::sum);
-            gameData.lifeLostThisTurn.computeIfPresent(gct.controllerId(),
-                    (id, lost) -> lost > paused.lifePaid() ? lost - paused.lifePaid() : null);
+            gameData.rulesEvents.emit(new LifeEvent.LossCanceled(gct.controllerId(), paused.lifePaid()));
         }
         gameData.forgetUndoneCast(gct.cardToCast().getId());
         if (gct.castWithAdventure()) {

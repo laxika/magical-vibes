@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +21,7 @@ class SpawnOfMayhemTest extends BaseCardTest {
     @Test
     @DisplayName("Spectacle casts Spawn of Mayhem for {1}{B}{B} after an opponent loses life")
     void spectacleUsesAlternateCost() {
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         harness.setHand(player1, List.of(new SpawnOfMayhem()));
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -88,7 +89,7 @@ class SpawnOfMayhemTest extends BaseCardTest {
     @Test
     @DisplayName("The controller's own life loss does not enable spectacle")
     void spectacleIgnoresControllerLifeLoss() {
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
         harness.setHand(player1, List.of(new SpawnOfMayhem()));
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);

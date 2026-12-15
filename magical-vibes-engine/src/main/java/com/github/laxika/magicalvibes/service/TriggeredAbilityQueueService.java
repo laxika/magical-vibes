@@ -65,6 +65,8 @@ import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.model.amount.ManaSpentToCast;
 import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -1458,7 +1460,7 @@ public class TriggeredAbilityQueueService {
                     : lifeGainedCap
                     ? gameData.getLifeGainedThisTurn(pending.controllerId())
                     : lifeLostCap
-                    ? gameData.lifeLostThisTurn.getOrDefault(pending.controllerId(), 0)
+                    ? LifeHistory.lifeLost(gameData.turnHistory(), pending.controllerId())
                     : manaValueAtMostX ? pending.xValue() + manaValueXOffset : Integer.MAX_VALUE;
 
             List<UUID> searchPlayerIds = pending.graveyardOwnerId() != null
@@ -1507,8 +1509,8 @@ public class TriggeredAbilityQueueService {
                     }
                     if (returnEffect != null
                             && returnEffect.targetDiscardedOrPutIntoGraveyardFromLibraryThisTurn()
-                            && !gameData.cardsDiscardedOrCycledThisTurn
-                                    .getOrDefault(playerId, Set.of()).contains(graveyardCard.getId())
+                            && !LibraryHistory.discardedAndInGraveyard(gameData.turnHistory(), playerId,
+                                    graveyardCard.getId())
                             && !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), playerId,
                                     graveyardCard.getId(), ZoneMoveHistory.CardMove::fromLibrary)) {
                         continue;

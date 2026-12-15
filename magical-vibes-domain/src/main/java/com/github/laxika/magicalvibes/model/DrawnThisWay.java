@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -24,12 +25,12 @@ public record DrawnThisWay(UUID playerId, Set<UUID> hand, Set<UUID> library, int
         Set<UUID> library = new HashSet<>();
         gameData.playerDecks.getOrDefault(playerId, List.of()).forEach(card -> library.add(card.getId()));
         return new DrawnThisWay(playerId, hand, library,
-                gameData.cardsDrawnThisTurnIds.getOrDefault(playerId, List.of()).size());
+                LibraryHistory.drawnCardIds(gameData.turnHistory(), playerId).size());
     }
 
     /** The cards drawn since, as far as they are in the hand. */
     public List<Card> cards(GameData gameData) {
-        List<UUID> drawnNow = gameData.cardsDrawnThisTurnIds.getOrDefault(playerId, List.of()).stream()
+        List<UUID> drawnNow = LibraryHistory.drawnCardIds(gameData.turnHistory(), playerId).stream()
                 .skip(drawsBefore).toList();
         return gameData.playerHands.getOrDefault(playerId, List.of()).stream()
                 .filter(card -> !hand.contains(card.getId()))

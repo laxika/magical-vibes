@@ -89,6 +89,7 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 
@@ -607,8 +608,7 @@ public class GraveyardReturnSupport {
         }
         if (effect.targetDiscardedOrPutIntoGraveyardFromLibraryThisTurn()
                 && (cardOwnerId == null
-                || (!gameData.cardsDiscardedOrCycledThisTurn
-                .getOrDefault(cardOwnerId, Set.of()).contains(card.getId())
+                || (!LibraryHistory.discardedAndInGraveyard(gameData.turnHistory(), cardOwnerId, card.getId())
                 && !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), cardOwnerId, card.getId(),
                 ZoneMoveHistory.CardMove::fromLibrary)))) {
             return false;
@@ -1059,7 +1059,7 @@ public class GraveyardReturnSupport {
             Set<UUID> trackedIds;
             String sourceLabel;
             if (effect.discardedByOpponentThisTurn()) {
-                trackedIds = gameData.cardsDiscardedByOpponentThisTurn.getOrDefault(controllerId, Set.of());
+                trackedIds = LibraryHistory.discardedByOpponentCardIdsInGraveyard(gameData.turnHistory(), controllerId);
                 if (!entry.getEventCardIds().isEmpty()) {
                     // "Return those cards": only the cards discarded in the event that triggered this.
                     trackedIds = trackedIds.stream().filter(entry.getEventCardIds()::contains)
@@ -1067,7 +1067,7 @@ public class GraveyardReturnSupport {
                 }
                 sourceLabel = "because of an opponent's spell or ability";
             } else if (effect.discardedOrCycledThisTurn()) {
-                trackedIds = gameData.cardsDiscardedOrCycledThisTurn.getOrDefault(controllerId, Set.of());
+                trackedIds = LibraryHistory.discardedCardIdsInGraveyard(gameData.turnHistory(), controllerId);
                 sourceLabel = "by cycling or discarding";
             } else if (effect.fromAnywhereThisTurn()) {
                 trackedIds = ZoneMoveHistory.cardIdsStayedSinceArrival(gameData.turnHistory(), controllerId,

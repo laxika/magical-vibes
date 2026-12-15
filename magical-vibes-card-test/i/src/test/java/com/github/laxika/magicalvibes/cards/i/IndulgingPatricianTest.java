@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +26,7 @@ class IndulgingPatricianTest extends BaseCardTest {
     @DisplayName("Each opponent loses 3 life at your end step after gaining at least 3 life")
     void eachOpponentLosesLifeAtThreshold() {
         harness.addToBattlefield(player1, new IndulgingPatrician());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
         int startingLife = gd.getLife(player2.getId());
 
         advanceToEndStep(player1);
@@ -39,7 +40,7 @@ class IndulgingPatricianTest extends BaseCardTest {
     @DisplayName("Does not trigger when fewer than 3 life was gained")
     void doesNotTriggerBelowThreshold() {
         harness.addToBattlefield(player1, new IndulgingPatrician());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
         int startingLife = gd.getLife(player2.getId());
 
         advanceToEndStep(player1);
@@ -53,7 +54,7 @@ class IndulgingPatricianTest extends BaseCardTest {
     @DisplayName("Triggers only during its controller's end step")
     void doesNotTriggerOnOpponentEndStep() {
         harness.addToBattlefield(player1, new IndulgingPatrician());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
         int startingLife = gd.getLife(player2.getId());
 
         advanceToEndStep(player2);
@@ -104,7 +105,7 @@ class IndulgingPatricianTest extends BaseCardTest {
         harness.addToBattlefield(player1, new IndulgingPatrician());
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
-        gd.lifeGainedThisTurn.put(player1.getId(), 7);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 7);
 
         advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(2);

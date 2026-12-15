@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -73,7 +74,7 @@ class FeastOnTheFallenTest extends BaseCardTest {
     void doesNotTriggerForLifeLostOnlyThisTurn() {
         harness.addToBattlefield(player1, new FeastOnTheFallen());
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new RuneclawBear());
-        gd.lifeLostThisTurn.put(player2.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 3);
 
         advanceToUpkeep(player1);
 

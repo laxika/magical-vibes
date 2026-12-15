@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -85,7 +86,7 @@ class NormanOsbornTest extends BaseCardTest {
         addBackReady(player1);
         MindStone stone = new MindStone();
         harness.setGraveyard(player1, List.of(stone));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(stone.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), stone);
         prepareMainPhase();
 
         harness.castFromGraveyard(player1, 0);
@@ -183,7 +184,7 @@ class NormanOsbornTest extends BaseCardTest {
         addBackReady(player1);
         GrizzlyBears bears = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(bears));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(bears.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), bears);
         prepareMainPhase();
 
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0))
@@ -201,7 +202,7 @@ class NormanOsbornTest extends BaseCardTest {
         addBackReady(player1);
         MindStone stone = new MindStone();
         harness.setGraveyard(player1, List.of(stone));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(stone.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), stone);
         prepareMainPhase();
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
 
@@ -214,7 +215,7 @@ class NormanOsbornTest extends BaseCardTest {
         addBackReady(player1);
         Mountain land = new Mountain();
         harness.setGraveyard(player1, List.of(land));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(land.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), land);
         prepareMainPhase();
 
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0))
@@ -236,7 +237,7 @@ class NormanOsbornTest extends BaseCardTest {
         addBackReady(player2);
         MindStone stone = new MindStone();
         harness.setGraveyard(player1, List.of(stone));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(stone.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), stone);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -249,7 +250,7 @@ class NormanOsbornTest extends BaseCardTest {
         Permanent goblin = addBackReady(player1);
         MindStone stone = new MindStone();
         harness.setGraveyard(player1, List.of(stone));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(stone.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), stone);
         prepareMainPhase();
         harness.setHand(player1, List.of(new Humble()));
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -293,7 +294,7 @@ class NormanOsbornTest extends BaseCardTest {
         addBackReady(player1);
         MindStone stone = new MindStone();
         harness.setGraveyard(player1, List.of(stone));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(stone.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), stone);
         gd.perpetualCardTypes.put(stone.getId(), Set.of(CardType.LAND));
         prepareMainPhase();
 
@@ -308,7 +309,7 @@ class NormanOsbornTest extends BaseCardTest {
         harness.addToBattlefield(player1, new RooftopStorm());
         DiregrafGhoul ghoul = new DiregrafGhoul();
         harness.setGraveyard(player1, List.of(ghoul));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(ghoul.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), ghoul);
         prepareMainPhase();
 
         assertThatThrownBy(() -> gs.playFlashbackSpell(gd, player1, CastRequest.forCard(0).build()))

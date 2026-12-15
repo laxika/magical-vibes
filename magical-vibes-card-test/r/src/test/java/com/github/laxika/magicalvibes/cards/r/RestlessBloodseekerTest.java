@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +30,7 @@ class RestlessBloodseekerTest extends BaseCardTest {
     @DisplayName("Creates a Blood token at your end step if you gained life this turn")
     void createsBloodTokenWhenLifeGained() {
         harness.addToBattlefield(player1, new RestlessBloodseeker());
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -53,7 +54,7 @@ class RestlessBloodseekerTest extends BaseCardTest {
     @DisplayName("Does not trigger on opponent's end step")
     void doesNotTriggerOnOpponentEndStep() {
         harness.addToBattlefield(player1, new RestlessBloodseeker());
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player2);
         harness.passBothPriorities();
@@ -126,7 +127,7 @@ class RestlessBloodseekerTest extends BaseCardTest {
         harness.activateAbility(player1, indexOf(player1, seeker), null, null);
         harness.passBothPriorities();
 
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         advanceToEndStep(player1);
         harness.passBothPriorities();
 
@@ -185,7 +186,7 @@ class RestlessBloodseekerTest extends BaseCardTest {
     @Test
     void multipleLifeGainsStillCreateOnlyOneBlood() {
         harness.addToBattlefield(player1, new RestlessBloodseeker());
-        gd.lifeGainedThisTurn.put(player1.getId(), 8);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 8);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -79,7 +80,7 @@ class GolgariGraveTrollTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(troll);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(milled);
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test
@@ -100,7 +101,7 @@ class GolgariGraveTrollTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(library.getFirst());
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(troll);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyElementsOf(library.subList(1, library.size()));
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -117,7 +118,7 @@ class GolgariGraveTrollTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(library.getFirst());
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(troll);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyElementsOf(library.subList(1, library.size()));
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
     }
 
     @Test

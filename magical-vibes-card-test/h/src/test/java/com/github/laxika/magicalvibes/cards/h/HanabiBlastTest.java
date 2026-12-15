@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.w.WanderingOnes;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -106,7 +107,7 @@ class HanabiBlastTest extends BaseCardTest {
 
         harness.assertLife(player2, 18);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.cardsDiscardedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LibraryHistory.countDiscarded(gd.turnHistory(), player1.getId())).isZero();
         assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getName)
                 .containsExactly("Twincast");
         assertThat(gd.stack).hasSize(1);
@@ -128,7 +129,7 @@ class HanabiBlastTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(cardInHand);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(blast);
-        assertThat(gd.cardsDiscardedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LibraryHistory.countDiscarded(gd.turnHistory(), player1.getId())).isZero();
     }
 
     private void castHanabiBlast(List<Card> hand, java.util.UUID targetId) {

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -44,7 +45,7 @@ class DesperateFuturescribeTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
         advanceToCombat();
-        gd.playersWhoScriedThisTurn.add(player1.getId());
+        LibraryHistoryFixtures.scried(gd, player1.getId());
         harness.handlePermanentChosen(player1, bears.getId());
         harness.passBothPriorities();
 
@@ -59,7 +60,7 @@ class DesperateFuturescribeTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
         advanceToCombat();
-        gd.playersWhoSurveilledThisTurn.add(player1.getId());
+        LibraryHistoryFixtures.surveilled(gd, player1.getId());
         harness.handlePermanentChosen(player1, bears.getId());
         harness.passBothPriorities();
 
@@ -74,7 +75,7 @@ class DesperateFuturescribeTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
         advanceToCombat();
-        gd.playersWhoScriedThisTurn.add(player2.getId());
+        LibraryHistoryFixtures.scried(gd, player2.getId());
         harness.handlePermanentChosen(player1, bears.getId());
         harness.passBothPriorities();
 

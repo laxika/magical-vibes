@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -37,7 +38,7 @@ class OathswornVampireTest extends BaseCardTest {
     @DisplayName("Can be cast from the graveyard after gaining life this turn")
     void canCastFromGraveyardAfterGainingLife() {
         prepareGraveyardCast();
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         harness.castFromGraveyard(player1, 0);
         harness.passBothPriorities();
@@ -51,7 +52,7 @@ class OathswornVampireTest extends BaseCardTest {
     @DisplayName("An opponent's life gain does not enable the graveyard cast")
     void opponentLifeGainDoesNotEnableGraveyardCast() {
         prepareGraveyardCast();
-        gd.lifeGainedThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 1);
 
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
@@ -92,7 +93,7 @@ class OathswornVampireTest extends BaseCardTest {
     @DisplayName("Life gain does not waive the normal mana cost")
     void cannotCastFromGraveyardWithoutEnoughMana() {
         harness.setGraveyard(player1, List.of(new OathswornVampire()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0))
@@ -105,7 +106,7 @@ class OathswornVampireTest extends BaseCardTest {
     @DisplayName("Life gain does not allow casting outside a main phase")
     void cannotCastFromGraveyardDuringCombat() {
         prepareGraveyardCast();
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
 
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0))

@@ -62,4 +62,20 @@ public sealed interface LifeEvent extends RulesEvent {
             return this;
         }
     }
+
+    /**
+     * {@code amount} of the life {@code playerId} lost was given back as a payment of it was canceled: the cast it paid
+     * for was reversed (CR 734.1), so that loss never happened. Nothing triggers on it.
+     */
+    record LossCanceled(UUID playerId, int amount) implements LifeEvent {
+
+        public LossCanceled {
+            Objects.requireNonNull(playerId, "playerId");
+        }
+
+        @Override
+        public LossCanceled deepCopy() {
+            return this;
+        }
+    }
 }

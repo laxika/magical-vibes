@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +26,7 @@ class LathielTheBounteousDawnTest extends BaseCardTest {
         Permanent lathiel = addCreatureReady(player1, new LathielTheBounteousDawn());
         Permanent ownTarget = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponentTarget = addCreatureReady(player2, new GrizzlyBears());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
 
@@ -67,7 +68,7 @@ class LathielTheBounteousDawnTest extends BaseCardTest {
     void triggersOnOpponentEndStep() {
         addCreatureReady(player1, new LathielTheBounteousDawn());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player2);
 
@@ -83,7 +84,7 @@ class LathielTheBounteousDawnTest extends BaseCardTest {
     void opponentLifeGainDoesNotTrigger() {
         addCreatureReady(player1, new LathielTheBounteousDawn());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
-        gd.lifeGainedThisTurn.put(player2.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 3);
 
         advanceToEndStep(player2);
 
@@ -97,7 +98,7 @@ class LathielTheBounteousDawnTest extends BaseCardTest {
     void mayChooseNoTargets() {
         Permanent lathiel = addCreatureReady(player1, new LathielTheBounteousDawn());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
 
@@ -114,13 +115,13 @@ class LathielTheBounteousDawnTest extends BaseCardTest {
     void distributionIsFixedBeforeResolution() {
         addCreatureReady(player1, new LathielTheBounteousDawn());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
 
         harness.handlePermanentChosen(player1, target.getId());
         harness.handleListChoice(player1, "3");
-        gd.lifeGainedThisTurn.put(player1.getId(), 8);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 8);
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
@@ -132,7 +133,7 @@ class LathielTheBounteousDawnTest extends BaseCardTest {
         addCreatureReady(player1, new LathielTheBounteousDawn());
         Permanent survivingTarget = addCreatureReady(player1, new GrizzlyBears());
         Permanent departedTarget = addCreatureReady(player2, new GrizzlyBears());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
 
@@ -156,7 +157,7 @@ class LathielTheBounteousDawnTest extends BaseCardTest {
     void lifeLossDoesNotReduceCounters() {
         addCreatureReady(player1, new LathielTheBounteousDawn());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
-        gd.lifeGainedThisTurn.put(player1.getId(), 5);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 5);
         harness.setLife(player1, 18);
 
         advanceToEndStep(player1);
@@ -196,7 +197,7 @@ class LathielTheBounteousDawnTest extends BaseCardTest {
         for (int i = 0; i < 100; i++) {
             targets.add(addCreatureReady(player1, new GrizzlyBears()));
         }
-        gd.lifeGainedThisTurn.put(player1.getId(), 100);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 100);
 
         advanceToEndStep(player1);
 

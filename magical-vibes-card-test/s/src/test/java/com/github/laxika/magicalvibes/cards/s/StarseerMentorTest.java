@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +34,7 @@ class StarseerMentorTest extends BaseCardTest {
     void triggersAfterLifeGain() {
         harness.addToBattlefield(player1, new StarseerMentor());
         harness.setHand(player2, List.of());
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep();
         chooseOpponentTarget();
@@ -47,7 +48,7 @@ class StarseerMentorTest extends BaseCardTest {
     void triggersAfterLifeLoss() {
         harness.addToBattlefield(player1, new StarseerMentor());
         harness.setHand(player2, List.of());
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
 
         advanceToEndStep();
         chooseOpponentTarget();
@@ -61,7 +62,7 @@ class StarseerMentorTest extends BaseCardTest {
     void opponentMaySacrificeNonlandPermanent() {
         harness.addToBattlefield(player1, new StarseerMentor());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep();
         chooseOpponentTarget();
@@ -77,7 +78,7 @@ class StarseerMentorTest extends BaseCardTest {
     void opponentMayDiscardCard() {
         harness.addToBattlefield(player1, new StarseerMentor());
         harness.setHand(player2, List.of(new Forest()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep();
         chooseOpponentTarget();
@@ -95,7 +96,7 @@ class StarseerMentorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new StarseerMentor());
         harness.addToBattlefield(player2, new StarseerMentor());
         harness.setHand(player2, List.of(new Forest()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep();
         chooseOpponentTarget();
@@ -113,7 +114,7 @@ class StarseerMentorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new StarseerMentor());
         harness.addToBattlefield(player2, new Forest());
         harness.setHand(player2, List.of());
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
 
         advanceToEndStep();
         chooseOpponentTarget();
@@ -128,8 +129,8 @@ class StarseerMentorTest extends BaseCardTest {
     @DisplayName("Opponent life changes do not satisfy the controller's condition")
     void opponentLifeChangesDoNotTrigger() {
         harness.addToBattlefield(player1, new StarseerMentor());
-        gd.lifeGainedThisTurn.put(player2.getId(), 1);
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         advanceToEndStep();
 
@@ -141,7 +142,7 @@ class StarseerMentorTest extends BaseCardTest {
     @DisplayName("Does not trigger during the opponent's end step")
     void doesNotTriggerAtOpponentEndStep() {
         harness.addToBattlefield(player1, new StarseerMentor());
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
 
@@ -156,8 +157,8 @@ class StarseerMentorTest extends BaseCardTest {
     void bothLifeChangesProduceOneTrigger() {
         harness.addToBattlefield(player1, new StarseerMentor());
         harness.setHand(player2, List.of());
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
 
         advanceToEndStep();
         chooseOpponentTarget();

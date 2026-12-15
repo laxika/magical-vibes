@@ -3,12 +3,12 @@ package com.github.laxika.magicalvibes.service.cast.costmod;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ModifyCastCostForCardsDrawnThisTurnEffect;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.service.cast.CostModificationContext;
 import com.github.laxika.magicalvibes.service.cast.CostModificationHandlerBean;
 import com.github.laxika.magicalvibes.service.cast.CostModificationSource;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 import java.util.UUID;
 
 @Component
@@ -38,7 +38,7 @@ public class ModifyCastCostForCardsDrawnThisTurnEffectHandler implements CostMod
     }
 
     private boolean wasDrawnBy(GameData gameData, UUID playerId, UUID cardId) {
-        return gameData.cardsDrawnThisTurnIds.getOrDefault(playerId, List.of()).contains(cardId);
+        return LibraryHistory.drawnCardIds(gameData.turnHistory(), playerId).contains(cardId);
     }
 
     private boolean wasDrawnByOpponent(GameData gameData, UUID controllerId, UUID cardId) {

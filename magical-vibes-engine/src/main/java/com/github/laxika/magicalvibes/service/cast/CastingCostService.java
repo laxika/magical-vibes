@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.cast;
 
 import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.BestowCast;
@@ -1494,7 +1495,7 @@ public class CastingCostService {
                     ActivationHistory.ability(ActivatedAbility::isEquipAbility));
             case POWER_UP -> ActivationHistory.activatedBy(gameData.turnHistory(), playerId,
                     ActivationHistory.ability(ActivatedAbility::isPowerUpAbility));
-            case CYCLING -> gameData.cardsCycledThisTurn.getOrDefault(playerId, 0) > 0;
+            case CYCLING -> LibraryHistory.countCycled(gameData.turnHistory(), playerId) > 0;
             case UNEARTH -> gameData.playersWhoUsedMaxSpeedFreeUnearthThisTurn.contains(playerId);
             default -> throw new IllegalArgumentException("No per-turn activation record for " + kind + " abilities");
         };

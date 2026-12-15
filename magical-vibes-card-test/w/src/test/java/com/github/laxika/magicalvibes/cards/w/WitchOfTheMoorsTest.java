@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +26,7 @@ class WitchOfTheMoorsTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         GrizzlyBears returned = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(returned));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
 
@@ -63,7 +64,7 @@ class WitchOfTheMoorsTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         GrizzlyBears returned = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(returned));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -80,7 +81,7 @@ class WitchOfTheMoorsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WitchOfTheMoors());
         harness.addToBattlefield(player2, new WitchOfTheMoors());
         harness.setGraveyard(player1, List.of());
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -96,7 +97,7 @@ class WitchOfTheMoorsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WitchOfTheMoors());
         WitchOfTheMoors returned = new WitchOfTheMoors();
         harness.setGraveyard(player1, List.of(returned));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
         harness.handleMultipleCardsChosen(player1, List.of(returned.getId()));
@@ -110,7 +111,7 @@ class WitchOfTheMoorsTest extends BaseCardTest {
     @DisplayName("Does not trigger during the opponent's end step")
     void doesNotTriggerOnOpponentEndStep() {
         harness.addToBattlefield(player1, new WitchOfTheMoors());
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player2);
 
@@ -124,7 +125,7 @@ class WitchOfTheMoorsTest extends BaseCardTest {
     void opponentLifeGainDoesNotEnableTrigger() {
         harness.addToBattlefield(player1, new WitchOfTheMoors());
         harness.addToBattlefield(player2, new WitchOfTheMoors());
-        gd.lifeGainedThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 1);
 
         advanceToEndStep(player1);
 
@@ -141,7 +142,7 @@ class WitchOfTheMoorsTest extends BaseCardTest {
         Swamp land = new Swamp();
         harness.setGraveyard(player1, List.of(returned, land));
         harness.setGraveyard(player2, List.of(new WitchOfTheMoors()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
 
@@ -164,7 +165,7 @@ class WitchOfTheMoorsTest extends BaseCardTest {
         harness.addToBattlefield(player2, new WitchOfTheMoors());
         WitchOfTheMoors returned = new WitchOfTheMoors();
         harness.setGraveyard(player1, List.of(returned));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
         harness.handleMultipleCardsChosen(player1, List.of(returned.getId()));
@@ -187,7 +188,7 @@ class WitchOfTheMoorsTest extends BaseCardTest {
         harness.addToBattlefield(player2, sacrificed);
         WitchOfTheMoors returned = new WitchOfTheMoors();
         harness.setGraveyard(player1, List.of(returned));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
         harness.handleMultipleCardsChosen(player1, List.of(returned.getId()));

@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -151,11 +152,11 @@ class UrabraskHereticPraetorTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest()));
         advanceToUpkeep(player2);
         harness.passBothPriorities();
-        int drawsBefore = gd.cardsDrawnThisTurn.getOrDefault(player2.getId(), 0);
+        int drawsBefore = LibraryHistory.cardsDrawn(gd.turnHistory(), player2.getId());
 
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player2.getId()));
 
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player2.getId(), 0)).isEqualTo(drawsBefore);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player2.getId())).isEqualTo(drawsBefore);
     }
 
     @Test

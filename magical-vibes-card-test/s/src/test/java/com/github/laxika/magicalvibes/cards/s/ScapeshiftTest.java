@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
@@ -122,7 +123,7 @@ class ScapeshiftTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         // "Up to that many" with zero still searches (as Uncage the Menagerie's ruling for X = 0).
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).contains(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
         // All three lands remain
         assertThat(landsOnBattlefield()).hasSize(3);
     }

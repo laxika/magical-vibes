@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -109,7 +110,7 @@ class VnwxtVerboseHostTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(2);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(2);
     }
 
     @Test
@@ -124,7 +125,7 @@ class VnwxtVerboseHostTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(4);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(4);
     }
 
     @Test

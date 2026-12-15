@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -65,7 +66,7 @@ class ReforgeTheSoulTest extends BaseCardTest {
     @Test
     @DisplayName("A later draw this turn does not offer miracle")
     void laterDrawDoesNotOfferMiracle() {
-        gd.cardsDrawnThisTurn.put(player1.getId(), 1);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 1);
         harness.setLibrary(player1, List.of(new ReforgeTheSoul()));
 
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
@@ -228,7 +229,7 @@ class ReforgeTheSoulTest extends BaseCardTest {
         harness.setLibrary(player1, library);
         harness.setHand(player1, List.of(new ReforgeTheSoul(), new Mountain()));
         harness.setHand(player2, List.of(new Mountain()));
-        gd.cardsDrawnThisTurn.put(player1.getId(), 0);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 0);
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.forceActivePlayer(player1);

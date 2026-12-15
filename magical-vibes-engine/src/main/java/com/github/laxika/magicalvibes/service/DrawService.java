@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -855,7 +856,7 @@ public class DrawService {
      * 121.3).
      */
     public boolean isDrawPrevented(GameData gameData, UUID playerId, int committedDraws) {
-        int cardsDrawnThisTurn = gameData.cardsDrawnThisTurn.getOrDefault(playerId, 0) + committedDraws;
+        int cardsDrawnThisTurn = LibraryHistory.cardsDrawn(gameData.turnHistory(), playerId) + committedDraws;
         return gameQueryService.activeStaticEffects(gameData, DrawRestrictionEffect.class).stream()
                 .anyMatch(active -> active.effect().appliesTo(active.controllerId(), playerId)
                         && active.effect().preventsDraw(cardsDrawnThisTurn));
@@ -2329,17 +2330,15 @@ public class DrawService {
         }
         gameData.addCardToHand(playerId, drawn);
 
-        // Track cards drawn this turn (for Molten Psyche, etc.)
-        gameData.cardsDrawnThisTurn.merge(playerId, 1, Integer::sum);
-        gameData.cardsDrawnThisTurnIds.computeIfAbsent(playerId, k -> new ArrayList<>()).add(drawn.getId());
+        // The draw's event is the turn's record of it (LibraryHistory): counted from here on, this draw included.
+        int cardsDrawnThisTurn = LibraryHistory.cardsDrawn(gameData.turnHistory(), playerId) + 1;
 
         String logEntry = gameData.playerIdToName.get(playerId) + " draws a card.";
         gameLogService.append(gameData, GameLog.text(logEntry));
         log.info("Game {} - {} draws a card from effect", gameData.id, gameData.playerIdToName.get(playerId));
 
         gameData.rulesEvents.occur(new LibraryEvent.Drew(playerId, drawn,
-                Boolean.TRUE.equals(gameData.pendingDrawFirstDrawStepFlags.get(playerId)),
-                gameData.cardsDrawnThisTurn.getOrDefault(playerId, 0)));
+                Boolean.TRUE.equals(gameData.pendingDrawFirstDrawStepFlags.get(playerId)), cardsDrawnThisTurn));
         revealDrawnCardByStaticAbilities(gameData, playerId, drawn);
         checkMiracleReveal(gameData, playerId, drawn);
     }
@@ -2350,7 +2349,7 @@ public class DrawService {
      * triggered ability ({@link com.github.laxika.magicalvibes.model.effect.MiracleMayCastEffect}).
      */
     private void checkMiracleReveal(GameData gameData, UUID drawingPlayerId, Card drawn) {
-        if (gameData.cardsDrawnThisTurn.getOrDefault(drawingPlayerId, 0) != 1) {
+        if (LibraryHistory.cardsDrawn(gameData.turnHistory(), drawingPlayerId) != 1) {
             return;
         }
         String nativeCost = drawn.getCastingOption(MiracleCast.class)
@@ -2399,7 +2398,7 @@ public class DrawService {
      * ({@code RevealDrawnCardsHandler}). A face-up plane's reveal ("players reveal each card they draw") is logged.
      */
     private void revealDrawnCardByStaticAbilities(GameData gameData, UUID drawingPlayerId, Card drawn) {
-        int drawnThisTurn = gameData.cardsDrawnThisTurn.getOrDefault(drawingPlayerId, 0);
+        int drawnThisTurn = LibraryHistory.cardsDrawn(gameData.turnHistory(), drawingPlayerId);
         gameData.forEachBattlefield((controllerId, battlefield) -> {
             for (Permanent perm : new ArrayList<>(battlefield)) {
                 // Only a permanent with a reveal of its own is asked for its active static abilities (ability loss).

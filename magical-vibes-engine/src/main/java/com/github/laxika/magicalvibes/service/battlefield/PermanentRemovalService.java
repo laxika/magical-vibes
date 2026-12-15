@@ -1981,7 +1981,6 @@ public class PermanentRemovalService {
      */
     public void completeGraveyardDeparture(GameData gameData, UUID ownerId, Card card) {
         UUID cardId = card.getId();
-        gameData.cardsDiscardedOrCycledThisTurn.values().forEach(discardedIds -> discardedIds.remove(cardId));
         graveyardService.notifyCardLeftGraveyard(gameData, ownerId, card);
     }
 

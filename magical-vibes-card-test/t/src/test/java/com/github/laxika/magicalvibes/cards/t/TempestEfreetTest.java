@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.PlayersCantLoseLifeThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -187,7 +188,7 @@ class TempestEfreetTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player2, true);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(10);
-        assertThat(gd.lifeLostThisTurn.get(player2.getId())).isEqualTo(10);
+        assertThat(LifeHistory.lifeLost(gd.turnHistory(), player2.getId())).isEqualTo(10);
         harness.assertInHand(player2, "Grizzly Bears");
         harness.assertNotInHand(player1, "Grizzly Bears");
         // No exchange: Tempest Efreet stays where the sacrifice put it (its controller's graveyard).

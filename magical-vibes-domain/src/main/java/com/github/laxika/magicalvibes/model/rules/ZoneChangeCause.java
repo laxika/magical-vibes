@@ -16,6 +16,8 @@ public enum ZoneChangeCause {
     DISCARD,
     /** Milled from a library. */
     MILL,
+    /** Put into a graveyard from a library by a surveil (CR 701.25a). */
+    SURVEIL,
     /** Moved to the stack to be cast (CR 601.2a). */
     CAST,
     /** Exiled to pay the cost of a craft ability, as the permanent with it or as a material (CR 702.167a). */

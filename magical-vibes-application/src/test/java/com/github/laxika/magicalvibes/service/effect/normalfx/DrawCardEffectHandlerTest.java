@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
@@ -285,7 +286,7 @@ class DrawCardEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
     private void draw(Card card, boolean unreplaced) {
         gd.playerDecks.get(player1Id).remove(card);
         gd.playerHands.get(player1Id).add(card);
-        gd.cardsDrawnThisTurnIds.computeIfAbsent(player1Id, id -> new ArrayList<>()).add(card.getId());
+        LibraryHistoryFixtures.drewCard(gd, player1Id, card);
         if (unreplaced) {
             gd.unreplacedDrawnCards.put(card.getId(), java.util.Set.of());
         }

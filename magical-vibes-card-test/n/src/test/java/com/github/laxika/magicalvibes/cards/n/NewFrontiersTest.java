@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.model.effect.CantSearchLibrariesEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
@@ -241,7 +242,7 @@ harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, -1);
         harness.handleMayAbilityChosen(player2, false);
 
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).containsExactly(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(p -> p.getCard().getName().equals("Forest"));
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
@@ -340,7 +341,7 @@ harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(maySearch().playerId()).isEqualTo(player2.getId());
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).doesNotContain(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isFalse();
         harness.handleMayAbilityChosen(player2, false);
         resolveAllTriggers();
 
@@ -364,7 +365,7 @@ harness.handleMayAbilityChosen(player1, true);
         assertThat(activeSearch().params().cards()).containsExactly(wurm);
         harness.handleCardChosen(player1, 0);
 
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).contains(player1.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
 harness.handleMayAbilityChosen(player2, true);
         assertThat(activeSearch().params().playerId()).isEqualTo(player2.getId());
         harness.handleCardChosen(player2, 0);

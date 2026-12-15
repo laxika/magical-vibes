@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
@@ -213,7 +214,7 @@ class KrenkosBuzzcrusherTest extends BaseCardTest {
 
         assertThat(gd.gameLog).noneMatch(entry -> entry.plainText().contains("finds no")
                 || entry.plainText().contains("Island"));
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).doesNotContain(player2.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player2.getId())).isFalse();
         assertThat(gd.playerDecks.get(player2.getId())).containsExactlyElementsOf(library);
     }
 

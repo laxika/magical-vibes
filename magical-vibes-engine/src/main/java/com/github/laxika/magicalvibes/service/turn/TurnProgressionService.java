@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.OnlyMatchingCreaturesCanAttackThisCombatEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -892,9 +894,9 @@ public class TurnProgressionService {
                 gameData.permanentsEnteredBattlefieldLastTurn.put(playerId, new ArrayList<>(entered)));
         gameData.recordSpellCastsAsLastTurn();
         gameData.cardsDrawnLastTurn.clear();
-        gameData.cardsDrawnLastTurn.putAll(gameData.cardsDrawnThisTurn);
+        gameData.cardsDrawnLastTurn.putAll(LibraryHistory.cardsDrawnByPlayer(gameData.turnHistory()));
         gameData.lifeLostLastTurn.clear();
-        gameData.lifeLostLastTurn.putAll(gameData.lifeLostThisTurn);
+        gameData.lifeLostLastTurn.putAll(LifeHistory.lifeLostByPlayer(gameData.turnHistory()));
         gameData.playersDealtCombatDamageLastTurn.clear();
         if (gameData.playersDealtCombatDamageSinceTheirLastTurn.remove(nextActive)) {
             gameData.playersDealtCombatDamageLastTurn.add(nextActive);

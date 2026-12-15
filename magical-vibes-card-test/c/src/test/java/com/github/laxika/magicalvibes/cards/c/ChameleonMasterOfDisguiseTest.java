@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -58,7 +59,7 @@ class ChameleonMasterOfDisguiseTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         ChameleonMasterOfDisguise chameleon = new ChameleonMasterOfDisguise();
         harness.setGraveyard(player1, List.of(chameleon));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(chameleon.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), chameleon);
         prepareMainPhase();
         addMayhemMana();
 
@@ -146,7 +147,7 @@ class ChameleonMasterOfDisguiseTest extends BaseCardTest {
     void mayhemRespectsCreatureTiming() {
         ChameleonMasterOfDisguise chameleon = new ChameleonMasterOfDisguise();
         harness.setGraveyard(player1, List.of(chameleon));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(chameleon.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), chameleon);
         prepareMainPhase();
         harness.forceStep(TurnStep.UPKEEP);
         addMayhemMana();

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
 import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 
@@ -1072,7 +1073,7 @@ class BattlefieldPlacementServiceTest {
             putPermanentOntoBattlefield(lookaheadService,
                     lookaheadGameData, playerId, beforeLifeLoss, Set.of(), List.of());
 
-            lookaheadGameData.lifeLostThisTurn.put(opponentId, 1);
+            LifeHistoryFixtures.lostLife(lookaheadGameData, opponentId, 1);
             Permanent afterLifeLoss = new Permanent(createCreatureCard("Second Vampire", List.of(CardSubtype.VAMPIRE)));
             putPermanentOntoBattlefield(lookaheadService,
                     lookaheadGameData, playerId, afterLifeLoss, Set.of(), List.of());

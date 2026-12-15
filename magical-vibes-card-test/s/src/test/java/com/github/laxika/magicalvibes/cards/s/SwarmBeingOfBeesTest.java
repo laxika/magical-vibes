@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +26,7 @@ class SwarmBeingOfBeesTest extends BaseCardTest {
     void mayhemCastsAfterDiscarding() {
         SwarmBeingOfBees swarm = new SwarmBeingOfBees();
         harness.setGraveyard(player1, List.of(swarm));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(swarm.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), swarm);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -52,7 +53,7 @@ class SwarmBeingOfBeesTest extends BaseCardTest {
     void mayhemUsesFlashTiming() {
         SwarmBeingOfBees swarm = new SwarmBeingOfBees();
         harness.setGraveyard(player1, List.of(swarm));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(swarm.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), swarm);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.END_STEP);
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -84,7 +85,7 @@ class SwarmBeingOfBeesTest extends BaseCardTest {
     void mayhemCannotBePaidWithColorlessMana() {
         SwarmBeingOfBees swarm = new SwarmBeingOfBees();
         harness.setGraveyard(player1, List.of(swarm));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(swarm.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), swarm);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -100,7 +101,7 @@ class SwarmBeingOfBeesTest extends BaseCardTest {
         SwarmBeingOfBees olderSwarm = new SwarmBeingOfBees();
         SwarmBeingOfBees discardedSwarm = new SwarmBeingOfBees();
         harness.setGraveyard(player1, List.of(olderSwarm, discardedSwarm));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(discardedSwarm.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), discardedSwarm);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
 

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +42,7 @@ class BrackishTrudgeTest extends BaseCardTest {
     void returnsFromGraveyardAfterLifeGain() {
         BrackishTrudge trudge = new BrackishTrudge();
         harness.setGraveyard(player1, List.of(trudge));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -56,7 +57,7 @@ class BrackishTrudgeTest extends BaseCardTest {
     @DisplayName("Opponent life gain does not permit activation")
     void opponentLifeGainDoesNotPermitActivation() {
         harness.setGraveyard(player1, List.of(new BrackishTrudge()));
-        gd.lifeGainedThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -74,7 +75,7 @@ class BrackishTrudgeTest extends BaseCardTest {
         BrackishTrudge opponentsCopy = new BrackishTrudge();
         harness.setGraveyard(player1, List.of(first, second));
         harness.setGraveyard(player2, List.of(opponentsCopy));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -92,7 +93,7 @@ class BrackishTrudgeTest extends BaseCardTest {
     @DisplayName("Life gain does not waive the black mana requirement")
     void cannotActivateWithoutBlackMana() {
         harness.setGraveyard(player1, List.of(new BrackishTrudge()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateGraveyardAbility(player1, 0))
@@ -106,7 +107,7 @@ class BrackishTrudgeTest extends BaseCardTest {
     void repeatedActivationReturnsCardOnlyOnce() {
         BrackishTrudge trudge = new BrackishTrudge();
         harness.setGraveyard(player1, List.of(trudge));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 

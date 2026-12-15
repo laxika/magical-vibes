@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,7 +21,7 @@ class TheBookOfExaltedDeedsTest extends BaseCardTest {
     @Test
     void createsAngelAtEndStepAfterGainingThreeLife() {
         harness.addToBattlefield(player1, new TheBookOfExaltedDeeds());
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -79,7 +80,7 @@ class TheBookOfExaltedDeedsTest extends BaseCardTest {
     @Test
     void doesNotTriggerBelowThreeLifeGained() {
         addBookReady(player1);
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         advanceToEndStep(player1);
 
@@ -90,7 +91,7 @@ class TheBookOfExaltedDeedsTest extends BaseCardTest {
     @Test
     void doesNotTriggerOnOpponentsEndStep() {
         addBookReady(player1);
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToEndStep(player2);
 
@@ -101,7 +102,7 @@ class TheBookOfExaltedDeedsTest extends BaseCardTest {
     @Test
     void createsOnlyOneAngelAfterGainingMoreThanThreeLifeAndLosingLife() {
         addBookReady(player1);
-        gd.lifeGainedThisTurn.put(player1.getId(), 9);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 9);
         harness.setLife(player1, 10);
 
         advanceToEndStep(player1);
@@ -166,7 +167,7 @@ class TheBookOfExaltedDeedsTest extends BaseCardTest {
     @Test
     void canEnlightenOpponentsAngelAndProtectsItsController() {
         addBookReady(player2);
-        gd.lifeGainedThisTurn.put(player2.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 3);
         advanceToEndStep(player2);
         harness.passBothPriorities();
         Permanent angel = findPermanent(player2, "Angel");
@@ -230,7 +231,7 @@ class TheBookOfExaltedDeedsTest extends BaseCardTest {
     @Test
     void createsAngelEvenIfBookLeavesAfterTriggering() {
         Permanent book = addBookReady(player1);
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
         advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
 
@@ -276,7 +277,7 @@ class TheBookOfExaltedDeedsTest extends BaseCardTest {
 
     private Permanent addBookAndCreateAngel() {
         addBookReady(player1);
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
         advanceToEndStep(player1);
         harness.passBothPriorities();
         harness.forceActivePlayer(player1);

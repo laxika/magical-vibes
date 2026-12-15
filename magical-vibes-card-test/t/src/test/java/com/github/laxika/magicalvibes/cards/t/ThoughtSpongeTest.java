@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -21,8 +22,8 @@ class ThoughtSpongeTest extends BaseCardTest {
     @Test
     @DisplayName("Enters with counters equal to the greatest number of cards an opponent drew this turn")
     void entersWithGreatestOpponentDrawCount() {
-        gd.cardsDrawnThisTurn.put(player1.getId(), 7);
-        gd.cardsDrawnThisTurn.put(player2.getId(), 3);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 7);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 3);
         harness.setHand(player1, List.of(new ThoughtSponge()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -38,7 +39,7 @@ class ThoughtSpongeTest extends BaseCardTest {
     @Test
     @DisplayName("Draws cards equal to its last-known power when it dies")
     void deathTriggerDrawsItsPower() {
-        gd.cardsDrawnThisTurn.put(player2.getId(), 2);
+        LibraryHistoryFixtures.drew(gd, player2.getId(), 2);
         harness.setLibrary(player1, List.of(
                 new Forest(), new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
         harness.setHand(player1, List.of(new ThoughtSponge()));
@@ -68,7 +69,7 @@ class ThoughtSpongeTest extends BaseCardTest {
     @Test
     @DisplayName("Enters without counters when only its controller has drawn cards")
     void entersWithoutCountersWhenOpponentHasNotDrawn() {
-        gd.cardsDrawnThisTurn.put(player1.getId(), 7);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 7);
         harness.setHand(player1, List.of(new ThoughtSponge()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);

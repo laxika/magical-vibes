@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,7 +22,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
     void seeksTheHighestManaValueCardWithinLifeGained() {
         harness.addToBattlefield(player1, new CeriseSlayerOfFear());
         harness.setLibrary(player1, List.of(new Forest(), new LlanowarElves(), new GrizzlyBears()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
         advanceToPostcombatMain(player1);
 
@@ -50,7 +51,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
     void doesNotSeekCardAboveLifeGained() {
         harness.addToBattlefield(player1, new CeriseSlayerOfFear());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToPostcombatMain(player1);
 
@@ -64,7 +65,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
     void seeksCardWithManaValueExactlyEqualToLifeGained() {
         harness.addToBattlefield(player1, new CeriseSlayerOfFear());
         harness.setLibrary(player1, List.of(new Forest(), new LlanowarElves(), new GrizzlyBears()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         advanceToPostcombatMain(player1);
 
@@ -76,7 +77,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
     void seeksALandWhenItIsTheOnlyEligibleCard() {
         harness.addToBattlefield(player1, new CeriseSlayerOfFear());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new Forest()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToPostcombatMain(player1);
 
@@ -90,7 +91,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
     void seeksOnlyOneCardWhenHighestManaValuesAreTied() {
         harness.addToBattlefield(player1, new CeriseSlayerOfFear());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new Forest()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         advanceToPostcombatMain(player1);
 
@@ -104,7 +105,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
     void doesNothingWithAnEmptyLibrary() {
         harness.addToBattlefield(player1, new CeriseSlayerOfFear());
         harness.setLibrary(player1, List.of());
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         advanceToPostcombatMain(player1);
 
@@ -115,7 +116,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
     void opponentsLifeGainDoesNotEnableTheTrigger() {
         harness.addToBattlefield(player1, new CeriseSlayerOfFear());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
-        gd.lifeGainedThisTurn.put(player2.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 2);
 
         advanceToPostcombatMain(player1);
 
@@ -128,7 +129,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CeriseSlayerOfFear());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
         advanceToPostcombatMain(player2);
 
@@ -141,14 +142,14 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CeriseSlayerOfFear());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new LlanowarElves(), new GrizzlyBears()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         harness.forceActivePlayer(player1);
         gd.mainPhasesBegunThisTurn = 1;
         harness.forceStep(TurnStep.END_OF_COMBAT);
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
         assertThat(gd.stack).hasSize(1);
 
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
@@ -161,7 +162,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
         harness.forceActivePlayer(player1);
         gd.mainPhasesBegunThisTurn = 1;
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

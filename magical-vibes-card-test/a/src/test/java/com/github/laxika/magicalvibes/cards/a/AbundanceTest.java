@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -50,7 +51,7 @@ class AbundanceTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId).contains(bears.getId());
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getId)
                 .containsExactly(island.getId(), forest.getId());
-        assertThat(gd.cardsDrawnThisTurn).doesNotContainKey(player1.getId());
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test
@@ -187,7 +188,7 @@ class AbundanceTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(island);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.cardsDrawnThisTurn).doesNotContainKey(player1.getId());
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test
@@ -209,7 +210,7 @@ class AbundanceTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(bears);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
-        assertThat(gd.cardsDrawnThisTurn).doesNotContainKey(player1.getId());
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test

@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.n;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +34,7 @@ class NeedlebiteTrapTest extends BaseCardTest {
     @Test
     @DisplayName("May cast for {B} when an opponent gained life this turn")
     void castsForAlternateCostAfterOpponentGainedLife() {
-        gd.lifeGainedThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 1);
         harness.setHand(player1, List.of(new NeedlebiteTrap()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -47,7 +49,7 @@ class NeedlebiteTrapTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot use the alternate cost unless an opponent gained life")
     void alternateCostRequiresOpponentLifeGain() {
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         harness.setHand(player1, List.of(new NeedlebiteTrap()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -66,8 +68,8 @@ class NeedlebiteTrapTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
-        assertThat(gd.lifeLostThisTurn.get(player1.getId())).isEqualTo(5);
-        assertThat(gd.lifeGainedThisTurn.get(player1.getId())).isEqualTo(5);
+        assertThat(LifeHistory.lifeLost(gd.turnHistory(), player1.getId())).isEqualTo(5);
+        assertThat(LifeHistory.lifeGained(gd.turnHistory(), player1.getId())).isEqualTo(5);
     }
 
     @Test
@@ -92,7 +94,7 @@ class NeedlebiteTrapTest extends BaseCardTest {
     @Test
     @DisplayName("The normal mana cost remains available after an opponent gains life")
     void canPayNormalCostWhenAlternateCostIsAvailable() {
-        gd.lifeGainedThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 1);
         harness.setHand(player1, List.of(new NeedlebiteTrap()));
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 5);

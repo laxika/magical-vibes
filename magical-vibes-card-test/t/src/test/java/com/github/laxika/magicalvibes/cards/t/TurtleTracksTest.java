@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -189,7 +190,7 @@ harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player2, false);
         resolveAllTriggers();
 
-        assertThat(gd.playersWhoSearchedLibraryThisTurn).doesNotContain(player2.getId());
+        assertThat(LibraryHistory.searched(gd.turnHistory(), player2.getId())).isFalse();
         harness.assertLife(player2, 20);
     }
 }

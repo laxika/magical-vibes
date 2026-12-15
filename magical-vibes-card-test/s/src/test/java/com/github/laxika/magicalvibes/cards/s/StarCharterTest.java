@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +26,7 @@ class StarCharterTest extends BaseCardTest {
         Card eligibleCreature = new LlanowarElves();
         Card secondEligibleCreature = new GrizzlyBears();
         setupTopFour(List.of(eligibleCreature, new AirElemental(), new Shock(), secondEligibleCreature));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep();
         harness.passBothPriorities();
@@ -42,7 +43,7 @@ class StarCharterTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         Card eligibleCreature = new GrizzlyBears();
         setupTopFour(List.of(new Shock(), new AirElemental(), eligibleCreature, new LlanowarElves()));
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
 
         advanceToEndStep();
         harness.passBothPriorities();
@@ -72,7 +73,7 @@ class StarCharterTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         Card eligibleCreature = new StarCharter();
         harness.setLibrary(player1, List.of(eligibleCreature));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep();
         harness.passBothPriorities();
@@ -98,7 +99,7 @@ class StarCharterTest extends BaseCardTest {
         Card unseenSecond = new Shock();
         harness.setLibrary(player1, List.of(
                 eligibleCreature, tooLarge, nonCreature, otherEligible, unseenFirst, unseenSecond));
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep();
         harness.passBothPriorities();
@@ -126,7 +127,7 @@ class StarCharterTest extends BaseCardTest {
         Card fourth = new Shock();
         Card unseen = new LlanowarElves();
         harness.setLibrary(player1, List.of(first, second, third, fourth, unseen));
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
 
         advanceToEndStep();
         harness.passBothPriorities();
@@ -144,8 +145,8 @@ class StarCharterTest extends BaseCardTest {
     void triggersOnceAfterBothLifeGainAndLoss() {
         harness.addToBattlefield(player1, new StarCharter());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
-        gd.lifeLostThisTurn.put(player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 2);
 
         advanceToEndStep();
 
@@ -158,8 +159,8 @@ class StarCharterTest extends BaseCardTest {
     @DisplayName("An opponent's life changes do not satisfy the condition")
     void doesNotTriggerForOpponentsLifeChanges() {
         harness.addToBattlefield(player1, new StarCharter());
-        gd.lifeGainedThisTurn.put(player2.getId(), 1);
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
 
         advanceToEndStep();
 
@@ -171,7 +172,7 @@ class StarCharterTest extends BaseCardTest {
     @DisplayName("Does not trigger during the opponent's end step")
     void doesNotTriggerOnOpponentsEndStep() {
         harness.addToBattlefield(player1, new StarCharter());
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
 
@@ -187,7 +188,7 @@ class StarCharterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new StarCharter());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of());
-        gd.lifeLostThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
 
         advanceToEndStep();
         harness.passBothPriorities();

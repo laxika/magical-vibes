@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -41,7 +42,7 @@ class UltimateGreenGoblinTest extends BaseCardTest {
     void mayhemCastsAfterDiscarding() {
         UltimateGreenGoblin goblin = new UltimateGreenGoblin();
         harness.setGraveyard(player1, List.of(goblin));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(goblin.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), goblin);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -94,7 +95,7 @@ class UltimateGreenGoblinTest extends BaseCardTest {
     void mayhemCanBePaidWithRedMana() {
         UltimateGreenGoblin goblin = new UltimateGreenGoblin();
         harness.setGraveyard(player1, List.of(goblin));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(goblin.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), goblin);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -110,7 +111,7 @@ class UltimateGreenGoblinTest extends BaseCardTest {
     void mayhemDoesNotAllowCastingDuringUpkeep() {
         UltimateGreenGoblin goblin = new UltimateGreenGoblin();
         harness.setGraveyard(player1, List.of(goblin));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(goblin.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), goblin);
         prepareMainPhase();
         harness.forceStep(TurnStep.UPKEEP);
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -125,7 +126,7 @@ class UltimateGreenGoblinTest extends BaseCardTest {
     void mayhemRequiresAColoredManaForTheHybridSymbol() {
         UltimateGreenGoblin goblin = new UltimateGreenGoblin();
         harness.setGraveyard(player1, List.of(goblin));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(goblin.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), goblin);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 

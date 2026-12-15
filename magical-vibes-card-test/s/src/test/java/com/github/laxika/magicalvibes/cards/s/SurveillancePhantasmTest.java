@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -98,12 +100,11 @@ class SurveillancePhantasmTest extends BaseCardTest {
         harness.castFromHand(player1, new Opt(), "{U}");
         harness.passBothPriorities();
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.ScryOrder(List.of(0), List.of()));
-        assertThat(gd.playersWhoScriedThisTurn).contains(player1.getId());
-
+        assertThat(LibraryHistory.scried(gd.turnHistory(), player1.getId())).isTrue();
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gd.playersWhoScriedThisTurn).isEmpty();
+        assertThat(gd.turnHistory().events(LibraryEvent.Scried.class)).isEmpty();
     }
 }

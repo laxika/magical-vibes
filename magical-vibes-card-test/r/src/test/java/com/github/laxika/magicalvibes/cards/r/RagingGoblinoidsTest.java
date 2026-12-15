@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,7 @@ class RagingGoblinoidsTest extends BaseCardTest {
     void mayhemCastsAfterDiscarding() {
         RagingGoblinoids card = new RagingGoblinoids();
         harness.setGraveyard(player1, List.of(card));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(card.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), card);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -89,7 +90,7 @@ class RagingGoblinoidsTest extends BaseCardTest {
     void mayhemRequiresEnoughMana() {
         RagingGoblinoids card = new RagingGoblinoids();
         harness.setGraveyard(player1, List.of(card));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(card.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), card);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -119,7 +120,7 @@ class RagingGoblinoidsTest extends BaseCardTest {
         RagingGoblinoids discarded = new RagingGoblinoids();
         RagingGoblinoids other = new RagingGoblinoids();
         harness.setGraveyard(player1, List.of(discarded, other));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(discarded.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), discarded);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -140,7 +141,7 @@ class RagingGoblinoidsTest extends BaseCardTest {
     void mayhemRequiresRedMana() {
         RagingGoblinoids card = new RagingGoblinoids();
         harness.setGraveyard(player1, List.of(card));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(card.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), card);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
@@ -174,7 +175,7 @@ class RagingGoblinoidsTest extends BaseCardTest {
     private void prepareDiscardedCard() {
         RagingGoblinoids card = new RagingGoblinoids();
         harness.setGraveyard(player1, List.of(card));
-        gd.cardsDiscardedOrCycledThisTurn.put(player1.getId(), new HashSet<>(Set.of(card.getId())));
+        LibraryHistoryFixtures.discardedCard(gd, player1.getId(), card);
         prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);

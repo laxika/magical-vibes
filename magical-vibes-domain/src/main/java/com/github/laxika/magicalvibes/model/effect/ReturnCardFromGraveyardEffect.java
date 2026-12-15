@@ -72,9 +72,8 @@ import lombok.Builder;
  *                             from any zone this turn (e.g. Garna, the Bloodflame), read from the turn history
  *                             ({@code ZoneMoveHistory}); only meaningful when {@link #returnAll} is {@code true}
  * @param discardedOrCycledThisTurn {@code true} to restrict returned cards to those the controller cycled
- *                             or discarded this turn (e.g. Shadow of the Grave); uses the
- *                             {@code cardsDiscardedOrCycledThisTurn} tracking in GameData; only meaningful
- *                             when {@link #returnAll} is {@code true}
+ *                             or discarded this turn (e.g. Shadow of the Grave), read from the turn history
+ *                             ({@code LibraryHistory}); only meaningful when {@link #returnAll} is {@code true}
  * @param discardedByOpponentThisTurn {@code true} to restrict returned cards to those the controller discarded
  *                             because of an opponent's spell or ability this turn (e.g. Pure Intentions);
  *                             only meaningful when {@link #returnAll} is {@code true}
@@ -187,7 +186,7 @@ import lombok.Builder;
  * @param maxManaValueEqualsLifeLostThisTurn {@code true} to restrict targeting to graveyard cards
  *                             whose mana value is less than or equal to the amount of life the
  *                             controller lost this turn; the cap is read from
- *                             {@code GameData.lifeLostThisTurn} at target-selection time
+ *                             turn history ({@code LifeHistory}) at target-selection time
  * @param enterWithMannequinCounter {@code true} to put a mannequin counter on the returned permanent as
  *                             it enters the battlefield (e.g. Makeshift Mannequin). While a permanent has
  *                             a mannequin counter it gains "When this creature becomes the target of a

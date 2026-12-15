@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -36,7 +37,7 @@ class SpiritOfTheLabyrinthTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(first).doesNotContain(second);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(second);
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
     }
 
     @Test
@@ -77,7 +78,7 @@ class SpiritOfTheLabyrinthTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(first, second);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(first, second);
-        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
     }
 
     @Test
@@ -130,7 +131,7 @@ class SpiritOfTheLabyrinthTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(second);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(2);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(2);
     }
 
     @Test
@@ -164,6 +165,6 @@ class SpiritOfTheLabyrinthTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(first, second);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.cardsDrawnThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
     }
 }

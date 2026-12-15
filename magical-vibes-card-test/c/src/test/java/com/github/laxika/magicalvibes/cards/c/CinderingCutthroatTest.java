@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -23,7 +24,7 @@ class CinderingCutthroatTest extends BaseCardTest {
     void entersWithCounterAfterOpponentLostLife() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        gd.lifeLostThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 1);
         castCutthroat();
 
         Permanent cutthroat = findPermanent(player1, "Cindering Cutthroat");
@@ -67,7 +68,7 @@ class CinderingCutthroatTest extends BaseCardTest {
     void controllerLifeLossDoesNotGiveCounter() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        gd.lifeLostThisTurn.put(player1.getId(), 3);
+        LifeHistoryFixtures.lostLife(gd, player1.getId(), 3);
 
         castCutthroat();
 
@@ -85,7 +86,7 @@ class CinderingCutthroatTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castCreature(player1, 0);
 
-        gd.lifeLostThisTurn.put(player2.getId(), 5);
+        LifeHistoryFixtures.lostLife(gd, player2.getId(), 5);
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Cindering Cutthroat")

@@ -191,6 +191,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredica
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.OwnedPermanentPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.service.effect.TargetValidationContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -528,8 +530,8 @@ public class TargetLegalityService {
                     }
                     if (returnEffect.targetDiscardedOrPutIntoGraveyardFromLibraryThisTurn()
                             && (graveyardOwnerId == null
-                            || (!gameData.cardsDiscardedOrCycledThisTurn
-                            .getOrDefault(graveyardOwnerId, Set.of()).contains(cardId)
+                            || (!LibraryHistory.discardedAndInGraveyard(gameData.turnHistory(), graveyardOwnerId,
+                            cardId)
                             && !ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), graveyardOwnerId,
                             cardId, ZoneMoveHistory.CardMove::fromLibrary)))) {
                         throw new IllegalStateException(
@@ -6619,7 +6621,7 @@ public class TargetLegalityService {
             case PlayerTappedLandForManaThisTurnPredicate ignored ->
                     targetPlayerId != null && gameData.playersWhoTappedLandForManaThisTurn.contains(targetPlayerId);
             case PlayerLostLifeThisTurnPredicate lostLife ->
-                    gameData.lifeLostThisTurn.getOrDefault(targetPlayerId, 0) >= lostLife.minimum();
+                    LifeHistory.lifeLost(gameData.turnHistory(), targetPlayerId) >= lostLife.minimum();
             case PlayerHasPoisonCountersAtLeastPredicate poison ->
                     gameData.playerPoisonCounters.getOrDefault(targetPlayerId, 0) >= poison.minimum();
             case OpponentPreviouslyDamagedBySourcePredicate ignored ->

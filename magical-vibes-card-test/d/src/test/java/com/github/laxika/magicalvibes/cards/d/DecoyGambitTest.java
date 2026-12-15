@@ -218,7 +218,7 @@ class DecoyGambitTest extends BaseCardTest {
         Player third = harness.addOpponent("Charlie");
         harness.addToBattlefieldAndReturn(player2, new NarsetParterOfVeils())
                 .setCounterCount(CounterType.LOYALTY, 5);
-        gd.cardsDrawnThisTurn.remove(player1.getId());
+        gd.beginTurnRecords();
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
         Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(third, new GrizzlyBears());

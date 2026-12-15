@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -239,7 +240,7 @@ class LilianasCaressTest extends BaseCardTest {
             harness.castAndResolveSorcery(player1, 0, player2.getId());
             harness.handleCardChosen(player1, 0);
             resolveAllTriggers();
-            assertThat(gd.lifeLostThisTurn.getOrDefault(player2.getId(), 0)).isEqualTo(2);
+            assertThat(LifeHistory.lifeLost(gd.turnHistory(), player2.getId())).isEqualTo(2);
         });
     }
 }

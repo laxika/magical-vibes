@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -180,7 +181,7 @@ class ObliviousBookwormTest extends BaseCardTest {
         Card retained = new CanyonLurkers();
         harness.setLibrary(player1, List.of(drawn));
         harness.setHand(player1, List.of(retained));
-        gd.cardsDrawnThisTurn.put(player1.getId(), 1);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 1);
 
         advanceToBookwormMay();
         harness.passBothPriorities();
@@ -198,7 +199,7 @@ class ObliviousBookwormTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player2, new NarsetParterOfVeils()).setCounterCount(CounterType.LOYALTY, 5);
         harness.setLibrary(player1, List.of(new CanyonLurkers()));
         harness.setHand(player1, List.of(new CanyonLurkers()));
-        gd.cardsDrawnThisTurn.put(player1.getId(), 1);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 1);
 
         advanceToBookwormMay();
 

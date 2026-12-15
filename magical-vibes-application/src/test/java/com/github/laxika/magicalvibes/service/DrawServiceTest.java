@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service;
 
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import static org.mockito.ArgumentMatchers.argThat;
@@ -344,7 +345,7 @@ class DrawServiceTest {
         Card top = createCard("Top", CardType.CREATURE);
         gd.playerDecks.put(player1Id, new ArrayList<>(List.of(top)));
         gd.playerHands.put(player1Id, new ArrayList<>());
-        gd.cardsDrawnThisTurn.put(player1Id, 1);
+        LibraryHistoryFixtures.drew(gd, player1Id, 1);
 
         sut.resolveDrawCard(gd, player1Id);
 

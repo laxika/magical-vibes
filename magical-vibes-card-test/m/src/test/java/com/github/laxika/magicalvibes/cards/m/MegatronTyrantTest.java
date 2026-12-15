@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -42,7 +43,7 @@ class MegatronTyrantTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, player2.getId());
-        assertThat(gd.lifeLostThisTurn.get(player2.getId())).isEqualTo(2);
+        assertThat(LifeHistory.lifeLost(gd.turnHistory(), player2.getId())).isEqualTo(2);
         gd.playerManaPools.get(player1.getId()).clear();
 
         advanceToPostcombatMain();

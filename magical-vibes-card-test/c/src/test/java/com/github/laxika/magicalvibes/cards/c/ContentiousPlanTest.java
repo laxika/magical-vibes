@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -120,7 +121,7 @@ class ContentiousPlanTest extends BaseCardTest {
     void lethalProliferationDoesNotRemoveDrawAbilityBeforeDrawing() {
         Permanent kefnet = harness.addToBattlefieldAndReturn(player1, new GodEternalKefnet());
         kefnet.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 4);
-        gd.cardsDrawnThisTurn.put(player1.getId(), 0);
+        LibraryHistoryFixtures.drew(gd, player1.getId(), 0);
         harness.setLibrary(player1, List.of(new ContentiousPlan(), new Snarespinner(), new Snarespinner()));
         harness.setHand(player1, List.of(new ContentiousPlan()));
         addMana();

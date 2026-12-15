@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +26,7 @@ class RegalBloodlordTest extends BaseCardTest {
     @DisplayName("Creates a 1/1 black flying Bat token at end step if you gained life this turn")
     void createsBatTokenWhenLifeGained() {
         harness.addToBattlefield(player1, new RegalBloodlord());
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player1);
         assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
@@ -57,7 +58,7 @@ class RegalBloodlordTest extends BaseCardTest {
     @DisplayName("Triggers on an opponent's end step when you gained life")
     void triggersOnOpponentEndStep() {
         harness.addToBattlefield(player1, new RegalBloodlord());
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep(player2);
         harness.passBothPriorities();
@@ -69,7 +70,7 @@ class RegalBloodlordTest extends BaseCardTest {
     @DisplayName("Does not trigger when only an opponent gained life")
     void opponentLifeGainDoesNotTrigger() {
         harness.addToBattlefield(player1, new RegalBloodlord());
-        gd.lifeGainedThisTurn.put(player2.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 1);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -130,7 +131,7 @@ class RegalBloodlordTest extends BaseCardTest {
     @DisplayName("The end-step ability resolves even after Bloodlord leaves the battlefield")
     void triggerSurvivesSourceLeaving() {
         harness.addToBattlefield(player1, new RegalBloodlord());
-        gd.lifeGainedThisTurn.put(player1.getId(), 1);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
         advanceToEndStep(player1);
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId()).clear();

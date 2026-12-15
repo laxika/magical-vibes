@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.model.rules.CastHistory;
 import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
+import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
+import com.github.laxika.magicalvibes.model.rules.LifeHistory;
 import com.github.laxika.magicalvibes.model.rules.RulesEvent;
 import com.github.laxika.magicalvibes.model.rules.RulesEventBatch;
 import com.github.laxika.magicalvibes.model.rules.RulesEventLog;
@@ -328,8 +330,6 @@ public class GameData {
     public final Map<UUID, List<StackEntry>> crimeCandidatesThisTurn = new ConcurrentHashMap<>();
     /** Players whose creature spell was countered by an opponent this turn (Summoning Trap). */
     public final Set<UUID> playersWhoseCreatureSpellsWereCounteredByOpponentsThisTurn = ConcurrentHashMap.newKeySet();
-    /** Players who searched their own libraries this turn, including searches that found no card. */
-    public final Set<UUID> playersWhoSearchedLibraryThisTurn = ConcurrentHashMap.newKeySet();
     /** Players who have received the city's blessing for the rest of the game. */
     public final Set<UUID> playersWithCityBlessing = ConcurrentHashMap.newKeySet();
     /** Creature types each player has written on their buddy list for the rest of this game. */
@@ -348,10 +348,6 @@ public class GameData {
     public final Set<UUID> playersWhoFlippedCoinsThisTurn = ConcurrentHashMap.newKeySet();
     /** Players who investigated this turn. */
     public final Set<UUID> playersWhoInvestigatedThisTurn = ConcurrentHashMap.newKeySet();
-    /** Players who surveilled at least once this turn. */
-    public final Set<UUID> playersWhoSurveilledThisTurn = ConcurrentHashMap.newKeySet();
-    /** Players who scried at least once this turn. */
-    public final Set<UUID> playersWhoScriedThisTurn = ConcurrentHashMap.newKeySet();
     /** Players who controlled a permanent that explored at least once this turn. */
     public final Set<UUID> playersWhoControlledPermanentThatExploredThisTurn = ConcurrentHashMap.newKeySet();
     /**
@@ -777,15 +773,8 @@ public class GameData {
     public final Map<UUID, Integer> commanderTaxByCardId = new ConcurrentHashMap<>();
     /** Number of times each player has cast a commander from the command zone this game. */
     public final Map<UUID, Integer> commanderCastsFromCommandZoneThisGame = new ConcurrentHashMap<>();
-    /** Tracks card IDs put into each player's graveyard by surveil this turn. */
-    public final Map<UUID, Set<UUID>> cardsSurveilledThisTurn = new ConcurrentHashMap<>();
     /** Tracks non-token card IDs put into each player's graveyard during the current combat phase. */
     public final Map<UUID, Set<UUID>> cardsPutIntoGraveyardThisCombat = new ConcurrentHashMap<>();
-    /** Tracks card IDs each player cycled or discarded this turn (populated in the central discard hook
-     *  {@link #discarded(UUID, Card, boolean)}; cycling is a discard). Used by Shadow of the Grave. */
-    public final Map<UUID, Set<UUID>> cardsDiscardedOrCycledThisTurn = new ConcurrentHashMap<>();
-    /** Tracks card IDs each player discarded because of an opponent's spell or ability this turn. */
-    public final Map<UUID, Set<UUID>> cardsDiscardedByOpponentThisTurn = new ConcurrentHashMap<>();
     /**
      * When non-null, the card with this ID is currently being put into a graveyard as the discard cost
      * of activating a cycling ability. Read by {@link com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect#exemptWhenCycled()}
@@ -2851,15 +2840,8 @@ public class GameData {
      *  gain permission to play that card for as long as it remains exiled (e.g. Fiend of the Shadows). Null when
      *  the exiling effect does not grant play permission to a controller. */
 
-    /** Tracks how many cards each player has drawn this turn. */
-    public final Map<UUID, Integer> cardsDrawnThisTurn = new ConcurrentHashMap<>();
-
     /** Tracks how many cards each player drew during the immediately preceding turn. */
     public final Map<UUID, Integer> cardsDrawnLastTurn = new ConcurrentHashMap<>();
-
-    /** Tracks the card ids each player has drawn this turn, in draw order. Used by effects that must
-     *  identify the specific cards "drawn this turn" (e.g. Sylvan Library). Cleared each turn. */
-    public final Map<UUID, List<UUID>> cardsDrawnThisTurnIds = new ConcurrentHashMap<>();
 
     /**
      * The cards whose latest draw was the draw an instruction asked for, with no replacement effect applied to it: a
@@ -2879,10 +2861,6 @@ public class GameData {
      */
     public int drawEventDepth;
 
-    /** Tracks how many cards each player has discarded this turn (any discard, any source). Used by
-     *  "cards discarded this turn" effects, e.g. Dream Salvage. Cleared at the start of each turn. */
-    public final Map<UUID, Integer> cardsDiscardedThisTurn = new ConcurrentHashMap<>();
-
     /** Whether life payments are currently being summed into {@link #activationLifePaid}: set when an
      *  activated ability's activation begins and cleared once its activation triggers are collected. */
     public boolean trackingActivationLifePaid;
@@ -2896,14 +2874,6 @@ public class GameData {
      *  recorded on that ability's stack entry ("if you removed two or more loyalty counters to activate it", Way of
      *  the Mind Sculptor). */
     public int activationLoyaltyCountersRemoved;
-
-    /** Tracks how many nonland cards each player has discarded this turn (any discard, any source), so
-     *  "for the first time each turn" discard triggers can count discards made before their source
-     *  entered (Veronica, Dissident Scribe). Cleared at the start of each turn. */
-    public final Map<UUID, Integer> nonlandCardsDiscardedThisTurn = new ConcurrentHashMap<>();
-
-    /** Tracks how many cards each player cycled this turn. Cleared at the start of each turn. */
-    public final Map<UUID, Integer> cardsCycledThisTurn = new ConcurrentHashMap<>();
 
     /** Player and count for a discard event whose cards are being processed one at a time. */
     public UUID discardEventPlayerId;
@@ -2928,16 +2898,6 @@ public class GameData {
      *  onto the spell's stack entry when a kicker discard is what it paid for. */
     public final Map<UUID, Card> pendingDiscardedCostCards = new ConcurrentHashMap<>();
 
-
-    /** Tracks how much life each player has gained so far this turn (for "if you gained life this turn"
-     *  conditions, e.g. Streets of New Capenna's Infusion cards). Cleared at the start of each turn. */
-    public final Map<UUID, Integer> lifeGainedThisTurn = new ConcurrentHashMap<>();
-
-    /** Tracks how much life each player has lost so far this turn (damage causes loss of life, so this
-     *  accumulates both direct life loss and damage). Recorded from the shared life-loss trigger hook
-     *  and direct life-payment bookkeeping. Used by Wound Reflection ("each opponent loses life equal
-     *  to the life they lost this turn"). Cleared at the start of each turn. */
-    public final Map<UUID, Integer> lifeLostThisTurn = new ConcurrentHashMap<>();
 
     /** Tracks how much life each player lost during the immediately preceding turn. */
     public final Map<UUID, Integer> lifeLostLastTurn = new ConcurrentHashMap<>();
@@ -7271,29 +7231,18 @@ public class GameData {
 
     /**
      * Records that {@code playerId} discarded {@code card} (CR 701.9a), {@code cycled} when to pay a cycling cost
-     * (CR 702.29a), in this turn's discard counts and the last-discarded card's values, and emits the discard as an
-     * occurrence of its own ({@link LibraryEvent.Discarded}). Every discard path calls this after moving the card.
+     * (CR 702.29a), in the last-discarded card's values, and emits the discard as an occurrence of its own
+     * ({@link LibraryEvent.Discarded}), which is the turn's record of it ({@link LibraryHistory}). Every discard path
+     * calls this after moving the card.
      */
     public void discarded(UUID playerId, Card card, boolean cycled) {
         if (cycled) {
             recordCardCycled(playerId, card);
         }
         addToDiscardStep(playerId, card);
-        cardsDiscardedThisTurn.merge(playerId, 1, Integer::sum);
-        if (card != null && !card.hasType(CardType.LAND)) {
-            nonlandCardsDiscardedThisTurn.merge(playerId, 1, Integer::sum);
-        }
         if (card != null) {
             lastDiscardedCardManaValue = manaValueOf(card);
             greatestDiscardedCardManaValue = Math.max(greatestDiscardedCardManaValue, lastDiscardedCardManaValue);
-        }
-        if (card != null && !card.isToken()) {
-            cardsDiscardedOrCycledThisTurn.computeIfAbsent(playerId, ignored -> ConcurrentHashMap.newKeySet())
-                    .add(card.getId());
-            if (discardCausedByOpponent) {
-                cardsDiscardedByOpponentThisTurn.computeIfAbsent(playerId, ignored -> ConcurrentHashMap.newKeySet())
-                        .add(card.getId());
-            }
         }
         if (card != null && discardEventPlayerId != null) {
             discardEventCardCount++;
@@ -7308,7 +7257,8 @@ public class GameData {
      * ({@link LibraryEvent.Surveilled}), the first of the turn when they hadn't surveilled yet.
      */
     public void surveilled(UUID playerId) {
-        rulesEvents.occur(new LibraryEvent.Surveilled(playerId, playersWhoSurveilledThisTurn.add(playerId)));
+        boolean firstThisTurn = !LibraryHistory.surveilled(turnHistory(), playerId);
+        rulesEvents.occur(new LibraryEvent.Surveilled(playerId, firstThisTurn));
     }
 
     /**
@@ -7319,13 +7269,11 @@ public class GameData {
      * @param cardsLookedAt     how many cards they looked at
      */
     public void scried(UUID playerId, int bottomedCardCount, int cardsLookedAt) {
-        playersWhoScriedThisTurn.add(playerId);
         rulesEvents.occur(new LibraryEvent.Scried(playerId, bottomedCardCount, cardsLookedAt));
     }
 
     public void recordCardCycled(UUID playerId, Card card) {
         if (card == null) return;
-        cardsCycledThisTurn.merge(playerId, 1, Integer::sum);
         if (card.getName() != null) {
             cardNameCycleCountsThisGame.computeIfAbsent(playerId, ignored -> new ConcurrentHashMap<>())
                     .merge(card.getName(), 1, Integer::sum);
@@ -8421,11 +8369,8 @@ public class GameData {
         energyCountersPaidOrLostThisTurn.clear();
         permanentsTurnedFaceUpThisTurn.clear();
         crimeCandidatesThisTurn.clear();
-        playersWhoSearchedLibraryThisTurn.clear();
         playersWhoInvestigatedThisTurn.clear();
         playersWhoVenturedIntoDungeonThisTurn.clear();
-        playersWhoSurveilledThisTurn.clear();
-        playersWhoScriedThisTurn.clear();
         playersWhoControlledPermanentThatExploredThisTurn.clear();
         playersWhoFlippedCoinsThisTurn.clear();
         permanentTypesCastFromGraveyardThisTurn.clear();
@@ -8442,18 +8387,8 @@ public class GameData {
         activatedAbilityUsesThisTurn.clear();
         playersWhoUsedMaxSpeedFreeUnearthThisTurn.clear();
         permanentAbilityResolutionsThisTurn.clear();
-        cardsSurveilledThisTurn.clear();
         playersWhoseCreatureSpellsWereCounteredByOpponentsThisTurn.clear();
-        cardsDiscardedOrCycledThisTurn.clear();
-        cardsDiscardedByOpponentThisTurn.clear();
-        cardsDrawnThisTurn.clear();
-        cardsDrawnThisTurnIds.clear();
         unreplacedDrawnCards.clear();
-        cardsDiscardedThisTurn.clear();
-        nonlandCardsDiscardedThisTurn.clear();
-        cardsCycledThisTurn.clear();
-        lifeGainedThisTurn.clear();
-        lifeLostThisTurn.clear();
         combatDamageToPlayersThisTurn.clear();
         combatDamageDealtToPlayersThisTurn.clear();
         combatDamageSourcesThatDealtToCreaturesThisTurn.clear();
@@ -9060,7 +8995,7 @@ public class GameData {
      * Returns how much life the given player has gained so far this turn (0 if none).
      */
     public int getLifeGainedThisTurn(UUID playerId) {
-        return lifeGainedThisTurn.getOrDefault(playerId, 0);
+        return LifeHistory.lifeGained(turnHistory(), playerId);
     }
 
     /**
@@ -11199,8 +11134,6 @@ public class GameData {
         });
         copy.playerDungeonProgress.putAll(this.playerDungeonProgress);
         copy.playersWhoVenturedIntoDungeonThisTurn.addAll(this.playersWhoVenturedIntoDungeonThisTurn);
-        copy.playersWhoSurveilledThisTurn.addAll(this.playersWhoSurveilledThisTurn);
-        copy.playersWhoScriedThisTurn.addAll(this.playersWhoScriedThisTurn);
         copy.playersWhoControlledPermanentThatExploredThisTurn
                 .addAll(this.playersWhoControlledPermanentThatExploredThisTurn);
         copy.playersWhoWereWayBehindThisTurn.addAll(this.playersWhoWereWayBehindThisTurn);
@@ -11240,14 +11173,9 @@ public class GameData {
         copy.firstNonDrawStepDrawReplacementsUsedThisTurn
                 .addAll(this.firstNonDrawStepDrawReplacementsUsedThisTurn);
         copy.activeMysticReflectionsForEntryBatch.addAll(this.activeMysticReflectionsForEntryBatch);
-        copy.cardsDrawnThisTurn.putAll(this.cardsDrawnThisTurn);
         copy.cardsDrawnLastTurn.putAll(this.cardsDrawnLastTurn);
-        this.cardsDrawnThisTurnIds.forEach((k, v) -> copy.cardsDrawnThisTurnIds.put(k, new ArrayList<>(v)));
         copy.unreplacedDrawnCards.putAll(this.unreplacedDrawnCards);
         copy.drawEventDepth = this.drawEventDepth;
-        copy.cardsDiscardedThisTurn.putAll(this.cardsDiscardedThisTurn);
-        copy.nonlandCardsDiscardedThisTurn.putAll(this.nonlandCardsDiscardedThisTurn);
-        copy.cardsCycledThisTurn.putAll(this.cardsCycledThisTurn);
         copy.discardEventPlayerId = this.discardEventPlayerId;
         copy.discardEventCardCount = this.discardEventCardCount;
         copy.discardEventCards.addAll(this.discardEventCards);
@@ -11255,7 +11183,6 @@ public class GameData {
         copy.greatestDiscardedCardManaValue = this.greatestDiscardedCardManaValue;
         copy.pendingRevealedPowerCostCards.putAll(this.pendingRevealedPowerCostCards);
         copy.pendingDiscardedCostCards.putAll(this.pendingDiscardedCostCards);
-        copy.lifeGainedThisTurn.putAll(this.lifeGainedThisTurn);
         this.combatDamageToPlayersThisTurn.forEach((k, v) ->
                 copy.combatDamageToPlayersThisTurn.put(k, new HashSet<>(v)));
         this.combatDamageToPlayersByCreatureNameThisGame.forEach((k, v) ->
@@ -11478,14 +11405,8 @@ public class GameData {
         copyInteractionInto(copy, copiedInteraction);
 
         // --- Map<UUID, Set<UUID>> ---
-        this.cardsSurveilledThisTurn.forEach((k, v) ->
-                copy.cardsSurveilledThisTurn.put(k, new HashSet<>(v)));
         this.cardsPutIntoGraveyardThisCombat.forEach((k, v) ->
                 copy.cardsPutIntoGraveyardThisCombat.put(k, new HashSet<>(v)));
-        this.cardsDiscardedOrCycledThisTurn.forEach((k, v) ->
-                copy.cardsDiscardedOrCycledThisTurn.put(k, new HashSet<>(v)));
-        this.cardsDiscardedByOpponentThisTurn.forEach((k, v) ->
-                copy.cardsDiscardedByOpponentThisTurn.put(k, new HashSet<>(v)));
         this.creatureCardsDamagedThisTurnBySourcePermanent.forEach((k, v) ->
                 copy.creatureCardsDamagedThisTurnBySourcePermanent.put(k, new HashSet<>(v)));
         this.creatureCardsDamagedThisTurnBySource.forEach((k, v) ->
@@ -11983,10 +11904,8 @@ public class GameData {
         // --- Turn-scoped counters ---
         // Read by ConditionEvaluationService / AmountEvaluationService / TurnProgressionService and
         // only reset at cleanup, so a copy taken mid-turn must carry them.
-        copy.lifeLostThisTurn.putAll(this.lifeLostThisTurn);
         copy.lifeLostLastTurn.putAll(this.lifeLostLastTurn);
         copy.lastClashWonByController.putAll(this.lastClashWonByController);
-        copy.playersWhoSearchedLibraryThisTurn.addAll(this.playersWhoSearchedLibraryThisTurn);
         copy.playersWhoInvestigatedThisTurn.addAll(this.playersWhoInvestigatedThisTurn);
         copy.manaAbilityResolutionDepth = this.manaAbilityResolutionDepth;
         copy.manaAbilityActivationDepth = this.manaAbilityActivationDepth;

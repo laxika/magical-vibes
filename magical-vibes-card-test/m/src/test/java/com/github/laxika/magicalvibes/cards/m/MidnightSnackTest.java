@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -48,7 +49,7 @@ class MidnightSnackTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.setLife(player2, 20);
-        gd.lifeGainedThisTurn.put(player1.getId(), 5);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 5);
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
@@ -91,7 +92,7 @@ class MidnightSnackTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.setLife(player2, 20);
-        gd.lifeGainedThisTurn.put(player2.getId(), 7);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 7);
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.assertInGraveyard(player1, "Midnight Snack");
@@ -113,8 +114,8 @@ class MidnightSnackTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Food");
         harness.setLife(player1, 10);
         harness.setLife(player2, 20);
-        gd.lifeGainedThisTurn.put(player1.getId(), 2);
-        gd.lifeGainedThisTurn.put(player2.getId(), 9);
+        LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
+        LifeHistoryFixtures.gainedLife(gd, player2.getId(), 9);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
