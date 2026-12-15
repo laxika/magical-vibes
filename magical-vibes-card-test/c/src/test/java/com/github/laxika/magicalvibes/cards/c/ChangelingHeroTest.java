@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.cards.f.FieldMarshal;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -233,7 +234,7 @@ class ChangelingHeroTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Changeling Hero");
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getId).containsExactly(hero.getId());
-        assertThat(gd.playersWhoSacrificedPermanentsThisTurn).contains(player1.getId());
+        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player1.getId())).isTrue();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 }

@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.model.rules.RulesEventBatch;
 import com.github.laxika.magicalvibes.model.rules.RulesEventLog;
+import com.github.laxika.magicalvibes.model.rules.TurnHistory;
+import com.github.laxika.magicalvibes.model.rules.TurnStamp;
 import com.github.laxika.magicalvibes.model.rules.RulesObserver;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
@@ -123,7 +125,17 @@ public class GameData {
      * {@link RulesEventLog}). The zone lists below report every card added to them here.
      */
     public final RulesEventLog rulesEvents = new RulesEventLog(this::rulesEventBatchClosed,
-            this::resolvingControllerForRulesEvents);
+            this::resolvingControllerForRulesEvents, this::turnStamp);
+    /**
+     * The drained rules events of the current turn ({@link TurnHistory}). Immutable and shared by reference with every
+     * copy of the game; replaced, never mutated, as batches are drained and as each turn's records begin.
+     */
+    private volatile TurnHistory turnHistory = TurnHistory.EMPTY;
+    /**
+     * Bumped by {@link #beginTurnRecords} as each turn's records begin; every rules event batch is stamped with it as
+     * it closes, so a batch closed in an earlier turn is not drained into this turn's history.
+     */
+    private volatile long turnSerial;
     /**
      * Test-only watcher of rules events and of the triggered abilities put toward the stack (the rules event recorder);
      * {@code null} in real games and never copied into simulations.
@@ -267,8 +279,6 @@ public class GameData {
      * for, until the resolution step that paused it is over ({@link #endSimultaneousTokenEntryPausedIn}).
      */
     public SimultaneousTokenEntry simultaneousTokenEntry;
-    /** Permanents sacrificed by each player this turn, retaining last-known card characteristics. */
-    public final Map<UUID, List<Card>> permanentsSacrificedThisTurn = new ConcurrentHashMap<>();
     /** Permanent card ids currently being sacrificed as an additional cost of a spell cast. */
     public final Set<UUID> currentCastSacrificedPermanentIds = ConcurrentHashMap.newKeySet();
     /** Spell whose explicit "behold or pay" cost was waived by the cast request being processed, if any. */
@@ -349,10 +359,6 @@ public class GameData {
     public final Set<UUID> playersWhoPlayedOrCastFromOutsideHandThisTurn = ConcurrentHashMap.newKeySet();
     /** Players who investigated this turn. */
     public final Set<UUID> playersWhoInvestigatedThisTurn = ConcurrentHashMap.newKeySet();
-    /** Counts permanents sacrificed by subtype and controller this turn. */
-    public final Map<UUID, Map<CardSubtype, Integer>> sacrificedPermanentSubtypeCountThisTurn = new ConcurrentHashMap<>();
-    /** Counts permanents sacrificed by each player this turn. */
-    public final Map<UUID, Integer> sacrificedPermanentCountThisTurn = new ConcurrentHashMap<>();
     /** Players who surveilled at least once this turn. */
     public final Set<UUID> playersWhoSurveilledThisTurn = ConcurrentHashMap.newKeySet();
     /** Players who scried at least once this turn. */
@@ -514,10 +520,6 @@ public class GameData {
     public final Set<UUID> permanentsThatFoughtThisTurn = ConcurrentHashMap.newKeySet();
     /** Per-player count of tokens created this turn. */
     public final Map<UUID, Integer> tokensCreatedThisTurn = new ConcurrentHashMap<>();
-    /** Players who sacrificed at least one permanent this turn. */
-    public final Set<UUID> playersWhoSacrificedPermanentsThisTurn = ConcurrentHashMap.newKeySet();
-    /** Players who sacrificed at least one artifact this turn. */
-    public final Set<UUID> playersWhoSacrificedArtifactsThisTurn = ConcurrentHashMap.newKeySet();
     /** Cumulative count of attacking creatures each player declared this turn (for Windbrisk Heights etc.). */
     public final Map<UUID, Integer> creaturesAttackedCountThisTurn = new ConcurrentHashMap<>();
     /** Distinct permanents each player attacked with this turn; an additional combat's repeat attacker counts once. */
@@ -7806,7 +7808,10 @@ public class GameData {
         playersWhoPlayedCardFromExileThisTurn.add(playerId);
     }
 
-    /** Records a permanent sacrificed by the given player this turn. */
+    /**
+     * Adds a permanent {@code playerId} sacrificed to the sacrifice step of the resolution it happens in, once such a
+     * step has begun. The turn's record of the sacrifice is its departure in the turn history ({@link #turnHistory()}).
+     */
     public void recordSacrificedPermanent(UUID playerId, Card card) {
         if (playerId == null || card == null) return;
         StackEntry stepEntry = resolvingEntry != null ? resolvingEntry : pendingEffectResolutionEntry;
@@ -7814,17 +7819,6 @@ public class GameData {
             // A sacrifice step of the resolution this happens in has begun: it is that step's (the card's id).
             stepEntry.addToStep(StepKind.SACRIFICE, StepOutcome.ofObjects(List.of(card.getId()), List.of(playerId)));
         }
-        playersWhoSacrificedPermanentsThisTurn.add(playerId);
-        sacrificedPermanentCountThisTurn.merge(playerId, 1, Integer::sum);
-        permanentsSacrificedThisTurn
-                .computeIfAbsent(playerId, ignored -> Collections.synchronizedList(new ArrayList<>()))
-                .add(card);
-        if (card.hasType(CardType.ARTIFACT)) {
-            playersWhoSacrificedArtifactsThisTurn.add(playerId);
-        }
-        Map<CardSubtype, Integer> subtypeCounts = sacrificedPermanentSubtypeCountThisTurn
-                .computeIfAbsent(playerId, ignored -> new ConcurrentHashMap<>());
-        card.getSubtypes().stream().distinct().forEach(subtype -> subtypeCounts.merge(subtype, 1, Integer::sum));
     }
 
     public void markSpellPaidUsingPendingAnyManaType(UUID cardId) {
@@ -8673,13 +8667,231 @@ public class GameData {
     }
 
     /**
-     * Snapshots per-player spell counts into the given target map, then clears spell tracking for the new turn.
+     * Keeps the spells each player cast this turn as last turn's ({@link #spellsCastLastTurn},
+     * {@link #spellsCastLastTurnCards}). The turn-progression code calls it before {@link #beginTurnRecords} clears them.
      */
-    public void snapshotSpellCountsAndClear(Map<UUID, Integer> target) {
-        target.clear();
+    public void recordSpellCastsAsLastTurn() {
+        spellsCastLastTurn.clear();
         spellsCastLastTurnCards.clear();
-        spellsCastThisTurn.forEach((id, spells) -> target.put(id, spells.size()));
+        spellsCastThisTurn.forEach((id, spells) -> spellsCastLastTurn.put(id, spells.size()));
         spellsCastThisTurn.forEach((id, spells) -> spellsCastLastTurnCards.put(id, new ArrayList<>(spells)));
+    }
+
+    /**
+     * Starts a new turn's records: clears every "this turn" store that the turn's start resets, the per-turn status of
+     * each permanent, and the turn history ({@link #turnHistory()}), whose serial it bumps so that a rules event batch
+     * closed before now is not drained into the new turn. The stores of "last turn" are kept by the caller before this
+     * runs; the ones the cleanup step clears are not touched ({@link #clearCleanupStepRecords}).
+     *
+     * <p>Called as each turn begins and as a game's first turn begins, a game Karn Liberated restarted included
+     * (CR 728.1: the restarted game is a new game, see {@link #beginGameRecords}).
+     */
+    public void beginTurnRecords() {
+        creaturesAbleToAttackAtDeclareAttackersThisTurn.clear();
+        mainPhasesBegunThisTurn = 0;
+        postcombatMainPhasesBegunThisTurn = 0;
+        cardPutIntoExileThisTurn = false;
+        pileGroupingOrGuessCountThisTurn = 0;
+        additionalUpkeepsRemaining = 0;
+        currentUpkeepIsAdditional = false;
+        playersWhoWereWayBehindThisTurn.clear();
+        landsPlayedThisTurn.clear();
+        landCardsPlayedThisTurn.clear();
+        playersWhoTappedLandForManaThisTurn.clear();
+        additionalLandsThisTurn.clear();
+        permanentsEnteredBattlefieldThisTurn.clear();
+        faceDownCreaturesEnteredBattlefieldThisTurn.clear();
+        faceDownPermanentsEnteredBattlefieldThisTurn.clear();
+        playersWhoTurnedPermanentsFaceUpThisTurn.clear();
+        energyCountersPaidOrLostThisTurn.clear();
+        permanentsTurnedFaceUpThisTurn.clear();
+        crimeCandidatesThisTurn.clear();
+        playersWhoSearchedLibraryThisTurn.clear();
+        playersWhoInvestigatedThisTurn.clear();
+        playersWhoVenturedIntoDungeonThisTurn.clear();
+        playersWhoSurveilledThisTurn.clear();
+        playersWhoScriedThisTurn.clear();
+        playersWhoControlledPermanentThatExploredThisTurn.clear();
+        playersWhoFlippedCoinsThisTurn.clear();
+        permanentTypesCastFromGraveyardThisTurn.clear();
+        playersWhoActivatedAbilityOfGraveyardCardThisTurn.clear();
+        oncePerTurnGraveyardCastPermissionsUsedThisTurn.clear();
+        oncePerTurnGraveyardLandPermissionsUsedThisTurn.clear();
+        oncePerTurnGraveyardSpellPermissionsUsedThisTurn.clear();
+        playersDeclaredAttackersThisTurn.clear();
+        playersWhoAttackedWithTokenThisTurn.clear();
+        playersWhoAttackedWithCommanderThisTurn.clear();
+        playersWhoPutCountersOnCreaturesThisTurn.clear();
+        permanentsWithCountersPutByPlayerThisTurn.clear();
+        playersWhoPutPlusOnePlusOneCountersOnCreaturesThisTurn.clear();
+        playersWhoRemovedOilCountersFromControlledPermanentsThisTurn.clear();
+        permanentWithOilCounterPutIntoGraveyardThisTurn = false;
+        artifactOrCreaturePutIntoGraveyardFromBattlefieldThisTurn = false;
+        permanentPutIntoGraveyardFromBattlefieldThisTurn = false;
+        playersWhoPutEnchantmentIntoGraveyardFromBattlefieldThisTurn.clear();
+        playersWhoControlledLandPutIntoGraveyardFromBattlefieldThisTurn.clear();
+        permanentsPutIntoGraveyardFromBattlefieldThisTurn = 0;
+        playersWhoControlledPermanentsThatReceivedPlusOneCountersThisTurn.clear();
+        playersWhoCreatedTokensThisTurn.clear();
+        treasureTokensCreatedThisTurn.clear();
+        permanentsThatFoughtThisTurn.clear();
+        tokensCreatedThisTurn.clear();
+        creaturesAttackedCountThisTurn.clear();
+        creaturesAttackedWithThisTurn.clear();
+        creaturesAttackedCountBySubtypeThisTurn.clear();
+        permanentsThatAttackedBattlesThisTurn.clear();
+        activatedAbilityUsesThisTurn.clear();
+        playersWhoUsedMaxSpeedFreeUnearthThisTurn.clear();
+        playersWhoActivatedExhaustAbilityThisTurn.clear();
+        playersWhoActivatedEquipAbilityThisTurn.clear();
+        playersWhoActivatedArtifactAbilityThisTurn.clear();
+        playersWhoActivatedPowerUpAbilityThisTurn.clear();
+        playersWhoActivatedLoyaltyAbilityThisTurn.clear();
+        playersWhoActivatedSparkAbilityThisTurn.clear();
+        permanentAbilityResolutionsThisTurn.clear();
+        creatureCardsPutIntoGraveyardFromBattlefieldThisTurn.clear();
+        cardsPutIntoGraveyardFromBattlefieldThisTurn.clear();
+        cardsExiledFromGraveyardThisTurn.clear();
+        artifactsPutIntoGraveyardFromBattlefieldThisTurn = 0;
+        cardsPutIntoGraveyardFromAnywhereThisTurn.clear();
+        cardsPutIntoGraveyardAgainThisTurn.clear();
+        cardsPutIntoGraveyardFromLibraryThisTurn.clear();
+        cardsPutIntoGraveyardFromLibraryCountThisTurn.clear();
+        cardsMilledThisTurn.clear();
+        cardsSurveilledThisTurn.clear();
+        cardsPutIntoHandThisTurn.clear();
+        cardsPutIntoGraveyardFromHandThisTurn.clear();
+        cardsPutIntoGraveyardFromHandOrLibraryThisTurn.clear();
+        creatureCardsPutIntoGraveyardFromAnywhereThisTurn.clear();
+        creatureCardGraveyardEntriesThisTurn.clear();
+        landCardGraveyardEntriesThisTurn.clear();
+        playersWhoDescendedThisTurn.clear();
+        descentsThisTurn.clear();
+        playersWhoseNoncreaturePermanentsWereDestroyedByOpponentThisTurn.clear();
+        playersWhoseCreatureSpellsWereCounteredByOpponentsThisTurn.clear();
+        cardsDiscardedOrCycledThisTurn.clear();
+        playersWhoReceivedPermanentFromBattlefieldToHandThisTurn.clear();
+        cardsDiscardedByOpponentThisTurn.clear();
+        playersWhosePermanentsLeftBattlefieldThisTurn.clear();
+        creatureLeftBattlefieldCountThisTurn.clear();
+        nonlandPermanentLeftBattlefieldThisTurn = false;
+        creatureDeathCountThisTurn.clear();
+        creatureNamesDiedThisTurn.clear();
+        creaturePermanentIdsDiedThisTurn.clear();
+        playersWhoControlledModifiedCreatureDiedThisTurn.clear();
+        creaturesPutIntoOwnGraveyardThisTurnCount.clear();
+        nontokenCreaturesPutIntoOwnGraveyardThisTurnCount.clear();
+        nontokenCreatureDeathCountThisTurn.clear();
+        creatureSubtypeDeathCountThisTurn.clear();
+        creatureSubtypeDeathPowerThisTurn.clear();
+        cardsDrawnThisTurn.clear();
+        cardsDrawnThisTurnIds.clear();
+        unreplacedDrawnCards.clear();
+        cardsDiscardedThisTurn.clear();
+        nonlandCardsDiscardedThisTurn.clear();
+        cardsCycledThisTurn.clear();
+        lifeGainedThisTurn.clear();
+        lifeLostThisTurn.clear();
+        combatDamageToPlayersThisTurn.clear();
+        combatDamageDealtToPlayersThisTurn.clear();
+        combatDamageSourcesThatDealtToCreaturesThisTurn.clear();
+        noncombatDamageToPlayersThisTurn.clear();
+        permanentDamageSourceNamesToPlayersThisTurn.clear();
+        creatureDamageToPlayersThisTurn.clear();
+        damageDealtThisTurnBySource.clear();
+        sourcePermanentsThatDealtDamageToCreaturesThisTurn.clear();
+        damageDealtToPlayersBySourceThisTurn.clear();
+        sorcerySpellDamageDealtThisTurn.clear();
+        damageSourcesControlledByPlayerThisTurn.clear();
+        playersAttackedThisTurn.clear();
+        declaredAttackerSnapshotsThisTurn.clear();
+        playersAfraidOfControllerAfterAttackThisTurn.clear();
+        playersAttackedThisCombat.clear();
+        playersWhoAttackedPlayerOrPlaneswalkerThisTurn.clear();
+        playersWhoAttackedPlayersThisTurn.clear();
+        creaturesThatSaddledPermanentThisTurn.clear();
+        creaturesThatCrewedPermanentThisTurn.clear();
+        crewedPermanentSubtypesThisTurn.clear();
+        combatDamageSourceSubtypesThisTurn.clear();
+        combatDamageSourceNamesThisTurn.clear();
+        combatDamageSourcesWithChangelingThisTurn.clear();
+        combatDamageSourcesWithLegendaryThisTurn.clear();
+        legendaryCreatureCombatDamageToPlayersThisTurn.clear();
+        combatDamageToPlayerControllerSubtypesThisTurn.clear();
+        combatDamageDealersByControllerThisTurn.clear();
+        controllersDealtCombatDamageWithChangelingThisTurn.clear();
+        combatDamageSourcesThatWereCommandersThisTurn.clear();
+        combatBlockOpponentSubtypesThisTurn.clear();
+        combatBlockOpponentColorsThisTurn.clear();
+        creaturesInCombatWithChangelingThisTurn.clear();
+        combatBlockOpponentIdsThisTurn.clear();
+        combatBlockOpponentControllerIdsThisTurn.clear();
+        combatOpponentIdsBlockedByThisTurn.clear();
+        creaturesBlockedThisTurn.clear();
+        creaturesEnteredBlockingThisTurn.clear();
+        playersDealtDamageThisTurn.clear();
+        damageDealtToPlayersThisTurn.clear();
+        artifactDamageDealtToPlayersThisTurn.clear();
+        noncombatDamageDealtToPlayersThisTurn.clear();
+        redSourceNoncombatDamageThisTurn.clear();
+        lastRedSpellDamagerThisTurn.clear();
+        untappedLandsAtTurnStart.clear();
+        permanentsDealtDamageThisTurn.clear();
+        permanentsDealtNoncombatDamageThisTurn.clear();
+        permanentsDealtExcessDamageThisTurn.clear();
+        damageDealtToPermanentsThisTurn.clear();
+        damageDealtToPermanentsBySourceThisTurn.clear();
+        damageDealtToPermanentsBySourceControllerThisTurn.clear();
+        damageSourceNamesThisTurn.clear();
+        controllersOfPermanentsDealtExcessDamageThisTurn.clear();
+        qualifyingDamageControllersByPermanentThisTurn.clear();
+        freeCastPermanentUsedThisTurn.clear();
+        oncePerTurnExileCastPermissionsUsedThisTurn.clear();
+        oncePerTurnLibraryCastPermissionsUsedThisTurn.clear();
+        oncePerTurnLibraryPlayPermissionsUsedThisTurn.clear();
+        permanentsWithCountersPutThisTurn.clear();
+        departedPermanentSnapshots.clear();
+        departedPermanentControllerIds.clear();
+        firstNonDrawStepDrawReplacementsUsedThisTurn.clear();
+        keyedOncePerTurnTriggersFiredThisTurn.clear();
+        oncePerCreatureTriggersFiredThisTurn.clear();
+        creaturesThatReceivedCountersThisTurn.clear();
+        creatureTapCountsThisTurn.clear();
+        permanentsThatAddedManaWithAbilityThisTurn.clear();
+        firstResolutionTriggerKeysThisTurn.clear();
+        permanentsThatReceivedPlusOnePlusOneCountersThisTurn.clear();
+        permanentsWithPlusOneCountersPutByPlayerThisTurn.clear();
+        plusOnePlusOneCountersPutOnControlledCreaturesThisTurn.clear();
+        permanentsExertedThisTurn.clear();
+        bendingTypesCompletedThisTurn.clear();
+        tokenCreationReplacementUsedThisTurn.clear();
+        creatureCardsDamagedThisTurnBySourcePermanent.clear();
+        creatureCardsDamagedThisTurnBySource.clear();
+        creatureCardsDamagedThisTurnByController.clear();
+        sourcesThatDealtDamageToCreaturesThisTurn.clear();
+        sourcesWhoseDamagedCreaturesDiedThisTurn.clear();
+        creatureCardsDamagedBySourceThatDiedThisTurn.clear();
+        playersAffectedByMeliraPoisonReplacementThisTurn.clear();
+        additionalCombatMainPhasePairs = 0;
+        additionalCombatMainPhasePairsReturnStep = null;
+        additionalCombatMainPhasePairsAfterSecondMain = 0;
+        additionalCombatPhasesOnly = 0;
+        aggressiveCombatPhasesOnly = 0;
+        additionalCombatReturnActivePlayerId = null;
+        additionalCombatPhasesAfterMain = 0;
+        additionalCombatPhasesAfterMainReturnStep = null;
+        additionalUpkeepStepsAfterCombat = 0;
+        additionalUpkeepReturnStep = null;
+        additionalBeginningPhasesAfterCombat = 0;
+        additionalBeginningPhasesBeforeQueuedCombat = 0;
+        additionalBeginningPhaseReturnStep = null;
+        additionalBeginningPhaseUntapInProgress = false;
+        combatPhasesThisTurn = 0;
+        firstCombatDamageTimingClosed = false;
+        endStepsThisTurn = 0;
+        additionalEndStepsPending = 0;
+        cleanupDiscardPending = false;
+        paidSearchTaxPermanentIds.clear();
         spellsCastThisTurn.clear();
         spellManaValuesWhenCastThisTurn.clear();
         spellColorsWhenCastThisTurn.clear();
@@ -8696,6 +8908,87 @@ public class GameData {
         spellWarpedThisTurn = false;
         manaSpentToCastSpellsThisTurn.clear();
         greatestManaValueNotedForPermanentThisTurn.clear();
+        clearGreatestStackSourceCountThisTurn();
+        clearSpellsCastFromHandThisTurn();
+        clearSpellsCastFromOutsideHandThisTurn();
+        forEachPermanent((playerId, p) -> {
+            p.setAttackedThisTurn(false);
+            p.setAttacksThisTurn(0);
+            p.setBlockedThisTurn(false);
+            p.setBecomeTargetCounterUsedThisTurn(false);
+            p.getChosenModeLabelsThisTurn().clear();
+            p.getPermanentIdsThatDealtDamageThisTurn().clear();
+        });
+        phasedOutPermanents.values().forEach(
+                battlefield -> battlefield.forEach(p -> {
+                    p.getChosenModeLabelsThisTurn().clear();
+                    p.getPermanentIdsThatDealtDamageThisTurn().clear();
+                }));
+        turnSerial++;
+        turnHistory = TurnHistory.EMPTY;
+    }
+
+    /**
+     * Clears the "this turn" stores the cleanup step clears (CR 514.2). Under sequential phases the cleanup step puts
+     * back the part of them recorded while another player was active afterwards ({@link #addGameEndOfTurnState}).
+     */
+    public void clearCleanupStepRecords() {
+        playersWhoPlayedCardFromExileThisTurn.clear();
+        playersWhoPlayedOrCastFromOutsideHandThisTurn.clear();
+        playersWhoseSpeedIncreasedThisTurn.clear();
+        firstNonDrawStepDrawReplacementsUsedThisTurn.clear();
+        spellsPaidUsingPendingAnyManaTypeThisTurn.clear();
+        cardsExiledThisTurn = 0;
+        playersWhoseCardsLeftGraveyardThisTurn.clear();
+        playersWhoseCreatureCardsLeftGraveyardThisTurn.clear();
+        cardsLeftGraveyardCountThisTurn.clear();
+        creatureExileCountThisTurn.clear();
+        playersWhoForetoldThisTurn.clear();
+    }
+
+    /**
+     * Starts the records of a new game's first turn: nothing of an earlier game is "this turn" or "last turn"
+     * (CR 728.1: a game Karn Liberated restarts ends, and a new game starts). Clears the "last turn" and "since their
+     * last turn" stores and the cleanup step's stores, then {@link #beginTurnRecords}.
+     */
+    public void beginGameRecords() {
+        permanentsEnteredBattlefieldLastTurn.clear();
+        permanentsEnteredSincePlayerLastTurnEnded.clear();
+        playersWhoActedDuringTheirLastTurn.clear();
+        spellsCastLastTurn.clear();
+        spellsCastLastTurnCards.clear();
+        cardsDrawnLastTurn.clear();
+        lifeLostLastTurn.clear();
+        playersDealtCombatDamageSinceTheirLastTurn.clear();
+        playersDealtCombatDamageLastTurn.clear();
+        permanentDamageSourceNamesToPlayersLastTurn.clear();
+        playersWhoAttackedPlayersLastTurn.clear();
+        noncombatDamageDealtToPlayersLastTurn.clear();
+        timeVaultsDeclinedThisTurnStart.clear();
+        clearCleanupStepRecords();
+        beginTurnRecords();
+    }
+
+    /** The turn a rules event batch closing now belongs to, and the active player. */
+    private TurnStamp turnStamp() {
+        return new TurnStamp(turnSerial, activePlayerId);
+    }
+
+    /**
+     * The rules events of the current turn, oldest first: the drained history and the batches of this turn not
+     * drained yet, so a question asked halfway through an occurrence sees what it has done so far. A view for one
+     * query; never keep it.
+     */
+    public TurnHistory turnHistory() {
+        return turnHistory.withPending(rulesEvents.pending(), turnSerial);
+    }
+
+    /**
+     * Ends the part of the turn history recorded while {@code activePlayerId} was active: their cleanup step under
+     * sequential phases, where each player's "this turn" records last until their own cleanup step.
+     */
+    public void endTurnHistoryOf(UUID activePlayerId) {
+        turnHistory = turnHistory.withoutActivePlayer(activePlayerId);
     }
 
     /** Returns the greatest mana value noted for the given permanent during this turn. */
@@ -8904,11 +9197,14 @@ public class GameData {
     }
 
     /**
-     * Takes the closed rules event batches for the trigger pipeline (see {@link RulesEventLog#drain}) and shows
-     * them to {@link #rulesObserver}.
+     * Takes the closed rules event batches for the trigger pipeline (see {@link RulesEventLog#drain}), adds those of
+     * the current turn to its history ({@link #turnHistory()}) and shows them to {@link #rulesObserver}.
      */
     public List<RulesEventBatch> drainRulesEvents() {
         List<RulesEventBatch> drained = rulesEvents.drain();
+        if (!drained.isEmpty()) {
+            turnHistory = turnHistory.appendDrained(drained, turnSerial);
+        }
         if (rulesObserver != null && !drained.isEmpty()) {
             rulesObserver.eventsDrained(drained);
         }
@@ -10852,6 +11148,8 @@ public class GameData {
         copy.startingPlayerId = this.startingPlayerId;
         copy.currentStep = this.currentStep;
         copy.activePlayerId = this.activePlayerId;
+        copy.turnHistory = this.turnHistory;
+        copy.turnSerial = this.turnSerial;
         copy.previousTurnActivePlayerId = this.previousTurnActivePlayerId;
         copy.runedTerrorPhaseSequenceActive = this.runedTerrorPhaseSequenceActive;
         copy.runedTerrorPhaseSequenceFirstPlayerId = this.runedTerrorPhaseSequenceFirstPlayerId;
@@ -11204,8 +11502,6 @@ public class GameData {
         copy.additionalLandsThisTurn.putAll(this.additionalLandsThisTurn);
         this.permanentsEnteredBattlefieldThisTurn.forEach((k, v) ->
                 copy.permanentsEnteredBattlefieldThisTurn.put(k, new ArrayList<>(v)));
-        this.permanentsSacrificedThisTurn.forEach((k, v) ->
-                copy.permanentsSacrificedThisTurn.put(k, new ArrayList<>(v)));
         copy.currentCastSacrificedPermanentIds.addAll(this.currentCastSacrificedPermanentIds);
         this.faceDownCreaturesEnteredBattlefieldThisTurn.forEach((k, v) ->
                 copy.faceDownCreaturesEnteredBattlefieldThisTurn.put(k, new ArrayList<>(v)));
@@ -11296,15 +11592,11 @@ public class GameData {
                 .addAll(this.playersWhoRemovedOilCountersFromControlledPermanentsThisTurn);
         copy.playersWhoControlledPermanentsThatReceivedPlusOneCountersThisTurn
                 .addAll(this.playersWhoControlledPermanentsThatReceivedPlusOneCountersThisTurn);
-        copy.playersWhoSacrificedPermanentsThisTurn.addAll(this.playersWhoSacrificedPermanentsThisTurn);
         copy.playersWhoCreatedTokensThisTurn.addAll(this.playersWhoCreatedTokensThisTurn);
         copy.dynamicTokenCardIds.addAll(this.dynamicTokenCardIds);
         copy.treasureTokensCreatedThisTurn.putAll(this.treasureTokensCreatedThisTurn);
         copy.permanentsThatFoughtThisTurn.addAll(this.permanentsThatFoughtThisTurn);
         copy.tokensCreatedThisTurn.putAll(this.tokensCreatedThisTurn);
-        copy.sacrificedPermanentCountThisTurn.putAll(this.sacrificedPermanentCountThisTurn);
-        copy.playersWhoSacrificedArtifactsThisTurn.addAll(this.playersWhoSacrificedArtifactsThisTurn);
-        copy.sacrificedPermanentCountThisTurn.putAll(this.sacrificedPermanentCountThisTurn);
         copy.creaturesAttackedCountThisTurn.putAll(this.creaturesAttackedCountThisTurn);
         this.creaturesAttackedWithThisTurn.forEach((k, v) -> {
             Set<UUID> attackers = ConcurrentHashMap.newKeySet();
@@ -11651,8 +11943,6 @@ public class GameData {
                 copy.creatureSubtypeDeathCountThisTurn.put(k, new HashMap<>(v)));
         this.creatureSubtypeDeathPowerThisTurn.forEach((k, v) ->
                 copy.creatureSubtypeDeathPowerThisTurn.put(k, new HashMap<>(v)));
-        this.sacrificedPermanentSubtypeCountThisTurn.forEach((k, v) ->
-                copy.sacrificedPermanentSubtypeCountThisTurn.put(k, new HashMap<>(v)));
         this.creatureCardsDamagedThisTurnBySourcePermanent.forEach((k, v) ->
                 copy.creatureCardsDamagedThisTurnBySourcePermanent.put(k, new HashSet<>(v)));
         this.creatureCardsDamagedThisTurnBySource.forEach((k, v) ->

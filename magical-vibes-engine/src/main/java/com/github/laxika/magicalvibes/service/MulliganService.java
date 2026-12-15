@@ -477,9 +477,11 @@ public class MulliganService {
         }
         gameData.clearPendingInteractions(PendingKarnRestart.class);
 
-        gameData.permanentsEnteredBattlefieldThisTurn.clear();
         gameData.status = GameStatus.RUNNING;
         gameData.activePlayerId = gameData.startingPlayerId;
+        // The first turn's records begin after the pregame procedure, so nothing done before it (Karn Liberated's
+        // cards entering, the game it restarted) is "this turn" or "last turn" (CR 728.1: a restarted game is new).
+        gameData.beginGameRecords();
         if (gameData.planechase != null) planechaseService.start(gameData);
         gameData.turnNumber = 1;
         gameData.turnStartTimestamp = gameData.timestampCounter + 1;

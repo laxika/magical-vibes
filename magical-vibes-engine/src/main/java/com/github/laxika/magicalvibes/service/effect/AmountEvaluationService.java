@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
+import com.github.laxika.magicalvibes.model.rules.TurnHistory;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.effect.PartyAlwaysFullEffect;
@@ -2559,8 +2561,7 @@ public class AmountEvaluationService {
             GameData gameData, AmountContext ctx) {
         Set<CardType> found = EnumSet.noneOf(CardType.class);
         if (ctx.controllerId() == null) return 0;
-        for (Card card : gameData.permanentsSacrificedThisTurn
-                .getOrDefault(ctx.controllerId(), List.of())) {
+        for (Card card : SacrificeHistory.cardsSacrificedBy(gameData.turnHistory(), ctx.controllerId()).toList()) {
             if (card.getType() != null && card.getType().isPermanentType()) {
                 found.add(card.getType());
             }
@@ -4364,21 +4365,19 @@ public class AmountEvaluationService {
 
     private int countPermanentsSacrificedThisTurn(
             GameData gameData, PermanentsSacrificedThisTurn count, AmountContext ctx) {
+        TurnHistory history = gameData.turnHistory();
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
-            if (count.filter() == null && !count.excludeCurrentCastSacrifices()) {
-                total += gameData.sacrificedPermanentCountThisTurn.getOrDefault(playerId, 0);
-            } else {
-                total += (int) gameData.permanentsSacrificedThisTurn
-                        .getOrDefault(playerId, List.of())
-                        .stream()
-                        .filter(card -> !count.excludeCurrentCastSacrifices()
-                                || !gameData.currentCastSacrificedPermanentIds.contains(card.getId()))
-                        .filter(card -> count.filter() == null
-                                || predicateEvaluationService.matchesCardPredicate(card, count.filter(), null, gameData))
-                        .count();
-            }
+            total += (int) SacrificeHistory.sacrificesBy(history, playerId)
+                    .filter(departure -> !count.excludeCurrentCastSacrifices()
+                            || !gameData.currentCastSacrificedPermanentIds.contains(departure.card().getId())
+                            && !gameData.currentCastSacrificedPermanentIds.contains(
+                                    SacrificeHistory.lastKnownCard(departure).getId()))
+                    .map(SacrificeHistory::lastKnownCard)
+                    .filter(card -> count.filter() == null
+                            || predicateEvaluationService.matchesCardPredicate(card, count.filter(), null, gameData))
+                    .count();
         }
         return total;
     }

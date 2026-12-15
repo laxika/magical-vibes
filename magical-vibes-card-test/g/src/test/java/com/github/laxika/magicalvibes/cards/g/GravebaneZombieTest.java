@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
@@ -346,8 +347,8 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Kalitas, Traitor of Ghet");
         harness.assertNotOnBattlefield(player2, "Gravebane Zombie");
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(zombie.getCard(), filler);
-        assertThat(gd.playersWhoSacrificedPermanentsThisTurn)
-                .contains(player1.getId(), player2.getId());
+        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player1.getId())).isTrue();
+        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player2.getId())).isTrue();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
@@ -401,7 +402,7 @@ class GravebaneZombieTest extends BaseCardTest {
         assertThat(gd.stack).extracting(entry -> entry.getCard().getId()).containsExactly(twistedJustice.getId());
         harness.assertOnBattlefield(player2, "Gravebane Zombie");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.playersWhoSacrificedPermanentsThisTurn).doesNotContain(player2.getId());
+        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player2.getId())).isFalse();
 
         harness.handleListChoice(player2, "Kalitas, Traitor of Ghet");
 

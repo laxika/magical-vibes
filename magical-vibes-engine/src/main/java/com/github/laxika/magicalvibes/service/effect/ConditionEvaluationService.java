@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DayNight;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -904,14 +905,9 @@ public class ConditionEvaluationService {
                     ctx.controllerId() != null
                             && gameData.playersDeclaredAttackersThisTurn.contains(ctx.controllerId());
             case ControllerSacrificedPermanentThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && gameData.playersWhoSacrificedPermanentsThisTurn.contains(ctx.controllerId());
+                    SacrificeHistory.sacrificedBy(gameData.turnHistory(), ctx.controllerId());
             case ControllerSacrificedNontokenPermanentThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && gameData.permanentsSacrificedThisTurn
-                                    .getOrDefault(ctx.controllerId(), List.of())
-                                    .stream()
-                                    .anyMatch(card -> !card.isToken());
+                    SacrificeHistory.sacrificedBy(gameData.turnHistory(), ctx.controllerId(), card -> !card.isToken());
             case ControllerCreatedTokenThisTurn ignored ->
                     ctx.controllerId() != null
                             && gameData.playersWhoCreatedTokensThisTurn.contains(ctx.controllerId());
@@ -920,12 +916,11 @@ public class ConditionEvaluationService {
                             && gameData.playersWhoControlledPermanentThatExploredThisTurn
                                     .contains(ctx.controllerId());
             case ControllerSacrificedPermanentsAtLeastThisTurn c ->
-                    ctx.controllerId() != null
-                            && gameData.sacrificedPermanentCountThisTurn
-                                    .getOrDefault(ctx.controllerId(), 0) >= c.minimum();
+                    ctx.controllerId() != null && SacrificeHistory.countSacrificedBy(
+                            gameData.turnHistory(), ctx.controllerId(), card -> true) >= c.minimum();
             case ControllerSacrificedArtifactThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && gameData.playersWhoSacrificedArtifactsThisTurn.contains(ctx.controllerId());
+                    SacrificeHistory.sacrificedBy(gameData.turnHistory(), ctx.controllerId(),
+                            card -> card.hasType(CardType.ARTIFACT));
             case AttackedWithCreaturesThisTurn c ->
                     ctx.controllerId() != null
                             && gameData.creaturesAttackedWithThisTurn.getOrDefault(ctx.controllerId(), Set.of()).size()
@@ -1616,10 +1611,8 @@ public class ConditionEvaluationService {
                     ctx.controllerId() != null
                             && gameData.cardsDrawnLastTurn.getOrDefault(ctx.controllerId(), 0) >= c.minimum();
             case ControllerSacrificedPermanentSubtypeAtLeastThisTurn c ->
-                    ctx.controllerId() != null
-                            && gameData.sacrificedPermanentSubtypeCountThisTurn
-                                    .getOrDefault(ctx.controllerId(), Map.of())
-                                    .getOrDefault(c.subtype(), 0) >= c.minimum();
+                    ctx.controllerId() != null && SacrificeHistory.countSacrificedBy(gameData.turnHistory(),
+                            ctx.controllerId(), card -> card.getSubtypes().contains(c.subtype())) >= c.minimum();
             case ControllerSurveiledThisTurn ignored ->
                     ctx.controllerId() != null
                             && gameData.playersWhoSurveilledThisTurn.contains(ctx.controllerId());

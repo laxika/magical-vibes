@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -161,7 +162,7 @@ class TheMomentTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(protectedCreature);
         assertThat(protectedCreature.isTapped()).isFalse();
         harness.assertNotInGraveyard(player1, "Grizzly Bears");
-        assertThat(gd.playersWhoSacrificedPermanentsThisTurn).doesNotContain(player1.getId());
+        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player1.getId())).isFalse();
     }
 
     @Test

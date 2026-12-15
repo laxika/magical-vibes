@@ -28,7 +28,8 @@ import java.util.function.Supplier;
  * one occurrence (CR 603.2c). Scopes nest; only the outermost closes the batch. An event emitted outside a
  * scope is a batch of its own. A batch goes to the listener the log was made with as it closes, which is where
  * the engine's trigger pipeline matches it; it stays readable ({@link #pending}) until {@link #drain} releases
- * it before a player receives priority.
+ * it before a player receives priority. A batch is stamped as it closes with the turn it belongs to
+ * ({@link TurnStamp}), which {@code GameData}'s turn history reads when the batch is drained.
  *
  * <h2>Zone changes</h2>
  * The log remembers the zone of every card it has seen arrive somewhere ({@link #arrived}, {@link #entered},
@@ -57,13 +58,16 @@ public final class RulesEventLog {
         private final List<RulesEvent> events = new ArrayList<>();
         /** Opened by {@link #beginJoinableBatch}: a permanent-leave batch inside it joins it. */
         private boolean joinable;
+        /** The turn it closed in; {@code null} while it is open. */
+        private TurnStamp stamp;
 
         private Batch(long id) {
             this.id = id;
         }
 
-        private RulesEventBatch freeze() {
-            return new RulesEventBatch(id, events);
+        /** This batch as a record; an open one is stamped with {@code openStamp}, the turn it is read in. */
+        private RulesEventBatch freeze(TurnStamp openStamp) {
+            return new RulesEventBatch(id, events, stamp != null ? stamp : openStamp);
         }
     }
 
@@ -91,6 +95,7 @@ public final class RulesEventLog {
     private final List<RulesEvent> heldTokenEntries = new ArrayList<>();
     private final Consumer<RulesEventBatch> onClose;
     private final Supplier<UUID> resolvingController;
+    private final Supplier<TurnStamp> turnStamp;
 
     /** A log that tells nobody when a batch closes. */
     public RulesEventLog() {
@@ -110,8 +115,18 @@ public final class RulesEventLog {
      * controller of the spell or ability resolving as it happens, or {@code null}.
      */
     public RulesEventLog(Consumer<RulesEventBatch> onClose, Supplier<UUID> resolvingController) {
+        this(onClose, resolvingController, () -> TurnStamp.NONE);
+    }
+
+    /**
+     * As {@link #RulesEventLog(Consumer, Supplier)}; every batch is also stamped, as it closes, with
+     * {@code turnStamp}'s answer: the turn it belongs to and the active player then.
+     */
+    public RulesEventLog(Consumer<RulesEventBatch> onClose, Supplier<UUID> resolvingController,
+                         Supplier<TurnStamp> turnStamp) {
         this.onClose = Objects.requireNonNull(onClose, "onClose");
         this.resolvingController = Objects.requireNonNull(resolvingController, "resolvingController");
+        this.turnStamp = Objects.requireNonNull(turnStamp, "turnStamp");
     }
 
     /** Opens a batch scope: until the matching {@link #endBatch}, every event joins one batch. */
@@ -130,8 +145,9 @@ public final class RulesEventLog {
             Batch closing = open;
             open = null;
             if (!closing.events.isEmpty()) {
+                closing.stamp = turnStamp.get();
                 closed.add(closing);
-                onClose.accept(closing.freeze());
+                onClose.accept(closing.freeze(closing.stamp));
             }
         }
     }
@@ -247,8 +263,9 @@ public final class RulesEventLog {
         }
         Batch single = new Batch(nextBatchId++);
         single.events.add(event);
+        single.stamp = turnStamp.get();
         closed.add(single);
-        onClose.accept(single.freeze());
+        onClose.accept(single.freeze(single.stamp));
     }
 
     /** Stops emitting and tracking until the matching {@link #resume}. */
@@ -485,12 +502,15 @@ public final class RulesEventLog {
         }
     }
 
-    /** Every batch not yet drained, the open one included, without taking them. */
+    /**
+     * Every batch not yet drained, the open one included, without taking them. The open batch is stamped with the
+     * turn it is read in.
+     */
     public List<RulesEventBatch> pending() {
         List<RulesEventBatch> pending = new ArrayList<>(closed.size() + 1);
-        closed.forEach(batch -> pending.add(batch.freeze()));
+        closed.forEach(batch -> pending.add(batch.freeze(TurnStamp.NONE)));
         if (open != null && !open.events.isEmpty()) {
-            pending.add(open.freeze());
+            pending.add(open.freeze(turnStamp.get()));
         }
         return pending;
     }
@@ -501,7 +521,7 @@ public final class RulesEventLog {
      */
     public List<RulesEventBatch> drain() {
         List<RulesEventBatch> drained = new ArrayList<>(closed.size());
-        closed.forEach(batch -> drained.add(batch.freeze()));
+        closed.forEach(batch -> drained.add(batch.freeze(TurnStamp.NONE)));
         closed.clear();
         if (open == null) {
             departures.clear();
@@ -546,6 +566,7 @@ public final class RulesEventLog {
     private static Batch copyBatch(Batch batch, Map<RulesEvent, RulesEvent> copies) {
         Batch copy = new Batch(batch.id);
         copy.joinable = batch.joinable;
+        copy.stamp = batch.stamp;
         batch.events.forEach(event -> copy.events.add(copies.computeIfAbsent(event, RulesEvent::deepCopy)));
         return copy;
     }

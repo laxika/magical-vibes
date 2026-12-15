@@ -210,9 +210,6 @@ public class TurnCleanupService {
         gameData.playerSourceShieldsUsedInOpenEvent.clear();
         gameData.pendingEyeForAnEyeReflections.clear();
         gameData.pendingSourceDamageForReflection.clear();
-        gameData.playersWhoPlayedCardFromExileThisTurn.clear();
-        gameData.playersWhoPlayedOrCastFromOutsideHandThisTurn.clear();
-        gameData.playersWhoseSpeedIncreasedThisTurn.clear();
         // A "this turn" one that waits for its controller to lose control of a permanent ends after control is
         // recomputed (applyCleanupResets), so it triggers as the control effect that ends with it ends.
         gameData.temporaryGlobalTriggeredAbilities.removeIf(watcher ->
@@ -226,10 +223,7 @@ public class TurnCleanupService {
                         && gameData.turnNumber != watcher.registrationTurnNumber()));
         gameData.drawReplacementsAppliedToCurrentDraw.clear();
         gameData.drawStepFirstDrawTaken.clear();
-        gameData.firstNonDrawStepDrawReplacementsUsedThisTurn.clear();
         gameData.activeMysticReflectionsForEntryBatch.clear();
-        gameData.drawStepFirstDrawTaken.clear();
-        gameData.firstNonDrawStepDrawReplacementsUsedThisTurn.clear();
         gameData.spellAdditionalEnterCounters.clear();
         gameData.spellGrantedSubtypesOnEntry.clear();
         gameData.spellsGrantedHasteOnEntry.clear();
@@ -237,7 +231,6 @@ public class TurnCleanupService {
         gameData.spellsGrantedRiotOnEntry.clear();
         EndOfTurnStateShare retainedGameState = retainedState.getOrDefault(
                 GameData.GAME_END_OF_TURN_STATE_ID, EndOfTurnStateShare.EMPTY);
-        gameData.spellsPaidUsingPendingAnyManaTypeThisTurn.clear();
         gameData.conspiredSpellCopyCounts.clear();
         gameData.casualtySpellCopyCounts.clear();
         gameData.castCopyCreationZones.clear();
@@ -246,13 +239,11 @@ public class TurnCleanupService {
         // but guard against any leaked batch depth across turns).
         gameData.graveyardLeaveNotificationDepth = 0;
         gameData.graveyardExileChoiceLeaveBatchOpen = false;
-        gameData.cardsExiledThisTurn = 0;
-        gameData.playersWhoseCardsLeftGraveyardThisTurn.clear();
-        gameData.playersWhoseCreatureCardsLeftGraveyardThisTurn.clear();
-        gameData.cardsLeftGraveyardCountThisTurn.clear();
-        gameData.creatureExileCountThisTurn.clear();
-
-        gameData.playersWhoForetoldThisTurn.clear();
+        gameData.clearCleanupStepRecords();
+        if (phaseSequence) {
+            // Each player's "this turn" records last until their own cleanup step (Runed Terror ruling).
+            gameData.endTurnHistoryOf(gameData.activePlayerId);
+        }
 
         int currentTurn = gameData.turnNumber;
         gameData.addGameEndOfTurnState(retainedGameState);

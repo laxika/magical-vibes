@@ -75,7 +75,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.github.laxika.magicalvibes.service.battlefield.LegacyDepartureFallback;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
-import com.github.laxika.magicalvibes.model.DepartureCause;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -1232,7 +1231,7 @@ public class GraveyardService {
                 controllerId, new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.target()),
                 protectedPermanent.getId(), Duration.UNTIL_END_OF_TURN);
         boolean[] removed = {false};
-        departAuraForReplacement(gameData, new DepartureIntent(aura.getId(), DepartureCause.OTHER),
+        departAuraForReplacement(gameData, DepartureIntent.sacrifice(aura.getId()),
                 DepartureService.Hooks.afterEach((intent, permanent, snapshot, left) -> removed[0] = left));
         boolean sacrificed = removed[0];
         if (!sacrificed) {

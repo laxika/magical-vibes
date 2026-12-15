@@ -29,13 +29,12 @@ public final class ActionEvents {
     }
 
     /**
-     * {@code sacrificingPlayerId} sacrificed {@code sacrificedCard} (CR 701.21a): recorded for the turn's sacrifice
-     * counts. The permanents a player sacrifices at once ({@link GameData#simultaneousSacrificeDepth}) are one event of
-     * sacrificing one or more permanents. The abilities that trigger on the permanent's departure ("whenever you
-     * sacrifice a creature") are the zone change's.
+     * {@code sacrificingPlayerId} sacrificed {@code sacrificedCard} (CR 701.21a): recorded on the sacrifice step of the
+     * resolution it happens in. The permanents a player sacrifices at once ({@link GameData#simultaneousSacrificeDepth})
+     * are one event of sacrificing one or more permanents. The abilities that trigger on the permanent's departure
+     * ("whenever you sacrifice a creature") and the turn's record of the sacrifice are the zone change's.
      */
     public static void sacrificed(GameData gameData, UUID sacrificingPlayerId, Card sacrificedCard) {
-        gameData.playersWhoSacrificedPermanentsThisTurn.add(sacrificingPlayerId);
         gameData.recordSacrificedPermanent(sacrificingPlayerId, sacrificedCard);
         if (sacrificingPlayerId == null || gameData.simultaneousSacrificeDepth > 0
                 && !gameData.sacrificeBoonBatchPlayerIds.add(sacrificingPlayerId)) {

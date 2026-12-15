@@ -1140,6 +1140,24 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy shares the turn history; what the copy records later stays out of the original")
+    void deepCopySharesTurnHistory() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        gd.drainRulesEvents();
+
+        GameData copy = gd.simulationCopy();
+
+        assertThat(copy.turnHistory().events()).containsExactlyElementsOf(gd.turnHistory().events().toList());
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(copy, copy
+                .playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getId().equals(bears.getId())).findFirst().orElseThrow()));
+        copy.drainRulesEvents();
+
+        assertThat(copy.turnHistory().events(ZoneChangeEvent.class)).anyMatch(ZoneChangeEvent::leftBattlefield);
+        assertThat(gd.turnHistory().events(ZoneChangeEvent.class)).noneMatch(ZoneChangeEvent::leftBattlefield);
+    }
+
+    @Test
     @DisplayName("Deep copy preserves Card reference sharing")
     void deepCopySharesCardReferences() {
         harness.addToBattlefield(player1, new GrizzlyBears());

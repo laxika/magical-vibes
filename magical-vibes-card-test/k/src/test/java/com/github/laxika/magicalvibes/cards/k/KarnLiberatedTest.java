@@ -26,6 +26,8 @@ import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedControllerSpellCastTriggerEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
+import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -485,7 +487,69 @@ class KarnLiberatedTest extends BaseCardTest {
             assertThat(gd.playerBattlefields.get(player1.getId()))
                     .anyMatch(permanent -> permanent.getCard() == forest);
             assertThat(gd.getPlayerExiledCards(player2.getId())).doesNotContain(forest);
-            assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isZero();
+            assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+        }
+
+        @Test
+        @DisplayName("The restarted game's first turn keeps nothing of the turn Karn restarted it in")
+        void restartedGameStartsWithFreshTurnRecords() {
+            Permanent karn = addReadyKarn(player1);
+            karn.setCounterCount(CounterType.LOYALTY, 14);
+            gd.combatPhasesThisTurn = 1;
+            gd.endStepsThisTurn = 1;
+            gd.lifeLostThisTurn.put(player2.getId(), 3);
+            gd.lifeGainedThisTurn.put(player1.getId(), 2);
+            gd.recordSpellCast(player1.getId(), new GrizzlyBears());
+
+            harness.activateAbility(player1, 0, 2, null, null);
+            assertThat(gd.playersWhoActivatedLoyaltyAbilityThisTurn).contains(player1.getId());
+            harness.passBothPriorities();
+            harness.skipMulligan();
+
+            assertThat(gd.turnNumber).isEqualTo(1);
+            assertThat(gd.playersWhoActivatedLoyaltyAbilityThisTurn).isEmpty();
+            assertThat(gd.combatPhasesThisTurn).isZero();
+            assertThat(gd.endStepsThisTurn).isZero();
+            assertThat(gd.lifeLostThisTurn).isEmpty();
+            assertThat(gd.lifeGainedThisTurn).isEmpty();
+            assertThat(gd.getSpellsCastThisTurnCount(player1.getId())).isZero();
+            assertThat(gd.spellsCastLastTurn).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A sacrifice of the turn Karn restarted the game in is not one of the new game's first turn")
+        void restartedGameForgetsTheRestartingTurnsSacrifices() {
+            Permanent karn = addReadyKarn(player1);
+            karn.setCounterCount(CounterType.LOYALTY, 14);
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            harness.inMutationScope(() -> harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, bears));
+            assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player1.getId())).isTrue();
+
+            harness.activateAbility(player1, 0, 2, null, null);
+            harness.passBothPriorities();
+            harness.skipMulligan();
+
+            assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player1.getId())).isFalse();
+        }
+
+        @Test
+        @DisplayName("Karn's cards entering before the new game's first turn did not enter this turn")
+        void karnsCardsEnterBeforeTheFirstTurnsRecords() {
+            Permanent karn = addReadyKarn(player1);
+            karn.setCounterCount(CounterType.LOYALTY, 14);
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.activateAbility(player1, 0, 1, null, bears.getId());
+            harness.passBothPriorities();
+            karn.setLoyaltyActivationsThisTurn(0);
+            karn.setCounterCount(CounterType.LOYALTY, 14);
+
+            harness.activateAbility(player1, 0, 2, null, null);
+            harness.passBothPriorities();
+            harness.skipMulligan();
+
+            harness.assertOnBattlefield(player1, "Grizzly Bears");
+            assertThat(gd.turnHistory().events(ZoneChangeEvent.class)).noneMatch(ZoneChangeEvent::enteredBattlefield);
+            assertThat(gd.permanentsEnteredBattlefieldThisTurn.getOrDefault(player1.getId(), List.of())).isEmpty();
         }
     }
 

@@ -19,6 +19,11 @@ A resolved lock that lasts for as long as its source remains on the battlefield,
 Owner: `UntapPreventionSupport.hasSourceLinkedUntapLock` / `hasActiveSelfDoesntUntap`; `UntapStepService`.
 Why: "can't become untapped" is a different, stronger restriction (Blossombind).
 
+### "This turn" is read from the turn's rules events, and every turn's records begin in one place
+A fact about what happened this turn is a query over `GameData.turnHistory()` (the immutable `TurnHistory` of drained batches stamped with this turn, plus the pending ones), with characteristics from the departure's last-known snapshot; a new turn or game (CR 728.1) begins its records only through `GameData.beginTurnRecords` / `beginGameRecords`.
+Owner: `TurnHistory`, `GameData.beginTurnRecords`, query classes such as `SacrificeHistory`.
+Why: a field per question missed occurrences its writers never saw, and per-site clears let a restarted game inherit the old turn's records.
+
 ## Dungeons
 
 ### Venturing follows the arrows (CR 309.5)

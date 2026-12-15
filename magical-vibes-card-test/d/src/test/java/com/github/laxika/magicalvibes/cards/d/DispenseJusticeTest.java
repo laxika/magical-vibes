@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
@@ -345,7 +346,7 @@ class DispenseJusticeTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player2, List.of(bears.getId()));
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
-        assertThat(gd.playersWhoSacrificedPermanentsThisTurn).contains(player2.getId());
+        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player2.getId())).isTrue();
     }
 
     @Test

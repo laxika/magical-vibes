@@ -28,7 +28,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @Component
@@ -160,7 +159,8 @@ public class KarnRestartGameEffectHandler implements NormalEffectHandlerBean {
             deck.addAll(allCards);
         }
 
-        // Step 3: Clear all game state
+        // Step 3: Clear all game state. The turn's records ("this turn", "last turn", the turn history) are begun
+        // anew as the new game's first turn starts (GameData.beginGameRecords), after Karn's cards enter.
         gameData.stack.clear();
         gameData.clearAllSourceTracking();
         gameData.stolenCreatures.clear();
@@ -183,66 +183,18 @@ public class KarnRestartGameEffectHandler implements NormalEffectHandlerBean {
         gameData.lastNormalTurnPlayerId = null;
         gameData.pendingLibraryBottomReorders.clear();
         gameData.legacyChosenWordsByCardId.clear();
-        gameData.mainPhasesBegunThisTurn = 0;
-        gameData.postcombatMainPhasesBegunThisTurn = 0;
         gameData.playersWhoCastFirstSpellInGame.clear();
         gameData.activeAdditionalCountersForEnchantmentCreatureEntryBatch.clear();
         gameData.resetPriorityToActivePlayer();
-        gameData.activatedAbilityUsesThisTurn.clear();
-        gameData.crimeCandidatesThisTurn.clear();
-        gameData.playersWhoActivatedExhaustAbilityThisTurn.clear();
         // The restarted game ended (CR 728.1): no delayed triggered ability of it lasts into the new one.
         gameData.temporaryGlobalTriggeredAbilities.clear();
-        gameData.playersWhoActivatedEquipAbilityThisTurn.clear();
-        gameData.playersWhoActivatedArtifactAbilityThisTurn.clear();
         gameData.activatedAbilityUsesThisGame.clear();
         gameData.nonPrintedAbilityUseKeys.clear();
-        gameData.permanentAbilityResolutionsThisTurn.clear();
-        gameData.firstResolutionTriggerKeysThisTurn.clear();
-        gameData.playersWhoSearchedLibraryThisTurn.clear();
-        gameData.playersWhoseNoncreaturePermanentsWereDestroyedByOpponentThisTurn.clear();
-        gameData.playersDealtCombatDamageSinceTheirLastTurn.clear();
-        gameData.playersDealtCombatDamageLastTurn.clear();
-        gameData.noncombatDamageDealtToPlayersLastTurn.clear();
-        gameData.playersWhoAttackedPlayersLastTurn.clear();
-        gameData.combatDamageToPlayersThisTurn.clear();
-        gameData.legendaryCreatureCombatDamageToPlayersThisTurn.clear();
         gameData.combatDamageToPlayersThisCombat.clear();
-        gameData.combatDamageSourcesThatDealtToCreaturesThisTurn.clear();
-        gameData.sourcesThatDealtDamageToCreaturesThisTurn.clear();
-        gameData.noncombatDamageToPlayersThisTurn.clear();
-        gameData.permanentDamageSourceNamesToPlayersThisTurn.clear();
-        gameData.permanentDamageSourceNamesToPlayersLastTurn.clear();
-        gameData.creatureDamageToPlayersThisTurn.clear();
-        gameData.damageDealtThisTurnBySource.clear();
-        gameData.sourcePermanentsThatDealtDamageToCreaturesThisTurn.clear();
-        gameData.damageDealtToPlayersBySourceThisTurn.clear();
-        gameData.damageSourcesControlledByPlayerThisTurn.clear();
         gameData.permanentsThatHaveDealtDamage.clear();
         gameData.permanentsThatHaveDealtCombatDamage.clear();
         gameData.damageRecipientsBySource.clear();
-        gameData.damageDealtToPermanentsThisTurn.clear();
-        gameData.damageDealtToPermanentsBySourceThisTurn.clear();
-        gameData.damageDealtToPermanentsBySourceControllerThisTurn.clear();
-        gameData.permanentsDealtNoncombatDamageThisTurn.clear();
-        gameData.permanentsDealtExcessDamageThisTurn.clear();
-        gameData.qualifyingDamageControllersByPermanentThisTurn.clear();
-        gameData.combatDamageSourceSubtypesThisTurn.clear();
-        gameData.combatDamageSourceNamesThisTurn.clear();
-        gameData.combatDamageSourcesWithChangelingThisTurn.clear();
-        gameData.combatDamageToPlayerControllerSubtypesThisTurn.clear();
-        gameData.combatDamageDealersByControllerThisTurn.clear();
-        gameData.controllersDealtCombatDamageWithChangelingThisTurn.clear();
-        gameData.combatBlockOpponentSubtypesThisTurn.clear();
-        gameData.combatBlockOpponentColorsThisTurn.clear();
-        gameData.creaturesInCombatWithChangelingThisTurn.clear();
-        gameData.combatBlockOpponentIdsThisTurn.clear();
-        gameData.combatBlockOpponentControllerIdsThisTurn.clear();
         gameData.combatBlockOpponentIdsThisCombat.clear();
-        gameData.combatOpponentIdsBlockedByThisTurn.clear();
-        gameData.creaturesBlockedThisTurn.clear();
-        gameData.creaturesEnteredBlockingThisTurn.clear();
-        gameData.paidSearchTaxPermanentIds.clear();
         gameData.combatDamagePlayerAssignments.clear();
         gameData.combatDamagePendingIndices.clear();
         gameData.combatDamageBlockerAssignments.clear();
@@ -259,18 +211,8 @@ public class KarnRestartGameEffectHandler implements NormalEffectHandlerBean {
         gameData.pendingAttackingCopyOpponents.clear();
         gameData.pendingAttackingCopyChoices.clear();
         gameData.combatDamageExemptControllerId = null;
-        gameData.permanentsThatReceivedPlusOnePlusOneCountersThisTurn.clear();
-        gameData.permanentsWithPlusOneCountersPutByPlayerThisTurn.clear();
-        gameData.playersWhoCreatedTokensThisTurn.clear();
-        gameData.treasureTokensCreatedThisTurn.clear();
-        gameData.playersWhoSacrificedPermanentsThisTurn.clear();
-        gameData.sacrificedPermanentCountThisTurn.clear();
-        gameData.permanentsSacrificedThisTurn.clear();
-        gameData.playersWhoSacrificedArtifactsThisTurn.clear();
         gameData.endTurnRequested = false;
-        gameData.additionalCombatMainPhasePairs = 0;
         gameData.discardCausedByOpponent = false;
-        gameData.cleanupDiscardPending = false;
         gameData.pendingETBDamageAssignments = Map.of();
         gameData.combatDamageFirstStrikeAssignmentPhase = false;
         gameData.combatDamageFirstStrikeStepComplete = false;
@@ -280,47 +222,18 @@ public class KarnRestartGameEffectHandler implements NormalEffectHandlerBean {
         for (UUID playerId : gameData.orderedPlayerIds) {
             gameData.playerLifeTotals.put(playerId, 20);
             gameData.playerPoisonCounters.put(playerId, 0);
-            gameData.playersAffectedByMeliraPoisonReplacementThisTurn.clear();
             gameData.playerManaPools.put(playerId, new ManaPool());
-            gameData.landsPlayedThisTurn.put(playerId, 0);
-            gameData.additionalLandsThisTurn.put(playerId, 0);
-            gameData.cardsDrawnThisTurn.put(playerId, 0);
-            gameData.cardsDrawnLastTurn.put(playerId, 0);
-            gameData.cardsDiscardedThisTurn.put(playerId, 0);
-            gameData.nonlandCardsDiscardedThisTurn.put(playerId, 0);
-            gameData.permanentsEnteredBattlefieldThisTurn.put(playerId, Collections.synchronizedList(new ArrayList<>()));
-            gameData.permanentsEnteredSincePlayerLastTurnEnded.remove(playerId);
-            gameData.faceDownCreaturesEnteredBattlefieldThisTurn.put(playerId, Collections.synchronizedList(new ArrayList<>()));
-            gameData.creatureCardsPutIntoGraveyardFromBattlefieldThisTurn.put(playerId, ConcurrentHashMap.newKeySet());
-            gameData.cardsPutIntoGraveyardFromBattlefieldThisTurn.put(playerId, ConcurrentHashMap.newKeySet());
-            gameData.creatureDeathCountThisTurn.put(playerId, 0);
-            gameData.creaturesPutIntoOwnGraveyardThisTurnCount.put(playerId, 0);
-            gameData.nontokenCreaturesPutIntoOwnGraveyardThisTurnCount.put(playerId, 0);
-            gameData.nontokenCreatureDeathCountThisTurn.put(playerId, 0);
-            gameData.creatureSubtypeDeathCountThisTurn.remove(playerId);
-            gameData.creatureSubtypeDeathPowerThisTurn.remove(playerId);
-            gameData.creatureCardsDamagedThisTurnBySourcePermanent.put(playerId, ConcurrentHashMap.newKeySet());
-            gameData.creatureCardsDamagedThisTurnBySource.put(playerId, ConcurrentHashMap.newKeySet());
 
             if (gameData.playerBattlefields.get(playerId) == null) {
                 gameData.playerBattlefields.put(playerId, gameData.newBattlefieldList());
             }
         }
 
-        gameData.artifactOrCreaturePutIntoGraveyardFromBattlefieldThisTurn = false;
-        gameData.permanentPutIntoGraveyardFromBattlefieldThisTurn = false;
-        gameData.playersWhoPutEnchantmentIntoGraveyardFromBattlefieldThisTurn.clear();
-        gameData.playersWhoControlledLandPutIntoGraveyardFromBattlefieldThisTurn.clear();
-        gameData.playersWhoControlledModifiedCreatureDiedThisTurn.clear();
-        gameData.creaturePermanentIdsDiedThisTurn.clear();
         gameData.pendingRevealedPowerCostCards.clear();
 
         gameData.interaction.clearAwaitingInput();
         gameData.turnNumber = 1;
         gameData.turnsTakenByPlayer.clear();
-        gameData.sacrificedPermanentSubtypeCountThisTurn.clear();
-        gameData.sacrificedPermanentCountThisTurn.clear();
-        gameData.permanentsSacrificedThisTurn.clear();
 
         // Step 4: Each player draws 7 cards (CR 726 — pregame procedure)
         gameData.playersAttemptedDrawFromEmptyLibrary.clear();

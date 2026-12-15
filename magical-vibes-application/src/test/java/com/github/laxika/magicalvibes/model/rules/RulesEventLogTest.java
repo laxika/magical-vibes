@@ -414,6 +414,28 @@ class RulesEventLogTest {
                 .isNotSameAs(((ZoneChangeEvent) log.drain().getFirst().events().getFirst()).permanent());
     }
 
+    @Test
+    @DisplayName("A batch is stamped with the turn it closes in; an open one with the turn it is read in")
+    void batchesAreStampedAsTheyClose() {
+        TurnStamp[] now = {new TurnStamp(1, owner)};
+        RulesEventLog stamped = new RulesEventLog(batch -> { }, () -> null, () -> now[0]);
+        stamped.beginBatch();
+        stamped.arrived(new Card(), owner, Zone.GRAVEYARD);
+        assertThat(stamped.pending().getFirst().stamp()).isEqualTo(new TurnStamp(1, owner));
+        now[0] = new TurnStamp(2, null);
+        stamped.endBatch();
+        stamped.arrived(new Card(), owner, Zone.EXILE);
+        now[0] = new TurnStamp(3, null);
+
+        RulesEventLog copy = new RulesEventLog();
+        copy.copyFrom(stamped);
+
+        assertThat(stamped.drain()).extracting(RulesEventBatch::stamp)
+                .containsExactly(new TurnStamp(2, null), new TurnStamp(2, null));
+        assertThat(copy.drain()).extracting(RulesEventBatch::stamp)
+                .containsExactly(new TurnStamp(2, null), new TurnStamp(2, null));
+    }
+
     private static Card token() {
         Card card = new Card();
         card.setToken(true);

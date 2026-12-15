@@ -102,7 +102,8 @@ class PotionersTroveTest extends BaseCardTest {
     void lastTurnsInstantDoesNotEnableLifeAbility() {
         addReadyTrove();
         gd.recordSpellCast(player1.getId(), new Cancel());
-        gd.snapshotSpellCountsAndClear(gd.spellsCastLastTurn);
+        gd.recordSpellCastsAsLastTurn();
+        gd.beginTurnRecords();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)

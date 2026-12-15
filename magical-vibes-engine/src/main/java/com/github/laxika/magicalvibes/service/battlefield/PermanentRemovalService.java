@@ -430,15 +430,9 @@ public class PermanentRemovalService {
                 gameData, target, gameData.currentlyResolvingControllerId)) {
             return false;
         }
-        UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
-        boolean wasArtifact = gameQueryService.isArtifact(gameData, target);
-        boolean removed = emitLeaveCue(gameData, target,
+        return emitLeaveCue(gameData, target,
                 removePermanentToGraveyard(gameData, target, false, false, null, true, chosenReplacement),
                 VisualCueType.SACRIFICED, visualCueService.resolvingSource(gameData));
-        if (removed && wasArtifact && controllerId != null) {
-            gameData.playersWhoSacrificedArtifactsThisTurn.add(controllerId);
-        }
-        return removed;
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.f.FracturingGust;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -145,6 +146,6 @@ class AGoodThingTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "A Good Thing");
         assertThat(gameLogContains("sacrifices A Good Thing")).isFalse();
-        assertThat(gd.playersWhoSacrificedPermanentsThisTurn).doesNotContain(player1.getId());
+        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player1.getId())).isFalse();
     }
 }

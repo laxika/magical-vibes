@@ -21,6 +21,10 @@ package com.github.laxika.magicalvibes.model;
  *       records ({@link Kind#COUNTS} by player for the counts).</li>
  * </ul>
  *
+ * <p>A "this turn" record read from the turn's rules events ({@code GameData.turnHistory()}) gets no constant either:
+ * under sequential phases {@code GameData.endTurnHistoryOf} drops the part of the turn history recorded while the
+ * player whose cleanup step it is was active.
+ *
  * <p>An effect a resolution makes ("until end of turn", "this turn") never gets a constant or a field here: it is a
  * floating effect with a {@code Duration}, and the duration clock ends it, Runed Terror's per-player cleanup
  * included. Bookkeeping of one draw or one spell that cannot be pending across a cleanup step

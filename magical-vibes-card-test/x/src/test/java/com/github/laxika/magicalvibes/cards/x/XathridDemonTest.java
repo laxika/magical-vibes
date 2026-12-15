@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.x;
 
+import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -284,7 +285,7 @@ class XathridDemonTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Runeclaw Bear");
         harness.assertOnBattlefield(player1, "Giant Spider");
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(15);
-        assertThat(gd.playersWhoSacrificedPermanentsThisTurn).contains(player1.getId());
+        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player1.getId())).isTrue();
     }
 
     @Test

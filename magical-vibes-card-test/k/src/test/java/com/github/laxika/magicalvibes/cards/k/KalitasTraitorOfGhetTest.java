@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.model.rules.SacrificeHistory;
 import com.github.laxika.magicalvibes.cards.a.Annihilate;
 import com.github.laxika.magicalvibes.cards.d.DiabolicEdict;
 import com.github.laxika.magicalvibes.cards.f.FlayingTendrils;
@@ -329,13 +330,13 @@ class KalitasTraitorOfGhetTest extends BaseCardTest {
                 .containsExactly("Put it into its owner's library", "Kalitas, Traitor of Ghet");
         assertThat(gd.stack).extracting(entry -> entry.getCard().getId()).containsExactly(edict.getId());
         harness.assertOnBattlefield(player2, "Gravebane Zombie");
-        assertThat(gd.playersWhoSacrificedPermanentsThisTurn).doesNotContain(player2.getId());
+        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player2.getId())).isFalse();
 
         harness.handleListChoice(player2, "Put it into its owner's library");
 
         assertThat(gd.playerDecks.get(player2.getId()).getFirst().getId()).isEqualTo(gravebane.getCard().getId());
         harness.assertNotOnBattlefield(player2, "Gravebane Zombie");
-        assertThat(gd.playersWhoSacrificedPermanentsThisTurn).contains(player2.getId());
+        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player2.getId())).isTrue();
         harness.assertInGraveyard(player1, "Diabolic Edict");
         assertThat(gd.stack).isEmpty();
         assertThat(countTokens(player1, "Zombie")).isZero();
@@ -361,7 +362,7 @@ class KalitasTraitorOfGhetTest extends BaseCardTest {
                 .containsExactly("Put it into its owner's library", "Kalitas, Traitor of Ghet");
         harness.assertOnBattlefield(player2, "Gravebane Zombie");
         assertThat(gameLogContains("sacrifices Gravebane Zombie")).isFalse();
-        assertThat(gd.playersWhoSacrificedPermanentsThisTurn).doesNotContain(player2.getId());
+        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player2.getId())).isFalse();
 
         harness.handleListChoice(player2, "Kalitas, Traitor of Ghet");
 
@@ -372,7 +373,7 @@ class KalitasTraitorOfGhetTest extends BaseCardTest {
         assertThat(countTokens(player1, "Zombie")).isEqualTo(1);
         assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("sacrifices Gravebane Zombie"))
                 .hasSize(1);
-        assertThat(gd.playersWhoSacrificedPermanentsThisTurn).contains(player2.getId());
+        assertThat(SacrificeHistory.sacrificedBy(gd.turnHistory(), player2.getId())).isTrue();
         harness.assertInGraveyard(player1, "Diabolic Edict");
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
