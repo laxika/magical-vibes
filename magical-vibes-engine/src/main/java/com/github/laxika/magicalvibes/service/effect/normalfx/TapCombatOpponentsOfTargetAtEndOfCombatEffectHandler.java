@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.model.DelayedReferents;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -53,7 +54,7 @@ public class TapCombatOpponentsOfTargetAtEndOfCombatEffectHandler implements Nor
         }
         Set<UUID> blockedIds = new LinkedHashSet<>();
         for (UUID creatureId : entry.getDeclaredTargetIds()) {
-            blockedIds.addAll(gameData.combatOpponentIdsBlockedByThisTurn.getOrDefault(creatureId, Set.of()));
+            blockedIds.addAll(BlockHistory.attackersBlockedBy(gameData.turnHistory(), creatureId));
         }
         for (UUID blockedId : blockedIds) {
             Permanent blocked = gameQueryService.findPermanentById(gameData, blockedId);

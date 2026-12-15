@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.h.HamletCaptain;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -62,8 +64,7 @@ class WeddingAnnouncementTest extends BaseCardTest {
         Permanent announcement = harness.addToBattlefieldAndReturn(player1, new WeddingAnnouncement());
         Permanent firstAttacker = addCreatureReady(player1, new HamletCaptain());
         Permanent secondAttacker = addCreatureReady(player1, new HamletCaptain());
-        gd.creaturesAttackedWithThisTurn.put(player1.getId(),
-                java.util.Set.of(firstAttacker.getId(), secondAttacker.getId()));
+        CombatHistoryFixtures.attackedWith(gd, player1.getId(), firstAttacker, secondAttacker);
         harness.setLibrary(player1, List.of(new WeddingAnnouncement()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int creaturesBefore = countCreatures(player1);
@@ -133,7 +134,8 @@ class WeddingAnnouncementTest extends BaseCardTest {
             assertThat(announcement.getCounterCount(CounterType.INVITATION)).isEqualTo(1);
             assertThat(countPermanents(player1, "Human")).isEqualTo(1);
             assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
-            assertThat(gd.creaturesAttackedWithThisTurn.get(player1.getId())).containsExactly(attacker.getId());
+            assertThat(AttackHistory.creaturesAttackedWith(gd.turnHistory(), player1.getId()))
+                    .containsExactly(attacker.getId());
         });
     }
 
@@ -190,7 +192,7 @@ class WeddingAnnouncementTest extends BaseCardTest {
         announcement.setCounterCount(CounterType.INVITATION, 4);
         Permanent first = addCreatureReady(player1, new HamletCaptain());
         Permanent second = addCreatureReady(player1, new HamletCaptain());
-        gd.creaturesAttackedWithThisTurn.put(player1.getId(), java.util.Set.of(first.getId(), second.getId()));
+        CombatHistoryFixtures.attackedWith(gd, player1.getId(), first, second);
         harness.setLibrary(player1, List.of(new WeddingAnnouncement()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 

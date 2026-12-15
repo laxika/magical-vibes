@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -30,7 +31,7 @@ class MarduSkullhunterTest extends BaseCardTest {
     @DisplayName("Raid ETB makes target opponent discard a card")
     void raidMakesOpponentDiscard() {
         harness.setHand(player2, List.of(new MarduSkullhunter()));
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         castMarduSkullhunter();
 
         harness.passBothPriorities();
@@ -59,7 +60,7 @@ class MarduSkullhunterTest extends BaseCardTest {
     @Test
     @DisplayName("Raid ETB target choice only offers opponents")
     void targetMustBeOpponent() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         castMarduSkullhunter();
         harness.passBothPriorities();
 
@@ -101,7 +102,7 @@ class MarduSkullhunterTest extends BaseCardTest {
         MarduSkullhunter kept = new MarduSkullhunter();
         MarduSkullhunter discarded = new MarduSkullhunter();
         harness.setHand(player2, List.of(kept, discarded));
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         castMarduSkullhunter();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
@@ -117,7 +118,7 @@ class MarduSkullhunterTest extends BaseCardTest {
     @DisplayName("An opponent with an empty hand is still a legal raid target")
     void raidResolvesAgainstEmptyHand() {
         harness.setHand(player2, List.of());
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         castMarduSkullhunter();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
@@ -132,7 +133,7 @@ class MarduSkullhunterTest extends BaseCardTest {
     @DisplayName("The opponent's attack does not enable your raid ability")
     void opponentsAttackDoesNotEnableRaid() {
         harness.setHand(player2, List.of(new MarduSkullhunter()));
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
         castMarduSkullhunter();
         harness.passBothPriorities();
 
@@ -145,7 +146,7 @@ class MarduSkullhunterTest extends BaseCardTest {
     @DisplayName("Raid resolves even if Mardu Skullhunter dies in response")
     void raidResolvesAfterSourceDies() {
         harness.setHand(player2, List.of(new MarduSkullhunter()));
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         castMarduSkullhunter();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());

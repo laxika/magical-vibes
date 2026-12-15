@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -16,7 +17,7 @@ class FireNationRaiderTest extends BaseCardTest {
     @Test
     @DisplayName("Raid creates a Clue when Fire Nation Raider enters after an attack")
     void raidCreatesClueAfterAttack() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         castRaider();
         harness.passBothPriorities();
@@ -37,7 +38,7 @@ class FireNationRaiderTest extends BaseCardTest {
     @Test
     @DisplayName("An opponent's attack does not satisfy raid")
     void opponentAttackDoesNotSatisfyRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
 
         castRaider();
         harness.passBothPriorities();
@@ -48,7 +49,7 @@ class FireNationRaiderTest extends BaseCardTest {
     @Test
     @DisplayName("The raid Clue can be sacrificed for two mana to draw a card")
     void clueCanBeSacrificedToDraw() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         castRaider();
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -70,7 +71,7 @@ class FireNationRaiderTest extends BaseCardTest {
     @Test
     @DisplayName("Raid still creates a Clue after the Raider leaves the battlefield")
     void raidResolvesWithoutSource() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         castRaider();
         harness.passBothPriorities();
         var raider = findPermanent(player1, "Fire Nation Raider");

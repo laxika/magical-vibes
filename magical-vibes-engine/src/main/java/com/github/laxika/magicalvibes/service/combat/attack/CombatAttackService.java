@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.cards.CardCatalog;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CombatAttackTarget;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -70,7 +69,6 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityR
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import java.util.*;
 import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -825,34 +823,6 @@ public class CombatAttackService {
         combatCostPaymentService.payAttackTapCosts(gameData, playerId, declaredAttackers);
         declaredAttackers.forEach(attacker -> gameData.declaredAttackerIdsThisCombat.add(attacker.getId()));
 
-        // Track that this player declared attackers this turn (for Angelic Arbiter etc.)
-        gameData.playersDeclaredAttackersThisTurn.add(playerId);
-        if (declaredAttackers.stream().anyMatch(attacker -> attacker.getCard().isToken())) {
-            gameData.playersWhoAttackedWithTokenThisTurn.add(playerId);
-        }
-        gameData.creaturesAttackedCountThisTurn.merge(playerId, committedIndices.size(), Integer::sum);
-        declaredAttackers.forEach(attacker -> gameData.creaturesAttackedWithThisTurn
-                .computeIfAbsent(playerId, ignored -> ConcurrentHashMap.newKeySet()).add(attacker.getId()));
-        Map<CardSubtype, Integer> subtypeCounts = gameData.creaturesAttackedCountBySubtypeThisTurn
-                .computeIfAbsent(playerId, ignored -> new ConcurrentHashMap<>());
-        for (int idx : committedIndices) {
-            Permanent attacker = battlefield.get(idx);
-            if (gameData.isCommander(attacker.getOriginalCard().getId())) {
-                gameData.playersWhoAttackedWithCommanderThisTurn.add(playerId);
-            }
-            Set<CardSubtype> subtypes = new HashSet<>(gameQueryService.getEffectiveSubtypes(gameData, attacker));
-            if (gameQueryService.hasKeyword(gameData, attacker, Keyword.CHANGELING)) {
-                for (CardSubtype subtype : CardSubtype.values()) {
-                    if (gameQueryService.isCreatureSubtype(subtype)) {
-                        subtypes.add(subtype);
-                    }
-                }
-            }
-            for (CardSubtype subtype : subtypes) {
-                subtypeCounts.merge(subtype, 1, Integer::sum);
-            }
-        }
-
         // Mark creatures as attacking and tap them unless vigilance or a combat permission skips it.
         gameData.beginPermanentTapTriggerBatch();
         for (int idx : committedIndices) {
@@ -861,36 +831,8 @@ public class CombatAttackService {
             attacker.setAttackedOrBlockedSinceLastUpkeep(true);
             UUID attackTarget = committedTargets.get(idx);
             attacker.setAttackTarget(attackTarget);
-            // "Attacked you this turn" only counts attacks aimed at the player, not at a planeswalker
-            // they control, and has to outlive combat — so it is recorded on GameData, not on the
-            // permanent's transient attacking state.
             if (attackTarget != null && gameData.playerIds.contains(attackTarget)) {
-                gameData.recordAttackAgainstPlayer(attacker.getId(), attackTarget);
-                gameData.recordPlayerAttackAgainstPlayer(playerId, attackTarget);
-                var attackSubtypes = gameQueryService.effectiveCreatureSubtypes(gameData, attacker);
-                gameData.recordDeclaredAttackerSnapshot(attacker.getId(), playerId, attackSubtypes);
-                if (attacker.isFaceDown() || gameQueryService.isEnchantment(gameData, attacker)
-                        || attackSubtypes.contains(CardSubtype.HORROR)
-                        || attackSubtypes.contains(CardSubtype.NIGHTMARE)) {
-                    gameData.playersAfraidOfControllerAfterAttackThisTurn
-                            .computeIfAbsent(playerId, ignored -> java.util.concurrent.ConcurrentHashMap.newKeySet())
-                            .add(attackTarget);
-                }
-            } else if (attackTarget != null) {
-                Permanent attackedPermanent = gameQueryService.findPermanentById(gameData, attackTarget);
-                if (attackedPermanent != null && gameQueryService.isBattle(gameData, attackedPermanent)) {
-                    gameData.permanentsThatAttackedBattlesThisTurn.add(attacker.getId());
-                }
-            }
-            if (attackTarget != null) {
-                Permanent targetPermanent = gameQueryService.findPermanentById(gameData, attackTarget);
-                if (gameData.playerIds.contains(attackTarget)
-                        || (targetPermanent != null && targetPermanent.getCard().hasType(CardType.PLANESWALKER))) {
-                    UUID attackedPlayerId = gameData.playerIds.contains(attackTarget)
-                            ? attackTarget
-                            : gameQueryService.findPermanentController(gameData, attackTarget);
-                    gameData.recordAttackAgainstPlayerOrPlaneswalker(playerId, attackedPlayerId);
-                }
+                gameData.playersAttackedThisCombat.add(attackTarget);
             }
             if (!gameQueryService.hasKeyword(gameData, attacker, Keyword.VIGILANCE)
                     && !gameQueryService.attackingDoesNotCauseTapping(gameData, attacker)) {
@@ -1074,11 +1016,16 @@ public class CombatAttackService {
         Map<UUID, UUID> attackTargets = new LinkedHashMap<>();
         List<UUID> attackerIds = new ArrayList<>();
         List<Permanent> declaredSnapshots = new ArrayList<>();
+        Map<UUID, AttackEvent.AttackedPermanent> attackedPermanents = new HashMap<>();
         for (int idx : attackerIndices) {
             Permanent attacker = battlefield.get(idx);
             attackerIds.add(attacker.getId());
-            attackTargets.put(attacker.getId(), resolvedTargets.get(idx));
+            UUID attackTarget = resolvedTargets.get(idx);
+            attackTargets.put(attacker.getId(), attackTarget);
             declaredSnapshots.add(snapshotDeclaredAttacker(gameData, attacker));
+            if (attackTarget != null && !gameData.playerIds.contains(attackTarget)) {
+                attackedPermanents.computeIfAbsent(attackTarget, id -> attackedPermanent(gameData, id));
+            }
         }
         Map<UUID, UUID> enlisted = new LinkedHashMap<>();
         enlistmentBoosts.keySet().forEach(attackerId -> {
@@ -1089,7 +1036,7 @@ public class CombatAttackService {
         // "Whenever [a player] attacks" triggers if one or more creatures are declared as attackers (CR 508.3d).
         if (!attackerIds.isEmpty()) {
             AttackEvent attackEvent = new AttackEvent(playerId, attackerIds, attackTargets, declaredSnapshots,
-                    enlisted);
+                    enlisted, attackedPermanents);
             gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(attackEvent));
         }
 
@@ -2159,9 +2106,30 @@ public class CombatAttackService {
         card.setSupertypes(java.util.Arrays.stream(com.github.laxika.magicalvibes.model.CardSupertype.values())
                 .filter(type -> gameQueryService.hasEffectiveSupertype(gameData, attacker, type))
                 .collect(Collectors.toSet()));
+        Set<CardSubtype> subtypes = EnumSet.noneOf(CardSubtype.class);
+        subtypes.addAll(gameQueryService.getEffectiveSubtypes(gameData, attacker));
+        if (gameQueryService.hasKeyword(gameData, attacker, Keyword.CHANGELING)) {
+            // Changeling: every creature type (CR 702.73a).
+            for (CardSubtype subtype : CardSubtype.values()) {
+                if (gameQueryService.isCreatureSubtype(subtype)) {
+                    subtypes.add(subtype);
+                }
+            }
+        }
+        card.setSubtypes(List.copyOf(subtypes));
         snapshot.setCard(card);
         snapshot.setLastKnownPower(gameQueryService.getEffectivePower(gameData, attacker));
         return snapshot;
+    }
+
+    /** The planeswalker or battle {@code targetId} as attackers are declared to attack it. */
+    private AttackEvent.AttackedPermanent attackedPermanent(GameData gameData, UUID targetId) {
+        Permanent target = gameQueryService.findPermanentById(gameData, targetId);
+        if (target == null) {
+            return new AttackEvent.AttackedPermanent(null, false, false);
+        }
+        return new AttackEvent.AttackedPermanent(gameQueryService.findPermanentController(gameData, targetId),
+                gameQueryService.isPlaneswalker(gameData, target), gameQueryService.isBattle(gameData, target));
     }
 
     private static String formatBoostPair(int power, int toughness) {

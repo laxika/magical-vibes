@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.cards.p.PrakhataPillarBug;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -26,7 +27,7 @@ class WaywardGiantTest extends BaseCardTest {
 
         gs.declareBlockers(gd, player2, List.of());
 
-        assertThat(gd.combatBlockOpponentIdsThisTurn).doesNotContainKey(attacker.getId());
+        assertThat(BlockHistory.blockedOrWasBlocked(gd.turnHistory(), attacker.getId())).isFalse();
     }
 
     @Test
@@ -42,7 +43,7 @@ class WaywardGiantTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0), new BlockerAssignment(1, 0), new BlockerAssignment(2, 0)));
 
-        assertThat(gd.combatBlockOpponentIdsThisTurn.get(attacker.getId())).hasSize(3);
+        assertThat(BlockHistory.combatOpponents(gd.turnHistory(), attacker.getId())).hasSize(3);
     }
 
     @Test
@@ -71,6 +72,6 @@ class WaywardGiantTest extends BaseCardTest {
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0), new BlockerAssignment(1, 0)));
 
-        assertThat(gd.combatBlockOpponentIdsThisTurn.get(attacker.getId())).hasSize(2);
+        assertThat(BlockHistory.combatOpponents(gd.turnHistory(), attacker.getId())).hasSize(2);
     }
 }

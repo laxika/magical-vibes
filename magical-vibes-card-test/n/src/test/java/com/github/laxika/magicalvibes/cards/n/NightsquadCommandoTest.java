@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +17,7 @@ class NightsquadCommandoTest extends BaseCardTest {
     @Test
     @DisplayName("Raid creates a 1/1 white Human Soldier token when Nightsquad Commando enters")
     void raidCreatesHumanSoldierToken() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         castCommando();
         harness.passBothPriorities();
@@ -42,7 +43,7 @@ class NightsquadCommandoTest extends BaseCardTest {
     @Test
     @DisplayName("An opponent's attack does not satisfy raid")
     void opponentsAttackDoesNotCreateToken() {
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
 
         castCommando();
         harness.passBothPriorities();
@@ -55,7 +56,7 @@ class NightsquadCommandoTest extends BaseCardTest {
     @Test
     @DisplayName("Raid trigger resolves after Nightsquad Commando leaves the battlefield")
     void raidTriggerResolvesWithoutSource() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         castCommando();
         harness.passBothPriorities();

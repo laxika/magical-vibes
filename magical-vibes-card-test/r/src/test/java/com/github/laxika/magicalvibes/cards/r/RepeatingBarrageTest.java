@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.j.JaceCunningCastaway;
 import com.github.laxika.magicalvibes.cards.n.NestRobber;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -122,7 +123,7 @@ class RepeatingBarrageTest extends BaseCardTest {
         void opponentsAttackDoesNotEnableRaid() {
             harness.setGraveyard(player1, List.of(new RepeatingBarrage()));
             harness.addMana(player1, ManaColor.RED, 5);
-            gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+            CombatHistoryFixtures.attacked(gd, player2.getId());
 
             assertThatThrownBy(() -> harness.activateGraveyardAbility(player1, 0))
                     .isInstanceOf(IllegalStateException.class)
@@ -268,6 +269,6 @@ class RepeatingBarrageTest extends BaseCardTest {
     }
 
     private void markAttackedThisTurn() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
     }
 }

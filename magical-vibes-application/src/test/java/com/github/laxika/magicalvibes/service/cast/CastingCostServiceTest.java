@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
@@ -213,10 +214,10 @@ class CastingCostServiceTest {
         assertThat(svc.paysZeroRatherThanAbilityCost(gd, player1Id, equip)).isFalse();
         gd.playersWithEnduringStory.add(player1Id);
         assertThat(svc.paysZeroRatherThanAbilityCost(gd, player1Id, equip)).isTrue();
-        gd.playersWhoActivatedEquipAbilityThisTurn.add(player1Id);
-        assertThat(svc.paysZeroRatherThanAbilityCost(gd, player1Id, equip)).isFalse();
-        gd.playersWhoActivatedEquipAbilityThisTurn.clear();
         when(gameQueryService.hasLostPrintedAbilities(gd, permanent)).thenReturn(true);
+        assertThat(svc.paysZeroRatherThanAbilityCost(gd, player1Id, equip)).isFalse();
+        when(gameQueryService.hasLostPrintedAbilities(gd, permanent)).thenReturn(false);
+        CombatHistoryFixtures.activated(gd, player1Id, equip, false);
         assertThat(svc.paysZeroRatherThanAbilityCost(gd, player1Id, equip)).isFalse();
     }
 

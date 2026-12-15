@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.a.AlpineGrizzly;
 import com.github.laxika.magicalvibes.cards.s.SorinSolemnVisitor;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -55,7 +56,7 @@ class MarduHeartPiercerTest extends BaseCardTest {
     @Test
     void opponentsAttackDoesNotEnableRaid() {
         harness.setLife(player2, 20);
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
         castMarduHeartPiercer();
 
         harness.passBothPriorities();
@@ -103,7 +104,7 @@ class MarduHeartPiercerTest extends BaseCardTest {
     }
 
     private void markAttackedThisTurn() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
     }
 
     private void castMarduHeartPiercer() {

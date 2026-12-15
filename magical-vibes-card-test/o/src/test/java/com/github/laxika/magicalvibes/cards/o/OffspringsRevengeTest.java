@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.d.DemonOfDeathsGate;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -134,7 +135,7 @@ class OffspringsRevengeTest extends BaseCardTest {
         NightsquadCommando commando = new NightsquadCommando();
         harness.setGraveyard(player1, List.of(commando));
         harness.addToBattlefield(player1, new OffspringsRevenge());
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         advanceToCombat(player1);
         harness.handleMultipleCardsChosen(player1, List.of(commando.getId()));

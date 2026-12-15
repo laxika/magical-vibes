@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -30,7 +31,7 @@ class GoblinBoardersTest extends BaseCardTest {
 
     @Test
     void opponentAttackDoesNotEnableRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
 
         castBoarders(false);
 
@@ -39,7 +40,7 @@ class GoblinBoardersTest extends BaseCardTest {
 
     @Test
     void counterIsPresentOnEntryWithoutATrigger() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         Permanent boarders = harness.enterBattlefieldAndReturn(player1, new GoblinBoarders());
 
@@ -49,7 +50,7 @@ class GoblinBoardersTest extends BaseCardTest {
 
     @Test
     void enteringWithoutCastingStillChecksItsControllerForRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         Permanent boarders = harness.enterBattlefieldAndReturn(player2, new GoblinBoarders());
 
@@ -85,7 +86,7 @@ class GoblinBoardersTest extends BaseCardTest {
 
     private void castBoarders(boolean raid) {
         if (raid) {
-            gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+            CombatHistoryFixtures.attacked(gd, player1.getId());
         }
         harness.castFromHand(player1, new GoblinBoarders(), "{2}{R}");
         harness.passBothPriorities();

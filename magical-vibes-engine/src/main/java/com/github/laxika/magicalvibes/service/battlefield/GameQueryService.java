@@ -18,6 +18,8 @@ import com.github.laxika.magicalvibes.model.effect.GrantControllerSpellsCantBeCo
 import com.github.laxika.magicalvibes.model.effect.PreventDamageFromNamedPlanesToControlledPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
+import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.Card;
@@ -1065,32 +1067,12 @@ public class GameQueryService {
     /**
      * True when {@code playerId} was attacked this turn by an attacker that {@code controllerId}
      * controlled and that had {@code subtype} when it was declared as an attacker, so later changes
-     * of control, subtypes or death do not undo the attack. An attack with no declaration snapshot
-     * is judged by the attacker's current state.
+     * of control, subtypes or death do not undo the attack.
      */
     public boolean wasPlayerAttackedByControlledSubtypeThisTurn(GameData gameData, UUID playerId,
                                                                 UUID controllerId, CardSubtype subtype) {
-        for (var attack : gameData.playersAttackedThisTurn.entrySet()) {
-            if (!attack.getValue().contains(playerId)) {
-                continue;
-            }
-            Set<GameData.DeclaredAttackerSnapshot> snapshots =
-                    gameData.declaredAttackerSnapshotsThisTurn.get(attack.getKey());
-            if (snapshots != null && !snapshots.isEmpty()) {
-                if (snapshots.stream().anyMatch(snapshot -> controllerId.equals(snapshot.controllerId())
-                        && snapshot.subtypes().contains(subtype))) {
-                    return true;
-                }
-                continue;
-            }
-            Permanent attacker = findPermanentById(gameData, attack.getKey());
-            if (attacker != null
-                    && controllerId.equals(findPermanentController(gameData, attacker.getId()))
-                    && hasEffectiveSubtype(gameData, attacker, subtype)) {
-                return true;
-            }
-        }
-        return false;
+        return AttackHistory.playerAttackedWith(gameData.turnHistory(), playerId, controllerId,
+                declared -> declared.getCard().getSubtypes().contains(subtype));
     }
 
     public Permanent findPermanentById(GameData gameData, UUID permanentId) {
@@ -11182,7 +11164,8 @@ public class GameQueryService {
      */
     public boolean canActivateExhaustAbilityAsThoughNotActivated(GameData gameData, UUID playerId) {
         return playerId.equals(gameData.activePlayerId)
-                && !gameData.playersWhoActivatedExhaustAbilityThisTurn.contains(playerId)
+                && !ActivationHistory.activatedBy(gameData.turnHistory(), playerId,
+                ActivationHistory.ability(ActivatedAbility::isExhaustAbility))
                 && playerBattlefieldHasStaticEffect(gameData, playerId, AllowExtraExhaustActivationEffect.class);
     }
 

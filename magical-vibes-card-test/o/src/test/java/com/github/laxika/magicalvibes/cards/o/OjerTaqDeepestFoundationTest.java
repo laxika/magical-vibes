@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.b.BrazenFreebooter;
 import com.github.laxika.magicalvibes.cards.h.HangedExecutioner;
 import com.github.laxika.magicalvibes.cards.m.Murder;
@@ -197,11 +198,7 @@ class OjerTaqDeepestFoundationTest extends BaseCardTest {
     }
 
     private void recordAttackingCreatures(int count) {
-        Set<UUID> attackers = new HashSet<>();
-        for (int i = 0; i < count; i++) {
-            attackers.add(UUID.randomUUID());
-        }
-        gd.creaturesAttackedWithThisTurn.put(player1.getId(), attackers);
+        CombatHistoryFixtures.attackedWithCreatures(gd, player1.getId(), count);
     }
 
     private void addTransformMana() {

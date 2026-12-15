@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.cards.j.JackalFamiliar;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -69,7 +70,7 @@ class PrizedUnicornTest extends BaseCardTest {
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of());
 
-        assertThat(gd.creaturesBlockedThisTurn).doesNotContain(unicorn.getId());
+        assertThat(BlockHistory.wasBlocked(gd.turnHistory(), unicorn.getId())).isFalse();
     }
 
     @Test
@@ -86,8 +87,8 @@ class PrizedUnicornTest extends BaseCardTest {
                 .hasMessageContaining("must block");
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
-        assertThat(gd.creaturesBlockedThisTurn).contains(gd.playerBattlefields.get(player1.getId()).get(0).getId());
-        assertThat(gd.creaturesBlockedThisTurn).doesNotContain(gd.playerBattlefields.get(player1.getId()).get(1).getId());
+        assertThat(BlockHistory.wasBlocked(gd.turnHistory(), gd.playerBattlefields.get(player1.getId()).get(0).getId())).isTrue();
+        assertThat(BlockHistory.wasBlocked(gd.turnHistory(), gd.playerBattlefields.get(player1.getId()).get(1).getId())).isFalse();
     }
 
     @Test
@@ -121,7 +122,7 @@ class PrizedUnicornTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of());
 
         assertThat(jackal.isBlocking()).isFalse();
-        assertThat(gd.creaturesBlockedThisTurn).doesNotContain(unicorn.getId());
+        assertThat(BlockHistory.wasBlocked(gd.turnHistory(), unicorn.getId())).isFalse();
     }
 
     @Test

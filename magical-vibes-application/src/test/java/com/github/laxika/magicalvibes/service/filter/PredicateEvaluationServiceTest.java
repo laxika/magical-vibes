@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.filter;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsChosenPermanentPredicate;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.LinkedScope;
@@ -1892,7 +1893,8 @@ class PredicateEvaluationServiceTest {
         @DisplayName("ControllerActivatedArtifactAbilityThisTurnPredicate matches once the source controller activated an artifact ability")
         void controllerActivatedArtifactAbilityMatches() {
             Permanent perm = addPermanent(player1Id, createCreature("Discounted Permanent", 2, 2, CardColor.GREEN));
-            gd.playersWhoActivatedArtifactAbilityThisTurn.add(player1Id);
+            CombatHistoryFixtures.activated(gd, player1Id,
+                    new ActivatedAbility(true, null, List.of(), "{T}: Do nothing."), true);
 
             assertThat(evaluator.matchesPermanentPredicate(perm,
                     new ControllerActivatedArtifactAbilityThisTurnPredicate(),
@@ -3831,10 +3833,7 @@ class PredicateEvaluationServiceTest {
             Permanent attacker = addPermanent(player1Id, createCreature("Attacker", 2, 2, CardColor.GREEN));
             Permanent blocker = addPermanent(player2Id, createCreature("Wall", 0, 7, CardColor.WHITE));
 
-            gd.creaturesBlockedThisTurn.add(attacker.getId());
-            gd.combatBlockOpponentIdsThisTurn
-                    .computeIfAbsent(attacker.getId(), ignored -> java.util.concurrent.ConcurrentHashMap.newKeySet())
-                    .add(blocker.getId());
+            CombatHistoryFixtures.blocked(gd, blocker, player2Id, attacker, player1Id);
 
             FilterContext context = FilterContext.of(gd)
                     .withSourceCardId(blocker.getOriginalCard().getId())
@@ -3850,9 +3849,8 @@ class PredicateEvaluationServiceTest {
             Permanent attacker = addPermanent(player1Id, createCreature("Attacker", 2, 2, CardColor.GREEN));
             Permanent blocker = addPermanent(player2Id, createCreature("Wall", 0, 7, CardColor.WHITE));
 
-            gd.combatBlockOpponentIdsThisTurn
-                    .computeIfAbsent(blocker.getId(), ignored -> java.util.concurrent.ConcurrentHashMap.newKeySet())
-                    .add(attacker.getId());
+            // The candidate blocked the source; it was never blocked.
+            CombatHistoryFixtures.blocked(gd, attacker, player1Id, blocker, player2Id);
 
             FilterContext context = FilterContext.of(gd)
                     .withSourceCardId(blocker.getOriginalCard().getId())
@@ -3873,7 +3871,7 @@ class PredicateEvaluationServiceTest {
             Permanent attacker = addPermanent(player1Id, createCreature("Attacker", 2, 2, CardColor.GREEN));
             Permanent blocker = addPermanent(player2Id, createCreature("Blocker", 2, 2, CardColor.WHITE));
 
-            gd.combatOpponentIdsBlockedByThisTurn.put(blocker.getId(), Set.of(attacker.getId()));
+            CombatHistoryFixtures.blocked(gd, blocker, player2Id, attacker, player1Id);
 
             assertThat(evaluator.matchesPermanentPredicate(
                     gd, blocker, new PermanentBlockedThisTurnPredicate())).isTrue();
@@ -3887,7 +3885,7 @@ class PredicateEvaluationServiceTest {
             Permanent attacker = addPermanent(player1Id, createCreature("Attacker", 2, 2, CardColor.GREEN));
             Permanent blocker = addPermanent(player2Id, createCreature("Blocker", 2, 2, CardColor.WHITE));
 
-            gd.combatBlockOpponentIdsThisTurn.put(attacker.getId(), Set.of(blocker.getId()));
+            CombatHistoryFixtures.blocked(gd, blocker, player2Id, attacker, player1Id);
 
             assertThat(evaluator.matchesPermanentPredicate(
                     gd, attacker, new PermanentBlockedThisTurnPredicate())).isFalse();

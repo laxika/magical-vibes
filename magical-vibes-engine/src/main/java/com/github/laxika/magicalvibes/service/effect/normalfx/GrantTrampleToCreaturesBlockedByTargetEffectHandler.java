@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -42,9 +43,8 @@ public class GrantTrampleToCreaturesBlockedByTargetEffectHandler implements Norm
         // Creatures this blocker was declared to block this turn, including ones it was later reassigned
         // away from. A creature that entered the battlefield blocking was never declared as a blocker,
         // so the attackers it blocks do not gain trample (Ride Down ruling).
-        List<UUID> blockedCreatureIds = !gameData.creaturesEnteredBlockingThisTurn.contains(blocker.getId())
-                ? List.copyOf(gameData.combatOpponentIdsBlockedByThisTurn
-                        .getOrDefault(blocker.getId(), java.util.Set.of()))
+        List<UUID> blockedCreatureIds = !BlockHistory.enteredBlocking(gameData.turnHistory(), blocker.getId())
+                ? List.copyOf(BlockHistory.attackersBlockedBy(gameData.turnHistory(), blocker.getId()))
                 : List.of();
         GrantKeywordEffect grant = new GrantKeywordEffect(Keyword.TRAMPLE, Subjects.target());
         for (UUID blockedCreatureId : blockedCreatureIds) {

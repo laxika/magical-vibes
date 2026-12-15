@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.BestowCast;
@@ -1489,8 +1490,10 @@ public class CastingCostService {
 
     private static boolean activatedAbilityOfKindThisTurn(GameData gameData, UUID playerId, ActivatedAbilityKind kind) {
         return switch (kind) {
-            case EQUIP -> gameData.playersWhoActivatedEquipAbilityThisTurn.contains(playerId);
-            case POWER_UP -> gameData.playersWhoActivatedPowerUpAbilityThisTurn.contains(playerId);
+            case EQUIP -> ActivationHistory.activatedBy(gameData.turnHistory(), playerId,
+                    ActivationHistory.ability(ActivatedAbility::isEquipAbility));
+            case POWER_UP -> ActivationHistory.activatedBy(gameData.turnHistory(), playerId,
+                    ActivationHistory.ability(ActivatedAbility::isPowerUpAbility));
             case CYCLING -> gameData.cardsCycledThisTurn.getOrDefault(playerId, 0) > 0;
             case UNEARTH -> gameData.playersWhoUsedMaxSpeedFreeUnearthThisTurn.contains(playerId);
             default -> throw new IllegalArgumentException("No per-turn activation record for " + kind + " abilities");

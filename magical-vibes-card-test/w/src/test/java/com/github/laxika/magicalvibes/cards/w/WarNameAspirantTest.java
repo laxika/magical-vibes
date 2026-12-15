@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.s.SageEyeHarrier;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -55,7 +56,7 @@ class WarNameAspirantTest extends BaseCardTest {
 
     @Test
     void opponentsAttackDoesNotEnableRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
 
         castAspirant(false);
 
@@ -64,7 +65,7 @@ class WarNameAspirantTest extends BaseCardTest {
 
     @Test
     void raidAppliesWhenEnteringWithoutBeingCast() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         Permanent aspirant = harness.enterBattlefieldAndReturn(player1, new WarNameAspirant());
 
@@ -95,7 +96,7 @@ class WarNameAspirantTest extends BaseCardTest {
 
     private void castAspirant(boolean raid) {
         if (raid) {
-            gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+            CombatHistoryFixtures.attacked(gd, player1.getId());
         }
         harness.setHand(player1, List.of(new WarNameAspirant()));
         harness.addMana(player1, ManaColor.RED, 1);

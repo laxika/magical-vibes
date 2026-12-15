@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.j.JeskaiStudent;
 import com.github.laxika.magicalvibes.cards.d.DefiantStrike;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -26,7 +27,7 @@ class TimelyHordemateTest extends BaseCardTest {
     @Test
     @DisplayName("Raid returns a chosen creature with mana value 2 or less")
     void raidReturnsCheapCreature() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         JeskaiStudent cheapCreature = new JeskaiStudent();
         TimelyHordemate expensiveCreature = new TimelyHordemate();
         harness.setGraveyard(player1, List.of(expensiveCreature, cheapCreature));
@@ -58,7 +59,7 @@ class TimelyHordemateTest extends BaseCardTest {
     @Test
     @DisplayName("Raid ignores creature cards with mana value greater than 2")
     void ignoresExpensiveCreature() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         TimelyHordemate expensiveCreature = new TimelyHordemate();
         harness.setGraveyard(player1, List.of(expensiveCreature));
 
@@ -71,7 +72,7 @@ class TimelyHordemateTest extends BaseCardTest {
 
     @Test
     void ignoresNoncreatureCardsWithLowManaValue() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         DefiantStrike noncreature = new DefiantStrike();
         harness.setGraveyard(player1, List.of(noncreature));
 
@@ -84,7 +85,7 @@ class TimelyHordemateTest extends BaseCardTest {
 
     @Test
     void opponentsAttackDoesNotEnableRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
         JeskaiStudent creature = new JeskaiStudent();
         harness.setGraveyard(player1, List.of(creature));
 
@@ -97,7 +98,7 @@ class TimelyHordemateTest extends BaseCardTest {
 
     @Test
     void cannotReturnCreatureFromOpponentsGraveyard() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         JeskaiStudent creature = new JeskaiStudent();
         harness.setGraveyard(player2, List.of(creature));
 
@@ -111,7 +112,7 @@ class TimelyHordemateTest extends BaseCardTest {
 
     @Test
     void targetLeavingGraveyardDoesNotReturnAnotherCreature() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         JeskaiStudent target = new JeskaiStudent();
         JeskaiStudent other = new JeskaiStudent();
         harness.setGraveyard(player1, List.of(target, other));

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
@@ -119,7 +120,7 @@ class StormFleetArsonistTest extends BaseCardTest {
     @DisplayName("An opponent attacking does not satisfy your raid condition")
     void opponentAttackDoesNotEnableRaid() {
         harness.addToBattlefield(player2, new RaptorCompanion());
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
         castStormFleetArsonist();
         harness.passBothPriorities();
 
@@ -178,7 +179,7 @@ class StormFleetArsonistTest extends BaseCardTest {
     }
 
     private void markAttackedThisTurn() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
     }
 
     private void castStormFleetArsonist() {

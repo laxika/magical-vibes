@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -4231,7 +4232,7 @@ public class AmountEvaluationService {
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
             // Counts distinct creatures: one that attacked twice this turn is still one creature attacked with.
-            total += gameData.creaturesAttackedWithThisTurn.getOrDefault(playerId, Set.of()).size();
+            total += AttackHistory.creaturesAttackedWith(gameData.turnHistory(), playerId).size();
         }
         return total;
     }
@@ -4898,15 +4899,14 @@ public class AmountEvaluationService {
 
     private int opponentsAttackedThisTurn(GameData gameData, AmountContext ctx) {
         if (ctx.controllerId() == null) return 0;
-        int count = 0;
-        for (Map.Entry<UUID, Set<UUID>> entry : gameData.playersWhoAttackedPlayersThisTurn.entrySet()) {
-            if (gameData.orderedPlayerIds.contains(entry.getKey())
-                    && !entry.getKey().equals(ctx.controllerId())
-                    && entry.getValue().contains(ctx.controllerId())) {
-                count++;
-            }
-        }
-        return count;
+        Set<UUID> attackedPlayers = AttackHistory.attacksBy(gameData.turnHistory(), ctx.controllerId())
+                .filter(AttackHistory.Attack::attackedPlayer)
+                .map(AttackHistory.Attack::targetId)
+                .collect(java.util.stream.Collectors.toSet());
+        return (int) attackedPlayers.stream()
+                .filter(gameData.orderedPlayerIds::contains)
+                .filter(playerId -> !playerId.equals(ctx.controllerId()))
+                .count();
     }
 
     private int countPoisonCounters(GameData gameData, PoisonCounters poison, AmountContext ctx) {

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -31,7 +32,7 @@ public class DiscardCardUnlessAttackedThisTurnEffectHandler implements NormalEff
         String playerName = gameData.playerIdToName.get(controllerId);
         String cardName = entry.getCard().getName();
 
-        if (gameData.playersDeclaredAttackersThisTurn.contains(controllerId)) {
+        if (AttackHistory.attacked(gameData.turnHistory(), controllerId)) {
             gameLogService.append(gameData, GameLog.text(playerName + " attacked this turn — no discard required (" + cardName + ")."));
             log.info("Game {} - {} attacked this turn, skipping discard for {}", gameData.id, playerName, cardName);
             return;

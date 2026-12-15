@@ -955,7 +955,6 @@ public class CombatBlockService {
             }
         }
         recordCombatBlockOpponentSubtypes(gameData, token, attacker);
-        gameData.creaturesEnteredBlockingThisTurn.add(token.getId());
         emitBlockEvent(gameData, BlockEvent.Kind.ENTERED_BLOCKING, attackerControllerId, tokenControllerId,
                 List.of(new BlockEvent.Block(token.getId(), attacker.getId())), List.of(attacker.getId()), List.of(),
                 newlyBlocked, false);
@@ -2624,19 +2623,12 @@ public class CombatBlockService {
      * set). The blocker "blocked" the attacker and the attacker "was blocked by" the blocker, so both
      * directions are recorded. Time to Reflect reads this to target a creature that blocked or was
      * blocked by a Zombie this turn, even after combat ends or the other creature leaves / changes types.
-     * The opponent's ID is also recorded into {@link GameData#combatBlockOpponentIdsThisTurn} for
-     * Venomous Breath's "destroy all creatures that blocked or were blocked by it this turn".
-     * <p>
-     * The attacker alone is additionally recorded into {@link GameData#creaturesBlockedThisTurn}, the
-     * one-directional "was blocked this turn" set that Fyndhorn Druid's dies trigger reads.
+     * Which creatures blocked or were blocked by which, and who controlled them, is read from the block's
+     * {@code BlockEvent} in the turn history ({@code BlockHistory}).
      */
     private void recordCombatBlockOpponentSubtypes(GameData gameData, Permanent blocker, Permanent attacker) {
         recordCombatOpponentSubtypes(gameData, blocker, attacker);
         recordCombatOpponentSubtypes(gameData, attacker, blocker);
-        gameData.combatOpponentIdsBlockedByThisTurn
-                .computeIfAbsent(blocker.getId(), k -> ConcurrentHashMap.newKeySet())
-                .add(attacker.getId());
-        gameData.creaturesBlockedThisTurn.add(attacker.getId());
     }
 
     private void recordCombatOpponentSubtypes(GameData gameData, Permanent creature, Permanent opponent) {
@@ -2648,15 +2640,6 @@ public class CombatBlockService {
         gameData.combatBlockOpponentColorsThisTurn
                 .computeIfAbsent(creature.getId(), k -> ConcurrentHashMap.newKeySet())
                 .addAll(gameQueryService.getEffectiveColors(gameData, opponent));
-        gameData.combatBlockOpponentIdsThisTurn
-                .computeIfAbsent(creature.getId(), k -> ConcurrentHashMap.newKeySet())
-                .add(opponent.getId());
-        UUID opponentControllerId = gameQueryService.findPermanentController(gameData, opponent.getId());
-        if (opponentControllerId != null) {
-            gameData.combatBlockOpponentControllerIdsThisTurn
-                    .computeIfAbsent(creature.getId(), k -> new ConcurrentHashMap<>())
-                    .put(opponent.getId(), opponentControllerId);
-        }
         gameData.combatBlockOpponentIdsThisCombat
                 .computeIfAbsent(creature.getId(), k -> ConcurrentHashMap.newKeySet())
                 .add(opponent.getId());

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristicsService;
@@ -2097,9 +2098,7 @@ public class ValidTargetService {
 
     private boolean wasBlockedByFirstTargetThisTurn(GameData gameData, UUID firstTargetId,
                                                      UUID candidateId) {
-        return gameData.combatOpponentIdsBlockedByThisTurn
-                .getOrDefault(firstTargetId, Set.of())
-                .contains(candidateId);
+        return BlockHistory.attackersBlockedBy(gameData.turnHistory(), firstTargetId).contains(candidateId);
     }
 
     private List<UUID> computeValidGraveyardTargets(GameData gameData, Card card, List<CardEffect> spellEffects, UUID controllerId, Integer xValue) {

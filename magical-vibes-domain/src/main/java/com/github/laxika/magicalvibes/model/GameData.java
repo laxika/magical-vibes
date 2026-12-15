@@ -442,12 +442,6 @@ public class GameData {
     public UUID monarchPlayerId;
     /** The player who currently has the initiative, or {@code null} when no player has it. */
     public UUID initiativePlayerId;
-    /** Tracks which players declared at least one attacker this turn (for Angelic Arbiter etc.). */
-    public final Set<UUID> playersDeclaredAttackersThisTurn = ConcurrentHashMap.newKeySet();
-    /** Tracks which players declared at least one token as an attacker this turn. */
-    public final Set<UUID> playersWhoAttackedWithTokenThisTurn = ConcurrentHashMap.newKeySet();
-    /** Tracks which players declared a commander as an attacker this turn. */
-    public final Set<UUID> playersWhoAttackedWithCommanderThisTurn = ConcurrentHashMap.newKeySet();
     /** Permanent IDs declared as attackers in the current combat. */
     public final Set<UUID> declaredAttackerIdsThisCombat = ConcurrentHashMap.newKeySet();
     /**
@@ -482,13 +476,6 @@ public class GameData {
     public final Set<UUID> dynamicTokenCardIds = ConcurrentHashMap.newKeySet();
     /** Permanent IDs of creatures that have fought at least once this turn. */
     public final Set<UUID> permanentsThatFoughtThisTurn = ConcurrentHashMap.newKeySet();
-    /** Cumulative count of attacking creatures each player declared this turn (for Windbrisk Heights etc.). */
-    public final Map<UUID, Integer> creaturesAttackedCountThisTurn = new ConcurrentHashMap<>();
-    /** Distinct permanents each player attacked with this turn; an additional combat's repeat attacker counts once. */
-    public final Map<UUID, Set<UUID>> creaturesAttackedWithThisTurn = new ConcurrentHashMap<>();
-    public final Set<UUID> permanentsThatAttackedBattlesThisTurn = ConcurrentHashMap.newKeySet();
-    /** Cumulative count of attacking creatures by subtype each player declared this turn. */
-    public final Map<UUID, Map<CardSubtype, Integer>> creaturesAttackedCountBySubtypeThisTurn = new ConcurrentHashMap<>();
     /**
      * Result of each player's most recent clash, keyed by the clashing player's id. Written by the
      * clash-source effect ({@code ClashEffect}) and read within the same spell/ability resolution by
@@ -1223,22 +1210,8 @@ public class GameData {
     /** Source permanents whose first eligible non-draw-step draw replacement has been used this turn. */
     public final Set<UUID> firstNonDrawStepDrawReplacementsUsedThisTurn = ConcurrentHashMap.newKeySet();
     public final Map<UUID, Map<Integer, Integer>> activatedAbilityUsesThisTurn = new ConcurrentHashMap<>();
-    /** Players who have begun activating an exhaust ability this turn. */
-    public final Set<UUID> playersWhoActivatedExhaustAbilityThisTurn = ConcurrentHashMap.newKeySet();
     /** Players who activated an ability of a card in a graveyard this turn. */
     public final Set<UUID> playersWhoActivatedAbilityOfGraveyardCardThisTurn = ConcurrentHashMap.newKeySet();
-    /** Players who have activated an equip ability this turn. */
-    public final Set<UUID> playersWhoActivatedEquipAbilityThisTurn = ConcurrentHashMap.newKeySet();
-    /** Players who activated an ability of an artifact this turn (the first such activation each turn is discounted by Tezzeret, Betrayer of Flesh). */
-    public final Set<UUID> playersWhoActivatedArtifactAbilityThisTurn = ConcurrentHashMap.newKeySet();
-    /** Players who have activated a Power-up ability this turn. */
-    public final Set<UUID> playersWhoActivatedPowerUpAbilityThisTurn = ConcurrentHashMap.newKeySet();
-    /** Players who have activated a loyalty ability of a planeswalker this turn, backing the
-     *  {@code DidntActivateLoyaltyAbilityThisTurn} intervening-if (The Chain Veil). Recorded when the
-     *  loyalty cost is paid, so an activation whose ability is countered still counts. */
-    public final Set<UUID> playersWhoActivatedLoyaltyAbilityThisTurn = ConcurrentHashMap.newKeySet();
-    /** Players who activated a spark ability this turn; spark is global across their permanents. */
-    public final Set<UUID> playersWhoActivatedSparkAbilityThisTurn = ConcurrentHashMap.newKeySet();
     /** Per-permanent, per-ability-index count of activations for the whole game, backing "Activate
      *  only once" ({@code ActivatedAbility.maxActivationsPerGame}, e.g. Goblin Ski Patrol). Keyed by
      *  permanent id, so a permanent that leaves and re-enters the battlefield is a new object and may
@@ -3002,16 +2975,6 @@ public class GameData {
     /** Tracks which creature permanents dealt damage to which players this turn. */
     public final Map<UUID, Set<UUID>> creatureDamageToPlayersThisTurn = new ConcurrentHashMap<>();
 
-    /** Tracks which creatures attacked which players this turn ("target creature that attacked you
-     *  this turn", Jabari's Influence). Maps attacking permanent UUID → set of attacked player UUIDs;
-     *  creatures that attacked only a planeswalker never appear, since attacking a planeswalker its
-     *  controller owns is not attacking that player. Cleared at turn cleanup. */
-    public final Map<UUID, Set<UUID>> playersAttackedThisTurn = new ConcurrentHashMap<>();
-    /** Controller and creature subtypes each attacker had when it was declared as an attacker this turn. */
-    public final Map<UUID, Set<DeclaredAttackerSnapshot>> declaredAttackerSnapshotsThisTurn =
-            new ConcurrentHashMap<>();
-    /** Players made afraid by each controller's qualifying attacks, even after the attacker leaves. */
-    public final Map<UUID, Set<UUID>> playersAfraidOfControllerAfterAttackThisTurn = new ConcurrentHashMap<>();
     /** Players directly attacked during the current combat's attacker declaration. */
     public final Set<UUID> playersAttackedThisCombat = ConcurrentHashMap.newKeySet();
     public final Map<UUID, Set<UUID>> creaturesThatSaddledPermanentThisTurn = new ConcurrentHashMap<>();
@@ -3031,76 +2994,25 @@ public class GameData {
     public boolean additionalCombatCreatedAfterUpkeepSteps;
     public TurnStep additionalUpkeepReturnStep;
 
-    /** Tracks which players attacked each player or one of that player's planeswalkers this turn. */
-    public final Map<UUID, Set<UUID>> playersWhoAttackedPlayerOrPlaneswalkerThisTurn = new ConcurrentHashMap<>();
-    /** Tracks which players declared attackers against each player this turn. */
-    public final Map<UUID, Set<UUID>> playersWhoAttackedPlayersThisTurn = new ConcurrentHashMap<>();
     /** Tracks which players directly attacked each player during their most recent turn. */
     public final Map<UUID, Set<UUID>> playersWhoAttackedPlayersLastTurn = new ConcurrentHashMap<>();
 
-    /** An attacker's controller and effective creature subtypes at the moment it was declared as an attacker. */
-    public record DeclaredAttackerSnapshot(UUID controllerId, Set<CardSubtype> subtypes) {
-        public DeclaredAttackerSnapshot {
-            subtypes = Set.copyOf(subtypes);
-        }
-    }
-
-    /** Snapshots an attacker's controller and creature subtypes as it is declared as an attacker. */
-    public void recordDeclaredAttackerSnapshot(UUID attackerPermanentId, UUID controllerId,
-                                               Set<CardSubtype> subtypes) {
-        if (attackerPermanentId == null || controllerId == null) {
-            return;
-        }
-        declaredAttackerSnapshotsThisTurn
-                .computeIfAbsent(attackerPermanentId, k -> ConcurrentHashMap.newKeySet())
-                .add(new DeclaredAttackerSnapshot(controllerId, subtypes));
-    }
-
-    /** Records that {@code attackerPermanentId} was declared as an attacker against {@code playerId}. */
-    public void recordAttackAgainstPlayer(UUID attackerPermanentId, UUID playerId) {
-        if (attackerPermanentId == null || playerId == null) {
-            return;
-        }
-        playersAttackedThisTurn
-                .computeIfAbsent(attackerPermanentId, k -> ConcurrentHashMap.newKeySet())
-                .add(playerId);
-        playersAttackedThisCombat.add(playerId);
-    }
-
-    /** Records that a player declared one or more attackers against another player this turn. */
-    public void recordPlayerAttackAgainstPlayer(UUID attackingPlayerId, UUID playerId) {
-        if (attackingPlayerId == null || playerId == null) {
-            return;
-        }
-        playersWhoAttackedPlayersThisTurn
-                .computeIfAbsent(playerId, k -> ConcurrentHashMap.newKeySet())
-                .add(attackingPlayerId);
-    }
-
-    /** Snapshots one player's direct player attacks for that player's next "last turn" lookup. */
+    /**
+     * Snapshots one player's direct player attacks for that player's next "last turn" lookup, from the turn's attacks
+     * ({@link com.github.laxika.magicalvibes.model.rules.AttackHistory}).
+     */
     public void snapshotPlayerAttacksForLastTurn(UUID attackingPlayerId) {
         if (attackingPlayerId == null) return;
         playersWhoAttackedPlayersLastTurn.values().forEach(attackingPlayers ->
                 attackingPlayers.remove(attackingPlayerId));
-        playersWhoAttackedPlayersThisTurn.forEach((attackedPlayerId, attackingPlayers) -> {
-            if (attackingPlayers.contains(attackingPlayerId)) {
-                playersWhoAttackedPlayersLastTurn
-                        .computeIfAbsent(attackedPlayerId, ignored -> ConcurrentHashMap.newKeySet())
-                        .add(attackingPlayerId);
-            }
-        });
+        com.github.laxika.magicalvibes.model.rules.AttackHistory.attacksBy(turnHistory(), attackingPlayerId)
+                .filter(com.github.laxika.magicalvibes.model.rules.AttackHistory.Attack::attackedPlayer)
+                .forEach(attack -> playersWhoAttackedPlayersLastTurn
+                        .computeIfAbsent(attack.targetId(), ignored -> ConcurrentHashMap.newKeySet())
+                        .add(attackingPlayerId));
         playersWhoAttackedPlayersLastTurn.entrySet().removeIf(entry -> entry.getValue().isEmpty());
     }
 
-    /** Records that a player attacked a player or one of that player's planeswalkers this turn. */
-    public void recordAttackAgainstPlayerOrPlaneswalker(UUID attackingPlayerId, UUID playerId) {
-        if (attackingPlayerId == null || playerId == null) {
-            return;
-        }
-        playersWhoAttackedPlayerOrPlaneswalkerThisTurn
-                .computeIfAbsent(playerId, k -> ConcurrentHashMap.newKeySet())
-                .add(attackingPlayerId);
-    }
 
     public void recordCreatureSaddlingPermanent(UUID saddledPermanentId, UUID creatureId) {
         if (saddledPermanentId == null || creatureId == null) return;
@@ -3654,32 +3566,15 @@ public class GameData {
      *  every creature subtype). Complements {@link #combatBlockOpponentSubtypesThisTurn}. */
     public final Set<UUID> creaturesInCombatWithChangelingThisTurn = ConcurrentHashMap.newKeySet();
 
-    /** Tracks, per creature that participated in a block this turn, the IDs of the creatures it blocked or
-     *  was blocked by (recorded at declare-blockers time, both directions). Turn-scoped and independent of
-     *  the current combat, so it still answers "all creatures that blocked or were blocked by it this turn"
-     *  across multiple combat phases. Used by Venomous Breath. */
-    public final Map<UUID, Set<UUID>> combatBlockOpponentIdsThisTurn = new ConcurrentHashMap<>();
 
-    /** Tracks, per creature and blocking opponent, who controlled that opponent when the block happened. */
-    public final Map<UUID, Map<UUID, UUID>> combatBlockOpponentControllerIdsThisTurn = new ConcurrentHashMap<>();
 
     /** Tracks, per creature, the creatures it blocked or was blocked by in the current combat.
      *  Unlike the turn-scoped map above, this is cleared when the next combat begins so last-known
      *  combat relationships remain precise while end-of-combat triggers resolve. */
     public final Map<UUID, Set<UUID>> combatBlockOpponentIdsThisCombat = new ConcurrentHashMap<>();
 
-    /** Tracks, per blocker, the attacking creatures it blocked this turn. Used by Triton Tactics,
-     * which affects creatures blocked by its chosen creatures rather than creatures that blocked them. */
-    public final Map<UUID, Set<UUID>> combatOpponentIdsBlockedByThisTurn = new ConcurrentHashMap<>();
 
-    /** Tracks the attacking creatures that became blocked this turn (recorded at declare-blockers time,
-     *  attacker direction only — blocking does not count). Turn-scoped and independent of the current
-     *  combat, and keyed by permanent ID so it still answers "if it was blocked this turn" after the
-     *  creature has left the battlefield. Used by Fyndhorn Druid's dies trigger. */
-    public final Set<UUID> creaturesBlockedThisTurn = ConcurrentHashMap.newKeySet();
 
-    /** Creatures put onto the battlefield blocking this turn; they were never declared as blockers. */
-    public final Set<UUID> creaturesEnteredBlockingThisTurn = ConcurrentHashMap.newKeySet();
 
     /** Tracks which Leonin Arbiter permanent IDs each player has paid {2} for this turn. */
     public final Map<UUID, Set<UUID>> paidSearchTaxPermanentIds = new ConcurrentHashMap<>();
@@ -8538,27 +8433,14 @@ public class GameData {
         oncePerTurnGraveyardCastPermissionsUsedThisTurn.clear();
         oncePerTurnGraveyardLandPermissionsUsedThisTurn.clear();
         oncePerTurnGraveyardSpellPermissionsUsedThisTurn.clear();
-        playersDeclaredAttackersThisTurn.clear();
-        playersWhoAttackedWithTokenThisTurn.clear();
-        playersWhoAttackedWithCommanderThisTurn.clear();
         playersWhoPutCountersOnCreaturesThisTurn.clear();
         permanentsWithCountersPutByPlayerThisTurn.clear();
         playersWhoPutPlusOnePlusOneCountersOnCreaturesThisTurn.clear();
         playersWhoRemovedOilCountersFromControlledPermanentsThisTurn.clear();
         playersWhoControlledPermanentsThatReceivedPlusOneCountersThisTurn.clear();
         permanentsThatFoughtThisTurn.clear();
-        creaturesAttackedCountThisTurn.clear();
-        creaturesAttackedWithThisTurn.clear();
-        creaturesAttackedCountBySubtypeThisTurn.clear();
-        permanentsThatAttackedBattlesThisTurn.clear();
         activatedAbilityUsesThisTurn.clear();
         playersWhoUsedMaxSpeedFreeUnearthThisTurn.clear();
-        playersWhoActivatedExhaustAbilityThisTurn.clear();
-        playersWhoActivatedEquipAbilityThisTurn.clear();
-        playersWhoActivatedArtifactAbilityThisTurn.clear();
-        playersWhoActivatedPowerUpAbilityThisTurn.clear();
-        playersWhoActivatedLoyaltyAbilityThisTurn.clear();
-        playersWhoActivatedSparkAbilityThisTurn.clear();
         permanentAbilityResolutionsThisTurn.clear();
         cardsSurveilledThisTurn.clear();
         playersWhoseCreatureSpellsWereCounteredByOpponentsThisTurn.clear();
@@ -8583,12 +8465,7 @@ public class GameData {
         damageDealtToPlayersBySourceThisTurn.clear();
         sorcerySpellDamageDealtThisTurn.clear();
         damageSourcesControlledByPlayerThisTurn.clear();
-        playersAttackedThisTurn.clear();
-        declaredAttackerSnapshotsThisTurn.clear();
-        playersAfraidOfControllerAfterAttackThisTurn.clear();
         playersAttackedThisCombat.clear();
-        playersWhoAttackedPlayerOrPlaneswalkerThisTurn.clear();
-        playersWhoAttackedPlayersThisTurn.clear();
         creaturesThatSaddledPermanentThisTurn.clear();
         creaturesThatCrewedPermanentThisTurn.clear();
         crewedPermanentSubtypesThisTurn.clear();
@@ -8604,11 +8481,6 @@ public class GameData {
         combatBlockOpponentSubtypesThisTurn.clear();
         combatBlockOpponentColorsThisTurn.clear();
         creaturesInCombatWithChangelingThisTurn.clear();
-        combatBlockOpponentIdsThisTurn.clear();
-        combatBlockOpponentControllerIdsThisTurn.clear();
-        combatOpponentIdsBlockedByThisTurn.clear();
-        creaturesBlockedThisTurn.clear();
-        creaturesEnteredBlockingThisTurn.clear();
         playersDealtDamageThisTurn.clear();
         damageDealtToPlayersThisTurn.clear();
         artifactDamageDealtToPlayersThisTurn.clear();
@@ -11183,8 +11055,6 @@ public class GameData {
         copy.priorityHolderId = this.priorityHolderId;
         copy.playersAttemptedDrawFromEmptyLibrary.addAll(this.playersAttemptedDrawFromEmptyLibrary);
         copy.resolvingDeclinedAllCreatureDamageRedirect = this.resolvingDeclinedAllCreatureDamageRedirect;
-        copy.playersWhoActivatedLoyaltyAbilityThisTurn.addAll(this.playersWhoActivatedLoyaltyAbilityThisTurn);
-        copy.playersWhoActivatedSparkAbilityThisTurn.addAll(this.playersWhoActivatedSparkAbilityThisTurn);
         copy.playersWhoFlippedCoinsThisTurn.addAll(this.playersWhoFlippedCoinsThisTurn);
         copy.permanentsThatReceivedPlusOnePlusOneCountersThisTurn
                 .addAll(this.permanentsThatReceivedPlusOnePlusOneCountersThisTurn);
@@ -11192,15 +11062,10 @@ public class GameData {
                 copy.permanentsWithPlusOneCountersPutByPlayerThisTurn.put(playerId, new HashSet<>(permanentIds)));
         copy.plusOnePlusOneCountersPutOnControlledCreaturesThisTurn
                 .putAll(this.plusOnePlusOneCountersPutOnControlledCreaturesThisTurn);
-        copy.permanentsThatAttackedBattlesThisTurn.addAll(this.permanentsThatAttackedBattlesThisTurn);
         copy.playersDealtCombatDamageSinceTheirLastTurn.addAll(this.playersDealtCombatDamageSinceTheirLastTurn);
         copy.playersDealtCombatDamageLastTurn.addAll(this.playersDealtCombatDamageLastTurn);
-        copy.playersWhoActivatedExhaustAbilityThisTurn.addAll(this.playersWhoActivatedExhaustAbilityThisTurn);
         copy.playersWhoActivatedAbilityOfGraveyardCardThisTurn
                 .addAll(this.playersWhoActivatedAbilityOfGraveyardCardThisTurn);
-        copy.playersWhoActivatedEquipAbilityThisTurn.addAll(this.playersWhoActivatedEquipAbilityThisTurn);
-        copy.playersWhoActivatedArtifactAbilityThisTurn.addAll(this.playersWhoActivatedArtifactAbilityThisTurn);
-        copy.playersWhoActivatedPowerUpAbilityThisTurn.addAll(this.playersWhoActivatedPowerUpAbilityThisTurn);
         copy.temporaryGlobalTriggeredAbilities.addAll(this.temporaryGlobalTriggeredAbilities);
         copy.sourceRedirectShieldsUsedInOpenEvent.addAll(this.sourceRedirectShieldsUsedInOpenEvent);
         copy.playerSourceShieldsUsedInOpenEvent.addAll(this.playerSourceShieldsUsedInOpenEvent);
@@ -11339,10 +11204,7 @@ public class GameData {
         copy.playersWhoControlledPermanentThatExploredThisTurn
                 .addAll(this.playersWhoControlledPermanentThatExploredThisTurn);
         copy.playersWhoWereWayBehindThisTurn.addAll(this.playersWhoWereWayBehindThisTurn);
-        copy.playersDeclaredAttackersThisTurn.addAll(this.playersDeclaredAttackersThisTurn);
         copy.playersAttackedThisCombat.addAll(this.playersAttackedThisCombat);
-        copy.playersWhoAttackedWithTokenThisTurn.addAll(this.playersWhoAttackedWithTokenThisTurn);
-        copy.playersWhoAttackedWithCommanderThisTurn.addAll(this.playersWhoAttackedWithCommanderThisTurn);
         copy.declaredAttackerIdsThisCombat.addAll(this.declaredAttackerIdsThisCombat);
         copy.creaturesThatEnlistedThisCombat.addAll(this.creaturesThatEnlistedThisCombat);
         copy.playersWhoPutCountersOnCreaturesThisTurn.addAll(this.playersWhoPutCountersOnCreaturesThisTurn);
@@ -11356,14 +11218,6 @@ public class GameData {
                 .addAll(this.playersWhoControlledPermanentsThatReceivedPlusOneCountersThisTurn);
         copy.dynamicTokenCardIds.addAll(this.dynamicTokenCardIds);
         copy.permanentsThatFoughtThisTurn.addAll(this.permanentsThatFoughtThisTurn);
-        copy.creaturesAttackedCountThisTurn.putAll(this.creaturesAttackedCountThisTurn);
-        this.creaturesAttackedWithThisTurn.forEach((k, v) -> {
-            Set<UUID> attackers = ConcurrentHashMap.newKeySet();
-            attackers.addAll(v);
-            copy.creaturesAttackedWithThisTurn.put(k, attackers);
-        });
-        this.creaturesAttackedCountBySubtypeThisTurn.forEach((playerId, counts) ->
-                copy.creaturesAttackedCountBySubtypeThisTurn.put(playerId, new ConcurrentHashMap<>(counts)));
         copy.playerLifeTotals.putAll(this.playerLifeTotals);
         copy.playerPoisonCounters.putAll(this.playerPoisonCounters);
         copy.playerRadCounters.putAll(this.playerRadCounters);
@@ -11419,16 +11273,6 @@ public class GameData {
                 copy.permanentDamageSourceNamesToPlayersLastTurn.put(k, new HashSet<>(v)));
         this.creatureDamageToPlayersThisTurn.forEach((k, v) ->
                 copy.creatureDamageToPlayersThisTurn.put(k, new HashSet<>(v)));
-        this.playersAttackedThisTurn.forEach((k, v) ->
-                copy.playersAttackedThisTurn.put(k, new HashSet<>(v)));
-        this.playersAfraidOfControllerAfterAttackThisTurn.forEach((k, v) ->
-                copy.playersAfraidOfControllerAfterAttackThisTurn.put(k, new HashSet<>(v)));
-        this.declaredAttackerSnapshotsThisTurn.forEach((k, v) ->
-                copy.declaredAttackerSnapshotsThisTurn.put(k, new HashSet<>(v)));
-        this.playersWhoAttackedPlayerOrPlaneswalkerThisTurn.forEach((k, v) ->
-                copy.playersWhoAttackedPlayerOrPlaneswalkerThisTurn.put(k, new HashSet<>(v)));
-        this.playersWhoAttackedPlayersThisTurn.forEach((k, v) ->
-                copy.playersWhoAttackedPlayersThisTurn.put(k, new HashSet<>(v)));
         this.playersWhoAttackedPlayersLastTurn.forEach((k, v) ->
                 copy.playersWhoAttackedPlayersLastTurn.put(k, new HashSet<>(v)));
         copy.damageDealtThisTurnBySource.putAll(this.damageDealtThisTurnBySource);
@@ -11547,16 +11391,8 @@ public class GameData {
         this.combatBlockOpponentColorsThisTurn.forEach((k, v) ->
                 copy.combatBlockOpponentColorsThisTurn.put(k, new HashSet<>(v)));
         copy.creaturesInCombatWithChangelingThisTurn.addAll(this.creaturesInCombatWithChangelingThisTurn);
-        copy.creaturesBlockedThisTurn.addAll(this.creaturesBlockedThisTurn);
-        copy.creaturesEnteredBlockingThisTurn.addAll(this.creaturesEnteredBlockingThisTurn);
-        this.combatBlockOpponentIdsThisTurn.forEach((k, v) ->
-                copy.combatBlockOpponentIdsThisTurn.put(k, new HashSet<>(v)));
-        this.combatBlockOpponentControllerIdsThisTurn.forEach((k, v) ->
-                copy.combatBlockOpponentControllerIdsThisTurn.put(k, new HashMap<>(v)));
         this.combatBlockOpponentIdsThisCombat.forEach((k, v) ->
                 copy.combatBlockOpponentIdsThisCombat.put(k, new HashSet<>(v)));
-        this.combatOpponentIdsBlockedByThisTurn.forEach((k, v) ->
-                copy.combatOpponentIdsBlockedByThisTurn.put(k, new HashSet<>(v)));
 
         // --- Map<UUID, Set<TurnStep>> ---
         this.playerAutoStopSteps.forEach((k, v) -> copy.playerAutoStopSteps.put(k, new HashSet<>(v)));

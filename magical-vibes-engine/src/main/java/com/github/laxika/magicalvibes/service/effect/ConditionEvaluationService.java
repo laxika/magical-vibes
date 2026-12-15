@@ -5,6 +5,9 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
+import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.rules.CastHistory;
@@ -889,8 +892,7 @@ public class ConditionEvaluationService {
             case Overloaded ignored ->
                     ctx.overloaded();
             case Raid ignored ->
-                    ctx.controllerId() != null
-                            && gameData.playersDeclaredAttackersThisTurn.contains(ctx.controllerId());
+                    AttackHistory.attacked(gameData.turnHistory(), ctx.controllerId());
             case ControllerSacrificedPermanentThisTurn ignored ->
                     SacrificeHistory.sacrificedBy(gameData.turnHistory(), ctx.controllerId());
             case ControllerSacrificedNontokenPermanentThisTurn ignored ->
@@ -909,19 +911,18 @@ public class ConditionEvaluationService {
                             card -> card.hasType(CardType.ARTIFACT));
             case AttackedWithCreaturesThisTurn c ->
                     ctx.controllerId() != null
-                            && gameData.creaturesAttackedWithThisTurn.getOrDefault(ctx.controllerId(), Set.of()).size()
+                            && AttackHistory.creaturesAttackedWith(gameData.turnHistory(), ctx.controllerId()).size()
                             >= c.minimum();
             case AttackedWithCreaturesOfSubtypeThisTurn c ->
                     ctx.controllerId() != null
-                            && gameData.creaturesAttackedCountBySubtypeThisTurn
-                            .getOrDefault(ctx.controllerId(), Map.of())
-                            .getOrDefault(c.subtype(), 0) >= c.minimum();
+                            && AttackHistory.countAttackersDeclaredBy(gameData.turnHistory(), ctx.controllerId(),
+                            declared -> declared.getCard().getSubtypes().contains(c.subtype())) >= c.minimum();
             case AttackedWithTokenThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && gameData.playersWhoAttackedWithTokenThisTurn.contains(ctx.controllerId());
+                    AttackHistory.attackedWith(gameData.turnHistory(), ctx.controllerId(),
+                            declared -> declared.getCard().isToken());
             case AttackedWithCommanderThisTurn ignored ->
-                    ctx.controllerId() != null
-                            && gameData.playersWhoAttackedWithCommanderThisTurn.contains(ctx.controllerId());
+                    AttackHistory.attackedWith(gameData.turnHistory(), ctx.controllerId(),
+                            declared -> gameData.isCommander(declared.getOriginalCard().getId()));
             case Equipped ignored ->
                     isSourceEquipped(gameData, ctx);
             case EquippedCreatureDidntDealCombatDamageToCreatureThisTurn ignored ->
@@ -1445,7 +1446,7 @@ public class ConditionEvaluationService {
             case IsNight ignored ->
                     gameData.dayNight == DayNight.NIGHT;
             case NoCreaturesAttackedThisTurn ignored ->
-                    gameData.creaturesAttackedCountThisTurn.values().stream().noneMatch(count -> count > 0);
+                    !AttackHistory.anyoneAttacked(gameData.turnHistory());
             case TwoOrMoreSpellsCastLastTurn ignored ->
                     gameData.spellsCastLastTurn.values().stream().anyMatch(count -> count >= 2);
             case PreviousActivePlayerCastTwoOrMoreSpellsLastTurn ignored ->
@@ -1521,7 +1522,8 @@ public class ConditionEvaluationService {
                     DepartureHistory.nonlandPermanentLeft(gameData.turnHistory()) || gameData.spellWarpedThisTurn;
             case DidntActivateLoyaltyAbilityThisTurn ignored ->
                     ctx.controllerId() != null
-                            && !gameData.playersWhoActivatedLoyaltyAbilityThisTurn.contains(ctx.controllerId());
+                            && !ActivationHistory.activatedBy(gameData.turnHistory(), ctx.controllerId(),
+                            ActivationHistory.ability(ActivationHistory::isLoyaltyAbility));
             case DidntPlayLandThisTurn ignored ->
                     ctx.controllerId() != null && gameData.landsPlayedThisTurn(ctx.controllerId()) == 0;
             case ControllerPlayedAtLeastLandsThisTurn c ->
@@ -2220,8 +2222,7 @@ public class ConditionEvaluationService {
                     ctx.sourcePermanentId() != null
                             && gameData.permanentsExertedThisTurn.contains(ctx.sourcePermanentId());
             case SourceAttackedBattleThisTurn ignored ->
-                    ctx.sourcePermanentId() != null
-                            && gameData.permanentsThatAttackedBattlesThisTurn.contains(ctx.sourcePermanentId());
+                    AttackHistory.attackedBattle(gameData.turnHistory(), ctx.sourcePermanentId());
             case SourceAttackingPlayer ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
                 yield source != null && source.isAttacking() && source.getAttackTarget() != null
@@ -2245,8 +2246,7 @@ public class ConditionEvaluationService {
                                     .getOrDefault(ctx.sourcePermanentId(), java.util.Set.of())
                                     .contains(c.color());
             case SourceWasBlockedThisTurn ignored ->
-                    ctx.sourcePermanentId() != null
-                            && gameData.creaturesBlockedThisTurn.contains(ctx.sourcePermanentId());
+                    BlockHistory.wasBlocked(gameData.turnHistory(), ctx.sourcePermanentId());
             case SourceAttackedThisCombat ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
                 yield source != null && source.isAttackedThisCombat();
@@ -3661,16 +3661,10 @@ public class ConditionEvaluationService {
         if (afraidOfEntry) {
             return true;
         }
-        if (gameData.playersAfraidOfControllerAfterAttackThisTurn
-                .getOrDefault(controllerId, Set.of()).contains(targetPlayerId)) {
-            return true;
-        }
-
-        return gameData.playerBattlefields.getOrDefault(controllerId, List.of()).stream()
-                .filter(permanent -> isAfraidOfPermanent(permanent))
-                .anyMatch(permanent -> gameData.playersAttackedThisTurn
-                        .getOrDefault(permanent.getId(), Set.of())
-                        .contains(targetPlayerId));
+        // A Horror, Nightmare, enchantment or face-down creature the controller controlled attacked them, as it was
+        // declared, whatever happened to it since (an attack on a planeswalker or battle scares no one).
+        return AttackHistory.playerAttackedWith(gameData.turnHistory(), targetPlayerId, controllerId,
+                this::isAfraidOfAttacker);
     }
 
     private boolean isAfraidOfCard(Card card) {
@@ -3679,9 +3673,12 @@ public class ConditionEvaluationService {
                 || card.getSubtypes().contains(CardSubtype.NIGHTMARE));
     }
 
-    private boolean isAfraidOfPermanent(Permanent permanent) {
-        return (permanent.isFaceDown() && permanent.getFaceDownCardTypes().contains(CardType.CREATURE))
-                || isAfraidOfCard(permanent.getCard());
+    /** Whether an attacker, as it was declared, makes the player it attacked afraid of its controller. */
+    private boolean isAfraidOfAttacker(Permanent declared) {
+        Card card = declared.getCard();
+        return declared.isFaceDown() || card.hasType(CardType.ENCHANTMENT)
+                || card.getSubtypes().contains(CardSubtype.HORROR)
+                || card.getSubtypes().contains(CardSubtype.NIGHTMARE);
     }
 
     private boolean activePlayerControlsMatchingPermanent(GameData gameData, ConditionContext ctx, PermanentPredicate filter) {

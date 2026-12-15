@@ -1,9 +1,9 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 /**
- * The controller declared at least {@code minimum} attacking creatures this turn,
- * counted cumulatively across every combat phase of the turn (tracked via
- * {@code gameData.creaturesAttackedWithThisTurn}). Used by Windbrisk Heights.
+ * The controller attacked with at least {@code minimum} different creatures this turn, across every
+ * combat phase of the turn; a creature declared as an attacker in two combats counts once (read from
+ * {@code AttackHistory.creaturesAttackedWith}). Used by Windbrisk Heights.
  */
 public record AttackedWithCreaturesThisTurn(int minimum) implements Condition {
 

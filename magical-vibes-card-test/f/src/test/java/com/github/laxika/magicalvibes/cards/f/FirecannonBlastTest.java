@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
@@ -53,7 +54,7 @@ class FirecannonBlastTest extends BaseCardTest {
         harness.addToBattlefield(player2, new AirElemental());
 
         // Simulate having attacked this turn
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         UUID targetId = harness.getPermanentId(player2, "Air Elemental");
         harness.castAndResolveSorcery(player1, 0, targetId);
@@ -71,7 +72,7 @@ class FirecannonBlastTest extends BaseCardTest {
         harness.addToBattlefield(player2, new AirElemental());
 
         // Opponent attacked, not the caster
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
 
         UUID targetId = harness.getPermanentId(player2, "Air Elemental");
         harness.castAndResolveSorcery(player1, 0, targetId);
@@ -93,7 +94,7 @@ class FirecannonBlastTest extends BaseCardTest {
         harness.castSorcery(player1, 0, targetId);
 
         // Raid becomes active after casting but before resolution
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         harness.passBothPriorities();
 
@@ -107,7 +108,7 @@ class FirecannonBlastTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FirecannonBlast()));
         harness.addMana(player1, ManaColor.RED, 3);
         var target = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         harness.castAndResolveSorcery(player1, 0, target.getId());
 
@@ -136,7 +137,7 @@ class FirecannonBlastTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 3);
         var target = harness.addToBattlefieldAndReturn(player1, new ColossalDreadmaw());
         harness.castAndResolveInstant(player1, 0, target.getId());
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         harness.castAndResolveSorcery(player1, 0, target.getId());
 

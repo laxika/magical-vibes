@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.TurnHistoryFixtures;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 
@@ -444,12 +445,13 @@ class BattlefieldPlacementServiceTest {
     @Test
     @DisplayName("Raid conditional applies counters only when the controller attacked this turn")
     void raidConditionalCounters() {
+        gd.activePlayerId = player1Id;
         Permanent entering = enteringWithEffect(new ConditionalEffect(new Raid(),
                 new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(1))));
         putPermanentOntoBattlefield(service, gd, player1Id, entering);
         assertThat(entering.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
-        gd.playersDeclaredAttackersThisTurn.add(player1Id);
+        CombatHistoryFixtures.attacked(gd, player1Id);
         Permanent enteringAfterRaid = enteringWithEffect(new ConditionalEffect(new Raid(),
                 new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(1))));
         putPermanentOntoBattlefield(service, gd, player1Id, enteringAfterRaid);

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.k;
 
 
+import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -504,12 +505,13 @@ class KarnLiberatedTest extends BaseCardTest {
             castEarlierThisTurn(gd, player1.getId(), new GrizzlyBears());
 
             harness.activateAbility(player1, 0, 2, null, null);
-            assertThat(gd.playersWhoActivatedLoyaltyAbilityThisTurn).contains(player1.getId());
+            assertThat(ActivationHistory.activatedBy(gd.turnHistory(), player1.getId(),
+                    ActivationHistory.ability(ActivationHistory::isLoyaltyAbility))).isTrue();
             harness.passBothPriorities();
             harness.skipMulligan();
 
             assertThat(gd.turnNumber).isEqualTo(1);
-            assertThat(gd.playersWhoActivatedLoyaltyAbilityThisTurn).isEmpty();
+            assertThat(ActivationHistory.activations(gd.turnHistory())).isEmpty();
             assertThat(gd.combatPhasesThisTurn).isZero();
             assertThat(gd.endStepsThisTurn).isZero();
             assertThat(gd.lifeLostThisTurn).isEmpty();

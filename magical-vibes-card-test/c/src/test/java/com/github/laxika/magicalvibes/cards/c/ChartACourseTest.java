@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.model.Card;
@@ -41,7 +42,7 @@ class ChartACourseTest extends BaseCardTest {
     void attacked_noDiscard() {
 
         // Mark player1 as having attacked this turn
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         harness.castFromHand(player1, new ChartACourse(), "{1}{U}");
         harness.passBothPriorities();
@@ -62,7 +63,7 @@ class ChartACourseTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         // Mark player1 as having attacked this turn
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         harness.castAndResolveSorcery(player1, 0, 0);
 
@@ -76,7 +77,7 @@ class ChartACourseTest extends BaseCardTest {
     void goesToGraveyardAfterResolution() {
 
         // Attacked so no discard interaction needed
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         harness.castFromHand(player1, new ChartACourse(), "{1}{U}");
         harness.passBothPriorities();
@@ -87,7 +88,7 @@ class ChartACourseTest extends BaseCardTest {
     @Test
     @DisplayName("An opponent attacking does not waive the controller's discard")
     void opponentsAttackDoesNotPreventDiscard() {
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
         harness.setLibrary(player1, List.of(new Opt(), new Opt()));
 
         harness.castFromHand(player1, new ChartACourse(), "{1}{U}");

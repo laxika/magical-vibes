@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.combat.attack;
 
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
+import com.github.laxika.magicalvibes.model.rules.AttackEvent;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
@@ -1222,6 +1225,45 @@ class CombatAttackServiceTest extends BaseCardTest {
         @Override
         public boolean appliesToAttackTarget(UUID sourceControllerId, UUID attackTargetId) {
             return counted.contains(attackTargetId);
+        }
+    }
+
+    @Nested
+    @DisplayName("Recording the declaration in the turn history")
+    class TurnHistoryOfAttacks {
+
+        @Test
+        @CardUsed(JaceBeleren.class)
+        @DisplayName("An attack on a planeswalker records it with its controller and is no attack on that player")
+        void planeswalkerAttackRecordsTheAttackedPermanent() {
+            Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+            Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
+            enterDeclareAttackers();
+
+            declare(List.of(index(bears)), Map.of(index(bears), planeswalker.getId()));
+
+            AttackEvent declaration = AttackHistory.declarations(gd.turnHistory()).findFirst().orElseThrow();
+            assertThat(declaration.attackedPermanents().get(planeswalker.getId()))
+                    .isEqualTo(new AttackEvent.AttackedPermanent(player2.getId(), true, false));
+            assertThat(AttackHistory.attacked(gd.turnHistory(), player1.getId())).isTrue();
+            assertThat(AttackHistory.playersAttackedBy(gd.turnHistory(), bears.getId())).isEmpty();
+            assertThat(AttackHistory.playersWhoAttackedPlayerOrPlaneswalker(gd.turnHistory(), player2.getId()))
+                    .containsExactly(player1.getId());
+        }
+
+        @Test
+        @CardUsed(com.github.laxika.magicalvibes.cards.c.ChangelingOutcast.class)
+        @DisplayName("A changeling is declared as every creature type (CR 702.73a)")
+        void changelingIsDeclaredAsEveryCreatureType() {
+            Permanent changeling = addCreatureReady(player1, new com.github.laxika.magicalvibes.cards.c.ChangelingOutcast());
+            enterDeclareAttackers();
+
+            declare(List.of(index(changeling)));
+
+            assertThat(AttackHistory.countAttackersDeclaredBy(gd.turnHistory(), player1.getId(),
+                    declared -> declared.getCard().getSubtypes().contains(CardSubtype.GOBLIN))).isEqualTo(1);
+            assertThat(AttackHistory.playersAttackedBy(gd.turnHistory(), changeling.getId()))
+                    .containsExactly(player2.getId());
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -132,7 +133,8 @@ class WarriorsStandTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         attacker.setAttacking(true);
         attacker.setAttackTarget(player2.getId());
-        gd.recordAttackAgainstPlayer(attacker.getId(), player2.getId());
+        CombatHistoryFixtures.attackedPlayerWith(gd, player1.getId(), player2.getId(), attacker);
+        gd.playersAttackedThisCombat.add(player2.getId());
         attacker.setAttacking(false);
         attacker.setAttackTarget(null);
 

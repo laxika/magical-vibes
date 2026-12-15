@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.j.JungleDelver;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -164,7 +165,7 @@ class HeartlessPillageTest extends BaseCardTest {
     @DisplayName("Opponent attacking does not enable raid for caster")
     void opponentAttackingDoesNotEnableRaid() {
         harness.setHand(player2, List.of(new ColossalDreadmaw(), new JungleDelver()));
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
         castHeartlessPillage();
         harness.passBothPriorities();
 
@@ -239,7 +240,7 @@ class HeartlessPillageTest extends BaseCardTest {
     }
 
     private void markAttackedThisTurn() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
     }
 
     private void castHeartlessPillage() {

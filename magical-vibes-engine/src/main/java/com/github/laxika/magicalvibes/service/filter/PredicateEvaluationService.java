@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.filter;
 
+import com.github.laxika.magicalvibes.model.rules.BlockHistory;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
+import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
 import com.github.laxika.magicalvibes.model.filter.CardHasChosenSpellColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasCounterInExilePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsSuspendedPredicate;
@@ -1725,7 +1728,8 @@ public class PredicateEvaluationService {
                     gameData != null && gameData.activatedAbilityUsesThisTurn.containsKey(permanent.getId());
             case ControllerActivatedArtifactAbilityThisTurnPredicate ignored ->
                     gameData != null && sourceControllerId != null
-                            && gameData.playersWhoActivatedArtifactAbilityThisTurn.contains(sourceControllerId);
+                            && ActivationHistory.activatedBy(gameData.turnHistory(), sourceControllerId,
+                            ActivationHistory.ofArtifact());
             case PermanentHasKeywordPredicate hasKeywordPredicate -> {
                 if (hasKeywordPredicate.printedOnly()) {
                     yield hasPrintedKeyword(permanent, hasKeywordPredicate.keyword());
@@ -2293,9 +2297,9 @@ public class PredicateEvaluationService {
                             && permanent.isAttacking()
                             && !isBlocked(gameData, permanent);
             case PermanentBlockedOrWasBlockedThisTurnPredicate ignored ->
-                    gameData != null && gameData.combatBlockOpponentIdsThisTurn.containsKey(permanent.getId());
+                    gameData != null && BlockHistory.blockedOrWasBlocked(gameData.turnHistory(), permanent.getId());
             case PermanentBlockedThisTurnPredicate ignored ->
-                    gameData != null && gameData.combatOpponentIdsBlockedByThisTurn.containsKey(permanent.getId());
+                    gameData != null && BlockHistory.blocked(gameData.turnHistory(), permanent.getId());
             case PermanentBlockedOrWasBlockedBySubtypeThisTurnPredicate p -> {
                 if (gameData == null) {
                     yield false;
@@ -3258,9 +3262,8 @@ public class PredicateEvaluationService {
                     }
                 }
                 yield sourcePermanentId != null
-                        && gameData.creaturesBlockedThisTurn.contains(permanent.getId())
-                        && gameData.combatBlockOpponentIdsThisTurn
-                                .getOrDefault(permanent.getId(), java.util.Set.of())
+                        && BlockHistory.wasBlocked(gameData.turnHistory(), permanent.getId())
+                        && BlockHistory.combatOpponents(gameData.turnHistory(), permanent.getId())
                                 .contains(sourcePermanentId);
             }
             case PermanentBlockingSourcePredicate blockingPredicate
@@ -3620,8 +3623,7 @@ public class PredicateEvaluationService {
                 if (sourceControllerId == null || gameData == null) {
                     yield false;
                 }
-                Set<UUID> attackedPlayers = gameData.playersAttackedThisTurn.get(permanent.getId());
-                yield attackedPlayers != null && attackedPlayers.contains(sourceControllerId);
+                yield AttackHistory.attackedPlayer(gameData.turnHistory(), permanent.getId(), sourceControllerId);
             }
             case PermanentTruePredicate ignored ->
                     true;

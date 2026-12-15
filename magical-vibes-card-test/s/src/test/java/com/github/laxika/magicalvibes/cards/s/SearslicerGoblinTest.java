@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -17,7 +18,7 @@ class SearslicerGoblinTest extends BaseCardTest {
     @Test
     void createsGoblinTokenAtEndStepAfterAttacking() {
         harness.addToBattlefield(player1, new SearslicerGoblin());
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         advanceToEndStep(player1);
 
@@ -45,7 +46,7 @@ class SearslicerGoblinTest extends BaseCardTest {
     @Test
     void opponentAttackDoesNotEnableRaid() {
         harness.addToBattlefield(player1, new SearslicerGoblin());
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
 
         advanceToEndStep(player1);
 
@@ -55,7 +56,7 @@ class SearslicerGoblinTest extends BaseCardTest {
     @Test
     void doesNotTriggerDuringOpponentsEndStepEvenWithRaidEnabled() {
         harness.addToBattlefield(player1, new SearslicerGoblin());
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         advanceToEndStep(player2);
 
@@ -66,7 +67,7 @@ class SearslicerGoblinTest extends BaseCardTest {
     void eachCopyCreatesOneToken() {
         harness.addToBattlefield(player1, new SearslicerGoblin());
         harness.addToBattlefield(player1, new SearslicerGoblin());
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
@@ -76,7 +77,7 @@ class SearslicerGoblinTest extends BaseCardTest {
 
     @Test
     void triggersEvenIfGoblinEnteredAfterTheAttack() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         harness.addToBattlefield(player1, new SearslicerGoblin());
 
         advanceToEndStep(player1);
@@ -87,7 +88,7 @@ class SearslicerGoblinTest extends BaseCardTest {
     @Test
     void triggeredAbilityResolvesAfterSourceLeavesBattlefield() {
         harness.addToBattlefield(player1, new SearslicerGoblin());
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(player1, TurnStep.END_STEP);

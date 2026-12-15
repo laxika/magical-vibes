@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.q;
 
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.cards.b.BraveTheSands;
 import com.github.laxika.magicalvibes.cards.s.SummitProwler;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -38,7 +39,7 @@ class QalSismaBehemothTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
 
-        assertThat(gd.creaturesAttackedCountThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(AttackHistory.attacksBy(gd.turnHistory(), player1.getId())).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 
@@ -95,7 +96,7 @@ class QalSismaBehemothTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0, 1));
 
-        assertThat(gd.creaturesAttackedCountThisTurn.get(player1.getId())).isEqualTo(2);
+        assertThat(AttackHistory.attacksBy(gd.turnHistory(), player1.getId())).hasSize(2);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 

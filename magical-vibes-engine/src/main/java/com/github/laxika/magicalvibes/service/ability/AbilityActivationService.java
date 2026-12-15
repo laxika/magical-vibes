@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.effect.GrantExtraLoyaltyActivationToPlaneswalkersEffect;
 import com.github.laxika.magicalvibes.model.effect.GuardianAngelPermissionEffect;
@@ -4674,10 +4676,6 @@ public class AbilityActivationService {
                     "Exiling any number of graveyard cards or a whole graveyard is not an activation cost");
         }
 
-        if (ability.isExhaustAbility()) {
-            gameData.playersWhoActivatedExhaustAbilityThisTurn.add(playerId);
-        }
-
         ExileCardsFromGraveyardCost exileXGraveyardCost = abilityEffects.stream()
                 .filter(ExileCardsFromGraveyardCost.class::isInstance)
                 .map(ExileCardsFromGraveyardCost.class::cast)
@@ -7643,15 +7641,6 @@ public class AbilityActivationService {
         recordAbilityActivationUse(gameData, permanent, abilityIndex, ability, xValue);
         castingCostService.recordActivatedAbilityCostReductionUse(
                 gameData, player.getId(), permanent, ability, targetId, targetIds);
-        if (ability.isEquipAbility()) {
-            gameData.playersWhoActivatedEquipAbilityThisTurn.add(player.getId());
-        }
-        if (ability.isPowerUpAbility()) {
-            gameData.playersWhoActivatedPowerUpAbilityThisTurn.add(player.getId());
-        }
-        if (gameQueryService.isArtifact(gameData, permanent)) {
-            gameData.playersWhoActivatedArtifactAbilityThisTurn.add(player.getId());
-        }
         activatedAbilityExecutionService.completeActivationAfterCosts(
                 gameData, player, permanent, ability, abilityEffects, xValue, targetId, targetZone, nonTargeting,
                 targetIds, damageAssignments, sacrificedCardIds);
@@ -7682,15 +7671,6 @@ public class AbilityActivationService {
         recordAbilityActivationUse(gameData, permanent, abilityIndex, ability, xValue);
         castingCostService.recordActivatedAbilityCostReductionUse(
                 gameData, player.getId(), permanent, ability, targetId, targetIds);
-        if (ability.isEquipAbility()) {
-            gameData.playersWhoActivatedEquipAbilityThisTurn.add(player.getId());
-        }
-        if (ability.isPowerUpAbility()) {
-            gameData.playersWhoActivatedPowerUpAbilityThisTurn.add(player.getId());
-        }
-        if (gameQueryService.isArtifact(gameData, permanent)) {
-            gameData.playersWhoActivatedArtifactAbilityThisTurn.add(player.getId());
-        }
         if (chosenCostPermanentIds == null || chosenCostPermanentIds.isEmpty()) {
             activatedAbilityExecutionService.completeActivationAfterCosts(
                     gameData, player, permanent, ability, abilityEffects, xValue, targetId, targetZone,
@@ -7739,15 +7719,6 @@ public class AbilityActivationService {
         recordAbilityActivationUse(gameData, permanent, abilityIndex, ability, xValue);
         castingCostService.recordActivatedAbilityCostReductionUse(
                 gameData, player.getId(), permanent, ability, targetId, targetIds);
-        if (ability.isEquipAbility()) {
-            gameData.playersWhoActivatedEquipAbilityThisTurn.add(player.getId());
-        }
-        if (ability.isPowerUpAbility()) {
-            gameData.playersWhoActivatedPowerUpAbilityThisTurn.add(player.getId());
-        }
-        if (gameQueryService.isArtifact(gameData, permanent)) {
-            gameData.playersWhoActivatedArtifactAbilityThisTurn.add(player.getId());
-        }
         activatedAbilityExecutionService.completeActivationAfterCosts(
                 gameData, player, permanent, ability, abilityEffects, xValue, targetId, targetZone,
                 nonTargeting, targetIds, damageAssignments, List.of(), List.of(), discardedCardSnapshot,
@@ -7763,15 +7734,6 @@ public class AbilityActivationService {
         recordAbilityActivationUse(gameData, permanent, abilityIndex, ability, xValue);
         castingCostService.recordActivatedAbilityCostReductionUse(
                 gameData, player.getId(), permanent, ability, targetId, targetIds);
-        if (ability.isEquipAbility()) {
-            gameData.playersWhoActivatedEquipAbilityThisTurn.add(player.getId());
-        }
-        if (ability.isPowerUpAbility()) {
-            gameData.playersWhoActivatedPowerUpAbilityThisTurn.add(player.getId());
-        }
-        if (gameQueryService.isArtifact(gameData, permanent)) {
-            gameData.playersWhoActivatedArtifactAbilityThisTurn.add(player.getId());
-        }
         activatedAbilityExecutionService.completeActivationAfterCosts(
                 gameData, player, permanent, ability, abilityEffects, xValue, targetId, targetZone,
                 nonTargeting, targetIds, damageAssignments, List.of(), discardedCardSnapshot,
@@ -8703,7 +8665,7 @@ public class AbilityActivationService {
                 }
             }
             if (ability.getTimingRestriction() == ActivationTimingRestriction.RAID) {
-                if (!gameData.playersDeclaredAttackersThisTurn.contains(playerId)) {
+                if (!AttackHistory.attacked(gameData.turnHistory(), playerId)) {
                     throw new IllegalStateException("Raid — activate only if you attacked this turn");
                 }
             }
@@ -8862,7 +8824,7 @@ public class AbilityActivationService {
             }
         }
         if (ability.getTimingRestriction() == ActivationTimingRestriction.RAID) {
-            if (!gameData.playersDeclaredAttackersThisTurn.contains(playerId)) {
+            if (!AttackHistory.attacked(gameData.turnHistory(), playerId)) {
                 throw new IllegalStateException("Raid — activate only if you attacked this turn");
             }
         }
@@ -8951,7 +8913,8 @@ public class AbilityActivationService {
     }
 
     private void validateSparkCost(GameData gameData, UUID playerId, ActivatedAbility ability) {
-        if (gameData.playersWhoActivatedSparkAbilityThisTurn.contains(playerId)) {
+        if (ActivationHistory.activatedBy(gameData.turnHistory(), playerId,
+                ActivationHistory.ability(ActivatedAbility::isSparkAbility))) {
             throw new IllegalStateException("Only one spark ability may be activated per turn");
         }
         if (!playerId.equals(gameData.activePlayerId)
@@ -9009,7 +8972,6 @@ public class AbilityActivationService {
             gameData.reportCountersRemoved(permanent);
         }
         permanent.setLoyaltyActivationsThisTurn(permanent.getLoyaltyActivationsThisTurn() + 1);
-        gameData.playersWhoActivatedLoyaltyAbilityThisTurn.add(playerId);
     }
 
     private void paySparkCost(GameData gameData, UUID playerId, ActivatedAbility ability) {
@@ -9022,7 +8984,6 @@ public class AbilityActivationService {
                 : sparkCost;
         gameData.playerSparkCounters.put(playerId,
                 gameData.playerSparkCounters.getOrDefault(playerId, 0) + change);
-        gameData.playersWhoActivatedSparkAbilityThisTurn.add(playerId);
     }
 
     private int minimumWaterbendTaps(GameData gameData, UUID playerId, Permanent source,

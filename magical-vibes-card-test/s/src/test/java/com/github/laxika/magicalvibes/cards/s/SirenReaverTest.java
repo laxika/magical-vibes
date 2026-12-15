@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -17,7 +18,7 @@ class SirenReaverTest extends BaseCardTest {
     @Test
     @DisplayName("Costs {1} less to cast after attacking this turn")
     void costsLessAfterAttacking() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         harness.castFromHand(player1, new SirenReaver(), "{2}{U}");
 
@@ -44,7 +45,7 @@ class SirenReaverTest extends BaseCardTest {
     @Test
     @DisplayName("An opponent's attack does not reduce the casting cost")
     void opponentsAttackDoesNotEnableRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new SirenReaver(), "{2}{U}"))
                 .isInstanceOf(IllegalStateException.class);
@@ -55,7 +56,7 @@ class SirenReaverTest extends BaseCardTest {
     @Test
     @DisplayName("Raid does not remove the blue mana requirement")
     void raidStillRequiresBlueMana() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new SirenReaver(), "{3}"))
                 .isInstanceOf(IllegalStateException.class);
@@ -66,7 +67,7 @@ class SirenReaverTest extends BaseCardTest {
     @Test
     @DisplayName("A Siren Reaver on the battlefield does not provide an additional reduction")
     void battlefieldCopyDoesNotAddAnotherReduction() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         harness.addToBattlefield(player1, new SirenReaver());
         harness.setHand(player1, List.of(new SirenReaver()));
         harness.addMana(player1, ManaColor.BLUE, 1);

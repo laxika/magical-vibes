@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.s.SunCrestedPterodon;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -100,7 +101,7 @@ class DeadeyeRigHaulerTest extends BaseCardTest {
     @DisplayName("An opponent's attack does not satisfy Raid")
     void opponentsAttackDoesNotSatisfyRaid() {
         addPterodon(player2);
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
         castDeadeyeRigHauler();
 
         harness.passBothPriorities();
@@ -167,7 +168,7 @@ class DeadeyeRigHaulerTest extends BaseCardTest {
     }
 
     private void markAttackedThisTurn() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
     }
 
     private void castDeadeyeRigHauler() {

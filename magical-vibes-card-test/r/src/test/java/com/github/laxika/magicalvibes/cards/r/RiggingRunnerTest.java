@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.j.JungleDelver;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -92,7 +93,7 @@ class RiggingRunnerTest extends BaseCardTest {
     @DisplayName("Opponent attacking does not count for your raid")
     void opponentAttackDoesNotCountForRaid() {
         // Only opponent attacked — player1's raid should not be met
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
         harness.setHand(player1, List.of(new RiggingRunner()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -146,6 +147,6 @@ class RiggingRunnerTest extends BaseCardTest {
     }
 
     private void markAttackedThisTurn() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
     }
 }

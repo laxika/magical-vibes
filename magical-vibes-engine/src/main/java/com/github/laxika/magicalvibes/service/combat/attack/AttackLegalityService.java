@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.combat.attack;
 
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 
@@ -582,9 +583,7 @@ public class AttackLegalityService {
         if (!hasRestriction) {
             return false;
         }
-        return gameData.playersAttackedThisTurn
-                .getOrDefault(attacker.getId(), Set.of())
-                .contains(targetId);
+        return AttackHistory.attackedPlayer(gameData.turnHistory(), attacker.getId(), targetId);
     }
 
     private boolean isAttackTargetRestricted(GameData gameData, Permanent target) {

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -17,7 +18,7 @@ class MarduHordechiefTest extends BaseCardTest {
     @Test
     @DisplayName("Raid creates a 1/1 white Warrior token when Mardu Hordechief enters")
     void raidCreatesWarriorToken() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         castMarduHordechief();
         harness.passBothPriorities();
@@ -46,7 +47,7 @@ class MarduHordechiefTest extends BaseCardTest {
     @Test
     @DisplayName("An opponent attacking does not satisfy your raid condition")
     void opponentsAttackDoesNotEnableRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
 
         castMarduHordechief();
         harness.passBothPriorities();
@@ -59,7 +60,7 @@ class MarduHordechiefTest extends BaseCardTest {
     @Test
     @DisplayName("Raid creates the token only when the triggered ability resolves")
     void tokenCreationUsesTheStack() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         castMarduHordechief();
         harness.passBothPriorities();
@@ -81,7 +82,7 @@ class MarduHordechiefTest extends BaseCardTest {
     @Test
     @DisplayName("Entering without being cast still triggers raid")
     void enteringWithoutCastingTriggersRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         harness.enterBattlefieldAndReturn(player1, new MarduHordechief());
         harness.passBothPriorities();

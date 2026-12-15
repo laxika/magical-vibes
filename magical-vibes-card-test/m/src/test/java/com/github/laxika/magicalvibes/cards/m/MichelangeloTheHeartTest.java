@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.r.RelentlessAssault;
@@ -22,7 +23,7 @@ class MichelangeloTheHeartTest extends BaseCardTest {
     void raidPutsCounterOnTargetCreatureAndCreatesFoodAtPostcombatMain() {
         harness.addToBattlefield(player1, new MichelangeloTheHeart());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         advanceToPostcombatMain(player1);
 
@@ -52,7 +53,7 @@ class MichelangeloTheHeartTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MichelangeloTheHeart());
         Permanent ownTarget = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent ownForest = harness.addToBattlefieldAndReturn(player1, new Forest());
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         advanceToPostcombatMain(player1);
 
@@ -67,7 +68,7 @@ class MichelangeloTheHeartTest extends BaseCardTest {
     @Test
     void doesNotTriggerDuringOpponentsSecondMainPhase() {
         harness.addToBattlefield(player1, new MichelangeloTheHeart());
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
 
         advanceToPostcombatMain(player2);
 
@@ -80,7 +81,7 @@ class MichelangeloTheHeartTest extends BaseCardTest {
     void illegalTargetPreventsFoodCreationToo() {
         harness.addToBattlefield(player1, new MichelangeloTheHeart());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         advanceToPostcombatMain(player1);
         harness.handlePermanentChosen(player1, target.getId());
 
@@ -95,7 +96,7 @@ class MichelangeloTheHeartTest extends BaseCardTest {
     @Test
     void createdFoodCanBeSacrificedForThreeLife() {
         Permanent michelangelo = harness.addToBattlefieldAndReturn(player1, new MichelangeloTheHeart());
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         advanceToPostcombatMain(player1);
         harness.handlePermanentChosen(player1, michelangelo.getId());
         harness.passBothPriorities();
@@ -117,7 +118,7 @@ class MichelangeloTheHeartTest extends BaseCardTest {
     @Test
     void doesNotTriggerAgainAtThirdMainPhase() {
         Permanent michelangelo = harness.addToBattlefieldAndReturn(player1, new MichelangeloTheHeart());
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         advanceToPostcombatMain(player1);
         harness.handlePermanentChosen(player1, michelangelo.getId());
         harness.passBothPriorities();

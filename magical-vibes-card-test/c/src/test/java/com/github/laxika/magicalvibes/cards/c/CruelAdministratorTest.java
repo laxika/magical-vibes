@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -33,7 +34,7 @@ class CruelAdministratorTest extends BaseCardTest {
 
     @Test
     void opponentsAttackDoesNotEnableRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
 
         Permanent administrator = castAdministrator(false);
 
@@ -85,7 +86,7 @@ class CruelAdministratorTest extends BaseCardTest {
 
     private Permanent castAdministrator(boolean raid) {
         if (raid) {
-            gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+            CombatHistoryFixtures.attacked(gd, player1.getId());
         }
         harness.castFromHand(player1, new CruelAdministrator(), "{3}{B}{R}");
         harness.passBothPriorities();

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -16,7 +17,7 @@ class MidnightSnackTest extends BaseCardTest {
     @DisplayName("Raid creates a Food token at the beginning of the controller's end step")
     void raidCreatesFoodToken() {
         harness.addToBattlefield(player1, new MidnightSnack());
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -71,8 +72,8 @@ class MidnightSnackTest extends BaseCardTest {
     @DisplayName("Raid does not trigger during the opponent's end step")
     void raidDoesNotTriggerOnOpponentsEndStep() {
         harness.addToBattlefield(player1, new MidnightSnack());
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -103,7 +104,7 @@ class MidnightSnackTest extends BaseCardTest {
     @DisplayName("Food gained in response counts when Midnight Snack's ability resolves")
     void foodLifeGainInResponseCountsAtResolution() {
         harness.addToBattlefield(player1, new MidnightSnack());
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();

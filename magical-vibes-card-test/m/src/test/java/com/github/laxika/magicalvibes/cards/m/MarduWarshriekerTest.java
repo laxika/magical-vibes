@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -14,7 +15,7 @@ class MarduWarshriekerTest extends BaseCardTest {
 
     @Test
     void raidAddsOneManaOfEachMarduColor() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         castMarduWarshrieker();
         harness.passBothPriorities();
@@ -39,7 +40,7 @@ class MarduWarshriekerTest extends BaseCardTest {
 
     @Test
     void raidAddsManaEvenIfWarshriekerDiesBeforeResolution() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         castMarduWarshrieker();
         harness.passBothPriorities();
@@ -57,7 +58,7 @@ class MarduWarshriekerTest extends BaseCardTest {
 
     @Test
     void opponentAttackingDoesNotEnableRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
 
         castMarduWarshrieker();
         harness.passBothPriorities();
@@ -70,7 +71,7 @@ class MarduWarshriekerTest extends BaseCardTest {
 
     @Test
     void raidManaWaitsForTriggeredAbilityToResolve() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         castMarduWarshrieker();
         harness.passBothPriorities();

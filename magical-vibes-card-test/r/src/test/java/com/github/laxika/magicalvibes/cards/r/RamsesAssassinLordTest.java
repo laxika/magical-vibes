@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.cards.b.BirdsOfParadise;
@@ -42,7 +43,7 @@ class RamsesAssassinLordTest extends BaseCardTest {
     void winsOnlyForQualifyingAssassinAttack() {
         Permanent ramses = addCreatureReady(player1, new RamsesAssassinLord());
         Permanent assassin = addCreatureReady(player1, creature("Assassin", CardSubtype.ASSASSIN));
-        gd.recordAttackAgainstPlayer(assassin.getId(), player2.getId());
+        CombatHistoryFixtures.attackedPlayerWith(gd, player1.getId(), player2.getId(), assassin);
 
         resolveLossTrigger(ramses);
 
@@ -54,7 +55,7 @@ class RamsesAssassinLordTest extends BaseCardTest {
     void nonAssassinAttackDoesNotWin() {
         Permanent ramses = addCreatureReady(player1, new RamsesAssassinLord());
         Permanent attacker = addCreatureReady(player1, creature("Rogue", CardSubtype.ROGUE));
-        gd.recordAttackAgainstPlayer(attacker.getId(), player2.getId());
+        CombatHistoryFixtures.attackedPlayerWith(gd, player1.getId(), player2.getId(), attacker);
 
         resolveLossTrigger(ramses);
 

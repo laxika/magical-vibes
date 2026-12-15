@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.turn;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PlayerControlsMostCreaturesPredicate;
@@ -2212,7 +2213,7 @@ class StepTriggerServiceTest {
                     com.github.laxika.magicalvibes.model.trigger.TriggerOptions.DEFAULT.withInterveningIf(new Raid()),
                     new MayEffect(new GainLifeEffect(1), "Gain life?"));
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
-            gd.playersDeclaredAttackersThisTurn.add(player1Id);
+            CombatHistoryFixtures.attacked(gd, player1Id);
 
             sut.handleEndStepTriggers(gd);
 
@@ -2225,7 +2226,7 @@ class StepTriggerServiceTest {
             Card card = createCardWithName("Raiding Looter");
             card.addTrigger(Triggers.endStep(ActivePlayer.YOU), TriggerOptions.DEFAULT.withInterveningIf(new Raid()), new MayEffect(new GainLifeEffect(1), "Gain life?"));
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
-            // Do NOT add player1Id to playersDeclaredAttackersThisTurn
+            // player1 declared no attackers this turn
 
             sut.handleEndStepTriggers(gd);
 
@@ -2240,7 +2241,7 @@ class StepTriggerServiceTest {
                     com.github.laxika.magicalvibes.model.trigger.TriggerOptions.DEFAULT.withInterveningIf(new Raid()),
                     new GainLifeEffect(1));
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
-            gd.playersDeclaredAttackersThisTurn.add(player1Id);
+            CombatHistoryFixtures.attacked(gd, player1Id);
 
             sut.handleEndStepTriggers(gd);
 
@@ -2259,7 +2260,7 @@ class StepTriggerServiceTest {
                     new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                     "Target must be an opponent"));
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
-            gd.playersDeclaredAttackersThisTurn.add(player1Id);
+            CombatHistoryFixtures.attacked(gd, player1Id);
 
             sut.handleEndStepTriggers(gd);
 
@@ -2283,7 +2284,7 @@ class StepTriggerServiceTest {
                     new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                     "Target must be an opponent"));
             gd.playerBattlefields.get(player1Id).add(new Permanent(card));
-            // Do NOT add player1Id to playersDeclaredAttackersThisTurn
+            // player1 declared no attackers this turn
 
             sut.handleEndStepTriggers(gd);
 

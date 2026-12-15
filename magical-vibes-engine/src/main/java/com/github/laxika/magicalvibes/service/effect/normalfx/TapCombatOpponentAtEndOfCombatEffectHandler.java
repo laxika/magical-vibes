@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -34,8 +35,7 @@ public class TapCombatOpponentAtEndOfCombatEffectHandler implements NormalEffect
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        Set<UUID> blockerIds = gameData.combatBlockOpponentIdsThisTurn
-                .getOrDefault(entry.getSourcePermanentId(), Set.of());
+        Set<UUID> blockerIds = BlockHistory.combatOpponents(gameData.turnHistory(), entry.getSourcePermanentId());
         for (UUID blockerId : blockerIds) {
             tapAndLock(gameData, entry, blockerId);
         }

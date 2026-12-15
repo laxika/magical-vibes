@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.a.AngelOfMercy;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +17,7 @@ class ProteanRaiderTest extends BaseCardTest {
     @Test
     @DisplayName("Raid lets Protean Raider enter as a copy of a creature")
     void copiesCreatureWithRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AngelOfMercy());
         castProteanRaider();
 
@@ -46,7 +47,7 @@ class ProteanRaiderTest extends BaseCardTest {
     @Test
     @DisplayName("An opponent's attack does not satisfy Protean Raider's raid")
     void opponentAttackDoesNotEnableRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
         harness.addToBattlefield(player2, new AngelOfMercy());
         castProteanRaider();
 
@@ -60,7 +61,7 @@ class ProteanRaiderTest extends BaseCardTest {
     @Test
     @DisplayName("Declining the raid copy leaves Protean Raider as itself without triggering")
     void entersNormallyWhenRaidCopyIsDeclined() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         harness.addToBattlefield(player2, new AngelOfMercy());
         castProteanRaider();
 
@@ -76,7 +77,7 @@ class ProteanRaiderTest extends BaseCardTest {
     @Test
     @DisplayName("Raid with no creature to copy lets Protean Raider enter normally")
     void entersNormallyWithRaidAndNoCreatures() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         castProteanRaider();
 
         harness.passBothPriorities();
@@ -89,7 +90,7 @@ class ProteanRaiderTest extends BaseCardTest {
     @Test
     @DisplayName("Raid can copy your own creature without copying its counters or tapped status")
     void copiesOwnCreatureWithoutCountersOrTappedStatus() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         Permanent original = harness.addToBattlefieldAndReturn(player1, new AngelOfMercy());
         original.tap();
         original.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);

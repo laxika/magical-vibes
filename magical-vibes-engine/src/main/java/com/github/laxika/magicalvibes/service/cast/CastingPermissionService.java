@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.OracleData;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -308,7 +309,7 @@ public class CastingPermissionService {
             }
         }
 
-        boolean playerAttackedThisTurn = gameData.playersDeclaredAttackersThisTurn.contains(playerId);
+        boolean playerAttackedThisTurn = AttackHistory.attacked(gameData.turnHistory(), playerId);
         if (!playerAttackedThisTurn) return false;
 
         if (gameData.planechase != null) {
@@ -335,8 +336,8 @@ public class CastingPermissionService {
                     if (effect instanceof OpponentsCantCastSpellsIfAttackedThisTurnEffect restriction
                             && SubjectResolutionService.namesPlayer(perm, pid, playerId, restriction.players())
                             && (!restriction.onlyIfAttackedControllerOrPlaneswalker()
-                            || gameData.playersWhoAttackedPlayerOrPlaneswalkerThisTurn
-                            .getOrDefault(pid, Set.of()).contains(playerId))) {
+                            || AttackHistory.playersWhoAttackedPlayerOrPlaneswalker(gameData.turnHistory(), pid)
+                            .contains(playerId))) {
                         return true;
                     }
                 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.ControlMagic;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -60,7 +61,7 @@ class LazierGoblinTest extends BaseCardTest {
         assertThat(goblin.isMotivated()).isTrue();
         declareAttackers(player1, List.of(0));
 
-        assertThat(gd.creaturesAttackedCountThisTurn.get(player1.getId())).isEqualTo(1);
+        assertThat(AttackHistory.attacksBy(gd.turnHistory(), player1.getId())).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 

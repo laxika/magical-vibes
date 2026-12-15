@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.model.Card;
@@ -21,7 +22,7 @@ class GutlessPlundererTest extends BaseCardTest {
     @Test
     @DisplayName("Raid offers the top three cards and keeps the chosen card on top")
     void raidKeepsChosenCardOnTopAndGravesTheRest() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         Card chosen = new Forest();
         Card restOne = new GutlessPlunderer();
         Card restTwo = new GutlessPlunderer();
@@ -41,7 +42,7 @@ class GutlessPlundererTest extends BaseCardTest {
     @Test
     @DisplayName("Declining the raid choice puts all three cards into the graveyard")
     void decliningGravesAllLookedAtCards() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         Card first = new Forest();
         Card second = new GutlessPlunderer();
         Card third = new GutlessPlunderer();
@@ -74,7 +75,7 @@ class GutlessPlundererTest extends BaseCardTest {
     @Test
     @DisplayName("Raid can keep a non-top card without disturbing the rest of the library")
     void keepsThirdCardAboveUntouchedLibrary() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         Card first = new Forest();
         Card second = new Forest();
         Card chosen = new GutlessPlunderer();
@@ -95,7 +96,7 @@ class GutlessPlundererTest extends BaseCardTest {
     @Test
     @DisplayName("Declining raid leaves cards below the top three untouched")
     void decliningDoesNotMillBeyondThreeCards() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         Card first = new Forest();
         Card second = new GutlessPlunderer();
         Card third = new Forest();
@@ -114,7 +115,7 @@ class GutlessPlundererTest extends BaseCardTest {
     @Test
     @DisplayName("Raid looks at all available cards when the library has fewer than three")
     void shortLibraryStillAllowsChoosingACard() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         Card first = new Forest();
         Card chosen = new GutlessPlunderer();
         harness.setLibrary(player1, List.of(first, chosen));
@@ -131,7 +132,7 @@ class GutlessPlundererTest extends BaseCardTest {
     @Test
     @DisplayName("Raid allows putting the sole library card into the graveyard")
     void singleCardLibraryCanBeDeclined() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         Card onlyCard = new Forest();
         harness.setLibrary(player1, List.of(onlyCard));
 
@@ -147,7 +148,7 @@ class GutlessPlundererTest extends BaseCardTest {
     @Test
     @DisplayName("Raid with an empty library completes without a choice")
     void emptyLibraryDoesNotRequireAChoice() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         harness.setLibrary(player1, List.of());
 
         castPlunderer();
@@ -163,7 +164,7 @@ class GutlessPlundererTest extends BaseCardTest {
     @Test
     @DisplayName("An opponent's attack does not satisfy raid")
     void opponentsAttackDoesNotEnableRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
         List<Card> library = List.of(new Forest(), new GutlessPlunderer(), new Forest());
         harness.setLibrary(player1, library);
 
@@ -179,7 +180,7 @@ class GutlessPlundererTest extends BaseCardTest {
     @Test
     @DisplayName("Raid triggers when Gutless Plunderer enters without being cast")
     void noncastEntryTriggersRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         Card onlyCard = new Forest();
         harness.setLibrary(player1, List.of(onlyCard));
 

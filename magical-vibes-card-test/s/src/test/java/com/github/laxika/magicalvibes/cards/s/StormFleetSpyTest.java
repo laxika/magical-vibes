@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -60,7 +61,7 @@ class StormFleetSpyTest extends BaseCardTest {
     @Test
     @DisplayName("An opponent attacking does not satisfy the controller's raid condition")
     void opponentAttackingDoesNotEnableRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
         castStormFleetSpy();
         int handSizeAfterCast = gd.playerHands.get(player1.getId()).size();
         harness.passBothPriorities();
@@ -109,7 +110,7 @@ class StormFleetSpyTest extends BaseCardTest {
     }
 
     private void markAttackedThisTurn() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
     }
 
     private void castStormFleetSpy() {

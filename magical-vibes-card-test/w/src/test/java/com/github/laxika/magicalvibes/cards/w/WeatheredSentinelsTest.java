@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -67,7 +69,8 @@ class WeatheredSentinelsTest extends BaseCardTest {
     @DisplayName("An attack in the current turn does not qualify as an attack during the last turn")
     void currentTurnAttackDoesNotGrantPermission() {
         Permanent sentinels = addCreatureReady(player1, new WeatheredSentinels());
-        gd.recordPlayerAttackAgainstPlayer(player2.getId(), player1.getId());
+        CombatHistoryFixtures.attackedPlayerWith(gd, player2.getId(), player1.getId(),
+                addCreatureReady(player2, new GrizzlyBears()));
 
         assertThat(als.canAttack(gd, sentinels, player1.getId())).isFalse();
         assertThat(als.canAttackDefender(gd, sentinels, player2.getId())).isFalse();

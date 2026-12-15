@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield.etb;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -260,7 +261,7 @@ class EtbEffectResolverTest {
 
         assertThat(resolver.ownEntryConditionMet(ctx(true, 0, false), effect.condition())).isFalse();
 
-        gameData.playersDeclaredAttackersThisTurn.add(controllerId);
+        CombatHistoryFixtures.attacked(gameData, controllerId);
         assertThat(resolver.ownEntryConditionMet(ctx(true, 0, false), effect.condition())).isTrue();
         assertThat(effect.asItTriggersOnEntering(facts(ctx(true, 0, false)))).isSameAs(effect);
     }

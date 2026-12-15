@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -31,7 +32,7 @@ class SwaggeringCorsairTest extends BaseCardTest {
 
     @Test
     void opponentAttackDoesNotEnableRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
         castCorsair(false);
 
         Permanent corsair = findCorsair();
@@ -55,7 +56,7 @@ class SwaggeringCorsairTest extends BaseCardTest {
 
     private void castCorsair(boolean attackedThisTurn) {
         if (attackedThisTurn) {
-            gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+            CombatHistoryFixtures.attacked(gd, player1.getId());
         }
 
         harness.castFromHand(player1, new SwaggeringCorsair(), "{2}{R}");

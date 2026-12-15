@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.Frightcrawler;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.Gloom;
@@ -64,7 +65,7 @@ class CreepyCrawlerTest extends BaseCardTest {
         Permanent horror = addCreatureReady(player1, new Frightcrawler());
 
         horror.setAttacking(true);
-        gd.playersAttackedThisTurn.put(horror.getId(), Set.of(player2.getId()));
+        CombatHistoryFixtures.attackedPlayerWith(gd, player1.getId(), player2.getId(), horror);
         Permanent crawler = addCreatureReady(player1, new CreepyCrawler());
         crawler.setAttacking(true);
 
@@ -140,6 +141,7 @@ class CreepyCrawlerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A face-down creature attacking the damaged player makes them afraid")
     void faceDownCreatureAttackingMakesOpponentAfraid() {
         GrizzlyBears drawnCard = new GrizzlyBears();
         harness.setHand(player1, List.of());
@@ -148,7 +150,7 @@ class CreepyCrawlerTest extends BaseCardTest {
         Permanent faceDown = addCreatureReady(player1, new GrizzlyBears());
         faceDown.setFaceDown(2, 2, Set.of(CardType.CREATURE));
         faceDown.setAttacking(true);
-        gd.playersAttackedThisTurn.put(faceDown.getId(), Set.of(player2.getId()));
+        CombatHistoryFixtures.attackedPlayerWith(gd, player1.getId(), player2.getId(), faceDown);
         Permanent crawler = addCreatureReady(player1, new CreepyCrawler());
         crawler.setAttacking(true);
 

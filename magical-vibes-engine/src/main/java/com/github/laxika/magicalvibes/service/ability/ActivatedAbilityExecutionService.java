@@ -656,6 +656,10 @@ public class ActivatedAbilityExecutionService {
             throw new IllegalStateException("Invalid battlefield");
         }
         UUID activatedPermanentControllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
+        // "An activated ability of an artifact": the permanent's types as the activation began, before a cost can
+        // remove it; an ability of a card that isn't a permanent is no artifact's (CR 109.2).
+        boolean artifactSource = activatedPermanentControllerId != null
+                && gameQueryService.isArtifact(gameData, permanent);
 
         UUID effectiveTargetId = targetId;
         if (effectiveTargetId == null && (targetIds == null || targetIds.isEmpty()) && targetZone == null) {
@@ -983,7 +987,7 @@ public class ActivatedAbilityExecutionService {
             // are paid; a mana ability's wait for the next time a player would receive priority (CR 603.3).
             spellEvents.activated(gameData, new SpellEvents.Activation(
                     playerId, abilitySnapshot, ability, activatedBattlefieldPermanent,
-                    activatedPermanentControllerId, true));
+                    activatedPermanentControllerId, true, artifactSource));
             if (gameData.stack.size() > stackBeforeCopyTriggers) {
                 gameData.pendingManaAbilityTriggers.addAll(
                         gameData.stack.subList(stackBeforeCopyTriggers, gameData.stack.size()));
@@ -1148,7 +1152,7 @@ public class ActivatedAbilityExecutionService {
         // targets and X.
         spellEvents.activated(gameData, new SpellEvents.Activation(
                 playerId, abilityEntry, ability, activatedBattlefieldPermanent, activatedPermanentControllerId,
-                false));
+                false, artifactSource));
         // Add "becomes tapped" triggers ON TOP of the ability so they resolve first (per CR rules)
         gameData.stack.addAll(deferredTapTriggers);
         // Add death triggers from sacrifice/exile ON TOP so they resolve first (per CR 603.3)

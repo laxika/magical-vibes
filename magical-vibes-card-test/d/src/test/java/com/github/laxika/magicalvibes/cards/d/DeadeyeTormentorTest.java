@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -116,7 +117,7 @@ class DeadeyeTormentorTest extends BaseCardTest {
     @DisplayName("An opponent attacking does not satisfy the controller's raid")
     void opponentsAttackDoesNotEnableRaid() {
         harness.setHand(player2, List.of(new JungleDelver()));
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
         castDeadeyeTormentor();
         harness.passBothPriorities();
 
@@ -183,7 +184,7 @@ class DeadeyeTormentorTest extends BaseCardTest {
     }
 
     private void markAttackedThisTurn() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
     }
 
     private void castDeadeyeTormentor() {

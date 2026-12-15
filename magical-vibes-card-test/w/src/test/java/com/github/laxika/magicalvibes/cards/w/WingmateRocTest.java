@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.a.AlpineGrizzly;
 import com.github.laxika.magicalvibes.cards.k.KillShot;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -24,7 +25,7 @@ class WingmateRocTest extends BaseCardTest {
     @Test
     @DisplayName("Raid creates a 3/4 white Bird token with flying")
     void raidCreatesBirdToken() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         castWingmateRoc();
         harness.passBothPriorities();
@@ -66,7 +67,7 @@ class WingmateRocTest extends BaseCardTest {
 
     @Test
     void opponentsAttackDoesNotEnableRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
 
         castWingmateRoc();
         resolveAllTriggers();

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.i.InvasionSubmersible;
 import com.github.laxika.magicalvibes.cards.o.OstrichHorse;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -21,7 +22,7 @@ class FireNationEngineerTest extends BaseCardTest {
     void raidPutsCounterOnAnotherCreatureYouControl() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new OstrichHorse());
         Permanent engineer = addEngineer();
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         advanceToEndStep();
         harness.handlePermanentChosen(player1, target.getId());
@@ -36,7 +37,7 @@ class FireNationEngineerTest extends BaseCardTest {
     void raidPutsCounterOnVehicleYouControl() {
         Permanent vehicle = harness.addToBattlefieldAndReturn(player1, new InvasionSubmersible());
         addEngineer();
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         advanceToEndStep();
         harness.handlePermanentChosen(player1, vehicle.getId());
@@ -65,7 +66,7 @@ class FireNationEngineerTest extends BaseCardTest {
         Permanent vehicle = harness.addToBattlefieldAndReturn(player1, new InvasionSubmersible());
         Permanent engineer = addEngineer();
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new OstrichHorse());
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         advanceToEndStep();
 
@@ -83,7 +84,7 @@ class FireNationEngineerTest extends BaseCardTest {
     void doesNotTriggerDuringOpponentsEndStep() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new OstrichHorse());
         addEngineer();
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
 
@@ -98,7 +99,7 @@ class FireNationEngineerTest extends BaseCardTest {
     void doesNotTargetItselfWhenNoOtherLegalTargetExists() {
         Permanent engineer = addEngineer();
         harness.addToBattlefield(player2, new OstrichHorse());
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         advanceToEndStep();
 
@@ -111,7 +112,7 @@ class FireNationEngineerTest extends BaseCardTest {
     void triggerResolvesAfterEngineerLeavesBattlefield() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new OstrichHorse());
         Permanent engineer = addEngineer();
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         advanceToEndStep();
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(engineer);
@@ -127,7 +128,7 @@ class FireNationEngineerTest extends BaseCardTest {
     void targetChangingControllerBeforeResolutionGetsNoCounter() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new OstrichHorse());
         addEngineer();
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         advanceToEndStep();
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(target);

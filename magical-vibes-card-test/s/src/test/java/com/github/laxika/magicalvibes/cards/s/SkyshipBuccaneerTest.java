@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -18,7 +19,7 @@ class SkyshipBuccaneerTest extends BaseCardTest {
     @DisplayName("Raid draws a card when Skyship Buccaneer enters")
     void raidDrawsCard() {
         harness.setLibrary(player1, List.of(new Forest()));
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         castSkyshipBuccaneer();
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -42,7 +43,7 @@ class SkyshipBuccaneerTest extends BaseCardTest {
     @DisplayName("An opponent's attack does not satisfy raid")
     void opponentsAttackDoesNotDrawCard() {
         harness.setLibrary(player1, List.of(new Forest()));
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
         castSkyshipBuccaneer();
         harness.passBothPriorities();
 
@@ -55,7 +56,7 @@ class SkyshipBuccaneerTest extends BaseCardTest {
     @DisplayName("Raid still draws after Skyship Buccaneer leaves the battlefield")
     void raidDrawsAfterSourceLeavesBattlefield() {
         harness.setLibrary(player1, List.of(new Forest()));
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         castSkyshipBuccaneer();
         harness.passBothPriorities();
         assertThat(gd.stack).hasSize(1);

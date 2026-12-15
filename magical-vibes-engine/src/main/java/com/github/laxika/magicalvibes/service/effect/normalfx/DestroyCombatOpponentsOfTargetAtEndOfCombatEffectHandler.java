@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.model.DelayedReferents;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
@@ -102,7 +103,7 @@ public class DestroyCombatOpponentsOfTargetAtEndOfCombatEffectHandler implements
             return Set.of();
         }
         return destroyEffect.onlyCreaturesBlockedByTarget()
-                ? gameData.combatOpponentIdsBlockedByThisTurn.getOrDefault(creatureId, Set.of())
-                : gameData.combatBlockOpponentIdsThisTurn.getOrDefault(creatureId, Set.of());
+                ? BlockHistory.attackersBlockedBy(gameData.turnHistory(), creatureId)
+                : BlockHistory.combatOpponents(gameData.turnHistory(), creatureId);
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.service.effect.AsksDeathReplacementsFirst;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -44,17 +45,15 @@ public class DestroyCreaturesBlockedByTargetWallThenReturnFromGraveyardEffectHan
         }
 
         Map<UUID, UUID> historicalControllerByCreatureId = new HashMap<>();
-        Map<UUID, UUID> controllerByCreatureId = gameData.combatBlockOpponentControllerIdsThisTurn
-                .getOrDefault(targetWall.getId(), Map.of());
         List<Permanent> toDestroy = new ArrayList<>();
-        for (UUID creatureId : gameData.combatOpponentIdsBlockedByThisTurn
-                .getOrDefault(targetWall.getId(), Set.of())) {
+        for (UUID creatureId : BlockHistory.attackersBlockedBy(gameData.turnHistory(), targetWall.getId())) {
             Permanent creature = gameQueryService.findPermanentById(gameData, creatureId);
             if (creature == null || !gameQueryService.isCreature(gameData, creature)) {
                 continue;
             }
 
-            UUID historicalControllerId = controllerByCreatureId.get(creatureId);
+            UUID historicalControllerId = BlockHistory.combatOpponentController(
+                    gameData.turnHistory(), targetWall.getId(), creatureId);
             if (historicalControllerId == null) {
                 historicalControllerId = gameQueryService.findPermanentController(gameData, creatureId);
             }

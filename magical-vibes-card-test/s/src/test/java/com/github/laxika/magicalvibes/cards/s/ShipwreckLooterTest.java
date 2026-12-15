@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -80,7 +81,7 @@ class ShipwreckLooterTest extends BaseCardTest {
     @Test
     @DisplayName("An opponent attacking does not satisfy raid")
     void opponentsAttackDoesNotSatisfyRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
         castShipwreckLooter();
         harness.passBothPriorities();
 
@@ -160,7 +161,7 @@ class ShipwreckLooterTest extends BaseCardTest {
     }
 
     private void markAttackedThisTurn() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
     }
 
     private void castShipwreckLooter() {

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.d.DrossCrocodile;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.PhantomWarrior;
@@ -73,7 +74,7 @@ class KaitoShizukiTest extends BaseCardTest {
         addReadyKaito(3);
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.setLibrary(player1, List.of(new PhantomWarrior()));
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();

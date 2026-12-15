@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.g.GlacialChasm;
 import com.github.laxika.magicalvibes.cards.s.SarkhanTheDragonspeaker;
 import com.github.laxika.magicalvibes.cards.t.TuskedColossodon;
@@ -32,7 +33,7 @@ class ArrowStormTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setHand(player1, List.of(new ArrowStorm()));
         harness.addMana(player1, ManaColor.RED, 5);
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
@@ -57,7 +58,7 @@ class ArrowStormTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GlacialChasm());
         harness.setHand(player1, List.of(new ArrowStorm()));
         harness.addMana(player1, ManaColor.RED, 5);
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
@@ -81,7 +82,7 @@ class ArrowStormTest extends BaseCardTest {
         var target = harness.addToBattlefieldAndReturn(player2, new TuskedColossodon());
         harness.setHand(player1, List.of(new ArrowStorm()));
         harness.addMana(player1, ManaColor.RED, 5);
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         harness.castAndResolveSorcery(player1, 0, target.getId());
 
@@ -94,7 +95,7 @@ class ArrowStormTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setHand(player1, List.of(new ArrowStorm()));
         harness.addMana(player1, ManaColor.RED, 5);
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
@@ -118,7 +119,7 @@ class ArrowStormTest extends BaseCardTest {
         target.setCounterCount(CounterType.LOYALTY, 6);
         harness.setHand(player1, List.of(new ArrowStorm()));
         harness.addMana(player1, ManaColor.RED, 5);
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         harness.castAndResolveSorcery(player1, 0, target.getId());
 

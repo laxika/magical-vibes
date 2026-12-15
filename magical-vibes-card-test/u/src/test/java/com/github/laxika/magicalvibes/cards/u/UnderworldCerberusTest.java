@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.u;
 
+import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.SipOfHemlock;
@@ -107,7 +108,7 @@ class UnderworldCerberusTest extends BaseCardTest {
                     .hasMessageContaining("can't be blocked except by 3 or more creatures");
         } else {
             gs.declareBlockers(gd, player2, assignments);
-            assertThat(gd.creaturesBlockedThisTurn.contains(attacker.getId())).isEqualTo(blockerCount > 0);
+            assertThat(BlockHistory.wasBlocked(gd.turnHistory(), attacker.getId())).isEqualTo(blockerCount > 0);
         }
     }
 

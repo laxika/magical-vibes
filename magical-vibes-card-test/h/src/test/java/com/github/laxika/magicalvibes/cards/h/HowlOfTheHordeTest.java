@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.a.ArrowStorm;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.w.WeaveFate;
@@ -34,7 +35,7 @@ class HowlOfTheHordeTest extends BaseCardTest {
     @Test
     @DisplayName("Copies the next instant or sorcery spell twice with raid")
     void copiesNextSpellTwiceWithRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         castHowlAndResolve();
 
         GameData gd = harness.getGameData();
@@ -109,7 +110,7 @@ class HowlOfTheHordeTest extends BaseCardTest {
     @DisplayName("Attacking after Howl resolves does not create the raid copy")
     void raidIsCheckedWhenHowlResolves() {
         castHowlAndResolve();
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         castDivinationAndResolve();
 

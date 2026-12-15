@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.cards.q.QueensBaySoldier;
@@ -146,7 +147,7 @@ class StormFleetPyromancerTest extends BaseCardTest {
     @Test
     @DisplayName("An opponent's attack does not satisfy raid")
     void opponentsAttackDoesNotSatisfyRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
         castStormFleetPyromancer();
         harness.passBothPriorities();
 
@@ -200,7 +201,7 @@ class StormFleetPyromancerTest extends BaseCardTest {
     }
 
     private void markAttackedThisTurn() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
     }
 
     private void castStormFleetPyromancer() {

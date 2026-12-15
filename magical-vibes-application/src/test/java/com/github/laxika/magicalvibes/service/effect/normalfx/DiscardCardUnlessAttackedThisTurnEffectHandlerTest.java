@@ -1,4 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -23,7 +24,7 @@ class DiscardCardUnlessAttackedThisTurnEffectHandlerTest extends AbstractPlayerI
                 Card card = createCard("Keldon Marauders");
                 DiscardCardUnlessAttackedThisTurnEffect effect = new DiscardCardUnlessAttackedThisTurnEffect();
                 StackEntry entry = createEntry(card, player1Id, List.of(effect));
-                gd.playersDeclaredAttackersThisTurn.add(player1Id);
+                CombatHistoryFixtures.attacked(gd, player1Id);
 
                 resolveEffect(gd, entry, new DiscardCardUnlessAttackedThisTurnEffect());
 

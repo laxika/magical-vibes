@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -20,7 +21,7 @@ class StrongboxRaiderTest extends BaseCardTest {
     @Test
     @DisplayName("Raid exiles the top two cards and lets you choose one to play until your next turn")
     void raidExilesTwoCardsAndGrantsChosenCardPermission() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         Card chosen = new Forest();
         Card other = new Forest();
         harness.setLibrary(player1, List.of(chosen, other));
@@ -55,7 +56,7 @@ class StrongboxRaiderTest extends BaseCardTest {
 
     @Test
     void opponentAttackingDoesNotEnableRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
         Card top = new Forest();
         harness.setLibrary(player1, List.of(top));
 
@@ -69,7 +70,7 @@ class StrongboxRaiderTest extends BaseCardTest {
 
     @Test
     void raidWithEmptyLibraryDoesNotRequestAChoice() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         harness.setLibrary(player1, List.of());
 
         castStrongboxRaider();
@@ -82,7 +83,7 @@ class StrongboxRaiderTest extends BaseCardTest {
 
     @Test
     void raidWithOneCardStillRequiresChoosingItAndAllowsPlayingALand() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         Card land = new Forest();
         harness.setLibrary(player1, List.of(land));
 
@@ -102,7 +103,7 @@ class StrongboxRaiderTest extends BaseCardTest {
 
     @Test
     void unchosenCardCannotBePlayed() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         Card chosen = new Forest();
         Card other = new Forest();
         harness.setLibrary(player1, List.of(chosen, other));

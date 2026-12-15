@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.b.BlindSpotGiant;
 import com.github.laxika.magicalvibes.cards.l.LashOut;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -57,8 +58,7 @@ class WindbriskHeightsTest extends BaseCardTest {
     void playsExiledCardAfterThreeAttackers() {
         BlindSpotGiant creature = new BlindSpotGiant();
         addHeightsWithImprint(creature);
-        gd.creaturesAttackedWithThisTurn.put(player1.getId(),
-                Set.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()));
+        CombatHistoryFixtures.attackedWithCreatures(gd, player1.getId(), 3);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.forceActivePlayer(player1);
 
@@ -77,7 +77,7 @@ class WindbriskHeightsTest extends BaseCardTest {
     void doesNothingBelowThreshold() {
         BlindSpotGiant creature = new BlindSpotGiant();
         addHeightsWithImprint(creature);
-        gd.creaturesAttackedWithThisTurn.put(player1.getId(), Set.of(UUID.randomUUID(), UUID.randomUUID()));
+        CombatHistoryFixtures.attackedWithCreatures(gd, player1.getId(), 2);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.forceActivePlayer(player1);
 
@@ -95,8 +95,7 @@ class WindbriskHeightsTest extends BaseCardTest {
     void opponentAttackersDoNotCount() {
         BlindSpotGiant creature = new BlindSpotGiant();
         addHeightsWithImprint(creature);
-        gd.creaturesAttackedWithThisTurn.put(player2.getId(),
-                Set.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()));
+        CombatHistoryFixtures.attackedWithCreatures(gd, player2.getId(), 5);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.forceActivePlayer(player1);
 
@@ -114,8 +113,7 @@ class WindbriskHeightsTest extends BaseCardTest {
     void decliningLeavesCardExiled() {
         BlindSpotGiant creature = new BlindSpotGiant();
         addHeightsWithImprint(creature);
-        gd.creaturesAttackedWithThisTurn.put(player1.getId(),
-                Set.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()));
+        CombatHistoryFixtures.attackedWithCreatures(gd, player1.getId(), 3);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.forceActivePlayer(player1);
 
@@ -232,10 +230,13 @@ class WindbriskHeightsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two creatures attacking in two combats are four declarations but not three different creatures")
     void totalAttackDeclarationsDoNotReplaceThreeDistinctAttackers() {
-        prepareActivation(new BlindSpotGiant());
-        gd.creaturesAttackedCountThisTurn.put(player1.getId(), 4);
-        gd.creaturesAttackedWithThisTurn.put(player1.getId(), Set.of(UUID.randomUUID(), UUID.randomUUID()));
+        prepareActivationWithoutAttacks(new BlindSpotGiant());
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        CombatHistoryFixtures.attackedWithIds(gd, player1.getId(), first, second);
+        CombatHistoryFixtures.attackedWithIds(gd, player1.getId(), first, second);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -267,9 +268,13 @@ class WindbriskHeightsTest extends BaseCardTest {
     }
 
     private Permanent prepareActivation(Card card) {
+        Permanent heights = prepareActivationWithoutAttacks(card);
+        CombatHistoryFixtures.attackedWithCreatures(gd, player1.getId(), 3);
+        return heights;
+    }
+
+    private Permanent prepareActivationWithoutAttacks(Card card) {
         Permanent heights = addHeightsWithImprint(card);
-        gd.creaturesAttackedWithThisTurn.put(player1.getId(),
-                Set.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.forceActivePlayer(player1);
         return heights;

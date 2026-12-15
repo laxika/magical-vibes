@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -75,7 +76,7 @@ class AngelicArbiterTest extends BaseCardTest {
         harness.addToBattlefield(player2, new AngelicArbiter());
 
         // Player1 has attacked this turn
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         // Player1 has a spell in hand
         harness.setHand(player1, List.of(new LightningBolt()));
@@ -143,7 +144,7 @@ class AngelicArbiterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AngelicArbiter());
 
         // Player1 attacked this turn
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         harness.setHand(player1, List.of(new LightningBolt()));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -181,7 +182,7 @@ class AngelicArbiterTest extends BaseCardTest {
     @DisplayName("Casting restriction ends when Arbiter leaves the battlefield")
     void canCastAfterArbiterLeaves() {
         harness.addToBattlefield(player2, new AngelicArbiter());
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         harness.setHand(player1, List.of(new LightningBolt()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -257,7 +258,7 @@ class AngelicArbiterTest extends BaseCardTest {
         harness.addToBattlefield(player2, new AngelicArbiter());
 
         // Player1 attacked this turn
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         // Player1 has a land in hand
         harness.setHand(player1, List.of(new Forest()));

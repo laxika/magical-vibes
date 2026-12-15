@@ -85,7 +85,7 @@ class RahildaWantedCutthroatTest extends BaseCardTest {
         resolveCombatAndTrigger();
 
         gd.turnNumber++;
-        gd.creaturesAttackedCountBySubtypeThisTurn.clear();
+        gd.beginTurnRecords();
         rahilda.untap();
         resolveCombatAndTrigger();
 
@@ -120,7 +120,7 @@ class RahildaWantedCutthroatTest extends BaseCardTest {
         resolveCombatAndTrigger();
 
         gd.turnNumber++;
-        gd.creaturesAttackedCountBySubtypeThisTurn.clear();
+        gd.beginTurnRecords();
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.addMana(player1, ManaColor.WHITE, 2);

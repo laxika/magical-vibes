@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -88,7 +89,7 @@ class StormFleetAerialistTest extends BaseCardTest {
     @Test
     @DisplayName("Opponent attacking does not count for your raid")
     void opponentAttackDoesNotCountForRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
         harness.setHand(player1, List.of(new StormFleetAerialist()));
         harness.addMana(player1, ManaColor.BLUE, 2);
 
@@ -144,7 +145,7 @@ class StormFleetAerialistTest extends BaseCardTest {
     }
 
     private void markAttackedThisTurn() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
     }
 
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.cards.g.GreenwoodSentinel;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -42,7 +43,7 @@ class TwoHeadedZombieTest extends BaseCardTest {
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0), new BlockerAssignment(1, 0)));
 
-        assertThat(gd.combatBlockOpponentIdsThisTurn.get(attacker.getId())).hasSize(2);
+        assertThat(BlockHistory.combatOpponents(gd.turnHistory(), attacker.getId())).hasSize(2);
     }
 
     @Test
@@ -78,7 +79,7 @@ class TwoHeadedZombieTest extends BaseCardTest {
                 new BlockerAssignment(1, 0),
                 new BlockerAssignment(2, 0)));
 
-        assertThat(gd.combatBlockOpponentIdsThisTurn.get(attacker.getId())).hasSize(3);
+        assertThat(BlockHistory.combatOpponents(gd.turnHistory(), attacker.getId())).hasSize(3);
     }
 
 }

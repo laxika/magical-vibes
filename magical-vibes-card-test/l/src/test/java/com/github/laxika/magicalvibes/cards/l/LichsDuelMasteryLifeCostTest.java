@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.cards.a.AnrakyrTheTraveller;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.w.WildGrowth;
@@ -211,14 +212,14 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
         harness.assertLife(player2, 20);
         assertThat(bears.isAttacking()).isFalse();
         assertThat(bears.isTapped()).isFalse();
-        assertThat(gd.playersDeclaredAttackersThisTurn).doesNotContain(player2.getId());
+        assertThat(AttackHistory.attacked(gd.turnHistory(), player2.getId())).isFalse();
 
         harness.handleListChoice(player2, "Exile it");
 
         harness.assertNotOnBattlefield(player2, "Lich's Duel Mastery");
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(mastery.getCard());
         harness.assertLife(player2, 20);
-        assertThat(gd.playersDeclaredAttackersThisTurn).contains(player2.getId());
+        assertThat(AttackHistory.attacked(gd.turnHistory(), player2.getId())).isTrue();
         assertThat(bears.isTapped()).isTrue();
     }
 

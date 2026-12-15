@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.e.EntrancingMelody;
 import com.github.laxika.magicalvibes.model.Card;
@@ -216,7 +217,7 @@ class RuinRaiderTest extends BaseCardTest {
         Card topCard = new RaptorHatchling();
         harness.setLibrary(player1, List.of(topCard));
         harness.setLife(player1, 20);
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
 
         advanceToEndStep();
 
@@ -227,7 +228,7 @@ class RuinRaiderTest extends BaseCardTest {
     }
 
     private void markAttackedThisTurn() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
     }
 
     private void advanceToEndStep() {

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +26,7 @@ class BellowingSaddlebruteTest extends BaseCardTest {
     @Test
     @DisplayName("ETB does not make you lose life when raid is met")
     void doesNotLoseLifeWithRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         int lifeBefore = gd.getLife(player1.getId());
 
         castBellowingSaddlebrute();
@@ -42,7 +43,7 @@ class BellowingSaddlebruteTest extends BaseCardTest {
 
         castBellowingSaddlebrute();
         harness.passBothPriorities();
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore);
@@ -51,7 +52,7 @@ class BellowingSaddlebruteTest extends BaseCardTest {
     @Test
     @DisplayName("An opponent's attack does not satisfy raid")
     void opponentsAttackDoesNotPreventLifeLoss() {
-        gd.playersDeclaredAttackersThisTurn.add(player2.getId());
+        CombatHistoryFixtures.attacked(gd, player2.getId());
         int controllerLifeBefore = gd.getLife(player1.getId());
         int opponentLifeBefore = gd.getLife(player2.getId());
 
@@ -66,7 +67,7 @@ class BellowingSaddlebruteTest extends BaseCardTest {
     @Test
     @DisplayName("The enter ability still triggers when raid is met")
     void triggersEvenWithRaid() {
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         castBellowingSaddlebrute();
         harness.passBothPriorities();

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.rules.BlockHistory;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -1166,8 +1167,7 @@ class AiTargetSelector {
                         .getOrDefault(other.getId(), Set.of())
                         .contains(candidateControllerId);
                 case ATTACHED_TO_FIRST_TARGET -> java.util.Objects.equals(other.getId(), candidate.getAttachedTo());
-                case BLOCKED_BY_FIRST_TARGET -> gameData.combatOpponentIdsBlockedByThisTurn
-                        .getOrDefault(other.getId(), Set.of())
+                case BLOCKED_BY_FIRST_TARGET -> BlockHistory.attackersBlockedBy(gameData.turnHistory(), other.getId())
                         .contains(candidate.getId());
                 case DIFFERENT_NAMES -> !other.getCard().getName().equals(candidate.getCard().getName());
                 case DIFFERENT_MANA_VALUES -> gameQueryService.getPermanentManaValue(gameData, other)

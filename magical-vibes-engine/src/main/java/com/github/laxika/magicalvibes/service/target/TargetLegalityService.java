@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.model.rules.BlockHistory;
+import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -3817,8 +3819,7 @@ public class TargetLegalityService {
         if (targetIds.size() < 2) {
             return;
         }
-        Set<UUID> blockedIds = gameData.combatOpponentIdsBlockedByThisTurn
-                .getOrDefault(targetIds.getFirst(), Set.of());
+        Set<UUID> blockedIds = BlockHistory.attackersBlockedBy(gameData.turnHistory(), targetIds.getFirst());
         for (int i = 1; i < targetIds.size(); i++) {
             if (!blockedIds.contains(targetIds.get(i))) {
                 throw new IllegalStateException(
@@ -4014,8 +4015,7 @@ public class TargetLegalityService {
                 UUID firstTargetId = declaredTargetIds.isEmpty() ? null : declaredTargetIds.getFirst();
                 Set<UUID> blockedIds = firstTargetId == null
                         ? Set.of()
-                        : gameData.combatOpponentIdsBlockedByThisTurn
-                        .getOrDefault(firstTargetId, Set.of());
+                        : BlockHistory.attackersBlockedBy(gameData.turnHistory(), firstTargetId);
                 for (int i = 1; i < declaredTargetIds.size(); i++) {
                     if (targetLegal[i] && (!targetLegal[0] || !blockedIds.contains(declaredTargetIds.get(i)))) {
                         targetLegal[i] = false;
@@ -6608,7 +6608,7 @@ public class TargetLegalityService {
                             && !controllerId.equals(targetPlayerId)
                             && targetPlayerId.equals(gameData.activePlayerId);
             case PlayerAttackedThisTurnPredicate ignored ->
-                    gameData.playersDeclaredAttackersThisTurn.contains(targetPlayerId);
+                    AttackHistory.attacked(gameData.turnHistory(), targetPlayerId);
             case PlayerDealtDamageThisTurnPredicate ignored ->
                     gameData.playersDealtDamageThisTurn.contains(targetPlayerId);
             case PlayerCastSpellThisTurnPredicate cast ->
@@ -6695,9 +6695,7 @@ public class TargetLegalityService {
                 yield count >= controls.min() && count <= controls.max();
             }
             case PlayerAttackedBySourceThisTurnPredicate ignored ->
-                    sourcePermanentId != null && targetPlayerId != null
-                            && gameData.playersAttackedThisTurn.getOrDefault(sourcePermanentId, Set.of())
-                            .contains(targetPlayerId);
+                    AttackHistory.attackedPlayer(gameData.turnHistory(), sourcePermanentId, targetPlayerId);
             case PlayerControlsMostLandsPredicate most ->
                     targetPlayerId != null
                             && gameData.orderedPlayerIds.stream()

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.a.AragornTheUniter;
 import com.github.laxika.magicalvibes.cards.b.BattleScarredGoblin;
 import com.github.laxika.magicalvibes.cards.f.FloweringOfTheWhiteTree;
@@ -113,7 +114,7 @@ class MinasTirithTest extends BaseCardTest {
     @Test
     void opponentsAttacksDoNotPermitDrawing() {
         Permanent minasTirith = addReadyMinasTirith();
-        gd.creaturesAttackedCountThisTurn.put(player2.getId(), 2);
+        CombatHistoryFixtures.attackedWithCreatures(gd, player2.getId(), 2);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(minasTirith), 1, null, null))
@@ -180,7 +181,7 @@ class MinasTirithTest extends BaseCardTest {
     @Test
     void drawAbilityRequiresWhiteMana() {
         Permanent minasTirith = addReadyMinasTirith();
-        gd.creaturesAttackedCountThisTurn.put(player1.getId(), 2);
+        CombatHistoryFixtures.attackedWithCreatures(gd, player1.getId(), 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(minasTirith), 1, null, null))

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.testutil.CombatHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.s.SilvarDevourerOfTheFree;
@@ -59,7 +60,7 @@ class TrynnChampionOfFreedomTest extends BaseCardTest {
     @DisplayName("Creates a Human Soldier token at your end step after attacking")
     void createsSoldierTokenAfterAttacking() {
         harness.addToBattlefield(player1, new TrynnChampionOfFreedom());
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
 
         advanceToEndStep();
         harness.passBothPriorities();
@@ -150,7 +151,7 @@ class TrynnChampionOfFreedomTest extends BaseCardTest {
     @Test
     void doesNotTriggerDuringOpponentsEndStep() {
         harness.addToBattlefield(player1, new TrynnChampionOfFreedom());
-        gd.playersDeclaredAttackersThisTurn.add(player1.getId());
+        CombatHistoryFixtures.attacked(gd, player1.getId());
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
