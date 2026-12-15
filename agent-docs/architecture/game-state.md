@@ -20,9 +20,9 @@ Owner: `UntapPreventionSupport.hasSourceLinkedUntapLock` / `hasActiveSelfDoesntU
 Why: "can't become untapped" is a different, stronger restriction (Blossombind).
 
 ### "This turn" is read from the turn's rules events, and every turn's records begin in one place
-A fact about what happened this turn is a query over `GameData.turnHistory()` (the immutable `TurnHistory` of drained batches stamped with this turn, plus the pending ones), with characteristics from the departure's last-known snapshot; a new turn or game (CR 728.1) begins its records only through `GameData.beginTurnRecords` / `beginGameRecords`.
-Owner: `TurnHistory`, `GameData.beginTurnRecords`, query classes such as `SacrificeHistory`.
-Why: a field per question missed occurrences its writers never saw, and per-site clears let a restarted game inherit the old turn's records.
+A fact about what happened this turn is a query over `GameData.turnHistory()` (the immutable `TurnHistory` of drained batches stamped with this turn, plus the pending ones), with characteristics from the snapshot the event carries (a departure's last-known information, an attacker or damage source as it acted, a spell as it became cast), never the live or printed card. A card id stands for the object only while the card's latest move is the one the fact is about (CR 400.7). A new turn or game (CR 728.1) begins its records only through `GameData.beginTurnRecords` / `beginGameRecords`; under sequential phases each player's part ends at their cleanup step (`GameData.endTurnHistoryOf`). An occurrence needs its event emitted on every path that performs it; a reader on a hot path (the layered pass, draw restrictions, land-play and cost checks) reads a cached `TurnHistory.Fold`, and the layered pass fingerprints the history (`GameData.turnHistoryFingerprint`).
+Owner: `TurnHistory`, `GameData.beginTurnRecords`; one query class per area in `model/rules`: `SacrificeHistory`, `DepartureHistory`, `ZoneMoveHistory`, `EntryHistory`, `CastHistory`, `StackHistory`, `ActivationHistory`, `AttackHistory`, `BlockHistory`, `DamageHistory` (over `DamageRecord`), `LibraryHistory`, `LifeHistory`, `CounterHistory`, `CrewHistory`, `KeywordActionHistory`, `PermanentStatusHistory`, `AbilityResolutionHistory`. Tests seed earlier occurrences with the `*HistoryFixtures` in the engine test fixtures (or `GameData.recordEarlierThisTurn`), never by writing state.
+Why: a field per question missed occurrences its writers never saw, and per-site clears let a restarted game inherit the old turn's records. Per-turn state that is not a game occurrence (once-per-turn guards, permission slots used, phase counts) stays a `GameData` field cleared by `beginTurnRecords`.
 
 ## Dungeons
 
@@ -54,8 +54,8 @@ Owner: `Permanent.castControllerId`; `ConditionEvaluationService` (`WasCast`).
 Why: a permanent that entered under another player's control, or changed controllers, must not count as cast by its new controller.
 
 ### +1/+1 counter placements are remembered per placing player
-Each placement is recorded under the player who put the counters, stays recorded if the counters are removed, and is cleared when the turn advances; the record is part of the layer fingerprint and is deep-copied for simulations.
-Owner: `GameData.permanentsWithPlusOneCountersPutByPlayerThisTurn`, written by `PermanentCounterSupport`.
+Each placement is recorded under the player who put the counters and stays recorded if the counters are removed; it is part of the turn history, so the layer fingerprint and simulation copies see it.
+Owner: `CounterHistory` (over `CounterChangeEvent.Kind.PUT`, emitted by `PermanentCounterSupport` and every cost or replacement that puts counters).
 Why: "a permanent you put a +1/+1 counter on this turn" must not match another player's placements or go stale in the layer cache.
 
 ## Exile

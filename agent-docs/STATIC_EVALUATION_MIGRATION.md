@@ -256,11 +256,11 @@ cover — everything else is admissible as far as staleness goes:
 | `activePlayerId` | `ControllerTurn`, `NotControllerTurn` | 5 |
 | `Permanent.isAttacking()` | `SourceIsAttacking` | 3 |
 | `hasGainedLifeThisTurn` | `GainedLifeThisTurn` | 3 |
-| `creatureDeathCountThisTurn` | `Morbid` | 1 |
+| `DepartureHistory.creatureDeaths` (now fingerprinted with the turn history) | `Morbid` | 1 |
 | `playerPoisonCounters` | `OpponentPoisoned` | 1 |
 | `playerDecks` **size** | `AnyLibraryAtMost` | 1 |
 | `isBlocking()` / `getBlockingTargetIds()` | `BlockedByMinCreatures` | 1 |
-| `playersWhoseCardsLeftGraveyardThisTurn` | `CardsLeftGraveyardThisTurn` | 1 |
+| `ZoneMoveHistory.departures` (now fingerprinted with the turn history) | `CardsLeftGraveyardThisTurn` | 1 |
 
 `ConditionBoardStability` currently lists only `Metalcraft` plus the four combinators
 (`NotCondition`, `AllConditions`, `AllOf`, `AnyOf`, which recurse into their operands). The rest

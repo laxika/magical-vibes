@@ -237,47 +237,6 @@ python3 -I scripts/effect-inventory.py --tests-for ChooseCreatureTypeAtResolutio
 
 ---
 
-## 66. Derive "this turn" facts from a kept turn history instead of a field per fact
-
-**Status:** open · **Found:** 2026-12-14, a code-size survey
-
-**Problem.** `GameData` has 187 `…ThisTurn` fields. A typical one has a single writer (for example
-`PermanentRemovalService` adding to `playersWhoSacrificedArtifactsThisTurn`), one or two readers (usually a branch in
-`ConditionEvaluationService` or `AmountEvaluationService`), a `clear()` in `TurnProgressionService` (166 clears) and a copy
-line in `simulationCopy`. Many also have a second `clear()` in `KarnRestartGameEffectHandler`, which has only 55, so most
-per-turn facts aren't reset there; whether each missing one is a bug is unchecked. Several fields record the same
-occurrence: `permanentsSacrificedThisTurn`, `sacrificedPermanentCountThisTurn`, `sacrificedPermanentSubtypeCountThisTurn`,
-`playersWhoSacrificedPermanentsThisTurn` and `playersWhoSacrificedArtifactsThisTurn` are all one sacrifice. Meanwhile
-`RulesEventLog` already emits typed events for these occurrences (`ZoneChangeEvent` with the last-known snapshot and cause,
-`SpellEvent`, `CounterChangeEvent`, `AttackEvent`, `LifeEvent`, `LibraryEvent` and others), then drops them once the
-trigger pipeline has taken them.
-
-**Why it matters.** Each new "if you … this turn" card adds a field and five edits, and forgetting the reset, the Karn
-restart or the simulation copy is a silent bug. The parallel fields can also disagree about one occurrence.
-
-**Proposed direction.** Keep each turn's rules events in a `TurnHistory` (immutable events, appended as batches close,
-cleared at the turn's start, shared rather than copied by `simulationCopy`). Replace the fields that are pure history with
-queries over it (for example "players who sacrificed an artifact this turn" = zone-change events with cause sacrifice
-whose last-known snapshot is an artifact, grouped by controller). Fields that are real state rather than history stay:
-`oncePerTurn…PermissionsUsedThisTurn`, `additionalLandsThisTurn`, and any other permission or budget. Emit an event where
-an occurrence (scry, surveil, investigate, venture, coin flip, library search) has none yet. Migrate cluster by cluster,
-deleting each field's declaration, writer, clears and copy line.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 66: keep each turn's rules events in a TurnHistory and replace GameData's pure-history
-…ThisTurn fields with queries over it. Read AGENTS.md and agent-docs/ARCHITECTURE.md first (GameData deep copies for the AI,
-thread safety), then the RulesEventLog Javadoc and agent-docs/architecture/triggers.md. First classify all 187 …ThisTurn
-fields: pure history derivable from existing events, history needing a new event, or real state that stays. Also list which
-fields KarnRestartGameEffectHandler doesn't clear and whether each is a bug. Show me the classification and the
-TurnHistory design (where it lives, how simulationCopy shares it, query API) before changing code. Then migrate one cluster
-per step (sacrifices first), deleting each field's declaration, writer, clears and copy. Run only the touched test classes
-by FQCN plus the card tests that read each migrated field. Don't commit.
-```
-
----
-
 ## 67. The mana pool as mana units with a spend restriction and riders, not a bucket per restriction
 
 **Status:** open · **Found:** 2026-12-14, a code-size survey
@@ -313,6 +272,58 @@ and promote path, every caller outside ManaPool (CastingCostService, PotentialMa
 behind each bucket. Propose the unit type, the restriction-predicate set and the payment's choice of units, and show me
 before changing code. Then migrate one restriction family per step behind the existing public API, deleting the buckets as
 they empty. Run only the touched test classes by FQCN plus the card tests of each migrated family. Don't commit.
+```
+
+---
+
+## 68. Close the turn history's remaining gaps
+
+**Status:** open · **Found:** 2026-12-15, entry 66 (the TurnHistory migration)
+
+**Problem.** Entry 66 moved "this turn" facts onto `GameData.turnHistory()` and its query classes in `model/rules`
+(`DepartureHistory`, `CastHistory`, `DamageHistory`, `CounterHistory` and the rest). Its cluster runs left these gaps:
+- Under sequential phases (Runed Terror) `TurnCleanupService` calls `GameData.endTurnHistoryOf` at each player's cleanup
+  step, before `TurnProgressionService.advanceTurn` takes the "last turn" snapshots (`snapshotPlayerAttacksForLastTurn`,
+  `recordSpellCastsAsLastTurn`, the entries kept for last turn), so those snapshots can miss what that player did.
+- Occurrences with no event, or only part of one: a graveyard-to-graveyard move (Timmerian Fiends) emits no
+  `ZoneChangeEvent`; a dynamic token (`dynamicTokenCardIds`, Intangible Vibes) is not marked a token in its departure
+  snapshot; a departure drained before a later prompt redirects it (shuffle-or-exile) stays recorded with its first
+  destination; a mana ability activated from a graveyard emits no `SpellEvent.Activated`; counters put as a cost or by a
+  damage replacement emit `PUT` and `GRAVEYARD_PLUS_ONE_ON_CREATURE` but not the `PLACED`, `ON_CONTROLLED_CREATURE` and
+  `PLUS_ONE_ON_CONTROLLED_PERMANENT` trigger kinds. Whether every `DepartureIntent.sacrifice` caller emits
+  `ActionEvent.Sacrificed` is unchecked.
+- `creatureTapCountsThisTurn` stays a field: "becomes tapped for the first time during each of your turns" (Tale of
+  Katara and Toph, Captain America) counts only earlier taps made while the permanent was a creature, and
+  `TapEvent.BecameTapped` (about 30 emitters) doesn't say whether it was. Which taps count is a rules question to settle
+  first.
+- `playersWhoseSpeedIncreasedThisTurn` is the once-each-turn guard of speed's trigger (CR 702.179d), set when the ability
+  triggers; its name says otherwise.
+- Tests: several mocked service tests still set `gd.activePlayerId` to dodge a since-fixed null-active-player crash
+  (`GameDataExileTrackingTest`, `ReturnCardFromGraveyardEffectHandlerTest`, `PredicateEvaluationServiceTest`,
+  `BattlefieldPlacementServiceTest`); the library cluster's scripted rewrite turned `containsExactly(player)` on scried,
+  surveilled and searched players into a true-for-that-player check that no longer rules out the others; a few card
+  tests call `gd.beginTurnRecords()` as a reset (`LichsDuelMasteryRiderTest`, `GollumObsessedStalkerTest`).
+- Cost per event: `DamageRecords.snapshotCard` copies the card of every damaging permanent; `SpellEvent.AbilityResolved`
+  goes through the trigger pipeline on every resolution with no trigger reading it; the discard-in-graveyard checks of
+  `LibraryHistory` scan the whole history once per graveyard card in targeting loops.
+
+**Why it matters.** Each event gap is a fact the history misses, and with it every trigger on the same occurrence; the
+Runed Terror gap makes "last turn" conditions wrong in that one card's games.
+
+**Proposed direction.** Keep the "last turn" facts before `endTurnHistoryOf` drops them (or snapshot at each player's
+cleanup). Emit the missing events on every path. Settle the tap question with rulings, then add a creature flag to
+`BecameTapped` and drop the field. Rename the speed guard. Undo the test workarounds and restore the exact assertions.
+Measure before touching the per-event costs.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 68: close the turn history's remaining gaps. Read AGENTS.md, agent-docs/ARCHITECTURE.md and
+the TurnHistory entry in agent-docs/architecture/game-state.md first. Fix the Runed Terror "last turn" snapshot order
+with a test under sequential phases, then each missing event in the entry (one per step, emitted on every path, with a
+trigger or history test each). For creatureTapCountsThisTurn, check the rulings of Tale of Katara and Toph and Captain
+America and show me the answer before changing anything. Run only the touched test classes by FQCN plus the card tests
+of the cards involved. Don't commit.
 ```
 
 ---

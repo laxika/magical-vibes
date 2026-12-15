@@ -373,3 +373,16 @@ defending opponent, so "attack another opponent" never comes up.
 
 **Needs.** Several defending players to choose among. Test: in a three-player game, after Kardur resolves, an opponent's
 creature must attack the third player rather than Kardur's controller if able, and may attack Kardur's controller when it can't.
+
+## 27. "An opponent was dealt damage this turn" counts any other player
+
+**Found:** 2026-12-15, refactors entry 66 (damage history)
+
+**Problem.** `DamageHistory.toPlayerOtherThan(controllerId)` stands in for "an opponent" in
+`ConditionEvaluationService` (noncombat and combat damage to an opponent this turn) and in
+`DealDamageToEndStepPlayerUnlessOpponentWasDealtDamageEffectHandler`. With two players the only other player is the
+opponent; with teams a teammate dealt damage would count.
+
+**Needs.** An opponent relation between players. Test: in a two-headed-giant game, damage dealt to your teammate this turn
+doesn't satisfy "if an opponent was dealt damage this turn".
+
