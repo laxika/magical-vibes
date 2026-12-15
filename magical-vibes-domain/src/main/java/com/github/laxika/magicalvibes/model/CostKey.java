@@ -1,0 +1,85 @@
+package com.github.laxika.magicalvibes.model;
+
+/**
+ * One cost of a cast, named by where the card or the way it is cast puts it: the cost {@link Group} it belongs to, its
+ * position {@code part} within that group, and for an "[A] or [B]" cost the side {@code alternative} chosen (its
+ * position among the sides), or -1 for a cost that offers no such choice. The engine lists the keys a cast may pay
+ * and what each takes, the card view publishes them, and a {@link CostPayment} names the objects the cost it keys
+ * takes, announced with the cast (CR 601.2b).
+ *
+ * <p>An {@link Group#ALTERNATIVE} or {@link Group#PERMISSION} part counts within the alternative cost or the cast
+ * permission the cast request names ({@code alternativeCostId}, {@code castPermissionId}); a spell is cast for one
+ * alternative cost at most (CR 118.9a), so the key doesn't repeat that id.
+ */
+public record CostKey(Group group, int part, int alternative) implements CostRef {
+
+    /** The cost groups a key's part counts within. */
+    public enum Group {
+
+        /** The spell's own additional costs: its card's casting costs, as a cast from hand pays them. */
+        ADDITIONAL,
+
+        /** The costs of the kicker the cast announces (CR 702.33a). */
+        KICKER,
+
+        /** The costs of the buyback the cast announces (CR 702.27a). */
+        BUYBACK,
+
+        /** The payments of a cost the cast may pay any number of times (multikicker, squad, offspring). */
+        REPEATED,
+
+        /** The costs of the alternative cost the cast request names, in place of the mana cost (CR 118.9a). */
+        ALTERNATIVE,
+
+        /** The costs of the cast permission the cast request names: flashback, retrace, escape and the like. */
+        PERMISSION,
+
+        /** The costs a permanent on the battlefield imposes on the spell, such as a sacrifice tax. */
+        IMPOSED,
+
+        /** The casualty costs of the spell, one per instance (CR 702.153a). */
+        CASUALTY,
+
+        /** The conspire cost of the spell (CR 702.78a). */
+        CONSPIRE,
+
+        /** The cards spliced onto the spell and their splice costs (CR 702.47a). */
+        SPLICE
+    }
+
+    public CostKey {
+        if (group == null) {
+            throw new IllegalArgumentException("A cost key needs its group");
+        }
+        if (part < 0) {
+            throw new IllegalArgumentException("A cost key's part can't be negative: " + part);
+        }
+        if (alternative < -1) {
+            throw new IllegalArgumentException("A cost key's alternative is -1 or a side's position: " + alternative);
+        }
+    }
+
+    /** The cost at position {@code part} of {@code group}, which offers no "[A] or [B]" choice. */
+    public static CostKey of(Group group, int part) {
+        return new CostKey(group, part, -1);
+    }
+
+    /** The side {@code alternative} of the "[A] or [B]" cost at position {@code part} of {@code group}. */
+    public static CostKey alternative(Group group, int part, int alternative) {
+        if (alternative < 0) {
+            throw new IllegalArgumentException("A side of an \"[A] or [B]\" cost has a position: " + alternative);
+        }
+        return new CostKey(group, part, alternative);
+    }
+
+    /** Whether this key names a side of an "[A] or [B]" cost. */
+    public boolean choosesAlternative() {
+        return alternative >= 0;
+    }
+
+    /** This key as messages name it: its group and part, and its side when it names one. */
+    @Override
+    public String toString() {
+        return group + " " + part + (choosesAlternative() ? " (alternative " + alternative + ")" : "");
+    }
+}

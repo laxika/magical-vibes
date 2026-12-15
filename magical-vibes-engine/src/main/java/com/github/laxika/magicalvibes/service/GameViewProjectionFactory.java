@@ -49,6 +49,9 @@ import com.github.laxika.magicalvibes.networking.model.AlternativeCostView;
 import com.github.laxika.magicalvibes.service.effect.cost.CastCostAlternative;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.model.CastPermissionView;
+import com.github.laxika.magicalvibes.networking.model.CostPartView;
+import com.github.laxika.magicalvibes.model.CostKey;
+import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.networking.model.DelayedTriggerPaymentView;
 import com.github.laxika.magicalvibes.networking.model.MessageType;
 import com.github.laxika.magicalvibes.networking.model.ModifierLineView;
@@ -98,6 +101,7 @@ public class GameViewProjectionFactory {
     private final GrantedAbilityViewFactory grantedAbilityViewFactory;
     private final GameActionAvailabilityService actionAvailabilityService;
     private final SecretMissionService secretMissionService;
+    private final CastCosts castCosts;
 
     /**
      * The game state message of each of {@code recipientIds}, each with {@code newLogEntries} rendered for that
@@ -553,7 +557,9 @@ public class GameViewProjectionFactory {
         return view.toBuilder()
                 .castPermissions(permissions.stream()
                         .map(permission -> new CastPermissionView(permission.id(), permission.label(),
-                                permission.manaCost()))
+                                permission.manaCost(), costParts(data, viewerId, card,
+                                        CastCosts.CastChoices.offering(null, permission.id()),
+                                        CostKey.Group.PERMISSION)))
                         .toList())
                 .build();
     }
@@ -1634,6 +1640,7 @@ public class GameViewProjectionFactory {
                 withAdditionalCostAlternatives(gameData, playerId, card,
                 withPerpetualCharacteristics(gameData, card, cardViewFactory.create(card, grantedSubtypes, List.of(),
                         gameQueryService.computeGrantedHandAbilitiesForOwnedCard(gameData, playerId, card)))));
+        view = view.toBuilder().costParts(handCostParts(gameData, playerId, card)).build();
         // An adventurer card may be cast as its Adventure, whose characteristics alone that cast reads (CR 716.3), a
         // granted one included; one with an Adventure of its own may be cast as the granted one instead.
         CardView adventure = handAdventureView(gameData, playerId,
@@ -1647,6 +1654,35 @@ public class GameViewProjectionFactory {
                     .build();
         }
         return withHandAlternativeCosts(gameData, playerId, castableFaces(card), view);
+    }
+
+    /**
+     * The costs a cast of {@code card} from {@code playerId}'s hand names objects for besides its alternative costs'
+     * ({@link CardView#costParts}), its optional ones offered too.
+     */
+    private List<CostPartView> handCostParts(GameData gameData, UUID playerId, Card card) {
+        return castCosts.payableCosts(gameData, playerId, card, CastCosts.CastChoices.offering(null, null)).stream()
+                .filter(cost -> cost.key().group() != CostKey.Group.ALTERNATIVE
+                        && cost.key().group() != CostKey.Group.PERMISSION)
+                .map(GameViewProjectionFactory::costPartView)
+                .toList();
+    }
+
+    /**
+     * The costs of {@code group} a cast of {@code face} with {@code choices} names objects for: those of the
+     * alternative cost or the cast permission it names.
+     */
+    private List<CostPartView> costParts(GameData gameData, UUID playerId, Card face, CastCosts.CastChoices choices,
+                                         CostKey.Group group) {
+        return castCosts.payableCosts(gameData, playerId, face, choices).stream()
+                .filter(cost -> cost.key().group() == group)
+                .map(GameViewProjectionFactory::costPartView)
+                .toList();
+    }
+
+    private static CostPartView costPartView(CastCosts.PayableCost cost) {
+        return new CostPartView(cost.key(), cost.label(), cost.permanents(), cost.handCards(),
+                cost.graveyardCards());
     }
 
     /**
@@ -1698,7 +1734,11 @@ public class GameViewProjectionFactory {
             view = view.toBuilder()
                     .alternativeCosts(alternativeCosts.stream()
                             .map(cost -> cardViewFactory.createAlternativeCostView(cost)
-                                    .withFaces(facesByCostId.get(cost.id())))
+                                    .withFaces(facesByCostId.get(cost.id()))
+                                    .withParts(costParts(gameData, playerId,
+                                            faces.get(facesByCostId.get(cost.id()).getFirst()),
+                                            CastCosts.CastChoices.offering(cost.id(), null),
+                                            CostKey.Group.ALTERNATIVE)))
                             .toList())
                     .build();
         }

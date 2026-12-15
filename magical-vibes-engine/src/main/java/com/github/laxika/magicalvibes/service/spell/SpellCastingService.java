@@ -322,6 +322,8 @@ public class SpellCastingService {
 
     private final AdditionalSpellCostService additionalSpellCostService;
 
+    private final CastCosts castCosts;
+
     private final WaterbendPaymentService waterbendPaymentService;
 
     private final GameMutationCoordinator mutationCoordinator;
@@ -2431,11 +2433,7 @@ public class SpellCastingService {
         }
         Supplier<GameData.SpellCastReplay> cast = () -> announcedCast(gameData, player, request, attempted);
         // An Adventure's targets are the Adventure's alone (CR 716.3a): the announced one's, a granted one included.
-        Card adventurerCard = !request.adventure() || attempted == null ? null : gameData.announcedGrantedAdventure
-                ? HandCastCardCharacteristicsService.effectiveCardWithGrantedAdventure(
-                        gameData, player.getId(), attempted, gameQueryService)
-                : HandCastCardCharacteristicsService.effectiveCardIfInHand(
-                        gameData, player.getId(), attempted, gameQueryService);
+        Card adventurerCard = adventurerCard(gameData, player.getId(), request, attempted);
         Card castFace = adventurerCard != null && adventurerCard.getBackFaceCard() != null
                 ? adventurerCard.getBackFaceCard() : attempted;
         if (beginOpponentChosenSpellTargetsIfNeeded(gameData, player, request.xValue(), request.targetId(),
@@ -3250,6 +3248,7 @@ public class SpellCastingService {
     }
 
     private void playCardInternalOnce(GameData gameData, Player player, CastRequest request) {
+        validateKeyedCostPayments(gameData, player, request);
         int cardIndex = request.cardIndex();
         Integer xValue = request.xValue();
         List<UUID> targetIds = request.targetIds();
@@ -3356,6 +3355,56 @@ public class SpellCastingService {
                 }
             }
         }
+    }
+
+    /**
+     * Refuses {@code request} before anything is paid (CR 601.2h) when a payment it keys to a cost of the spell
+     * ({@link com.github.laxika.magicalvibes.model.CostKey}) pays no cost the cast has or names objects its cost doesn't
+     * take ({@link CastCosts#validate}). Every cast, from any zone, passes here: the face is the one the request casts
+     * (an Adventure, a modal double-faced card's back face), with the alternative cost and the permission it names.
+     */
+    private void validateKeyedCostPayments(GameData gameData, Player player, CastRequest request) {
+        List<Card> sourceCards = gameData.castingSourceCards(player.getId());
+        int cardIndex = request.cardIndex();
+        Card card = sourceCards != null && cardIndex >= 0 && cardIndex < sourceCards.size()
+                ? sourceCards.get(cardIndex) : null;
+        castCosts.validate(gameData, player.getId(), castFace(gameData, player.getId(), request, card),
+                new CastCosts.CastChoices(gameData.announcedAlternativeCostId, gameData.announcedCastPermissionId,
+                        request.kicked(), request.buyback()),
+                request.costPayments());
+    }
+
+    /**
+     * The face {@code request} casts {@code card} as: its Adventure, the granted one when the cast names it
+     * (CR 716.3), a modal double-faced card's back face when X names it (CR 712.8c), else the card.
+     */
+    private Card castFace(GameData gameData, UUID playerId, CastRequest request, Card card) {
+        if (card == null) {
+            return null;
+        }
+        Card adventurerCard = adventurerCard(gameData, playerId, request, card);
+        if (adventurerCard != null && adventurerCard.getBackFaceCard() != null) {
+            return adventurerCard.getBackFaceCard();
+        }
+        if (card.isModalDoubleFaced() && card.getBackFaceCard() != null && request.xValue() == 1) {
+            return card.getBackFaceCard();
+        }
+        return card;
+    }
+
+    /**
+     * {@code attempted} as {@code request} casts it as its Adventure, with the Adventure the cast names (a granted one
+     * included), or {@code null} when the request casts no Adventure.
+     */
+    private Card adventurerCard(GameData gameData, UUID playerId, CastRequest request, Card attempted) {
+        if (!request.adventure() || attempted == null) {
+            return null;
+        }
+        return gameData.announcedGrantedAdventure
+                ? HandCastCardCharacteristicsService.effectiveCardWithGrantedAdventure(
+                        gameData, playerId, attempted, gameQueryService)
+                : HandCastCardCharacteristicsService.effectiveCardIfInHand(
+                        gameData, playerId, attempted, gameQueryService);
     }
 
     /**

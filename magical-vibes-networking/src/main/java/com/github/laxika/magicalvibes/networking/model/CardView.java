@@ -65,6 +65,9 @@ import java.util.UUID;
  *                         an Adventure of its own (Starting Town NPC), under the card's id, which the caster may cast
  *                         instead, sent with {@code adventure} and {@code grantedAdventure} (CR 716.3); null on every
  *                         other view
+ * @param costParts the costs a cast of a card in its viewer's hand names objects for besides its alternative costs'
+ *                  ({@link AlternativeCostView#parts}): its own additional costs, its kicker's and buyback's, and those
+ *                  imposed on it, each under the key the cast request's payment names it by; empty on every other view
  * @param backFaceUp set on a spell with its double-faced card's back face up, and on an ability whose source permanent
  *                   has its back face up, whose set code and collector number name the whole card's printing: the
  *                   client draws that printing's back face, as it does for a transformed permanent
@@ -156,6 +159,11 @@ public record CardView(
         CardView backFace,
         CardView adventure,
         CardView grantedAdventure,
-        boolean backFaceUp
+        boolean backFaceUp,
+        List<CostPartView> costParts
 ) {
+
+    public CardView {
+        costParts = costParts == null ? List.of() : List.copyOf(costParts);
+    }
 }

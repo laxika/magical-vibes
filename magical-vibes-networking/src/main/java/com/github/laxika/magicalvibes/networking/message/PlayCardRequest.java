@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.networking.message;
 
 import com.github.laxika.magicalvibes.model.CostId;
 import com.github.laxika.magicalvibes.model.CostPayment;
+import com.github.laxika.magicalvibes.model.CostRef;
 
 import java.util.List;
 import java.util.Map;
@@ -15,8 +16,9 @@ import java.util.UUID;
  * selection {@code xValue} carries instead (CR 601.2b), or is {@code null} when the request announces none; a "choose X"
  * modal (Doomsday Confluence) must announce it, and its X equals the number of modes chosen.
  *
- * <p>{@code costPayments} name the objects each cost of the cast uses, one entry per {@link CostId} ({@link #payment});
- * the cast route the request takes decides which of its own costs each pays. A payment named with no object differs
+ * <p>{@code costPayments} name the objects each cost of the cast uses, one entry per cost ({@link CostRef},
+ * {@link #payment}): under a {@link CostId} the cast route the request takes decides which of its own costs each pays;
+ * under a {@code CostKey} the payment pays the one cost the card view lists under that key, on every route. A payment named with no object differs
  * from none named ({@link #names}): an empty {@link CostId#ALTERNATIVE_COST} asks for a plot or warp cast, and an
  * empty {@link CostId#GRAVEYARD_EXILE} on a cast from a graveyard exiles none. A cast from a graveyard, from exile or
  * from the top of a library names the objects its kicker's costs use (sacrificed, tapped or returned, or a forage's
@@ -60,12 +62,12 @@ public record PlayCardRequest(int cardIndex, Integer xValue, UUID targetId, Map<
     }
 
     /** The objects the request names to pay {@code costId}: its entry, or one naming nothing when it has none. */
-    public CostPayment payment(CostId costId) {
+    public CostPayment payment(CostRef costId) {
         return CostPayment.findOrEmpty(costPayments, costId);
     }
 
     /** Whether the request has an entry for {@code costId}, even one naming no object. */
-    public boolean names(CostId costId) {
+    public boolean names(CostRef costId) {
         return CostPayment.find(costPayments, costId) != null;
     }
 

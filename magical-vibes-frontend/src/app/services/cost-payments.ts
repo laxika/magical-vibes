@@ -1,12 +1,43 @@
-/** Which cost of a cast a {@link CostPayment} pays; the server's `CostId`. */
+/**
+ * A kind of cost of a cast a {@link CostPayment} pays, which each cast route maps onto its own costs; the server's
+ * `CostId`.
+ */
 export type CostId = 'SACRIFICE' | 'ALTERNATIVE_COST' | 'GRAVEYARD_EXILE' | 'DISCARD' | 'DISCARDS'
   | 'IMPOSED_SACRIFICE' | 'ADDITIONAL_COST_SACRIFICE' | 'ALTERNATIVE_COST_DISCARD' | 'BEHOLD' | 'BEHOLD_SELECTION'
   | 'CASUALTY' | 'CONSPIRE' | 'SPLICE' | 'TAP' | 'RETRACE_DISCARD' | 'COUNTER_REMOVAL' | 'KICKER' | 'REPEATED_COST'
   | 'PERMISSION_SACRIFICE';
 
+/** The group a {@link CostKey}'s part counts within; the server's `CostKey.Group`. */
+export type CostKeyGroup = 'ADDITIONAL' | 'KICKER' | 'BUYBACK' | 'REPEATED' | 'ALTERNATIVE' | 'PERMISSION' | 'IMPOSED'
+  | 'CASUALTY' | 'CONSPIRE' | 'SPLICE';
+
+/**
+ * One cost of a cast, as the server lists it on the card view (`CostPartView.key`); the client echoes it back in a
+ * {@link CostPayment} and never builds one. `alternative` is the side of an "[A] or [B]" cost, -1 (or left out) for
+ * none; an ALTERNATIVE or PERMISSION part counts within the alternative cost or permission the request names.
+ */
+export interface CostKey {
+  group: CostKeyGroup;
+  part: number;
+  alternative?: number;
+}
+
+/** Which cost a {@link CostPayment} pays: a {@link CostId} kind or a {@link CostKey}; the server's `CostRef`. */
+export type CostRef = CostId | CostKey;
+
+/** How many objects of one kind a cost's payment may name; the server's `Takes`. */
+export type Takes = 'NONE' | 'ONE' | 'ANY';
+
+/** Whether two costs are the same: the same id, or keys with the same group, part and side. */
+export function sameCost(first: CostRef, second: CostRef): boolean {
+  if (typeof first === 'string' || typeof second === 'string') return first === second;
+  return first.group === second.group && first.part === second.part
+    && (first.alternative ?? -1) === (second.alternative ?? -1);
+}
+
 /** The objects a PLAY_CARD request names to pay one of its costs; the server's `CostPayment`. */
 export interface CostPayment {
-  costId: CostId;
+  costId: CostRef;
   permanentIds?: string[];
   handCardIndices?: number[];
   graveyardCardIndices?: number[];
@@ -25,7 +56,7 @@ export interface PaysCosts {
  * slot named before. An empty list still names the cost, as an empty ALTERNATIVE_COST asks for a plot or warp cast;
  * null or undefined names nothing there, and a payment left naming nothing is removed, as is an empty `costPayments`.
  */
-export function nameCostObjects<S extends keyof CostObjectSlots>(message: PaysCosts, costId: CostId, slot: S,
+export function nameCostObjects<S extends keyof CostObjectSlots>(message: PaysCosts, costId: CostRef, slot: S,
                                                                  objects: CostObjectSlots[S] | null | undefined): void {
   const payment = paymentOf(message, costId);
   if (objects === null || objects === undefined) {
@@ -42,13 +73,13 @@ export function nameCostObjects<S extends keyof CostObjectSlots>(message: PaysCo
 }
 
 /** Adds {@code objects} after those the {@code slot} of the payment of {@code costId} on {@code message} names. */
-export function addCostObjects<S extends keyof CostObjectSlots>(message: PaysCosts, costId: CostId, slot: S,
+export function addCostObjects<S extends keyof CostObjectSlots>(message: PaysCosts, costId: CostRef, slot: S,
                                                                 objects: CostObjectSlots[S]): void {
   const named = paymentOf(message, costId)?.[slot] ?? [];
   nameCostObjects(message, costId, slot, [...named, ...objects] as CostObjectSlots[S]);
 }
 
 /** The payment of `costId` a message names, or undefined when it names none. */
-export function paymentOf(message: PaysCosts, costId: CostId): CostPayment | undefined {
-  return message.costPayments?.find(payment => payment.costId === costId);
+export function paymentOf(message: PaysCosts, costId: CostRef): CostPayment | undefined {
+  return message.costPayments?.find(payment => sameCost(payment.costId, costId));
 }

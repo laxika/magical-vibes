@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
@@ -822,6 +823,62 @@ class PlayCardRequestDispatchServiceTest {
         cast.getValue().run();
         verify(gameService).playCardFromLibraryTop(gameData, player, CastRequest.forCard(0).forceAlternateCost(true)
                 .adventure(true).build());
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A payment keyed to a cost of the spell reaches a hand cast as it is named")
+    void keyedPaymentReachesHandCast() {
+        CostPayment keyed = CostPayment.permanent(CostKey.of(CostKey.Group.KICKER, 0), UUID.randomUUID());
+
+        dispatchService.dispatch(gameData, player, plainCast(1).withPayment(keyed));
+
+        verify(gameService).playCard(gameData, player, CastRequest.forCard(1).pay(keyed).build());
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A payment keyed to a cost of the spell reaches a flashback cast as it is named")
+    void keyedPaymentReachesFlashbackCast() {
+        CostPayment keyed = CostPayment.handCard(CostKey.of(CostKey.Group.PERMISSION, 0), 2);
+
+        dispatchService.dispatch(gameData, player, PlayCardRequest.forCard(3).flashback(true).pay(keyed).build());
+
+        verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(3).pay(keyed).build());
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A payment keyed to a cost of the spell reaches casts from the top of a library and from exile")
+    void keyedPaymentReachesLibraryTopAndExileCasts() {
+        UUID exiled = UUID.randomUUID();
+        CostPayment keyed = CostPayment.graveyardCards(CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 1),
+                List.of(0, 1));
+
+        dispatchService.dispatch(gameData, player, PlayCardRequest.forCard(0).fromLibraryTop(true).pay(keyed).build());
+        dispatchService.dispatch(gameData, player,
+                PlayCardRequest.builder().fromExileCardId(exiled).pay(keyed).build());
+
+        verify(gameService).playCardFromLibraryTop(gameData, player, CastRequest.forCard(0).pay(keyed).build());
+        verify(gameService).playCardFromExile(gameData, player,
+                CastRequest.forCard(exiled).cardIndex(-1).pay(keyed).build());
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A route that carries no cost payments refuses a keyed one rather than dropping it")
+    void keyedPaymentRefusedWhereNoPaymentsGo() {
+        CostPayment keyed = CostPayment.permanent(CostKey.of(CostKey.Group.ADDITIONAL, 0), UUID.randomUUID());
+
+        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player,
+                PlayCardRequest.forCard(0).morph(true).pay(keyed).build()))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player,
+                PlayCardRequest.forCard(0).foretell(true).pay(keyed).build()))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player,
+                PlayCardRequest.forCard(0).fromGraveyard(true).adventure(true).pay(keyed).build()))
+                .isInstanceOf(IllegalArgumentException.class);
         verifyNoMoreInteractions(gameService);
     }
 

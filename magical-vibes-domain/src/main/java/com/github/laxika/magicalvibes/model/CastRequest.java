@@ -35,7 +35,8 @@ import java.util.UUID;
  * are paid with life, {@code waterbendPaid} pays an optional waterbend cost ({@code null}: when
  * {@link CostId#ADDITIONAL_COST_SACRIFICE} names any permanent, {@link #paysWaterbend()}). {@code costPayments} name
  * what each additional or alternative cost sacrifices, taps, discards, exiles, beholds or reveals, one entry per
- * {@link CostId} ({@link #payment}), which also announces the alternative of an "[A] or [B]" cost paid;
+ * cost ({@link CostRef}, {@link #payment}; a {@link CostKey} one is checked against the cast's costs before anything
+ * is paid), which also announces the alternative of an "[A] or [B]" cost paid;
  * {@code costChoices} carries them for a cast from a graveyard, exile or the top of a library
  * ({@link CastCostChoices}). {@code chosenCounterTypes} are the kinds of counter a counter-removal cost removes, one
  * per permanent of {@link CostId#COUNTER_REMOVAL} in order, as far as they are chosen: a cast stopped to ask for the
@@ -84,12 +85,12 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
     }
 
     /** The objects the request names to pay {@code costId}: its entry, or one naming nothing when it has none. */
-    public CostPayment payment(CostId costId) {
+    public CostPayment payment(CostRef costId) {
         return CostPayment.findOrEmpty(costPayments, costId);
     }
 
     /** Whether the request has an entry for {@code costId}, even one naming no object. */
-    public boolean names(CostId costId) {
+    public boolean names(CostRef costId) {
         return CostPayment.find(costPayments, costId) != null;
     }
 

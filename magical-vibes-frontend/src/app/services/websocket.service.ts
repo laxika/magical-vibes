@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
-import type { CostPayment } from './cost-payments';
+import type { CostKey, CostPayment, Takes } from './cost-payments';
 
 export enum MessageType {
   ROLL_PLANAR_DIE = 'ROLL_PLANAR_DIE',
@@ -327,6 +327,18 @@ export interface Card {
   /** A spell with its double-faced card's back face up: its set code and collector number name the whole card's
    *  printing, so its art is that printing's back face, as for a transformed permanent. */
   backFaceUp?: boolean;
+  /** On a card in the viewer's hand: the costs a cast names objects for besides its alternative costs' (its own
+   *  additional costs, its kicker's and buyback's, those imposed on it), each named by echoing its key. */
+  costParts?: CostPartView[];
+}
+
+/** One cost of a cast the client names objects for, as the server lists it; the payment names it by `key`. */
+export interface CostPartView {
+  key: CostKey;
+  label: string;
+  permanents: Takes;
+  handCards: Takes;
+  graveyardCards: Takes;
 }
 
 /** What the player collects to pay an "[A] or [B]" additional cost alternative, and what the cast request
@@ -380,6 +392,8 @@ export interface CastPermissionView {
   id: string;
   label: string;
   manaCost: string | null;
+  /** The costs of this way of casting the cast names objects for, each under its PERMISSION key. */
+  parts?: CostPartView[];
 }
 
 /** One alternative cost a hand card can be cast for, and what the player collects to pay it. */
@@ -403,6 +417,8 @@ export interface AlternativeCostView {
   collectEvidenceAmount?: number;
   /** A bestowed cast: the Aura spell targets a creature (CR 702.103b). */
   requiresTarget?: boolean;
+  /** The costs of this alternative cost the cast names objects for, each under its ALTERNATIVE key. */
+  parts?: CostPartView[];
 }
 
 export interface ModalOptionView {

@@ -368,6 +368,47 @@ payment which cost it pays (CR 601.2b announces the choices for each cost).
 alternative cost) by its position, or a stable cost id the card view publishes. The client then names objects per
 offered cost, and the dispatch stops renaming. One casting pipeline reads the payments for every zone now.
 
+**Agreed design (2026-12-15).**
+- **Key.** `CostKey(Group group, int part, int alternative)`, a typed domain record (`model/`). `Group`: `ADDITIONAL`,
+  `KICKER`, `BUYBACK`, `REPEATED`, `ALTERNATIVE`, `PERMISSION`, `IMPOSED`, `CASUALTY`, `CONSPIRE`, `SPLICE`. `part` is the
+  cost effect's position within its group; `alternative` is the chosen side of an "[A] or [B]" cost, -1 otherwise.
+  `ALTERNATIVE` and `PERMISSION` parts are relative to the request's `alternativeCostId` / `castPermissionId` (one
+  alternative cost per spell, CR 118.9a), so the key never repeats those ids.
+- **One enumeration.** An engine class (working name `CastCosts`) lists a cast's
+  `PayableCost(CostKey key, String label, Object cost, Takes permanents, Takes handCards, Takes graveyardCards)` for
+  the face (`label` feeds `CostPartView`; `cost` is `Object` because alternative-cost and permission parts are
+  `CastingCost`s and kicker/buyback are `KickerEffect`/`BuybackEffect`, not `CostEffect`s),
+  named alternative cost or permission, kicked and buyback choices. The cast path and the card view both read it. A
+  payment whose key isn't listed, or whose objects don't fit its `Takes`, is refused in validation before anything is
+  paid (CR 601.2h). That replaces `PlayCardRequestDispatchService.HAND_CAST_COSTS`, `requireNoOptionalCostObjectsApart`
+  and `CostId`'s own `Takes`.
+- **View.** `CardView.costParts: List<CostPartView(key, label, takes…)>`; an alternative cost's and a cast permission's
+  parts hang off their `AlternativeCostView` / `CastPermissionView`. The client echoes keys, never builds them. The
+  existing per-cost flags stay.
+- **Transition.** `CostId` and `CostKey` both implement a sealed `CostRef`; `CostPayment` is keyed by `CostRef` until
+  the last `CostId` is gone, then `CostRef` folds into `CostKey`.
+- **Plot and warp.** The empty-`ALTERNATIVE_COST` sentinel goes: warp is named by its `alternativeCostId`, plotting by an
+  explicit wire flag (a special action, CR 116.2k).
+- **Steps** (each deletes the ids it empties, and updates the engine, the dispatch, `AiDecisionEngine`,
+  `GameSimulator`, the harness, the frontend `cost-payments.ts`/`targeting-choice.service.ts`, the tests and
+  `agent-docs/architecture/casting-stack.md`):
+  1. Scaffolding: `CostKey`, `CostRef`, `CostPayment` keyed by `CostRef`, the `CastCosts` enumeration, `CostPartView`,
+     frontend types.
+  2. Permission costs: `TAP`, `RETRACE_DISCARD`, `COUNTER_REMOVAL`, `PERMISSION_SACRIFICE`, `PERMISSION_CARDS` →
+     `PERMISSION`. Deletes `graveyardPermissionRequest`/`ownGraveyardCastRequest`/`grantRiderRequest`/
+     `filteredPermissionRequest` renaming, `splitPermissionGraveyardExiles`' guessing, `sourceHandRequest`'s
+     permission-sacrifice split and the dispatch's `.as(...)` renames.
+  3. Optional costs: `KICKER`, `REPEATED_COST` → `KICKER`, `BUYBACK`, `REPEATED`. Deletes the rest of
+     `sourceHandRequest`'s moves; kicker and buyback stop sharing `sacrificePermanentId` with the spell's costs.
+  4. Alternative costs: `ALTERNATIVE_COST`, `ALTERNATIVE_COST_DISCARD` → `ALTERNATIVE`, plus the plot/warp change. Ends
+     the count-based sacrifice/tap/return split of the alternative permanents and the pitch split of `DISCARDS`.
+  5. The spell's own additional costs: `SACRIFICE`, `DISCARD`, `DISCARDS`, `GRAVEYARD_EXILE`,
+     `ADDITIONAL_COST_SACRIFICE`, `BEHOLD`, `BEHOLD_SELECTION` → `ADDITIONAL`; `CostSelection` fed from keyed payments;
+     an "[A] or [B]" cost takes its side from the key, not from which slot is filled (`chosenAlternative`).
+  6. Empty payments: a payment naming no object but a key is an announcement (the life side of an "[A] or [B]" cost);
+     retires `payLifeForAdditionalCost` and the remaining empty-payment exceptions of `CostPayment.dropEmpty`.
+  7. The rest: `IMPOSED_SACRIFICE`, `CASUALTY`, `CONSPIRE`, `SPLICE` → their groups; delete `CostId`, fold `CostRef`.
+
 **Prompt to start it:**
 
 ```

@@ -1,4 +1,4 @@
-import { addCostObjects, nameCostObjects, paymentOf, PaysCosts } from './cost-payments';
+import { addCostObjects, CostKey, nameCostObjects, paymentOf, PaysCosts, sameCost } from './cost-payments';
 
 describe('nameCostObjects', () => {
   it('adds a payment of the cost naming the objects', () => {
@@ -106,5 +106,65 @@ describe('paymentOf', () => {
   it('finds no payment for a cost the message does not name', () => {
     expect(paymentOf({ costPayments: [{ costId: 'TAP', permanentIds: ['x'] }] }, 'SACRIFICE')).toBeUndefined();
     expect(paymentOf({}, 'SACRIFICE')).toBeUndefined();
+  });
+});
+
+describe('keyed cost payments', () => {
+  const kicker: CostKey = { group: 'KICKER', part: 0, alternative: -1 };
+  const discardSide: CostKey = { group: 'ADDITIONAL', part: 0, alternative: 1 };
+
+  it('names objects under the key it is given, beside payments named by id', () => {
+    const message: PaysCosts = {};
+
+    nameCostObjects(message, 'SACRIFICE', 'permanentIds', ['goblin']);
+    nameCostObjects(message, kicker, 'permanentIds', ['land']);
+
+    expect(message.costPayments).toEqual([
+      { costId: 'SACRIFICE', permanentIds: ['goblin'] },
+      { costId: kicker, permanentIds: ['land'] },
+    ]);
+  });
+
+  it('finds a payment by an equal key, not only the same object', () => {
+    const message: PaysCosts = {};
+    nameCostObjects(message, kicker, 'permanentIds', ['land']);
+
+    addCostObjects(message, { group: 'KICKER', part: 0, alternative: -1 }, 'handCardIndices', [2]);
+
+    expect(paymentOf(message, { group: 'KICKER', part: 0 }))
+      .toEqual({ costId: kicker, permanentIds: ['land'], handCardIndices: [2] });
+    expect(message.costPayments?.length).toBe(1);
+  });
+
+  it('keeps the payments of different parts and sides apart', () => {
+    const message: PaysCosts = {};
+
+    nameCostObjects(message, discardSide, 'handCardIndices', [1]);
+    nameCostObjects(message, { group: 'ADDITIONAL', part: 0, alternative: 0 }, 'permanentIds', ['bear']);
+    nameCostObjects(message, { group: 'ADDITIONAL', part: 1 }, 'permanentIds', ['elf']);
+
+    expect(message.costPayments?.length).toBe(3);
+    expect(paymentOf(message, discardSide)).toEqual({ costId: discardSide, handCardIndices: [1] });
+  });
+
+  it('drops a keyed payment cleared of its objects', () => {
+    const message: PaysCosts = {};
+    nameCostObjects(message, kicker, 'permanentIds', ['land']);
+
+    nameCostObjects(message, { group: 'KICKER', part: 0 }, 'permanentIds', null);
+
+    expect('costPayments' in message).toBe(false);
+  });
+});
+
+describe('sameCost', () => {
+  it('matches ids by name and keys by group, part and side, a missing side being -1', () => {
+    expect(sameCost('DISCARD', 'DISCARD')).toBe(true);
+    expect(sameCost('DISCARD', 'DISCARDS')).toBe(false);
+    expect(sameCost({ group: 'SPLICE', part: 1 }, { group: 'SPLICE', part: 1, alternative: -1 })).toBe(true);
+    expect(sameCost({ group: 'SPLICE', part: 1 }, { group: 'SPLICE', part: 2 })).toBe(false);
+    expect(sameCost({ group: 'SPLICE', part: 1 }, { group: 'CONSPIRE', part: 1 })).toBe(false);
+    expect(sameCost({ group: 'ADDITIONAL', part: 0, alternative: 0 }, { group: 'ADDITIONAL', part: 0 })).toBe(false);
+    expect(sameCost('KICKER', { group: 'KICKER', part: 0 })).toBe(false);
   });
 });

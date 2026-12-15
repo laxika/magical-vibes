@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.networking.message;
 
 import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -185,6 +186,51 @@ class PlayCardRequestTest {
 
             assertThatThrownBy(() -> objectMapper.readValue(json, PlayCardRequest.class))
                     .hasRootCauseMessage("The cost REPEATED_COST takes no permanent");
+        }
+
+        @Test
+        @DisplayName("A payment keyed to a cost binds beside one named by an id, its side -1 when left out")
+        void bindsKeyedPayments() {
+            String json = """
+                    {"cardIndex":0,"costPayments":[\
+                    {"costId":{"group":"KICKER","part":0},"permanentIds":["11111111-2222-3333-4444-555555555555"]},\
+                    {"costId":{"group":"ADDITIONAL","part":1,"alternative":0},"handCardIndices":[2,3]},\
+                    {"costId":"DISCARD","handCardIndices":[4]}]}""";
+
+            PlayCardRequest request = objectMapper.readValue(json, PlayCardRequest.class);
+
+            assertThat(request.costPayments()).containsExactly(
+                    CostPayment.handCard(CostId.DISCARD, 4),
+                    CostPayment.handCards(CostKey.alternative(CostKey.Group.ADDITIONAL, 1, 0), List.of(2, 3)),
+                    CostPayment.permanent(CostKey.of(CostKey.Group.KICKER, 0), FIRST));
+        }
+
+        @Test
+        @DisplayName("A request's keyed and id payments survive being written and read back")
+        void keyedPaymentsRoundTrip() {
+            PlayCardRequest request = PlayCardRequest.forCard(1)
+                    .pay(CostPayment.permanent(CostKey.of(CostKey.Group.SPLICE, 2), FIRST))
+                    .pay(CostPayment.graveyardCards(CostKey.alternative(CostKey.Group.ALTERNATIVE, 0, 1),
+                            List.of(0, 5)))
+                    .pay(CostPayment.permanent(CostId.SACRIFICE, SECOND))
+                    .build();
+
+            String json = objectMapper.writeValueAsString(request);
+
+            assertThat(json).contains("\"costId\":\"SACRIFICE\"")
+                    .contains("\"costId\":{\"group\":\"SPLICE\",\"part\":2,\"alternative\":-1}");
+            assertThat(objectMapper.readValue(json, PlayCardRequest.class)).isEqualTo(request);
+        }
+
+        @Test
+        @DisplayName("A payment keyed to an unknown group or with no part is refused")
+        void refusesMalformedKey() {
+            assertThatThrownBy(() -> objectMapper.readValue("""
+                    {"cardIndex":0,"costPayments":[{"costId":{"group":"NOPE","part":0}}]}""", PlayCardRequest.class))
+                    .hasRootCauseInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> objectMapper.readValue("""
+                    {"cardIndex":0,"costPayments":[{"costId":{"group":"KICKER"}}]}""", PlayCardRequest.class))
+                    .hasRootCauseInstanceOf(IllegalArgumentException.class);
         }
 
         @Test

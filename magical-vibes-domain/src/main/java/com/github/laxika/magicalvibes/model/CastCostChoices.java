@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * The choices a cast from a graveyard, from exile or from the top of a library announces for its additional costs
  * (CR 601.2b), read from the same request fields a cast from hand uses. {@code payments} name the objects its costs
- * use, one entry per {@link CostId} ({@link #payment}), and each filled-in entry also announces which alternative of an
+ * use, one entry per cost ({@link CostRef}, {@link #payment}), and each filled-in entry also announces which alternative of an
  * "[A] or [B]" additional cost is paid: {@link CostId#SACRIFICE} a sacrifice, a blight or the Food of a forage;
  * {@link CostId#TAP} the permanents a tap alternative taps; {@link CostId#GRAVEYARD_EXILE} the graveyard cards a
  * graveyard-exile alternative or a forage exiles; {@link CostId#DISCARD} a discard; {@code payLifeForAdditionalCost}
@@ -48,7 +48,7 @@ public record CastCostChoices(List<CostPayment> payments, boolean payLifeForAddi
     }
 
     /** The objects these choices name to pay {@code costId}: its entry, or one naming nothing when there is none. */
-    public CostPayment payment(CostId costId) {
+    public CostPayment payment(CostRef costId) {
         return CostPayment.findOrEmpty(payments, costId);
     }
 

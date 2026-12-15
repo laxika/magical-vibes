@@ -9,6 +9,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -224,7 +225,7 @@ class CostPaymentTest {
         @DisplayName("Every cost takes some object, and a payment of it may name none")
         void everyCostTakesSomething(CostId costId) {
             assertThat(List.of(costId.permanents(), costId.handCards(), costId.graveyardCards()))
-                    .anyMatch(takes -> takes != CostId.Takes.NONE);
+                    .anyMatch(takes -> takes != Takes.NONE);
             assertThat(CostPayment.none(costId).isEmpty()).isTrue();
         }
 
@@ -316,6 +317,123 @@ class CostPaymentTest {
             assertThatThrownBy(() -> CostPayment.adding(List.of(CostPayment.permanent(CostId.SACRIFICE, FIRST)),
                     CostPayment.permanent(CostId.SACRIFICE, SECOND)))
                     .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("Cost keys")
+    class CostKeys {
+
+        private final CostKey kicker = CostKey.of(CostKey.Group.KICKER, 0);
+        private final CostKey firstAdditional = CostKey.of(CostKey.Group.ADDITIONAL, 0);
+        private final CostKey secondAdditional = CostKey.of(CostKey.Group.ADDITIONAL, 1);
+        private final CostKey discardSide = CostKey.alternative(CostKey.Group.ADDITIONAL, 0, 1);
+
+        @Test
+        @DisplayName("A key names its group and part, and the side of an \"[A] or [B]\" cost only when given one")
+        void factoriesNameTheirParts() {
+            assertThat(kicker).isEqualTo(new CostKey(CostKey.Group.KICKER, 0, -1));
+            assertThat(kicker.choosesAlternative()).isFalse();
+            assertThat(discardSide.alternative()).isEqualTo(1);
+            assertThat(discardSide.choosesAlternative()).isTrue();
+            assertThat(discardSide).hasToString("ADDITIONAL 0 (alternative 1)");
+            assertThat(kicker).hasToString("KICKER 0");
+        }
+
+        @Test
+        @DisplayName("A key without a group, with a negative part or an alternative below -1 is refused")
+        void invalidKeysRefused() {
+            assertThatThrownBy(() -> new CostKey(null, 0, -1)).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> CostKey.of(CostKey.Group.KICKER, -1))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new CostKey(CostKey.Group.KICKER, 0, -2))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> CostKey.alternative(CostKey.Group.ADDITIONAL, 0, -1))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        @DisplayName("A keyed payment may name any objects when made, its cost checking them when the cast is")
+        void keyedPaymentNotCheckedAtConstruction() {
+            CostPayment payment = CostPayment.of(kicker, List.of(FIRST, SECOND), List.of(1, 2), List.of(3));
+
+            assertThat(payment.permanentIds()).containsExactly(FIRST, SECOND);
+            assertThat(payment.handCardIndices()).containsExactly(1, 2);
+            assertThat(payment.graveyardCardIndices()).containsExactly(3);
+        }
+
+        @Test
+        @DisplayName("A payment that doesn't fit what its cost takes is refused by the cost's check")
+        void requireFitsRefusesMisfit() {
+            CostPayment payment = CostPayment.permanents(kicker, List.of(FIRST, SECOND));
+
+            payment.requireFits(Takes.ANY, Takes.NONE, Takes.NONE);
+            assertThatThrownBy(() -> payment.requireFits(Takes.ONE, Takes.NONE, Takes.NONE))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("The cost KICKER 0 takes one permanent, not 2");
+            assertThatThrownBy(() -> CostPayment.handCard(kicker, 0).requireFits(Takes.ANY, Takes.NONE, Takes.ANY))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("The cost KICKER 0 takes no hand card");
+        }
+
+        @Test
+        @DisplayName("Normalizing puts the ids first, then the keys by group, part and side")
+        void normalizeOrdersIdsThenKeys() {
+            CostPayment sacrifice = CostPayment.permanent(CostId.SACRIFICE, FIRST);
+            CostPayment kicked = CostPayment.permanent(kicker, FIRST);
+            CostPayment first = CostPayment.permanent(firstAdditional, SECOND);
+            CostPayment second = CostPayment.permanent(secondAdditional, SECOND);
+            CostPayment side = CostPayment.handCard(discardSide, 0);
+
+            assertThat(CostPayment.normalize(List.of(kicked, side, second, sacrifice, first)))
+                    .containsExactly(sacrifice, first, side, second, kicked)
+                    .isEqualTo(CostPayment.normalize(List.of(first, kicked, sacrifice, second, side)));
+        }
+
+        @Test
+        @DisplayName("Two payments of one key are refused, payments of two keys aren't")
+        void normalizeRefusesDuplicateKeys() {
+            assertThatThrownBy(() -> CostPayment.normalize(List.of(CostPayment.permanent(kicker, FIRST),
+                    CostPayment.permanent(CostKey.of(CostKey.Group.KICKER, 0), SECOND))))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("KICKER 0");
+            assertThat(CostPayment.normalize(List.of(CostPayment.permanent(firstAdditional, FIRST),
+                    CostPayment.permanent(secondAdditional, SECOND)))).hasSize(2);
+        }
+
+        @Test
+        @DisplayName("Finding, replacing, adding, moving and dropping work for keyed payments as for ids")
+        void listOperationsWorkForKeys() {
+            CostPayment kicked = CostPayment.permanent(kicker, FIRST);
+            CostPayment tap = CostPayment.permanent(CostId.TAP, FIRST);
+            List<CostPayment> payments = List.of(tap, kicked);
+
+            assertThat(CostPayment.find(payments, CostKey.of(CostKey.Group.KICKER, 0))).isSameAs(kicked);
+            assertThat(CostPayment.find(payments, firstAdditional)).isNull();
+            assertThat(CostPayment.findOrEmpty(payments, firstAdditional)).isEqualTo(CostPayment.none(firstAdditional));
+            assertThat(CostPayment.with(payments, CostPayment.permanent(kicker, SECOND)))
+                    .containsExactly(tap, CostPayment.permanent(kicker, SECOND));
+            assertThat(CostPayment.adding(payments, CostPayment.handCard(kicker, 2)))
+                    .containsExactly(tap, CostPayment.of(kicker, List.of(FIRST), List.of(2), List.of()));
+            assertThat(tap.as(kicker)).isEqualTo(kicked);
+            assertThat(kicked.as(CostId.TAP)).isEqualTo(tap);
+            assertThat(CostPayment.dropEmpty(List.of(CostPayment.none(kicker), CostPayment.none(firstAdditional),
+                    tap), firstAdditional)).containsExactly(CostPayment.none(firstAdditional), tap);
+        }
+
+        @Test
+        @DisplayName("A wire value names an id by its name and a key by its components")
+        void costRefFromWireValue() {
+            assertThat(CostRef.fromJson("SACRIFICE")).isEqualTo(CostId.SACRIFICE);
+            assertThat(CostRef.fromJson(Map.of("group", "KICKER", "part", 2)))
+                    .isEqualTo(CostKey.of(CostKey.Group.KICKER, 2));
+            assertThat(CostRef.fromJson(Map.of("group", "ADDITIONAL", "part", 0, "alternative", 1)))
+                    .isEqualTo(discardSide);
+            assertThatThrownBy(() -> CostRef.fromJson(Map.of("group", "KICKER")))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> CostRef.fromJson(Map.of("part", 0)))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> CostRef.fromJson(3)).isInstanceOf(IllegalArgumentException.class);
         }
     }
 }

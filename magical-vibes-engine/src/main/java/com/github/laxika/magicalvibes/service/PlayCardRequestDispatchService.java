@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CostId;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -27,6 +28,11 @@ import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
  * only place that must learn about it. (Two hand-maintained copies of this dispatch previously
  * drifted apart twice: an AI chain missing {@code discardHandCardIndex}, then a flashback
  * branch missing tap/retrace payments.)
+ *
+ * <p>A payment keyed to a cost of the spell ({@link CostKey}) goes through to the cast unrenamed on every route that
+ * casts through the hand's pipeline, which checks it against the costs the cast has; a route that carries no cost
+ * payments (a face-down or plotted card, foretelling, a land played from a graveyard, an Adventure cast from a
+ * graveyard) refuses one rather than dropping it.
  *
  * <p>Validation failures surface as {@link IllegalArgumentException}/{@link IllegalStateException}
  * from the engine; callers decide whether to report them to a connection (backend) or swallow
@@ -110,6 +116,7 @@ public class PlayCardRequestDispatchService {
             throw new IllegalArgumentException("This cast can't announce X for a modal spell");
         }
         if (Boolean.TRUE.equals(request.foretell())) {
+            requireNoKeyedPayments(request);
             gameService.foretellCard(gameData, player, request.cardIndex());
             return;
         }
@@ -124,6 +131,7 @@ public class PlayCardRequestDispatchService {
             return;
         }
         if (Boolean.TRUE.equals(request.adventure()) && Boolean.TRUE.equals(request.fromGraveyard())) {
+            requireNoKeyedPayments(request);
             gameService.playAdventureCardFromGraveyard(gameData, player, request.cardIndex(), request.xValue(),
                     request.targetId(), listOrEmpty(request.targetIds()), request.damageAssignments(),
                     costChoices(request));
@@ -155,6 +163,7 @@ public class PlayCardRequestDispatchService {
         if (Boolean.TRUE.equals(request.flashback())) {
             gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(request.cardIndex())
                     .xValue(request.xValue()).targetId(request.targetId()).targetIds(request.targetIds())
+                    .costPayments(keyedPayments(request))
                     .pay(named(request, CostId.GRAVEYARD_EXILE))
                     .chosenGraveyardType(request.chosenGraveyardType() != null
                             ? CardType.valueOf(request.chosenGraveyardType()) : null)
@@ -180,6 +189,7 @@ public class PlayCardRequestDispatchService {
                         Boolean.TRUE.equals(request.alternateCost()), false).build());
             } else {
                 // Playing a land from a graveyard is a special action of its own (CR 116.2a).
+                requireNoKeyedPayments(request);
                 gameService.playGraveyardLand(gameData, player,
                         ownGraveyardCardId(gameData, player, request.cardIndex()), request.xValue());
             }
@@ -190,12 +200,14 @@ public class PlayCardRequestDispatchService {
         // takes the main route below; that route also casts an adventurer or Omen card's other face and plots.
         boolean alternateCost = Boolean.TRUE.equals(request.alternateCost());
         if (!alternateCost && Boolean.TRUE.equals(request.morph())) {
+            requireNoKeyedPayments(request);
             gameService.playCardWithMorph(gameData, player, request.cardIndex(), request.xValue(), request.targetId(),
                     request.damageAssignments(), listOrEmpty(request.targetIds()),
                     request.payment(CostId.DISCARD).handCardIndex());
             return;
         }
         if (!alternateCost && isPlotAlternateCast(gameData, player, request)) {
+            requireNoKeyedPayments(request);
             gameService.playCardWithAlternateCost(gameData, player, request.cardIndex(), request.xValue(),
                     request.targetId(), request.damageAssignments(), listOrEmpty(request.targetIds()));
             return;
@@ -239,7 +251,8 @@ public class PlayCardRequestDispatchService {
                 .targetIds(request.targetIds()).convokeCreatureIds(request.convokeCreatureIds())
                 .phyrexianLifeCount(request.phyrexianLifeCount())
                 .costPayments(request.costPayments().stream()
-                        .filter(payment -> HAND_CAST_COSTS.contains(payment.costId())).toList())
+                        .filter(payment -> payment.costId() instanceof CostKey
+                                || HAND_CAST_COSTS.contains(payment.costId())).toList())
                 .pay(CostPayment.graveyardCards(CostId.GRAVEYARD_EXILE,
                         nullIfEmpty(request.payment(CostId.GRAVEYARD_EXILE).graveyardCardIndices())))
                 .kicked(Boolean.TRUE.equals(request.kicked()))
@@ -325,6 +338,21 @@ public class PlayCardRequestDispatchService {
     private static void requireNoOptionalCostObjectsApart(PlayCardRequest request) {
         if (!request.payment(CostId.KICKER).isEmpty() || !request.payment(CostId.REPEATED_COST).isEmpty()) {
             throw new IllegalArgumentException("A cast from hand names its optional costs' objects with its other costs");
+        }
+    }
+
+    /** The request's payments keyed to a cost of the spell, which every cast route passes on as they are. */
+    private static List<CostPayment> keyedPayments(PlayCardRequest request) {
+        return request.costPayments().stream().filter(payment -> payment.costId() instanceof CostKey).toList();
+    }
+
+    /**
+     * Refuses a request whose route carries no cost payments, so a payment keyed to a cost of the spell isn't
+     * dropped unchecked.
+     */
+    private static void requireNoKeyedPayments(PlayCardRequest request) {
+        if (!keyedPayments(request).isEmpty()) {
+            throw new IllegalArgumentException("This cast pays no cost " + keyedPayments(request).getFirst().costId());
         }
     }
 

@@ -1,8 +1,8 @@
 package com.github.laxika.magicalvibes.model;
 
-import static com.github.laxika.magicalvibes.model.CostId.Takes.ANY;
-import static com.github.laxika.magicalvibes.model.CostId.Takes.NONE;
-import static com.github.laxika.magicalvibes.model.CostId.Takes.ONE;
+import static com.github.laxika.magicalvibes.model.Takes.ANY;
+import static com.github.laxika.magicalvibes.model.Takes.NONE;
+import static com.github.laxika.magicalvibes.model.Takes.ONE;
 
 /**
  * Which cost of a cast a {@link CostPayment} pays: each names the objects one cost, or one of the costs an
@@ -12,8 +12,10 @@ import static com.github.laxika.magicalvibes.model.CostId.Takes.ONE;
  * <p>Each id says how many permanents, hand cards and graveyard cards its payment may name ({@link Takes}), as the
  * routes reading it pay them, and {@link CostPayment} refuses a payment that doesn't fit: a cost that takes one object
  * reads that one, so a second would go unpaid instead of being refused.
+ *
+ * <p>The ids give way to {@link CostKey}s, which name one cost of the cast each ({@link CostRef}).
  */
-public enum CostId {
+public enum CostId implements CostRef {
 
     /** The one permanent an additional or alternative cost sacrifices, a blight's creature or a forage's Food. */
     SACRIFICE(ONE, NONE, NONE),
@@ -93,28 +95,6 @@ public enum CostId {
      * exile or from the top of a library: hand and graveyard cards, never permanents.
      */
     REPEATED_COST(NONE, ANY, ANY);
-
-    /** How many objects of one kind a cost's payment may name. */
-    public enum Takes {
-
-        /** None: the cost takes no object of this kind. */
-        NONE,
-
-        /** At most one. */
-        ONE,
-
-        /** Any number. */
-        ANY;
-
-        /** Whether a payment naming {@code count} objects of this kind fits. */
-        public boolean allows(int count) {
-            return switch (this) {
-                case NONE -> count == 0;
-                case ONE -> count <= 1;
-                case ANY -> true;
-            };
-        }
-    }
 
     private final Takes permanents;
     private final Takes handCards;
