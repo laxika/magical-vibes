@@ -484,9 +484,10 @@ public class SplitCardCastSupport {
         ManaPool pool = potentialManaService.buildManaWindowPool(gameData, cast.controllerId());
         return new ManaCost(cost).canPay(pool, castingContext(gameData, cast, pool), 0,
                 costModifier(gameData, cast, half))
-                // Its caster may name an alternative cost a permanent offers rather than the mana cost (CR 118.9).
-                || paysOwnManaCost(gameData, cast, half) && !castingCostService.payableManaPaymentAlternativeCosts(
-                        gameData, controllerId, half, costZone(cast), pool).isEmpty();
+                // Its caster may name a free cast or an alternative cost a permanent offers rather than the mana
+                // cost (CR 118.9).
+                || paysOwnManaCost(gameData, cast, half) && freeCastCostAnnouncementSupport.offersAlternativeCost(
+                        gameData, controllerId, half, costZone(cast));
     }
 
     /**

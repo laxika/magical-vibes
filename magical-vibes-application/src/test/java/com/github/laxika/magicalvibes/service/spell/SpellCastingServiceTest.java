@@ -210,6 +210,9 @@ class SpellCastingServiceTest {
     private PlayerInputService playerInputService;
 
     private SpellCastingService svc;
+    @Mock
+    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport
+            freeCastCostAnnouncementSupport;
 
     @Test
     void graveyardCounterPaymentDoesNotRequireSacrificingTheSelectedCreatures() {
@@ -441,6 +444,8 @@ class SpellCastingServiceTest {
         org.springframework.test.util.ReflectionTestUtils.setField(svc, "departureService",
                 new com.github.laxika.magicalvibes.service.battlefield.DepartureService(gameQueryService,
                         permanentRemovalService, graveyardService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport.class), gameLogService));
+        org.springframework.test.util.ReflectionTestUtils.setField(svc, "freeCastCostAnnouncementSupport",
+                freeCastCostAnnouncementSupport);
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
         player1 = new Player(player1Id, "Player1");
@@ -2709,9 +2714,17 @@ class SpellCastingServiceTest {
         }
 
         @Test
-        @DisplayName("The mana cost, or no named cost, leaves the announcement as it is")
-        void manaCostOrNothingNamedLeavesTheAnnouncement() {
+        @DisplayName("Naming the mana cost announces it during the payment, declining a free cast")
+        void manaCostNamedIsAnnouncedDuringThePayment() {
             assertThat(svc.payingAnnouncedAlternativeCost(gd, HandAlternativeCost.MANA_COST_ID,
+                    gd::castAnnouncesManaCost)).isTrue();
+            assertThat(gd.announcedAlternativeCostId).isNull();
+        }
+
+        @Test
+        @DisplayName("The free cast, or no named cost, leaves the announcement as it is")
+        void freeCastOrNothingNamedLeavesTheAnnouncement() {
+            assertThat(svc.payingAnnouncedAlternativeCost(gd, HandAlternativeCost.FREE_CAST_ID,
                     () -> gd.announcedAlternativeCostId)).isNull();
             assertThat(svc.payingAnnouncedAlternativeCost(gd, null, () -> gd.announcedAlternativeCostId)).isNull();
         }

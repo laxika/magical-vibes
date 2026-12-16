@@ -867,6 +867,11 @@ public class ChoiceHandlerService {
             freeCastCostAnnouncementSupportProvider.getObject().completeCostWayChoice(gameData, player, colorName, ctx);
             return;
         }
+        if (colorChoice.context() instanceof ChoiceContext.CastAlternativeCostChoice ctx) {
+            if (!colorChoice.keys().contains(colorName)) throw new IllegalStateException("Invalid cost choice");
+            spellCastingService.completeCastAlternativeCostChoice(gameData, player, colorName, ctx);
+            return;
+        }
         if (colorChoice.context() instanceof ChoiceContext.ResolutionCastAlternativeCostChoice ctx) {
             if (!colorChoice.keys().contains(colorName)) throw new IllegalStateException("Invalid cost choice");
             freeCastCostAnnouncementSupportProvider.getObject().completeAlternativeCostChoice(gameData, player,

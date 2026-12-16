@@ -1873,6 +1873,16 @@ public class CastingCostService {
     }
 
     /**
+     * The permanent whose {0} alternative cost a cast of {@code card} from {@code sourceZone} would pay by itself
+     * ({@link #hasAlternativeZeroCostFromBattlefield}), such as As Foretold; null when that free cast comes from an
+     * emblem, an effect or the card itself, or when none applies.
+     */
+    public Permanent freeCastSourcePermanent(GameData gameData, UUID playerId, Card card, Zone sourceZone) {
+        FreeCastSource source = findFreeCastSource(gameData, playerId, card, sourceZone);
+        return source == null ? null : source.permanent();
+    }
+
+    /**
      * The card a permanent lets {@code playerId} discard rather than pay {@code card}'s mana cost
      * ({@code AlternativeCostForSpellsEffect.discardCard}, {@link GameQueryService#findGrantedDiscardAlternateCast}),
      * judged against the spell's colors, or {@code null} when none is offered for it.
@@ -2312,10 +2322,13 @@ public class CastingCostService {
     /**
      * The mana the alternative cost with id {@code alternativeCostId} pays rather than {@code card}'s mana cost, cast
      * from {@code sourceZone} ({@link GameQueryService#manaPaymentAlternativeCosts}): a permanent's mana, or "" for life
-     * or energy; null when no such cost applies.
+     * or energy or for the free cast {@link HandAlternativeCost#FREE_CAST_ID} names; null when no such cost applies.
      */
     public String manaPaymentAlternativeManaCost(GameData gameData, UUID playerId, Card card, Zone sourceZone,
                                                  String alternativeCostId) {
+        if (HandAlternativeCost.FREE_CAST_ID.equals(alternativeCostId)) {
+            return "";
+        }
         return gameQueryService.manaPaymentAlternativeCosts(gameData, playerId, card, sourceZone).stream()
                 .filter(cost -> cost.id().equals(alternativeCostId))
                 .findFirst()

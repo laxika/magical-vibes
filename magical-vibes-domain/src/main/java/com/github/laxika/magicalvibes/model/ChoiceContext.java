@@ -87,6 +87,13 @@ public sealed interface ChoiceContext {
             implements ChoiceContext {}
 
     /**
+     * Which cost a cast an effect makes while it resolves through the hand's cast pipeline pays (CR 601.2b, 118.9a):
+     * {@code cast} is that cast, stopped before it paid anything, made again with the answer; {@code face} the face
+     * it casts.
+     */
+    record CastAlternativeCostChoice(GameData.SpellCastReplay cast, Card face) implements ChoiceContext {}
+
+    /**
      * Announces the cost a spell an effect casts while it resolves, paying its mana cost, pays (CR 601.2b, 118.9a): the
      * mana cost ({@link HandAlternativeCost#MANA_COST_ID}) or, by its {@link HandAlternativeCost#id()}, an alternative
      * cost a permanent or a "next spell" permission offers it, paid through its mana payment. {@code card} is the face

@@ -2637,7 +2637,21 @@ class CastingCostServiceTest {
         }
 
         @Test
-        @DisplayName("Gives the mana the named alternative cost pays, none for life, and nothing for a cost that doesn't apply")
+        @DisplayName("Names the permanent whose {0} a cast would pay by itself, and none when no free cast applies")
+        void namesTheFreeCastsPermanent() {
+            assertThat(svc.freeCastSourcePermanent(gd, player1Id, spell, Zone.GRAVEYARD)).isNull();
+            Card rooftopStorm = new Card();
+            rooftopStorm.addStaticEffect(new AlternativeCostForSpellsEffect("{0}", null));
+            Permanent storm = new Permanent(rooftopStorm);
+            gd.playerBattlefields.get(player1Id).add(storm);
+
+            assertThat(svc.freeCastSourcePermanent(gd, player1Id, spell, Zone.GRAVEYARD)).isSameAs(storm);
+            gd.announcedAlternativeCostId = HandAlternativeCost.MANA_COST_ID;
+            assertThat(svc.freeCastSourcePermanent(gd, player1Id, spell, Zone.GRAVEYARD)).isNull();
+        }
+
+        @Test
+        @DisplayName("Gives the mana the named alternative cost pays, none for life or a free cast, and nothing for a cost that doesn't apply")
         void givesTheNamedAlternativeCostsMana() {
             HandAlternativeCost life = HandAlternativeCost.nextSpellLife(
                     new AlternateHandCast(List.of(new LifeCastingCost(6))),
@@ -2649,6 +2663,8 @@ class CastingCostServiceTest {
                     .isEqualTo("{W}{U}{B}{R}{G}");
             assertThat(svc.manaPaymentAlternativeManaCost(gd, player1Id, spell, Zone.GRAVEYARD, life.id()))
                     .isEmpty();
+            assertThat(svc.manaPaymentAlternativeManaCost(gd, player1Id, spell, Zone.GRAVEYARD,
+                    HandAlternativeCost.FREE_CAST_ID)).isEmpty();
             assertThat(svc.manaPaymentAlternativeManaCost(gd, player1Id, spell, Zone.GRAVEYARD,
                     HandAlternativeCost.permanentCostId(UUID.randomUUID()))).isNull();
         }

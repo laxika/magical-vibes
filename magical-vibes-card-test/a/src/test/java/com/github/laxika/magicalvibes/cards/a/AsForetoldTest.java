@@ -1,16 +1,20 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.cards.c.ChandraTorchOfDefiance;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HalvarGodOfBattle;
+import com.github.laxika.magicalvibes.cards.h.HarnessTheStorm;
 import com.github.laxika.magicalvibes.cards.h.HazeOfPollen;
 import com.github.laxika.magicalvibes.cards.l.LotusBloom;
+import com.github.laxika.magicalvibes.cards.m.MagmaticChasm;
 import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.cards.p.PullFromTomorrow;
 import com.github.laxika.magicalvibes.cards.s.SongOfTheDryads;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -284,5 +288,80 @@ class AsForetoldTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstant(player2, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({HarnessTheStorm.class, MagmaticChasm.class})
+    @DisplayName("A card an effect lets be cast from a graveyard may be cast for {0}")
+    void graveyardResolutionCastMayBeFree() {
+        Permanent asForetold = offerGraveyardChasmThroughHarnessTheStorm();
+
+        PendingInteraction.ColorChoice question = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(question.keys().getFirst()).isEqualTo(HandAlternativeCost.FREE_CAST_ID);
+        harness.handleListChoice(player1, HandAlternativeCost.FREE_CAST_ID);
+
+        assertThat(gd.stack.getLast().getCard()).isInstanceOf(MagmaticChasm.class);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
+        assertThat(gd.freeCastPermanentUsedThisTurn).contains(asForetold.getId());
+    }
+
+    @Test
+    @CardUsed({HarnessTheStorm.class, MagmaticChasm.class})
+    @DisplayName("A card an effect lets be cast from a graveyard that names its mana cost pays it and keeps the free cast")
+    void graveyardResolutionCastNamingItsManaCostDeclinesTheFreeCast() {
+        Permanent asForetold = offerGraveyardChasmThroughHarnessTheStorm();
+
+        harness.handleListChoice(player1, HandAlternativeCost.MANA_COST_ID);
+
+        assertThat(gd.stack.getLast().getCard()).isInstanceOf(MagmaticChasm.class);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.freeCastPermanentUsedThisTurn).doesNotContain(asForetold.getId());
+    }
+
+    @Test
+    @CardUsed({ChandraTorchOfDefiance.class})
+    @DisplayName("A card an effect lets be cast from exile that names its mana cost pays it and keeps the free cast")
+    void exileResolutionCastNamingItsManaCostDeclinesTheFreeCast() {
+        Permanent chandra = harness.addToBattlefieldAndReturn(player1, new ChandraTorchOfDefiance());
+        chandra.setCounterCount(CounterType.LOYALTY, 4);
+        chandra.setSummoningSick(false);
+        Permanent asForetold = harness.addToBattlefieldAndReturn(player1, new AsForetold());
+        asForetold.setCounterCount(CounterType.TIME, 2);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        GrizzlyBears bears = new GrizzlyBears();
+        gd.playerDecks.get(player1.getId()).addFirst(bears);
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        PendingInteraction.ColorChoice question = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(question.keys()).containsExactly(HandAlternativeCost.FREE_CAST_ID, HandAlternativeCost.MANA_COST_ID);
+        harness.handleListChoice(player1, HandAlternativeCost.MANA_COST_ID);
+
+        assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(bears.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.freeCastPermanentUsedThisTurn).doesNotContain(asForetold.getId());
+    }
+
+    /**
+     * With As Foretold at two time counters and Harness the Storm, casts a Magmatic Chasm from hand paying its mana
+     * cost, targets the Magmatic Chasm in the graveyard, adds {R}{R} and accepts the offer to cast it.
+     */
+    private Permanent offerGraveyardChasmThroughHarnessTheStorm() {
+        Permanent asForetold = harness.addToBattlefieldAndReturn(player1, new AsForetold());
+        asForetold.setCounterCount(CounterType.TIME, 2);
+        harness.addToBattlefield(player1, new HarnessTheStorm());
+        MagmaticChasm graveyardChasm = new MagmaticChasm();
+        harness.setGraveyard(player1, List.of(graveyardChasm));
+        harness.setHand(player1, List.of(new MagmaticChasm()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        gs.castForAlternativeCost(gd, HandAlternativeCost.MANA_COST_ID, () -> harness.castSorcery(player1, 0));
+        harness.handleMultipleCardsChosen(player1, List.of(graveyardChasm.getId()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        return asForetold;
     }
 }

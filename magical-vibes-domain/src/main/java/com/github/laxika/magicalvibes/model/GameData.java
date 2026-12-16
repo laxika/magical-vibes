@@ -2585,6 +2585,12 @@ public class GameData {
                     castSource, alternativeCostId, grantedAdventure, graveyardTargets);
         }
 
+        /** This replay, casting the spell for the alternative cost with id {@code id}, or for none. */
+        public SpellCastReplay withAlternativeCostId(String id) {
+            return new SpellCastReplay(player, request, castCardId, opponentChosenTargetPlayerId, commandCastCardId,
+                    foreignHandOwnerId, castSource, id, grantedAdventure, graveyardTargets);
+        }
+
         /** This replay, casting the spell with the graveyard targets {@code chosen}, chosen before it paid anything. */
         public SpellCastReplay withGraveyardTargets(ChosenGraveyardTargets chosen) {
             return new SpellCastReplay(player, request, castCardId, opponentChosenTargetPlayerId, commandCastCardId,

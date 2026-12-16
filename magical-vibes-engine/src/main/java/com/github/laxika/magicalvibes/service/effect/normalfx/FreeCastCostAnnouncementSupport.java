@@ -230,8 +230,8 @@ public class FreeCastCostAnnouncementSupport {
      * Asks which cost {@code card}'s cast pays, when an effect casts it from {@code zone} while it resolves paying its
      * mana cost and its caster could pay an alternative cost a permanent or a "next spell" permission offers it through
      * its mana payment instead (Jodah, Kentaro, Demon of Fate's Design, Nissa;
-     * {@link CastingCostService#payableManaPaymentAlternativeCosts}): the caster names one or the mana cost
-     * (CR 601.2b, 118.9a), and the cast pays only the one named
+     * {@link CastingCostService#payableManaPaymentAlternativeCosts}), or a {0} would apply by itself (As Foretold):
+     * the caster names one or the mana cost, which declines the free cast (CR 601.2b, 118.9a), and the cast pays only the one named
      * ({@link com.github.laxika.magicalvibes.service.spell.SpellCastingService#payingAnnouncedAlternativeCost}). Asked
      * once per cast; the answer is kept by {@code cardId} ({@link GameData#resolutionCastAlternativeCostIds}) and the
      * cast flow is entered again as {@code resume} says. The mana cost is offered greyed out when the mana the caster
@@ -254,21 +254,39 @@ public class FreeCastCostAnnouncementSupport {
     }
 
     /**
+     * Whether {@code playerId}'s cast of {@code card} from {@code zone} that pays its mana cost has another cost to
+     * name instead ({@link #alternativeCostQuestion}): a {0} a permanent, an emblem or an effect would apply by itself
+     * (As Foretold), or an alternative cost they could pay through its mana payment.
+     */
+    public boolean offersAlternativeCost(GameData gameData, UUID playerId, Card card, Zone zone) {
+        return castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card, zone)
+                || !castingCostService.payableManaPaymentAlternativeCosts(gameData, playerId, card, zone,
+                potentialManaService.buildManaWindowPool(gameData, playerId)).isEmpty();
+    }
+
+    /**
      * The question naming the cost {@code playerId}'s cast of {@code card} from {@code zone} pays, answered through
-     * {@code context}: its mana cost ({@link HandAlternativeCost#MANA_COST_ID}, greyed out when the mana the caster has
-     * and could make doesn't pay it) or each alternative cost they could pay through its mana payment
-     * ({@link CastingCostService#payableManaPaymentAlternativeCosts}); null when there is none of those.
+     * {@code context}: the {0} a permanent, an emblem or an effect would apply by itself
+     * ({@link HandAlternativeCost#FREE_CAST_ID}), its mana cost ({@link HandAlternativeCost#MANA_COST_ID}, which declines
+     * that free cast, greyed out when the mana the caster has and could make doesn't pay it) or each alternative cost
+     * they could pay through its mana payment ({@link CastingCostService#payableManaPaymentAlternativeCosts});
+     * null when there is neither a free cast nor such an alternative cost.
      */
     public PendingInteraction.ColorChoice alternativeCostQuestion(GameData gameData, UUID playerId, Card card,
                                                                   Zone zone, ChoiceContext context) {
         ManaPool manaWindow = potentialManaService.buildManaWindowPool(gameData, playerId);
         List<HandAlternativeCost> alternatives = castingCostService.payableManaPaymentAlternativeCosts(gameData,
                 playerId, card, zone, manaWindow);
-        if (alternatives.isEmpty()) {
+        boolean free = castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card, zone);
+        if (alternatives.isEmpty() && !free) {
             return null;
         }
         String manaCost = gameData.baseManaCostOf(card);
         List<ChoiceOption> options = new ArrayList<>();
+        if (free) {
+            options.add(new ChoiceOption(HandAlternativeCost.FREE_CAST_ID, freeCastLabel(gameData, playerId, card,
+                    zone)));
+        }
         options.add(new ChoiceOption(HandAlternativeCost.MANA_COST_ID,
                 GameText.plain("Mana cost " + (manaCost == null || manaCost.isEmpty() ? "{0}" : manaCost))));
         for (HandAlternativeCost alternative : alternatives) {
@@ -307,6 +325,15 @@ public class FreeCastCostAnnouncementSupport {
             return GameText.plain(Character.toUpperCase(payment.charAt(0)) + payment.substring(1));
         }
         return GameText.builder().ref(FaceDownVisibility.ref(gameData, source)).text(": " + payment).build();
+    }
+
+    /** What a player reads for the free cast {@code card} would get: the permanent that offers it, and {0}. */
+    private GameText freeCastLabel(GameData gameData, UUID playerId, Card card, Zone zone) {
+        Permanent source = castingCostService.freeCastSourcePermanent(gameData, playerId, card, zone);
+        if (source == null) {
+            return GameText.plain("Without paying its mana cost {0}");
+        }
+        return GameText.builder().ref(FaceDownVisibility.ref(gameData, source)).text(": {0}").build();
     }
 
     /**
@@ -721,7 +748,8 @@ public class FreeCastCostAnnouncementSupport {
 
     /**
      * The mana a cast of {@code card} from {@code zone} that pays its mana cost pays as that cost: the mana of the
-     * alternative cost it announced ({@link #asksAlternativeCost}), "" for life or energy, else its mana cost.
+     * alternative cost it announced ({@link #asksAlternativeCost}), "" for life, energy or a free cast, else its mana
+     * cost.
      */
     private String paidManaCost(GameData gameData, UUID playerId, Card card, Zone zone) {
         if (announcesAlternativeCost(gameData, card.getId())) {

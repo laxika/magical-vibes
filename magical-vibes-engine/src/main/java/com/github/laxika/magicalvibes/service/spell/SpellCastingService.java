@@ -349,6 +349,11 @@ public class SpellCastingService {
 
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport
+            freeCastCostAnnouncementSupport;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport permanentCounterSupport;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -2975,7 +2980,11 @@ public class SpellCastingService {
                 ? sourceCards.get(cardIndex) : null;
         try {
             playCardInternalOnce(gameData, player, request);
+            forgetResolutionCastCost(gameData, attempted);
             return true;
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            forgetResolutionCastCost(gameData, attempted);
+            throw e;
         } catch (CastStoppedForCounterKind stopped) {
             restoreAttemptedCardAfterFailedCast(gameData, sourceCards, attempted, cardIndex);
             CounterKindStep step = stopped.step;
@@ -2985,6 +2994,19 @@ public class SpellCastingService {
                             gameData, player, request.toBuilder().chosenCounterTypes(step.chosen()).build(),
                             attempted)),
                     ChoiceOption.plain(step.options()), counterRemovalPrompt(gameData, step.promptPermanent())));
+            mutationCoordinator.invalidateAllPlayerViews(gameData);
+            return false;
+        } catch (CastStoppedForAlternativeCost stopped) {
+            restoreAttemptedCardAfterFailedCast(gameData, sourceCards, attempted, cardIndex);
+            com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice question =
+                    freeCastCostAnnouncementSupport.alternativeCostQuestion(gameData, player.getId(), stopped.face,
+                            stopped.zone, new com.github.laxika.magicalvibes.model.ChoiceContext
+                                    .CastAlternativeCostChoice(announcedCast(gameData, player, request, attempted),
+                                    stopped.face));
+            if (question == null) {
+                throw new IllegalStateException("No cost to choose for the spell");
+            }
+            interactionHandlerRegistry.begin(gameData, question);
             mutationCoordinator.invalidateAllPlayerViews(gameData);
             return false;
         } catch (CastStoppedForUnnamedCost stopped) {
@@ -3004,6 +3026,74 @@ public class SpellCastingService {
             mutationCoordinator.invalidateAllPlayerViews(gameData);
             return false;
         }
+    }
+
+    /** Forgets the cost a cast of {@code attempted} an effect made while it resolves named, once that cast ends. */
+    private static void forgetResolutionCastCost(GameData gameData, Card attempted) {
+        if (attempted != null) {
+            gameData.resolutionCastAlternativeCostIds.remove(attempted.getId());
+        }
+    }
+
+    /**
+     * Whether the cast of {@code physicalCard} as {@code face} from {@code zone} stops before it pays anything to ask
+     * which cost it pays ({@code FreeCastCostAnnouncementSupport.alternativeCostQuestion}, CR 601.2b, 118.9a): a cast an
+     * effect makes while it resolves ({@code castSource}) that pays its mana cost (not face down, not cast for nothing
+     * or for another cost its permission or the exile it is cast from sets, nor for an alternative cost it already
+     * names) and that has a {0} a permanent would apply by itself or an alternative cost a permanent offers it, asked
+     * once per cast ({@link GameData#resolutionCastAlternativeCostIds}).
+     */
+    private boolean asksResolutionCastCost(GameData gameData, UUID playerId, CastSource castSource, Zone zone,
+                                           Card physicalCard, Card face, boolean castingFaceDown,
+                                           boolean sourceFreePlay, HandAlternativeCost chosenAlternativeCost) {
+        if (castSource == null || castSource.resolution() == null || castingFaceDown || sourceFreePlay
+                || chosenAlternativeCost != null || gameData.announcedAlternativeCostId != null
+                || gameData.resolutionCastAlternativeCostIds.containsKey(physicalCard.getId())) {
+            return false;
+        }
+        var exileCostModifier = zone == Zone.EXILE ? gameData.exilePlayCostModifier(physicalCard.getId()) : null;
+        if (exileCostModifier != null && playerId.equals(exileCostModifier.permittedPlayerId())
+                && exileCostModifier.replacementManaCost() != null) {
+            return false;
+        }
+        return freeCastCostAnnouncementSupport.offersAlternativeCost(gameData, playerId, face, zone);
+    }
+
+    /**
+     * Makes again the cast an effect made while it resolves that stopped to ask which cost it pays
+     * ({@link #asksResolutionCastCost}), as naming {@code costId}: the mana cost ({@link HandAlternativeCost#MANA_COST_ID},
+     * which declines a free cast), the {0} a permanent applies by itself ({@link HandAlternativeCost#FREE_CAST_ID}), or
+     * an alternative cost a permanent offers. With either of the last two its X is 0, as neither has {X}
+     * (CR 107.3b). The paused resolution then goes on ({@code ExileResolutionCastSupport.completeStoppedCast}).
+     */
+    public void completeCastAlternativeCostChoice(GameData gameData, Player player, String costId,
+                                                  com.github.laxika.magicalvibes.model.ChoiceContext
+                                                          .CastAlternativeCostChoice context) {
+        GameData.SpellCastReplay replay = context.cast();
+        if (!player.getId().equals(replay.player().getId())) {
+            throw new IllegalStateException("Not your choice");
+        }
+        gameData.interaction.clearAwaitingInput();
+        gameData.resolutionCastAlternativeCostIds.put(replay.castCardId(), costId);
+        if (!HandAlternativeCost.MANA_COST_ID.equals(costId)) {
+            replay = replay.withRequest(requestWithoutX(context.face(), replay.request()));
+        }
+        completeCastAfterCostSacrificeAnswers(gameData, replay.withAlternativeCostId(
+                HandAlternativeCost.FREE_CAST_ID.equals(costId) ? null : costId));
+    }
+
+    /**
+     * {@code request} casting {@code face} with X 0, a modal double-faced card's back face still selected by its X
+     * field (CR 712.8b).
+     */
+    private static CastRequest requestWithoutX(Card face, CastRequest request) {
+        if (request.modalXValue() != null) {
+            return request.toBuilder().modalXValue(null).build();
+        }
+        if (face.isModalDoubleFaced() && face.getBackFaceCard() != null && request.xValue() == 1) {
+            return request;
+        }
+        return request.toBuilder().xValue(0).build();
     }
 
     /**
@@ -3665,6 +3755,11 @@ public class SpellCastingService {
                 castingFaceDown ? CastingPermissionService.faceDownSpellCharacteristics(physicalHandCard)
                         : handCardForTiming, castingFaceDown, chosenAlternativeCost,
                 sourcePermissionX == null ? 0 : sourcePermissionX, sourcePermissionX, castRequest);
+        if (asksResolutionCastCost(gameData, playerId, castSource, castSourceZone, physicalHandCard,
+                handCardForTiming, castingFaceDown, sourceUse != null && sourceUse.freePlay(),
+                chosenAlternativeCost)) {
+            throw new CastStoppedForAlternativeCost(handCardForTiming, castSourceZone);
+        }
         if (castSource != null && !castingFaceDown) {
             UnnamedCastCost unnamed = unnamedSourceCastCost(gameData, playerId, handCardForTiming, castRequest);
             if (unnamed != null) {
@@ -8712,6 +8807,21 @@ public class SpellCastingService {
     }
 
     /**
+     * Stops a cast an effect makes while it resolves, before it pays anything, to ask which cost it pays
+     * ({@link #asksResolutionCastCost}): {@code face} is the face it casts, from {@code zone}.
+     */
+    private static final class CastStoppedForAlternativeCost extends RuntimeException {
+        private final transient Card face;
+        private final transient Zone zone;
+
+        CastStoppedForAlternativeCost(Card face, Zone zone) {
+            super(null, null, false, false);
+            this.face = face;
+            this.zone = zone;
+        }
+    }
+
+    /**
      * Stops a cast, from whichever zone, before any of its costs is paid, to ask for the graveyard cards it targets
      * ({@link #askHandCastGraveyardTargetsFirst}).
      */
@@ -13582,11 +13692,13 @@ public class SpellCastingService {
     /**
      * Runs {@code payment}, the mana payment of a cast an effect makes while it resolves, as a cast naming the cost
      * {@code alternativeCostId} ({@link GameData#resolutionCastAlternativeCostIds}): a permanent's or a "next spell"
-     * permission's alternative cost is paid rather than the mana cost only when the cast names it (CR 601.2b, 118.9a).
-     * {@code null} or {@link HandAlternativeCost#MANA_COST_ID} pays the mana cost as the payment would by itself.
+     * permission's alternative cost is paid rather than the mana cost only when the cast names it (CR 601.2b, 118.9a),
+     * and {@link HandAlternativeCost#MANA_COST_ID} declines the {0} a permanent would apply by itself (As Foretold).
+     * {@code null}, or {@link HandAlternativeCost#FREE_CAST_ID} naming that free cast, pays as the payment would by
+     * itself.
      */
     public <T> T payingAnnouncedAlternativeCost(GameData gameData, String alternativeCostId, Supplier<T> payment) {
-        if (alternativeCostId == null || HandAlternativeCost.MANA_COST_ID.equals(alternativeCostId)) {
+        if (alternativeCostId == null || HandAlternativeCost.FREE_CAST_ID.equals(alternativeCostId)) {
             return payment.get();
         }
         String previousAnnouncement = gameData.announcedAlternativeCostId;

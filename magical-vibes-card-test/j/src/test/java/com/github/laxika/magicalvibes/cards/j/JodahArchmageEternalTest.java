@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import com.github.laxika.magicalvibes.cards.c.ChandraTorchOfDefiance;
 import com.github.laxika.magicalvibes.cards.c.CrawWurm;
 import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.g.GaleWaterdeepProdigy;
@@ -9,11 +10,13 @@ import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.m.MagmaticChasm;
 import com.github.laxika.magicalvibes.cards.o.Overrun;
 import com.github.laxika.magicalvibes.cards.w.WizardsRetort;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({JodahArchmageEternal.class, CrawWurm.class, GrizzlyBears.class, LightningBolt.class,
         JayasImmolatingInferno.class, WizardsRetort.class, HarnessTheStorm.class, MagmaticChasm.class,
-        Overrun.class, GaleWaterdeepProdigy.class, FireIce.class})
+        Overrun.class, GaleWaterdeepProdigy.class, FireIce.class, ChandraTorchOfDefiance.class})
 class JodahArchmageEternalTest extends BaseCardTest {
 
     @Test
@@ -345,6 +348,51 @@ class JodahArchmageEternalTest extends BaseCardTest {
 
         assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(fireIce.getId());
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A card an effect lets be cast from exile, with an unaffordable mana cost, can be cast for WUBRG")
+    void exileResolutionCastForWubrg() {
+        CrawWurm wurm = new CrawWurm();
+        offerExiledCardThroughChandra(wurm);
+
+        PendingInteraction.ColorChoice question = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(question.disabledOptions()).containsExactly(HandAlternativeCost.MANA_COST_ID);
+        castForJodahsCost();
+
+        assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(wurm.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
+    }
+
+    @Test
+    @DisplayName("A card an effect lets be cast from exile, with an affordable mana cost, may pay its mana cost")
+    void exileResolutionCastMayPayItsManaCost() {
+        GrizzlyBears bears = new GrizzlyBears();
+        offerExiledCardThroughChandra(bears);
+
+        harness.handleListChoice(player1, HandAlternativeCost.MANA_COST_ID);
+
+        assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(bears.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
+    }
+
+    /**
+     * Activates the first +1 of a Chandra, Torch of Defiance next to Jodah with {@code topCard} on top of the library
+     * and WUBRG in the pool, and accepts the offer to cast the card it exiles.
+     */
+    private void offerExiledCardThroughChandra(com.github.laxika.magicalvibes.model.Card topCard) {
+        harness.addToBattlefieldAndReturn(player1, new ChandraTorchOfDefiance())
+                .setCounterCount(CounterType.LOYALTY, 4);
+        gd.playerBattlefields.get(player1.getId()).getFirst().setSummoningSick(false);
+        harness.addToBattlefield(player1, new JodahArchmageEternal());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        gd.playerDecks.get(player1.getId()).addFirst(topCard);
+        addWubrgMana();
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
     }
 
     /**

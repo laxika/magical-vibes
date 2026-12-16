@@ -39,6 +39,13 @@ public record HandAlternativeCost(String id, Source source, AlternateHandCast ca
      */
     public static final String MANA_COST_ID = "mana-cost";
 
+    /**
+     * The answer naming the {0} a permanent, an emblem or an effect lets a spell be cast for rather than its mana cost
+     * (As Foretold, Rooftop Storm), when a cast an effect makes while it resolves is asked which cost it pays
+     * (CR 118.9a, 601.2b): the free cast then applies as it does by itself. A cast request never names it.
+     */
+    public static final String FREE_CAST_ID = "free-cast";
+
     /** Where a card has an alternative cost from. */
     public enum Source {
         /** Printed on the card ({@code AlternateHandCast} casting option). */
