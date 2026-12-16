@@ -1435,7 +1435,7 @@ public class AbilityActivationService {
                     graveyardTargetIds != null ? graveyardTargetIds : List.of(), card, xValue, abilityEffects);
         } else if (graveyardTargetIds != null) {
             targetLegalityService.validateMultiTargetGraveyardAbility(gameData, playerId, abilityEffects,
-                    graveyardTargetIds, card.getId());
+                    graveyardTargetIds, card.getId(), null, ability.getGainLink());
         } else {
             if (ability.targetsSpellOnStack(null)) {
                 targetLegalityService.validateSpellTargetOnStack(
@@ -2976,7 +2976,8 @@ public class AbilityActivationService {
         // Validate targeting before any cost is paid — an illegal activation rewinds cleanly (CR 601.2c)
         int effectiveXValue = xValue != null ? xValue : 0;
         targetLegalityService.validateMultiTargetGraveyardAbility(gameData, playerId, abilityEffects,
-                graveyardCardIds, card.getId(), effectiveXValue, ability.getMultiTargetConstraint());
+                graveyardCardIds, card.getId(), effectiveXValue, ability.getMultiTargetConstraint(),
+                ability.getGainLink());
 
         // Pay mana cost (throws before mutating the pool if it can't be afforded)
         String abilityCost = ability.getManaCost();
@@ -4399,7 +4400,7 @@ public class AbilityActivationService {
             targetLegalityService.validateMultiTargetGraveyardAbility(
                     gameData, playerId, activationEffects,
                     targetIds != null ? targetIds : List.of(), permanent.getCard().getId(), targetValidationXValue,
-                    ability.getMultiTargetConstraint());
+                    ability.getMultiTargetConstraint(), ability.getGainLink());
         } else if (ability.isExactXTargets()) {
             List<UUID> exactTargets = targetIds != null && !targetIds.isEmpty() ? targetIds
                     : targetId != null ? List.of(targetId) : List.of();
@@ -4414,11 +4415,11 @@ public class AbilityActivationService {
                 targetLegalityService.validateMultiTargetAbility(gameData, playerId, ability,
                     targetIds != null ? targetIds : List.of(), permanent.getCard(), targetValidationXValue, activationEffects);
         } else if (targetZone == Zone.GRAVEYARD && targetIds != null && !targetIds.isEmpty()) {
-            targetLegalityService.validateMultiTargetGraveyardAbility(
-                    gameData, playerId, activationEffects, targetIds, permanent.getCard().getId(), targetValidationXValue);
+            targetLegalityService.validateMultiTargetGraveyardAbility(gameData, playerId, activationEffects,
+                    targetIds, permanent.getCard().getId(), targetValidationXValue, ability.getGainLink());
         } else if (targetsGraveyard && targetId == null && (targetIds == null || targetIds.isEmpty())) {
-            targetLegalityService.validateMultiTargetGraveyardAbility(
-                    gameData, playerId, activationEffects, List.of(), permanent.getCard().getId(), targetValidationXValue);
+            targetLegalityService.validateMultiTargetGraveyardAbility(gameData, playerId, activationEffects,
+                    List.of(), permanent.getCard().getId(), targetValidationXValue, ability.getGainLink());
         } else {
             targetLegalityService.validateActivatedAbilityTargeting(
                     gameData, playerId, ability, activationEffects, targetId, targetZone, permanent.getCard(), targetValidationXValue);

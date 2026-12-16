@@ -183,14 +183,22 @@ class ValidTargetServiceTest {
                                 invocation.getArgument(3), invocation.getArgument(4), invocation.getArgument(5),
                                 invocation.getArgument(6), invocation.getArgument(7), invocation.getArgument(8),
                                 invocation.getArgument(9), invocation.<String>getArgument(10)));
+        lenient().when(predicateEvaluationService.matchesCardPredicateForAbility(
+                        any(Card.class), any(CardPredicate.class), nullable(UUID.class), eq(gameData),
+                        nullable(UUID.class), nullable(Integer.class), nullable(String.class)))
+                .thenAnswer(invocation -> new PredicateEvaluationService(gameQueryService)
+                        .matchesCardPredicateForAbility(
+                                invocation.getArgument(0), invocation.getArgument(1), invocation.getArgument(2),
+                                invocation.getArgument(3), invocation.getArgument(4), invocation.getArgument(5),
+                                invocation.<String>getArgument(6)));
         lenient().when(gameQueryService.isArtifact(eq(gameData), any(Permanent.class)))
                 .thenAnswer(invocation -> invocation.<Permanent>getArgument(1).getCard().hasType(CardType.ARTIFACT));
         lenient().when(gameQueryService.isLand(eq(gameData), any(Permanent.class)))
                 .thenAnswer(invocation -> invocation.<Permanent>getArgument(1).getCard().hasType(CardType.LAND));
-        lenient().when(gameQueryService.cardHasType(any(Card.class), any(CardType.class), eq(gameData), any(UUID.class)))
+        lenient().when(gameQueryService.cardHasType(any(Card.class), any(CardType.class), eq(gameData), nullable(UUID.class)))
                 .thenAnswer(invocation -> invocation.<Card>getArgument(0).hasType(invocation.getArgument(1)));
         lenient().when(gameQueryService.cardHasSupertype(
-                        any(Card.class), any(CardSupertype.class), eq(gameData), any(UUID.class)))
+                        any(Card.class), any(CardSupertype.class), eq(gameData), nullable(UUID.class)))
                 .thenAnswer(invocation -> invocation.<Card>getArgument(0).getSupertypes()
                         .contains(invocation.<CardSupertype>getArgument(1)));
     }
@@ -2082,28 +2090,19 @@ class ValidTargetServiceTest {
 
             // Stub matchesCardPredicate for the filtered graveyard-exile tests
             lenient().when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(CardPredicate.class), any(), any()))
-                    .thenAnswer(inv -> {
-                        Card c = inv.getArgument(0);
-                        CardPredicate p = inv.getArgument(1);
-                        if (p instanceof CardTypePredicate tp) return c.hasType(tp.cardType());
-                        if (p instanceof CardAnyOfPredicate anyOf) {
-                            return anyOf.predicates().stream()
-                                    .anyMatch(sub -> sub instanceof CardTypePredicate tp && c.hasType(tp.cardType()));
-                        }
-                        return true;
-                    });
+                    .thenAnswer(inv -> matchesCardType(inv.getArgument(0), inv.getArgument(1)));
             lenient().when(predicateEvaluationService.matchesCardPredicate(
                             any(Card.class), any(CardPredicate.class), any(), eq(gameData), any(UUID.class)))
-                    .thenAnswer(inv -> {
-                        Card c = inv.getArgument(0);
-                        CardPredicate p = inv.getArgument(1);
-                        if (p instanceof CardTypePredicate tp) return c.hasType(tp.cardType());
-                        if (p instanceof CardAnyOfPredicate anyOf) {
-                            return anyOf.predicates().stream()
-                                    .anyMatch(sub -> sub instanceof CardTypePredicate tp && c.hasType(tp.cardType()));
-                        }
-                        return true;
-                    });
+                    .thenAnswer(inv -> matchesCardType(inv.getArgument(0), inv.getArgument(1)));
+        }
+
+        private static boolean matchesCardType(Card c, CardPredicate p) {
+            if (p instanceof CardTypePredicate tp) return c.hasType(tp.cardType());
+            if (p instanceof CardAnyOfPredicate anyOf) {
+                return anyOf.predicates().stream()
+                        .anyMatch(sub -> sub instanceof CardTypePredicate tp && c.hasType(tp.cardType()));
+            }
+            return true;
         }
 
         private Card makeGraveyardCard(String name, CardType type) {

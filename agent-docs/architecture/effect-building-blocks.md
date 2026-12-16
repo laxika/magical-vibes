@@ -250,9 +250,11 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   stack door and trigger judges stamp the ability's) / `TargetValidationContext.gainLink()` (an effect's declared
   target, as activated, offered, collected for a trigger and rechecked), or the gain-aware overloads of
   `matchesStackEntryPredicate`, `matchesPlayerPredicate`, `checkSpellTargetOnStack`, `matchesCardPredicate` and
-  `matchesCardPredicateForAbility`; an ability's target filters and an event collector's watcher filters take the
-  reading ability's link, so a copied or gained ability whose choice wasn't made for it reads none (a `null` number, not
-  0) and does nothing (CR 607.5a). An ability's memory of its own earlier choices (`chosenModeLabels`, `chosenMode`) and
+  `matchesCardPredicateForAbility`; an ability's target filters (graveyard card targets too:
+  `validateMultiTargetGraveyardAbility` takes the ability's link) and an event collector's watcher filters take the
+  reading ability's link, and a collector judges a watcher filter with the watcher as its source (so "of the chosen
+  type" and "another creature" have one), so a copied or gained ability whose choice wasn't made for it reads none (a
+  `null` number, not 0) and does nothing (CR 607.5a). An ability's memory of its own earlier choices (`chosenModeLabels`, `chosenMode`) and
   cost scratchpads (`chosenCard`) are not linked choices.
 - An exile with a source records the copy effect of the ability that made it (`ExiledCardEntry.copyScopeId`, set by `GameData`'s
   exile funnel from the resolving entry's card, CR 113.7a). A linked "cards exiled with this" reader reads

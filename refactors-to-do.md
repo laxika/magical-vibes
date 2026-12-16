@@ -147,45 +147,6 @@ Run only the touched test classes by FQCN. Don't commit.
 
 ---
 
-## 63. Graveyard-target abilities and damage-trigger filters that don't know whose choice they read
-
-**Status:** open · **Found:** 2026-12-16, doing entry 62
-
-**Problem.** Two places still read a chosen value without knowing which ability they judge for:
-- Multi-target graveyard abilities: `TargetLegalityService.validateMultiTargetGraveyardAbility` and the
-  `validateDeclarativeGraveyardTargets` it calls get only a source card id, never the `ActivatedAbility`. Their
-  `matchesCardPredicate` calls and the `TargetValidationContext` they build have no gain link, so a gained
-  graveyard-target ability reads the source's own "chosen type / color / name". Its callers in
-  `AbilityActivationService` (the `validateMultiTargetGraveyardAbility` calls) have the ability.
-- Damage-trigger filters with no source: `DamageTriggers.checkAnyCreatureCombatDamageToOpponentTriggers` and
-  `checkAnyCreatureCombatDamageToOwnerTriggers` (`dealerContext`), `checkPlanarAllyCreatureCombatDamageToPlayerTriggers`
-  (`triggerContext`) and `checkDelayedCreatureDealtDamageBySourceTriggers` (the source filter's context) build a
-  `FilterContext` with only the watcher's controller. A source-relative filter there ("a creature of the chosen type",
-  "another creature") finds no source: it reads no choice at all, the watcher's own included, and has no gain link.
-
-**Why it matters.** CR 607.5a: a gained ability whose linked "choose" ability wasn't gained with it refers to an
-undefined choice, so a Quicksilver Elemental that gained a graveyard-target ability "of the chosen type" would target by
-its own choice. In the damage collectors a watcher's printed "whenever a creature of the chosen type deals combat damage
-to an opponent" would never trigger, a rules error independent of gains.
-
-**Proposed direction.** Pass the ability (or its `getGainLink()`) into `validateMultiTargetGraveyardAbility` and stamp
-the link on its card-predicate checks and `TargetValidationContext`. Build the four damage contexts per ability from the
-watcher (source card, permanent, snapshot) with `.withGainLink(ability.gainLink())`, as `damageFilterMatches` does.
-Check first whether any card uses a source-relative filter in those four collectors.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 63: give multi-target graveyard ability validation the ability's gain link, and give the
-four source-less DamageTriggers filter contexts their watcher as source and the reading ability's gain link (CR 607.5a).
-Read AGENTS.md, agent-docs/ARCHITECTURE.md and the "linked choice" rules in
-agent-docs/architecture/effect-building-blocks.md first; verify CR numbers with get_rule. Start with failing tests: a
-gained graveyard-target ability "of the chosen type", and a watcher whose combat-damage trigger filter is
-source-relative. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

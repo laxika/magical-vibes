@@ -386,13 +386,83 @@ class TargetLegalityServiceTest {
         ReturnTargetCardsFromGraveyardToHandEffect effect =
                 ReturnTargetCardsFromGraveyardToHandEffect.exactlyOne(new CardIsSelfPredicate());
         when(gameQueryService.findCardInGraveyardById(gd, target.getId())).thenReturn(target);
-        when(predicateEvaluationService.matchesCardPredicate(target, effect.filter(), source.getId(), gd))
+        when(predicateEvaluationService.matchesCardPredicateForAbility(target, effect.filter(), source.getId(), gd,
+                target.getOwnerId(), null, null))
                 .thenReturn(false);
 
         assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(
                 gd, player1Id, List.of(effect), List.of(target.getId()), source.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target card must be a");
+    }
+
+    @Test
+    @DisplayName("A gained graveyard ability's card filter is judged under its gain link")
+    void gainedGraveyardAbilityCardFilterReadsItsGainLink() {
+        Card source = createCreature("Source", CardColor.WHITE);
+        Card target = createCreature("Target", CardColor.WHITE);
+        String gainLink = LinkedScope.gainLink(UUID.randomUUID());
+        ReturnTargetCardsFromGraveyardToHandEffect effect =
+                ReturnTargetCardsFromGraveyardToHandEffect.exactlyOne(new CardIsSelfPredicate());
+        when(gameQueryService.findCardInGraveyardById(gd, target.getId())).thenReturn(target);
+        when(predicateEvaluationService.matchesCardPredicateForAbility(target, effect.filter(), source.getId(), gd,
+                target.getOwnerId(), null, gainLink))
+                .thenReturn(true);
+
+        sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(target.getId()),
+                source.getId(), null, gainLink);
+
+        verify(predicateEvaluationService).matchesCardPredicateForAbility(target, effect.filter(), source.getId(), gd,
+                target.getOwnerId(), null, gainLink);
+    }
+
+    @Test
+    @DisplayName("A gained graveyard ability's declared targets are judged under its gain link")
+    void gainedGraveyardAbilityDeclaredTargetsReadItsGainLink() {
+        Card source = createCreature("Source", CardColor.WHITE);
+        Card target = createCreature("Target", CardColor.WHITE);
+        String gainLink = LinkedScope.gainLink(UUID.randomUUID());
+        CardEffect effect = new CardEffect() {
+            @Override
+            public com.github.laxika.magicalvibes.model.effect.TargetSpec targetSpec() {
+                return com.github.laxika.magicalvibes.model.effect.TargetSpec.benign(
+                        com.github.laxika.magicalvibes.model.effect.TargetPredicates.graveyardCard(
+                                GraveyardSearchScope.ALL_GRAVEYARDS));
+            }
+        };
+
+        sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(target.getId()),
+                source.getId(), null, gainLink);
+
+        verify(targetValidationService).checkEffectTargets(eq(List.of(effect)),
+                org.mockito.ArgumentMatchers.argThat(context -> gainLink.equals(context.gainLink())));
+    }
+
+    @Test
+    @DisplayName("A gained \"card of the chosen type\" graveyard return reads the type chosen under its gain")
+    void gainedChosenTypeGraveyardReturnReadsItsGainsChoice() {
+        Card sourceCard = createCreature("Source", CardColor.WHITE);
+        Permanent source = addPermanent(player1Id, sourceCard);
+        String gainLink = LinkedScope.gainLink(UUID.randomUUID());
+        source.setChosenSubtype(CardSubtype.ELF);
+        source.updateChoices(gainLink, choices -> choices.withSubtype(CardSubtype.GOBLIN));
+        Card target = createCreature("Target", CardColor.RED);
+        ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
+                .destination(GraveyardChoiceDestination.HAND)
+                .sourceChosenSubtype(true)
+                .targetGraveyard(true)
+                .build();
+        lenient().when(gameQueryService.findCardInGraveyardById(gd, target.getId())).thenReturn(target);
+        lenient().when(gameQueryService.findGraveyardOwnerById(gd, target.getId())).thenReturn(player1Id);
+        lenient().when(gameQueryService.cardHasSubtype(eq(target), any(CardSubtype.class), eq(gd), any()))
+                .thenAnswer(invocation -> invocation.getArgument(1) == CardSubtype.GOBLIN);
+
+        sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of(target.getId()),
+                sourceCard.getId(), null, gainLink);
+        assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
+                List.of(target.getId()), sourceCard.getId(), null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("chosen type");
     }
 
     @Nested

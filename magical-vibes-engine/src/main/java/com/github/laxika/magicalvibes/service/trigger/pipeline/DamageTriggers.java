@@ -475,7 +475,6 @@ public class DamageTriggers {
             List<List<Read>> abilities = new ArrayList<>(toOpponent);
             abilities.addAll(Read.readByAbility(abilities(gameData, watcher,
                     Triggers.creatureDealsCombatDamageToPlayer()), Triggers.creatureDealsCombatDamageToPlayer()));
-            FilterContext dealerContext = FilterContext.of(gameData).withSourceControllerId(controllerId);
             for (int abilityIndex = 0; abilityIndex < abilities.size(); abilityIndex++) {
                 Read read = abilities.get(abilityIndex).getFirst();
                 // The ability's place among the source's abilities of its watch, the same whichever player was dealt
@@ -487,8 +486,8 @@ public class DamageTriggers {
                             + "reads no " + read.options() + ": " + read.ability());
                 }
                 // "Whenever a [filter] creature deals combat damage to one of your opponents": the trigger's filter.
-                if (read.filter() != null
-                        && !predicateEvaluationService.matchesPermanentPredicate(creature, read.filter(), dealerContext)) {
+                if (read.filter() != null && !damageFilterMatches(gameData, watcher, read.filter(), creature,
+                        read.ability().gainLink())) {
                     continue;
                 }
                 // "Whenever your opponents are dealt combat damage, if any of that damage was dealt by a [filter]":
@@ -604,7 +603,6 @@ public class DamageTriggers {
                 return;
             }
 
-            FilterContext dealerContext = FilterContext.of(gameData).withSourceControllerId(controllerId);
             // Each ability is handed whole to the stack door (CR 603.3), its filter judged once.
             for (List<Read> reads : combatReads(gameData, source,
                     Triggers.creatureDealsCombatDamageToItsOwner())) {
@@ -612,8 +610,8 @@ public class DamageTriggers {
                 Read.requireNoLimitOrMultiplicity(read,
                         Triggers.creatureDealsCombatDamageToItsOwner());
                 // "Whenever a [filter] creature deals combat damage to its owner": the trigger's filter.
-                if (read.filter() != null
-                        && !predicateEvaluationService.matchesPermanentPredicate(creature, read.filter(), dealerContext)) {
+                if (read.filter() != null && !damageFilterMatches(gameData, source, controllerId, read.filter(),
+                        creature, read.ability().gainLink())) {
                     continue;
                 }
                 putEventAbility(gameData, read.ability(), source.getCard(), source, controllerId,
@@ -3054,8 +3052,6 @@ public class DamageTriggers {
 
         UUID planarControllerId = gameData.planechase.controllerId;
         Trigger watched = Triggers.creatureYouControlDealsCombatDamageToPlayer();
-        FilterContext triggerContext = FilterContext.of(gameData)
-                .withSourceControllerId(planarControllerId);
         for (PlanarObject object : List.copyOf(gameData.planechase.faceUp)) {
             List<TriggeredAbility> abilities = WatchedAbilities.printed(object.getCard(), Triggers.creatureYouControlDealsCombatDamageToPlayer(), Zone.BATTLEFIELD);
             ConditionContext context = ConditionContext.forCard(object.getCard(), planarControllerId);
@@ -3068,8 +3064,9 @@ public class DamageTriggers {
                             + ability.options() + ": " + ability);
                 }
                 PermanentPredicate filter = Read.filter(ability, watched);
-                if (filter != null
-                        && !predicateEvaluationService.matchesPermanentPredicate(creature, filter, triggerContext)) {
+                if (filter != null && !predicateEvaluationService.matchesPermanentPredicate(creature, filter,
+                        FilterContext.of(gameData).withSourceCardId(object.getCard().getId())
+                                .withSourceControllerId(planarControllerId).withGainLink(ability.gainLink()))) {
                     continue;
                 }
                 if (!conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
@@ -3378,8 +3375,8 @@ public class DamageTriggers {
             for (TriggeredAbility ability : abilities(gameData, watcher, dealtDamage)) {
                 requireEachEvent(ability, dealtDamage);
                 PermanentPredicate sourceFilter = damageSourceFilter(ability, dealtDamage);
-                if (sourceFilter == null || !predicateEvaluationService.matchesPermanentPredicate(damageSource,
-                        sourceFilter, FilterContext.of(gameData).withSourceControllerId(watcher.controllerId()))) {
+                if (sourceFilter == null || !damageFilterMatches(gameData, watcher, sourceFilter, damageSource,
+                        ability.gainLink())) {
                     continue;
                 }
                 putEventAbility(gameData, ability, watcher, watcher.conditionContext()

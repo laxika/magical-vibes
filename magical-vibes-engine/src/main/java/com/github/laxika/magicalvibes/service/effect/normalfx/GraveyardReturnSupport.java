@@ -634,12 +634,17 @@ public class GraveyardReturnSupport {
                 card, effect.filter(), sourceCardId, gameData, cardOwnerId,
                 entry.getSourcePermanentId(), entry.getTriggeringPermanentPowerAtTrigger(),
                 entry.getXValue(), entry.getSourcePermanentSnapshot(),
-                entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY ? entry.getEventValue() : null);
+                entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY ? entry.getEventValue() : null,
+                entry.getGainLink());
     }
 
+    /**
+     * The type chosen for the linked abilities of {@code entry}'s ability, which its source gained through the entry's
+     * gain link ({@code null}: one of its own, CR 607.5a); {@code null} when there is none.
+     */
     private CardSubtype findSourceChosenSubtype(GameData gameData, StackEntry entry, UUID sourceCardId) {
         if (entry.getSourcePermanentSnapshot() != null) {
-            return entry.getSourcePermanentSnapshot().getChosenSubtype();
+            return entry.getSourcePermanentSnapshot().choicesFor(entry.getGainLink()).subtype();
         }
         if (sourceCardId == null) {
             return null;
@@ -648,7 +653,7 @@ public class GraveyardReturnSupport {
             for (Permanent permanent : battlefield) {
                 if (permanent.getCard().getId().equals(sourceCardId)
                         || permanent.getOriginalCard().getId().equals(sourceCardId)) {
-                    return permanent.getChosenSubtype();
+                    return permanent.choicesFor(entry.getGainLink()).subtype();
                 }
             }
         }

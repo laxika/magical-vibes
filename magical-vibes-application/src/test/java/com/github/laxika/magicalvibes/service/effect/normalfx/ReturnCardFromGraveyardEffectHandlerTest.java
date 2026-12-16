@@ -75,7 +75,7 @@ class ReturnCardFromGraveyardEffectHandlerTest {
                 player1Id, "Return spell", new ArrayList<>(List.of(effect)));
         when(predicateEvaluationService.matchesCardPredicate(
                 eq(creature), eq(filter), eq(entry.getCard().getId()), eq(gd), isNull(),
-                isNull(), isNull(), anyInt(), isNull(), any())).thenReturn(true);
+                isNull(), isNull(), anyInt(), isNull(), any(), isNull())).thenReturn(true);
 
         returnCardFromGraveyardHandler.resolve(gd, entry, effect);
 
@@ -106,7 +106,7 @@ class ReturnCardFromGraveyardEffectHandlerTest {
                 player1Id, "Return source", new ArrayList<>(List.of(effect)));
         when(predicateEvaluationService.matchesCardPredicate(
                 any(Card.class), eq(filter), eq(entry.getCard().getId()), eq(gd), eq(player2Id),
-                isNull(), isNull(), anyInt(), isNull(), any())).thenReturn(true);
+                isNull(), isNull(), anyInt(), isNull(), any(), isNull())).thenReturn(true);
 
         returnCardFromGraveyardHandler.resolve(gd, entry, effect);
 
@@ -142,7 +142,7 @@ class ReturnCardFromGraveyardEffectHandlerTest {
                 player1Id, "Return spell", new ArrayList<>(List.of(effect)));
         when(predicateEvaluationService.matchesCardPredicate(
                 any(Card.class), eq(filter), eq(source.getId()), eq(gd), any(UUID.class),
-                isNull(), isNull(), anyInt(), isNull(), any())).thenReturn(true);
+                isNull(), isNull(), anyInt(), isNull(), any(), isNull())).thenReturn(true);
         when(battlefieldEntryService.snapshotEnterTappedTypes(gd)).thenReturn(Set.of());
 
         support.resolveReturnAll(gd, entry, effect, player1Id, source.getId());
@@ -400,10 +400,10 @@ class ReturnCardFromGraveyardEffectHandlerTest {
 
                 when(predicateEvaluationService.matchesCardPredicate(
                         eq(creature), eq(filter), eq(entry.getCard().getId()), eq(gd), isNull(),
-                        isNull(), isNull(), anyInt(), isNull(), any())).thenReturn(true);
+                        isNull(), isNull(), anyInt(), isNull(), any(), isNull())).thenReturn(true);
                 when(predicateEvaluationService.matchesCardPredicate(
                         eq(artifact), eq(filter), eq(entry.getCard().getId()), eq(gd), isNull(),
-                        isNull(), isNull(), anyInt(), isNull(), any())).thenReturn(true);
+                        isNull(), isNull(), anyInt(), isNull(), any(), isNull())).thenReturn(true);
 
                 returnCardFromGraveyardHandler.resolve(gd, entry, effect);
 
@@ -433,7 +433,7 @@ class ReturnCardFromGraveyardEffectHandlerTest {
 
                 when(predicateEvaluationService.matchesCardPredicate(
                         eq(destroyedCreature), eq(filter), eq(entry.getCard().getId()), eq(gd), isNull(),
-                        isNull(), isNull(), anyInt(), isNull(), any())).thenReturn(true);
+                        isNull(), isNull(), anyInt(), isNull(), any(), isNull())).thenReturn(true);
 
                 returnCardFromGraveyardHandler.resolve(gd, entry, effect);
 
@@ -442,7 +442,7 @@ class ReturnCardFromGraveyardEffectHandlerTest {
                                 && gc.cardPool().equals(List.of(destroyedCreature))));
                 verify(predicateEvaluationService, never()).matchesCardPredicate(
                         eq(unrelatedCreature), eq(filter), eq(entry.getCard().getId()), eq(gd), isNull(),
-                        isNull(), isNull(), anyInt(), isNull(), any());
+                        isNull(), isNull(), anyInt(), isNull(), any(), isNull());
             }
 
             @Test
@@ -462,7 +462,7 @@ class ReturnCardFromGraveyardEffectHandlerTest {
 
                 when(predicateEvaluationService.matchesCardPredicate(
                         eq(creature), eq(filter), eq(entry.getCard().getId()), eq(gd), isNull(),
-                        isNull(), isNull(), anyInt(), isNull(), any())).thenReturn(true);
+                        isNull(), isNull(), anyInt(), isNull(), any(), isNull())).thenReturn(true);
 
                 returnCardFromGraveyardHandler.resolve(gd, entry, effect);
 
@@ -511,7 +511,7 @@ class ReturnCardFromGraveyardEffectHandlerTest {
 
                 when(predicateEvaluationService.matchesCardPredicate(
                         eq(creature), eq(filter), eq(entry.getCard().getId()), eq(gd), isNull(),
-                        isNull(), isNull(), anyInt(), isNull(), any())).thenReturn(false);
+                        isNull(), isNull(), anyInt(), isNull(), any(), isNull())).thenReturn(false);
 
                 returnCardFromGraveyardHandler.resolve(gd, entry, effect);
 
@@ -542,7 +542,7 @@ class ReturnCardFromGraveyardEffectHandlerTest {
 
                 when(predicateEvaluationService.matchesCardPredicate(
                         any(Card.class), eq(filter), eq(entry.getCard().getId()), eq(gd), isNull(),
-                        isNull(), isNull(), anyInt(), isNull(), any()))
+                        isNull(), isNull(), anyInt(), isNull(), any(), isNull()))
                         .thenReturn(true);
 
                 returnCardFromGraveyardHandler.resolve(gd, entry, effect);
@@ -569,7 +569,7 @@ class ReturnCardFromGraveyardEffectHandlerTest {
 
         when(predicateEvaluationService.matchesCardPredicate(
                 eq(land), eq(filter), eq(entry.getCard().getId()), eq(gd),
-                isNull(), isNull(), isNull(), eq(0), isNull(), any())).thenReturn(true);
+                isNull(), isNull(), isNull(), eq(0), isNull(), any(), isNull())).thenReturn(true);
 
         returnCardFromGraveyardHandler.resolve(gd, entry, effect);
 

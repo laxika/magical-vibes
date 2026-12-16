@@ -544,7 +544,8 @@ public class ValidTargetService {
                 computeValidGraveyardTargetsForFilter(gameData, card, graveyardFilter, controllerId,
                                 excludeIds, card.getMultiTargetConstraint(), xValue));
             } else {
-                validGraveyardCardIds.addAll(computeValidGraveyardTargets(gameData, card, spellEffects, controllerId, xValue));
+                validGraveyardCardIds.addAll(computeValidGraveyardTargets(gameData, card, spellEffects, controllerId, xValue,
+                        null));
             }
             if (card.getMultiTargetConstraint() == MultiTargetConstraint.DIFFERENT_NAMES
                     && !excludeIds.isEmpty()) {
@@ -925,7 +926,7 @@ public class ValidTargetService {
                         .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
                 if (unfiltered && effectsAllowGraveyardTargets) {
                     validGraveyardCardIds.addAll(computeValidGraveyardTargets(
-                            gameData, sourceCard, targetingEffects, controllerId, xValue));
+                            gameData, sourceCard, targetingEffects, controllerId, xValue, ability.getGainLink()));
                     restrictToSharedGraveyard(gameData, ability, positionIndex, alreadySelectedIds,
                             validGraveyardCardIds);
                 }
@@ -2134,7 +2135,12 @@ public class ValidTargetService {
         return BlockHistory.attackersBlockedBy(gameData.turnHistory(), firstTargetId).contains(candidateId);
     }
 
-    private List<UUID> computeValidGraveyardTargets(GameData gameData, Card card, List<CardEffect> spellEffects, UUID controllerId, Integer xValue) {
+    /**
+     * The graveyard cards {@code spellEffects} of {@code card} can target, judged for the ability {@code card} gained
+     * through {@code gainLink} ({@code null}: a spell or one of its own abilities, CR 607.5a).
+     */
+    private List<UUID> computeValidGraveyardTargets(GameData gameData, Card card, List<CardEffect> spellEffects,
+                                                    UUID controllerId, Integer xValue, String gainLink) {
         if (!gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
             return List.of();
         }
@@ -2155,7 +2161,8 @@ public class ValidTargetService {
                         if (gameQueryService.isLandCardTargetRestricted(gameData, c, controllerId)) {
                             continue;
                         }
-                        if (!matchesReturnCardFilter(gameData, rge, c, card.getId(), controllerId, xValue)) {
+                        if (!matchesReturnCardFilter(gameData, rge, c, card.getId(), controllerId, xValue,
+                                gainLink)) {
                             continue;
                         }
                         int requiredManaValue = rge.requiredManaValue(effectiveXValue);
@@ -2209,8 +2216,8 @@ public class ValidTargetService {
                         if (gameQueryService.isLandCardTargetRestricted(gameData, c, controllerId)) {
                             continue;
                         }
-                        if (!matchesGraveyardEffectTypeFilter(
-                                gameData, effect, c, card.getId(), controllerId, effectiveXValue, xValue)) continue;
+                        if (!matchesGraveyardEffectTypeFilter(gameData, effect, c, card.getId(), controllerId,
+                                effectiveXValue, xValue, gainLink)) continue;
                         validIds.add(c.getId());
                     }
                 }
@@ -2277,8 +2284,8 @@ public class ValidTargetService {
                     for (Card c : gameData.playerGraveyards.getOrDefault(playerId, List.of())) {
                         if (!excludeIds.contains(c.getId())
                                 && !gameQueryService.isLandCardTargetRestricted(gameData, c, controllerId)
-                                && matchesGraveyardEffectTypeFilter(
-                                gameData, effect, c, sourceCardId, controllerId, effectiveXValue, null)) {
+                                && matchesGraveyardEffectTypeFilter(gameData, effect, c, sourceCardId,
+                                controllerId, effectiveXValue, null, ability.getGainLink())) {
                             validIds.add(c.getId());
                         }
                     }
@@ -2292,8 +2299,8 @@ public class ValidTargetService {
                     for (Card c : gameData.playerGraveyards.getOrDefault(playerId, List.of())) {
                         if (!excludeIds.contains(c.getId())
                                 && !gameQueryService.isLandCardTargetRestricted(gameData, c, controllerId)
-                                && matchesGraveyardEffectTypeFilter(
-                                gameData, effect, c, sourceCardId, controllerId, effectiveXValue, xValue)) {
+                                && matchesGraveyardEffectTypeFilter(gameData, effect, c, sourceCardId,
+                                controllerId, effectiveXValue, xValue, ability.getGainLink())) {
                             if (effect instanceof ReturnCardFromGraveyardEffect returnEffect
                                     && returnEffect.requiresManaValueEqualsX()
                                     && !costDerivedManaValueTarget
@@ -2325,44 +2332,49 @@ public class ValidTargetService {
     }
 
     /**
-     * Checks whether a graveyard card matches the type restriction imposed by the given effect.
+     * Checks whether a graveyard card matches the type restriction imposed by the given effect, judged for the ability
+     * the source gained through {@code gainLink} ({@code null}: a spell or one of its own abilities, CR 607.5a).
      * Mirrors the validation in {@link com.github.laxika.magicalvibes.service.validate.GraveyardTargetValidators}.
      */
     private boolean matchesGraveyardEffectTypeFilter(GameData gameData, CardEffect effect, Card c,
                                                      UUID sourceCardId, UUID controllerId, int effectiveXValue,
-                                                     Integer xValue) {
+                                                     Integer xValue, String gainLink) {
         var declaredFilter = effect.targetSpec().graveyardCardPredicate().orElse(null);
         UUID cardGraveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, c.getId());
         UUID cardOwnerId = cardGraveyardOwnerId != null ? cardGraveyardOwnerId : controllerId;
         if (declaredFilter != null
-                && !predicateEvaluationService.matchesCardPredicate(
-                        c, declaredFilter, sourceCardId, gameData, cardOwnerId, null, null, xValue)) {
+                && !predicateEvaluationService.matchesCardPredicateForAbility(
+                        c, declaredFilter, sourceCardId, gameData, cardOwnerId, xValue, gainLink)) {
             return false;
         }
         if (effect instanceof GrantTargetCreatureCardGraveyardCastAndCopyActivatedAbilitiesEffect) {
             return c.hasType(CardType.CREATURE);
         } else if (effect instanceof GrantTargetGraveyardCardCastEffect e) {
-            return e.filter() == null || predicateEvaluationService.matchesCardPredicate(c, e.filter(), sourceCardId, gameData);
+            return e.filter() == null || predicateEvaluationService.matchesCardPredicateForAbility(c, e.filter(),
+                    sourceCardId, gameData, c.getOwnerId(), null, gainLink);
         } else if (effect instanceof ExileCardsEffect e
                 && (e.scope() == GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD
                 || e.scope() == GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD)
                 && e.filter() != null) {
-            return predicateEvaluationService.matchesCardPredicate(c, e.filter(), sourceCardId, gameData,
-                    cardOwnerId, null, null, xValue);
+            return predicateEvaluationService.matchesCardPredicateForAbility(c, e.filter(), sourceCardId, gameData,
+                    cardOwnerId, xValue, gainLink);
         } else if (effect instanceof ExileGraveyardCardWithConditionalBonusEffect e && e.filter() != null) {
-            return predicateEvaluationService.matchesCardPredicate(c, e.filter(), sourceCardId, gameData);
+            return predicateEvaluationService.matchesCardPredicateForAbility(c, e.filter(), sourceCardId, gameData,
+                    c.getOwnerId(), null, gainLink);
         } else if (effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect e && e.filter() != null) {
-            return predicateEvaluationService.matchesCardPredicate(c, e.filter(), sourceCardId,
-                    gameData, controllerId, null, null, xValue);
+            return predicateEvaluationService.matchesCardPredicateForAbility(c, e.filter(), sourceCardId,
+                    gameData, controllerId, xValue, gainLink);
         } else if (effect instanceof PlayTargetCardFromGraveyardWithoutPayingManaCostEffect e && e.filter() != null) {
-            return predicateEvaluationService.matchesCardPredicate(c, e.filter(), sourceCardId, gameData);
+            return predicateEvaluationService.matchesCardPredicateForAbility(c, e.filter(), sourceCardId, gameData,
+                    c.getOwnerId(), null, gainLink);
         } else if (effect instanceof PutCardFromOpponentGraveyardOntoBattlefieldEffect e) {
-            return (e.filter() == null || predicateEvaluationService.matchesCardPredicate(c, e.filter(), sourceCardId, gameData))
+            return (e.filter() == null || predicateEvaluationService.matchesCardPredicateForAbility(c, e.filter(),
+                    sourceCardId, gameData, c.getOwnerId(), null, gainLink))
                     && (e.maxManaValue() == null || e.checkManaValueOnlyOnResolution()
                     || gameData.manaValueOf(c) <= amountEvaluationService.evaluate(
                     gameData, e.maxManaValue(), AmountContext.forCasting(controllerId)));
         } else if (effect instanceof ReturnCardFromGraveyardEffect e) {
-            if (!matchesReturnCardFilter(gameData, e, c, sourceCardId, controllerId, xValue)) {
+            if (!matchesReturnCardFilter(gameData, e, c, sourceCardId, controllerId, xValue, gainLink)) {
                 return false;
             }
             UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, c.getId());
@@ -2372,16 +2384,18 @@ public class ValidTargetService {
                     || ZoneMoveHistory.inGraveyardSinceArrival(gameData.turnHistory(), graveyardOwnerId, c.getId(),
                     ZoneMoveHistory.CardMove::fromLibrary)));
         } else if (effect instanceof ReturnTargetCardFromGraveyardOrExileToHandEffect e) {
-            return predicateEvaluationService.matchesCardPredicate(c, e.graveyardFilter(), sourceCardId, gameData);
+            return predicateEvaluationService.matchesCardPredicateForAbility(c, e.graveyardFilter(), sourceCardId,
+                    gameData, c.getOwnerId(), null, gainLink);
         } else if (effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect e) {
-            return e.filter() == null || predicateEvaluationService.matchesCardPredicate(c, e.filter(),
-                    sourceCardId, gameData, controllerId, null, null, xValue);
+            return e.filter() == null || predicateEvaluationService.matchesCardPredicateForAbility(c, e.filter(),
+                    sourceCardId, gameData, controllerId, xValue, gainLink);
         }
         return effect.targetSpec().declaredTarget() instanceof TargetPredicate.GraveyardCards;
     }
 
     private boolean matchesReturnCardFilter(GameData gameData, ReturnCardFromGraveyardEffect effect,
-                                             Card card, UUID sourceCardId, UUID controllerId, Integer xValue) {
+                                             Card card, UUID sourceCardId, UUID controllerId, Integer xValue,
+                                             String gainLink) {
         UUID cardOwnerId = card.getOwnerId() != null
                 ? card.getOwnerId()
                 : gameQueryService.findGraveyardOwnerById(gameData, card.getId());
@@ -2398,17 +2412,21 @@ public class ValidTargetService {
             return false;
         }
         if (effect.sourceChosenSubtype()) {
-            CardSubtype chosenSubtype = findSourceChosenSubtype(gameData, sourceCardId);
+            CardSubtype chosenSubtype = findSourceChosenSubtype(gameData, sourceCardId, gainLink);
             return chosenSubtype != null
                     && (card.hasKeyword(Keyword.CHANGELING)
                     || gameQueryService.cardHasSubtype(card, chosenSubtype, gameData, cardOwnerId));
         }
         return effect.filter() == null
-                || predicateEvaluationService.matchesCardPredicate(
-                card, effect.filter(), sourceCardId, gameData, controllerId, null, null, xValue);
+                || predicateEvaluationService.matchesCardPredicateForAbility(
+                card, effect.filter(), sourceCardId, gameData, controllerId, xValue, gainLink);
     }
 
-    private CardSubtype findSourceChosenSubtype(GameData gameData, UUID sourceCardId) {
+    /**
+     * The type chosen for the linked abilities of the ability of {@code sourceCardId}'s permanent that it gained
+     * through {@code gainLink} ({@code null}: one of its own, CR 607.5a); {@code null} when there is none.
+     */
+    private CardSubtype findSourceChosenSubtype(GameData gameData, UUID sourceCardId, String gainLink) {
         if (sourceCardId == null) {
             return null;
         }
@@ -2416,7 +2434,7 @@ public class ValidTargetService {
             for (Permanent permanent : battlefield) {
                 if (permanent.getCard().getId().equals(sourceCardId)
                         || permanent.getOriginalCard().getId().equals(sourceCardId)) {
-                    return permanent.getChosenSubtype();
+                    return permanent.choicesFor(gainLink).subtype();
                 }
             }
         }
