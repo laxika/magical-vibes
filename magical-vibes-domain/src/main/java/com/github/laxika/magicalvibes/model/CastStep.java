@@ -14,6 +14,11 @@ public enum CastStep {
     FACE,
     /** The modes of a modal spell (CR 601.2b, 700.2). */
     MODES,
+    /**
+     * The side of each "[A] or [B]" additional cost it pays (CR 601.2b), asked when more than one could be paid and
+     * announced alone when only one could.
+     */
+    COST_WAY,
     /** Whether its kicker is paid (CR 601.2b, 702.33). */
     KICKER,
     /** The value of the X in its cost (CR 601.2b, 107.3). */

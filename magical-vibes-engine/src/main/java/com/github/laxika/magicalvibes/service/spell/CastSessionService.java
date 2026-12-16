@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
@@ -55,22 +54,42 @@ public class CastSessionService {
      */
     public void castDuringResolution(GameData gameData, Player player, UUID cardId,
                                      CastSource.ResolutionCast resolution) {
-        cast(gameData, player, CastRequest.forCard(cardId).openSteps(EnumSet.allOf(CastStep.class)).build(),
-                resolution);
-    }
-
-    private void cast(GameData gameData, Player player, CastRequest request, CastSource.ResolutionCast resolution) {
-        UUID cardId = request.cardId();
-        Card castCard = castCard(gameData, player.getId(), cardId);
-        boolean cast;
+        CastSource source;
         try {
-            cast = spellCastingService.castDuringResolution(gameData, player, request, resolution);
+            source = spellCastingService.resolutionSource(gameData, player.getId(), cardId, resolution);
         } catch (IllegalStateException ex) {
             castFailed(gameData, player, cardId, resolution);
             return;
         }
+        cast(gameData, player, openRequest(cardId), source);
+    }
+
+    /**
+     * Begins casting the card {@code cardId} in {@code ownerId}'s library as {@code resolution} lets it be cast, with
+     * every step for its caster to announce. The card stays in the library until the cast is made; one that isn't made
+     * leaves it where it was, and the effect's "if you don't" follows.
+     */
+    public void castFromLibrary(GameData gameData, Player player, UUID ownerId, UUID cardId,
+                                CastSource.ResolutionCast resolution) {
+        cast(gameData, player, openRequest(cardId), new CastSource.Library(ownerId, cardId, resolution));
+    }
+
+    private static CastRequest openRequest(UUID cardId) {
+        return CastRequest.forCard(cardId).openSteps(EnumSet.allOf(CastStep.class)).build();
+    }
+
+    private void cast(GameData gameData, Player player, CastRequest request, CastSource source) {
+        UUID cardId = request.cardId();
+        Card castCard = spellCastingService.resolutionCastCard(gameData, player.getId(), source);
+        boolean cast;
+        try {
+            cast = spellCastingService.castDuringResolution(gameData, player, request, source);
+        } catch (IllegalStateException ex) {
+            castFailed(gameData, player, cardId, source.resolution());
+            return;
+        }
         if (cast) {
-            castMade(gameData, player.getId(), castCard, resolution.followUp());
+            castMade(gameData, player.getId(), castCard, source.resolution().followUp());
         }
     }
 
@@ -82,7 +101,7 @@ public class CastSessionService {
     public void completeResolutionCast(GameData gameData, GameData.SpellCastReplay replay) {
         CastSource.ResolutionCast resolution = replay.castSource().resolution();
         UUID playerId = replay.player().getId();
-        Card castCard = castCard(gameData, playerId, replay.castCardId());
+        Card castCard = spellCastingService.resolutionCastCard(gameData, playerId, replay.castSource());
         boolean cast;
         try {
             cast = spellCastingService.castResolutionReplay(gameData, replay);
@@ -101,14 +120,14 @@ public class CastSessionService {
         if (!player.getId().equals(cast.player().getId())) {
             throw new IllegalStateException("Not your choice");
         }
-        Integer answer = context.answers().get(key);
+        Integer answer = ChoiceContext.CastStepChoice.isHiddenKey(key) ? null : context.answers().get(key);
         if (answer == null) {
             throw new IllegalArgumentException("Invalid choice: " + key);
         }
         gameData.interaction.clearAwaitingInput();
         switch (context.step()) {
             case FACE -> cast(gameData, cast.player(), CastAnnouncer.withFace(cast.request(), SpellFace.values()[answer]),
-                    cast.castSource().resolution());
+                    cast.castSource());
             case MODES -> {
                 boolean finished = answer == ChoiceContext.CastStepChoice.FINISH_MODES;
                 List<Integer> chosen = new ArrayList<>(context.chosenModes());
@@ -126,6 +145,8 @@ public class CastSessionService {
                     castAgain(gameData, cast.withRequest(request));
                 }
             }
+            case COST_WAY -> castAgain(gameData, cast.withRequest(CastAnnouncer.withCostWay(cast.request(),
+                    context.answers().get(ChoiceContext.CastStepChoice.COST_POSITION), answer)));
             case KICKER -> castAgain(gameData, cast.withRequest(cast.request().answering(CastStep.KICKER)
                     .toBuilder().kicked(answer == 1).build()));
             case PAYMENT -> {
@@ -226,9 +247,4 @@ public class CastSessionService {
         }
     }
 
-    private static Card castCard(GameData gameData, UUID playerId, UUID cardId) {
-        ExiledCardEntry exiledEntry = gameData.findExiledCard(cardId);
-        return exiledEntry != null ? exiledEntry.card() : OutsideGameCards.view(gameData, playerId).stream()
-                .filter(card -> card.getId().equals(cardId)).findFirst().orElse(null);
-    }
 }

@@ -774,6 +774,15 @@ public class GameData {
     public Card castSourceGraveyardCard;
     public UUID castSourceGraveyardOwnerId;
     public int castSourceGraveyardIndex;
+    /**
+     * During a cast from a library ({@link CastSource.Library}), the card being cast, which left its owner's library as
+     * the cast began (CR 601.2a), and the position it had there ({@link #castSourceLibraryIndex}). A cast that stops or
+     * fails puts it back at its position ({@link #putBackLibraryCastCard}, CR 734.1); one that completes forgets it
+     * ({@link #forgetLibraryCastCard}). Set only around that cast.
+     */
+    public Card castSourceLibraryCard;
+    public UUID castSourceLibraryOwnerId;
+    public int castSourceLibraryIndex;
     /** Greatest mana value noted by each permanent that observes cards entering exile this turn. */
     public final Map<UUID, Integer> greatestManaValueNotedForPermanentThisTurn = new ConcurrentHashMap<>();
     /** Exiled haunting card UUID -> the permanent UUID it haunts. */
@@ -8172,7 +8181,8 @@ public class GameData {
             return playerDecks.get(top.libraryOwnerId());
         }
         if ((castSource instanceof CastSource.Exile || castSource instanceof CastSource.OutsideGame
-                || castSource instanceof CastSource.Battlefield || castSource instanceof CastSource.Graveyard)
+                || castSource instanceof CastSource.Battlefield || castSource instanceof CastSource.Graveyard
+                || castSource instanceof CastSource.Library)
                 && playerId.equals(castSourcePlayerId)) {
             return castSourceSlot;
         }
@@ -9179,6 +9189,49 @@ public class GameData {
     }
 
     /**
+     * Takes {@code card} out of {@code ownerId}'s library as a cast of it from there begins (CR 601.2a), keeping it, its
+     * owner and its position as {@link #castSourceLibraryCard} until the cast completes ({@link #forgetLibraryCastCard})
+     * or is undone ({@link #putBackLibraryCastCard}).
+     */
+    public void takeOutLibraryCastCard(UUID ownerId, Card card) {
+        List<Card> library = playerDecks.get(ownerId);
+        if (library == null) {
+            return;
+        }
+        synchronized (library) {
+            int index = library.indexOf(card);
+            if (index < 0) {
+                return;
+            }
+            library.remove(index);
+            castSourceLibraryCard = card;
+            castSourceLibraryOwnerId = ownerId;
+            castSourceLibraryIndex = index;
+        }
+    }
+
+    /**
+     * Puts the card of a cast from a library that stopped or failed back where it was in its owner's library, the same
+     * card (CR 734.1).
+     */
+    public void putBackLibraryCastCard() {
+        Card card = castSourceLibraryCard;
+        if (card == null) {
+            return;
+        }
+        castSourceLibraryCard = null;
+        List<Card> library = playerDecks.get(castSourceLibraryOwnerId);
+        synchronized (library) {
+            library.add(Math.min(castSourceLibraryIndex, library.size()), card);
+        }
+    }
+
+    /** Forgets the card of a cast from a library that completed: it left the library for the stack. */
+    public void forgetLibraryCastCard() {
+        castSourceLibraryCard = null;
+    }
+
+    /**
      * Whether the cast in progress by {@code playerId} is one from a graveyard that pays a flashback cost
      * ({@link HandAlternativeCost.Source#FLASHBACK}), which the cost changes of flashback costs apply to.
      */
@@ -10027,6 +10080,9 @@ public class GameData {
         copy.castSourceGraveyardCard = this.castSourceGraveyardCard;
         copy.castSourceGraveyardOwnerId = this.castSourceGraveyardOwnerId;
         copy.castSourceGraveyardIndex = this.castSourceGraveyardIndex;
+        copy.castSourceLibraryCard = this.castSourceLibraryCard;
+        copy.castSourceLibraryOwnerId = this.castSourceLibraryOwnerId;
+        copy.castSourceLibraryIndex = this.castSourceLibraryIndex;
         copy.announcedAlternativeCostId = this.announcedAlternativeCostId;
         copy.castSpendPermissions.putAll(this.castSpendPermissions);
         copy.announcedCastPermissionId = this.announcedCastPermissionId;

@@ -97,8 +97,9 @@ public sealed interface ChoiceContext {
      * A step of a cast its caster announces as the engine asks for it ({@link CastStep}, CR 601.2b): {@code cast} is
      * that cast, stopped before anything was paid and made again with the answer; {@code step} the step asked;
      * {@code face} the face cast (the card itself while its face is asked); {@code answers} the value each option
-     * stands for (a {@link SpellFace} ordinal, a mode index or {@link #FINISH_MODES}, 1 for paying the kicker), or for
-     * X whether it is announced as {@link #MODAL_X}; {@code chosenModes} the modes already chosen while the next one is
+     * stands for (a {@link SpellFace} ordinal, a mode index or {@link #FINISH_MODES}, 1 for paying the kicker, the
+     * side of an "[A] or [B]" cost, whose position among the spell's additional costs is under {@link #COST_POSITION}),
+     * or for X whether it is announced as {@link #MODAL_X}; {@code chosenModes} the modes already chosen while the next one is
      * asked.
      */
     record CastStepChoice(GameData.SpellCastReplay cast, CastStep step, Card face, Map<String, Integer> answers,
@@ -107,6 +108,13 @@ public sealed interface ChoiceContext {
         public static final int FINISH_MODES = -1;
         /** The key of an X step's answers that says X is the modal X value ({@link CastRequest#modalXValue()}). */
         public static final String MODAL_X = "MODAL_X";
+        /** The key of a cost-way step's answers that holds the position of the "[A] or [B]" cost asked. */
+        public static final String COST_POSITION = "COST_POSITION";
+
+        /** Whether {@code key} is one of the answers' keys that is no option to choose. */
+        public static boolean isHiddenKey(String key) {
+            return MODAL_X.equals(key) || COST_POSITION.equals(key);
+        }
 
         public CastStepChoice {
             answers = answers == null ? Map.of() : Map.copyOf(answers);

@@ -4,6 +4,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
+import com.github.laxika.magicalvibes.model.CostKey;
+import com.github.laxika.magicalvibes.model.CostPayment;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.EffectResolution;
@@ -16,6 +19,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
@@ -126,7 +130,9 @@ public class CastAnnouncer {
     /**
      * Announces the modes of the modal spell {@code face} (CR 601.2b, 700.2), the cast still in its first step: with
      * a single legal selection the request names it, else the cast stops to ask the first mode. A face that isn't
-     * modal, or a modal double-faced card's back face (its X selects the face), closes the step.
+     * modal, or a modal double-faced card's back face (its X selects the face), closes the step. A kicker that changes
+     * how many modes may be chosen ("if this spell was kicked, choose any number instead") is asked first, both being
+     * part of the one announcement of CR 601.2b.
      *
      * @return the request with its modes announced
      * @throws CastStepStop when its caster is asked
@@ -140,7 +146,16 @@ public class CastAnnouncer {
         if (modal == null || face != physicalCard && physicalCard.isModalDoubleFaced()) {
             return request.answering(CastStep.MODES);
         }
-        ModeQuestion question = modeQuestion(gameData, playerId, physicalCard.getId(), face, modal, List.of());
+        if (request.isOpen(CastStep.KICKER) && FreeCastCostAnnouncementSupport.kickerChangesModeCount(face)) {
+            KickerEffect kicker = gameData.kickerOf(face);
+            if (kicker != null && offersKicker(gameData, playerId, gameData.castingSourceZone(playerId), face, kicker,
+                    paysManaCost(gameData, playerId, physicalCard))) {
+                askKicker(gameData, playerId, face, kicker, request);
+            }
+            request = request.answering(CastStep.KICKER);
+        }
+        ModeQuestion question = modeQuestion(gameData, playerId, physicalCard.getId(), face, modal, List.of(),
+                request.kicked());
         if (question.offered().isEmpty()) {
             throw new IllegalStateException("No mode of the spell can be chosen");
         }
@@ -161,7 +176,7 @@ public class CastAnnouncer {
                          boolean finished) {
         ChooseOneEffect modal = modalOf(face);
         ModeQuestion question = modeQuestion(gameData, cast.player().getId(), cast.castCardId(), face, modal,
-                chosen);
+                chosen, cast.request().kicked());
         if (finished || chosen.size() >= question.maximumChoices() || question.offered().isEmpty()) {
             if (!question.mayStop()) {
                 throw new IllegalStateException("Too few modes of the spell can be chosen");
@@ -200,15 +215,15 @@ public class CastAnnouncer {
      * {@code ExileFreeCastQueueSupport.legalNextModeIndices} (each needs a legal target, CR 601.2c).
      */
     private ModeQuestion modeQuestion(GameData gameData, UUID playerId, UUID cardId, Card face,
-                                      ChooseOneEffect modal, List<Integer> chosen) {
+                                      ChooseOneEffect modal, List<Integer> chosen, boolean kicked) {
         ExileFreeCastQueueSupport.ModeCount count = exileFreeCastQueueSupport.modeCount(gameData, playerId, face,
-                cardId, modal);
+                cardId, modal, kicked);
         if (count == null) {
             throw new IllegalStateException("The spell's modes can't be chosen");
         }
         Map<String, Integer> offered = new LinkedHashMap<>();
         for (int modeIndex : exileFreeCastQueueSupport.legalNextModeIndices(gameData, face.createRuntimeCopy(),
-                playerId, count.modeChoice(), chosen, count.maximumChoices())) {
+                playerId, count.modeChoice(), chosen, count.maximumChoices(), kicked)) {
             offered.put(modal.options().get(modeIndex).label(), modeIndex);
         }
         int size = chosen.size();
@@ -242,19 +257,17 @@ public class CastAnnouncer {
      */
     void announceCosts(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
                        CastRequest request, boolean faceDown, boolean paysManaCost) {
-        if (!request.isOpen(CastStep.KICKER) && !request.isOpen(CastStep.X) && !request.isOpen(CastStep.TARGETS)) {
+        if (!request.isOpen(CastStep.COST_WAY) && !request.isOpen(CastStep.KICKER) && !request.isOpen(CastStep.X)
+                && !request.isOpen(CastStep.TARGETS)) {
             return;
+        }
+        if (request.isOpen(CastStep.COST_WAY)) {
+            request = announceCostWays(gameData, playerId, face, request);
         }
         if (request.isOpen(CastStep.KICKER)) {
             KickerEffect kicker = gameData.kickerOf(face);
             if (!faceDown && kicker != null && offersKicker(gameData, playerId, zone, face, kicker, paysManaCost)) {
-                Map<String, Integer> answers = new LinkedHashMap<>();
-                answers.put("Pay the kicker cost (" + kicker.cost() + ")", 1);
-                answers.put("Don't pay the kicker cost", 0);
-                throw new CastStepStop(request, cast -> interactionHandlerRegistry.begin(gameData,
-                        new PendingInteraction.ColorChoice(playerId, null, null,
-                                new ChoiceContext.CastStepChoice(cast, CastStep.KICKER, face, answers, List.of()),
-                                new ArrayList<>(answers.keySet()), "Pay the kicker cost of " + face.getName() + "?")));
+                askKicker(gameData, playerId, face, kicker, request);
             }
             request = request.answering(CastStep.KICKER);
         }
@@ -308,6 +321,82 @@ public class CastAnnouncer {
             request = request.answering(CastStep.TARGETS);
         }
         throw new CastStepStop(request, null);
+    }
+
+    /**
+     * Announces the side of each of {@code face}'s "[A] or [B]" additional costs (CR 601.2b) the request doesn't name
+     * yet: the only side its caster could pay is named for them; with several, the cast stops to ask which. A
+     * life-or-mana cost is left to the pipeline, and a cost no side of which could be paid leaves the payment to
+     * refuse the cast.
+     *
+     * @return the request with every side named, the step closed
+     * @throws CastStepStop when its caster is asked
+     */
+    private CastRequest announceCostWays(GameData gameData, UUID playerId, Card face, CastRequest request) {
+        List<CardEffect> costs = additionalSpellCostService.peek(gameData, playerId, face).extractedCosts();
+        for (int position = 0; position < costs.size(); position++) {
+            if (!(costs.get(position) instanceof AnyOfCost anyOf) || anyOf.isLifeOrMana()
+                    || announcesSide(request, position)) {
+                continue;
+            }
+            Map<String, Integer> answers = new LinkedHashMap<>();
+            for (FreeCastCostAnnouncementSupport.CostWay way
+                    : freeCastCostAnnouncementSupport.payableWays(gameData, playerId, face, anyOf)) {
+                int side = anyOf.alternatives().indexOf(way.alternative());
+                if (side >= 0 && !answers.containsValue(side)) {
+                    answers.put(AdditionalSpellCostService.alternativeLabel(way.alternative()), side);
+                }
+            }
+            if (answers.size() == 1) {
+                request = withCostWay(request, position, answers.values().iterator().next());
+            } else if (answers.size() > 1) {
+                List<String> options = new ArrayList<>(answers.keySet());
+                answers.put(ChoiceContext.CastStepChoice.COST_POSITION, position);
+                throw new CastStepStop(request, cast -> interactionHandlerRegistry.begin(gameData,
+                        new PendingInteraction.ColorChoice(playerId, null, null,
+                                new ChoiceContext.CastStepChoice(cast, CastStep.COST_WAY, face, answers, List.of()),
+                                options, "Choose how to pay the additional cost of " + face.getName() + ".")));
+            }
+        }
+        return request.answering(CastStep.COST_WAY);
+    }
+
+    private static boolean announcesSide(CastRequest request, int position) {
+        return request.costPayments().stream().anyMatch(payment -> payment.key().group() == CostKey.Group.ADDITIONAL
+                && payment.key().part() == position && payment.key().choosesAlternative());
+    }
+
+    /**
+     * {@code request} announcing side {@code side} of the "[A] or [B]" additional cost at {@code position} (CR 601.2b)
+     * by a payment keyed to it that names no object: a side that takes objects has them asked as the cast pays it.
+     */
+    static CastRequest withCostWay(CastRequest request, int position, int side) {
+        return request.toBuilder().announce(CostKey.alternative(CostKey.Group.ADDITIONAL, position, side)).build();
+    }
+
+    /** Stops the cast to ask whether {@code face}'s {@code kicker} is paid. */
+    private void askKicker(GameData gameData, UUID playerId, Card face, KickerEffect kicker, CastRequest request) {
+        Map<String, Integer> answers = new LinkedHashMap<>();
+        answers.put("Pay the kicker cost (" + kicker.cost() + ")", 1);
+        answers.put("Don't pay the kicker cost", 0);
+        throw new CastStepStop(request, cast -> interactionHandlerRegistry.begin(gameData,
+                new PendingInteraction.ColorChoice(playerId, null, null,
+                        new ChoiceContext.CastStepChoice(cast, CastStep.KICKER, face, answers, List.of()),
+                        new ArrayList<>(answers.keySet()), "Pay the kicker cost of " + face.getName() + "?")));
+    }
+
+    /**
+     * Whether the cast in progress by {@code playerId} of {@code physicalCard} pays its mana cost, known before its
+     * modes: not when the effect that casts it sets a price ({@link CastSource.ResolutionCast#genericCost}) or names
+     * an alternative cost for it.
+     */
+    private static boolean paysManaCost(GameData gameData, UUID playerId, Card physicalCard) {
+        CastSource source = gameData.castSourceOf(playerId);
+        if (source != null && source.resolution() != null && source.resolution().genericCost() != null) {
+            return false;
+        }
+        String alternativeCostId = gameData.resolutionCastAlternativeCostIds.get(physicalCard.getId());
+        return alternativeCostId == null || HandAlternativeCost.MANA_COST_ID.equals(alternativeCostId);
     }
 
     /**

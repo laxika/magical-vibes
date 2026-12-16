@@ -101,12 +101,19 @@ exile and outside-game cast checks (X is 0, CR 107.3b). A kicker is now offered 
 (CR 702.33a), checked with `kickerPayable` there. The AI and the simulator answer a payment step "Don't cast it" (they
 don't tap mana there; as before, such a cast fails), see 73c. Tests: `CastSessionServiceTest`.
 
-Family A is too big for one run. Its order: **2a** the session prerequisites: done, the payment step, the price and
-kicker on free casts; left, `CastSource.Library(ownerId, cardId, resolution)` for a card still in its library (taken out
-as the cast begins, put back on a stop or a failure), kicker before modes when it changes the mode count, the "[A] or
-[B]" additional-cost way step, and a follow-up that carries family A's riders (the "if you don't" destination: library
-top, bottom, shuffled in, stays exiled, hand; haste; sacrifice at the end step; the owner override; discover triggers).
-**2b** move the four `LibraryChoiceHandlerService.castCardWithoutPaying` entries onto the session (the
+Run 2a, part 2 (2026-12-16): `CastSource.Library(ownerId, cardId, resolution)` and
+`CastSessionService.castFromLibrary`: a library card leaves the library as the cast begins and is put back at its
+position on a stop or a failure (`GameData.castSourceLibraryCard`), stamped from the library with its owner kept. A kicker
+that changes the mode count is asked before the modes (`ExileFreeCastQueueSupport.modeCount`, `legalNextModeIndices`
+and `prepareModalCast` take the kicked flag instead of reading `freeCastKickedIds`). `CastStep.COST_WAY`: the side of
+each "[A] or [B]" additional cost, asked when several are payable, named alone when one is; a side that takes an object
+(sacrifice, discard, behold) has it asked as the cast pays (`unnamedSourceCastCost`, now also for a targeted spell once
+the session has its targets). Before this a session cast paid the life or mana side silently.
+
+Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
+casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if
+you don't" destination: library top, bottom, shuffled in, stays exiled, hand; haste; sacrifice at the end step; discover
+triggers), built with the routes that need them, and move the four `LibraryChoiceHandlerService.castCardWithoutPaying` entries onto the session (the
 `CAST_WITHOUT_PAYING` search destination; `handleCastWithoutPayingChoice`, reached from Strago and Relm, the
 look-at-the-top effects, `CastCardEffectHandler.offerCastFromLibrary` with its "by paying {N}" and cascade's library
 casts; discover; Abstract Performance's cast-one choice) and delete `LibraryCastModeChoice`,

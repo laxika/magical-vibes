@@ -86,6 +86,25 @@ public sealed interface CastSource {
     }
 
     /**
+     * The card {@code cardId} in {@code ownerId}'s library, which an effect lets its caster cast while it resolves
+     * ({@code resolution}, CR 608.2g): one found by a search, or among cards looked at or revealed from it. The card
+     * leaves the library as the cast begins (CR 601.2a) and the cast reads it through {@link GameData#castSourceSlot};
+     * a cast that stops or fails puts it back where it was (CR 734.1).
+     */
+    record Library(UUID ownerId, UUID cardId, ResolutionCast resolution) implements CastSource {
+        public Library {
+            Objects.requireNonNull(ownerId, "ownerId");
+            Objects.requireNonNull(cardId, "cardId");
+            Objects.requireNonNull(resolution, "resolution");
+        }
+
+        @Override
+        public Zone zone() {
+            return Zone.LIBRARY;
+        }
+    }
+
+    /**
      * The card {@code cardId}, which a permission lets its caster cast from exile (CR 601.3): {@code zone} is the zone
      * it is cast from, exile or, for a copy of a card waiting in exile, the zone the copy was created in (CR 707.12).
      * The card stays in exile, its permissions with it, until the cast is complete, and the cast reads it through

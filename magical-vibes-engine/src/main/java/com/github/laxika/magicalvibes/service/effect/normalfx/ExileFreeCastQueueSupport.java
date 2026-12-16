@@ -453,14 +453,19 @@ public class ExileFreeCastQueueSupport {
      */
     public ModeCount modeCount(GameData gameData, UUID playerId, Card cardToCast, UUID cardId,
                                ChooseOneEffect modal) {
+        return modeCount(gameData, playerId, cardToCast, cardId, modal, gameData.freeCastKickedIds.contains(cardId));
+    }
+
+    /** As {@link #modeCount(GameData, UUID, Card, UUID, ChooseOneEffect)}, for a cast that is {@code kicked} or not. */
+    public ModeCount modeCount(GameData gameData, UUID playerId, Card cardToCast, UUID cardId,
+                               ChooseOneEffect modal, boolean kicked) {
         AdditionalSpellCostService.ExtractedCosts additionalCosts =
                 additionalSpellCostService.peek(gameData, playerId, cardToCast);
         if (additionalCosts.hasNonEscalateCost()
                 && !modalCostsPayable(gameData, playerId, cardToCast, modal, additionalCosts)) {
             return null;
         }
-        boolean additionalModes = additionalModesAllowed(gameData, playerId, modal,
-                gameData.freeCastKickedIds.contains(cardId));
+        boolean additionalModes = additionalModesAllowed(gameData, playerId, modal, kicked);
         ChooseOneEffect modeChoice = additionalModes && modal.anyNumberWhenConditionMet()
                 ? modal.withChoiceCount(0, modal.choicesMax()) : modal;
         int maximumChoices = additionalCosts.hasEscalate()
@@ -700,6 +705,14 @@ public class ExileFreeCastQueueSupport {
     public List<Integer> legalNextModeIndices(GameData gameData, Card card, UUID controllerId,
                                               ChooseOneEffect modal, List<Integer> chosenModeIndices,
                                               int maximumChoices) {
+        return legalNextModeIndices(gameData, card, controllerId, modal, chosenModeIndices, maximumChoices,
+                gameData.freeCastKickedIds.contains(card.getId()));
+    }
+
+    /** As above, for a cast that is {@code kicked} or not. */
+    public List<Integer> legalNextModeIndices(GameData gameData, Card card, UUID controllerId,
+                                              ChooseOneEffect modal, List<Integer> chosenModeIndices,
+                                              int maximumChoices, boolean kicked) {
         // Queued spells are cast from exile, never from a hand, so a split card can't be fused. A modal double-faced
         // card's mode casts one face, which the zone restrictions judge alone (CR 712.8c).
         return legalNextModeIndices(gameData, card, controllerId, modal, chosenModeIndices, maximumChoices,
@@ -707,7 +720,8 @@ public class ExileFreeCastQueueSupport {
                         && (!card.isModalDoubleFaced() || card.getBackFaceCard() == null
                         || castableFromExile(gameData, controllerId,
                         modeIndex == 1 ? card.createRuntimeCopyWithFace(card.getBackFaceCard()) : card)),
-                selection -> isLegalModalSelection(gameData, card, controllerId, modal, selection, maximumChoices));
+                selection -> isLegalModalSelection(gameData, card, controllerId, modal, selection, maximumChoices,
+                        kicked));
     }
 
     /**
@@ -747,10 +761,10 @@ public class ExileFreeCastQueueSupport {
 
     private boolean isLegalModalSelection(GameData gameData, Card card, UUID controllerId,
                                           ChooseOneEffect modal, List<Integer> chosenModeIndices,
-                                          int maximumChoices) {
+                                          int maximumChoices, boolean kicked) {
         try {
             PreparedModalCast prepared = prepareModalCast(
-                    gameData, card, controllerId, modal, chosenModeIndices, null, maximumChoices);
+                    gameData, card, controllerId, modal, chosenModeIndices, null, maximumChoices, kicked);
             int manaValue = card.isModalDoubleFaced() && card.getBackFaceCard() != null
                     && chosenModeIndices.equals(List.of(1))
                     ? gameData.manaValueOf(card.getBackFaceCard()) : gameData.manaValueOf(prepared.card());
@@ -798,6 +812,14 @@ public class ExileFreeCastQueueSupport {
     public PreparedModalCast prepareModalCast(GameData gameData, Card card, UUID controllerId,
                                                ChooseOneEffect modal, List<Integer> chosenModeIndices,
                                                Boolean castFromOwnHand, int maximumChoices) {
+        return prepareModalCast(gameData, card, controllerId, modal, chosenModeIndices, castFromOwnHand,
+                maximumChoices, gameData.freeCastKickedIds.contains(card.getId()));
+    }
+
+    /** As above, for a cast that is {@code kicked} or not. */
+    public PreparedModalCast prepareModalCast(GameData gameData, Card card, UUID controllerId,
+                                               ChooseOneEffect modal, List<Integer> chosenModeIndices,
+                                               Boolean castFromOwnHand, int maximumChoices, boolean kicked) {
         maximumChoices = Math.max(maximumChoices, modal.choicesMax());
         ChooseOneEffect castModal = maximumChoices == modal.choicesMax() ? modal : new ChooseOneEffect(
                 modal.options(), modal.optional(), modal.choicesRequired(), maximumChoices,
@@ -807,7 +829,6 @@ public class ExileFreeCastQueueSupport {
         int modeEncoding = modal.modesMayRepeat()
                 ? castModal.encodeRepeatedSelection(indices)
                 : ChooseOneEffect.encodeModeSelection(modal.choicesRequired(), maximumChoices, indices);
-        boolean kicked = gameData.freeCastKickedIds.contains(card.getId());
 
         Card runtimeCard = card.createRuntimeCopy();
         List<CardEffect> effects = new ArrayList<>(runtimeCard.getCastingCostsAndSpellEffects());
@@ -2133,8 +2154,9 @@ public class ExileFreeCastQueueSupport {
             }
             // Its optional cost that chooses every mode is offered only when every mode could be chosen (CR 601.2c).
             List<Integer> everyMode = java.util.stream.IntStream.range(0, modal.options().size()).boxed().toList();
-            return isLegalModalSelection(gameData, face.createRuntimeCopy(), playerId, modal, everyMode,
-                    modal.options().size())
+            Card copy = face.createRuntimeCopy();
+            return isLegalModalSelection(gameData, copy, playerId, modal, everyMode, modal.options().size(),
+                    gameData.freeCastKickedIds.contains(copy.getId()))
                     && freeCastCostAnnouncementSupport.asksOptionalCostBeforeModes(gameData, playerId, face, cardId,
                     gameData.exileCastZone(cardId), new PayFreeCastCostIncreaseEffect.QueueCast());
         }

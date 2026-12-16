@@ -1,7 +1,11 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.cards.b.BitterTriumph;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
+import com.github.laxika.magicalvibes.cards.b.BoneShards;
 import com.github.laxika.magicalvibes.cards.b.BurstLightning;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.InscriptionOfAbundance;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
@@ -26,7 +30,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * (CR 118.9, 107.3b), the kicker it may pay on top of it (CR 702.33a) and the payment step that lets its caster
  * activate mana abilities before paying (CR 601.2g).
  */
-@CardUsed({Blaze.class, BurstLightning.class, Mountain.class, Shock.class})
+@CardUsed({BitterTriumph.class, Blaze.class, BoneShards.class, BurstLightning.class, GrizzlyBears.class, InscriptionOfAbundance.class, Mountain.class,
+        Shock.class})
 @DisplayName("Cast session")
 class CastSessionServiceTest extends BaseCardTest {
 
@@ -101,6 +106,225 @@ class CastSessionServiceTest extends BaseCardTest {
             assertThat(gd.stack).isEmpty();
             assertThat(gd.findExiledCard(shock.getId())).isNotNull();
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(1);
+        }
+    }
+
+    @Nested
+    @DisplayName("A cast from a library")
+    class FromLibrary {
+
+        private final Card shock = new Shock();
+
+        private void libraryOf(com.github.laxika.magicalvibes.model.Player owner) {
+            harness.setLibrary(owner, List.of(new Mountain(), shock, new Mountain()));
+        }
+
+        private void castFromLibrary(com.github.laxika.magicalvibes.model.Player owner,
+                                     CastSource.ResolutionCast resolution) {
+            session().castFromLibrary(gd, player1, owner.getId(), shock.getId(), resolution);
+        }
+
+        @Test
+        @DisplayName("A card cast from its library leaves the library for the stack, as a spell cast from the library")
+        void castLeavesLibraryForStack() {
+            libraryOf(player1);
+
+            castFromLibrary(player1, FOR_MANA_COST.forGeneric(0));
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(shock);
+                assertThat(entry.getSourceZone()).isEqualTo(com.github.laxika.magicalvibes.model.Zone.LIBRARY);
+            });
+            assertThat(gd.playerDecks.get(player1.getId())).hasSize(2).doesNotContain(shock);
+        }
+
+        @Test
+        @DisplayName("A card whose cast stops to ask its target stays in its place in the library meanwhile")
+        void stoppedCastLeavesCardInPlace() {
+            libraryOf(player1);
+
+            castFromLibrary(player1, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
+            assertThat(gd.playerDecks.get(player1.getId()).get(1)).isSameAs(shock);
+        }
+
+        @Test
+        @DisplayName("A card whose cast isn't paid for stays where it was in its library")
+        void unpaidCastLeavesCardInPlace() {
+            libraryOf(player1);
+            harness.addToBattlefieldAndReturn(player1, new Mountain());
+
+            castFromLibrary(player1, FOR_MANA_COST);
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
+            assertThat(gd.playerDecks.get(player1.getId()).get(1)).isSameAs(shock);
+        }
+
+        @Test
+        @DisplayName("A card cast from an opponent's library stays theirs and goes to their graveyard")
+        void opponentsCardGoesToTheirGraveyard() {
+            libraryOf(player2);
+
+            castFromLibrary(player2, FOR_MANA_COST.forGeneric(0));
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.passBothPriorities();
+
+            assertThat(gd.playerGraveyards.get(player2.getId())).contains(shock);
+            assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(shock);
+        }
+    }
+
+    @Nested
+    @DisplayName("A kicker that changes how many modes may be chosen")
+    class KickerBeforeModes {
+
+        private static final String COUNTERS = "Put two +1/+1 counters on target creature";
+        private static final String LIFE =
+                "Target player gains X life, where X is the greatest power among creatures they control";
+
+        private Card inscription;
+
+        @org.junit.jupiter.api.BeforeEach
+        void inscriptionWithTwoLegalModes() {
+            inscription = exiled(new InscriptionOfAbundance());
+            harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        }
+
+        @Test
+        @DisplayName("Is asked before the modes, and kicked lets the caster choose several modes")
+        void kickedChoosesSeveralModes() {
+            harness.addMana(player1, ManaColor.GREEN, 2);
+            harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+            cast(inscription, FOR_MANA_COST);
+            assertThat(harness.optionLabels(player1))
+                    .containsExactly("Pay the kicker cost ({2}{G})", "Don't pay the kicker cost");
+            harness.handleListChoice(player1, "Pay the kicker cost ({2}{G})");
+
+            assertThat(harness.optionLabels(player1)).contains(COUNTERS, LIFE,
+                    com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.FINISH_MODE_SELECTION);
+            harness.handleListChoice(player1, LIFE);
+            harness.handleListChoice(player1,
+                    com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.FINISH_MODE_SELECTION);
+            harness.handlePermanentChosen(player1, player1.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isKicked()).isTrue());
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("Not kicked, the caster chooses one mode")
+        void unkickedChoosesOneMode() {
+            harness.addMana(player1, ManaColor.GREEN, 2);
+            harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+            cast(inscription, FOR_MANA_COST);
+            harness.handleListChoice(player1, "Don't pay the kicker cost");
+
+            assertThat(harness.optionLabels(player1)).containsExactly(COUNTERS, LIFE);
+        }
+
+        @Test
+        @DisplayName("Isn't asked when its caster can't pay it, and the caster chooses one mode")
+        void unpayableKickerIsNotAsked() {
+            harness.addMana(player1, ManaColor.GREEN, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            cast(inscription, FOR_MANA_COST);
+
+            assertThat(harness.optionLabels(player1)).containsExactly(COUNTERS, LIFE);
+        }
+    }
+
+    @Nested
+    @DisplayName("An \"[A] or [B]\" additional cost")
+    class CostWay {
+
+        private Card triumph;
+        private Permanent bears;
+
+        @org.junit.jupiter.api.BeforeEach
+        void triumphAndATarget() {
+            triumph = exiled(new BitterTriumph());
+            bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.addMana(player1, ManaColor.BLACK, 2);
+        }
+
+        @Test
+        @DisplayName("Asks which side to pay when its caster could pay either")
+        void asksWhenBothSidesPayable() {
+            harness.setHand(player1, List.of(new Mountain()));
+
+            cast(triumph, FOR_MANA_COST);
+
+            assertThat(harness.optionLabels(player1)).containsExactly("Discard a card", "Pay 3 life");
+        }
+
+        @Test
+        @DisplayName("Paying life pays only the life and leaves the hand alone")
+        void payLifeSide() {
+            harness.setHand(player1, List.of(new Mountain()));
+
+            cast(triumph, FOR_MANA_COST);
+            harness.handleListChoice(player1, "Pay 3 life");
+            harness.handlePermanentChosen(player1, bears.getId());
+            harness.passBothPriorities();
+
+            assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(17);
+            assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+            harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        }
+
+        @Test
+        @DisplayName("Discarding asks which card, then pays only the discard and leaves the life total alone")
+        void discardSide() {
+            harness.setHand(player1, List.of(new Mountain()));
+
+            cast(triumph, FOR_MANA_COST);
+            harness.handleListChoice(player1, "Discard a card");
+            harness.handlePermanentChosen(player1, bears.getId());
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
+            harness.handleCardChosen(player1, 0);
+            harness.passBothPriorities();
+
+            assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
+            assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+            harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        }
+
+        @Test
+        @DisplayName("A side that sacrifices, the only one its caster could pay, asks which creature to sacrifice")
+        void sacrificeSideAsksForTheCreature() {
+            Card shards = exiled(new BoneShards());
+            Permanent ownBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            harness.setHand(player1, List.of());
+
+            cast(shards, FOR_MANA_COST);
+            harness.handlePermanentChosen(player1, bears.getId());
+            harness.handlePermanentChosen(player1, ownBears.getId());
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(ownBears);
+            harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+            assertThat(gd.findExiledCard(shards.getId())).isNull();
+        }
+
+        @Test
+        @DisplayName("Isn't asked when its caster could pay only one side, which is paid")
+        void onlyPayableSideIsChosen() {
+            harness.setHand(player1, List.of());
+
+            cast(triumph, FOR_MANA_COST);
+            harness.handlePermanentChosen(player1, bears.getId());
+            harness.passBothPriorities();
+
+            assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(17);
+            harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         }
     }
 

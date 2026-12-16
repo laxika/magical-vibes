@@ -1144,6 +1144,25 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps the library card a cast from a library in progress took out, and its position")
+    void deepCopyPreservesLibraryCastCard() {
+        Card cast = new Card();
+        cast.setName("Cast From Library");
+        UUID ownerId = UUID.randomUUID();
+        gd.playerDecks.put(ownerId, new ArrayList<>(List.of(new Card(), cast, new Card())));
+        gd.takeOutLibraryCastCard(ownerId, cast);
+
+        GameData copy = gd.simulationCopy();
+        copy.putBackLibraryCastCard();
+
+        assertThat(copy.playerDecks.get(ownerId)).hasSize(3);
+        assertThat(copy.playerDecks.get(ownerId).get(1).getId()).isEqualTo(cast.getId());
+        assertThat(gd.castSourceLibraryCard).isSameAs(cast);
+        assertThat(gd.castSourceLibraryIndex).isEqualTo(1);
+        assertThat(gd.playerDecks.get(ownerId)).hasSize(2);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps the graveyard card a cast from a graveyard in progress took out, and its position")
     void deepCopyPreservesGraveyardCastCard() {
         Card cast = new Card();

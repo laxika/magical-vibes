@@ -4297,7 +4297,7 @@ public class SpellCastingService {
         // from exile had no pre-check; its payment decides, spending mana as its permission lets it.
         int modeXValue = castFaceXValue(gameData, castFace, castModalBackFace, effectiveXValue);
         if (!(castSource instanceof CastSource.Exile || castSource instanceof CastSource.OutsideGame
-                || castSource instanceof CastSource.Graveyard)
+                || castSource instanceof CastSource.Graveyard || castSource instanceof CastSource.Library)
                 && !usingAlternateCost && selectedModeManaCost != null
                 && !choosingBattlefieldAlternativeCost
                 && !sourceFreePlay && (modeXValue != 0 || !castingCostService.hasAlternativeZeroCostFromBattlefield(
@@ -10712,6 +10712,14 @@ public class SpellCastingService {
                 gameData.takeOutGraveyardCastCard(graveyard.ownerId(), card);
             }
         }
+        if (source instanceof CastSource.Library library) {
+            Card card = libraryCard(gameData, library);
+            gameData.castSourceSlot = new ArrayList<>(card == null ? List.of() : List.of(card));
+            if (card != null) {
+                // The card leaves its library as the cast begins (CR 601.2a).
+                gameData.takeOutLibraryCastCard(library.ownerId(), card);
+            }
+        }
         if (source instanceof CastSource.Exile exile) {
             ExiledCardEntry entry = gameData.findExiledCard(exile.cardId());
             gameData.castSourceSlot = new ArrayList<>(entry == null ? List.of() : List.of(entry.card()));
@@ -10727,6 +10735,7 @@ public class SpellCastingService {
             // A cast that stopped or failed puts the same entry or card back where it was (CR 734.1).
             gameData.putBackExiledCastCard();
             gameData.putBackGraveyardCastCard();
+            gameData.putBackLibraryCastCard();
             gameData.castSourceExiledEntry = previousExiledEntry;
             gameData.castSourceExiledIndex = previousExiledIndex;
             gameData.castSourcePlayerId = previousPlayerId;
@@ -10785,15 +10794,54 @@ public class SpellCastingService {
      */
     public boolean castDuringResolution(GameData gameData, Player player, CastRequest request,
                                         CastSource.ResolutionCast resolution) {
-        UUID exileCardId = request.cardId();
-        ExiledCardEntry entry = gameData.findExiledCard(exileCardId);
-        Card card = entry != null ? entry.card() : outsideGameCard(gameData, player.getId(), exileCardId);
-        if (card == null) {
-            throw new IllegalStateException("Card not found in exile");
+        return castDuringResolution(gameData, player, request,
+                resolutionSource(gameData, player.getId(), request.cardId(), resolution));
+    }
+
+    /**
+     * The source a cast of the exiled card, or card outside the game, {@code cardId} made while something resolves is
+     * cast from, as {@code resolution} lets it be cast.
+     *
+     * @throws IllegalStateException when the card is in neither place
+     */
+    public CastSource resolutionSource(GameData gameData, UUID playerId, UUID cardId,
+                                       CastSource.ResolutionCast resolution) {
+        if (gameData.findExiledCard(cardId) != null) {
+            return new CastSource.Exile(cardId, gameData.exileCastZone(cardId), resolution);
         }
-        CastSource source = entry != null
-                ? new CastSource.Exile(exileCardId, gameData.exileCastZone(exileCardId), resolution)
-                : new CastSource.OutsideGame(exileCardId, resolution);
+        if (outsideGameCard(gameData, playerId, cardId) != null) {
+            return new CastSource.OutsideGame(cardId, resolution);
+        }
+        throw new IllegalStateException("Card not found in exile");
+    }
+
+    /**
+     * The card a resolution cast from {@code source} casts: the exiled card, the card outside the game or the card in
+     * a library; {@code null} when it isn't there.
+     */
+    public Card resolutionCastCard(GameData gameData, UUID playerId, CastSource source) {
+        return switch (source) {
+            case CastSource.Exile exile -> {
+                ExiledCardEntry entry = gameData.findExiledCard(exile.cardId());
+                yield entry == null ? null : entry.card();
+            }
+            case CastSource.OutsideGame outside -> outsideGameCard(gameData, playerId, outside.cardId());
+            case CastSource.Library library -> libraryCard(gameData, library);
+            default -> throw new IllegalArgumentException("Not a resolution cast source: " + source);
+        };
+    }
+
+    /**
+     * As {@link #castDuringResolution(GameData, Player, CastRequest, CastSource.ResolutionCast)}, from {@code source}:
+     * an exiled card, a card outside the game or a card in a library ({@link CastSource.Library}), whose resolution
+     * says how it is cast.
+     */
+    public boolean castDuringResolution(GameData gameData, Player player, CastRequest request, CastSource source) {
+        Card card = resolutionCastCard(gameData, player.getId(), source);
+        if (card == null) {
+            throw new IllegalStateException("Card not found where it is cast from");
+        }
+        ExiledCardEntry entry = source instanceof CastSource.Exile ? gameData.findExiledCard(request.cardId()) : null;
         CastRequest announced = request.openSteps().isEmpty() ? request
                 : castAnnouncer.announceFace(gameData, player, card, request, source);
         if (announced == null) {
@@ -11534,7 +11582,7 @@ public class SpellCastingService {
      * pays its costs and {@link #stampSourceCast} stamps the spell with what the cast took.
      */
     private sealed interface SourceCastUse permits LibraryTopCastUse, ExileCastUse, OutsideGameCastUse,
-            BattlefieldCastUse, GraveyardCastUse {
+            BattlefieldCastUse, GraveyardCastUse, LibraryCastUse {
         boolean freePlay();
 
         int counterCost();
@@ -11567,7 +11615,74 @@ public class SpellCastingService {
                     xValue);
             case CastSource.Graveyard graveyard -> refuseGraveyardCardNamedTwice(gameData, player.getId(),
                     checkGraveyardCast(gameData, player, graveyard, face, xValue, request), request);
+            case CastSource.Library library -> checkLibraryCast(gameData, player, library, face, xValue, request);
         };
+    }
+
+    /** The card {@code source} names in its owner's library, or {@code null} when it isn't there. */
+    private static Card libraryCard(GameData gameData, CastSource.Library source) {
+        return gameData.playerDecks.getOrDefault(source.ownerId(), List.of()).stream()
+                .filter(card -> card.getId().equals(source.cardId())).findFirst().orElse(null);
+    }
+
+    /**
+     * How a spell cast from a library while an effect resolves uses that effect: {@code card}, the card in
+     * {@code ownerId}'s library, which leaves it as the cast completes; {@code priceManaCost} the generic mana it is
+     * cast for instead of its mana cost ({@link CastSource.ResolutionCast#replacementManaCost}), {@code null} when it
+     * pays its mana cost.
+     */
+    private record LibraryCastUse(Card card, UUID ownerId, String priceManaCost) implements SourceCastUse {
+        @Override
+        public boolean freePlay() {
+            return priceManaCost != null;
+        }
+
+        @Override
+        public String replacementManaCost() {
+            return priceManaCost;
+        }
+
+        @Override
+        public int counterCost() {
+            return 0;
+        }
+
+        @Override
+        public List<UUID> counterPermanentIds() {
+            return List.of();
+        }
+
+        @Override
+        public List<CounterType> counterKinds() {
+            return List.of();
+        }
+    }
+
+    /**
+     * Checks that {@code player} may cast {@code face}, the characteristics their card in a library is cast with, while
+     * the effect that lets them resolves (CR 608.2g): the spell-casting restrictions, but no timing; a spell cast for a
+     * price rather than its mana cost has X 0 (CR 107.3b).
+     */
+    private LibraryCastUse checkLibraryCast(GameData gameData, Player player, CastSource.Library source, Card face,
+                                            int xValue, CastRequest request) {
+        UUID playerId = player.getId();
+        Card card = gameData.castSourceLibraryCard != null
+                && gameData.castSourceLibraryCard.getId().equals(source.cardId())
+                ? gameData.castSourceLibraryCard : libraryCard(gameData, source);
+        if (card == null) {
+            throw new IllegalStateException("Card not found in the library");
+        }
+        // A split card is judged by the half the cast chooses (CR 709.3a).
+        face = selectedSplitModeCharacteristics(face, request.xValue());
+        if (!castingPermissionService.canCastDuringResolution(gameData, playerId, face)) {
+            throw new IllegalStateException("Card is not playable");
+        }
+        String priceManaCost = source.resolution().replacementManaCost();
+        if (priceManaCost != null && xValue != 0 && gameData.manaCostOf(face) != null
+                && gameData.manaCostOf(face).hasX()) {
+            throw new IllegalStateException("X must be 0 when the spell's mana cost isn't paid");
+        }
+        return new LibraryCastUse(card, source.ownerId(), priceManaCost);
     }
 
     /**
@@ -12908,6 +13023,17 @@ public class SpellCastingService {
                 spell.setSourceZone(Zone.OUTSIDE_GAME);
             }
             case GraveyardCastUse graveyard -> stampGraveyardCast(gameData, playerId, spell, graveyard);
+            case LibraryCastUse library -> {
+                // The card left its library for the stack; a card of another player's library stays theirs (CR 108.3).
+                gameData.forgetLibraryCastCard();
+                if (spell.getPhysicalCard() == null) {
+                    spell.setPhysicalCard(library.card());
+                }
+                spell.setSourceZone(Zone.LIBRARY);
+                if (!playerId.equals(library.ownerId())) {
+                    spell.setOwnerIdOverride(library.ownerId());
+                }
+            }
             case BattlefieldCastUse battlefield -> {
                 spell.setSourceZone(Zone.BATTLEFIELD);
                 if (!permanentRemovalService.removePermanentToStack(gameData, battlefield.permanent())) {
@@ -13000,48 +13126,76 @@ public class SpellCastingService {
      * would come before.
      */
     private UnnamedCastCost unnamedSourceCastCost(GameData gameData, UUID playerId, Card face, CastRequest request) {
+        List<CastCosts.PayableCost> parts = castCosts.additionalCosts(gameData, playerId, face);
+        // A side of an "[A] or [B]" cost the cast announced without naming its object (CR 601.2b).
+        for (CastCosts.PayableCost part : parts) {
+            if (part.key().choosesAlternative() && request.names(part.key()) && request.payment(part.key()).isEmpty()
+                    && part.cost() instanceof CostEffect cost) {
+                UnnamedCastCost unnamed = unnamedObject(gameData, playerId, face, part.key(), cost,
+                        !request.openSteps().isEmpty()
+                                && !request.isOpen(com.github.laxika.magicalvibes.model.CastStep.TARGETS));
+                if (unnamed != null) {
+                    return unnamed;
+                }
+            }
+        }
         if (!asksForUnnamedSourceCastCost(face)) {
             return null;
         }
-        List<CostEffect> costs = face.getCastingCosts();
-        List<CastCosts.PayableCost> parts = castCosts.additionalCosts(gameData, playerId, face);
-        for (CostEffect cost : costs) {
+        for (CostEffect cost : face.getCastingCosts()) {
             CostKey key = parts.stream().filter(part -> part.cost() == cost).map(CastCosts.PayableCost::key)
                     .findFirst().orElse(null);
             if (key == null || request.names(key)) {
                 continue;
             }
-            if (cost instanceof SacrificePermanentCost sacrifice) {
-                List<UUID> candidates = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                        .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                                gameData, permanent, sacrifice.filter())
-                                && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent))
-                        .map(Permanent::getId).toList();
-                return candidates.isEmpty() ? null : new UnnamedCastCost(key, candidates, List.of(),
-                        "Choose " + sacrifice.description() + " to sacrifice to cast " + face.getName() + ".");
+            UnnamedCastCost unnamed = unnamedObject(gameData, playerId, face, key, cost, false);
+            if (unnamed != null) {
+                return unnamed;
             }
-            if (cost instanceof BeholdAndExileCost behold) {
-                List<UUID> candidates = new ArrayList<>(gameQueryService.choosablePermanentIds(gameData,
-                        gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                                .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                                        gameData, permanent,
-                                        new com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate(
-                                                behold.subtype())))
-                                .map(Permanent::getId).toList()));
-                gameData.playerHands.getOrDefault(playerId, List.of()).stream()
-                        .filter(card -> predicateEvaluationService.matchesCardPredicate(card,
-                                new com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate(
-                                        behold.subtype()), card.getId(), gameData))
-                        .map(Card::getId).forEach(candidates::add);
-                return candidates.isEmpty() ? null : new UnnamedCastCost(key, candidates, List.of(),
-                        "Choose a permanent or hand card to behold for " + face.getName() + ".");
-            }
-            if (cost instanceof DiscardCardTypeCost && !EffectResolution.needsTarget(face)
-                    && !EffectResolution.needsSpellTarget(face.getCastingCostsAndSpellEffects())) {
-                List<Integer> indices = additionalSpellCostService.validDiscardCostIndices(gameData, playerId, face);
-                return indices.isEmpty() ? null : new UnnamedCastCost(key, List.of(), indices,
-                        "Choose a card to discard to cast " + face.getName() + ".");
-            }
+        }
+        return null;
+    }
+
+    /**
+     * The question for the object {@code cost}, a single sacrifice, discard or behold keyed {@code key}, takes for the
+     * cast of {@code face}, or {@code null} when it is none of those or no object can pay it. A discard is asked only
+     * for a spell that targets nothing, whose targets the question would come before, unless
+     * {@code targetsAnnounced}.
+     */
+    private UnnamedCastCost unnamedObject(GameData gameData, UUID playerId, Card face, CostKey key, CostEffect cost,
+                                          boolean targetsAnnounced) {
+        if (cost instanceof SacrificePermanentCost sacrifice && !sacrifice.multiple() && !sacrifice.optional()) {
+            List<UUID> candidates = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
+                    .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
+                            gameData, permanent, sacrifice.filter())
+                            && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent))
+                    .map(Permanent::getId).toList();
+            return candidates.isEmpty() ? null : new UnnamedCastCost(key, candidates, List.of(),
+                    "Choose " + sacrifice.description() + " to sacrifice to cast " + face.getName() + ".");
+        }
+        if (cost instanceof BeholdAndExileCost behold) {
+            List<UUID> candidates = new ArrayList<>(gameQueryService.choosablePermanentIds(gameData,
+                    gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
+                            .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
+                                    gameData, permanent,
+                                    new com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate(
+                                            behold.subtype())))
+                            .map(Permanent::getId).toList()));
+            gameData.playerHands.getOrDefault(playerId, List.of()).stream()
+                    .filter(card -> predicateEvaluationService.matchesCardPredicate(card,
+                            new com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate(
+                                    behold.subtype()), card.getId(), gameData))
+                    .map(Card::getId).forEach(candidates::add);
+            return candidates.isEmpty() ? null : new UnnamedCastCost(key, candidates, List.of(),
+                    "Choose a permanent or hand card to behold for " + face.getName() + ".");
+        }
+        if (cost instanceof DiscardCardTypeCost discard && discard.count() == 1 && (targetsAnnounced
+                || !EffectResolution.needsTarget(face)
+                && !EffectResolution.needsSpellTarget(face.getCastingCostsAndSpellEffects()))) {
+            List<Integer> indices = additionalSpellCostService.validDiscardCostIndices(gameData, playerId, face,
+                    discard);
+            return indices.isEmpty() ? null : new UnnamedCastCost(key, List.of(), indices,
+                    "Choose a card to discard to cast " + face.getName() + ".");
         }
         return null;
     }
@@ -15891,6 +16045,7 @@ public class SpellCastingService {
             case CastSource.Exile exile -> exileLifePermission(gameData, playerId, exile.cardId());
             case CastSource.OutsideGame outside -> false;
             case CastSource.Battlefield battlefield -> false;
+            case CastSource.Library library -> false;
             case CastSource.Graveyard graveyard -> graveyard.grant() instanceof CastSpellsFromGraveyardPermission
                     permission && permission.alternateCost() instanceof PayLifeEqualToSpellManaValueCost;
         };
