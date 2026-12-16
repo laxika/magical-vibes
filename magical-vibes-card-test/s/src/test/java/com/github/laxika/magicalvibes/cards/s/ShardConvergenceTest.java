@@ -15,8 +15,8 @@ import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
-import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -203,7 +203,7 @@ class ShardConvergenceTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId()).stream().map(Card::getName))
                 .containsExactlyInAnyOrder("Plains", "Swamp");
         harness.assertLife(player1, 20);
-        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
+        assertThat(LibraryHistoryFixtures.searchers(gd)).containsExactly(player1.getId());
     }
 
     @Test

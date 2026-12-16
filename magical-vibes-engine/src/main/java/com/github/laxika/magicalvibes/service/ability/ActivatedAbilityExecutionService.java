@@ -865,9 +865,11 @@ public class ActivatedAbilityExecutionService {
                     }
                 }
                 sacrificedEquipmentCard.setKeywords(equipmentKeywords);
-                if (sacrificeAlone(gameData, equipment)
-                        && !costSacrificedCardIds.contains(equipment.getCard().getId())) {
-                    costSacrificedCardIds.add(equipment.getCard().getId());
+                if (sacrificeAlone(gameData, equipment)) {
+                    ActionEvents.sacrificed(gameData, player.getId(), equipment.getCard());
+                    if (!costSacrificedCardIds.contains(equipment.getCard().getId())) {
+                        costSacrificedCardIds.add(equipment.getCard().getId());
+                    }
                 }
             }
         }

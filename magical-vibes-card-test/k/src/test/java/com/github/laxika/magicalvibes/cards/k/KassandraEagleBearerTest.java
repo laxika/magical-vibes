@@ -10,8 +10,8 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.t.TheSpearOfLeonidas;
 import com.github.laxika.magicalvibes.cards.u.UmezawasJitte;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
-import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -293,7 +293,7 @@ class KassandraEagleBearerTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "The Spear of Leonidas");
-        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
+        assertThat(LibraryHistoryFixtures.searchers(gd)).containsExactly(player1.getId());
         harness.assertLife(player1, 20);
     }
 
@@ -311,7 +311,7 @@ class KassandraEagleBearerTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "The Spear of Leonidas");
-        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
+        assertThat(LibraryHistoryFixtures.searchers(gd)).containsExactly(player1.getId());
         harness.assertLife(player1, 20);
     }
 }

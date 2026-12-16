@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -96,5 +97,11 @@ public final class LibraryHistoryFixtures {
     /** Records that {@code playerId} searched their library this turn. */
     public static void searched(GameData gd, UUID playerId) {
         gd.recordEarlierThisTurn(new LibraryEvent.Searched(playerId));
+    }
+
+    /** The players who searched their library this turn, each once, in the order they first did. */
+    public static List<UUID> searchers(GameData gd) {
+        return gd.turnHistory().events(LibraryEvent.Searched.class).map(LibraryEvent.Searched::playerId)
+                .distinct().toList();
     }
 }

@@ -470,7 +470,6 @@ class BattlefieldPlacementServiceTest {
     @Test
     @DisplayName("Raid conditional applies counters only when the controller attacked this turn")
     void raidConditionalCounters() {
-        gd.activePlayerId = player1Id;
         Permanent entering = enteringWithEffect(new ConditionalEffect(new Raid(),
                 new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(1))));
         putPermanentOntoBattlefield(service, gd, player1Id, entering);

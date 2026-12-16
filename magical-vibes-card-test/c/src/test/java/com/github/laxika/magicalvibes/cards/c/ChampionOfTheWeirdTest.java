@@ -7,6 +7,9 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.cards.f.FlourishingDefenses;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
@@ -16,7 +19,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ChampionOfTheWeird.class, GoblinPiker.class, GrizzlyBears.class})
+@CardUsed({ChampionOfTheWeird.class, GoblinPiker.class, GrizzlyBears.class, FlourishingDefenses.class})
 class ChampionOfTheWeirdTest extends BaseCardTest {
 
     @Test
@@ -121,4 +124,36 @@ class ChampionOfTheWeirdTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreatureWithBeholdHandCard(player1, 0, 1))
                 .isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    @DisplayName("The -1/-1 counters its blight cost puts are seen by Flourishing Defenses like the effect's")
+    void blightCostCountersTriggerFlourishingDefenses() {
+        harness.addToBattlefield(player1, new FlourishingDefenses());
+        Permanent beheldGoblin = addCreatureReady(player1, new GoblinPiker());
+        harness.setHand(player1, List.of(new ChampionOfTheWeird()));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+        harness.castCreatureWithBeholdPermanent(player1, 0, beheldGoblin.getId());
+        harness.passBothPriorities();
+        Permanent champion = findPermanent(player1, "Champion of the Weird");
+        addCreatureReady(player2, new GrizzlyBears());
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(champion), null,
+                player2.getId());
+        resolveAcceptingEveryMayAbility(player1);
+
+        assertThat(countPermanents(player1, "Elf Warrior")).isEqualTo(4);
+    }
+
+    private void resolveAcceptingEveryMayAbility(Player controller) {
+        for (int guard = 0; guard < 40; guard++) {
+            if (gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class) != null) {
+                harness.handleMayAbilityChosen(controller, true);
+            } else if (!gd.stack.isEmpty()) {
+                harness.passBothPriorities();
+            } else {
+                return;
+            }
+        }
+    }
+
 }

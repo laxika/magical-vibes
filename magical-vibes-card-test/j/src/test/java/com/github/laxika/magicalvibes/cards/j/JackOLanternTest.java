@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
+import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -71,6 +73,19 @@ class JackOLanternTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
+    }
+
+    @Test
+    @DisplayName("Its graveyard mana ability is recorded as a mana ability activated from a graveyard")
+    void graveyardManaAbilityIsRecordedAsActivated() {
+        harness.setGraveyard(player1, List.of(new JackOLantern()));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateGraveyardAbility(player1, 0);
+
+        assertThat(ActivationHistory.activationsBy(gd.turnHistory(), player1.getId())).singleElement()
+                .matches(SpellEvent.Activated::manaAbility)
+                .matches(ActivationHistory.ofGraveyardCard());
     }
 
     @Test

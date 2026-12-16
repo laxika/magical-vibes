@@ -1426,6 +1426,35 @@ class RunedTerrorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("\"Last turn\" records cover every player's part of the turn, ended at their own cleanup")
+    void lastTurnRecordsCoverEveryPlayersPartOfTheTurn() {
+        harness.addToBattlefield(player1, new RunedTerror());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        gs.advanceStep(gd);
+        assertThat(gd.activePlayerId).isEqualTo(player2.getId());
+        harness.setHand(player2, List.of(new Shock(), new Shock()));
+        harness.addMana(player2, ManaColor.RED, 2);
+        harness.castAndResolveInstant(player2, 0, player1.getId());
+        harness.castAndResolveInstant(player2, 0, player1.getId());
+        int turn = gd.turnNumber;
+
+        harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
+        harness.passUntil(player2, TurnStep.CLEANUP);
+        gs.advanceStep(gd);
+
+        assertThat(gd.turnNumber).isEqualTo(turn + 1);
+        assertThat(gd.spellsCastLastTurn)
+                .containsExactlyInAnyOrderEntriesOf(Map.of(player1.getId(), 1, player2.getId(), 2));
+        assertThat(gd.lifeLostLastTurn)
+                .containsExactlyInAnyOrderEntriesOf(Map.of(player1.getId(), 4, player2.getId(), 2));
+    }
+
+    @Test
     @DisplayName("\"This turn\" delayed abilities end at the cleanup of the player active when they were made")
     void thisTurnDelayedAbilitiesEndAtTheCleanupOfThePlayerActiveWhenTheyWereRegistered() {
         harness.addToBattlefield(player1, new RunedTerror());
@@ -1544,7 +1573,7 @@ class RunedTerrorTest extends BaseCardTest {
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         regenerated.setTimesRegeneratedThisTurn(regenerated.getTimesRegeneratedThisTurn() + 1);
         gd.recordEarlierThisTurn(new ActionEvent.Foretold(player2.getId(), new GrizzlyBears()));
-        gd.playersWhoseSpeedIncreasedThisTurn.add(player2.getId());
+        gd.playersWhoseSpeedAbilityTriggeredThisTurn.add(player2.getId());
         gd.recordEarlierThisTurn(new SpellEvent.Cast(new GrizzlyBears(), player2.getId(), Zone.EXILE, null));
         exileFromGraveyard(player2, new GrizzlyBears());
         exileFromGraveyard(player2, new Card());
@@ -1559,7 +1588,7 @@ class RunedTerrorTest extends BaseCardTest {
         assertThat(regenerated.getTimesRegeneratedThisTurn()).isEqualTo(1);
         assertThat(KeywordActionHistory.foretold(gd.turnHistory(), player1.getId())).isFalse();
         assertThat(KeywordActionHistory.foretold(gd.turnHistory(), player2.getId())).isTrue();
-        assertThat(gd.playersWhoseSpeedIncreasedThisTurn).containsExactly(player2.getId());
+        assertThat(gd.playersWhoseSpeedAbilityTriggeredThisTurn).containsExactly(player2.getId());
         assertThat(CastHistory.playedCardFromExile(gd.turnHistory(), player2.getId())).isTrue();
         assertThat(CastHistory.playedOrCastFromOutsideHand(gd.turnHistory(), player2.getId())).isTrue();
         assertThat(ZoneMoveHistory.departures(gd.turnHistory(), null, Zone.GRAVEYARD))
@@ -1575,7 +1604,7 @@ class RunedTerrorTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.CLEANUP);
         assertThat(regenerated.getTimesRegeneratedThisTurn()).isZero();
         assertThat(KeywordActionHistory.foretold(gd.turnHistory(), player2.getId())).isFalse();
-        assertThat(gd.playersWhoseSpeedIncreasedThisTurn).isEmpty();
+        assertThat(gd.playersWhoseSpeedAbilityTriggeredThisTurn).isEmpty();
         assertThat(CastHistory.playedCardFromExile(gd.turnHistory(), player2.getId())).isFalse();
         assertThat(CastHistory.playedOrCastFromOutsideHand(gd.turnHistory(), player2.getId())).isFalse();
         assertThat(ZoneMoveHistory.departures(gd.turnHistory(), null, Zone.GRAVEYARD)).isEmpty();

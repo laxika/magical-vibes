@@ -358,7 +358,6 @@ public class PermanentCounterSupport {
                     yield null;
                 }
                 target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) + count);
-                firePlusOnePlusOneCounterTriggers(gameData, target, counterPlacingPlayerId, List.of(), count);
                 yield "+1/+1";
             }
             case PLUS_ONE_PLUS_ZERO -> {
@@ -553,20 +552,7 @@ public class PermanentCounterSupport {
         };
         if (counterName == null || count <= 0) return 0;
 
-        notifyCountersPlaced(gameData, entry, target, counterType, count, counterPlacingPlayerId);
-        notifySelfCountersPlaced(gameData, entry, target, counterType, previousCount, count);
-        recordCounterPlacedOnCreature(gameData, target, counterPlacingPlayerId);
-        if (counterType == CounterType.PLUS_ONE_PLUS_ONE) {
-            recordPlusOnePlusOneCounterPlacedOnCreature(gameData, target, counterPlacingPlayerId);
-            recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
-                    gameData, target, count, counterPlacingPlayerId);
-            if (!batched) {
-                firePlusOnePlusOneCountersPutOnOtherControlledHeroTriggers(
-                        gameData, target, count, counterPlacingPlayerId);
-            }
-            firePlusOnePlusOneCountersPutOnAnotherCreatureTriggers(
-                    gameData, target, count, counterPlacingPlayerId);
-        }
+        emitCountersPut(gameData, target, counterType, count, previousCount, counterPlacingPlayerId, batched);
 
         Card card = target.getCard();
         String counterText = count == 1 ? "a " + counterName + " counter" : count + " " + counterName + " counters";
@@ -574,11 +560,6 @@ public class PermanentCounterSupport {
         gameLogService.append(gameData, GameLog.cardTextCard(sourceCard, " puts " + counterText + " on ", card, "."));
         log.info("Game {} - {} puts {} {} counter(s) on {}", gameData.id,
                 sourceCard.getName(), count, counterName, card.getName());
-
-        // Lore counters on Sagas trigger each chapter crossed by the placement.
-        if (counterType == CounterType.LOYALTY && !batched) {
-            fireLoyaltyCountersPutOnPlaneswalkerTriggers(gameData, target, counterPlacingPlayerId, count);
-        }
 
         // Lore counters on Sagas trigger chapter abilities (CR 715.2b)
         if (entry != null && counterType == CounterType.LORE && card.isSaga()) {
@@ -588,16 +569,52 @@ public class PermanentCounterSupport {
             }
         }
 
-        // Flourishing Defenses etc.: "whenever a -1/-1 counter is put on a creature." The placing player
-        // is the resolving spell/ability's controller — read it from the entry rather than
-        // currentlyResolvingControllerId, which is null when resolution was resumed asynchronously after a
-        // target choice (e.g. Hapatra's combat-damage "put a -1/-1 counter on target creature").
-        if (counterType == CounterType.MINUS_ONE_MINUS_ONE) {
-            fireMinusOneMinusOneCounterPutOnCreatureTriggers(gameData, target, count, counterPlacingPlayerId);
-        } else if (counterType != CounterType.PLUS_ONE_PLUS_ONE) {
-            fireCounterPutOnControlledCreatureTriggers(gameData, target, count, counterPlacingPlayerId);
-        }
         return count;
+    }
+
+    /**
+     * Emits the events of {@code placingPlayerId} having put {@code count} counters of {@code counterType} on
+     * {@code target}, which already has them and had {@code previousCount} of the kind before: every counter
+     * placement's, whatever put them (a spell or ability, a cost, a damage replacement), so each "whenever counters are
+     * put" ability and the turn's history see it.
+     */
+    public void announceCountersPut(GameData gameData, Permanent target, CounterType counterType, int count,
+                                    int previousCount, UUID placingPlayerId) {
+        if (target == null || count <= 0) {
+            return;
+        }
+        emitCountersPut(gameData, target, counterType, count, previousCount, placingPlayerId, false);
+    }
+
+    /**
+     * {@link #announceCountersPut}; a placement of a {@code batched} one leaves the "one or more" events about the
+     * whole batch to its caller ({@link #firePlacementBatchEvents}).
+     */
+    private void emitCountersPut(GameData gameData, Permanent target, CounterType counterType, int count,
+                                 int previousCount, UUID placingPlayerId, boolean batched) {
+        if (counterType == CounterType.PLUS_ONE_PLUS_ONE) {
+            firePlusOnePlusOneCounterTriggers(gameData, target, placingPlayerId, List.of(), count);
+        }
+        notifyCountersPlaced(gameData, null, target, counterType, count, placingPlayerId);
+        notifySelfCountersPlaced(gameData, null, target, counterType, previousCount, count);
+        recordCounterPlacedOnCreature(gameData, target, placingPlayerId);
+        if (counterType == CounterType.PLUS_ONE_PLUS_ONE) {
+            recordPlusOnePlusOneCounterPlacedOnCreature(gameData, target, placingPlayerId);
+            recordPlusOnePlusOneCounterPlacedOnControlledPermanent(gameData, target, count, placingPlayerId);
+            if (!batched) {
+                firePlusOnePlusOneCountersPutOnOtherControlledHeroTriggers(gameData, target, count, placingPlayerId);
+            }
+            firePlusOnePlusOneCountersPutOnAnotherCreatureTriggers(gameData, target, count, placingPlayerId);
+        }
+        if (counterType == CounterType.LOYALTY && !batched) {
+            fireLoyaltyCountersPutOnPlaneswalkerTriggers(gameData, target, placingPlayerId, count);
+        }
+        // Flourishing Defenses etc.: "whenever a -1/-1 counter is put on a creature."
+        if (counterType == CounterType.MINUS_ONE_MINUS_ONE) {
+            fireMinusOneMinusOneCounterPutOnCreatureTriggers(gameData, target, count, placingPlayerId);
+        } else if (counterType != CounterType.PLUS_ONE_PLUS_ONE) {
+            fireCounterPutOnControlledCreatureTriggers(gameData, target, count, placingPlayerId);
+        }
     }
 
     /**

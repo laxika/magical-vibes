@@ -134,6 +134,47 @@ class GameDataTurnHistoryTest {
     }
 
     @Test
+    @DisplayName("The whole turn's history keeps the ended parts, in the order they happened")
+    void wholeTurnHistoryKeepsEndedParts() {
+        gd.rulesEvents.emit(new TurnEvent.Began(playerId));
+        gd.drainRulesEvents();
+        gd.activePlayerId = opponentId;
+        gd.rulesEvents.emit(new TurnEvent.Began(opponentId));
+        gd.drainRulesEvents();
+        gd.activePlayerId = playerId;
+        gd.rulesEvents.emit(new TurnEvent.Cleanup(playerId));
+        gd.drainRulesEvents();
+        gd.endTurnHistoryOf(playerId);
+        gd.activePlayerId = opponentId;
+        gd.rulesEvents.emit(new TurnEvent.Cleanup(opponentId));
+        gd.drainRulesEvents();
+        gd.endTurnHistoryOf(opponentId);
+        gd.rulesEvents.emit(new TurnEvent.StepEnded(TurnStep.CLEANUP, opponentId));
+
+        assertThat(gd.turnHistory().isEmpty()).isTrue();
+        assertThat(gd.wholeTurnHistory().events()).containsExactly(
+                new TurnEvent.Began(playerId), new TurnEvent.Began(opponentId), new TurnEvent.Cleanup(playerId),
+                new TurnEvent.Cleanup(opponentId));
+        assertThat(gd.playersActiveThisTurn()).containsExactlyInAnyOrder(playerId, opponentId);
+
+        gd.beginTurnRecords();
+
+        assertThat(gd.wholeTurnHistory().isEmpty()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Without an ended part the whole turn's history is the turn history")
+    void wholeTurnHistoryIsTheTurnHistoryWithoutEndedParts() {
+        gd.rulesEvents.emit(new TurnEvent.Began(playerId));
+        gd.drainRulesEvents();
+        gd.rulesEvents.emit(new TurnEvent.Cleanup(playerId));
+
+        assertThat(gd.wholeTurnHistory().events())
+                .containsExactly(new TurnEvent.Began(playerId), new TurnEvent.Cleanup(playerId));
+        assertThat(gd.playersActiveThisTurn()).containsExactly(playerId);
+    }
+
+    @Test
     @DisplayName("Copies share the history; a copy's later events do not reach the original")
     void copiesShareTheHistory() {
         gd.rulesEvents.emit(new TurnEvent.Began(playerId));

@@ -914,6 +914,20 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps whether a triggering permanent was a token as it left")
+    void deepCopyKeepsLastKnownToken() {
+        Permanent dying = new Permanent(new GrizzlyBears());
+        dying.setLastKnownToken(true);
+        StackEntry entry = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Death trigger", List.of());
+        entry.setTriggeringPermanent(dying, new DepartedAttachments(List.of(), List.of(), java.util.Map.of()));
+        gd.stack.add(entry);
+
+        GameData copy = gd.simulationCopy();
+
+        assertThat(copy.stack.getFirst().getTriggeringPermanentSnapshot().isLastKnownToken()).isTrue();
+    }
+
+    @Test
     @DisplayName("Deep copy keeps perpetual ability grants, and the copy's grants stay its own")
     void deepCopyPreservesPerpetualGrantsIndependently() {
         Card card = new GrizzlyBears();
@@ -1182,6 +1196,21 @@ class GameDataDeepCopyTest {
 
         assertThat(copy.turnHistory().events(ZoneChangeEvent.class)).anyMatch(ZoneChangeEvent::leftBattlefield);
         assertThat(gd.turnHistory().events(ZoneChangeEvent.class)).noneMatch(ZoneChangeEvent::leftBattlefield);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps the parts of the turn ended under sequential phases")
+    void deepCopyKeepsEndedPartsOfTheTurn() {
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        gd.drainRulesEvents();
+        gd.endTurnHistoryOf(gd.activePlayerId);
+
+        GameData copy = gd.simulationCopy();
+
+        assertThat(copy.turnHistory().isEmpty()).isTrue();
+        assertThat(copy.wholeTurnHistory().events())
+                .containsExactlyElementsOf(gd.wholeTurnHistory().events().toList())
+                .isNotEmpty();
     }
 
     @Test

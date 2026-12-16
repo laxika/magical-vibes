@@ -3331,6 +3331,20 @@ public class GameTestHarness {
                         ? delayed.withReferents(delayed.referents().afterTurn(gameData.turnNumber - 1)) : delayed);
     }
 
+    /**
+     * Begins {@code player}'s turn the way the engine changes turns: the player before them in turn order is the active
+     * player at their cleanup step, and the step advances, which ends that turn (its "last turn" records kept) and
+     * begins {@code player}'s with new "this turn" records. The new turn stops where the engine first waits.
+     */
+    public void beginTurnOf(Player player) {
+        List<UUID> order = gameData.orderedPlayerIds;
+        int index = order.indexOf(player.getId());
+        gameData.activePlayerId = order.get((index + order.size() - 1) % order.size());
+        gameData.currentStep = TurnStep.CLEANUP;
+        gameData.interaction.clearAwaitingInput();
+        gameService.advanceStep(gameData);
+    }
+
     public void forceStep(TurnStep step) {
         gameData.currentStep = step;
     }

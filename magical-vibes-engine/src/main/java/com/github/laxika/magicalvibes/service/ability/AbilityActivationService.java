@@ -2007,6 +2007,30 @@ public class AbilityActivationService {
         mutationCoordinator.invalidateAllPlayerViews(gameData);
     }
 
+    /**
+     * The activation of {@code ability}, a mana ability of {@code card} activated from {@code sourceZone} (a graveyard,
+     * a hand), now that its costs are paid (CR 602.2b, 601.2i), with the entry it would have been on the stack: an
+     * ability of a card that isn't a permanent. The "whenever [a player] activates an ability" abilities it triggers
+     * wait for the next time a player would receive priority, as a mana ability's do (CR 603.3).
+     */
+    private void emitManaAbilityActivatedOffBattlefield(GameData gameData, UUID playerId, Card card,
+                                                        ActivatedAbility ability, List<CardEffect> abilityEffects,
+                                                        int xValue, Zone sourceZone) {
+        List<CardEffect> effects = abilityEffects.stream()
+                .filter(effect -> !(effect instanceof CostEffect))
+                .toList();
+        StackEntry wouldBe = new StackEntry(StackEntryType.ACTIVATED_ABILITY, card, playerId,
+                card.getName() + "'s ability", new ArrayList<>(effects), xValue, null, Map.of());
+        wouldBe.setSourceZone(sourceZone);
+        int stackBefore = gameData.stack.size();
+        spellEvents.activated(gameData, new SpellEvents.Activation(playerId, wouldBe, ability, null, playerId, true));
+        if (gameData.stack.size() > stackBefore) {
+            List<StackEntry> triggered = gameData.stack.subList(stackBefore, gameData.stack.size());
+            gameData.pendingManaAbilityTriggers.addAll(triggered);
+            triggered.clear();
+        }
+    }
+
     private void completeGraveyardAbilityActivation(GameData gameData, Player player, Card card,
                                                     ActivatedAbility ability, int xValue, UUID targetId) {
         completeGraveyardAbilityActivation(gameData, player, card, ability, xValue, targetId, null);
@@ -2040,6 +2064,8 @@ public class AbilityActivationService {
         // CR 605.3b: a graveyard-activated mana ability (Jack-o'-Lantern) doesn't use the stack and
         // resolves as soon as its costs are paid.
         if (isManaAbility(ability)) {
+            emitManaAbilityActivatedOffBattlefield(gameData, playerId, card, ability, ability.getEffects(), xValue,
+                    Zone.GRAVEYARD);
             resolveGraveyardManaAbility(gameData, player, card, ability, xValue);
             return;
         }
@@ -2487,6 +2513,8 @@ public class AbilityActivationService {
                     : exiled);
             if (isManaAbility(ability, abilityEffects)) {
                 sacrificeChosenCostPermanents(gameData, player, null);
+                emitManaAbilityActivatedOffBattlefield(gameData, playerId, card, ability, abilityEffects,
+                        effectiveXValue, Zone.HAND);
                 resolveHandManaAbility(gameData, player, card, abilityEffects, effectiveXValue);
                 gameData.priorityPassedBy.clear();
                 mutationCoordinator.invalidateAllPlayerViews(gameData);
@@ -5593,7 +5621,7 @@ public class AbilityActivationService {
         if (effect instanceof RemoveCounterFromControlledCreatureCost c) return new RemoveCounterFromCreatureCostHandler(c, gameQueryService, gameLogService);
         if (effect instanceof RemoveOneOrMoreCountersFromControlledPermanentsCost c) return new RemoveCounterFromControlledPermanentsCostHandler(
                 c, xValue, predicateEvaluationService, gameLogService, gameQueryService);
-        if (effect instanceof PutCounterOnControlledCreatureCost c) return new PutCounterOnCreatureCostHandler(c, xValue, gameQueryService, amountEvaluationService, gameLogService);
+        if (effect instanceof PutCounterOnControlledCreatureCost c) return new PutCounterOnCreatureCostHandler(c, xValue, gameQueryService, amountEvaluationService, gameLogService, permanentCounterSupport);
         if (effect instanceof UnattachEquipmentFromSourceCost c) return new UnattachEquipmentFromSourceCostHandler(
                 c, sourcePermanentId, gameQueryService, equipSupport, durationClock, gameLogService);
         return null;

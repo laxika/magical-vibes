@@ -137,7 +137,7 @@ public class LifeSupport {
             return;
         }
         int speed = gameData.playerSpeeds.getOrDefault(activePlayerId, 0);
-        if (speed < 1 || speed >= 4 || !gameData.playersWhoseSpeedIncreasedThisTurn.add(activePlayerId)) {
+        if (speed < 1 || speed >= 4 || !gameData.playersWhoseSpeedAbilityTriggeredThisTurn.add(activePlayerId)) {
             return;
         }
         // Speed's inherent ability, which has no source (CR 702.179d): "whenever one or more opponents lose life during

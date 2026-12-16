@@ -349,6 +349,10 @@ public class SpellCastingService {
 
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport permanentCounterSupport;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport graveyardReturnSupport;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -505,14 +509,11 @@ public class SpellCastingService {
         if (count <= 0) {
             return;
         }
-        creature.setCounterCount(type, creature.getCounterCount(type) + count);
+        int previousCount = creature.getCounterCount(type);
+        creature.setCounterCount(type, previousCount + count);
         gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.YOU_PUT_COUNTERS,
                 player.getId(), count));
-        gameData.rulesEvents.occur(CounterChangeEvent.put(creature, player.getId(), player.getId(), type, true));
-        if (type == CounterType.PLUS_ONE_PLUS_ONE) {
-            gameData.rulesEvents.occur(CounterChangeEvent.of(CounterChangeEvent.Kind.GRAVEYARD_PLUS_ONE_ON_CREATURE,
-                    creature, player.getId(), type, count).withController(player.getId()));
-        }
+        permanentCounterSupport.announceCountersPut(gameData, creature, type, count, previousCount, player.getId());
         String counterName = type == CounterType.MINUS_ONE_MINUS_ONE ? "-1/-1"
                 : type == CounterType.PLUS_ONE_PLUS_ONE ? "+1/+1"
                 : type.name().toLowerCase();

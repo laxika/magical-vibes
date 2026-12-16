@@ -15,8 +15,8 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
-import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -208,7 +208,7 @@ class BoonweaverGiantTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
-        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
+        assertThat(LibraryHistoryFixtures.searchers(gd)).containsExactly(player1.getId());
         harness.assertLife(player1, 18);
     }
 
@@ -257,7 +257,7 @@ class BoonweaverGiantTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(handAura.getId()));
         resolveAllTriggers();
 
-        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
+        assertThat(LibraryHistoryFixtures.searchers(gd)).containsExactly(player1.getId());
         harness.assertLife(player1, 18);
         assertThat(findPermanent(player1, "Marked by Honor").getAttachedTo())
                 .isEqualTo(findPermanent(player1, "Boonweaver Giant").getId());
@@ -314,7 +314,7 @@ class BoonweaverGiantTest extends BaseCardTest {
         castGiantAndSearch(true);
         harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
 
-        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
+        assertThat(LibraryHistoryFixtures.searchers(gd)).containsExactly(player1.getId());
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName).isEmpty();
     }
 

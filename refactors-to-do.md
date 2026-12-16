@@ -241,50 +241,41 @@ python3 -I scripts/effect-inventory.py --tests-for ChooseCreatureTypeAtResolutio
 
 **Status:** open · **Found:** 2026-12-15, entry 66 (the TurnHistory migration)
 
-**Problem.** Entry 66 moved "this turn" facts onto `GameData.turnHistory()` and its query classes in `model/rules`
-(`DepartureHistory`, `CastHistory`, `DamageHistory`, `CounterHistory` and the rest). Its cluster runs left these gaps:
-- Under sequential phases (Runed Terror) `TurnCleanupService` calls `GameData.endTurnHistoryOf` at each player's cleanup
-  step, before `TurnProgressionService.advanceTurn` takes the "last turn" snapshots (`snapshotPlayerAttacksForLastTurn`,
-  `recordSpellCastsAsLastTurn`, the entries kept for last turn), so those snapshots can miss what that player did.
-- Occurrences with no event, or only part of one: a graveyard-to-graveyard move (Timmerian Fiends) emits no
-  `ZoneChangeEvent`; a dynamic token (`dynamicTokenCardIds`, Intangible Vibes) is not marked a token in its departure
-  snapshot; a departure drained before a later prompt redirects it (shuffle-or-exile) stays recorded with its first
-  destination; a mana ability activated from a graveyard emits no `SpellEvent.Activated`; counters put as a cost or by a
-  damage replacement emit `PUT` and `GRAVEYARD_PLUS_ONE_ON_CREATURE` but not the `PLACED`, `ON_CONTROLLED_CREATURE` and
-  `PLUS_ONE_ON_CONTROLLED_PERMANENT` trigger kinds. Whether every `DepartureIntent.sacrifice` caller emits
-  `ActionEvent.Sacrificed` is unchecked.
-- `creatureTapCountsThisTurn` stays a field: "becomes tapped for the first time during each of your turns" (Tale of
-  Katara and Toph, Captain America) counts only earlier taps made while the permanent was a creature, and
-  `TapEvent.BecameTapped` (about 30 emitters) doesn't say whether it was. Which taps count is a rules question to settle
-  first.
-- `playersWhoseSpeedIncreasedThisTurn` is the once-each-turn guard of speed's trigger (CR 702.179d), set when the ability
-  triggers; its name says otherwise.
-- Tests: several mocked service tests still set `gd.activePlayerId` to dodge a since-fixed null-active-player crash
-  (`GameDataExileTrackingTest`, `ReturnCardFromGraveyardEffectHandlerTest`, `PredicateEvaluationServiceTest`,
-  `BattlefieldPlacementServiceTest`); the library cluster's scripted rewrite turned `containsExactly(player)` on scried,
-  surveilled and searched players into a true-for-that-player check that no longer rules out the others; a few card
-  tests call `gd.beginTurnRecords()` as a reset (`LichsDuelMasteryRiderTest`, `GollumObsessedStalkerTest`).
-- Cost per event: `DamageRecords.snapshotCard` copies the card of every damaging permanent; `SpellEvent.AbilityResolved`
-  goes through the trigger pipeline on every resolution with no trigger reading it; the discard-in-graveyard checks of
-  `LibraryHistory` scan the whole history once per graveyard card in targeting loops.
+**Problem.** Entry 66 moved "this turn" facts onto `GameData.turnHistory()` and its query classes in `model/rules`.
+The first pass on this entry fixed Runed Terror's "last turn" records (`GameData.wholeTurnHistory`), dynamic tokens in
+departures, mana abilities activated from a graveyard or hand, counters put by a cost or a damage replacement
+(`PermanentCounterSupport.announceCountersPut`), Blazing Torch's sacrifice, the speed guard's name and most of the test
+workarounds. Left:
+- A graveyard-to-graveyard move (Timmerian Fiends) emits no `ZoneChangeEvent`: `RulesEventLog.arrived` drops a move
+  whose zones match, but each player's graveyard is its own zone (CR 400.1). `ZoneChangeEvent` has one `ownerId`, which
+  readers such as `TriggerIndex.leftGraveyardCandidates` take as the holder of both zones, so the event needs the
+  holder of the zone it left first.
+- The post-departure shuffle-or-exile fallback in `GraveyardService` (`GraveyardShuffleOrExileReplacementChoice`) keeps
+  a departure drained with its first destination. Sacrifice and state-based deaths ask first (CR 616.1) and record
+  the right zone; find out which paths still reach the fallback before changing it.
+- `creatureTapCountsThisTurn` stays a field until the owner settles which earlier taps count for "becomes tapped for
+  the first time during each of your turns" (Tale of Katara and Toph, Captain America, Living Legend). Neither card
+  has a ruling. Then count from `TapEvent.BecameTapped` (about 30 emitters; a creature flag only if earlier
+  noncreature taps don't count) and drop the field.
+- The legacy `PermanentRemovalService.sacrificePermanentToGraveyard` (card tests only) emits no `ActionEvent.Sacrificed`.
+- `LichsDuelMasteryRiderTest` still calls `gd.beginTurnRecords()` so Game of Chaos's flip-again is the turn's first
+  flip for Edgar; a flip-again is always the turn's second flip, so the test needs a deterministic coin instead.
+- Cost per event, unmeasured: `DamageRecords.snapshotCard` copies the card of every damaging permanent;
+  `SpellEvent.AbilityResolved` goes through the trigger pipeline on every resolution with no trigger reading it; the
+  discard-in-graveyard checks of `LibraryHistory` scan the whole history once per graveyard card in targeting loops.
 
-**Why it matters.** Each event gap is a fact the history misses, and with it every trigger on the same occurrence; the
-Runed Terror gap makes "last turn" conditions wrong in that one card's games.
+**Why it matters.** Each event gap is a fact the history misses, and with it every trigger on the same occurrence.
 
-**Proposed direction.** Keep the "last turn" facts before `endTurnHistoryOf` drops them (or snapshot at each player's
-cleanup). Emit the missing events on every path. Settle the tap question with rulings, then add a creature flag to
-`BecameTapped` and drop the field. Rename the speed guard. Undo the test workarounds and restore the exact assertions.
-Measure before touching the per-event costs.
+**Proposed direction.** Give `ZoneChangeEvent` the left zone's holder and emit graveyard-to-graveyard moves. Trace the
+fallback's callers. Settle the tap question, then count from `BecameTapped`. Measure before touching the per-event costs.
 
 **Prompt to start it:**
 
 ```
 Do refactors-to-do.md entry 68: close the turn history's remaining gaps. Read AGENTS.md, agent-docs/ARCHITECTURE.md and
-the TurnHistory entry in agent-docs/architecture/game-state.md first. Fix the Runed Terror "last turn" snapshot order
-with a test under sequential phases, then each missing event in the entry (one per step, emitted on every path, with a
-trigger or history test each). For creatureTapCountsThisTurn, check the rulings of Tale of Katara and Toph and Captain
-America and show me the answer before changing anything. Run only the touched test classes by FQCN plus the card tests
-of the cards involved. Don't commit.
+the TurnHistory entry in agent-docs/architecture/game-state.md first. Do each item in the entry, one per step, emitted
+on every path, with a trigger or history test each. Run only the touched test classes by FQCN plus the card tests of
+the cards involved. Don't commit.
 ```
 
 ---

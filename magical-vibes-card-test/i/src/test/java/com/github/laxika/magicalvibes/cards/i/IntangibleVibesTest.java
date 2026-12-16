@@ -6,8 +6,12 @@ import com.github.laxika.magicalvibes.cards.w.WakeTheReflections;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -30,6 +34,23 @@ class IntangibleVibesTest extends BaseCardTest {
                 .containsExactly("Grizzly Bears");
         harness.passBothPriorities();
         harness.assertNotInGraveyard(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A creature made a token dies as a token in this turn's history, not as a nontoken card")
+    void creatureMadeATokenDiesAsATokenInTheTurnHistory() {
+        harness.addToBattlefield(player1, new IntangibleVibes());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        harness.getPermanentRemovalService().destroyPermanentToGraveyard(gd, bears);
+
+        assertThat(DepartureHistory.creatureDeaths(gd.turnHistory())).singleElement()
+                .matches(DepartureHistory::wasToken);
+        assertThat(DepartureHistory.countNontokenCreatureDeathsUnder(gd.turnHistory(), player2.getId())).isZero();
+        assertThat(DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gd.turnHistory(), card -> true)).isEmpty();
+        assertThat(ZoneMoveHistory.cardMoves(gd.turnHistory()))
+                .filteredOn(move -> move.to() == Zone.GRAVEYARD).singleElement()
+                .matches(ZoneMoveHistory.CardMove::isToken);
     }
 
     @Test

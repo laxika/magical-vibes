@@ -15,8 +15,8 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.cards.t.ThrillOfPossibility;
 import org.junit.jupiter.api.DisplayName;
@@ -295,7 +295,7 @@ class ChandraHeartOfFireTest extends BaseCardTest {
         harness.passBothPriorities();
         resolveAllTriggers();
 
-        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
+        assertThat(LibraryHistoryFixtures.searchers(gd)).containsExactly(player1.getId());
         // Ob Nixilis's 10 and Psychogenic Probe's 2 for the shuffle.
         harness.assertLife(player1, 18);
     }
@@ -313,7 +313,7 @@ class ChandraHeartOfFireTest extends BaseCardTest {
         harness.passBothPriorities();
         resolveAllTriggers();
 
-        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
+        assertThat(LibraryHistoryFixtures.searchers(gd)).containsExactly(player1.getId());
         harness.assertLife(player1, 20);
     }
 

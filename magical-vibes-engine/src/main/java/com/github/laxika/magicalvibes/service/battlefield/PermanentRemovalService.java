@@ -2552,6 +2552,8 @@ public class PermanentRemovalService {
             lastKnown = new Permanent(departureSnapshot);
             lastKnown.setCard(lastKnownCard);
         }
+        // A creature a continuous effect made a token leaves as one (CR 111.7), though its card isn't one.
+        lastKnown.setLastKnownToken(isToken(gameData, target.getOriginalCard()));
         // The permanents that dealt it damage this turn, as recorded per damaging permanent too, for "whenever a
         // creature dealt damage by this creature this turn dies" (CR 603.10a).
         DamageHistory.sources(gameData.turnHistory(), DamageHistory.toPermanent(target.getId())

@@ -211,7 +211,6 @@ class GameDataExileTrackingTest {
     @Test
     @DisplayName("A stopped or failed cast puts the same exile entry back at its position")
     void puttingBackRestoresTheSameEntryInPlace() {
-        gd.activePlayerId = ownerId;
         Card first = card("First");
         Card cast = card("Cast");
         Card last = card("Last");

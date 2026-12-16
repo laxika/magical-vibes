@@ -159,6 +159,24 @@ public final class TurnHistory implements Iterable<TurnHistory.Entry> {
     }
 
     /**
+     * This history followed by the entries {@code newer} recorded after {@code base}, oldest first: {@code base} is a
+     * history {@code newer} was built on ({@link #append}, {@link #appendDrained}, {@link #withPending}), or
+     * {@link #EMPTY} for all of {@code newer}. The entries are taken as they are, not copied again, and a pending
+     * view's entries stay a view's, so a fold never keeps an answer that holds them.
+     */
+    public TurnHistory followedBy(TurnHistory newer, TurnHistory base) {
+        Deque<TurnHistory> added = new ArrayDeque<>();
+        for (TurnHistory node = newer; node != base && node.size > 0; node = node.tail) {
+            added.push(node);
+        }
+        TurnHistory history = this;
+        for (TurnHistory node : added) {
+            history = new TurnHistory(node.head, history, history.size + 1, endedActivePlayers, node.pendingView);
+        }
+        return history;
+    }
+
+    /**
      * The answer of {@code fold} for this history. A drained history keeps it, so the next question folds only the
      * entries appended since the newest history that has one; a view folds its pending entries on top of its drained
      * history's answer. The answer is shared: never change it.
@@ -200,6 +218,11 @@ public final class TurnHistory implements Iterable<TurnHistory.Entry> {
             folded = next;
         }
         return answer;
+    }
+
+    /** The players whose part of the turn has ended ({@link #withoutActivePlayer}). */
+    public Set<UUID> endedActivePlayers() {
+        return endedActivePlayers;
     }
 
     /** The newest entry, or {@code null} when nothing is recorded. */

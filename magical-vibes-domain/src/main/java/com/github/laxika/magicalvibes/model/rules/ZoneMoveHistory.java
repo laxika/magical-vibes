@@ -38,12 +38,14 @@ public final class ZoneMoveHistory {
      * @param from    the zone it left, or {@code null} when it came from outside the game or nothing knew where it was
      * @param to      the zone it went to
      * @param cause   how it moved
+     * @param leftAsToken whether it left the battlefield as a token a continuous effect made of its card (Intangible
+     *                Vibes), which ceases to exist in its new zone like any token (CR 111.7)
      */
-    public record CardMove(Card card, UUID ownerId, Zone from, Zone to, ZoneChangeCause cause) {
+    public record CardMove(Card card, UUID ownerId, Zone from, Zone to, ZoneChangeCause cause, boolean leftAsToken) {
 
         /** Whether the card is a token that isn't also a card (CR 111.7); a token is not a card in any zone. */
         public boolean isToken() {
-            return card.isToken() && !card.isTokenCard();
+            return leftAsToken || card.isToken() && !card.isTokenCard();
         }
 
         /** Whether the card is a permanent card: an artifact, battle, creature, enchantment, land or planeswalker. */
@@ -75,7 +77,9 @@ public final class ZoneMoveHistory {
         List<Card> cards = move.leftBattlefield() && move.permanent() != null
                 ? move.permanent().cardsLeavingBattlefield()
                 : List.of(move.card());
-        return cards.stream().map(card -> new CardMove(card, move.ownerId(), move.from(), move.to(), move.cause()));
+        boolean leftAsToken = move.leftBattlefield() && DepartureHistory.wasToken(move);
+        return cards.stream().map(card -> new CardMove(card, move.ownerId(), move.from(), move.to(), move.cause(),
+                leftAsToken));
     }
 
     /**

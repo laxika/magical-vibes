@@ -109,6 +109,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentControlSu
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import org.springframework.beans.factory.ObjectProvider;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import lombok.extern.slf4j.Slf4j;
@@ -146,6 +147,7 @@ public class DamagePreventionService {
     private final ObjectProvider<DestructionSupport> destructionSupportProvider;
     private final GameLogService gameLogService;
     private final ObjectProvider<TriggeredAbilityStackService> triggeredAbilityStackServiceProvider;
+    private final ObjectProvider<PermanentCounterSupport> permanentCounterSupportProvider;
 
     public DamagePreventionService(GameQueryService gameQueryService,
                                    ObjectProvider<LayerSystemService> layerSystemServiceProvider,
@@ -158,7 +160,8 @@ public class DamagePreventionService {
                                    ObjectProvider<PlayerInputService> playerInputServiceProvider,
                                    ObjectProvider<DestructionSupport> destructionSupportProvider,
                                    GameLogService gameLogService,
-                                   ObjectProvider<TriggeredAbilityStackService> triggeredAbilityStackServiceProvider) {
+                                   ObjectProvider<TriggeredAbilityStackService> triggeredAbilityStackServiceProvider,
+                                   ObjectProvider<PermanentCounterSupport> permanentCounterSupportProvider) {
         this.gameQueryService = gameQueryService;
         this.layerSystemServiceProvider = layerSystemServiceProvider;
         this.predicateEvaluationService = predicateEvaluationService;
@@ -172,6 +175,7 @@ public class DamagePreventionService {
         this.destructionSupportProvider = destructionSupportProvider;
         this.gameLogService = gameLogService;
         this.triggeredAbilityStackServiceProvider = triggeredAbilityStackServiceProvider;
+        this.permanentCounterSupportProvider = permanentCounterSupportProvider;
     }
 
     /**
@@ -3019,14 +3023,17 @@ public class DamagePreventionService {
                 .toList();
     }
 
+    /**
+     * Emits the placement of the {@code count} +1/+1 counters a damage replacement just put on {@code permanent}, by its
+     * controller, as any counter placement's ({@link PermanentCounterSupport#announceCountersPut}).
+     */
     private void recordPlusOnePlusOneCounterPlacedOnControlledPermanent(
             GameData gameData, Permanent permanent, int count) {
         UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-        if (controllerId != null && count > 0 && gameQueryService.isCreature(gameData, permanent)) {
-            gameData.rulesEvents.occur(CounterChangeEvent.put(permanent, controllerId, controllerId,
-                    CounterType.PLUS_ONE_PLUS_ONE, true));
-            gameData.rulesEvents.occur(CounterChangeEvent.of(CounterChangeEvent.Kind.GRAVEYARD_PLUS_ONE_ON_CREATURE,
-                    permanent, controllerId, CounterType.PLUS_ONE_PLUS_ONE, count).withController(controllerId));
+        if (controllerId != null && count > 0) {
+            int previousCount = permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) - count;
+            permanentCounterSupportProvider.getObject().announceCountersPut(gameData, permanent,
+                    CounterType.PLUS_ONE_PLUS_ONE, count, previousCount, controllerId);
         }
     }
 

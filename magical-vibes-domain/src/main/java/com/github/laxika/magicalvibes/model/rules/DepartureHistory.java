@@ -101,9 +101,13 @@ public final class DepartureHistory {
         return lastKnownCard(departure).hasType(CardType.CREATURE);
     }
 
-    /** Whether the departed permanent was a token: its card is a token's. */
+    /**
+     * Whether the departed permanent was a token as it left: its card is a token's, or a continuous effect made it one
+     * (its departure snapshot says so).
+     */
     public static boolean wasToken(ZoneChangeEvent departure) {
-        return departure.card().isToken();
+        return departure.card().isToken()
+                || departure.permanent() != null && departure.permanent().isLastKnownToken();
     }
 
     /** The departed permanent's power as it left: its last-known power, or its card's power when none was recorded. */
@@ -140,7 +144,7 @@ public final class DepartureHistory {
         Map<UUID, Card> arrivedFromBattlefield = new HashMap<>();
         history.events(ZoneChangeEvent.class).forEach(move -> {
             List<Card> cards = cardsMoved(move);
-            boolean diedAsCards = move.died() && !move.card().isToken();
+            boolean diedAsCards = move.died() && !wasToken(move);
             for (Card card : cards) {
                 if (diedAsCards) {
                     arrivedFromBattlefield.put(card.getId(), card);

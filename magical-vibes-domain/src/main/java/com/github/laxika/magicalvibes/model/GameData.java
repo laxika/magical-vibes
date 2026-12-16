@@ -139,6 +139,14 @@ public class GameData {
      */
     private volatile TurnHistory turnHistory = TurnHistory.EMPTY;
     /**
+     * Under sequential phases, the whole turn's history up to the latest end of a player's part
+     * ({@link #endTurnHistoryOf}), the ended parts included, or {@code null} while no part of this turn has ended.
+     * Read through {@link #wholeTurnHistory()}.
+     */
+    private volatile TurnHistory wholeTurnHistoryAtPartEnd;
+    /** {@link #turnHistory} as the latest end of a player's part left it; what is built on it is newer. */
+    private volatile TurnHistory turnHistoryAtPartEnd;
+    /**
      * Bumped by {@link #beginTurnRecords} as each turn's records begin; every rules event batch is stamped with it as
      * it closes, so a batch closed in an earlier turn is not drained into this turn's history.
      */
@@ -589,8 +597,8 @@ public class GameData {
     public final Map<UUID, Integer> playerCoolness = new ConcurrentHashMap<>();
     /** Persistent speed values; absent means the player has not started their engines. */
     public final Map<UUID, Integer> playerSpeeds = new ConcurrentHashMap<>();
-    /** Players whose speed has already increased during the current turn. */
-    public final Set<UUID> playersWhoseSpeedIncreasedThisTurn = ConcurrentHashMap.newKeySet();
+    /** Players whose speed ability, which triggers only once each turn (CR 702.179d), has triggered this turn. */
+    public final Set<UUID> playersWhoseSpeedAbilityTriggeredThisTurn = ConcurrentHashMap.newKeySet();
     /** Players who activated an unearth ability this turn (any unearth, paid or not; CR 702.84a). */
     public final Set<UUID> playersWhoUsedMaxSpeedFreeUnearthThisTurn = ConcurrentHashMap.newKeySet();
     public final InteractionState interaction = new InteractionState(this::takeTriggerRecordInHand,
@@ -2837,7 +2845,7 @@ public class GameData {
         if (attackingPlayerId == null) return;
         playersWhoAttackedPlayersLastTurn.values().forEach(attackingPlayers ->
                 attackingPlayers.remove(attackingPlayerId));
-        com.github.laxika.magicalvibes.model.rules.AttackHistory.attacksBy(turnHistory(), attackingPlayerId)
+        com.github.laxika.magicalvibes.model.rules.AttackHistory.attacksBy(wholeTurnHistory(), attackingPlayerId)
                 .filter(com.github.laxika.magicalvibes.model.rules.AttackHistory.Attack::attackedPlayer)
                 .forEach(attack -> playersWhoAttackedPlayersLastTurn
                         .computeIfAbsent(attack.targetId(), ignored -> ConcurrentHashMap.newKeySet())
@@ -4043,7 +4051,7 @@ public class GameData {
                     .stream()
                     .filter(TemporaryGlobalTriggeredAbility::endsThisTurn)
                     .toList();
-            case GAME_PLAYERS_WHOSE_SPEED_INCREASED -> playersWhoseSpeedIncreasedThisTurn;
+            case GAME_PLAYERS_WHOSE_SPEED_ABILITY_TRIGGERED -> playersWhoseSpeedAbilityTriggeredThisTurn;
             case GAME_FIRST_NON_DRAW_STEP_DRAW_REPLACEMENTS_USED -> firstNonDrawStepDrawReplacementsUsedThisTurn;
             default -> null;
         };
@@ -4058,7 +4066,7 @@ public class GameData {
                             .filter(delayed -> temporaryGlobalTriggeredAbilities.stream()
                                     .noneMatch(listed -> listed == delayed))
                             .forEach(temporaryGlobalTriggeredAbilities::add);
-            case GAME_PLAYERS_WHOSE_SPEED_INCREASED -> playersWhoseSpeedIncreasedThisTurn.addAll((Set<UUID>) value);
+            case GAME_PLAYERS_WHOSE_SPEED_ABILITY_TRIGGERED -> playersWhoseSpeedAbilityTriggeredThisTurn.addAll((Set<UUID>) value);
             case GAME_FIRST_NON_DRAW_STEP_DRAW_REPLACEMENTS_USED ->
                     firstNonDrawStepDrawReplacementsUsedThisTurn.addAll((Set<UUID>) value);
             default -> {
@@ -7652,7 +7660,7 @@ public class GameData {
     public void recordSpellCastsAsLastTurn() {
         spellsCastLastTurn.clear();
         spellsCastLastTurnCards.clear();
-        TurnHistory history = turnHistory();
+        TurnHistory history = wholeTurnHistory();
         CastHistory.casts(history).map(SpellEvent.Cast::castingPlayerId).distinct().forEach(id -> {
             List<Card> spells = CastHistory.spellsCastBy(history, id);
             spellsCastLastTurn.put(id, spells.size());
@@ -7738,6 +7746,8 @@ public class GameData {
                 }));
         turnSerial++;
         turnHistory = TurnHistory.EMPTY;
+        wholeTurnHistoryAtPartEnd = null;
+        turnHistoryAtPartEnd = null;
     }
 
     /**
@@ -7745,7 +7755,7 @@ public class GameData {
      * back the part of them recorded while another player was active afterwards ({@link #addGameEndOfTurnState}).
      */
     public void clearCleanupStepRecords() {
-        playersWhoseSpeedIncreasedThisTurn.clear();
+        playersWhoseSpeedAbilityTriggeredThisTurn.clear();
         firstNonDrawStepDrawReplacementsUsedThisTurn.clear();
         spellsPaidUsingPendingAnyManaTypeThisTurn.clear();
     }
@@ -7825,10 +7835,39 @@ public class GameData {
 
     /**
      * Ends the part of the turn history recorded while {@code activePlayerId} was active: their cleanup step under
-     * sequential phases, where each player's "this turn" records last until their own cleanup step.
+     * sequential phases, where each player's "this turn" records last until their own cleanup step. The ended part
+     * still belongs to the turn: {@link #wholeTurnHistory()} keeps it for the "last turn" records the turn's end takes.
      */
     public void endTurnHistoryOf(UUID activePlayerId) {
+        wholeTurnHistoryAtPartEnd = wholeTurnHistory(turnHistory);
         turnHistory = turnHistory.withoutActivePlayer(activePlayerId);
+        turnHistoryAtPartEnd = turnHistory;
+    }
+
+    /**
+     * Everything that happened this turn, oldest first: {@link #turnHistory()} with, under sequential phases, the
+     * parts of the turn ended at each player's cleanup step ({@link #endTurnHistoryOf}). For the "last turn" records
+     * taken as the turn ends, which cover the whole turn. A view for one query; never keep it.
+     */
+    public TurnHistory wholeTurnHistory() {
+        return wholeTurnHistory(turnHistory());
+    }
+
+    /**
+     * The players active during the turn that is ending: the active player and, under sequential phases, each player
+     * whose part of the turn has ended ({@link #endTurnHistoryOf}).
+     */
+    public Set<UUID> playersActiveThisTurn() {
+        Set<UUID> players = new LinkedHashSet<>(turnHistory.endedActivePlayers());
+        if (activePlayerId != null) {
+            players.add(activePlayerId);
+        }
+        return players;
+    }
+
+    private TurnHistory wholeTurnHistory(TurnHistory current) {
+        TurnHistory endedUpTo = wholeTurnHistoryAtPartEnd;
+        return endedUpTo == null ? current : endedUpTo.followedBy(current, turnHistoryAtPartEnd);
     }
 
     /** Returns the greatest mana value noted for the given permanent during this turn. */
@@ -9994,6 +10033,8 @@ public class GameData {
         copy.currentStep = this.currentStep;
         copy.activePlayerId = this.activePlayerId;
         copy.turnHistory = this.turnHistory;
+        copy.wholeTurnHistoryAtPartEnd = this.wholeTurnHistoryAtPartEnd;
+        copy.turnHistoryAtPartEnd = this.turnHistoryAtPartEnd;
         copy.turnSerial = this.turnSerial;
         copy.previousTurnActivePlayerId = this.previousTurnActivePlayerId;
         copy.runedTerrorPhaseSequenceActive = this.runedTerrorPhaseSequenceActive;
@@ -10364,7 +10405,7 @@ public class GameData {
         copy.playerExperienceCounters.putAll(this.playerExperienceCounters);
         copy.playerCoolness.putAll(this.playerCoolness);
         copy.playerSpeeds.putAll(this.playerSpeeds);
-        copy.playersWhoseSpeedIncreasedThisTurn.addAll(this.playersWhoseSpeedIncreasedThisTurn);
+        copy.playersWhoseSpeedAbilityTriggeredThisTurn.addAll(this.playersWhoseSpeedAbilityTriggeredThisTurn);
         copy.playersWhoUsedMaxSpeedFreeUnearthThisTurn.addAll(this.playersWhoUsedMaxSpeedFreeUnearthThisTurn);
         copy.stolenCreatures.putAll(this.stolenCreatures);
         copy.cardOwnerOverrides.putAll(this.cardOwnerOverrides);

@@ -435,6 +435,9 @@ public class Permanent {
     /** Whether this permanent had lost its printed abilities as it left the battlefield (a "loses all abilities"
      *  effect, or a land type change, CR 305.7), recorded on its last-known-information copy (CR 603.10a). */
     @Setter private boolean lastKnownLostPrintedAbilities;
+    /** Whether this permanent was a token as it left the battlefield, a continuous effect's token status (Intangible
+     *  Vibes) included, recorded on its departure snapshot: its card alone says only whether it was created as one. */
+    @Setter private boolean lastKnownToken;
     /** Whether this permanent was kicked when cast (tracked for "if wasn't kicked" triggers). */
     @Setter private boolean kicked;
     /** Whether this permanent was cast for its evoke cost (gates the evoke sacrifice ETB trigger). */
@@ -775,6 +778,7 @@ public class Permanent {
         this.lastKnownCard = source.lastKnownCard;
         this.lastKnownKeywords = source.lastKnownKeywords == null ? null : Set.copyOf(source.lastKnownKeywords);
         this.lastKnownLostPrintedAbilities = source.lastKnownLostPrintedAbilities;
+        this.lastKnownToken = source.lastKnownToken;
         this.kicked = source.kicked;
         this.evoked = source.evoked;
         this.escaped = source.escaped;

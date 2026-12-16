@@ -8,8 +8,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -237,7 +237,7 @@ class EndlessHorizonsTest extends BaseCardTest {
         castAndResolveEtb(List.of(new Forest(), new Forest()));
         resolveAllTriggers();
 
-        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
+        assertThat(LibraryHistoryFixtures.searchers(gd)).containsExactly(player1.getId());
         harness.assertLife(player1, 20);
     }
 
@@ -251,7 +251,7 @@ class EndlessHorizonsTest extends BaseCardTest {
         castAndResolveEtb(List.of());
         resolveAllTriggers();
 
-        assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
+        assertThat(LibraryHistoryFixtures.searchers(gd)).containsExactly(player1.getId());
         // Ob Nixilis's 10 and Psychogenic Probe's 2 for the shuffle.
         harness.assertLife(player1, 18);
     }

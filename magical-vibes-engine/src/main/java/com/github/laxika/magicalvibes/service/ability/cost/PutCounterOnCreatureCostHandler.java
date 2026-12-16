@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.ability.cost;
 
-import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -15,6 +14,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 
 import java.util.List;
 import java.util.UUID;
@@ -33,16 +33,19 @@ public class PutCounterOnCreatureCostHandler implements PermanentChoiceCostHandl
     private final GameQueryService gameQueryService;
     private final AmountEvaluationService amountEvaluationService;
     private final GameLogService gameLogService;
+    private final PermanentCounterSupport permanentCounterSupport;
 
     public PutCounterOnCreatureCostHandler(PutCounterOnControlledCreatureCost cost, int xValue,
                                            GameQueryService gameQueryService,
                                            AmountEvaluationService amountEvaluationService,
-                                           GameLogService gameLogService) {
+                                           GameLogService gameLogService,
+                                           PermanentCounterSupport permanentCounterSupport) {
         this.cost = cost;
         this.xValue = xValue;
         this.gameQueryService = gameQueryService;
         this.amountEvaluationService = amountEvaluationService;
         this.gameLogService = gameLogService;
+        this.permanentCounterSupport = permanentCounterSupport;
     }
 
     @Override public CardEffect costEffect() { return cost; }
@@ -88,12 +91,9 @@ public class PutCounterOnCreatureCostHandler implements PermanentChoiceCostHandl
         if (count <= 0) {
             return;
         }
-        chosen.setCounterCount(type, chosen.getCounterCount(type) + count);
-        gameData.rulesEvents.occur(CounterChangeEvent.put(chosen, player.getId(), player.getId(), type, true));
-        if (type == CounterType.PLUS_ONE_PLUS_ONE) {
-            gameData.rulesEvents.occur(CounterChangeEvent.of(CounterChangeEvent.Kind.GRAVEYARD_PLUS_ONE_ON_CREATURE,
-                    chosen, player.getId(), type, count).withController(player.getId()));
-        }
+        int previousCount = chosen.getCounterCount(type);
+        chosen.setCounterCount(type, previousCount + count);
+        permanentCounterSupport.announceCountersPut(gameData, chosen, type, count, previousCount, player.getId());
 
         String counterWord = count == 1
                 ? "a " + counterLabel() + " counter"

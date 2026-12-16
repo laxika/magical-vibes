@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
+import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -21,6 +23,18 @@ class ElvishSpiritGuideTest extends BaseCardTest {
         harness.activateHandAbility(player1, 0, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Exiling it for mana is recorded as activating a mana ability")
+    void exilingForManaIsRecordedAsActivated() {
+        harness.setHand(player1, List.of(new ElvishSpiritGuide()));
+
+        harness.activateHandAbility(player1, 0, null);
+
+        assertThat(ActivationHistory.activationsBy(gd.turnHistory(), player1.getId())).singleElement()
+                .matches(SpellEvent.Activated::manaAbility)
+                .matches(activation -> activation.activatedPermanent() == null);
     }
 
     @Test

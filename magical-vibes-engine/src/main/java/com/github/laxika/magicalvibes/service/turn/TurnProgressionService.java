@@ -786,8 +786,11 @@ public class TurnProgressionService {
     private void advanceTurn(GameData gameData, boolean snapshotEndingPlayer,
                              boolean offerTimeVaultChoice) {
         if (snapshotEndingPlayer) {
-            gameData.snapshotPlayerActionsForLastTurn(gameData.activePlayerId);
-            gameData.snapshotPlayerAttacksForLastTurn(gameData.activePlayerId);
+            // Under sequential phases every player was active for a part of the turn that ends now.
+            for (UUID playerId : gameData.playersActiveThisTurn()) {
+                gameData.snapshotPlayerActionsForLastTurn(playerId);
+                gameData.snapshotPlayerAttacksForLastTurn(playerId);
+            }
         }
         gameData.snapshotPlayerAttacksForLastTurn(gameData.activePlayerId);
         UUID endingActivePlayerId = gameData.activePlayerId;
@@ -892,20 +895,20 @@ public class TurnProgressionService {
         gameData.resetPriorityToActivePlayer();
         gameData.permanentsEnteredSincePlayerLastTurnEnded.remove(endingActivePlayerId);
         gameData.permanentsEnteredBattlefieldLastTurn.clear();
-        EntryHistory.cardsEnteredByController(gameData.turnHistory()).forEach((playerId, entered) ->
+        EntryHistory.cardsEnteredByController(gameData.wholeTurnHistory()).forEach((playerId, entered) ->
                 gameData.permanentsEnteredBattlefieldLastTurn.put(playerId, new ArrayList<>(entered)));
         gameData.recordSpellCastsAsLastTurn();
         gameData.cardsDrawnLastTurn.clear();
-        gameData.cardsDrawnLastTurn.putAll(LibraryHistory.cardsDrawnByPlayer(gameData.turnHistory()));
+        gameData.cardsDrawnLastTurn.putAll(LibraryHistory.cardsDrawnByPlayer(gameData.wholeTurnHistory()));
         gameData.lifeLostLastTurn.clear();
-        gameData.lifeLostLastTurn.putAll(LifeHistory.lifeLostByPlayer(gameData.turnHistory()));
+        gameData.lifeLostLastTurn.putAll(LifeHistory.lifeLostByPlayer(gameData.wholeTurnHistory()));
         gameData.playersDealtCombatDamageLastTurn.clear();
         if (gameData.playersDealtCombatDamageSinceTheirLastTurn.remove(nextActive)) {
             gameData.playersDealtCombatDamageLastTurn.add(nextActive);
         }
         gameData.permanentDamageSourceNamesToPlayersLastTurn.clear();
         gameData.noncombatDamageDealtToPlayersLastTurn.clear();
-        TurnHistory turnHistory = gameData.turnHistory();
+        TurnHistory turnHistory = gameData.wholeTurnHistory();
         DamageHistory.playersDealtDamage(turnHistory, damage -> true).forEach(playerId -> {
             Set<String> sourceNames = DamageHistory.sourceNames(turnHistory, DamageHistory.toPlayer(playerId)
                     .and(DamageHistory.byPermanent()));

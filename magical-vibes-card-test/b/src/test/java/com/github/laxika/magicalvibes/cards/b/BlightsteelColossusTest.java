@@ -19,6 +19,8 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -272,5 +274,23 @@ class BlightsteelColossusTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(colossus);
         assertThat(gd.findExiledCard(colossus.getId())).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(permanent -> permanent.getCard().isToken());
+    }
+
+    @Test
+    @DisplayName("A Colossus exiled instead of dying is recorded as exiled from the battlefield, not as a death")
+    void colossusExiledInsteadOfDyingIsRecordedWithItsChosenDestination() {
+        BlightsteelColossus colossus = new BlightsteelColossus();
+        harness.addToBattlefield(player2, colossus);
+        harness.setLibrary(player2, List.of());
+        harness.addToBattlefield(player1, new RestInPeace());
+        harness.setHand(player1, List.of(new CruelEdict()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.castAndResolveSorcery(player1, 0, player2.getId());
+        harness.handleListChoice(player2, "Exile it");
+
+        assertThat(DepartureHistory.departures(gd.turnHistory())).singleElement()
+                .satisfies(departure -> assertThat(departure.to()).isEqualTo(Zone.EXILE));
+        assertThat(DepartureHistory.creatureDeaths(gd.turnHistory())).isEmpty();
     }
 }

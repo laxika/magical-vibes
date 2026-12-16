@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.rules.ActionEvent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
@@ -56,6 +57,19 @@ class BlazingTorchTest extends BaseCardTest {
 
         // Blazing Torch should be sacrificed (gone from battlefield)
         harness.assertNotOnBattlefield(player1, "Blazing Torch");
+    }
+
+    @Test
+    @DisplayName("The equipped creature's controller sacrifices Blazing Torch as a sacrifice of theirs")
+    void sacrificingTorchIsAPlayersSacrifice() {
+        Permanent creature = addCreatureReady(player1, new WalkingCorpse());
+        Permanent torch = addTorchReady(player1);
+        torch.setAttachedTo(creature.getId());
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+
+        assertThat(gd.turnHistory().events(ActionEvent.Sacrificed.class))
+                .containsExactly(new ActionEvent.Sacrificed(player1.getId()));
     }
 
     @Test

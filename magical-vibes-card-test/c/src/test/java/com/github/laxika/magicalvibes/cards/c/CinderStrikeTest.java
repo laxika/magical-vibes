@@ -6,6 +6,10 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.cards.f.FlourishingDefenses;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Player;
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -15,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CinderStrike.class, GrizzlyBears.class, HillGiant.class})
+@CardUsed({CinderStrike.class, GrizzlyBears.class, HillGiant.class, FlourishingDefenses.class})
 class CinderStrikeTest extends BaseCardTest {
 
     @Test
@@ -104,4 +108,33 @@ class CinderStrikeTest extends BaseCardTest {
         assertThat(target.getMarkedDamage()).isEqualTo(4);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);
     }
+
+    @Test
+    @DisplayName("The -1/-1 counter its blight cost puts is seen by Flourishing Defenses")
+    void blightCostCounterTriggersFlourishingDefenses() {
+        harness.addToBattlefield(player1, new FlourishingDefenses());
+        Permanent blightCreature = addCreatureReady(player1, new HillGiant());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
+        PermanentGrants.setToughnessBoost(gd, target, 3);
+        harness.setHand(player1, List.of(new CinderStrike()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castSorceryWithSacrifice(player1, 0, target.getId(), blightCreature.getId());
+        resolveAcceptingEveryMayAbility(player1);
+
+        assertThat(countPermanents(player1, "Elf Warrior")).isEqualTo(1);
+    }
+
+    private void resolveAcceptingEveryMayAbility(Player controller) {
+        for (int guard = 0; guard < 40; guard++) {
+            if (gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class) != null) {
+                harness.handleMayAbilityChosen(controller, true);
+            } else if (!gd.stack.isEmpty()) {
+                harness.passBothPriorities();
+            } else {
+                return;
+            }
+        }
+    }
+
 }

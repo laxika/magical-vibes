@@ -88,7 +88,6 @@ class ReturnCardFromGraveyardEffectHandlerTest {
     @Test
     @DisplayName("A graveyard choice can be restricted to cards put there from a library this turn")
     void graveyardChoiceCanBeRestrictedToCardsPutThereFromLibrary() {
-        gd.activePlayerId = player1Id;
         Card eligible = createCard("Eligible creature");
         eligible.setOwnerId(player2Id);
         Card ineligible = createCard("Ineligible creature");
@@ -119,7 +118,6 @@ class ReturnCardFromGraveyardEffectHandlerTest {
     @Test
     @DisplayName("All-graveyard battlefield-origin returns use the spell controller's battlefield")
     void allGraveyardsBattlefieldOriginReturnsUnderControllerControl() {
-        gd.activePlayerId = player1Id;
         Card player1Card = createCard("Player 1 creature");
         player1Card.setOwnerId(player1Id);
         Card player2Card = createCard("Player 2 creature");
