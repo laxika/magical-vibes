@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.h.HaakonStromgaldScourge;
 import com.github.laxika.magicalvibes.cards.k.KalonianBehemoth;
+import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Pyroclasm;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -16,6 +17,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -478,8 +480,9 @@ class DjinnOfWishesTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.handleMayAbilityChosen(player1, false);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
         assertThat(gd.stack).noneMatch(se -> se.getCard() == pyroclasm);
         assertThat(mountain.isTapped()).isFalse();
@@ -506,9 +509,10 @@ class DjinnOfWishesTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, player2.getId());
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack.getLast().getCard()).isSameAs(shock);
         assertThat(gd.stack.getLast().getTargetId()).isEqualTo(player2.getId());
@@ -532,7 +536,7 @@ class DjinnOfWishesTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
         assertThat(gd.stack).noneMatch(se -> se.getCard() == shock);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(shock);
@@ -541,11 +545,12 @@ class DjinnOfWishesTest extends BaseCardTest {
     }
 
     @Test
-    @CardUsed({ThaliaGuardianOfThraben.class, BloodPet.class, Abrade.class, Mountain.class})
+    @CardUsed({ThaliaGuardianOfThraben.class, BloodPet.class, Abrade.class, Mountain.class, Millstone.class})
     @DisplayName("A revealed modal spell chooses its mode and target before its cost increase is asked, and a mana ability removing the target doesn't stop the cast")
     void modalSpellChoosesModeAndTargetBeforeTheCostIncrease() {
         addDjinnToBattlefield();
         harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.addToBattlefield(player2, new Millstone());
         Permanent bloodPet = harness.addToBattlefieldAndReturn(player1, new BloodPet());
         Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
         Card abrade = new Abrade();
@@ -562,10 +567,11 @@ class DjinnOfWishesTest extends BaseCardTest {
         harness.handleListChoice(player1, "Abrade deals 3 damage to target creature");
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, bloodPet.getId());
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(bloodPet), 0, null,
                 null, null);
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(abrade.getId());
         assertThat(gd.stack.getLast().getTargetId()).isEqualTo(bloodPet.getId());
@@ -593,9 +599,10 @@ class DjinnOfWishesTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, "Draw two cards, then discard two cards");
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(charm.getId());
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
@@ -619,7 +626,7 @@ class DjinnOfWishesTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         harness.handleListChoice(player1, "Draw two cards, then discard two cards");
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
         assertThat(gd.stack).noneMatch(se -> se.getCard().getId().equals(charm.getId()));
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(charm);
@@ -628,8 +635,8 @@ class DjinnOfWishesTest extends BaseCardTest {
 
     @Test
     @CardUsed({Abrade.class})
-    @DisplayName("A revealed modal spell offers only the modes that have a legal target")
-    void offersOnlyModesWithALegalTarget() {
+    @DisplayName("A revealed modal spell with one mode that has a legal target is cast in that mode without asking")
+    void castsTheOnlyModeWithALegalTarget() {
         addDjinnToBattlefield();
         Card abrade = new Abrade();
         gd.playerDecks.get(player1.getId()).addFirst(abrade);
@@ -641,8 +648,9 @@ class DjinnOfWishesTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("Abrade deals 3 damage to target creature");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .containsExactly(gd.playerBattlefields.get(player1.getId()).getFirst().getId());
     }
 
     @Test

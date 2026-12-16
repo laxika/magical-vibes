@@ -228,6 +228,7 @@ public class TurnCleanupService {
         gameData.spellGrantedSubtypesOnEntry.clear();
         gameData.spellsGrantedHasteOnEntry.clear();
         gameData.spellsGrantedPermanentHasteOnEntry.clear();
+        gameData.spellsSacrificedAtEndStepOnEntry.clear();
         gameData.spellsGrantedRiotOnEntry.clear();
         EndOfTurnStateShare retainedGameState = retainedState.getOrDefault(
                 GameData.GAME_END_OF_TURN_STATE_ID, EndOfTurnStateShare.EMPTY);

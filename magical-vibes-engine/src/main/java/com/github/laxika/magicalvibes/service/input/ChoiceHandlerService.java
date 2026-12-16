@@ -846,10 +846,6 @@ public class ChoiceHandlerService {
             exileFreeCastSupportProvider.getObject().completeFaceChoice(gameData, player, colorName, ctx);
             return;
         }
-        if (colorChoice.context() instanceof ChoiceContext.LibraryFreeCastFaceChoice ctx) {
-            libraryChoiceHandlerService.completeFaceChoice(gameData, player, colorName, ctx);
-            return;
-        }
         if (colorChoice.context() instanceof ChoiceContext.ExileReducedCastFaceChoice ctx) {
             exileReducedCastSupport.completeFaceChoice(gameData, player, colorName, ctx);
             return;

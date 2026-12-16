@@ -12,11 +12,14 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
+import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -152,12 +155,29 @@ public class CastSessionService {
             case PAYMENT -> {
                 if (answer == 1) {
                     // Still short, it is asked again while mana abilities could add more mana.
-                    castAgain(gameData, cast);
+                    payAndCast(gameData, cast);
                 } else {
                     castFailed(gameData, cast.player(), cast.castCardId(), cast.castSource().resolution());
                 }
             }
             default -> throw new IllegalStateException("Not a step chosen from options: " + context.step());
+        }
+    }
+
+    /**
+     * Casts {@code cast} again once its caster chose to pay: its targets, chosen before the payment was asked, aren't
+     * checked again, as a mana ability activated during the payment doesn't undo their choice (CR 601.2g).
+     */
+    private void payAndCast(GameData gameData, GameData.SpellCastReplay cast) {
+        CastRequest request = cast.request();
+        if (request.targetId() != null) {
+            gameData.castTargetsChosenBeforePayment.add(request.targetId());
+        }
+        gameData.castTargetsChosenBeforePayment.addAll(request.targetIds());
+        try {
+            castAgain(gameData, cast);
+        } finally {
+            gameData.castTargetsChosenBeforePayment.clear();
         }
     }
 
@@ -199,8 +219,109 @@ public class CastSessionService {
                     followUp.sourcePermanentId(), followUp.afterSuccessfulCastEffect());
             lifeSupport.loseLifeAsStepOfParkedResolution(gameData, Map.of(playerId, followUp.lifeLossAfterCast()),
                     castCard.getName());
+            grantCreatureRiders(gameData, castCard, followUp);
         }
+        restIntoHand(gameData, followUp);
+        discovered(gameData, playerId, followUp);
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+    }
+
+    /**
+     * Gives the creature spell just cast from {@code castCard} the haste and "At the beginning of the end step,
+     * sacrifice this creature" {@code followUp} grants it, with no duration, for the permanent it becomes; a
+     * noncreature spell gets neither.
+     */
+    private static void grantCreatureRiders(GameData gameData, Card castCard,
+                                            GameData.ResolutionCastFollowUp followUp) {
+        if (!followUp.grantsHaste() && !followUp.sacrificedAtEndStep()) {
+            return;
+        }
+        UUID castCardId = castCard.getId();
+        gameData.stack.stream()
+                .filter(entry -> entry.getEntryType() == StackEntryType.CREATURE_SPELL && entry.getCard() != null
+                        && (castCardId.equals(entry.getCard().getId()) || entry.getPhysicalCard() != null
+                        && castCardId.equals(entry.getPhysicalCard().getId())))
+                .reduce((earlier, later) -> later)
+                .ifPresent(spell -> {
+                    UUID spellCardId = spell.getCard().getId();
+                    if (followUp.grantsHaste()) {
+                        gameData.spellsGrantedHasteOnEntry.add(spellCardId);
+                        gameData.spellsGrantedPermanentHasteOnEntry.add(spellCardId);
+                    }
+                    if (followUp.sacrificedAtEndStep()) {
+                        gameData.spellsSacrificedAtEndStepOnEntry.add(spellCardId);
+                    }
+                });
+    }
+
+    /** Puts the cards {@code followUp} leaves for afterwards, still in exile, into the hand it names. */
+    private static void restIntoHand(GameData gameData, GameData.ResolutionCastFollowUp followUp) {
+        for (UUID cardId : followUp.restToHand()) {
+            ExiledCardEntry entry = gameData.findExiledCard(cardId);
+            if (entry != null && gameData.removeFromExile(cardId)) {
+                gameData.addCardToHand(followUp.notCastZoneOwnerId(), entry.card());
+            }
+        }
+    }
+
+    /** "Whenever you discover": the player has discovered once the cast is made or isn't (CR 701.57b). */
+    private static void discovered(GameData gameData, UUID playerId, GameData.ResolutionCastFollowUp followUp) {
+        if (followUp.discoverValue() != null) {
+            ActionEvents.discovered(gameData, playerId, followUp.discoverValue());
+        }
+    }
+
+    /**
+     * Puts the card {@code cardId} that wasn't cast where {@code followUp} says such a card goes: the top or bottom of
+     * its zone owner's library, shuffled into it, or into their hand; nothing when it stays where it is.
+     */
+    private void moveNotCastCard(GameData gameData, UUID cardId, GameData.ResolutionCastFollowUp followUp) {
+        PayFreeCastCostIncreaseEffect.IfNotCast destination = followUp.notCastDestination();
+        if (destination == null || destination == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_EXILED) {
+            return;
+        }
+        Card card = takeOutOfLibraryOrExile(gameData, cardId);
+        if (card == null) {
+            return;
+        }
+        UUID ownerId = followUp.notCastZoneOwnerId();
+        List<Card> library = gameData.playerDecks.computeIfAbsent(ownerId, ignored -> new ArrayList<>());
+        String where = switch (destination) {
+            case LIBRARY_BOTTOM -> {
+                library.add(card);
+                yield " It is put on the bottom of its owner's library.";
+            }
+            case LIBRARY_TOP -> {
+                library.addFirst(card);
+                yield " It stays on top of its owner's library.";
+            }
+            case LIBRARY_SHUFFLED_IN -> {
+                library.add(java.util.concurrent.ThreadLocalRandom.current().nextInt(library.size() + 1), card);
+                yield " It stays in its owner's library.";
+            }
+            case HAND -> {
+                gameData.addCardToHand(ownerId, card);
+                yield " It is put into " + gameData.playerIdToName.get(ownerId) + "'s hand.";
+            }
+            case STAYS_EXILED -> "";
+        };
+        gameLogService.append(gameData, GameLog.cardThen(card, " isn't cast." + where));
+    }
+
+    private static Card takeOutOfLibraryOrExile(GameData gameData, UUID cardId) {
+        for (List<Card> library : gameData.playerDecks.values()) {
+            for (int i = 0; i < library.size(); i++) {
+                if (library.get(i).getId().equals(cardId)) {
+                    return library.remove(i);
+                }
+            }
+        }
+        ExiledCardEntry entry = gameData.findExiledCard(cardId);
+        if (entry != null) {
+            gameData.removeFromExile(cardId);
+            return entry.card();
+        }
+        return null;
     }
 
     /**
@@ -215,6 +336,9 @@ public class CastSessionService {
             return;
         }
         undoUncastCard(gameData, cardId, resolution.copy());
+        moveNotCastCard(gameData, cardId, resolution.followUp());
+        restIntoHand(gameData, resolution.followUp());
+        discovered(gameData, player.getId(), resolution.followUp());
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 

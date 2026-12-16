@@ -70,11 +70,15 @@ public class CastAnnouncer {
     @Autowired @Lazy private PotentialManaService potentialManaService;
     @Autowired(required = false) @Lazy private ManaSpendRules manaSpendRules;
     @Autowired @Lazy private InteractionHandlerRegistry interactionHandlerRegistry;
+    @Autowired @Lazy private com.github.laxika.magicalvibes.service.battlefield.GameQueryService gameQueryService;
+    @Autowired @Lazy private com.github.laxika.magicalvibes.service.cast.CastingPermissionService
+            castingPermissionService;
 
     /**
      * Announces the face {@code card} is cast as, before it moves (CR 712.8b): of the faces the effect lets it be cast
-     * as ({@link CastSource.ResolutionCast#faces}), those that are nonland spells. With one, the request casts it; with
-     * two, its caster is asked and nothing is returned.
+     * as ({@link CastSource.ResolutionCast#faces}), those that are nonland spells that may be cast from where it is,
+     * each judged by its own characteristics (CR 601.3, 712.8c, 716.3a). With one, the request casts it; with two,
+     * its caster is asked and nothing is returned.
      *
      * @return the request with its face announced, or {@code null} when its caster is asked
      * @throws IllegalStateException when no face can be cast
@@ -89,7 +93,8 @@ public class CastAnnouncer {
         for (SpellFace face : SpellFace.values()) {
             Card characteristics = characteristics(card, face);
             if (characteristics != null && !characteristics.hasType(CardType.LAND)
-                    && (resolution == null || resolution.allows(face))) {
+                    && (resolution == null || resolution.allows(face))
+                    && faceMayBeCast(gameData, player.getId(), characteristics, source.zone())) {
                 faces.put("Cast " + characteristics.getName(), face.ordinal());
             }
         }
@@ -105,6 +110,18 @@ public class CastAnnouncer {
                 new ChoiceContext.CastStepChoice(cast, CastStep.FACE, card, faces, List.of()),
                 new ArrayList<>(faces.keySet()), "Choose which spell to cast."));
         return null;
+    }
+
+    /**
+     * Whether {@code face}, the characteristics a spell is cast with, may be cast from {@code zone} while an effect
+     * resolves: no zone restriction (a card cast only from a graveyard), casting prohibition or "cast only during"
+     * restriction stops it (CR 601.3).
+     */
+    private boolean faceMayBeCast(GameData gameData, UUID playerId, Card face, Zone zone) {
+        return (zone == Zone.GRAVEYARD || !face.isCastOnlyFromGraveyard())
+                && gameQueryService.canCastSpellFromZone(gameData, face, zone, playerId)
+                && castingPermissionService.canCastDuringResolution(gameData, playerId, face)
+                && castingPermissionService.canCastWithSpellTimingRestriction(gameData, playerId, face);
     }
 
     /** {@code request} casting {@code face} of its card, the face step closed. */
@@ -160,7 +177,7 @@ public class CastAnnouncer {
             throw new IllegalStateException("No mode of the spell can be chosen");
         }
         if (question.offered().size() == 1 && !question.mayStop() && question.maximumChoices() == 1) {
-            return withModes(request, modal, question.maximumChoices(), List.copyOf(question.offered().values()));
+            return withModes(request, modal, List.copyOf(question.offered().values()));
         }
         throw new CastStepStop(request, cast -> askModes(gameData, cast, face, question, List.of()));
     }
@@ -181,18 +198,21 @@ public class CastAnnouncer {
             if (!question.mayStop()) {
                 throw new IllegalStateException("Too few modes of the spell can be chosen");
             }
-            return withModes(cast.request(), modal, question.maximumChoices(), chosen);
+            return withModes(cast.request(), modal, chosen);
         }
         askModes(gameData, cast, face, question, chosen);
         return null;
     }
 
-    /** {@code request} with the modes {@code chosen} of {@code modal}, the modes step closed. */
-    static CastRequest withModes(CastRequest request, ChooseOneEffect modal, int maximumChoices,
-                                 List<Integer> chosen) {
+    /**
+     * {@code request} with the modes {@code chosen} of {@code modal}, the modes step closed, encoded by the modes the
+     * spell prints, as a hand cast encodes them: a spell that may choose more modes only when kicked names its one
+     * mode as a selection of its modes, not by its index.
+     */
+    static CastRequest withModes(CastRequest request, ChooseOneEffect modal, List<Integer> chosen) {
         int[] indices = chosen.stream().mapToInt(Integer::intValue).toArray();
         int encoding = modal.modesMayRepeat() ? modal.encodeRepeatedSelection(indices)
-                : ChooseOneEffect.encodeModeSelection(modal.choicesRequired(), maximumChoices, indices);
+                : ChooseOneEffect.encodeModeSelection(modal, indices);
         return request.answering(CastStep.MODES).toBuilder().xValue(encoding).build();
     }
 
@@ -458,6 +478,7 @@ public class CastAnnouncer {
     private static boolean needsTarget(Card card, List<CardEffect> effects) {
         return EffectResolution.needsTarget(effects, List.of(), card.isAuraThatRequiresAttachment(),
                 card.isEnchantPlayer())
+                || EffectResolution.needsSpellTarget(effects)
                 || EffectResolution.requiresTargetOnlyThroughTargetGroup(card, effects, card.getTargetFilter());
     }
 }

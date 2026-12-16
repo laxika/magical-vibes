@@ -499,20 +499,6 @@ public sealed interface ChoiceContext {
     }
 
     /**
-     * Chooses whether a card found or looked at in a library and cast from there without paying its mana cost, an
-     * adventurer card both of whose faces the effect allows, is cast as the card or as its Adventure (CR 716.3). The
-     * card has left its zone; {@code cast} says where it goes if it isn't cast. {@code faces} maps each label to
-     * whether it is the Adventure.
-     */
-    record LibraryFreeCastFaceChoice(Card card, Zone sourceZone,
-                                     PayFreeCastCostIncreaseEffect.LibraryCast cast,
-                                     Map<String, Boolean> faces) implements ChoiceContext {
-        public LibraryFreeCastFaceChoice {
-            faces = Map.copyOf(faces);
-        }
-    }
-
-    /**
      * Chooses the next mode of a modal spell played from the top of a library without paying its mana cost (Djinn of
      * Wishes), one at a time (CR 601.2b, 700.2): {@code modes} the modes offered next by label, {@code chosenModes}
      * those chosen so far, up to {@code maximumChoices}, and {@code mayStop} whether the caster may stop now. The card

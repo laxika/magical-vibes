@@ -2,8 +2,10 @@ package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.cards.b.BitterTriumph;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
+import com.github.laxika.magicalvibes.cards.b.BloodPet;
 import com.github.laxika.magicalvibes.cards.b.BoneShards;
 import com.github.laxika.magicalvibes.cards.b.BurstLightning;
+import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.InscriptionOfAbundance;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
@@ -11,9 +13,12 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -27,11 +32,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Casts made while something resolves through the cast session: the price a resolution cast is made for
- * (CR 118.9, 107.3b), the kicker it may pay on top of it (CR 702.33a) and the payment step that lets its caster
- * activate mana abilities before paying (CR 601.2g).
+ * (CR 118.9, 107.3b), the kicker it may pay on top of it (CR 702.33a), the payment step that lets its caster
+ * activate mana abilities before paying (CR 601.2g), and what the effect does after the cast, made or not.
  */
-@CardUsed({BitterTriumph.class, Blaze.class, BoneShards.class, BurstLightning.class, GrizzlyBears.class, InscriptionOfAbundance.class, Mountain.class,
-        Shock.class})
+@CardUsed({BitterTriumph.class, Blaze.class, BloodPet.class, BoneShards.class, BurstLightning.class, Counterspell.class,
+        GrizzlyBears.class, InscriptionOfAbundance.class, Mountain.class, Shock.class})
 @DisplayName("Cast session")
 class CastSessionServiceTest extends BaseCardTest {
 
@@ -48,7 +53,7 @@ class CastSessionServiceTest extends BaseCardTest {
     }
 
     private void cast(Card card, CastSource.ResolutionCast resolution) {
-        session().castDuringResolution(gd, player1, card.getId(), resolution);
+        harness.inMutationScope(() -> session().castDuringResolution(gd, player1, card.getId(), resolution));
     }
 
     @Nested
@@ -434,6 +439,25 @@ class CastSessionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("A target a mana ability removes while the payment is asked stays the spell's target")
+        void targetRemovedForManaStaysTheTarget() {
+            Card shock = exiled(new Shock());
+            Permanent bloodPet = harness.addToBattlefieldAndReturn(player1, new BloodPet());
+
+            cast(shock, FOR_MANA_COST.forGeneric(1));
+            harness.handlePermanentChosen(player1, bloodPet.getId());
+            gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(bloodPet), 0, null,
+                    null, null);
+            harness.handleListChoice(player1, CastAnnouncer.PAY);
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(shock);
+                assertThat(entry.getTargetId()).isEqualTo(bloodPet.getId());
+            });
+            harness.assertNotOnBattlefield(player1, "Blood Pet");
+        }
+
+        @Test
         @DisplayName("A cast its caster declines to pay isn't made and its card stays exiled")
         void declineLeavesCardExiled() {
             Card shock = exiled(new Shock());
@@ -445,6 +469,160 @@ class CastSessionServiceTest extends BaseCardTest {
 
             assertThat(gd.stack).isEmpty();
             assertThat(gd.findExiledCard(shock.getId())).isNotNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("Targets")
+    class Targets {
+
+        @Test
+        @DisplayName("A counterspell is asked which spell on the stack it targets")
+        void counterspellIsAskedItsSpellTarget() {
+            Card counterspell = exiled(new Counterspell());
+            GrizzlyBears bears = new GrizzlyBears();
+            harness.setHand(player1, List.of(bears));
+            harness.addMana(player1, ManaColor.GREEN, 2);
+            harness.castCreature(player1, 0);
+
+            cast(counterspell, FOR_MANA_COST.forGeneric(0));
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+            harness.handlePermanentChosen(player1, bears.getId());
+
+            assertThat(gd.stack.getLast().getCard()).isSameAs(counterspell);
+            assertThat(gd.stack.getLast().getTargetId()).isEqualTo(bears.getId());
+        }
+    }
+
+    @Nested
+    @DisplayName("What follows a cast")
+    class FollowUp {
+
+        private CastSource.ResolutionCast followedBy(GameData.ResolutionCastFollowUp followUp) {
+            return new CastSource.ResolutionCast(false, false, followUp);
+        }
+
+        private GameData.ResolutionCastFollowUp notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast destination) {
+            return GameData.ResolutionCastFollowUp.notCastTo(destination, player1.getId(), null);
+        }
+
+        @Test
+        @DisplayName("A library card that isn't cast goes to the bottom of its library when the effect says so")
+        void notCastLibraryCardGoesToTheBottom() {
+            Card shock = new Shock();
+            Mountain bottom = new Mountain();
+            harness.setLibrary(player1, List.of(shock, new Mountain(), bottom));
+            harness.addToBattlefieldAndReturn(player1, new Mountain());
+
+            harness.inMutationScope(() -> session().castFromLibrary(gd, player1, player1.getId(), shock.getId(),
+                    followedBy(notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_BOTTOM))));
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerDecks.get(player1.getId())).hasSize(3).last().isSameAs(shock);
+        }
+
+        @Test
+        @DisplayName("An exiled card that isn't cast is put into its owner's hand when the effect says so")
+        void notCastExiledCardGoesToHand() {
+            Card shock = exiled(new Shock());
+            harness.setHand(player1, List.of());
+            harness.addToBattlefieldAndReturn(player1, new Mountain());
+
+            cast(shock, followedBy(notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.HAND)));
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
+
+            assertThat(gd.findExiledCard(shock.getId())).isNull();
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(shock);
+        }
+
+        @Test
+        @DisplayName("The cards left for afterwards are put into the hand once the cast is made")
+        void restGoesToHandAfterTheCast() {
+            Card shock = new Shock();
+            GrizzlyBears bears = new GrizzlyBears();
+            harness.setExile(player1, List.of(shock, bears));
+            harness.setHand(player1, List.of());
+
+            cast(shock, followedBy(notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.HAND)
+                    .withRestToHand(List.of(bears.getId()))).forGeneric(0));
+            assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(shock));
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(bears);
+        }
+
+        @Test
+        @DisplayName("The cards left for afterwards are put into the hand with the card when the cast isn't made")
+        void restGoesToHandWhenTheCastIsNotMade() {
+            Card shock = new Shock();
+            GrizzlyBears bears = new GrizzlyBears();
+            harness.setExile(player1, List.of(shock, bears));
+            harness.setHand(player1, List.of());
+            harness.addToBattlefieldAndReturn(player1, new Mountain());
+
+            cast(shock, followedBy(notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.HAND)
+                    .withRestToHand(List.of(bears.getId()))));
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
+
+            assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrder(shock, bears);
+        }
+
+        @Test
+        @DisplayName("A creature spell given haste and the end-step sacrifice enters with haste and is sacrificed")
+        void creatureRidersGiveHasteAndTheSacrifice() {
+            Card bears = exiled(new GrizzlyBears());
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+            cast(bears, followedBy(GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST.withCreatureRiders(true, true))
+                    .forGeneric(0));
+            harness.passBothPriorities();
+            assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Grizzly Bears"), Keyword.HASTE)).isTrue();
+
+            harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+            harness.passUntil(TurnStep.END_STEP);
+            harness.passBothPriorities();
+
+            harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        }
+
+        @Test
+        @DisplayName("The haste a creature spell is given has no duration, so it outlasts the turn")
+        void hasteRiderOutlastsTheTurn() {
+            Card bears = exiled(new GrizzlyBears());
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+            cast(bears, followedBy(GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST.withCreatureRiders(true, false))
+                    .forGeneric(0));
+            harness.passBothPriorities();
+            int turn = gd.turnNumber;
+            harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+            harness.passUntil(TurnStep.END_STEP);
+            harness.passBothPriorities();
+            harness.passUntil(TurnStep.PRECOMBAT_MAIN);
+
+            assertThat(gd.turnNumber).isGreaterThan(turn);
+            assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Grizzly Bears"), Keyword.HASTE)).isTrue();
+        }
+
+        @Test
+        @DisplayName("A noncreature spell given the creature riders casts as usual")
+        void noncreatureSpellIgnoresTheRiders() {
+            Card shock = exiled(new Shock());
+
+            cast(shock, followedBy(GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST.withCreatureRiders(true, true))
+                    .forGeneric(0));
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.passBothPriorities();
+
+            harness.assertLife(player2, 18);
+            assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock);
         }
     }
 }

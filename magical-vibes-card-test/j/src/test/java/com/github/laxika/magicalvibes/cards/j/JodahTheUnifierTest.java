@@ -182,7 +182,7 @@ class JodahTheUnifierTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
-        harness.handleListChoice(player1, "The Prismatic Bridge");
+        harness.handleListChoice(player1, "Cast The Prismatic Bridge");
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "The Prismatic Bridge");
@@ -247,11 +247,7 @@ class JodahTheUnifierTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
-        PendingInteraction.ColorChoice faceChoice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-        if (faceChoice != null) {
-            assertThat(faceChoice.options()).containsExactly("Esika, God of the Tree");
-            harness.handleListChoice(player1, "Esika, God of the Tree");
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Esika, God of the Tree");
         harness.assertNotOnBattlefield(player1, "The Prismatic Bridge");

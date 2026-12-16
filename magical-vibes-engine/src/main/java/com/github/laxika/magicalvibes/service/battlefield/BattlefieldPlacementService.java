@@ -654,7 +654,8 @@ public class BattlefieldPlacementService {
         }
         gameData.recordNontokenPermanentPutOntoBattlefield(puttingPlayerId, permanent.getCard());
         // Delayed "sacrifice this token at the beginning of the next end step" (Choreographed Sparks).
-        if (permanent.getCard().isSacrificeAtEndStep()) {
+        if (permanent.getCard().isSacrificeAtEndStep()
+                || gameData.spellsSacrificedAtEndStepOnEntry.remove(permanent.getCard().getId())) {
             // A non-token card cast this way (Strago and Relm) gains "At the beginning of the end step,
             // sacrifice this creature", which keeps triggering at each end step until it is sacrificed.
             if (permanent.getCard().isToken()) {

@@ -23,6 +23,7 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -203,6 +204,9 @@ public class LibraryChoiceHandlerService
 
     @Autowired @Lazy
     private SpellCastingService spellCastingService;
+
+    @Autowired @Lazy
+    private com.github.laxika.magicalvibes.service.spell.CastSessionService castSessionService;
 
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport freeCastCostIncreaseSupport;
@@ -1406,6 +1410,12 @@ public class LibraryChoiceHandlerService
             // library searches cast from the library.
             boolean inExile = gameData.exiledCards.stream()
                     .anyMatch(exiled -> exiled.card().getId().equals(chosenCard.getId()));
+            if (!com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport.isSplitCard(chosenCard)) {
+                castThroughSession(gameData, player, chosenCard, inExile, deckOwnerId, Set.of(), 0,
+                        inExile ? IfNotCast.STAYS_EXILED : shuffleAfterSelection ? IfNotCast.LIBRARY_SHUFFLED_IN
+                                : IfNotCast.LIBRARY_BOTTOM, grantHaste, sacrificeAtEndStep);
+                return;
+            }
             castCardWithoutPaying(gameData, player, chosenCard, null, grantHaste, sacrificeAtEndStep,
                     inExile ? Zone.EXILE : Zone.LIBRARY, Integer.MAX_VALUE,
                     inExile ? IfNotCast.STAYS_EXILED
@@ -4638,15 +4648,51 @@ public class LibraryChoiceHandlerService
         IfNotCast ifNotCast = castFromExile && (restToExile || restStays) ? IfNotCast.STAYS_EXILED
                 : !castFromExile && restStays ? IfNotCast.LIBRARY_TOP : IfNotCast.LIBRARY_BOTTOM;
         Zone sourceZone = castFromExile ? Zone.EXILE : Zone.LIBRARY;
-        if (chosenFaces.size() > 1 && isAdventurer(chosenCard)) {
-            // Both the card and its Adventure may be cast, so the caster picks which (CR 716.3).
-            beginFaceChoice(gameData, player, chosenCard, sourceZone, new PayFreeCastCostIncreaseEffect.LibraryCast(
-                    deckOwnerId, null, grantHaste, sacrificeAtEndStep, spellManaValueLimit, ifNotCast)
-                    .payingRatherThanManaCost(baseGenericCost));
+        if (!com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport.isSplitCard(chosenCard)) {
+            castThroughSession(gameData, player, chosenCard, castFromExile, deckOwnerId, chosenFaces,
+                    baseGenericCost, ifNotCast, grantHaste, sacrificeAtEndStep);
             return;
         }
         castCardWithoutPaying(gameData, player, chosenCard, null, grantHaste, sacrificeAtEndStep,
                 sourceZone, spellManaValueLimit, ifNotCast, deckOwnerId, chosenFaces, baseGenericCost);
+    }
+
+    /**
+     * Casts {@code card}, found or looked at in {@code ownerId}'s library or still in exile ({@code inExile}), through
+     * the cast session (CR 608.2g): as one of {@code faces} (empty for any), for {@code genericCost} generic mana
+     * rather than its mana cost, 0 for free (CR 118.9). A card from a library goes back on top of it to be cast from
+     * there (it never left it: looking at or revealing a card doesn't move it, CR 701.20b); one that isn't cast goes
+     * to {@code ifNotCast}. A creature spell cast this way gains haste when {@code grantHaste} and "At the beginning
+     * of the end step, sacrifice this creature" when {@code sacrificeAtEndStep}.
+     */
+    private void castThroughSession(GameData gameData, Player player, Card card, boolean inExile, UUID ownerId,
+                                    Set<SpellFace> faces, int genericCost, IfNotCast ifNotCast, boolean grantHaste,
+                                    boolean sacrificeAtEndStep) {
+        castThroughSession(gameData, player, card, inExile, ownerId, faces, genericCost, ifNotCast, grantHaste,
+                sacrificeAtEndStep, null);
+    }
+
+    /** As above, for a discover cast with {@code discoverValue} ({@code null} for any other cast). */
+    private void castThroughSession(GameData gameData, Player player, Card card, boolean inExile, UUID ownerId,
+                                    Set<SpellFace> faces, int genericCost, IfNotCast ifNotCast, boolean grantHaste,
+                                    boolean sacrificeAtEndStep, Integer discoverValue) {
+        castThroughSession(gameData, player, card, inExile, ownerId, faces, genericCost,
+                GameData.ResolutionCastFollowUp.notCastTo(ifNotCast, ownerId, discoverValue)
+                        .withCreatureRiders(grantHaste, sacrificeAtEndStep));
+    }
+
+    /** As above, with what follows the cast, made or not, in {@code followUp}. */
+    private void castThroughSession(GameData gameData, Player player, Card card, boolean inExile, UUID ownerId,
+                                    Set<SpellFace> faces, int genericCost,
+                                    GameData.ResolutionCastFollowUp followUp) {
+        CastSource.ResolutionCast resolution = new CastSource.ResolutionCast(false, false, followUp, faces,
+                genericCost);
+        if (inExile) {
+            castSessionService.castDuringResolution(gameData, player, card.getId(), resolution);
+            return;
+        }
+        gameData.playerDecks.computeIfAbsent(ownerId, ignored -> new ArrayList<>()).addFirst(card);
+        castSessionService.castFromLibrary(gameData, player, ownerId, card.getId(), resolution);
     }
 
     /** How the log says a resolution cast paid: "without paying its mana cost", or "by paying {N}" (CR 118.9). */
@@ -4729,30 +4775,6 @@ public class LibraryChoiceHandlerService
     }
 
     /** Asks which face of an adventurer card both of whose faces may be cast is cast (CR 716.3). */
-    private void beginFaceChoice(GameData gameData, Player player, Card card, Zone sourceZone,
-                                 PayFreeCastCostIncreaseEffect.LibraryCast cast) {
-        Map<String, Boolean> faces = new java.util.LinkedHashMap<>();
-        faces.put("Cast " + card.getName(), false);
-        faces.put("Cast " + card.getBackFaceCard().getName(), true);
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(player.getId(), null, null,
-                new ChoiceContext.LibraryFreeCastFaceChoice(card, sourceZone, cast, faces),
-                new ArrayList<>(faces.keySet()), "Choose which spell to cast."));
-    }
-
-    /** Casts the face the caster chose for a card {@link #beginFaceChoice} asked about. */
-    public void completeFaceChoice(GameData gameData, Player player, String choice,
-                                   ChoiceContext.LibraryFreeCastFaceChoice context) {
-        Boolean adventure = context.faces().get(choice);
-        if (adventure == null) {
-            throw new IllegalStateException("Invalid spell face choice");
-        }
-        gameData.interaction.clearAwaitingInput();
-        PayFreeCastCostIncreaseEffect.LibraryCast cast = context.cast();
-        castCardWithoutPaying(gameData, player, context.card(), cast.discoverValue(), cast.grantHaste(),
-                cast.sacrificeAtEndStep(), context.sourceZone(), cast.spellManaValueLimit(), cast.ifNotCast(),
-                cast.ownerId(), Set.of(adventure ? SpellFace.ADVENTURE : SpellFace.CARD), cast.baseGenericCost());
-    }
-
     private void handleExileAndMayCastWithoutPayingChoice(GameData gameData, Player player,
                                                            int cardIndex, boolean canFailToFind,
                                                            List<Card> searchCards,
@@ -4873,7 +4895,12 @@ public class LibraryChoiceHandlerService
         }
 
         Card discovered = searchCards.getFirst();
-        boolean cast = cardIndex >= 0 && canCastWithoutPaying(gameData, player.getId(), discovered);
+        // Only a face whose spell has mana value N or less may be cast (CR 701.57a): an Adventure or a modal
+        // double-faced card's back face can cost more than the card it was found as.
+        int manaValueLimit = discoverValue == null ? Integer.MAX_VALUE : discoverValue;
+        Set<SpellFace> faces = cardIndex >= 0
+                ? castableFaces(gameData, player.getId(), discovered, manaValueLimit, Set.of(), 0) : Set.of();
+        boolean cast = cardIndex >= 0 && !faces.isEmpty() && canCastWithoutPaying(gameData, player.getId(), discovered);
         if (cardIndex >= 0 && !cast) {
             gameLogService.append(gameData, GameLog.cardThen(discovered,
                     " can't be cast without paying its mana cost and is put into "
@@ -4884,10 +4911,10 @@ public class LibraryChoiceHandlerService
         }
 
         sourceCards.removeIf(card -> card.getId().equals(discovered.getId()));
-        if (cast && discovered.getCastingCostsAndSpellEffects().stream()
-                .anyMatch(com.github.laxika.magicalvibes.model.effect.CostEffect.class::isInstance)) {
-            // A spell with additional costs is cast through the free-cast queue, which makes the player pay
-            // them; if the cast can't be completed the card is put into the discoverer's hand instead.
+        if (cast && !discovered.getCastingCosts().isEmpty()
+                && !SpellCastingService.asksForUnnamedSourceCastCost(discovered)) {
+            // An additional cost the cast session doesn't ask for yet (tapping several permanents) is paid through
+            // the free-cast queue, which asks for it; a card that isn't cast is put into the discoverer's hand.
             putExiledCardsOnBottom(gameData, deck, sourceCards);
             gameData.pendingExileFreeCastRemainderToHand.add(discovered.getId());
             exileFreeCastQueueSupport.castChosenSpellsWithoutPaying(gameData, player, List.of(discovered.getId()));
@@ -4904,8 +4931,15 @@ public class LibraryChoiceHandlerService
             return;
         }
 
-        castCardWithoutPaying(gameData, player, discovered, discoverValue, false, false, Zone.EXILE,
-                Integer.MAX_VALUE, IfNotCast.HAND, player.getId());
+        if (com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport.isSplitCard(discovered)) {
+            castCardWithoutPaying(gameData, player, discovered, discoverValue, false, false, Zone.EXILE,
+                    manaValueLimit, IfNotCast.HAND, player.getId());
+            return;
+        }
+        // Cast from exile, its additional costs paid; one not cast is put into the discoverer's hand, and they have
+        // discovered either way (CR 701.57a, 701.57b).
+        castThroughSession(gameData, player, discovered, true, player.getId(), faces, 0, IfNotCast.HAND, false,
+                false, discoverValue);
     }
 
     private void handleCastOneAndPutRestIntoHandChoice(GameData gameData, Player player, int cardIndex,
@@ -4926,6 +4960,15 @@ public class LibraryChoiceHandlerService
             return;
         }
 
+        if (!com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport.isSplitCard(chosenCard)) {
+            // Cast from exile; the rest, and the card if it isn't cast, are put into the hand afterwards.
+            List<UUID> rest = sourceCards.stream().map(Card::getId)
+                    .filter(id -> !id.equals(chosenCard.getId())).toList();
+            castThroughSession(gameData, player, chosenCard, true, handOwnerId, Set.of(), 0,
+                    GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.HAND, handOwnerId, null)
+                            .withRestToHand(rest));
+            return;
+        }
         for (Card card : new ArrayList<>(sourceCards)) {
             if (card.getId().equals(chosenCard.getId())) {
                 gameData.removeFromExile(card.getId());

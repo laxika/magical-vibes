@@ -110,6 +110,27 @@ each "[A] or [B]" additional cost, asked when several are payable, named alone w
 (sacrifice, discard, behold) has it asked as the cast pays (`unnamedSourceCastCost`, now also for a targeted spell once
 the session has its targets). Before this a session cast paid the life or mana side silently.
 
+Run 2b (2026-12-16): family A's library routes moved onto the session through
+`LibraryChoiceHandlerService.castThroughSession`: the `CAST_WITHOUT_PAYING` search destination (Knowledge
+Exploitation), `handleCastWithoutPayingChoice` (Sunbird's Invocation, Djinn of Wishes, Jadzi, cascade's library casts,
+Strago and Relm, `offerCastFromLibrary` with "by paying {N}"), discover and Abstract Performance's cast-one choice.
+`ResolutionCastFollowUp` carries the riders: `notCastTo` (library top, bottom, shuffled in, hand, stays exiled), a
+discover value (the player has discovered whether the cast is made or not, CR 701.57b), `withCreatureRiders` (haste
+with no duration and "At the beginning of the end step, sacrifice this creature";
+`GameData.spellsSacrificedAtEndStepOnEntry`; Strago and Relm's haste was until end of turn before) and
+`withRestToHand` (Abstract Performance now puts the rest into the hand after the cast, as its Oracle orders, and casts
+the card from exile, not "from the library"). Fixed in the session on the way, for every route on it: a face a casting
+restriction forbids is no longer offered (Soulless Jailer); a spell that targets a spell is asked its target (it was cast
+with none); an unkicked "choose any number if kicked" spell's one mode is encoded as the cast decodes it (the cast
+failed); targets chosen before the payment step aren't checked again after "Pay" (`castTargetsChosenBeforePayment`,
+CR 601.2g); a discovered Adventure or back face above the discover value isn't offered (CR 701.57a). A single legal
+mode is chosen without asking, and the session log has no "chooses [mode]" line (hand casts don't log it either).
+`LibraryFreeCastFaceChoice` is deleted. Left: split cards on these routes still go through `castCardWithoutPaying`, so
+`LibraryCastModeChoice` and `PayFreeCastCostIncreaseEffect.LibraryCast` stay until family E; a discovered card whose
+additional cost the session can't ask (tapping several permanents, Guardian of the Great Door) still goes through the
+exile queue: the session needs a question for a cost that takes several objects; `EXILE_AND_MAY_CAST_WITHOUT_PAYING`
+hands off to the exile queue's may-cast (family C).
+
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if
 you don't" destination: library top, bottom, shuffled in, stays exiled, hand; haste; sacrifice at the end step; discover
@@ -117,7 +138,8 @@ triggers), built with the routes that need them, and move the four `LibraryChoic
 `CAST_WITHOUT_PAYING` search destination; `handleCastWithoutPayingChoice`, reached from Strago and Relm, the
 look-at-the-top effects, `CastCardEffectHandler.offerCastFromLibrary` with its "by paying {N}" and cascade's library
 casts; discover; Abstract Performance's cast-one choice) and delete `LibraryCastModeChoice`,
-`PayFreeCastCostIncreaseEffect.LibraryCast` and `LibraryFreeCastFaceChoice`. **2c** `castCardFromLibraryWhileSearching`
+`PayFreeCastCostIncreaseEffect.LibraryCast` and `LibraryFreeCastFaceChoice`: done but for split cards (see run 2b).
+**2c** `castCardFromLibraryWhileSearching`
 (Panglacial Wurm, Sunimret through `ReverseMiracleSupport`).
 
 `freeCastKickedIds` and `freeCastModeManaPaidIds` are shared by A–D and F; `resolutionCastAlternativeCostIds` is also

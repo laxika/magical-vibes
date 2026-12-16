@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.t.ThrillOfPossibility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
@@ -101,6 +102,25 @@ class AbstractPerformanceTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsAll(faceDown);
         assertThat(gd.playerHands.get(player1.getId())).containsAll(faceUp);
+    }
+
+    @Test
+    @CardUsed({ThrillOfPossibility.class})
+    @DisplayName("The rest of the pile reaches the hand only after the cast, so it can't pay the spell's discard cost")
+    void restOfThePileCantPayTheCastSpellsDiscardCost() {
+        ThrillOfPossibility thrill = new ThrillOfPossibility();
+        List<Card> faceDown = List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears());
+        List<Card> faceUp = List.of(thrill, new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears());
+        harness.setHand(player1, List.of());
+        cast(faceDown, faceUp);
+
+        harness.handleMayAbilityChosen(player2, true);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(thrill.getId()));
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContainAnyElementsOf(faceUp);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactlyInAnyOrderElementsOf(faceUp);
+        assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
     private void cast(List<Card> faceDown, List<Card> faceUp) {

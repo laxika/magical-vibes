@@ -199,9 +199,8 @@ class VelomachusLoreholdTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
-        PendingInteraction.ColorChoice modes = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-        assertThat(modes).isNotNull();
-        assertThat(modes.options()).containsExactly("Journey to the Oracle");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Journey to the Oracle"));
     }
 
     @Test
@@ -214,8 +213,7 @@ class VelomachusLoreholdTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
-        PendingInteraction.ColorChoice modes = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-        assertThat(modes).isNotNull();
-        assertThat(modes.options()).containsExactly("Journey to the Oracle");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Journey to the Oracle"));
     }
 }

@@ -1581,6 +1581,12 @@ public class GameData {
     public final Set<UUID> spellsGrantedHasteOnEntry = ConcurrentHashMap.newKeySet();
     /** The subset of {@link #spellsGrantedHasteOnEntry} whose haste has no duration (Hall of the Bandit Lord). */
     public final Set<UUID> spellsGrantedPermanentHasteOnEntry = ConcurrentHashMap.newKeySet();
+    /**
+     * Card ids of creature spells an effect cast with "At the beginning of the end step, sacrifice this creature"
+     * (Strago and Relm), so the permanent they become has that ability. Consumed by {@code BattlefieldPlacementService}
+     * and cleared at end of turn.
+     */
+    public final Set<UUID> spellsSacrificedAtEndStepOnEntry = ConcurrentHashMap.newKeySet();
     /** Native suspend haste awaiting the completion of an exile-cast target choice. */
     public final Set<UUID> spellsGrantedSuspendHasteOnEntry = ConcurrentHashMap.newKeySet();
 
@@ -1834,6 +1840,13 @@ public class GameData {
      * completing the target choice again doesn't recheck the target, which a mana ability may have made illegal.
      */
     public final Set<UUID> freeCastTargetsChosenBeforePayment = ConcurrentHashMap.newKeySet();
+
+    /**
+     * The targets of the cast being cast again once its caster answered its mana payment question: chosen, and legal,
+     * before the payment was asked, they stay the spell's targets even if a mana ability activated during the payment
+     * made one illegal (CR 601.2c, 601.2e, 601.2g). Filled only while that cast runs.
+     */
+    public final Set<UUID> castTargetsChosenBeforePayment = ConcurrentHashMap.newKeySet();
 
     /**
      * Alternative-cost casts made during a resolution whose payment waits for their targets (CR 601.2c, 601.2h), by
@@ -2444,13 +2457,63 @@ public class GameData {
      * and a card cast from exile stays exiled without the cost change the offer gave it. A cast that is made is
      * followed by "if you do, [effect]" ({@code afterSuccessfulCastEffect}, of the ability of
      * {@code sourcePermanentId}) and "if you do, you lose N life" ({@code lifeLossAfterCast}), both part of the
-     * resolving ability (CR 608.2c).
+     * resolving ability (CR 608.2c). A card cast from a library or exile that the effect puts somewhere when it
+     * isn't cast goes to {@code notCastDestination} (of {@code notCastZoneOwnerId}'s library or hand), {@code null}
+     * when it stays where it was; {@code discoverValue}, for a discover cast (CR 701.57a), is the value the "whenever
+     * you discover" abilities see once the cast is made or isn't, when the player has discovered (CR 701.57b). A
+     * creature spell cast this way gains haste ({@code grantsHaste}) and "At the beginning of the end step, sacrifice
+     * this creature" ({@code sacrificedAtEndStep}), with no duration, when the effect says so (Strago and Relm). The
+     * cards {@code restToHand}, in exile, are then put into {@code notCastZoneOwnerId}'s hand, once the cast is made or
+     * isn't ("You may cast a spell from among them … Put the rest into your hand", Abstract Performance).
      */
     public record ResolutionCastFollowUp(CardEffect ifNotCastEffect, CardEffect afterSuccessfulCastEffect,
-                                         UUID sourcePermanentId, int lifeLossAfterCast) {
+                                         UUID sourcePermanentId, int lifeLossAfterCast,
+                                         com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect
+                                                 .IfNotCast notCastDestination,
+                                         UUID notCastZoneOwnerId, Integer discoverValue, boolean grantsHaste,
+                                         boolean sacrificedAtEndStep, java.util.List<UUID> restToHand) {
+
+        public ResolutionCastFollowUp {
+            restToHand = restToHand == null ? java.util.List.of() : java.util.List.copyOf(restToHand);
+        }
+
+        /** One without a destination for a card not cast, a discover value, a creature spell's riders or a rest. */
+        public ResolutionCastFollowUp(CardEffect ifNotCastEffect, CardEffect afterSuccessfulCastEffect,
+                                      UUID sourcePermanentId, int lifeLossAfterCast) {
+            this(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId, lifeLossAfterCast, null, null, null,
+                    false, false, null);
+        }
+
+        /**
+         * This follow-up, with a creature spell cast this way gaining haste when {@code haste} and "At the beginning of
+         * the end step, sacrifice this creature" when {@code sacrifice}.
+         */
+        public ResolutionCastFollowUp withCreatureRiders(boolean haste, boolean sacrifice) {
+            return new ResolutionCastFollowUp(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId,
+                    lifeLossAfterCast, notCastDestination, notCastZoneOwnerId, discoverValue, haste, sacrifice,
+                    restToHand);
+        }
+
+        /** This follow-up, with the exiled cards {@code rest} put into the hand once the cast is made or isn't. */
+        public ResolutionCastFollowUp withRestToHand(java.util.List<UUID> rest) {
+            return new ResolutionCastFollowUp(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId,
+                    lifeLossAfterCast, notCastDestination, notCastZoneOwnerId, discoverValue, grantsHaste,
+                    sacrificedAtEndStep, rest);
+        }
 
         /** A cast undone when it can't be made, with nothing following it. */
         public static final ResolutionCastFollowUp UNDO_IF_NOT_CAST = new ResolutionCastFollowUp(null, null, null, 0);
+
+        /**
+         * A cast whose card, when it isn't cast, goes to {@code destination}, in {@code zoneOwnerId}'s library or
+         * hand, with {@code discoverValue} for a discover cast ({@code null} otherwise).
+         */
+        public static ResolutionCastFollowUp notCastTo(
+                com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect.IfNotCast destination,
+                UUID zoneOwnerId, Integer discoverValue) {
+            return new ResolutionCastFollowUp(null, null, null, 0, destination, zoneOwnerId, discoverValue, false,
+                    false, null);
+        }
 
         /** A cast offered by "you may cast it. If you don't, {@code ifNotCastEffect}". */
         public static ResolutionCastFollowUp ifNotCast(CardEffect ifNotCastEffect) {
@@ -7207,6 +7270,7 @@ public class GameData {
         spellsMadeUncounterable.remove(spellCardId);
         spellsGrantedHasteOnEntry.remove(spellCardId);
         spellsGrantedPermanentHasteOnEntry.remove(spellCardId);
+        spellsSacrificedAtEndStepOnEntry.remove(spellCardId);
         spellsGrantedRiotOnEntry.remove(spellCardId);
     }
 
@@ -11079,6 +11143,7 @@ public class GameData {
         copy.freeCastKickerDecidedIds.addAll(this.freeCastKickerDecidedIds);
         copy.freeCastCostIncreasesAfterTargets.putAll(this.freeCastCostIncreasesAfterTargets);
         copy.freeCastTargetsChosenBeforePayment.addAll(this.freeCastTargetsChosenBeforePayment);
+        copy.castTargetsChosenBeforePayment.addAll(this.castTargetsChosenBeforePayment);
         copy.alternativeCostPaymentsAfterTargets.putAll(this.alternativeCostPaymentsAfterTargets);
         this.pausedGraveyardCasts.forEach((cardId, paused) -> copy.pausedGraveyardCasts.put(cardId,
                 paused.withManaPaymentTriggers(paused.manaPaymentTriggers().stream()
@@ -11158,6 +11223,7 @@ public class GameData {
             copy.spellGrantedSubtypesOnEntry.put(cardId, copied);
         });
         copy.spellsGrantedHasteOnEntry.addAll(this.spellsGrantedHasteOnEntry);
+        copy.spellsSacrificedAtEndStepOnEntry.addAll(this.spellsSacrificedAtEndStepOnEntry);
         copy.spellsGrantedPermanentHasteOnEntry.addAll(this.spellsGrantedPermanentHasteOnEntry);
         copy.spellsGrantedSuspendHasteOnEntry.addAll(this.spellsGrantedSuspendHasteOnEntry);
         copy.spellsGrantedRiotOnEntry.addAll(this.spellsGrantedRiotOnEntry);

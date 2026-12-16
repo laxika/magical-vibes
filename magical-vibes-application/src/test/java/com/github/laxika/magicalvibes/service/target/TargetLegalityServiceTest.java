@@ -610,6 +610,15 @@ class TargetLegalityServiceTest {
         }
 
         @Test
+        @DisplayName("accepts a spell target chosen before its cast's payment was asked, though it left the stack")
+        void acceptsSpellTargetChosenBeforePayment() {
+            UUID goneSpell = UUID.randomUUID();
+            gd.castTargetsChosenBeforePayment.add(goneSpell);
+
+            sut.validateSpellTargetOnStack(gd, goneSpell, null, player1Id);
+        }
+
+        @Test
         @DisplayName("throws when spell is not on the stack")
         void throwsWhenSpellNotOnStack() {
             assertThatThrownBy(() -> sut.validateSpellTargetOnStack(gd, UUID.randomUUID(), null, player1Id))
@@ -796,6 +805,16 @@ class TargetLegalityServiceTest {
             assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, UUID.randomUUID(), null, player1Id))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Invalid target");
+        }
+
+        @Test
+        @DisplayName("passes a target chosen before its cast's payment was asked, though it is gone now")
+        void passesTargetChosenBeforePayment() {
+            Card spell = createTargetingSpell("Burn", CardColor.RED);
+            UUID goneTarget = UUID.randomUUID();
+            gd.castTargetsChosenBeforePayment.add(goneTarget);
+
+            sut.validateSpellTargeting(gd, spell, goneTarget, null, player1Id);
         }
 
         @Test

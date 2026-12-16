@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.SpellFace;
+import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -78,7 +79,7 @@ class CastAnnouncerTest {
                     new ChooseOneEffect.ChooseOneOption("first mode", List.of()),
                     new ChooseOneEffect.ChooseOneOption("second mode", List.of())));
 
-            CastRequest request = CastAnnouncer.withModes(open(), modal, 1, List.of(1));
+            CastRequest request = CastAnnouncer.withModes(open(), modal, List.of(1));
 
             assertThat(modal.decodeModeIndices(request.xValue())).containsExactly(1);
             assertThat(request.isOpen(CastStep.MODES)).isFalse();
@@ -92,9 +93,23 @@ class CastAnnouncerTest {
                     new ChooseOneEffect.ChooseOneOption("second mode", List.of()),
                     new ChooseOneEffect.ChooseOneOption("third mode", List.of())));
 
-            CastRequest request = CastAnnouncer.withModes(open(), modal, 3, List.of(0, 2));
+            CastRequest request = CastAnnouncer.withModes(open(), modal, List.of(0, 2));
 
             assertThat(modal.decodeModeIndices(request.xValue())).containsExactly(0, 2);
+        }
+
+        @Test
+        @DisplayName("A spell that chooses any number of modes when kicked names its one mode the cast decodes unkicked")
+        void oneModeOfASpellThatChoosesMoreWhenKicked() {
+            ChooseOneEffect modal = ChooseOneEffect.anyNumberWhen(List.of(
+                    new ChooseOneEffect.ChooseOneOption("first mode", List.of()),
+                    new ChooseOneEffect.ChooseOneOption("second mode", List.of()),
+                    new ChooseOneEffect.ChooseOneOption("third mode", List.of())), new Kicked());
+
+            CastRequest request = CastAnnouncer.withModes(open(), modal, List.of(2));
+
+            assertThat(modal.decodeModeIndices(request.xValue(), modal.effectiveChoicesMax(false)))
+                    .containsExactly(2);
         }
     }
 

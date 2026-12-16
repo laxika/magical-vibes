@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -160,11 +161,11 @@ class JadziTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        assertThat(harness.promptText(player1)).contains("{2}");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(first));
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(second));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == topCard);
         assertThat(first.isTapped()).isTrue();
@@ -191,10 +192,11 @@ class JadziTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, player2.getId());
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(first));
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(second));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         // Casting it triggers Jadzi's magecraft again, so the trigger sits above the spell.
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == topCard
@@ -218,7 +220,7 @@ class JadziTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == topCard);
         assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(topCard);
@@ -253,7 +255,7 @@ class JadziTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
 
-        harness.handleListChoice(player1, "Journey to the Oracle");
+        harness.handleListChoice(player1, "Cast Journey to the Oracle");
 
         // The back face is cast as a sorcery spell (CR 712.6e), so the battlefield Jadzi's magecraft triggers
         // for it and puts the next revealed land (the Forest) onto the battlefield.

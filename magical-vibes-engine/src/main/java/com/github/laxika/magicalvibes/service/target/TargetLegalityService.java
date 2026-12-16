@@ -267,6 +267,9 @@ public class TargetLegalityService {
         if (targetId == null) {
             return Optional.of("Must target a spell on the stack");
         }
+        if (chosenBeforePayment(gameData, List.of(targetId))) {
+            return Optional.empty();
+        }
 
         boolean includeAbilities = filterAdmitsAbilityTarget(targetFilter, kicked);
         StackEntry targetSpell = includeAbilities
@@ -296,6 +299,17 @@ public class TargetLegalityService {
         }
 
         return Optional.empty();
+    }
+
+    /**
+     * Whether every one of {@code targetIds} (at least one) is a target its spell's caster chose before the cast
+     * stopped to ask its mana payment ({@link GameData#castTargetsChosenBeforePayment}): legal when it was chosen, it
+     * stays the spell's target even if a mana ability activated during the payment made it illegal (CR 601.2c,
+     * 601.2e, 601.2g); the spell is checked again only as it resolves.
+     */
+    private static boolean chosenBeforePayment(GameData gameData, java.util.Collection<UUID> targetIds) {
+        return !targetIds.isEmpty() && !gameData.castTargetsChosenBeforePayment.isEmpty()
+                && gameData.castTargetsChosenBeforePayment.containsAll(targetIds);
     }
 
     public void validateSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter, UUID controllerId) {
@@ -394,6 +408,9 @@ public class TargetLegalityService {
                                                                List<UUID> permanentTargetIds,
                                                                UUID controllerId, int xValue,
                                                                boolean kicked, boolean giftPromised) {
+        if (chosenBeforePayment(gameData, stackTargetIds) && chosenBeforePayment(gameData, permanentTargetIds)) {
+            return;
+        }
         if (card.getTargetGroups().size() != 2) {
             throw new IllegalArgumentException("Expected exactly two target groups");
         }
@@ -1555,6 +1572,9 @@ public class TargetLegalityService {
                                                  boolean needsTarget, int xValue, boolean kicked,
                                                  boolean castForMadnessCost, boolean giftPromised,
                                                  boolean teamworkCostPaid) {
+        if (targetId != null && chosenBeforePayment(gameData, List.of(targetId))) {
+            return Optional.empty();
+        }
         TargetFilter effectiveTargetFilter = targetFilterForCast(
                 card.getTargetFilter(kicked), kicked, giftPromised, teamworkCostPaid);
         effectiveTargetFilter = TextChangeTransformer.transformTargetFilter(
@@ -2278,6 +2298,9 @@ public class TargetLegalityService {
     public void validateSpellTargetGroup(GameData gameData, Card card, int groupIndex,
                                          List<UUID> targetIds, UUID controllerId,
                                          int xValue, boolean kicked) {
+        if (chosenBeforePayment(gameData, targetIds)) {
+            return;
+        }
         TargetGroup group = card.getTargetGroups().stream()
                 .filter(candidate -> candidate.getIndex() == groupIndex)
                 .findFirst()
@@ -2424,6 +2447,9 @@ public class TargetLegalityService {
                                            List<CardEffect> selectedEffects,
                                            List<Integer> targetGroupSizes, boolean giftPromised,
                                            boolean skipStackTargetGroups) {
+        if (chosenBeforePayment(gameData, targetIds)) {
+            return;
+        }
         gameQueryService.withQueryScope(gameData, () -> {
             validateMultiSpellTargetsInScope(gameData, card, targetIds, controllerId, xValue, kicked,
                     firstGroupIndex, selectedEffects, targetGroupSizes, giftPromised, skipStackTargetGroups);

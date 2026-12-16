@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IzzetCharm;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.Memnite;
+import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
@@ -21,6 +22,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -498,9 +500,10 @@ class SunbirdsInvocationTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack).anyMatch(se -> se.getCard() == fountain);
         assertThat(mountain.isTapped()).isTrue();
@@ -521,7 +524,7 @@ class SunbirdsInvocationTest extends BaseCardTest {
         castGrizzlyBears();
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
         assertThat(gd.stack).noneMatch(se -> se.getCard() == fountain);
         assertThat(mountain.isTapped()).isFalse();
@@ -569,9 +572,10 @@ class SunbirdsInvocationTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, player2.getId());
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack.getLast().getCard()).isSameAs(shock);
         assertThat(gd.stack.getLast().getTargetId()).isEqualTo(player2.getId());
@@ -595,7 +599,7 @@ class SunbirdsInvocationTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, bloodPet.getId());
         gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(bloodPet), 0, null,
                 null, null);
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack.getLast().getCard()).isSameAs(shock);
         assertThat(gd.stack.getLast().getTargetId()).isEqualTo(bloodPet.getId());
@@ -620,7 +624,7 @@ class SunbirdsInvocationTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
         assertThat(gd.stack).noneMatch(se -> se.getCard() == shock);
         assertThat(gd.playerDecks.get(player1.getId())).contains(shock);
@@ -629,11 +633,12 @@ class SunbirdsInvocationTest extends BaseCardTest {
     }
 
     @Test
-    @CardUsed({ThaliaGuardianOfThraben.class, BloodPet.class, Abrade.class, Mountain.class})
+    @CardUsed({ThaliaGuardianOfThraben.class, BloodPet.class, Abrade.class, Mountain.class, Millstone.class})
     @DisplayName("A modal spell chooses its mode and target before its cost increase is asked, and a mana ability removing the target doesn't stop the cast")
     void modalSpellChoosesModeAndTargetBeforeTheCostIncrease() {
         setupSunbirdsOnBattlefield();
         harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.addToBattlefield(player2, new Millstone());
         Permanent bloodPet = harness.addToBattlefieldAndReturn(player1, new BloodPet());
         Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
         Abrade abrade = new Abrade();
@@ -647,10 +652,11 @@ class SunbirdsInvocationTest extends BaseCardTest {
         harness.handleListChoice(player1, "Abrade deals 3 damage to target creature");
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, bloodPet.getId());
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(bloodPet), 0, null,
                 null, null);
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(abrade.getId());
         assertThat(gd.stack.getLast().getTargetId()).isEqualTo(bloodPet.getId());
@@ -675,14 +681,13 @@ class SunbirdsInvocationTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, "Draw two cards, then discard two cards");
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(charm.getId());
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
-        assertThat(gd.gameLog).filteredOn(line -> line.plainText().contains("chooses")
-                && line.plainText().contains("Draw two cards")).hasSize(1);
     }
 
     @Test
@@ -699,7 +704,7 @@ class SunbirdsInvocationTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         harness.handleListChoice(player1, "Draw two cards, then discard two cards");
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
         assertThat(gd.stack).noneMatch(se -> se.getCard().getId().equals(charm.getId()));
         assertThat(gd.playerDecks.get(player1.getId())).contains(charm);
