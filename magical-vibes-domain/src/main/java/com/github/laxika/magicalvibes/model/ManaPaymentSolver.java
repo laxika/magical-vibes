@@ -43,7 +43,7 @@ final class ManaPaymentSolver {
     enum Scope {
         /** Every symbol its color (or a spending permission) allows. */
         ANY,
-        /** Only colored and {C} symbols, never generic mana or X (Jegantha's mana). */
+        /** Only colored and {C} symbols, never generic mana, X, {S} or a legendary-source symbol (Jegantha's mana). */
         COLORED_SYMBOLS
     }
 
@@ -326,10 +326,10 @@ final class ManaPaymentSolver {
                     }
                 }
             }
-            if (demand.snow() > 0 && supply.snow()) {
+            if (demand.snow() > 0 && supply.snow() && supply.scope() == Scope.ANY) {
                 network.addSupplyEdge(s, SNOW, node, symbolBase + SNOW, 0);
             }
-            if (demand.legendary() > 0 && supply.legendary()) {
+            if (demand.legendary() > 0 && supply.legendary() && supply.scope() == Scope.ANY) {
                 network.addSupplyEdge(s, LEGENDARY, node, symbolBase + LEGENDARY, 0);
             }
         }

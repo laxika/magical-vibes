@@ -90,6 +90,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.MayPayLifeForColorlessManaEffect;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -1955,8 +1956,8 @@ public class ResolutionCostPaymentService {
         int most = pool == null ? 0 : mana.calculateMaxXForResolutionCost(pool);
         if (potentialManaService != null) {
             ManaPool potential = potentialManaService.buildManaWindowPoolForSpecialAction(gameData, payerId);
-            potential.addXCostOnlyColorless((pool == null ? 0 : pool.getXCostOnlyColorless())
-                    + potentialManaService.potentialXCostOnlyMana(gameData, payerId));
+            new ManaRestriction.XCosts().applyTo(potential, ManaColor.COLORLESS,
+                    potentialManaService.potentialXCostOnlyMana(gameData, payerId));
             most = Math.max(most, mana.calculateMaxXForResolutionCost(potential));
         }
         return Math.min(most, maximumX(cost));

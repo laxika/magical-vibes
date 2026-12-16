@@ -2527,7 +2527,8 @@ public class ChoiceHandlerService {
         ManaColor manaColor = ManaProductionSupport.effectiveColor(gameData, ctx.playerId(),
                 ManaColor.valueOf(colorName));
         gameData.interaction.clearAwaitingInput();
-        gameData.playerManaPools.get(ctx.playerId()).addKickedOnlyMana(manaColor, ctx.amount());
+        new ManaRestriction.KickedCosts().applyTo(gameData.playerManaPools.get(ctx.playerId()), manaColor,
+                ctx.amount());
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 

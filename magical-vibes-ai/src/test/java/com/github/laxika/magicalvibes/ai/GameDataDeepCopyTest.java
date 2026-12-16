@@ -1315,6 +1315,26 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps mana restricted by the cost's shape or kicker, independently")
+    void deepCopyKeepsCostShapeRestrictedMana() {
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        new ManaRestriction.XCosts().applyTo(pool, ManaColor.COLORLESS, 4);
+        new ManaRestriction.KickedCosts().applyTo(pool, ManaColor.GREEN, 2);
+        new ManaRestriction.CumulativeUpkeepCosts().applyTo(pool, ManaColor.BLUE, 1);
+
+        GameData copy = gd.simulationCopy();
+        ManaPool copiedPool = copy.playerManaPools.get(player1.getId());
+
+        assertThat(copiedPool.getXCostOnlyColorless()).isEqualTo(4);
+        assertThat(copiedPool.getKickedOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(copiedPool.getCumulativeUpkeepOnlyColored(ManaColor.BLUE)).isEqualTo(1);
+        copiedPool.clear();
+
+        assertThat(pool.getXCostOnlyColorless()).isEqualTo(4);
+        assertThat(pool.getKickedOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps ability-restricted mana and the open payment's acceptance, independently")
     void deepCopyKeepsAbilityRestrictedManaAndPaymentAcceptance() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());

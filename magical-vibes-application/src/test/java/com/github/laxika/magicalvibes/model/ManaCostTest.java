@@ -51,10 +51,11 @@ class ManaCostTest {
     }
 
     @Test
+    @DisplayName("Cumulative-upkeep-only mana pays a cumulative upkeep cost and no other")
     void cumulativeUpkeepManaContributesToThePaymentTotal() {
         ManaPool pool = new ManaPool();
-        pool.addCumulativeUpkeepOnlyColored(ManaColor.BLUE, 1);
-        pool.addCumulativeUpkeepOnlyColorless(1);
+        new ManaRestriction.CumulativeUpkeepCosts().applyTo(pool, ManaColor.BLUE, 1);
+        new ManaRestriction.CumulativeUpkeepCosts().applyTo(pool, ManaColor.COLORLESS, 1);
         ManaCost upkeep = new ManaCost("{1}{U}", true);
 
         assertThat(new ManaCost("{1}{U}").canPay(pool)).isFalse();
@@ -1600,6 +1601,84 @@ class ManaCostTest {
                 case "{C}" -> color == ManaColor.COLORLESS;
                 default -> symbol.contains(color.getCode()) && color != ManaColor.COLORLESS;
             };
+        }
+    }
+
+    @Nested
+    @DisplayName("Mana restricted by the shape of the cost or the symbols it pays")
+    class CostShapeAndSymbolScope {
+
+        @Test
+        @DisplayName("Mana that can't pay generic costs pays colored symbols but not generic mana")
+        void coloredCostManaPaysOnlyColoredSymbols() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.ColoredCosts().applyTo(pool, ManaColor.RED, 2);
+
+            assertThat(new ManaCost("{R}{R}").canPay(pool)).isTrue();
+            assertThat(new ManaCost("{1}{R}").canPay(pool)).isFalse();
+            assertThat(new ManaCost("{X}{R}").canPay(pool, 1)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Mana that can't pay generic costs pays a {2/W} symbol only as its white half")
+        void coloredCostManaPaysOnlyTheColoredHalfOfAMonocoloredHybrid() {
+            ManaPool white = new ManaPool();
+            new ManaRestriction.ColoredCosts().applyTo(white, ManaColor.WHITE, 1);
+            ManaPool red = new ManaPool();
+            new ManaRestriction.ColoredCosts().applyTo(red, ManaColor.RED, 2);
+
+            assertThat(new ManaCost("{2/W}").canPay(white)).isTrue();
+            assertThat(new ManaCost("{2/W}").canPay(red)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Mana that can't pay generic costs pays no legendary-source or snow symbol from such a source")
+        void coloredCostManaPaysNoSourceSymbol() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.ColoredCosts().applyTo(pool, ManaColor.RED, 1,
+                    ManaProvenance.of(ManaSourceTrait.LEGENDARY, ManaSourceTrait.SNOW));
+
+            assertThat(new ManaCost("{R}").canPay(pool)).isTrue();
+            assertThat(new ManaCost("{L}").canPay(pool)).isFalse();
+            assertThat(new ManaCost("{S}").canPay(pool)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Mana that can't pay generic costs is spent on colored symbols before unrestricted mana")
+        void coloredCostManaSpentOnColoredSymbolsFirst() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.RED, 1);
+            new ManaRestriction.ColoredCosts().applyTo(pool, ManaColor.RED, 1);
+
+            new ManaCost("{1}{R}").pay(pool);
+
+            assertThat(pool.getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("Mana for costs with {X} pays any part of such a cost and nothing of a cost without {X}")
+        void xCostManaPaysAnyPartOfAnXCost() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.XCosts().applyTo(pool, ManaColor.COLORLESS, 3);
+
+            assertThat(new ManaCost("{3}").canPay(pool)).isFalse();
+            assertThat(new ManaCost("{X}{2}").canPay(pool, 0)).isTrue();
+            assertThat(new ManaCost("{X}{2}").canPay(pool, 1)).isTrue();
+            assertThat(new ManaCost("{2}").asAnnouncedXCost().canPay(pool)).isTrue();
+
+            new ManaCost("{X}{1}").pay(pool, 1);
+
+            assertThat(pool.getXCostOnlyColorless()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("Cumulative-upkeep-only mana pays a cumulative upkeep cost, not a cost with {X}")
+        void cumulativeUpkeepManaPaysOnlyCumulativeUpkeep() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.CumulativeUpkeepCosts().applyTo(pool, ManaColor.BLUE, 1);
+
+            assertThat(new ManaCost("{X}{U}").canPay(pool, 0)).isFalse();
+            assertThat(new ManaCost("{U}", true).canPayResolutionCost(pool)).isTrue();
         }
     }
 }

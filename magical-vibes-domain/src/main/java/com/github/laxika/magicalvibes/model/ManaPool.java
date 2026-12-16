@@ -78,31 +78,13 @@ public class ManaPool {
     /** The subset of colorless-spell-only mana temporarily exposed during an eligible spell payment. */
     private int promotedColorlessSpellOnlyColorless;
     private int restrictedRed;
-    private int kickedOnlyGreen;
-    /** Per-color mana spendable only to cast kicked spells. */
-    private final EnumMap<ManaColor, Integer> kickedOnlyMana = new EnumMap<>(ManaColor.class);
-    /** Mana spendable only to cast an instant or sorcery spell or a kicked spell. */
-    private int kickedOrInstantSorceryOnlyColorless;
-    private final EnumMap<ManaColor, Integer> kickedOrInstantSorceryOnlyColored = new EnumMap<>(ManaColor.class);
     private int instantSorceryOnlyColorless;
     private int foretellOrInstantSorceryOnlyColorless;
     private int instantSorceryOrClassLevelOnlyColorless;
     private int disturbOrInstantSorceryOnlyColorless;
     private int foretellSpellOnlyColorless;
-    /** Colorless mana spendable only on costs that contain {X} (Rosheen Meanderer). */
-    private int xCostOnlyColorless;
-    /** Colorless mana spendable only to cast spells with {X} in their mana costs. */
-    private int xSpellOnlyColorless;
-    /** Colored mana spendable only to cast spells with {X} in their mana costs. */
-    private final EnumMap<ManaColor, Integer> xCostOnlyMana = new EnumMap<>(ManaColor.class);
     /** Colorless mana spendable only to cast colored spells without {X} in their mana cost (Titans' Nest). */
     private int coloredSpellWithoutXOnlyColorless;
-    /** Colored mana that can't be spent to pay generic mana costs (Jegantha, the Wellspring). */
-    private final EnumMap<ManaColor, Integer> coloredCostOnlyMana = new EnumMap<>(ManaColor.class);
-    /** Colorless remainder of mana carrying Jegantha's no-generic restriction. */
-    private int coloredCostOnlyColorless;
-    /** Colorless mana spendable only to pay cumulative upkeep costs (Adarkar Unicorn, Snowfall). */
-    private int cumulativeUpkeepOnlyColorless;
     /** Colored mana that can only be spent to cast instant or sorcery spells (e.g. Abstract Paintmage). */
     private final EnumMap<ManaColor, Integer> instantSorceryOnlyColored = new EnumMap<>(ManaColor.class);
     private final EnumMap<ManaColor, Integer> foretellOrInstantSorceryOnlyColored = new EnumMap<>(ManaColor.class);
@@ -110,8 +92,6 @@ public class ManaPool {
     private final EnumMap<ManaColor, Integer> disturbOrInstantSorceryOnlyColored = new EnumMap<>(ManaColor.class);
     private final EnumMap<ManaColor, Integer> foretellSpellOnlyColored = new EnumMap<>(ManaColor.class);
     private final Map<CardSubtype, EnumMap<ManaColor, Integer>> subtypeOrLegendaryCreatureMana = new HashMap<>();
-    /** Colored mana spendable only to pay cumulative upkeep costs (Adarkar Unicorn). */
-    private final EnumMap<ManaColor, Integer> cumulativeUpkeepOnlyColored = new EnumMap<>(ManaColor.class);
     /** Per-color mana that can only be spent to cast spells with flashback from a graveyard (e.g. Altar of the Lost). */
     private final EnumMap<ManaColor, Integer> flashbackOnlyMana = new EnumMap<>(ManaColor.class);
     /** Per-color mana that can only be spent to cast spells from a graveyard. */
@@ -194,16 +174,6 @@ public class ManaPool {
     /** Per-color mana spendable only on creature spells with mana value at least four or with X. */
     private final EnumMap<ManaColor, Integer> creatureSpellManaValueAtLeastFourOrXOnlyMana =
             new EnumMap<>(ManaColor.class);
-    /** Per-color mana spendable only for face-down spells or turning creatures face up. */
-    private final EnumMap<ManaColor, Integer> faceDownSpellsOrTurnFaceUpMana = new EnumMap<>(ManaColor.class);
-    /** Per-color mana spendable only for face-down spells or turning any creature face up (Tin Street Gossip). */
-    private final EnumMap<ManaColor, Integer> faceDownSpellsOrTurnCreaturesFaceUpMana = new EnumMap<>(ManaColor.class);
-    /** Per-color mana spendable only for enchantment spells, unlocking Room doors, or turning permanents face up. */
-    private final EnumMap<ManaColor, Integer> enchantmentOrRoomUnlockOrTurnFaceUpMana = new EnumMap<>(ManaColor.class);
-    /** Per-color mana spendable only for Room spells or unlocking Room doors. */
-    private final EnumMap<ManaColor, Integer> roomSpellsOrUnlocksMana = new EnumMap<>(ManaColor.class);
-    /** Per-color mana spendable only for turning permanents face up. */
-    private final EnumMap<ManaColor, Integer> turnPermanentsFaceUpMana = new EnumMap<>(ManaColor.class);
     /**
      * Per-exiled-card, per-color mana that may only be spent to cast that one exiled card (Ice
      * Cauldron — "spend this mana only to cast the last card exiled with this artifact"). Keyed by
@@ -239,8 +209,6 @@ public class ManaPool {
     /** Permission flag: the instant/sorcery-or-Class-level bucket may pay an instant or sorcery spell. */
     private boolean instantSorceryOrClassLevelManaUsableForInstantSorcery;
     /** Permission context for mana restricted to instants/sorceries or kicked spells. */
-    private boolean kickedOrInstantSorceryOnlyManaUsableForKickedSpell;
-    private boolean kickedOrInstantSorceryOnlyManaUsableForInstantSorcery;
     /** Permission flag (not mana): while set, all mana in this pool may pay colored requirements
      * of an activated ability of the current source creature. */
     private boolean allManaSpendableAsAnyColorForActivatedAbilities;
@@ -263,10 +231,7 @@ public class ManaPool {
             outsideStartingDeckSpellOnlyMana.put(color, 0);
             promotedOutsideStartingDeckSpellOnlyMana.put(color, 0);
             instantSorceryOnlyColored.put(color, 0);
-            kickedOrInstantSorceryOnlyColored.put(color, 0);
-            coloredCostOnlyMana.put(color, 0);
             disturbOrInstantSorceryOnlyColored.put(color, 0);
-            cumulativeUpkeepOnlyColored.put(color, 0);
             instantSorceryOrClassLevelOnlyColored.put(color, 0);
             creatureSpellOnlyMana.put(color, 0);
             creatureSpellWithoutAbilitiesOnlyMana.put(color, 0);
@@ -282,14 +247,8 @@ public class ManaPool {
             artifactOnlyMana.put(color, 0);
             artifactSpellOnlyMana.put(color, 0);
             partySpellOrAbilityMana.put(color, 0);
-            faceDownSpellsOrTurnFaceUpMana.put(color, 0);
-            faceDownSpellsOrTurnCreaturesFaceUpMana.put(color, 0);
-            enchantmentOrRoomUnlockOrTurnFaceUpMana.put(color, 0);
-            roomSpellsOrUnlocksMana.put(color, 0);
-            turnPermanentsFaceUpMana.put(color, 0);
             exiledSpellOnlyMana.put(color, 0);
             devoidSpellOnlyMana.put(color, 0);
-            xCostOnlyMana.put(color, 0);
         }
     }
 
@@ -316,16 +275,11 @@ public class ManaPool {
         mergeMana(artifactSpellOnlyMana, source.artifactSpellOnlyMana);
         mergeMana(artifactAbilityOnlyMana, source.artifactAbilityOnlyMana);
         mergeMana(colorlessSubtypeSpellOrAbilityMana, source.colorlessSubtypeSpellOrAbilityMana);
-        mergeMana(kickedOnlyMana, source.kickedOnlyMana);
-        mergeMana(kickedOrInstantSorceryOnlyColored, source.kickedOrInstantSorceryOnlyColored);
-        mergeMana(xCostOnlyMana, source.xCostOnlyMana);
-        mergeMana(coloredCostOnlyMana, source.coloredCostOnlyMana);
         mergeMana(instantSorceryOnlyColored, source.instantSorceryOnlyColored);
         mergeMana(foretellOrInstantSorceryOnlyColored, source.foretellOrInstantSorceryOnlyColored);
         mergeMana(instantSorceryOrClassLevelOnlyColored, source.instantSorceryOrClassLevelOnlyColored);
         mergeMana(disturbOrInstantSorceryOnlyColored, source.disturbOrInstantSorceryOnlyColored);
         mergeMana(foretellSpellOnlyColored, source.foretellSpellOnlyColored);
-        mergeMana(cumulativeUpkeepOnlyColored, source.cumulativeUpkeepOnlyColored);
         mergeMana(partySpellOrAbilityMana, source.partySpellOrAbilityMana);
         mergeMana(creatureSpellOnlyMana, source.creatureSpellOnlyMana);
         mergeMana(creatureSpellWithoutAbilitiesOnlyMana, source.creatureSpellWithoutAbilitiesOnlyMana);
@@ -340,11 +294,6 @@ public class ManaPool {
         mergeMana(creatureAbilityOnlyMana, source.creatureAbilityOnlyMana);
         mergeMana(manaValueAtLeastFourOnlyMana, source.manaValueAtLeastFourOnlyMana);
         mergeMana(manaValueAtLeastFiveOrXOnlyMana, source.manaValueAtLeastFiveOrXOnlyMana);
-        mergeMana(faceDownSpellsOrTurnFaceUpMana, source.faceDownSpellsOrTurnFaceUpMana);
-        mergeMana(faceDownSpellsOrTurnCreaturesFaceUpMana, source.faceDownSpellsOrTurnCreaturesFaceUpMana);
-        mergeMana(enchantmentOrRoomUnlockOrTurnFaceUpMana, source.enchantmentOrRoomUnlockOrTurnFaceUpMana);
-        mergeMana(roomSpellsOrUnlocksMana, source.roomSpellsOrUnlocksMana);
-        mergeMana(turnPermanentsFaceUpMana, source.turnPermanentsFaceUpMana);
         mergeMana(exiledSpellOnlyMana, source.exiledSpellOnlyMana);
         mergeMana(devoidSpellOnlyMana, source.devoidSpellOnlyMana);
         mergeTrackedMana(subtypeOrLegendaryCreatureMana, source.subtypeOrLegendaryCreatureMana);
@@ -365,18 +314,12 @@ public class ManaPool {
         colorlessSpellOnlyColorless += source.colorlessSpellOnlyColorless;
         promotedColorlessSpellOnlyColorless += source.promotedColorlessSpellOnlyColorless;
         restrictedRed += source.restrictedRed;
-        kickedOnlyGreen += source.kickedOnlyGreen;
-        kickedOrInstantSorceryOnlyColorless += source.kickedOrInstantSorceryOnlyColorless;
         instantSorceryOnlyColorless += source.instantSorceryOnlyColorless;
         foretellOrInstantSorceryOnlyColorless += source.foretellOrInstantSorceryOnlyColorless;
         instantSorceryOrClassLevelOnlyColorless += source.instantSorceryOrClassLevelOnlyColorless;
         disturbOrInstantSorceryOnlyColorless += source.disturbOrInstantSorceryOnlyColorless;
         foretellSpellOnlyColorless += source.foretellSpellOnlyColorless;
-        xCostOnlyColorless += source.xCostOnlyColorless;
-        xSpellOnlyColorless += source.xSpellOnlyColorless;
         coloredSpellWithoutXOnlyColorless += source.coloredSpellWithoutXOnlyColorless;
-        coloredCostOnlyColorless += source.coloredCostOnlyColorless;
-        cumulativeUpkeepOnlyColorless += source.cumulativeUpkeepOnlyColorless;
     }
 
     private static <K> void mergeMana(Map<K, Integer> recipient, Map<K, Integer> source) {
@@ -423,22 +366,12 @@ public class ManaPool {
         this.colorlessSpellOnlyColorless = source.colorlessSpellOnlyColorless;
         this.promotedColorlessSpellOnlyColorless = source.promotedColorlessSpellOnlyColorless;
         this.restrictedRed = source.restrictedRed;
-        this.kickedOnlyGreen = source.kickedOnlyGreen;
-        kickedOnlyMana.putAll(source.kickedOnlyMana);
-        this.kickedOrInstantSorceryOnlyColorless = source.kickedOrInstantSorceryOnlyColorless;
-        kickedOrInstantSorceryOnlyColored.putAll(source.kickedOrInstantSorceryOnlyColored);
         this.instantSorceryOnlyColorless = source.instantSorceryOnlyColorless;
         this.foretellOrInstantSorceryOnlyColorless = source.foretellOrInstantSorceryOnlyColorless;
         this.instantSorceryOrClassLevelOnlyColorless = source.instantSorceryOrClassLevelOnlyColorless;
         this.disturbOrInstantSorceryOnlyColorless = source.disturbOrInstantSorceryOnlyColorless;
         this.foretellSpellOnlyColorless = source.foretellSpellOnlyColorless;
-        this.xCostOnlyColorless = source.xCostOnlyColorless;
-        this.xSpellOnlyColorless = source.xSpellOnlyColorless;
-        xCostOnlyMana.putAll(source.xCostOnlyMana);
         this.coloredSpellWithoutXOnlyColorless = source.coloredSpellWithoutXOnlyColorless;
-        coloredCostOnlyMana.putAll(source.coloredCostOnlyMana);
-        this.coloredCostOnlyColorless = source.coloredCostOnlyColorless;
-        this.cumulativeUpkeepOnlyColorless = source.cumulativeUpkeepOnlyColorless;
         instantSorceryOnlyColored.putAll(source.instantSorceryOnlyColored);
         foretellOrInstantSorceryOnlyColored.putAll(source.foretellOrInstantSorceryOnlyColored);
         instantSorceryOrClassLevelOnlyColored.putAll(source.instantSorceryOrClassLevelOnlyColored);
@@ -447,7 +380,6 @@ public class ManaPool {
         for (Map.Entry<CardSubtype, EnumMap<ManaColor, Integer>> entry : source.subtypeOrLegendaryCreatureMana.entrySet()) {
             subtypeOrLegendaryCreatureMana.put(entry.getKey(), new EnumMap<>(entry.getValue()));
         }
-        cumulativeUpkeepOnlyColored.putAll(source.cumulativeUpkeepOnlyColored);
         for (Map.Entry<CardSubtype, EnumMap<ManaColor, Integer>> entry : source.subtypeSpellOrAbilityMana.entrySet()) {
             subtypeSpellOrAbilityMana.put(entry.getKey(), new EnumMap<>(entry.getValue()));
         }
@@ -485,11 +417,6 @@ public class ManaPool {
         manaValueAtLeastFiveOrXOnlyMana.putAll(source.manaValueAtLeastFiveOrXOnlyMana);
         creatureSpellManaValueAtLeastFourOrXOnlyMana
                 .putAll(source.creatureSpellManaValueAtLeastFourOrXOnlyMana);
-        faceDownSpellsOrTurnFaceUpMana.putAll(source.faceDownSpellsOrTurnFaceUpMana);
-        faceDownSpellsOrTurnCreaturesFaceUpMana.putAll(source.faceDownSpellsOrTurnCreaturesFaceUpMana);
-        enchantmentOrRoomUnlockOrTurnFaceUpMana.putAll(source.enchantmentOrRoomUnlockOrTurnFaceUpMana);
-        roomSpellsOrUnlocksMana.putAll(source.roomSpellsOrUnlocksMana);
-        turnPermanentsFaceUpMana.putAll(source.turnPermanentsFaceUpMana);
         for (Map.Entry<UUID, EnumMap<ManaColor, Integer>> entry : source.exiledCardOnlyMana.entrySet()) {
             exiledCardOnlyMana.put(entry.getKey(), new EnumMap<>(entry.getValue()));
         }
@@ -503,10 +430,6 @@ public class ManaPool {
         this.blueSpendableAsAnyColorForActivatedAbilities = source.blueSpendableAsAnyColorForActivatedAbilities;
         this.instantSorceryOrClassLevelManaUsableForInstantSorcery =
                 source.instantSorceryOrClassLevelManaUsableForInstantSorcery;
-        this.kickedOrInstantSorceryOnlyManaUsableForKickedSpell =
-                source.kickedOrInstantSorceryOnlyManaUsableForKickedSpell;
-        this.kickedOrInstantSorceryOnlyManaUsableForInstantSorcery =
-                source.kickedOrInstantSorceryOnlyManaUsableForInstantSorcery;
         this.allManaSpendableAsAnyColorForActivatedAbilities = source.allManaSpendableAsAnyColorForActivatedAbilities;
     }
 
@@ -568,22 +491,6 @@ public class ManaPool {
 
     public void setInstantSorceryOrClassLevelManaUsableForInstantSorcery(boolean enabled) {
         instantSorceryOrClassLevelManaUsableForInstantSorcery = enabled;
-    }
-
-    public boolean isKickedOrInstantSorceryOnlyManaUsableForKickedSpell() {
-        return kickedOrInstantSorceryOnlyManaUsableForKickedSpell;
-    }
-
-    public void setKickedOrInstantSorceryOnlyManaUsableForKickedSpell(boolean enabled) {
-        kickedOrInstantSorceryOnlyManaUsableForKickedSpell = enabled;
-    }
-
-    public boolean isKickedOrInstantSorceryOnlyManaUsableForInstantSorcery() {
-        return kickedOrInstantSorceryOnlyManaUsableForInstantSorcery;
-    }
-
-    public void setKickedOrInstantSorceryOnlyManaUsableForInstantSorcery(boolean enabled) {
-        kickedOrInstantSorceryOnlyManaUsableForInstantSorcery = enabled;
     }
 
     public boolean isAllManaSpendableAsAnyColorForActivatedAbilities() {
@@ -951,29 +858,18 @@ public class ManaPool {
         colorlessSpellOnlyColorless = 0;
         promotedColorlessSpellOnlyColorless = 0;
         restrictedRed = 0;
-        kickedOnlyGreen = 0;
-        kickedOnlyMana.clear();
-        kickedOrInstantSorceryOnlyColorless = 0;
-        kickedOrInstantSorceryOnlyColored.replaceAll((color, amount) -> 0);
         instantSorceryOnlyColorless = 0;
         foretellOrInstantSorceryOnlyColorless = 0;
         disturbOrInstantSorceryOnlyColorless = 0;
         instantSorceryOrClassLevelOnlyColorless = 0;
         foretellSpellOnlyColorless = 0;
-        xCostOnlyColorless = 0;
-        xSpellOnlyColorless = 0;
-        xCostOnlyMana.replaceAll((color, amount) -> 0);
         coloredSpellWithoutXOnlyColorless = 0;
-        coloredCostOnlyColorless = 0;
-        cumulativeUpkeepOnlyColorless = 0;
         for (ManaColor color : ManaColor.values()) {
             instantSorceryOnlyColored.put(color, 0);
-            coloredCostOnlyMana.put(color, 0);
             foretellOrInstantSorceryOnlyColored.put(color, 0);
             instantSorceryOrClassLevelOnlyColored.put(color, 0);
             disturbOrInstantSorceryOnlyColored.put(color, 0);
             foretellSpellOnlyColored.put(color, 0);
-            cumulativeUpkeepOnlyColored.put(color, 0);
             creatureSpellOnlyMana.put(color, 0);
             creatureSpellWithoutAbilitiesOnlyMana.put(color, 0);
             blueCreatureSpellOnlyMana.put(color, 0);
@@ -987,11 +883,6 @@ public class ManaPool {
             manaValueAtLeastFourOnlyMana.put(color, 0);
             manaValueAtLeastFiveOrXOnlyMana.put(color, 0);
             creatureSpellManaValueAtLeastFourOrXOnlyMana.put(color, 0);
-            faceDownSpellsOrTurnFaceUpMana.put(color, 0);
-            faceDownSpellsOrTurnCreaturesFaceUpMana.put(color, 0);
-            enchantmentOrRoomUnlockOrTurnFaceUpMana.put(color, 0);
-            roomSpellsOrUnlocksMana.put(color, 0);
-            turnPermanentsFaceUpMana.put(color, 0);
             devoidSpellOnlyMana.put(color, 0);
         }
         subtypeSpellOrAbilityMana.clear();
@@ -1015,34 +906,14 @@ public class ManaPool {
         return units.total();
     }
 
+    /** Mana of {@code color} that can't be spent to pay generic mana costs (Jegantha, the Wellspring). */
     public int getColoredCostOnlyMana(ManaColor color) {
-        return coloredCostOnlyMana.getOrDefault(color, 0);
+        return getRestrictedMana(ManaRestriction.ColoredCosts.class::isInstance, color);
     }
 
+    /** Mana that can't be spent to pay generic mana costs. */
     public int getColoredCostOnlyManaTotal() {
-        return coloredCostOnlyMana.values().stream().mapToInt(Integer::intValue).sum();
-    }
-
-    public int getColoredCostOnlyColorless() {
-        return coloredCostOnlyColorless;
-    }
-
-    public void addColoredCostOnlyColorless(int amount) {
-        coloredCostOnlyColorless += amount;
-    }
-
-    public void removeColoredCostOnlyColorless(int amount) {
-        coloredCostOnlyColorless = Math.max(0, coloredCostOnlyColorless - amount);
-    }
-
-    /** Adds mana that can't be spent to pay generic mana costs. */
-    public void addColoredCostOnlyMana(ManaColor color, int amount) {
-        coloredCostOnlyMana.merge(color, amount, Integer::sum);
-    }
-
-    public void removeColoredCostOnlyMana(ManaColor color, int amount) {
-        int current = coloredCostOnlyMana.getOrDefault(color, 0);
-        coloredCostOnlyMana.put(color, Math.max(0, current - amount));
+        return getRestrictedManaTotal(ManaRestriction.ColoredCosts.class::isInstance);
     }
 
     /**
@@ -1081,9 +952,6 @@ public class ManaPool {
         total += colorlessSubtypeSpellOrAbilityMana.values().stream().mapToInt(Integer::intValue).sum();
         total += colorlessSpellOnlyColorless;
         total += restrictedRed;
-        total += kickedOnlyGreen + kickedOnlyMana.values().stream().mapToInt(Integer::intValue).sum();
-        total += kickedOrInstantSorceryOnlyColorless;
-        total += kickedOrInstantSorceryOnlyColored.values().stream().mapToInt(Integer::intValue).sum();
         total += instantSorceryOnlyColorless;
         total += foretellOrInstantSorceryOnlyColorless;
         total += disturbOrInstantSorceryOnlyColorless;
@@ -1100,14 +968,7 @@ public class ManaPool {
         for (int value : disturbOrInstantSorceryOnlyColored.values()) {
             total += value;
         }
-        total += xCostOnlyColorless;
-        total += xSpellOnlyColorless;
-        total += getXSpellOnlyManaTotal();
         total += coloredSpellWithoutXOnlyColorless;
-        total += getColoredCostOnlyManaTotal();
-        total += coloredCostOnlyColorless;
-        total += cumulativeUpkeepOnlyColorless;
-        total += getCumulativeUpkeepOnlyColoredTotal();
         total += getFlashbackOnlyManaTotal();
         total += getGraveyardOnlyManaTotal();
         total += getNonHandSpellOnlyManaTotal();
@@ -1164,10 +1025,6 @@ public class ManaPool {
         total += getManaValueAtLeastFourOnlyManaTotal();
         total += getManaValueAtLeastFiveOrXOnlyManaTotal();
         total += getCreatureSpellManaValueAtLeastFourOrXOnlyManaTotal();
-        total += getFaceDownSpellsOrTurnFaceUpManaTotal();
-        total += getEnchantmentOrRoomUnlockOrTurnFaceUpManaTotal();
-        total += getRoomSpellsOrUnlocksManaTotal();
-        total += getTurnPermanentsFaceUpManaTotal();
         for (EnumMap<ManaColor, Integer> colorMap : exiledCardOnlyMana.values()) {
             for (int value : colorMap.values()) {
                 total += value;
@@ -1819,98 +1676,19 @@ public class ManaPool {
         restrictedRed = Math.max(0, restrictedRed - amount);
     }
 
-    public int getKickedOnlyGreen() {
-        return kickedOnlyGreen;
-    }
-
-    public void addKickedOnlyGreen(int amount) {
-        kickedOnlyGreen += amount;
-    }
-
-    public void removeKickedOnlyGreen(int amount) {
-        kickedOnlyGreen = Math.max(0, kickedOnlyGreen - amount);
-    }
-
+    /** Mana of {@code color} spendable only to cast kicked spells (Elfhame Druid). */
     public int getKickedOnlyMana(ManaColor color) {
-        int amount = color == ManaColor.GREEN ? kickedOnlyGreen : kickedOnlyMana.getOrDefault(color, 0);
-        return amount + (kickedOrInstantSorceryOnlyManaUsableForKickedSpell
-                ? getKickedOrInstantSorceryOnlyMana(color) : 0);
+        return getRestrictedMana(ManaRestriction.KickedCosts.class::isInstance, color);
     }
 
+    /** Mana spendable only to cast kicked spells. */
     public int getKickedOnlyManaTotal() {
-        return kickedOnlyGreen + kickedOnlyMana.values().stream().mapToInt(Integer::intValue).sum()
-                + (kickedOrInstantSorceryOnlyManaUsableForKickedSpell
-                ? getKickedOrInstantSorceryOnlyManaTotal() : 0);
+        return getRestrictedManaTotal(ManaRestriction.KickedCosts.class::isInstance);
     }
 
-    public void addKickedOnlyMana(ManaColor color, int amount) {
-        if (color == ManaColor.GREEN) {
-            addKickedOnlyGreen(amount);
-        } else {
-            kickedOnlyMana.merge(color, amount, Integer::sum);
-        }
-    }
-
-    public void removeKickedOnlyMana(ManaColor color, int amount) {
-        if (kickedOrInstantSorceryOnlyManaUsableForKickedSpell && amount > 0) {
-            int fromUnion = Math.min(amount, getKickedOrInstantSorceryOnlyMana(color));
-            removeKickedOrInstantSorceryOnlyMana(color, fromUnion);
-            amount -= fromUnion;
-        }
-        if (amount == 0) {
-            return;
-        }
-        if (color == ManaColor.GREEN) {
-            removeKickedOnlyGreen(amount);
-        } else {
-            int remaining = Math.max(0, kickedOnlyMana.getOrDefault(color, 0) - amount);
-            if (remaining == 0) {
-                kickedOnlyMana.remove(color);
-            } else {
-                kickedOnlyMana.put(color, remaining);
-            }
-        }
-    }
-
-    public void removeKickedOnlyMana(int amount) {
-        int remaining = amount;
-        for (ManaColor color : ManaColor.values()) {
-            if (remaining <= 0) {
-                break;
-            }
-            int fromColor = Math.min(remaining, getKickedOnlyMana(color));
-            removeKickedOnlyMana(color, fromColor);
-            remaining -= fromColor;
-        }
-    }
-
-    public int getKickedOrInstantSorceryOnlyMana(ManaColor color) {
-        return color == ManaColor.COLORLESS
-                ? kickedOrInstantSorceryOnlyColorless
-                : kickedOrInstantSorceryOnlyColored.getOrDefault(color, 0);
-    }
-
+    /** Mana spendable only to cast an instant or sorcery spell or a kicked spell (Volshe Tideturner). */
     public int getKickedOrInstantSorceryOnlyManaTotal() {
-        return kickedOrInstantSorceryOnlyColorless
-                + kickedOrInstantSorceryOnlyColored.values().stream().mapToInt(Integer::intValue).sum();
-    }
-
-    public void addKickedOrInstantSorceryOnlyMana(ManaColor color, int amount) {
-        if (color == ManaColor.COLORLESS) {
-            kickedOrInstantSorceryOnlyColorless += amount;
-        } else {
-            kickedOrInstantSorceryOnlyColored.merge(color, amount, Integer::sum);
-        }
-    }
-
-    public void removeKickedOrInstantSorceryOnlyMana(ManaColor color, int amount) {
-        if (color == ManaColor.COLORLESS) {
-            kickedOrInstantSorceryOnlyColorless = Math.max(0,
-                    kickedOrInstantSorceryOnlyColorless - amount);
-        } else {
-            int current = kickedOrInstantSorceryOnlyColored.getOrDefault(color, 0);
-            kickedOrInstantSorceryOnlyColored.put(color, Math.max(0, current - amount));
-        }
+        return getRestrictedManaTotal(ManaRestriction.KickedOrInstantSorceryCosts.class::isInstance);
     }
 
     public void addFlashbackOnlyMana(ManaColor color, int amount) {
@@ -2271,9 +2049,7 @@ public class ManaPool {
         return instantSorceryOnlyColorless + foretellOrInstantSorceryOnlyColorless
                 + (instantSorceryOrClassLevelManaUsableForInstantSorcery
                 ? instantSorceryOrClassLevelOnlyColorless : 0)
-                + disturbOrInstantSorceryOnlyColorless
-                + (kickedOrInstantSorceryOnlyManaUsableForInstantSorcery
-                ? kickedOrInstantSorceryOnlyColorless : 0);
+                + disturbOrInstantSorceryOnlyColorless;
     }
 
     public void addForetellOrInstantSorceryOnlyColorless(int amount) {
@@ -2297,11 +2073,6 @@ public class ManaPool {
     }
 
     public void removeInstantSorceryOnlyColorless(int amount) {
-        if (kickedOrInstantSorceryOnlyManaUsableForInstantSorcery && amount > 0) {
-            int fromUnion = Math.min(amount, kickedOrInstantSorceryOnlyColorless);
-            kickedOrInstantSorceryOnlyColorless -= fromUnion;
-            amount -= fromUnion;
-        }
         int fromDisturb = Math.min(amount, disturbOrInstantSorceryOnlyColorless);
         disturbOrInstantSorceryOnlyColorless -= fromDisturb;
         amount -= fromDisturb;
@@ -2555,83 +2326,19 @@ public class ManaPool {
                                       Map<ManaColor, Integer> foretellSpellOnlyColored) {
     }
 
+    /** Colorless mana spendable only on costs that contain {X} (Rosheen Meanderer). */
     public int getXCostOnlyColorless() {
-        return xCostOnlyColorless;
+        return getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS);
     }
 
-    public void addXCostOnlyColorless(int amount) {
-        xCostOnlyColorless += amount;
-    }
-
-    public void removeXCostOnlyColorless(int amount) {
-        xCostOnlyColorless = Math.max(0, xCostOnlyColorless - amount);
-    }
-
+    /** Mana of {@code color} spendable only to cast spells with {X} in their mana costs. */
     public int getXSpellOnlyMana(ManaColor color) {
-        return xCostOnlyMana.getOrDefault(color, 0);
+        return getRestrictedMana(ManaRestriction.XSpellCosts.class::isInstance, color);
     }
 
+    /** Mana spendable only to cast spells with {X} in their mana costs. */
     public int getXSpellOnlyManaTotal() {
-        return xSpellOnlyColorless + xCostOnlyMana.values().stream().mapToInt(Integer::intValue).sum();
-    }
-
-    public void addXSpellOnlyMana(ManaColor color, int amount) {
-        xCostOnlyMana.merge(color, amount, Integer::sum);
-    }
-
-
-
-    public int getXSpellOnlyColorless() {
-        return xSpellOnlyColorless;
-    }
-
-    public void addXSpellOnlyColorless(int amount) {
-        xSpellOnlyColorless += amount;
-    }
-
-
-
-    /** Temporarily exposes colored {X}-cost-only mana to the ordinary spell-payment algorithm. */
-    public XSpellOnlyManaState promoteXSpellOnlyMana() {
-        EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
-        EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
-        for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, units.count(color));
-            int amount = color == ManaColor.COLORLESS
-                    ? getXSpellOnlyColorless() : getXSpellOnlyMana(color);
-            promoted.put(color, amount);
-            if (amount > 0) {
-                units.adjust(color, amount);
-                if (color == ManaColor.COLORLESS) {
-                    xSpellOnlyColorless = 0;
-                } else {
-                    xCostOnlyMana.put(color, 0);
-                }
-            }
-        }
-        return new XSpellOnlyManaState(regularBefore, promoted);
-    }
-
-    /** Restores the unspent colored {X}-cost-only mana after spell payment. */
-    public void restorePromotedXSpellOnlyMana(XSpellOnlyManaState state) {
-        for (ManaColor color : ManaColor.values()) {
-            int promoted = state.promoted().getOrDefault(color, 0);
-            int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promoted - units.count(color));
-            int remaining = Math.max(0, promoted - spent);
-            if (remaining > 0) {
-                units.adjust(color, -remaining);
-                if (color == ManaColor.COLORLESS) {
-                    xSpellOnlyColorless += remaining;
-                } else {
-                    xCostOnlyMana.merge(color, remaining, Integer::sum);
-                }
-            }
-        }
-    }
-
-    public record XSpellOnlyManaState(Map<ManaColor, Integer> regularBefore,
-                                      Map<ManaColor, Integer> promoted) {
+        return getRestrictedManaTotal(ManaRestriction.XSpellCosts.class::isInstance);
     }
 
     public int getColoredSpellWithoutXOnlyColorless() {
@@ -2667,37 +2374,14 @@ public class ManaPool {
     public record ColoredSpellWithoutXManaState(int regularBefore, int promoted) {
     }
 
+    /** Colorless mana spendable only to pay cumulative upkeep costs. */
     public int getCumulativeUpkeepOnlyColorless() {
-        return cumulativeUpkeepOnlyColorless;
+        return getCumulativeUpkeepOnlyColored(ManaColor.COLORLESS);
     }
 
-    public void addCumulativeUpkeepOnlyColorless(int amount) {
-        cumulativeUpkeepOnlyColorless += amount;
-    }
-
-    public void removeCumulativeUpkeepOnlyColorless(int amount) {
-        cumulativeUpkeepOnlyColorless = Math.max(0, cumulativeUpkeepOnlyColorless - amount);
-    }
-
+    /** Mana of {@code color} spendable only to pay cumulative upkeep costs (Adarkar Unicorn, Snowfall). */
     public int getCumulativeUpkeepOnlyColored(ManaColor color) {
-        return cumulativeUpkeepOnlyColored.getOrDefault(color, 0);
-    }
-
-    public int getCumulativeUpkeepOnlyColoredTotal() {
-        int total = 0;
-        for (int value : cumulativeUpkeepOnlyColored.values()) {
-            total += value;
-        }
-        return total;
-    }
-
-    public void addCumulativeUpkeepOnlyColored(ManaColor color, int amount) {
-        cumulativeUpkeepOnlyColored.merge(color, amount, Integer::sum);
-    }
-
-    public void removeCumulativeUpkeepOnlyColored(ManaColor color, int amount) {
-        int current = cumulativeUpkeepOnlyColored.getOrDefault(color, 0);
-        cumulativeUpkeepOnlyColored.put(color, Math.max(0, current - amount));
+        return getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, color);
     }
 
     public int getInstantSorceryOnlyColored(ManaColor color) {
@@ -2705,9 +2389,7 @@ public class ManaPool {
                 + foretellOrInstantSorceryOnlyColored.getOrDefault(color, 0)
                 + (instantSorceryOrClassLevelManaUsableForInstantSorcery
                 ? instantSorceryOrClassLevelOnlyColored.getOrDefault(color, 0) : 0)
-                + disturbOrInstantSorceryOnlyColored.getOrDefault(color, 0)
-                + (kickedOrInstantSorceryOnlyManaUsableForInstantSorcery
-                ? kickedOrInstantSorceryOnlyColored.getOrDefault(color, 0) : 0);
+                + disturbOrInstantSorceryOnlyColored.getOrDefault(color, 0);
     }
 
     public int getInstantSorceryOnlyColoredTotal() {
@@ -2723,11 +2405,6 @@ public class ManaPool {
     }
 
     public void removeInstantSorceryOnlyColored(ManaColor color, int amount) {
-        if (kickedOrInstantSorceryOnlyManaUsableForInstantSorcery && amount > 0) {
-            int fromUnion = Math.min(amount, kickedOrInstantSorceryOnlyColored.getOrDefault(color, 0));
-            removeKickedOrInstantSorceryOnlyMana(color, fromUnion);
-            amount -= fromUnion;
-        }
         int fromDisturb = Math.min(amount, disturbOrInstantSorceryOnlyColored.getOrDefault(color, 0));
         if (fromDisturb > 0) {
             removeDisturbOrInstantSorceryOnlyColored(color, fromDisturb);
@@ -3842,32 +3519,6 @@ public class ManaPool {
         creatureSpellManaValueAtLeastFourOrXOnlyMana.put(color, Math.max(0, current - amount));
     }
 
-    /** Mana spendable only for face-down spells or turning creatures face up, of either restriction variant. */
-    public int getFaceDownSpellsOrTurnFaceUpMana(ManaColor color) {
-        return faceDownSpellsOrTurnFaceUpMana.getOrDefault(color, 0)
-                + faceDownSpellsOrTurnCreaturesFaceUpMana.getOrDefault(color, 0);
-    }
-
-    public int getFaceDownSpellsOrTurnFaceUpManaTotal() {
-        int total = 0;
-        for (int value : faceDownSpellsOrTurnFaceUpMana.values()) {
-            total += value;
-        }
-        for (int value : faceDownSpellsOrTurnCreaturesFaceUpMana.values()) {
-            total += value;
-        }
-        return total;
-    }
-
-    public void addFaceDownSpellsOrTurnFaceUpMana(ManaColor color, int amount) {
-        faceDownSpellsOrTurnFaceUpMana.merge(color, amount, Integer::sum);
-    }
-
-    /** Adds mana spendable only for face-down spells or for turning any creature face up. */
-    public void addFaceDownSpellsOrTurnCreaturesFaceUpMana(ManaColor color, int amount) {
-        faceDownSpellsOrTurnCreaturesFaceUpMana.merge(color, amount, Integer::sum);
-    }
-
     /** Temporarily exposes this restricted mana to the ordinary spell-payment algorithm. */
     public ManaValueAtLeastFiveOrXSpellManaState promoteManaValueAtLeastFiveOrXOnlyMana() {
         EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
@@ -3898,227 +3549,39 @@ public class ManaPool {
         }
     }
 
-    /**
-     * Temporarily exposes this restricted mana to the ordinary mana payment path for a face-down spell
-     * or a turn-face-up cost both restriction variants allow (a morph cost).
-     */
-    public FaceDownSpellsOrTurnFaceUpManaState promoteFaceDownSpellsOrTurnFaceUpMana() {
-        return promoteFaceDownSpellsOrTurnFaceUpMana(true);
-    }
-
-    /**
-     * Temporarily exposes only the mana that may turn any creature face up (Tin Street Gossip), for a
-     * turn-face-up cost the narrower morph-only variant does not cover (disguise, cloak).
-     */
-    public FaceDownSpellsOrTurnFaceUpManaState promoteTurnCreaturesFaceUpMana() {
-        return promoteFaceDownSpellsOrTurnFaceUpMana(false);
-    }
-
-    private FaceDownSpellsOrTurnFaceUpManaState promoteFaceDownSpellsOrTurnFaceUpMana(boolean includeMorphOnly) {
-        EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
-        EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
-        EnumMap<ManaColor, Integer> promotedCreatures = new EnumMap<>(ManaColor.class);
-        for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, units.count(color));
-            int amount = includeMorphOnly ? faceDownSpellsOrTurnFaceUpMana.getOrDefault(color, 0) : 0;
-            int creatureAmount = faceDownSpellsOrTurnCreaturesFaceUpMana.getOrDefault(color, 0);
-            promoted.put(color, amount);
-            promotedCreatures.put(color, creatureAmount);
-            if (amount > 0) {
-                units.adjust(color, amount);
-                faceDownSpellsOrTurnFaceUpMana.put(color, 0);
-            }
-            if (creatureAmount > 0) {
-                units.adjust(color, creatureAmount);
-                faceDownSpellsOrTurnCreaturesFaceUpMana.put(color, 0);
-            }
-        }
-        return new FaceDownSpellsOrTurnFaceUpManaState(regularBefore, promoted, promotedCreatures);
-    }
-
-    /**
-     * Restores the unspent portion of temporarily exposed face-down/face-up mana. Spending takes the
-     * narrower morph-only mana first, so any unspent mana stays in the more flexible bucket.
-     */
-    public void restorePromotedFaceDownSpellsOrTurnFaceUpMana(FaceDownSpellsOrTurnFaceUpManaState state) {
-        for (ManaColor color : ManaColor.values()) {
-            int promotedAmount = state.promoted().getOrDefault(color, 0);
-            int promotedCreatureAmount = state.promotedCreatures().getOrDefault(color, 0);
-            int promotedTotal = promotedAmount + promotedCreatureAmount;
-            int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promotedTotal - units.count(color));
-            int remaining = Math.max(0, promotedTotal - spent);
-            if (remaining > 0) {
-                units.adjust(color, -remaining);
-                int toCreatures = Math.min(remaining, promotedCreatureAmount);
-                if (toCreatures > 0) {
-                    faceDownSpellsOrTurnCreaturesFaceUpMana.merge(color, toCreatures, Integer::sum);
-                }
-                if (remaining > toCreatures) {
-                    faceDownSpellsOrTurnFaceUpMana.merge(color, remaining - toCreatures, Integer::sum);
-                }
-            }
-        }
-    }
-
     public record ManaValueAtLeastFiveOrXSpellManaState(Map<ManaColor, Integer> regularBefore,
                                                          Map<ManaColor, Integer> promoted) {
     }
 
-    public record FaceDownSpellsOrTurnFaceUpManaState(Map<ManaColor, Integer> regularBefore,
-                                                       Map<ManaColor, Integer> promoted,
-                                                       Map<ManaColor, Integer> promotedCreatures) {
+    /** Mana of {@code color} spendable only for face-down spells or turning creatures face up, either variant. */
+    public int getFaceDownSpellsOrTurnFaceUpMana(ManaColor color) {
+        return getRestrictedMana(restriction -> restriction instanceof ManaRestriction.FaceDownSpellsOrTurnFaceUp
+                || restriction instanceof ManaRestriction.FaceDownSpellsOrTurnCreaturesFaceUp, color);
     }
 
+    /** Mana of {@code color} spendable only for enchantment spells, unlocking doors or turning permanents face up. */
     public int getEnchantmentOrRoomUnlockOrTurnFaceUpMana(ManaColor color) {
-        return enchantmentOrRoomUnlockOrTurnFaceUpMana.getOrDefault(color, 0);
+        return getRestrictedMana(ManaRestriction.EnchantmentOrRoomUnlockOrTurnFaceUp.class::isInstance, color);
     }
 
-    public int getEnchantmentOrRoomUnlockOrTurnFaceUpManaTotal() {
-        int total = 0;
-        for (int value : enchantmentOrRoomUnlockOrTurnFaceUpMana.values()) {
-            total += value;
-        }
-        return total;
-    }
-
-    public void addEnchantmentOrRoomUnlockOrTurnFaceUpMana(ManaColor color, int amount) {
-        enchantmentOrRoomUnlockOrTurnFaceUpMana.merge(color, amount, Integer::sum);
-    }
-
-    /** Temporarily exposes this restricted mana to the ordinary payment algorithm. */
-    public EnchantmentOrRoomUnlockOrTurnFaceUpManaState promoteEnchantmentOrRoomUnlockOrTurnFaceUpMana() {
-        EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
-        EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
-        for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, units.count(color));
-            int amount = enchantmentOrRoomUnlockOrTurnFaceUpMana.getOrDefault(color, 0);
-            promoted.put(color, amount);
-            if (amount > 0) {
-                units.adjust(color, amount);
-                enchantmentOrRoomUnlockOrTurnFaceUpMana.put(color, 0);
-            }
-        }
-        return new EnchantmentOrRoomUnlockOrTurnFaceUpManaState(regularBefore, promoted);
-    }
-
-    /** Restores the unspent portion of temporarily exposed enchantment/Room/face-up mana. */
-    public void restorePromotedEnchantmentOrRoomUnlockOrTurnFaceUpMana(
-            EnchantmentOrRoomUnlockOrTurnFaceUpManaState state) {
-        for (ManaColor color : ManaColor.values()) {
-            int promotedAmount = state.promoted().getOrDefault(color, 0);
-            int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promotedAmount - units.count(color));
-            int remaining = Math.max(0, promotedAmount - spent);
-            if (remaining > 0) {
-                units.adjust(color, -remaining);
-                enchantmentOrRoomUnlockOrTurnFaceUpMana.merge(color, remaining, Integer::sum);
-            }
-        }
-    }
-
-    public record EnchantmentOrRoomUnlockOrTurnFaceUpManaState(Map<ManaColor, Integer> regularBefore,
-                                                                Map<ManaColor, Integer> promoted) {
-    }
-
+    /** Mana of {@code color} spendable only for Room spells or unlocking doors. */
     public int getRoomSpellsOrUnlocksMana(ManaColor color) {
-        return roomSpellsOrUnlocksMana.getOrDefault(color, 0);
+        return getRestrictedMana(ManaRestriction.RoomSpellsOrUnlocks.class::isInstance, color);
     }
 
+    /** Mana spendable only for Room spells or unlocking doors. */
     public int getRoomSpellsOrUnlocksManaTotal() {
-        int total = 0;
-        for (int value : roomSpellsOrUnlocksMana.values()) {
-            total += value;
-        }
-        return total;
+        return getRestrictedManaTotal(ManaRestriction.RoomSpellsOrUnlocks.class::isInstance);
     }
 
-    public void addRoomSpellsOrUnlocksMana(ManaColor color, int amount) {
-        roomSpellsOrUnlocksMana.merge(color, amount, Integer::sum);
-    }
-
-    /** Temporarily exposes this restricted mana to the ordinary mana payment algorithm. */
-    public RoomSpellsOrUnlocksManaState promoteRoomSpellsOrUnlocksMana() {
-        EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
-        EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
-        for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, units.count(color));
-            int amount = roomSpellsOrUnlocksMana.getOrDefault(color, 0);
-            promoted.put(color, amount);
-            if (amount > 0) {
-                units.adjust(color, amount);
-                roomSpellsOrUnlocksMana.put(color, 0);
-            }
-        }
-        return new RoomSpellsOrUnlocksManaState(regularBefore, promoted);
-    }
-
-    /** Restores the unspent portion of temporarily exposed Room-only mana. */
-    public void restorePromotedRoomSpellsOrUnlocksMana(RoomSpellsOrUnlocksManaState state) {
-        for (ManaColor color : ManaColor.values()) {
-            int promotedAmount = state.promoted().getOrDefault(color, 0);
-            int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promotedAmount - units.count(color));
-            int remaining = Math.max(0, promotedAmount - spent);
-            if (remaining > 0) {
-                units.adjust(color, -remaining);
-                roomSpellsOrUnlocksMana.merge(color, remaining, Integer::sum);
-            }
-        }
-    }
-
-    public record RoomSpellsOrUnlocksManaState(Map<ManaColor, Integer> regularBefore,
-                                                Map<ManaColor, Integer> promoted) {
-    }
-
+    /** Mana of {@code color} spendable only for turning permanents face up. */
     public int getTurnPermanentsFaceUpMana(ManaColor color) {
-        return turnPermanentsFaceUpMana.getOrDefault(color, 0);
+        return getRestrictedMana(ManaRestriction.TurnPermanentsFaceUp.class::isInstance, color);
     }
 
+    /** Mana spendable only for turning permanents face up. */
     public int getTurnPermanentsFaceUpManaTotal() {
-        int total = 0;
-        for (int value : turnPermanentsFaceUpMana.values()) {
-            total += value;
-        }
-        return total;
-    }
-
-    public void addTurnPermanentsFaceUpMana(ManaColor color, int amount) {
-        turnPermanentsFaceUpMana.merge(color, amount, Integer::sum);
-    }
-
-    /** Temporarily exposes this restricted mana to the ordinary face-up payment path. */
-    public TurnPermanentsFaceUpManaState promoteTurnPermanentsFaceUpMana() {
-        EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
-        EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
-        for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, units.count(color));
-            int amount = turnPermanentsFaceUpMana.getOrDefault(color, 0);
-            promoted.put(color, amount);
-            if (amount > 0) {
-                units.adjust(color, amount);
-                turnPermanentsFaceUpMana.put(color, 0);
-            }
-        }
-        return new TurnPermanentsFaceUpManaState(regularBefore, promoted);
-    }
-
-    /** Restores the unspent portion of temporarily exposed face-up-only mana. */
-    public void restorePromotedTurnPermanentsFaceUpMana(TurnPermanentsFaceUpManaState state) {
-        for (ManaColor color : ManaColor.values()) {
-            int promotedAmount = state.promoted().getOrDefault(color, 0);
-            int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promotedAmount - units.count(color));
-            int remaining = Math.max(0, promotedAmount - spent);
-            if (remaining > 0) {
-                units.adjust(color, -remaining);
-                turnPermanentsFaceUpMana.merge(color, remaining, Integer::sum);
-            }
-        }
-    }
-
-    public record TurnPermanentsFaceUpManaState(Map<ManaColor, Integer> regularBefore,
-                                                Map<ManaColor, Integer> promoted) {
+        return getRestrictedManaTotal(ManaRestriction.TurnPermanentsFaceUp.class::isInstance);
     }
 
     /** Adds {@code amount} units of {@code unit} to the pool. */
@@ -4212,11 +3675,17 @@ public class ManaPool {
 
     /**
      * Whether a payment described by {@code context} may spend mana units carrying {@code restriction}: when the
-     * context accepts it, when the open payment ({@link #setPaymentAcceptance}) does, or, with no payment open, when
-     * the restriction accepts every payment of the context's kind (see {@link ManaPaymentPredicate#acceptsEvery}).
+     * context accepts it, when the restriction accepts any payment of a cost of the context's shape (see
+     * {@link ManaPaymentPredicate#acceptsCost}), when the open payment ({@link #setPaymentAcceptance}) does, or,
+     * with no payment open, when the restriction accepts every payment of the context's kind (see
+     * {@link ManaPaymentPredicate#acceptsEvery}).
      */
     public boolean accepts(ManaSpendContext context, ManaRestriction restriction) {
         if (context.accepts(restriction)) {
+            return true;
+        }
+        if (restriction instanceof ManaRestriction.UnitRestriction unit
+                && unit.payments().acceptsCost(context.cost())) {
             return true;
         }
         if (paymentAcceptance != null) {
@@ -4351,20 +3820,14 @@ public class ManaPool {
         artifactOnlyColorless += moveColoredManaToColorless(artifactOnlyMana);
         artifactSpellOnlyColorless += moveColoredManaToColorless(artifactSpellOnlyMana);
         artifactAbilityOnlyColorless += moveColoredManaToColorless(artifactAbilityOnlyMana);
-        units.adjust(ManaColor.COLORLESS, restrictedRed + kickedOnlyGreen
-                + kickedOnlyMana.values().stream().mapToInt(Integer::intValue).sum());
+        units.adjust(ManaColor.COLORLESS, restrictedRed);
         restrictedRed = 0;
-        kickedOnlyGreen = 0;
-        kickedOnlyMana.clear();
-        kickedOrInstantSorceryOnlyColorless += moveColoredManaToColorless(kickedOrInstantSorceryOnlyColored);
         instantSorceryOnlyColorless += moveColoredManaToColorless(instantSorceryOnlyColored);
         foretellOrInstantSorceryOnlyColorless += moveColoredManaToColorless(foretellOrInstantSorceryOnlyColored);
         instantSorceryOrClassLevelOnlyColorless += moveColoredManaToColorless(
                 instantSorceryOrClassLevelOnlyColored);
         disturbOrInstantSorceryOnlyColorless += moveColoredManaToColorless(disturbOrInstantSorceryOnlyColored);
         foretellSpellOnlyColorless += moveColoredManaToColorless(foretellSpellOnlyColored);
-        cumulativeUpkeepOnlyColorless += moveColoredManaToColorless(cumulativeUpkeepOnlyColored);
-        coloredCostOnlyColorless += moveColoredManaToColorless(coloredCostOnlyMana);
         moveColoredManaToColorless(flashbackOnlyMana);
         moveColoredManaToColorless(graveyardOnlyMana);
         moveColoredManaToColorless(nonHandSpellOnlyMana);
@@ -4390,13 +3853,7 @@ public class ManaPool {
         moveColoredManaToColorless(creatureOrEnchantmentSpellOnlyMana);
         moveColoredManaToColorless(manaValueAtLeastFourOnlyMana);
         moveColoredManaToColorless(manaValueAtLeastFiveOrXOnlyMana);
-        xSpellOnlyColorless += moveColoredManaToColorless(xCostOnlyMana);
         moveColoredManaToColorless(creatureSpellManaValueAtLeastFourOrXOnlyMana);
-        moveColoredManaToColorless(faceDownSpellsOrTurnFaceUpMana);
-        moveColoredManaToColorless(faceDownSpellsOrTurnCreaturesFaceUpMana);
-        moveColoredManaToColorless(enchantmentOrRoomUnlockOrTurnFaceUpMana);
-        moveColoredManaToColorless(roomSpellsOrUnlocksMana);
-        moveColoredManaToColorless(turnPermanentsFaceUpMana);
         for (Map.Entry<UUID, EnumMap<ManaColor, Integer>> entry : exiledCardOnlyMana.entrySet()) {
             moveColoredManaToColorless(entry.getValue());
         }
@@ -4445,22 +3902,10 @@ public class ManaPool {
         foretellOrInstantSorceryOnlyColorless = 0;
         moveManaToPool(replacementColor, foretellSpellOnlyColorless);
         foretellSpellOnlyColorless = 0;
-        moveManaToPool(replacementColor, xCostOnlyColorless);
-        xCostOnlyColorless = 0;
         moveManaToPool(replacementColor, coloredSpellWithoutXOnlyColorless);
         coloredSpellWithoutXOnlyColorless = 0;
-        moveManaToPool(replacementColor, coloredCostOnlyColorless);
-        coloredCostOnlyColorless = 0;
-        moveManaToPool(replacementColor, cumulativeUpkeepOnlyColorless);
-        cumulativeUpkeepOnlyColorless = 0;
         moveManaToPool(replacementColor, restrictedRed);
         restrictedRed = 0;
-        moveManaToPool(replacementColor, kickedOnlyGreen
-                + kickedOnlyMana.values().stream().mapToInt(Integer::intValue).sum());
-        kickedOnlyGreen = 0;
-        kickedOnlyMana.clear();
-        moveManaToPool(replacementColor, kickedOrInstantSorceryOnlyColorless);
-        kickedOrInstantSorceryOnlyColorless = 0;
         int colorlessSubtypeMana = colorlessSubtypeSpellOrAbilityMana.values().stream()
                 .mapToInt(Integer::intValue).sum();
         moveManaToPool(replacementColor, colorlessSubtypeMana);
@@ -4474,11 +3919,8 @@ public class ManaPool {
         moveManaTo(replacementColor, nonartifactSpellProhibitedMana);
         moveManaTo(replacementColor, promotedNonartifactSpellProhibitedMana);
         moveManaTo(replacementColor, instantSorceryOnlyColored);
-        moveManaTo(replacementColor, kickedOrInstantSorceryOnlyColored);
         moveManaTo(replacementColor, foretellOrInstantSorceryOnlyColored);
         moveManaTo(replacementColor, foretellSpellOnlyColored);
-        moveManaTo(replacementColor, cumulativeUpkeepOnlyColored);
-        moveManaTo(replacementColor, coloredCostOnlyMana);
         moveManaTo(replacementColor, flashbackOnlyMana);
         moveManaTo(replacementColor, nonHandSpellOnlyMana);
         moveManaTo(replacementColor, nonOwnedSpellOnlyMana);
@@ -4504,15 +3946,7 @@ public class ManaPool {
         moveManaTo(replacementColor, creatureAbilityOnlyMana);
         moveManaTo(replacementColor, manaValueAtLeastFourOnlyMana);
         moveManaTo(replacementColor, manaValueAtLeastFiveOrXOnlyMana);
-        moveManaTo(replacementColor, xCostOnlyMana);
-        moveManaToPool(replacementColor, xSpellOnlyColorless);
-        xSpellOnlyColorless = 0;
         moveManaTo(replacementColor, creatureSpellManaValueAtLeastFourOrXOnlyMana);
-        moveManaTo(replacementColor, faceDownSpellsOrTurnFaceUpMana);
-        moveManaTo(replacementColor, faceDownSpellsOrTurnCreaturesFaceUpMana);
-        moveManaTo(replacementColor, enchantmentOrRoomUnlockOrTurnFaceUpMana);
-        moveManaTo(replacementColor, roomSpellsOrUnlocksMana);
-        moveManaTo(replacementColor, turnPermanentsFaceUpMana);
         for (EnumMap<ManaColor, Integer> bucket : exiledCardOnlyMana.values()) {
             moveManaTo(replacementColor, bucket);
         }
@@ -4621,14 +4055,11 @@ public class ManaPool {
             }
         }
 
-        drainColorBucket(kickedOrInstantSorceryOnlyColored, protectedColors);
         drainColorBucket(instantSorceryOnlyColored, protectedColors);
         drainColorBucket(instantSorceryOrClassLevelOnlyColored, protectedColors);
         drainColorBucket(foretellOrInstantSorceryOnlyColored, protectedColors);
         drainColorBucket(disturbOrInstantSorceryOnlyColored, protectedColors);
         drainColorBucket(foretellSpellOnlyColored, protectedColors);
-        drainColorBucket(cumulativeUpkeepOnlyColored, protectedColors);
-        drainColorBucket(coloredCostOnlyMana, protectedColors);
         drainColorBucket(flashbackOnlyMana, protectedColors);
         drainColorBucket(graveyardOnlyMana, protectedColors);
         drainColorBucket(promotedGraveyardOnlyMana, protectedColors);
@@ -4658,13 +4089,7 @@ public class ManaPool {
         drainColorBucket(creatureAbilityOnlyMana, protectedColors);
         drainColorBucket(manaValueAtLeastFourOnlyMana, protectedColors);
         drainColorBucket(manaValueAtLeastFiveOrXOnlyMana, protectedColors);
-        drainColorBucket(xCostOnlyMana, protectedColors);
         drainColorBucket(creatureSpellManaValueAtLeastFourOrXOnlyMana, protectedColors);
-        drainColorBucket(faceDownSpellsOrTurnFaceUpMana, protectedColors);
-        drainColorBucket(faceDownSpellsOrTurnCreaturesFaceUpMana, protectedColors);
-        drainColorBucket(enchantmentOrRoomUnlockOrTurnFaceUpMana, protectedColors);
-        drainColorBucket(roomSpellsOrUnlocksMana, protectedColors);
-        drainColorBucket(turnPermanentsFaceUpMana, protectedColors);
 
         drainColorMap(subtypeSpellOrAbilityMana, protectedColors);
         drainColorMap(subtypeSetSpellOrAbilityMana, protectedColors);
@@ -4687,26 +4112,16 @@ public class ManaPool {
             myrOnlyColorless = 0;
             colorlessSubtypeSpellOrAbilityMana.clear();
             colorlessSpellOnlyColorless = 0;
-            kickedOrInstantSorceryOnlyColorless = 0;
             instantSorceryOnlyColorless = 0;
             instantSorceryOrClassLevelOnlyColorless = 0;
             foretellOrInstantSorceryOnlyColorless = 0;
             disturbOrInstantSorceryOnlyColorless = 0;
             foretellSpellOnlyColorless = 0;
-            xCostOnlyColorless = 0;
-            xSpellOnlyColorless = 0;
-            xCostOnlyMana.replaceAll((color, amount) -> 0);
             coloredSpellWithoutXOnlyColorless = 0;
-            coloredCostOnlyColorless = 0;
-            cumulativeUpkeepOnlyColorless = 0;
         }
         if (!protectedColors.contains(ManaColor.RED)) {
             restrictedRed = 0;
         }
-        if (!protectedColors.contains(ManaColor.GREEN)) {
-            kickedOnlyGreen = 0;
-        }
-        drainColorBucket(kickedOnlyMana, protectedColors);
 
         return totalBefore != getTotalAllMana();
     }
@@ -4771,13 +4186,9 @@ public class ManaPool {
                 amount += artifactOnlyColorless + artifactSpellOnlyColorless + artifactAbilityOnlyColorless + myrOnlyColorless
                         + powerstoneOnlyColorless + colorlessSpellOnlyColorless + instantSorceryOnlyColorless
                         + foretellOrInstantSorceryOnlyColorless + disturbOrInstantSorceryOnlyColorless
-                        + kickedOrInstantSorceryOnlyColorless
-                        + foretellSpellOnlyColorless + xCostOnlyColorless + coloredSpellWithoutXOnlyColorless
-                        + xSpellOnlyColorless
-                        + coloredCostOnlyColorless
+                        + foretellSpellOnlyColorless + coloredSpellWithoutXOnlyColorless
                         + instantSorceryOrClassLevelOnlyColorless
-                        + colorlessSubtypeSpellOrAbilityMana.values().stream().mapToInt(Integer::intValue).sum()
-                        + cumulativeUpkeepOnlyColorless;
+                        + colorlessSubtypeSpellOrAbilityMana.values().stream().mapToInt(Integer::intValue).sum();
             }
             amount += artifactOnlyMana.getOrDefault(color, 0);
             amount += artifactSpellOnlyMana.getOrDefault(color, 0);
@@ -4786,14 +4197,10 @@ public class ManaPool {
             if (color == ManaColor.RED) {
                 amount += restrictedRed;
             }
-            amount += color == ManaColor.GREEN ? kickedOnlyGreen : kickedOnlyMana.getOrDefault(color, 0);
-            amount += kickedOrInstantSorceryOnlyColored.getOrDefault(color, 0);
             amount += instantSorceryOnlyColored.getOrDefault(color, 0)
                     + foretellOrInstantSorceryOnlyColored.getOrDefault(color, 0);
             amount += instantSorceryOrClassLevelOnlyColored.getOrDefault(color, 0);
             amount += getForetellSpellOnlyColored(color);
-            amount += cumulativeUpkeepOnlyColored.getOrDefault(color, 0);
-            amount += coloredCostOnlyMana.getOrDefault(color, 0);
             amount += flashbackOnlyMana.getOrDefault(color, 0);
             amount += graveyardOnlyMana.getOrDefault(color, 0);
             amount += nonHandSpellOnlyMana.getOrDefault(color, 0);
@@ -4833,13 +4240,7 @@ public class ManaPool {
             amount += creatureAbilityOnlyMana.getOrDefault(color, 0);
             amount += manaValueAtLeastFourOnlyMana.getOrDefault(color, 0);
             amount += manaValueAtLeastFiveOrXOnlyMana.getOrDefault(color, 0);
-            amount += xCostOnlyMana.getOrDefault(color, 0);
             amount += creatureSpellManaValueAtLeastFourOrXOnlyMana.getOrDefault(color, 0);
-            amount += faceDownSpellsOrTurnFaceUpMana.getOrDefault(color, 0);
-            amount += faceDownSpellsOrTurnCreaturesFaceUpMana.getOrDefault(color, 0);
-            amount += enchantmentOrRoomUnlockOrTurnFaceUpMana.getOrDefault(color, 0);
-            amount += roomSpellsOrUnlocksMana.getOrDefault(color, 0);
-            amount += turnPermanentsFaceUpMana.getOrDefault(color, 0);
             amount += exiledSpellOnlyMana.getOrDefault(color, 0);
             amount += devoidSpellOnlyMana.getOrDefault(color, 0);
             map.put(color.getCode(), amount);
@@ -4862,8 +4263,6 @@ public class ManaPool {
                     + foretellOrInstantSorceryOnlyColored.getOrDefault(color, 0);
             amount += instantSorceryOrClassLevelOnlyColored.getOrDefault(color, 0);
             amount += getForetellSpellOnlyColored(color);
-            amount += cumulativeUpkeepOnlyColored.getOrDefault(color, 0);
-            amount += coloredCostOnlyMana.getOrDefault(color, 0);
             amount += flashbackOnlyMana.getOrDefault(color, 0);
             amount += graveyardOnlyMana.getOrDefault(color, 0);
             amount += nonHandSpellOnlyMana.getOrDefault(color, 0);
@@ -4872,8 +4271,6 @@ public class ManaPool {
             if (color == ManaColor.RED) {
                 amount += restrictedRed;
             }
-            amount += color == ManaColor.GREEN ? kickedOnlyGreen : kickedOnlyMana.getOrDefault(color, 0);
-            amount += kickedOrInstantSorceryOnlyColored.getOrDefault(color, 0);
             amount += artifactOnlyMana.getOrDefault(color, 0);
             amount += artifactSpellOnlyMana.getOrDefault(color, 0);
             amount += artifactAbilityOnlyMana.getOrDefault(color, 0);
@@ -4912,13 +4309,7 @@ public class ManaPool {
             amount += creatureAbilityOnlyMana.getOrDefault(color, 0);
             amount += manaValueAtLeastFourOnlyMana.getOrDefault(color, 0);
             amount += manaValueAtLeastFiveOrXOnlyMana.getOrDefault(color, 0);
-            amount += xCostOnlyMana.getOrDefault(color, 0);
             amount += creatureSpellManaValueAtLeastFourOrXOnlyMana.getOrDefault(color, 0);
-            amount += faceDownSpellsOrTurnFaceUpMana.getOrDefault(color, 0);
-            amount += faceDownSpellsOrTurnCreaturesFaceUpMana.getOrDefault(color, 0);
-            amount += enchantmentOrRoomUnlockOrTurnFaceUpMana.getOrDefault(color, 0);
-            amount += roomSpellsOrUnlocksMana.getOrDefault(color, 0);
-            amount += turnPermanentsFaceUpMana.getOrDefault(color, 0);
             for (EnumMap<ManaColor, Integer> colorMap : exiledCardOnlyMana.values()) {
                 amount += colorMap.getOrDefault(color, 0);
             }

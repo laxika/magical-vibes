@@ -44,7 +44,15 @@ public class ManaSpendRules {
      * payment may spend those units.
      */
     public Set<ManaRestriction> acceptedForSpell(GameData gameData, UUID playerId, Card spell) {
-        return acceptedFor(gameData, playerId, new ManaPaidFor.Spell(spell));
+        return acceptedForSpell(gameData, playerId, spell, false);
+    }
+
+    /**
+     * The restrictions among the mana units in {@code playerId}'s pool that casting {@code spell}, kicked when
+     * {@code kicked}, meets, so its payment may spend those units.
+     */
+    public Set<ManaRestriction> acceptedForSpell(GameData gameData, UUID playerId, Card spell, boolean kicked) {
+        return acceptedFor(gameData, playerId, ManaPaidFor.Spell.kicked(spell, kicked));
     }
 
     /** The restrictions among the mana units in {@code playerId}'s pool that a payment for {@code paidFor} meets. */
@@ -78,6 +86,11 @@ public class ManaSpendRules {
         return pool.setPaymentAcceptance(acceptedFor(gameData, playerId, pool, paidFor));
     }
 
+    /** Casting {@code card} face down: restrictions see only the face-down spell's characteristics (CR 708.4). */
+    public static ManaPaidFor.Spell faceDownSpell(Card card) {
+        return new ManaPaidFor.Spell(CastingPermissionService.faceDownSpellCharacteristics(card), true, false);
+    }
+
     /** A payment of {@code paidFor}'s kind that may spend the mana units of {@code playerId}'s pool it meets. */
     public ManaSpendContext contextFor(GameData gameData, UUID playerId, ManaPaidFor paidFor) {
         return ManaSpendContext.of(paidFor.purpose())
@@ -86,8 +99,10 @@ public class ManaSpendRules {
 
     /**
      * Whether mana carrying {@code restriction} may be spent on a payment by {@code playerId} for {@code paidFor}
-     * (CR 106.6). Spells and abilities are judged in full; any other payment only by its kind
-     * ({@link ManaPaymentPredicate#acceptsEvery}).
+     * (CR 106.6). Spells, abilities and special actions are judged in full; any other payment only by its kind
+     * ({@link ManaPaymentPredicate#acceptsEvery}). The shape of the cost being paid (it contains {X}, it is a
+     * cumulative upkeep cost) isn't known here: the pool judges it as the cost is paid
+     * ({@link ManaPaymentPredicate#acceptsCost}).
      */
     public boolean accepts(GameData gameData, UUID playerId, ManaRestriction restriction, ManaPaidFor paidFor) {
         if (!(restriction instanceof ManaRestriction.UnitRestriction unit)) {
@@ -96,6 +111,7 @@ public class ManaSpendRules {
         return switch (paidFor) {
             case ManaPaidFor.Spell ignored -> matches(gameData, playerId, unit.payments(), paidFor);
             case ManaPaidFor.Ability ignored -> matches(gameData, playerId, unit.payments(), paidFor);
+            case ManaPaidFor.SpecialAction ignored -> matches(gameData, playerId, unit.payments(), paidFor);
             default -> unit.payments().acceptsEvery(paidFor.purpose());
         };
     }
@@ -105,6 +121,8 @@ public class ManaSpendRules {
             case ManaPaymentPredicate.Spells spells -> paidFor instanceof ManaPaidFor.Spell spell
                     && (spells.spell() == null || predicateEvaluationService.matchesCardPredicate(spell.card(),
                     spells.spell(), null, gameData, playerId));
+            case ManaPaymentPredicate.FaceDownSpells ignored -> paidFor instanceof ManaPaidFor.Spell spell
+                    && spell.faceDown();
             case ManaPaymentPredicate.CommanderSpells ignored -> paidFor instanceof ManaPaidFor.Spell spell
                     && isOwnCommander(gameData, playerId, spell.card());
             case ManaPaymentPredicate.Abilities abilities -> paidFor instanceof ManaPaidFor.Ability ability
@@ -113,7 +131,20 @@ public class ManaSpendRules {
                     && predicateEvaluationService.matchesPermanentPredicate(gameData, ability.sourcePermanent(),
                     abilities.source()));
             case ManaPaymentPredicate.SpecialActions ignored -> paidFor instanceof ManaPaidFor.SpecialAction;
+            case ManaPaymentPredicate.TurnFaceUp turnFaceUp -> paidFor instanceof ManaPaidFor.SpecialAction action
+                    && action.kind() == ManaPaidFor.SpecialActionKind.TURN_FACE_UP
+                    && (turnFaceUp.costs() == null || turnFaceUp.costs().contains(action.faceUpCost()))
+                    && (turnFaceUp.permanent() == null || action.permanent() != null
+                    && predicateEvaluationService.matchesPermanentPredicate(gameData, action.permanent(),
+                    turnFaceUp.permanent()));
+            case ManaPaymentPredicate.UnlockDoors ignored -> paidFor instanceof ManaPaidFor.SpecialAction action
+                    && action.kind() == ManaPaidFor.SpecialActionKind.UNLOCK_DOOR;
             case ManaPaymentPredicate.ResolutionCosts ignored -> paidFor instanceof ManaPaidFor.ResolutionCost;
+            case ManaPaymentPredicate.KickedSpells ignored -> paidFor instanceof ManaPaidFor.Spell spell
+                    && spell.kicked();
+            case ManaPaymentPredicate.AllPayments ignored -> true;
+            case ManaPaymentPredicate.CostsWithX ignored -> false;
+            case ManaPaymentPredicate.CumulativeUpkeepCosts ignored -> false;
             case ManaPaymentPredicate.AnyOf anyOf -> anyOf.options().stream()
                     .anyMatch(option -> matches(gameData, playerId, option, paidFor));
             case ManaPaymentPredicate.Not not -> !matches(gameData, playerId, not.negated(), paidFor);

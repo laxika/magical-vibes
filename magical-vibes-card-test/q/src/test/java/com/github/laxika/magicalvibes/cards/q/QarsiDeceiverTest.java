@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -107,5 +108,37 @@ class QarsiDeceiverTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.turnFaceUp(player1, 1))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(disguised.isFaceDown()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Mana pays the morph cost of a cloaked card with morph")
+    void restrictedManaPaysCloakedCardsMorphCost() {
+        addCreatureReady(player1, new QarsiDeceiver());
+        Permanent cloaked = addCreatureReady(player1, new AinokSurvivalist());
+        cloaked.setFaceDownAsCloaked();
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.turnFaceUp(player1, 1);
+
+        assertThat(cloaked.isFaceDown()).isFalse();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("Mana can't pay the disguise cost of a cloaked card with disguise")
+    void restrictedManaCannotPayCloakedCardsDisguiseCost() {
+        addCreatureReady(player1, new QarsiDeceiver());
+        Permanent cloaked = addCreatureReady(player1, new ExitSpecialist());
+        cloaked.setFaceDownAsCloaked();
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        assertThatThrownBy(() -> harness.turnFaceUp(player1, 1))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(cloaked.isFaceDown()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).getFaceDownSpellsOrTurnFaceUpMana(ManaColor.COLORLESS))
+                .isEqualTo(1);
     }
 }

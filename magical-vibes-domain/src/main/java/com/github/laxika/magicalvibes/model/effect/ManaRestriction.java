@@ -12,10 +12,13 @@ import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardHasXInManaCostPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSupertypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
 import java.util.List;
@@ -68,6 +71,14 @@ public sealed interface ManaRestriction {
         /** The riders every unit of this mana carries. */
         default Set<ManaRider> riders() {
             return Set.of();
+        }
+
+        /**
+         * Whether this mana pays only colored and {C} symbols, never generic mana: not {X}, the generic half of a
+         * hybrid symbol, {S} or a legendary-source symbol (Jegantha, the Wellspring's rulings).
+         */
+        default boolean coloredSymbolsOnly() {
+            return false;
         }
 
         /** The restriction the units carry; restrictions that differ only in their riders share it. */
@@ -764,11 +775,11 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only on costs that contain {X} (Rosheen Meanderer). */
-    record XCosts() implements ManaRestriction {
+    /** Mana spendable only on costs that contain {X}, on any part of such a cost (Rosheen Meanderer). */
+    record XCosts() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addXCostOnlyColorless(amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.CostsWithX();
         }
 
         @Override
@@ -778,14 +789,10 @@ public sealed interface ManaRestriction {
     }
 
     /** Mana spendable only to cast spells with {X} in their mana costs (Anina, Natural Parallelist). */
-    record XSpellCosts() implements ManaRestriction {
+    record XSpellCosts() implements SpellRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            if (color == ManaColor.COLORLESS) {
-                pool.addXSpellOnlyColorless(amount);
-            } else {
-                pool.addXSpellOnlyMana(color, amount);
-            }
+        public CardPredicate spellPredicate() {
+            return new CardHasXInManaCostPredicate();
         }
 
         @Override
@@ -807,11 +814,11 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast kicked spells (Elfhame Druid). Stored in the kicked-only bucket. */
-    record KickedCosts() implements ManaRestriction {
+    /** Mana spendable only to cast kicked spells (Elfhame Druid). */
+    record KickedCosts() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addKickedOnlyMana(color, amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.KickedSpells();
         }
 
         @Override
@@ -820,11 +827,13 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast an instant or sorcery spell or a kicked spell. */
-    record KickedOrInstantSorceryCosts() implements ManaRestriction {
+    /** Mana spendable only to cast an instant or sorcery spell or a kicked spell (Volshe Tideturner). */
+    record KickedOrInstantSorceryCosts() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addKickedOrInstantSorceryOnlyMana(color, amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AnyOf(List.of(new ManaPaymentPredicate.KickedSpells(),
+                    new ManaPaymentPredicate.Spells(new CardAnyOfPredicate(List.of(
+                            new CardTypePredicate(CardType.INSTANT), new CardTypePredicate(CardType.SORCERY))))));
         }
 
         @Override
@@ -833,18 +842,11 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /**
-     * Mana spendable only to pay cumulative upkeep costs (Adarkar Unicorn, Snowfall). Colorless
-     * routes to the cumulative-upkeep-only colorless bucket; colored mana to the per-color bucket.
-     */
-    record CumulativeUpkeepCosts() implements ManaRestriction {
+    /** Mana spendable only to pay cumulative upkeep costs (Adarkar Unicorn, Snowfall). */
+    record CumulativeUpkeepCosts() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            if (color == ManaColor.COLORLESS) {
-                pool.addCumulativeUpkeepOnlyColorless(amount);
-            } else {
-                pool.addCumulativeUpkeepOnlyColored(color, amount);
-            }
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.CumulativeUpkeepCosts();
         }
 
         @Override
@@ -853,11 +855,16 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast face-down spells or turn creatures face up. */
-    record FaceDownSpellsOrTurnFaceUp() implements ManaRestriction {
+    /**
+     * "Spend this mana only to cast a face-down creature spell, pay a mana cost to turn a manifested creature face
+     * up, or pay a morph cost" (Qarsi Deceiver): not a disguise cost, nor a cloaked creature's mana cost.
+     */
+    record FaceDownSpellsOrTurnFaceUp() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addFaceDownSpellsOrTurnFaceUpMana(color, amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AnyOf(List.of(new ManaPaymentPredicate.FaceDownSpells(),
+                    new ManaPaymentPredicate.TurnFaceUp(Set.of(ManaPaidFor.FaceUpCost.MORPH,
+                            ManaPaidFor.FaceUpCost.MANIFESTED_MANA_COST), null)));
         }
 
         @Override
@@ -867,14 +874,14 @@ public sealed interface ManaRestriction {
     }
 
     /**
-     * Mana spendable only to cast face-down spells or to turn creatures face up, whichever way they were
-     * turned face down (morph, disguise, manifest, cloak) — Tin Street Gossip. Unlike
-     * {@link FaceDownSpellsOrTurnFaceUp}, which is limited to morph costs and manifested creatures' costs.
+     * "Spend this mana only to cast face-down spells or to turn creatures face up" (Tin Street Gossip), whichever way
+     * they were turned face down (morph, disguise, manifest, cloak).
      */
-    record FaceDownSpellsOrTurnCreaturesFaceUp() implements ManaRestriction {
+    record FaceDownSpellsOrTurnCreaturesFaceUp() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addFaceDownSpellsOrTurnCreaturesFaceUpMana(color, amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AnyOf(List.of(new ManaPaymentPredicate.FaceDownSpells(),
+                    new ManaPaymentPredicate.TurnFaceUp(null, new PermanentIsCreaturePredicate())));
         }
 
         @Override
@@ -882,6 +889,7 @@ public sealed interface ManaRestriction {
             return "face-down spells or turning creatures face up only";
         }
     }
+
     /** Mana spendable only to cast colored spells whose mana cost does not contain {X}. */
     record ColoredSpellsWithoutX() implements ManaRestriction {
         @Override
@@ -895,15 +903,19 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana that can't be spent to pay generic mana costs (Jegantha, the Wellspring). */
-    record ColoredCosts() implements ManaRestriction {
+    /**
+     * Mana that can't be spent to pay generic mana costs (Jegantha, the Wellspring): it may pay for anything, but only
+     * its colored and {C} symbols ({@link #coloredSymbolsOnly()}).
+     */
+    record ColoredCosts() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            if (color == ManaColor.COLORLESS) {
-                pool.addColoredCostOnlyColorless(amount);
-            } else {
-                pool.addColoredCostOnlyMana(color, amount);
-            }
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AllPayments();
+        }
+
+        @Override
+        public boolean coloredSymbolsOnly() {
+            return true;
         }
 
         @Override
@@ -912,11 +924,17 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast enchantment spells, unlock a Room door, or turn a permanent face up. */
-    record EnchantmentOrRoomUnlockOrTurnFaceUp() implements ManaRestriction {
+    /**
+     * "Spend this mana only to cast an enchantment spell, unlock a door, or turn a permanent face up" (Creeping
+     * Peeper).
+     */
+    record EnchantmentOrRoomUnlockOrTurnFaceUp() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addEnchantmentOrRoomUnlockOrTurnFaceUpMana(color, amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AnyOf(List.of(
+                    new ManaPaymentPredicate.Spells(new CardTypePredicate(CardType.ENCHANTMENT)),
+                    new ManaPaymentPredicate.UnlockDoors(),
+                    new ManaPaymentPredicate.TurnFaceUp(null, null)));
         }
 
         @Override
@@ -925,11 +943,13 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast Room spells or unlock Room doors. */
-    record RoomSpellsOrUnlocks() implements ManaRestriction {
+    /** "Spend this mana only to cast Room spells and unlock doors" (Smoky Lounge). */
+    record RoomSpellsOrUnlocks() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addRoomSpellsOrUnlocksMana(color, amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AnyOf(List.of(
+                    new ManaPaymentPredicate.Spells(new CardSubtypePredicate(CardSubtype.ROOM)),
+                    new ManaPaymentPredicate.UnlockDoors()));
         }
 
         @Override
@@ -938,11 +958,11 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to turn permanents face up. */
-    record TurnPermanentsFaceUp() implements ManaRestriction {
+    /** "Spend this mana only to turn permanents face up" (Overgrown Zealot). */
+    record TurnPermanentsFaceUp() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addTurnPermanentsFaceUpMana(color, amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.TurnFaceUp(null, null);
         }
 
         @Override

@@ -783,6 +783,49 @@ class ManaPoolTest {
         }
 
         @Test
+        @DisplayName("Mana restricted to costs of a shape pays a cost of that shape even while another payment is open")
+        void acceptsByCostShape() {
+            ManaPool pool = new ManaPool();
+            pool.setPaymentAcceptance(Set.of());
+            ManaSpendContext ability = ManaSpendContext.of(ManaSpendContext.Purpose.ABILITY);
+            ManaSpendContext.CostShape withX = new ManaSpendContext.CostShape(true, false);
+            ManaSpendContext.CostShape upkeep = new ManaSpendContext.CostShape(false, true);
+
+            assertThat(pool.accepts(ability, new ManaRestriction.XCosts())).isFalse();
+            assertThat(pool.accepts(ability.withCost(withX), new ManaRestriction.XCosts())).isTrue();
+            assertThat(pool.accepts(ability.withCost(withX), new ManaRestriction.CumulativeUpkeepCosts())).isFalse();
+            assertThat(pool.accepts(ManaSpendContext.of(ManaSpendContext.Purpose.RESOLUTION_COST).withCost(upkeep),
+                    new ManaRestriction.CumulativeUpkeepCosts())).isTrue();
+        }
+
+        @Test
+        @DisplayName("Kicked, {X}, cumulative upkeep and colored-cost mana are units left out of the plain totals")
+        void costShapeManaIsRestrictedUnits() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.KickedCosts().applyTo(pool, ManaColor.GREEN, 2);
+            new ManaRestriction.KickedOrInstantSorceryCosts().applyTo(pool, ManaColor.BLUE, 1);
+            new ManaRestriction.XCosts().applyTo(pool, ManaColor.COLORLESS, 4);
+            new ManaRestriction.XSpellCosts().applyTo(pool, ManaColor.GREEN, 1);
+            new ManaRestriction.CumulativeUpkeepCosts().applyTo(pool, ManaColor.COLORLESS, 1);
+            new ManaRestriction.ColoredCosts().applyTo(pool, ManaColor.WHITE, 1);
+
+            assertThat(pool.getTotal()).isZero();
+            assertThat(pool.getKickedOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+            assertThat(pool.getKickedOrInstantSorceryOnlyManaTotal()).isEqualTo(1);
+            assertThat(pool.getXCostOnlyColorless()).isEqualTo(4);
+            assertThat(pool.getXSpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+            assertThat(pool.getCumulativeUpkeepOnlyColorless()).isEqualTo(1);
+            assertThat(pool.getColoredCostOnlyMana(ManaColor.WHITE)).isEqualTo(1);
+            assertThat(pool.getTotalAllMana()).isEqualTo(10);
+
+            ManaPool copy = new ManaPool(pool);
+            pool.clear();
+
+            assertThat(copy.getXCostOnlyColorless()).isEqualTo(4);
+            assertThat(copy.getKickedOnlyManaTotal()).isEqualTo(2);
+        }
+
+        @Test
         @DisplayName("Lists the restrictions in the pool that accept every payment of a kind")
         void acceptedByEveryPurpose() {
             ManaPool pool = new ManaPool();
@@ -810,6 +853,40 @@ class ManaPoolTest {
             assertThat(pool.getSpellOnlyMana(ManaColor.RED)).isEqualTo(1);
             assertThat(pool.getSpellProhibitedMana(ManaColor.COLORLESS)).isZero();
             assertThat(pool.getPaymentAcceptance()).isNull();
+        }
+
+        @Test
+        @DisplayName("Face-down, Room and face-up mana are restricted units kept out of the plain totals")
+        void faceDownAndRoomManaAreRestrictedUnits() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.FaceDownSpellsOrTurnFaceUp().applyTo(pool, ManaColor.COLORLESS, 1);
+            new ManaRestriction.FaceDownSpellsOrTurnCreaturesFaceUp().applyTo(pool, ManaColor.RED, 1);
+            new ManaRestriction.EnchantmentOrRoomUnlockOrTurnFaceUp().applyTo(pool, ManaColor.BLUE, 1);
+            new ManaRestriction.RoomSpellsOrUnlocks().applyTo(pool, ManaColor.RED, 2);
+            new ManaRestriction.TurnPermanentsFaceUp().applyTo(pool, ManaColor.GREEN, 2);
+
+            assertThat(pool.get(ManaColor.RED)).isZero();
+            assertThat(pool.getFaceDownSpellsOrTurnFaceUpMana(ManaColor.COLORLESS)).isEqualTo(1);
+            assertThat(pool.getFaceDownSpellsOrTurnFaceUpMana(ManaColor.RED)).isEqualTo(1);
+            assertThat(pool.getEnchantmentOrRoomUnlockOrTurnFaceUpMana(ManaColor.BLUE)).isEqualTo(1);
+            assertThat(pool.getRoomSpellsOrUnlocksMana(ManaColor.RED)).isEqualTo(2);
+            assertThat(pool.getTurnPermanentsFaceUpManaTotal()).isEqualTo(2);
+            assertThat(pool.getTotalAllMana()).isEqualTo(7);
+            assertThat(new ManaPool(pool).getRoomSpellsOrUnlocksManaTotal()).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("A special action spends face-up-only mana only once the payment for turning face up is open")
+        void faceUpManaNeedsTheTurnFaceUpPayment() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.TurnPermanentsFaceUp().applyTo(pool, ManaColor.GREEN, 2);
+
+            assertThat(new ManaCost("{2}").canPayForSpecialAction(pool)).isFalse();
+
+            pool.setPaymentAcceptance(Set.of(new ManaRestriction.TurnPermanentsFaceUp()));
+            new ManaCost("{1}{G}").pay(pool, 0);
+
+            assertThat(pool.getTurnPermanentsFaceUpManaTotal()).isZero();
         }
 
         @Test

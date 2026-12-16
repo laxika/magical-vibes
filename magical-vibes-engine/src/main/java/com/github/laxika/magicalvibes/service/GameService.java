@@ -13,10 +13,12 @@ import com.github.laxika.magicalvibes.model.ForetellCast;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameStatus;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.LifeCastingCost;
 import com.github.laxika.magicalvibes.model.ManaActivation;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaymentIntent;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingManaActivation;
@@ -44,6 +46,7 @@ import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.ManaChoiceNarrowingService;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.combat.CombatService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -124,6 +127,8 @@ public class GameService {
 
     private final TurnFaceUpCopyService turnFaceUpCopyService;
 
+    private final ManaSpendRules manaSpendRules;
+
     @Autowired
     public GameService(GameQueryService gameQueryService, GameLogService gameLogService,
                        CombatService combatService, TurnProgressionService turnProgressionService,
@@ -138,7 +143,8 @@ public class GameService {
                        TriggeredAbilityQueueService triggeredAbilityQueueService,
                        CastingCostService castingCostService,
                        PotentialManaService potentialManaService,
-                       TurnFaceUpCopyService turnFaceUpCopyService) {
+                       TurnFaceUpCopyService turnFaceUpCopyService,
+                       ManaSpendRules manaSpendRules) {
         this.gameQueryService = gameQueryService;
         this.gameLogService = gameLogService;
         this.combatService = combatService;
@@ -160,6 +166,7 @@ public class GameService {
         this.castingCostService = castingCostService;
         this.potentialManaService = potentialManaService;
         this.turnFaceUpCopyService = turnFaceUpCopyService;
+        this.manaSpendRules = manaSpendRules;
     }
 
     /** Compatibility constructor for focused service tests that do not exercise morph reveals. */
@@ -173,7 +180,7 @@ public class GameService {
         this(gameQueryService, gameLogService, combatService, turnProgressionService,
                 interactionHandlerRegistry, spellCastingService, stackResolutionService,
                 abilityActivationService, mulliganService, gameOutcomeService, mutationCoordinator,
-                manaChoiceNarrowingService, null, null, null, null, null, null, null, null, null);
+                manaChoiceNarrowingService, null, null, null, null, null, null, null, null, null, null);
     }
 
     private boolean runAsActionIfNeeded(GameData gameData, Runnable action) {
@@ -626,10 +633,7 @@ public class GameService {
             ManaPool pool = gameData.playerManaPools.get(player.getId());
             ManaPool.SpecialActionManaState specialActionMana = pool != null
                     ? pool.promoteSpecialActionMana() : null;
-            ManaPool.EnchantmentOrRoomUnlockOrTurnFaceUpManaState restrictedMana = pool != null
-                    ? pool.promoteEnchantmentOrRoomUnlockOrTurnFaceUpMana() : null;
-            ManaPool.RoomSpellsOrUnlocksManaState roomMana = pool != null
-                    ? pool.promoteRoomSpellsOrUnlocksMana() : null;
+            openSpecialActionPayment(gameData, player.getId(), pool, ManaPaidFor.unlockDoor(room));
             try {
                 if (pool == null || !cost.canPay(pool)) {
                     throw new IllegalStateException("Not enough mana to unlock that Room door");
@@ -637,12 +641,6 @@ public class GameService {
                 spellCastingService.payManaCostWithPhyrexianAlternatives(
                         gameData, player.getId(), cost, pool, 0);
             } finally {
-                if (roomMana != null) {
-                    pool.restorePromotedRoomSpellsOrUnlocksMana(roomMana);
-                }
-                if (restrictedMana != null) {
-                    pool.restorePromotedEnchantmentOrRoomUnlockOrTurnFaceUpMana(restrictedMana);
-                }
                 if (specialActionMana != null) {
                     pool.restorePromotedSpecialActionMana(specialActionMana);
                 }
@@ -1211,13 +1209,8 @@ public class GameService {
                     pool = new ManaPool();
                 }
                 ManaPool.SpecialActionManaState specialActionMana = pool.promoteSpecialActionMana();
-                ManaPool.FaceDownSpellsOrTurnFaceUpManaState restrictedMana =
-                        restrictedManaPaysTurnFaceUp(permanent, !manifestedOrCloaked)
-                                ? pool.promoteFaceDownSpellsOrTurnFaceUpMana() : pool.promoteTurnCreaturesFaceUpMana();
-                ManaPool.EnchantmentOrRoomUnlockOrTurnFaceUpManaState enchantmentOrRoomUnlockOrTurnFaceUpMana =
-                        pool.promoteEnchantmentOrRoomUnlockOrTurnFaceUpMana();
-                ManaPool.TurnPermanentsFaceUpManaState turnPermanentsFaceUpMana =
-                        pool.promoteTurnPermanentsFaceUpMana();
+                openSpecialActionPayment(gameData, player.getId(), pool,
+                        ManaPaidFor.turnFaceUp(permanent, faceUpCost(permanent, !manifestedOrCloaked)));
                 try {
                     if (manifestedOrCloaked && cost.hasX() && xValue == null) {
                         // CR 107.3g: a card off the stack treats the {X} in its mana cost as 0, so a manifested or
@@ -1257,12 +1250,6 @@ public class GameService {
                     spellCastingService.payManaCostWithPhyrexianAlternatives(
                             gameData, player.getId(), cost, pool, effectiveXValue);
                 } finally {
-                    pool.restorePromotedTurnPermanentsFaceUpMana(turnPermanentsFaceUpMana);
-                    pool.restorePromotedEnchantmentOrRoomUnlockOrTurnFaceUpMana(
-                            enchantmentOrRoomUnlockOrTurnFaceUpMana);
-                    if (restrictedMana != null) {
-                        pool.restorePromotedFaceDownSpellsOrTurnFaceUpMana(restrictedMana);
-                    }
                     pool.restorePromotedSpecialActionMana(specialActionMana);
                 }
             }
@@ -1322,27 +1309,35 @@ public class GameService {
         ManaPool actualPool = gameData.playerManaPools.get(playerId);
         ManaPool pool = actualPool == null ? new ManaPool() : new ManaPool(actualPool);
         pool.promoteSpecialActionMana();
-        if (restrictedManaPaysTurnFaceUp(permanent, morphPayment)) {
-            pool.promoteFaceDownSpellsOrTurnFaceUpMana();
-        } else {
-            pool.promoteTurnCreaturesFaceUpMana();
-        }
-        pool.promoteEnchantmentOrRoomUnlockOrTurnFaceUpMana();
-        pool.promoteTurnPermanentsFaceUpMana();
+        openSpecialActionPayment(gameData, playerId, pool,
+                ManaPaidFor.turnFaceUp(permanent, faceUpCost(permanent, morphPayment)));
         return cost.canPay(pool, 0);
     }
 
     /**
-     * Whether mana restricted to face-down spells or turning face up by a morph cost (the narrow variant,
-     * not mana that may turn any creature face up) may pay the cost being used to turn
-     * this permanent face up. A morph cost qualifies unless the permanent is disguised; a manifested creature's
-     * mana cost qualifies; a cloaked creature's mana cost does not.
+     * Opens on {@code pool}, already opened for a special action by {@link ManaPool#promoteSpecialActionMana}, the
+     * payment for {@code action}, so restricted mana is judged against what the action is. Closing the special
+     * action's payment ({@link ManaPool#restorePromotedSpecialActionMana}) closes this one too.
      */
-    private boolean restrictedManaPaysTurnFaceUp(Permanent permanent, boolean payingMorphCost) {
-        if (permanent.isFaceDownWard()) {
-            return false;
+    private void openSpecialActionPayment(GameData gameData, UUID playerId, ManaPool pool,
+                                          ManaPaidFor.SpecialAction action) {
+        if (pool != null && manaSpendRules != null) {
+            manaSpendRules.openPayment(gameData, playerId, pool, action);
         }
-        return payingMorphCost || permanent.isManifested();
+    }
+
+    /**
+     * The cost paid to turn {@code permanent} face up: its morph or disguise cost when {@code payingFaceUpAbilityCost}
+     * (a cloaked or manifested card with morph or disguise may be turned face up for it, CR 701.58c, 701.58d),
+     * otherwise the mana cost of the manifested or cloaked card.
+     */
+    private static ManaPaidFor.FaceUpCost faceUpCost(Permanent permanent, boolean payingFaceUpAbilityCost) {
+        if (payingFaceUpAbilityCost) {
+            return permanent.isFaceDownWard() || permanent.getCard().hasKeyword(Keyword.DISGUISE)
+                    ? ManaPaidFor.FaceUpCost.DISGUISE : ManaPaidFor.FaceUpCost.MORPH;
+        }
+        return permanent.isCloaked()
+                ? ManaPaidFor.FaceUpCost.CLOAKED_MANA_COST : ManaPaidFor.FaceUpCost.MANIFESTED_MANA_COST;
     }
 
     /** Turns a targeted face-down creature face up without using its morph or disguise action. */

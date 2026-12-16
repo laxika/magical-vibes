@@ -218,7 +218,7 @@ public final class AnyColorManaChoiceSupport {
                     || effect.restriction() == ManaSpendRestriction.CREATURE_ABILITIES) {
                 manaPool.addCreatureAbilityOnlyMana(effectiveColor, amount);
             } else if (effect.restriction() == ManaSpendRestriction.KICKED_SPELLS) {
-                manaPool.addKickedOnlyMana(effectiveColor, amount);
+                new ManaRestriction.KickedCosts().applyTo(manaPool, effectiveColor, amount);
             } else if (effect.restriction() == ManaSpendRestriction.COMMANDER_ONLY) {
                 new ManaRestriction.CommanderSpells().applyTo(manaPool, effectiveColor, amount);
             } else if (effect.restriction() == ManaSpendRestriction.COMMANDER_COLOR_IDENTITY_WITH_ENTRY_COUNTERS) {

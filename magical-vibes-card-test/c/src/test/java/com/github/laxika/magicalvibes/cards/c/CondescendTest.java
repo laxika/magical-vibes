@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.a.AuriokChampion;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -233,7 +234,7 @@ class CondescendTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLUE, 3); // {U} + X=2
 
         harness.castCreature(player1, 0);
-        gd.playerManaPools.get(player1.getId()).addXCostOnlyColorless(2);
+        new ManaRestriction.XCosts().applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.COLORLESS, 2);
         harness.passPriority(player1);
         harness.castInstant(player2, 0, 2, champion.getId());
         harness.passBothPriorities();

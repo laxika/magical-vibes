@@ -182,6 +182,134 @@ class ManaSpendRulesTest {
         }
 
         @Test
+        @DisplayName("Face-down spell mana pays a face-down spell but not the same card cast face up")
+        void faceDownManaPaysOnlyFaceDownSpells() {
+            ManaRestriction faceDown = new ManaRestriction.FaceDownSpellsOrTurnCreaturesFaceUp();
+
+            assertThat(rules.accepts(gd, playerId, faceDown, new ManaPaidFor.Spell(spell, true, false))).isTrue();
+            assertThat(rules.accepts(gd, playerId, faceDown, new ManaPaidFor.Spell(spell))).isFalse();
+            assertThat(rules.accepts(gd, playerId, faceDown, activatedAbility)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Morph-and-manifest mana turns a permanent face up only for a morph cost or a manifested card's mana cost")
+        void morphManaPaysOnlyMorphAndManifestCosts() {
+            ManaRestriction morph = new ManaRestriction.FaceDownSpellsOrTurnFaceUp();
+            Permanent faceDown = new Permanent(new Card());
+
+            assertThat(rules.accepts(gd, playerId, morph,
+                    ManaPaidFor.turnFaceUp(faceDown, ManaPaidFor.FaceUpCost.MORPH))).isTrue();
+            assertThat(rules.accepts(gd, playerId, morph,
+                    ManaPaidFor.turnFaceUp(faceDown, ManaPaidFor.FaceUpCost.MANIFESTED_MANA_COST))).isTrue();
+            assertThat(rules.accepts(gd, playerId, morph,
+                    ManaPaidFor.turnFaceUp(faceDown, ManaPaidFor.FaceUpCost.DISGUISE))).isFalse();
+            assertThat(rules.accepts(gd, playerId, morph,
+                    ManaPaidFor.turnFaceUp(faceDown, ManaPaidFor.FaceUpCost.CLOAKED_MANA_COST))).isFalse();
+            assertThat(rules.accepts(gd, playerId, morph, ManaPaidFor.unlockDoor(faceDown))).isFalse();
+        }
+
+        @Test
+        @DisplayName("Turn-creatures-face-up mana turns a permanent face up only while it is a creature")
+        void creatureFaceUpManaNeedsACreature() {
+            ManaRestriction creatures = new ManaRestriction.FaceDownSpellsOrTurnCreaturesFaceUp();
+            Permanent creature = new Permanent(new Card());
+            Permanent noncreature = new Permanent(new Card());
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(creature), any())).thenReturn(true);
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(noncreature), any()))
+                    .thenReturn(false);
+
+            assertThat(rules.accepts(gd, playerId, creatures,
+                    ManaPaidFor.turnFaceUp(creature, ManaPaidFor.FaceUpCost.CLOAKED_MANA_COST))).isTrue();
+            assertThat(rules.accepts(gd, playerId, creatures,
+                    ManaPaidFor.turnFaceUp(noncreature, ManaPaidFor.FaceUpCost.DISGUISE))).isFalse();
+        }
+
+        @Test
+        @DisplayName("Room mana unlocks a door but doesn't turn a permanent face up or pay another special action")
+        void roomManaUnlocksDoors() {
+            ManaRestriction room = new ManaRestriction.RoomSpellsOrUnlocks();
+            Permanent permanent = new Permanent(new Card());
+
+            assertThat(rules.accepts(gd, playerId, room, ManaPaidFor.unlockDoor(permanent))).isTrue();
+            assertThat(rules.accepts(gd, playerId, room,
+                    ManaPaidFor.turnFaceUp(permanent, ManaPaidFor.FaceUpCost.MORPH))).isFalse();
+            assertThat(rules.accepts(gd, playerId, room, new ManaPaidFor.SpecialAction())).isFalse();
+        }
+
+        @Test
+        @DisplayName("Room mana pays a spell only when the spell is a Room")
+        void roomManaPaysRoomSpells() {
+            ManaRestriction room = new ManaRestriction.RoomSpellsOrUnlocks();
+            when(predicateEvaluationService.matchesCardPredicate(eq(spell), any(), any(), eq(gd), eq(playerId)))
+                    .thenReturn(true, false);
+
+            assertThat(rules.accepts(gd, playerId, room, new ManaPaidFor.Spell(spell))).isTrue();
+            assertThat(rules.accepts(gd, playerId, room, new ManaPaidFor.Spell(spell))).isFalse();
+        }
+
+        @Test
+        @DisplayName("Turn-face-up mana pays every face-up cost but no spell, door or other special action")
+        void turnFaceUpManaPaysOnlyTurningFaceUp() {
+            ManaRestriction faceUp = new ManaRestriction.TurnPermanentsFaceUp();
+            Permanent permanent = new Permanent(new Card());
+
+            for (ManaPaidFor.FaceUpCost cost : ManaPaidFor.FaceUpCost.values()) {
+                assertThat(rules.accepts(gd, playerId, faceUp, ManaPaidFor.turnFaceUp(permanent, cost))).isTrue();
+            }
+            assertThat(rules.accepts(gd, playerId, faceUp, ManaPaidFor.unlockDoor(permanent))).isFalse();
+            assertThat(rules.accepts(gd, playerId, faceUp, new ManaPaidFor.SpecialAction())).isFalse();
+            assertThat(rules.accepts(gd, playerId, faceUp, new ManaPaidFor.Spell(spell, true, false))).isFalse();
+        }
+
+        @Test
+        @DisplayName("Mana for any special action pays turning a permanent face up and unlocking a door")
+        void specialActionManaPaysEverySpecialAction() {
+            ManaRestriction notSpells = new ManaRestriction.SpellsProhibited();
+            Permanent permanent = new Permanent(new Card());
+
+            assertThat(rules.accepts(gd, playerId, notSpells,
+                    ManaPaidFor.turnFaceUp(permanent, ManaPaidFor.FaceUpCost.MORPH))).isTrue();
+            assertThat(rules.accepts(gd, playerId, notSpells, ManaPaidFor.unlockDoor(permanent))).isTrue();
+        }
+
+        @Test
+        @DisplayName("Kicked-only mana pays only for casting a kicked spell")
+        void kickedManaPaysOnlyKickedSpells() {
+            ManaRestriction kicked = new ManaRestriction.KickedCosts();
+
+            assertThat(rules.accepts(gd, playerId, kicked, ManaPaidFor.Spell.kicked(spell, true))).isTrue();
+            assertThat(rules.accepts(gd, playerId, kicked, new ManaPaidFor.Spell(spell))).isFalse();
+            assertThat(rules.accepts(gd, playerId, kicked, activatedAbility)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Kicked-or-instant-sorcery mana pays a kicked spell or an instant or sorcery spell")
+        void kickedOrInstantSorceryMana() {
+            ManaRestriction restriction = new ManaRestriction.KickedOrInstantSorceryCosts();
+            Card creature = new Card();
+            when(predicateEvaluationService.matchesCardPredicate(eq(spell), any(), any(), eq(gd), eq(playerId)))
+                    .thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicate(eq(creature), any(), any(), eq(gd), eq(playerId)))
+                    .thenReturn(false);
+
+            assertThat(rules.accepts(gd, playerId, restriction, new ManaPaidFor.Spell(spell))).isTrue();
+            assertThat(rules.accepts(gd, playerId, restriction, ManaPaidFor.Spell.kicked(creature, true))).isTrue();
+            assertThat(rules.accepts(gd, playerId, restriction, new ManaPaidFor.Spell(creature))).isFalse();
+            assertThat(rules.accepts(gd, playerId, restriction, activatedAbility)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Mana restricted by the cost's shape is left to the pool, except mana that may pay for anything")
+        void costShapeManaIsJudgedByThePool() {
+            assertThat(rules.accepts(gd, playerId, new ManaRestriction.XCosts(), activatedAbility)).isFalse();
+            assertThat(rules.accepts(gd, playerId, new ManaRestriction.CumulativeUpkeepCosts(),
+                    new ManaPaidFor.ResolutionCost())).isFalse();
+            assertThat(rules.accepts(gd, playerId, new ManaRestriction.ColoredCosts(), activatedAbility)).isTrue();
+            assertThat(rules.accepts(gd, playerId, new ManaRestriction.ColoredCosts(),
+                    new ManaPaidFor.ResolutionCost())).isTrue();
+        }
+
+        @Test
         @DisplayName("Opening a payment lets the pool spend exactly the restricted mana that payment accepts")
         void openPaymentSetsAcceptance() {
             new ManaRestriction.Spells().applyTo(pool, ManaColor.RED, 1);

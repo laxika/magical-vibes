@@ -47,7 +47,7 @@ public class ManaCost {
     private final int snowCost;
     private final int legendarySourceCost;
     private final int xSymbolCount;
-    /** When true, canPay/pay may spend cumulative-upkeep-only mana buckets. */
+    /** When true, this is a cumulative upkeep payment, which mana restricted to such costs may pay. */
     private final boolean cumulativeUpkeepPayment;
     /**
      * Set on a freshly parsed cost that is the value of an {X} ("unless its controller pays {X}"), so
@@ -620,7 +620,6 @@ public class ManaCost {
                 .acceptingIf(artifactContext, ManaSpendContext.Bucket.ARTIFACT)
                 .acceptingIf(myrContext, ManaSpendContext.Bucket.MYR)
                 .acceptingIf(restrictedRedContext, ManaSpendContext.Bucket.RESTRICTED_RED)
-                .acceptingIf(kickedOnlyGreenContext, ManaSpendContext.Bucket.KICKED)
                 .acceptingIf(instantSorceryOnlyColorlessContext, ManaSpendContext.Bucket.INSTANT_SORCERY)
                 .acceptingIf(creatureSpellOnlyContext, ManaSpendContext.Bucket.CREATURE_SPELL)
                 .acceptingIf(artifactAbilityOnlyContext, ManaSpendContext.Bucket.ARTIFACT_ABILITY)
@@ -628,14 +627,22 @@ public class ManaCost {
                 .acceptingIf(powerstoneContext, ManaSpendContext.Bucket.POWERSTONE)
                 .acceptingIf(colorlessSpellOrPermanentAbilityContext,
                         ManaSpendContext.Bucket.COLORLESS_SPELL_OR_PERMANENT_ABILITY)
-                .acceptingRestrictions(legacyRestrictions(legendarySpellOnlyContext, subtypeCreatureContext))
+                .acceptingRestrictions(legacyRestrictions(legendarySpellOnlyContext, subtypeCreatureContext,
+                        kickedOnlyGreenContext, instantSorceryOnlyColorlessContext))
                 .withSubtypes(subtypeSpellOrAbilityContext, subtypeSpellOnlyContext,
                         subtypeCreatureSourceSpellOrAbilityContext, subtypeOrPlaneswalkerSpellContext);
     }
 
     /** The mana-unit restrictions a payment described by the legacy flags accepts. */
-    private static Set<ManaRestriction> legacyRestrictions(boolean legendarySpell, Set<CardSubtype> subtypeCreature) {
+    private static Set<ManaRestriction> legacyRestrictions(boolean legendarySpell, Set<CardSubtype> subtypeCreature,
+                                                           boolean kickedSpell, boolean instantOrSorcerySpell) {
         Set<ManaRestriction> restrictions = new HashSet<>();
+        if (kickedSpell) {
+            restrictions.add(new ManaRestriction.KickedCosts());
+        }
+        if (kickedSpell || instantOrSorcerySpell) {
+            restrictions.add(new ManaRestriction.KickedOrInstantSorceryCosts());
+        }
         if (legendarySpell) {
             restrictions.add(new ManaRestriction.LegendarySpells());
         }
@@ -1579,6 +1586,7 @@ public class ManaCost {
      * needs last.
      */
     private Supplies supplies(ManaPool pool, Request request) {
+        ManaSpendContext context = request.context().withCost(costShape());
         boolean splitSnow = snowCost > 0 || pool.isSnowManaSpendableAsAnyColor();
         boolean splitLegendary = legendarySourceCost > 0;
         PlainSource source = request.plainSource();
@@ -1593,7 +1601,7 @@ public class ManaCost {
         for (Map.Entry<ManaUnit, Integer> entry : pool.getUnits().entrySet()) {
             ManaUnit unit = entry.getKey();
             if (!unit.isUnrestricted()) {
-                if (source == PlainSource.ALL && pool.accepts(request.context(), unit.restriction())) {
+                if (source == PlainSource.ALL && pool.accepts(context, unit.restriction())) {
                     addRestrictedUnit(pool, unit, entry.getValue(), firing, restrictedUnits);
                 }
                 continue;
@@ -1642,9 +1650,17 @@ public class ManaCost {
         });
         list.addAll(restrictedUnits);
         if (source == PlainSource.ALL) {
-            addRestrictedSupplies(pool, request.context(), list);
+            addRestrictedSupplies(pool, context, list);
         }
-        return new Supplies(list, hubCap, colorCaps, permissions(pool, request.context()));
+        return new Supplies(list, hubCap, colorCaps, permissions(pool, context));
+    }
+
+    /**
+     * The shape of this cost for mana restricted to costs of a shape: whether it contains {X} or is the value of an
+     * announced {X} ({@link #asAnnouncedXCost}), and whether it is a cumulative upkeep payment.
+     */
+    private ManaSpendContext.CostShape costShape() {
+        return new ManaSpendContext.CostShape(hasX() || paysAnnouncedX, cumulativeUpkeepPayment);
     }
 
     /** Spend rank of unrestricted mana: after every restricted mana the payment accepts. */
@@ -1656,11 +1672,17 @@ public class ManaCost {
      */
     private static int restrictionRank(ManaRestriction restriction) {
         return switch (restriction) {
+            case ManaRestriction.ColoredCosts ignored -> 0;
+            case ManaRestriction.CumulativeUpkeepCosts ignored -> 2;
             case ManaRestriction.SubtypeCreatureSpells ignored -> 4;
             case ManaRestriction.CommanderSpells ignored -> 5;
             case ManaRestriction.LegendarySpells ignored -> 12;
+            case ManaRestriction.XSpellCosts ignored -> 12;
             case ManaRestriction.PowerUpAbilities ignored -> 13;
             case ManaRestriction.LandAbilities ignored -> 14;
+            case ManaRestriction.KickedCosts ignored -> 26;
+            case ManaRestriction.KickedOrInstantSorceryCosts ignored -> 27;
+            case ManaRestriction.XCosts ignored -> 28;
             case ManaRestriction.Abilities ignored -> 30;
             case ManaRestriction.SpellsProhibited ignored -> 33;
             case ManaRestriction.Spells ignored -> 36;
@@ -1689,9 +1711,11 @@ public class ManaCost {
     private static void addRestrictedUnit(ManaPool pool, ManaUnit unit, int amount, Set<ManaRider> firing,
                                           List<ManaPaymentSolver.Supply> list) {
         int rank = ManaUnitStore.riderTier(unit, firing) * RIDER_TIER_RANK + restrictionRank(unit.restriction());
+        ManaPaymentSolver.Scope scope = unit.restriction() instanceof ManaRestriction.UnitRestriction restricted
+                && restricted.coloredSymbolsOnly()
+                ? ManaPaymentSolver.Scope.COLORED_SYMBOLS : ManaPaymentSolver.Scope.ANY;
         list.add(new ManaPaymentSolver.Supply(unit.color(), amount, false, unit.has(ManaSourceTrait.SNOW),
-                unit.has(ManaSourceTrait.LEGENDARY), ManaPaymentSolver.Scope.ANY, rank, null,
-                n -> pool.spend(unit, n)));
+                unit.has(ManaSourceTrait.LEGENDARY), scope, rank, null, n -> pool.spend(unit, n)));
     }
 
     private static Predicate<ManaUnit> plainUnits(ManaColor color, int riderTier, Set<ManaRider> firing,
@@ -1745,24 +1769,12 @@ public class ManaCost {
         }
     }
 
-    /**
-     * Adds the restricted mana the payment may spend, narrowest restriction first. Mana that can't pay generic
-     * costs (Jegantha) pays only colored and {C} symbols.
-     */
+    /** Adds the restricted mana the payment may spend, narrowest restriction first. */
     private void addRestrictedSupplies(ManaPool pool, ManaSpendContext context,
                                        List<ManaPaymentSolver.Supply> list) {
         ManaPaymentSolver.Scope any = ManaPaymentSolver.Scope.ANY;
-        addPerColor(list, 0, ManaPaymentSolver.Scope.COLORED_SYMBOLS, pool::getColoredCostOnlyMana,
-                pool::removeColoredCostOnlyMana);
-        addOne(list, ManaColor.COLORLESS, 0, ManaPaymentSolver.Scope.COLORED_SYMBOLS,
-                pool.getColoredCostOnlyColorless(), pool::removeColoredCostOnlyColorless);
         if (context.accepts(ManaSpendContext.Bucket.FLASHBACK)) {
             addPerColor(list, 1, any, pool::getFlashbackOnlyMana, pool::removeFlashbackOnlyMana);
-        }
-        if (cumulativeUpkeepPayment) {
-            addPerColor(list, 2, any, pool::getCumulativeUpkeepOnlyColored, pool::removeCumulativeUpkeepOnlyColored);
-            addOne(list, ManaColor.COLORLESS, 3, any, pool.getCumulativeUpkeepOnlyColorless(),
-                    pool::removeCumulativeUpkeepOnlyColorless);
         }
         Set<CardSubtype> spellOnly = context.subtypeSpellOnly();
         if (!spellOnly.isEmpty()) {
@@ -1830,13 +1842,6 @@ public class ManaCost {
         }
         if (context.accepts(ManaSpendContext.Bucket.RESTRICTED_RED)) {
             addOne(list, ManaColor.RED, 25, any, pool.getRestrictedRed(), pool::removeRestrictedRed);
-        }
-        if (context.accepts(ManaSpendContext.Bucket.KICKED)) {
-            addPerColor(list, 26, any, pool::getKickedOnlyMana, pool::removeKickedOnlyMana);
-        }
-        if (hasX() || paysAnnouncedX) {
-            addOne(list, ManaColor.COLORLESS, 27, any, pool.getXCostOnlyColorless(),
-                    pool::removeXCostOnlyColorless);
         }
         if (context.accepts(ManaSpendContext.Bucket.COLORLESS_SPELL_OR_PERMANENT_ABILITY) || hasColorlessCost()) {
             addOne(list, ManaColor.COLORLESS, 28, any, pool.getColorlessSpellOrPermanentAbilityMana(),

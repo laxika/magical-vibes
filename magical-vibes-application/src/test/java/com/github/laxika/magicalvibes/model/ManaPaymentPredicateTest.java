@@ -66,4 +66,50 @@ class ManaPaymentPredicateTest {
         assertThat(spellsOrSpecialActions.acceptsNone(Purpose.ABILITY)).isTrue();
         assertThat(new ManaPaymentPredicate.ResolutionCosts().acceptsEvery(Purpose.RESOLUTION_COST)).isTrue();
     }
+
+    @Test
+    @DisplayName("Costs with {X} are accepted by the shape of the cost being paid, whatever kind of payment it is")
+    void costsWithXJudgedByCostShape() {
+        ManaPaymentPredicate costsWithX = new ManaPaymentPredicate.CostsWithX();
+
+        assertThat(costsWithX.acceptsCost(new ManaSpendContext.CostShape(true, false))).isTrue();
+        assertThat(costsWithX.acceptsCost(ManaSpendContext.CostShape.NONE)).isFalse();
+        assertThat(costsWithX.acceptsEvery(Purpose.ABILITY)).isFalse();
+        assertThat(costsWithX.acceptsNone(Purpose.RESOLUTION_COST)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Cumulative upkeep costs are accepted only by a cumulative upkeep cost and never by a spell")
+    void cumulativeUpkeepCostsJudgedByCostShape() {
+        ManaPaymentPredicate upkeep = new ManaPaymentPredicate.CumulativeUpkeepCosts();
+
+        assertThat(upkeep.acceptsCost(new ManaSpendContext.CostShape(false, true))).isTrue();
+        assertThat(upkeep.acceptsCost(new ManaSpendContext.CostShape(true, false))).isFalse();
+        assertThat(upkeep.acceptsNone(Purpose.SPELL)).isTrue();
+        assertThat(upkeep.acceptsNone(Purpose.RESOLUTION_COST)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Kicked spells need the spell judged in full, and accept no payment that isn't a spell")
+    void kickedSpellsNeedTheSpell() {
+        ManaPaymentPredicate kicked = new ManaPaymentPredicate.KickedSpells();
+
+        assertThat(kicked.acceptsEvery(Purpose.SPELL)).isFalse();
+        assertThat(kicked.acceptsNone(Purpose.SPELL)).isFalse();
+        assertThat(kicked.acceptsNone(Purpose.ABILITY)).isTrue();
+        assertThat(kicked.acceptsCost(new ManaSpendContext.CostShape(true, true))).isFalse();
+    }
+
+    @Test
+    @DisplayName("All payments accepts every payment; an option about the cost's shape makes any-of accept that shape")
+    void allPaymentsAndAnyOfShape() {
+        assertThat(new ManaPaymentPredicate.AllPayments().acceptsEvery(Purpose.ABILITY)).isTrue();
+        ManaPaymentPredicate kickedOrX = new ManaPaymentPredicate.AnyOf(List.of(
+                new ManaPaymentPredicate.KickedSpells(), new ManaPaymentPredicate.CostsWithX()));
+
+        assertThat(kickedOrX.acceptsCost(new ManaSpendContext.CostShape(true, false))).isTrue();
+        assertThat(kickedOrX.acceptsCost(ManaSpendContext.CostShape.NONE)).isFalse();
+        assertThat(new ManaPaymentPredicate.Not(new ManaPaymentPredicate.CostsWithX())
+                .acceptsCost(ManaSpendContext.CostShape.NONE)).isFalse();
+    }
 }

@@ -141,3 +141,19 @@ before/after diffs), with the rules behaviour unchanged unless a bug is found (t
   call sites must say what they pay for); AwardRestrictedManaEffectHandler, AwardManaToActivePlayerEffectHandler,
   AddRestrictedManaWhenLandTapped add restricted mana without provenance; `getPersistentMana` counts only
   unrestricted units.
+- **Step 9.** Cost-shape family (15 stores, the two Volshe pool flags, `Bucket.KICKED`) are units. Kicked is judged by
+  ManaSpendRules from `ManaPaidFor.Spell.kicked`; {X} costs and cumulative upkeep by the pool from the `ManaCost`
+  (`ManaSpendContext.CostShape`, `ManaPaymentPredicate.acceptsCost`; predicates `AllPayments`, `KickedSpells`,
+  `CostsWithX`, `CumulativeUpkeepCosts`); Jegantha's mana is `UnitRestriction.coloredSymbolsOnly()` (solver
+  `Scope.COLORED_SYMBOLS`). Fixes: Jegantha's mana paid {S}/{L} (generic per its ruling); recolouring kept no
+  restriction (CR 106.6); the kicker payment skipped the unused spell-cost reduction when kicked mana was in the pool;
+  Volshe reads effective types; `getTotalAllMana` double-counted colorless X-spell mana. Follow-ups: legacy
+  `kickedOnlyGreenContext` parameter (step 13); kicked mana from any-colour choices has no provenance.
+- **Step 11.** `ManaPaidFor.Spell(card, faceDown)` (face-down characteristics, CR 708.4); `SpecialAction(kind
+  OTHER|TURN_FACE_UP|UNLOCK_DOOR, permanent, FaceUpCost MORPH|DISGUISE|MANIFESTED_MANA_COST|CLOAKED_MANA_COST)`;
+  predicates `FaceDownSpells`, `TurnFaceUp(costs, PermanentPredicate)`, `UnlockDoors`. The five face-down/Room
+  buckets are units. GameService opens SpecialAction payments for unlock and turn face up. Fixes: Qarsi Deceiver's
+  mana paid a cloaked card's disguise cost (CR 701.58d); face-down casts judged by face-down characteristics for every
+  unit restriction; Tin Street Gossip's face-up mana checks the permanent is a creature. Follow-ups: the non-hand
+  face-down path's other promotions and riders still read the real card (CR 708.4).
+  Merge note: `ManaPaidFor.Spell(card, faceDown, kicked)` (no two-argument constructor; `Spell.kicked(card, k)`).

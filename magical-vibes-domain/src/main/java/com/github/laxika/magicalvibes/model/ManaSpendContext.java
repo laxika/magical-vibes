@@ -26,6 +26,8 @@ import java.util.Set;
  * @param subtypeOrPlaneswalkerSpell          which "subtype or planeswalker spell" mana kinds apply
  * @param spending                            a permission to spend mana as though it were mana of any
  *                                            color or type for this payment (CR 609.4b)
+ * @param cost                                the shape of the cost being paid, which mana restricted to costs
+ *                                            of a shape is judged by
  */
 public record ManaSpendContext(Purpose purpose,
                                Card source,
@@ -35,11 +37,12 @@ public record ManaSpendContext(Purpose purpose,
                                Set<CardSubtype> subtypeSpellOnly,
                                Set<CardSubtype> subtypeCreatureSourceSpellOrAbility,
                                Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpell,
-                               AnyManaSpending spending) {
+                               AnyManaSpending spending,
+                               CostShape cost) {
 
     /** A payment with no restricted mana and no spending permission beyond the pool's own. */
     public static final ManaSpendContext NONE = new ManaSpendContext(Purpose.OTHER, null, Set.of(),
-            Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), AnyManaSpending.NONE);
+            Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), AnyManaSpending.NONE, CostShape.NONE);
 
     /** What kind of payment is being made. */
     public enum Purpose {
@@ -70,8 +73,6 @@ public record ManaSpendContext(Purpose purpose,
         POWERSTONE,
         /** Red mana for creature or artifact spells only (Geosurge). */
         RESTRICTED_RED,
-        /** Mana for kicked spells only. */
-        KICKED,
         /** Mana for instant and sorcery spells only. */
         INSTANT_SORCERY,
         /** Mana for creature spells only; with mana value four or more or {X}, also that bucket. */
@@ -82,6 +83,23 @@ public record ManaSpendContext(Purpose purpose,
         COLORLESS_SPELL_OR_PERMANENT_ABILITY,
         /** Mana for spells cast with flashback only. */
         FLASHBACK
+    }
+
+    /**
+     * The shape of the cost a payment pays, for mana restricted to costs of a shape.
+     *
+     * @param hasX             whether the cost contains {X}, chosen as 0 or not
+     * @param cumulativeUpkeep whether it is a cumulative upkeep cost (CR 702.24a)
+     */
+    public record CostShape(boolean hasX, boolean cumulativeUpkeep) {
+
+        /** A cost with no shape mana is restricted to. */
+        public static final CostShape NONE = new CostShape(false, false);
+
+        /** Whether this shape or {@code other} has each fact. */
+        public CostShape or(CostShape other) {
+            return new CostShape(hasX || other.hasX, cumulativeUpkeep || other.cumulativeUpkeep);
+        }
     }
 
     public ManaSpendContext {
@@ -95,6 +113,7 @@ public record ManaSpendContext(Purpose purpose,
         subtypeOrPlaneswalkerSpell = subtypeOrPlaneswalkerSpell == null ? Set.of()
                 : Set.copyOf(subtypeOrPlaneswalkerSpell);
         spending = spending == null ? AnyManaSpending.NONE : spending;
+        cost = cost == null ? CostShape.NONE : cost;
     }
 
     private static Set<CardSubtype> copyOf(Set<CardSubtype> subtypes) {
@@ -119,7 +138,7 @@ public record ManaSpendContext(Purpose purpose,
     /** This context for a payment of {@code newPurpose} for {@code newSource}. */
     public ManaSpendContext withPurpose(Purpose newPurpose, Card newSource) {
         return new ManaSpendContext(newPurpose, newSource, buckets, acceptedRestrictions, subtypeSpellOrAbility,
-                subtypeSpellOnly, subtypeCreatureSourceSpellOrAbility, subtypeOrPlaneswalkerSpell, spending);
+                subtypeSpellOnly, subtypeCreatureSourceSpellOrAbility, subtypeOrPlaneswalkerSpell, spending, cost);
     }
 
     /** Whether this payment may spend the mana of {@code bucket}. */
@@ -135,7 +154,7 @@ public record ManaSpendContext(Purpose purpose,
         EnumSet<Bucket> more = EnumSet.of(bucket);
         more.addAll(buckets);
         return new ManaSpendContext(purpose, source, more, acceptedRestrictions, subtypeSpellOrAbility,
-                subtypeSpellOnly, subtypeCreatureSourceSpellOrAbility, subtypeOrPlaneswalkerSpell, spending);
+                subtypeSpellOnly, subtypeCreatureSourceSpellOrAbility, subtypeOrPlaneswalkerSpell, spending, cost);
     }
 
     /** This context also accepting every one of {@code more}. */
@@ -160,7 +179,7 @@ public record ManaSpendContext(Purpose purpose,
         Set<ManaRestriction> more = new HashSet<>(acceptedRestrictions);
         more.addAll(restrictions);
         return new ManaSpendContext(purpose, source, buckets, more, subtypeSpellOrAbility,
-                subtypeSpellOnly, subtypeCreatureSourceSpellOrAbility, subtypeOrPlaneswalkerSpell, spending);
+                subtypeSpellOnly, subtypeCreatureSourceSpellOrAbility, subtypeOrPlaneswalkerSpell, spending, cost);
     }
 
     /** This context with the subtypes of the subtype-restricted mana kinds this payment may spend. */
@@ -168,12 +187,20 @@ public record ManaSpendContext(Purpose purpose,
                                          Set<CardSubtype> creatureSourceSpellOrAbility,
                                          Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> orPlaneswalkerSpell) {
         return new ManaSpendContext(purpose, source, buckets, acceptedRestrictions, spellOrAbility, spellOnly,
-                creatureSourceSpellOrAbility, orPlaneswalkerSpell, spending);
+                creatureSourceSpellOrAbility, orPlaneswalkerSpell, spending, cost);
+    }
+
+    /** This context paying a cost of {@code newCost}'s shape as well as its own. */
+    public ManaSpendContext withCost(CostShape newCost) {
+        CostShape combined = cost.or(newCost);
+        return combined.equals(cost) ? this : new ManaSpendContext(purpose, source, buckets, acceptedRestrictions,
+                subtypeSpellOrAbility, subtypeSpellOnly, subtypeCreatureSourceSpellOrAbility,
+                subtypeOrPlaneswalkerSpell, spending, combined);
     }
 
     /** This context with mana spendable as {@code newSpending} allows. */
     public ManaSpendContext withSpending(AnyManaSpending newSpending) {
         return new ManaSpendContext(purpose, source, buckets, acceptedRestrictions, subtypeSpellOrAbility,
-                subtypeSpellOnly, subtypeCreatureSourceSpellOrAbility, subtypeOrPlaneswalkerSpell, newSpending);
+                subtypeSpellOnly, subtypeCreatureSourceSpellOrAbility, subtypeOrPlaneswalkerSpell, newSpending, cost);
     }
 }

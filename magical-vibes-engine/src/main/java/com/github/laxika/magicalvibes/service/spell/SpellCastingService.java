@@ -364,14 +364,13 @@ public class SpellCastingService {
 
     // --- Helper records ---
 
-    private record ManaRestrictionFlags(boolean isArtifact, boolean isMyr, boolean hasRestrictedRedContext, boolean kickedOnlyGreen, boolean instantSorceryOnlyColorless, Set<ManaRestriction> acceptedRestrictions, Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnly, boolean manaValueAtLeastFour, Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext, Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext, Set<CardSubtype> subtypeSpellOnlyContext, boolean colorlessSpellOrPermanentAbilityContext) {
+    private record ManaRestrictionFlags(boolean isArtifact, boolean isMyr, boolean hasRestrictedRedContext, boolean instantSorceryOnlyColorless, Set<ManaRestriction> acceptedRestrictions, Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnly, boolean manaValueAtLeastFour, Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext, Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext, Set<CardSubtype> subtypeSpellOnlyContext, boolean colorlessSpellOrPermanentAbilityContext) {
         /** The payment for casting {@code card} with these flags, Powerstone mana included when {@code powerstone}. */
         ManaSpendContext toSpendContext(Card card, boolean powerstone) {
             return ManaSpendContext.spell(card)
                     .acceptingIf(isArtifact, ManaSpendContext.Bucket.ARTIFACT)
                     .acceptingIf(isMyr, ManaSpendContext.Bucket.MYR)
                     .acceptingIf(hasRestrictedRedContext, ManaSpendContext.Bucket.RESTRICTED_RED)
-                    .acceptingIf(kickedOnlyGreen, ManaSpendContext.Bucket.KICKED)
                     .acceptingIf(instantSorceryOnlyColorless, ManaSpendContext.Bucket.INSTANT_SORCERY)
                     .acceptingIf(creatureSpellOnly, ManaSpendContext.Bucket.CREATURE_SPELL)
                     .acceptingIf(manaValueAtLeastFour, ManaSpendContext.Bucket.MANA_VALUE_AT_LEAST_FOUR)
@@ -384,7 +383,7 @@ public class SpellCastingService {
         }
 
         boolean hasRestricted() {
-            return isArtifact || isMyr || hasRestrictedRedContext || kickedOnlyGreen || instantSorceryOnlyColorless || creatureSpellOnly || manaValueAtLeastFour
+            return isArtifact || isMyr || hasRestrictedRedContext || instantSorceryOnlyColorless || creatureSpellOnly || manaValueAtLeastFour
                     || !acceptedRestrictions.isEmpty()
                     || (subtypeSpellOrAbilityContext != null && !subtypeSpellOrAbilityContext.isEmpty())
                     || (subtypeSpellOnlyContext != null && !subtypeSpellOnlyContext.isEmpty())
@@ -2219,9 +2218,9 @@ public class SpellCastingService {
                 || subtypeSpellOrAbilityContext.contains(CardSubtype.EQUIPMENT)) {
             subtypeOrPlaneswalkerSpellContext.add(ManaRestriction.SubtypeOrPlaneswalkerSpells.auraOrEquipmentSpells());
         }
-        return new ManaRestrictionFlags(isArtifact, isMyr, hasRestrictedRedContext,
-                kicked && !card.hasKeyword(Keyword.BARGAIN), instantSorceryOnlyColorless,
-                manaSpendRules.acceptedForSpell(gameData, playerId, card), subtypeSpellOrAbilityContext,
+        return new ManaRestrictionFlags(isArtifact, isMyr, hasRestrictedRedContext, instantSorceryOnlyColorless,
+                manaSpendRules.acceptedForSpell(gameData, playerId, card, kicked && !card.hasKeyword(Keyword.BARGAIN)),
+                subtypeSpellOrAbilityContext,
                 creatureSpellOnly, manaValueAtLeastFour, subtypeOrPlaneswalkerSpellContext, subtypeCreatureContext,
                 subtypeSpellOnlyContext, colorlessSpellOrPermanentAbilityContext);
     }
@@ -3272,12 +3271,7 @@ public class SpellCastingService {
         ManaPool casterPool = gameData.playerManaPools.get(player.getId());
         boolean previousPermission = casterPool != null
                 && casterPool.isInstantSorceryOrClassLevelManaUsableForInstantSorcery();
-        boolean previousUnionKickedPermission = casterPool != null
-                && casterPool.isKickedOrInstantSorceryOnlyManaUsableForKickedSpell();
-        boolean previousUnionInstantPermission = casterPool != null
-                && casterPool.isKickedOrInstantSorceryOnlyManaUsableForInstantSorcery();
         boolean instantOrSorcery = false;
-        boolean bargainedFromHand = false;
         Set<ManaRider> previousFiringRiders = null;
         List<Card> hand = gameData.castingSourceCards(player.getId());
         if (hand != null && cardIndex >= 0 && cardIndex < hand.size()) {
@@ -3291,22 +3285,11 @@ public class SpellCastingService {
             if (casterPool != null) {
                 previousFiringRiders = manaSpendRules.spendFiringRidersFirst(gameData, player.getId(), candidate);
             }
-            bargainedFromHand = candidate.hasKeyword(Keyword.BARGAIN);
             if (candidate.getAdditionalCostPerExtraTarget() > 0 && targetIds != null
                     && targetIds.size() > 1 && candidate.getCastingCosts().stream()
                     .anyMatch(effect -> effect instanceof RepeatableAdditionalManaCost repeated
                             && repeated.multikicker())) {
                 kicked = true;
-            }
-        }
-        boolean kickedForManaRestriction = kicked && !bargainedFromHand;
-        if (casterPool != null && (kickedForManaRestriction || instantOrSorcery)) {
-            if (kickedForManaRestriction) {
-                casterPool.setKickedOrInstantSorceryOnlyManaUsableForInstantSorcery(false);
-                casterPool.setKickedOrInstantSorceryOnlyManaUsableForKickedSpell(true);
-            } else {
-                casterPool.setKickedOrInstantSorceryOnlyManaUsableForKickedSpell(false);
-                casterPool.setKickedOrInstantSorceryOnlyManaUsableForInstantSorcery(true);
             }
         }
         if (casterPool != null && instantOrSorcery) {
@@ -3362,8 +3345,6 @@ public class SpellCastingService {
             gameData.flashSurchargeCardId = null;
             if (casterPool != null) {
                 casterPool.setInstantSorceryOrClassLevelManaUsableForInstantSorcery(previousPermission);
-                casterPool.setKickedOrInstantSorceryOnlyManaUsableForKickedSpell(previousUnionKickedPermission);
-                casterPool.setKickedOrInstantSorceryOnlyManaUsableForInstantSorcery(previousUnionInstantPermission);
                 if (previousFiringRiders != null) {
                     casterPool.setFiringRiders(previousFiringRiders);
                 }
@@ -4312,13 +4293,7 @@ public class SpellCastingService {
                 && !sourceFreePlay && (modeXValue != 0 || !castingCostService.hasAlternativeZeroCostFromBattlefield(
                         gameData, playerId, castFace, castSourceZone))) {
             ManaPool modePool = new ManaPool(gameData.playerManaPools.get(playerId));
-            if (castFace.hasType(CardType.ENCHANTMENT)) {
-                modePool.promoteEnchantmentOrRoomUnlockOrTurnFaceUpMana();
-            }
-            if (castFace.hasType(CardType.ENCHANTMENT)
-                    && castFace.getSubtypes().contains(CardSubtype.ROOM)) {
-                modePool.promoteRoomSpellsOrUnlocksMana();
-            }
+            manaSpendRules.openPayment(gameData, playerId, modePool, new ManaPaidFor.Spell(castFace));
             ManaCost modeCost = gameData.manaCostOf(castFace);
             int modeAdditionalCost = castingCostService.getCastCostModifier(
                     gameData, playerId, castFace, modeXValue, null, kicked, collectEvidenceCostPaid);
@@ -4761,8 +4736,9 @@ public class SpellCastingService {
                                 cost, effectiveXValue, handAlternativeCostTargetIncrease,
                                 computeEmergeManaReduction(gameData, altCast, alternativeObjects.sacrifices()),
                                 sacrificedManaCost);
-                ManaPool.FaceDownSpellsOrTurnFaceUpManaState restrictedMana = card.getMorphCost() != null
-                        ? pool.promoteFaceDownSpellsOrTurnFaceUpMana() : null;
+                Set<ManaRestriction> previousAcceptance = card.getMorphCost() != null
+                        ? manaSpendRules.openPayment(gameData, playerId, pool, ManaSpendRules.faceDownSpell(card))
+                        : pool.getPaymentAcceptance();
                 boolean canPay;
                 try {
                     canPay = altCast.reduceManaBySacrificedManaCost()
@@ -4783,9 +4759,7 @@ public class SpellCastingService {
                     if (noncreatureMana != null) {
                         pool.restorePromotedNoncreatureSpellOnlyMana(noncreatureMana);
                     }
-                    if (restrictedMana != null) {
-                        pool.restorePromotedFaceDownSpellsOrTurnFaceUpMana(restrictedMana);
-                    }
+                    pool.setPaymentAcceptance(previousAcceptance);
                     if (coloredSpellWithoutXMana != null) {
                         pool.restorePromotedColoredSpellWithoutXOnlyMana(coloredSpellWithoutXMana);
                     }
@@ -4845,10 +4819,8 @@ public class SpellCastingService {
             ManaPool pool = gameData.playerManaPools.get(playerId);
             boolean manaValueAtLeastFiveOrX = gameData.manaValueOf(castFace) >= 5
                     || gameData.manaCostOf(castFace) != null && gameData.manaCostOf(castFace).hasX();
-            ManaPool.XSpellOnlyManaState xSpellOnlyMana =
-                    gameData.manaCostOf(castFace) != null && gameData.manaCostOf(castFace).hasX()
-                            && pool.getXSpellOnlyManaTotal() > 0
-                            ? pool.promoteXSpellOnlyMana() : null;
+            Set<ManaRestriction> previousAcceptance = manaSpendRules.openPayment(gameData, playerId, pool,
+                    ManaPaidFor.Spell.kicked(castFace, kicked && !castFace.hasKeyword(Keyword.BARGAIN)));
             ManaPool.ManaValueAtLeastFiveOrXSpellManaState manaValueAtLeastFiveOrXMana =
                     manaValueAtLeastFiveOrX && pool.getManaValueAtLeastFiveOrXOnlyManaTotal() > 0
                             ? pool.promoteManaValueAtLeastFiveOrXOnlyMana() : null;
@@ -5002,9 +4974,7 @@ public class SpellCastingService {
                 if (manaValueAtLeastFiveOrXMana != null) {
                     pool.restorePromotedManaValueAtLeastFiveOrXOnlyMana(manaValueAtLeastFiveOrXMana);
                 }
-                if (xSpellOnlyMana != null) {
-                    pool.restorePromotedXSpellOnlyMana(xSpellOnlyMana);
-                }
+                pool.setPaymentAcceptance(previousAcceptance);
                 if (noncreatureMana != null) {
                     pool.restorePromotedNoncreatureSpellOnlyMana(noncreatureMana);
                 }
@@ -13639,8 +13609,6 @@ public class SpellCastingService {
                 ? castingCostService.getCastCostModifier(gameData, playerId, card, effectiveXValue, sourceZone)
                 - castingCostService.getCastCostModifierForFaceDownSpell(gameData, playerId, card, sourceZone)
                 : 0;
-        ManaPool.FaceDownSpellsOrTurnFaceUpManaState faceDownMana = castFaceDown
-                ? pool.promoteFaceDownSpellsOrTurnFaceUpMana() : null;
         SpellManaPayment payment;
         ManaPayment unitsSpent;
         // A {C} symbol can be paid only with colorless mana (CR 107.4c), so an any-color permission
@@ -13656,12 +13624,9 @@ public class SpellCastingService {
             }
             payment = computeSpellManaPayment(gameData, playerId, card, effectiveXValue, convokeContributions,
                     null, false, faceDownCostAdjustment, 0, 0, additionalManaCost, "", sourceZone,
-                    anyManaType && !anyColorForColoredSymbols, false, replacementManaCost);
+                    anyManaType && !anyColorForColoredSymbols, false, replacementManaCost, List.of(), castFaceDown);
         } finally {
             pool.setAllManaSpendableAsAnyColor(existingAnyColorPermission);
-            if (faceDownMana != null) {
-                pool.restorePromotedFaceDownSpellsOrTurnFaceUpMana(faceDownMana);
-            }
             unitsSpent = pool.endSpendLog();
         }
         notifyTaxPayment(gameData, playerId, card, effectiveXValue, sourceZone, false, false);
@@ -13906,27 +13871,31 @@ public class SpellCastingService {
                                         String escalateManaSuffix, Zone sourceZone,
                                         boolean anyManaType, boolean collectEvidenceCostPaid,
                                         String replacementManaCost, List<UUID> castTargetIds) {
+        return computeSpellManaPayment(gameData, playerId, card, effectiveXValue, convokeContributions,
+                phyrexianLifeCount, kicked, extraCostReduction, targetingTax, additionalGenericCost,
+                additionalManaCost, escalateManaSuffix, sourceZone, anyManaType, collectEvidenceCostPaid,
+                replacementManaCost, castTargetIds, false);
+    }
+
+    /** As the overload above, for a spell cast face down when {@code castFaceDown} (CR 708.4). */
+    private SpellManaPayment computeSpellManaPayment(GameData gameData, UUID playerId, Card card, int effectiveXValue,
+                                        List<ManaColor> convokeContributions, Integer phyrexianLifeCount,
+                                        boolean kicked, int extraCostReduction, int targetingTax,
+                                        int additionalGenericCost, String additionalManaCost,
+                                        String escalateManaSuffix, Zone sourceZone,
+                                        boolean anyManaType, boolean collectEvidenceCostPaid,
+                                        String replacementManaCost, List<UUID> castTargetIds, boolean castFaceDown) {
         ManaPool pool = gameData.playerManaPools.get(playerId);
         boolean previousClassPermission = pool.isInstantSorceryOrClassLevelManaUsableForInstantSorcery();
-        boolean previousUnionKickedPermission =
-                pool.isKickedOrInstantSorceryOnlyManaUsableForKickedSpell();
-        boolean previousUnionInstantPermission =
-                pool.isKickedOrInstantSorceryOnlyManaUsableForInstantSorcery();
         pool.setInstantSorceryOrClassLevelManaUsableForInstantSorcery(card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY));
-        if (kicked) {
-            pool.setKickedOrInstantSorceryOnlyManaUsableForInstantSorcery(false);
-            pool.setKickedOrInstantSorceryOnlyManaUsableForKickedSpell(true);
-        } else if (card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY)) {
-            pool.setKickedOrInstantSorceryOnlyManaUsableForKickedSpell(false);
-            pool.setKickedOrInstantSorceryOnlyManaUsableForInstantSorcery(true);
-        }
         Set<ManaRider> previousFiringRiders = manaSpendRules.spendFiringRidersFirst(gameData, playerId, card);
         final Zone effectiveSourceZone = playerId.equals(gameData.commandCastPlayerId) ? Zone.COMMAND : sourceZone;
         ManaPool.InstantSorceryOrSubtypeSpellManaState seanceBoardMana = isSeanceBoardSpell(gameData, playerId, card)
                 ? pool.promoteInstantSorceryOrSubtypeSpellOnlyMana(SEANCE_BOARD_SUBTYPES) : null;
         // Every payment made for this spell may spend the restricted mana units it meets.
         Set<ManaRestriction> previousAcceptance = manaSpendRules.openPayment(gameData, playerId, pool,
-                new ManaPaidFor.Spell(card));
+                castFaceDown ? ManaSpendRules.faceDownSpell(card)
+                        : ManaPaidFor.Spell.kicked(card, kicked && !card.hasKeyword(Keyword.BARGAIN)));
         ManaPool.NonHandSpellOnlyManaState nonHandMana = effectiveSourceZone != null && effectiveSourceZone != Zone.HAND
                 ? pool.promoteNonHandSpellOnlyMana() : null;
         ManaPool.NonOwnedSpellOnlyManaState nonOwnedMana = card.getOwnerId() != null
@@ -13950,20 +13919,8 @@ public class SpellCastingService {
         ManaPool.CreatureOrEnchantmentSpellManaState creatureOrEnchantmentMana = creatureOrEnchantment
                 ? pool.promoteCreatureOrEnchantmentSpellOnlyMana()
                 : null;
-        ManaPool.EnchantmentOrRoomUnlockOrTurnFaceUpManaState enchantmentOrRoomUnlockOrTurnFaceUpMana =
-                card.hasType(CardType.ENCHANTMENT)
-                        ? pool.promoteEnchantmentOrRoomUnlockOrTurnFaceUpMana() : null;
-        ManaPool.RoomSpellsOrUnlocksManaState roomSpellsOrUnlocksMana =
-                card.hasType(CardType.ENCHANTMENT)
-                        && card.getSubtypes().contains(CardSubtype.ROOM)
-                        ? pool.promoteRoomSpellsOrUnlocksMana() : null;
         boolean manaValueAtLeastFiveOrX = gameData.manaValueOf(card) >= 5
                 || gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX();
-        ManaPool.XSpellOnlyManaState xSpellOnlyMana =
-                gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX()
-                        && pool.getXSpellOnlyManaTotal() > 0
-                        ? pool.promoteXSpellOnlyMana()
-                        : null;
         ManaPool.ManaValueAtLeastFiveOrXSpellManaState manaValueAtLeastFiveOrXMana =
                 manaValueAtLeastFiveOrX && pool.getManaValueAtLeastFiveOrXOnlyManaTotal() > 0
                         ? pool.promoteManaValueAtLeastFiveOrXOnlyMana()
@@ -14059,8 +14016,6 @@ public class SpellCastingService {
                 pool.setAllManaSpendableAsAnyColor(false);
             }
             pool.setInstantSorceryOrClassLevelManaUsableForInstantSorcery(previousClassPermission);
-            pool.setKickedOrInstantSorceryOnlyManaUsableForKickedSpell(previousUnionKickedPermission);
-            pool.setKickedOrInstantSorceryOnlyManaUsableForInstantSorcery(previousUnionInstantPermission);
             pool.setFiringRiders(previousFiringRiders);
             if (exactlyThreeColorMana != null) {
                 pool.restorePromotedExactlyThreeColorSpellOnlyMana(exactlyThreeColorMana);
@@ -14068,21 +14023,11 @@ public class SpellCastingService {
             if (manaValueAtLeastFiveOrXMana != null) {
                 pool.restorePromotedManaValueAtLeastFiveOrXOnlyMana(manaValueAtLeastFiveOrXMana);
             }
-            if (xSpellOnlyMana != null) {
-                pool.restorePromotedXSpellOnlyMana(xSpellOnlyMana);
-            }
             if (noncreatureMana != null) {
                 pool.restorePromotedNoncreatureSpellOnlyMana(noncreatureMana);
             }
             if (creatureOrEnchantmentMana != null) {
                 pool.restorePromotedCreatureOrEnchantmentSpellOnlyMana(creatureOrEnchantmentMana);
-            }
-            if (roomSpellsOrUnlocksMana != null) {
-                pool.restorePromotedRoomSpellsOrUnlocksMana(roomSpellsOrUnlocksMana);
-            }
-            if (enchantmentOrRoomUnlockOrTurnFaceUpMana != null) {
-                pool.restorePromotedEnchantmentOrRoomUnlockOrTurnFaceUpMana(
-                        enchantmentOrRoomUnlockOrTurnFaceUpMana);
             }
             if (subtypeOrLegendaryMana != null) {
                 pool.restorePromotedSubtypeOrLegendaryCreatureMana(subtypeOrLegendaryMana);
@@ -15378,12 +15323,8 @@ public class SpellCastingService {
             }
             ManaPool pool = gameData.playerManaPools.get(playerId);
             int before = pool.getTotalAllMana();
-            boolean previousUnionKickedPermission =
-                    pool.isKickedOrInstantSorceryOnlyManaUsableForKickedSpell();
-            boolean previousUnionInstantPermission =
-                    pool.isKickedOrInstantSorceryOnlyManaUsableForInstantSorcery();
-            pool.setKickedOrInstantSorceryOnlyManaUsableForInstantSorcery(false);
-            pool.setKickedOrInstantSorceryOnlyManaUsableForKickedSpell(true);
+            Set<ManaRestriction> previousAcceptance = manaSpendRules.openPayment(gameData, playerId, pool,
+                    ManaPaidFor.Spell.kicked(card, true));
             ManaPool.MulticoloredSpellManaState multicoloredMana =
                     gameQueryService.getEffectiveCardColors(gameData, card).size() >= 2
                             ? pool.promoteMulticoloredSpellOnlyMana() : null;
@@ -15403,11 +15344,6 @@ public class SpellCastingService {
                     }
                     kickerCost.pay(pool, xValue, kickerEffect.xColorRestrictions(), 0,
                             kickerEffect.xUsesEachColorAtMostOnce());
-                } else if (pool.getKickedOnlyManaTotal() > 0) {
-                    if (!kickerCost.canPay(pool, xValue, false, false, false, true)) {
-                        throw new IllegalStateException("Not enough mana to pay kicker cost");
-                    }
-                    kickerCost.pay(pool, xValue, false, false, false, true);
                 } else if (!kickerCost.hasX() && gameData.unusedSpellCostReduction > 0) {
                     int unusedReduction = gameData.unusedSpellCostReduction;
                     if (!kickerCost.canPayWithAdditionalGenericCost(pool, 0, -unusedReduction)) {
@@ -15421,8 +15357,7 @@ public class SpellCastingService {
                     kickerCost.pay(pool, xValue);
                 }
             } finally {
-                pool.setKickedOrInstantSorceryOnlyManaUsableForKickedSpell(previousUnionKickedPermission);
-                pool.setKickedOrInstantSorceryOnlyManaUsableForInstantSorcery(previousUnionInstantPermission);
+                pool.setPaymentAcceptance(previousAcceptance);
                 if (multicoloredMana != null) {
                     pool.restorePromotedMulticoloredSpellOnlyMana(multicoloredMana);
                 }
@@ -16881,8 +16816,9 @@ public class SpellCastingService {
         int alternateCostModifier = card.getMorphCost() != null ? targetCostIncrease
                 : alternativeManaCostModifier(gameData, playerId, card, altCast, paidManaCost, cost, xValue,
                         targetCostIncrease, emergeReduction, sacrificedManaCost);
-        ManaPool.FaceDownSpellsOrTurnFaceUpManaState restrictedMana = card.getMorphCost() != null
-                ? pool.promoteFaceDownSpellsOrTurnFaceUpMana() : null;
+        Set<ManaRestriction> previousAcceptance = card.getMorphCost() != null
+                ? manaSpendRules.openPayment(gameData, playerId, pool, ManaSpendRules.faceDownSpell(card))
+                : pool.getPaymentAcceptance();
         ManaPool.MulticoloredSpellManaState multicoloredMana =
                 gameQueryService.getEffectiveCardColors(gameData, card).size() >= 2
                         ? pool.promoteMulticoloredSpellOnlyMana() : null;
@@ -16906,9 +16842,7 @@ public class SpellCastingService {
                 }
             }
         } finally {
-            if (restrictedMana != null) {
-                pool.restorePromotedFaceDownSpellsOrTurnFaceUpMana(restrictedMana);
-            }
+            pool.setPaymentAcceptance(previousAcceptance);
             if (multicoloredMana != null) {
                 pool.restorePromotedMulticoloredSpellOnlyMana(multicoloredMana);
             }

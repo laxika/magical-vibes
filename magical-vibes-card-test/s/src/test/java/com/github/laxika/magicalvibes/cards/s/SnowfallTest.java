@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.p.Piracy;
 import com.github.laxika.magicalvibes.cards.q.QuicksilverFountain;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -166,7 +167,8 @@ class SnowfallTest extends BaseCardTest {
         assertThat(snowfall.getCounterCount(CounterType.AGE)).isEqualTo(1);
 
         // Mana empties between steps — inject CU-only blue as Snowfall's Island trigger would.
-        gd.playerManaPools.get(player1.getId()).addCumulativeUpkeepOnlyColored(ManaColor.BLUE, 1);
+        new ManaRestriction.CumulativeUpkeepCosts()
+                .applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.BLUE, 1);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(snowfall);
@@ -206,13 +208,15 @@ class SnowfallTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        gd.playerManaPools.get(player1.getId()).addCumulativeUpkeepOnlyColored(ManaColor.BLUE, 1);
+        new ManaRestriction.CumulativeUpkeepCosts()
+                .applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.BLUE, 1);
         harness.handleMayAbilityChosen(player1, true);
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         assertThat(snowfall.getCounterCount(CounterType.AGE)).isEqualTo(2);
-        gd.playerManaPools.get(player1.getId()).addCumulativeUpkeepOnlyColored(ManaColor.BLUE, 2);
+        new ManaRestriction.CumulativeUpkeepCosts()
+                .applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.BLUE, 2);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(snowfall);

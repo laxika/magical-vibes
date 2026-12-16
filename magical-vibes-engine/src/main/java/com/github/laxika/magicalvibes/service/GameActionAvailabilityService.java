@@ -613,14 +613,10 @@ public class GameActionAvailabilityService {
             pool.promoteBlueCreatureSpellOnlyMana();
         }
         boolean instantOrSorcery = card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY);
-        if (instantOrSorcery
-                && (!pool.isInstantSorceryOrClassLevelManaUsableForInstantSorcery()
-                || pool.getKickedOrInstantSorceryOnlyManaTotal() > 0)) {
+        if (instantOrSorcery && !pool.isInstantSorceryOrClassLevelManaUsableForInstantSorcery()) {
             pool = pool instanceof VirtualManaPool virtual
                     ? new VirtualManaPool(virtual) : new ManaPool(pool);
             pool.setInstantSorceryOrClassLevelManaUsableForInstantSorcery(true);
-            pool.setKickedOrInstantSorceryOnlyManaUsableForKickedSpell(false);
-            pool.setKickedOrInstantSorceryOnlyManaUsableForInstantSorcery(true);
         }
         if (card.getCastingOption(ForetellCast.class).isPresent()
                 && pool.getForetellSpellOnlyManaTotal() > 0) {
@@ -726,20 +722,9 @@ public class GameActionAvailabilityService {
                     : new ManaPool(pool);
             pool.promoteCreatureOrEnchantmentSpellOnlyMana();
         }
-        if (card.hasType(CardType.ENCHANTMENT)
-                && pool.getEnchantmentOrRoomUnlockOrTurnFaceUpManaTotal() > 0) {
-            pool = pool instanceof VirtualManaPool virtual
-                    ? new VirtualManaPool(virtual)
-                    : new ManaPool(pool);
-            pool.promoteEnchantmentOrRoomUnlockOrTurnFaceUpMana();
-        }
-        if (card.hasType(CardType.ENCHANTMENT)
-                && card.getSubtypes().contains(CardSubtype.ROOM)
-                && pool.getRoomSpellsOrUnlocksManaTotal() > 0) {
-            pool = pool instanceof VirtualManaPool virtual
-                    ? new VirtualManaPool(virtual)
-                    : new ManaPool(pool);
-            pool.promoteRoomSpellsOrUnlocksMana();
+        if (pool.getPaymentAcceptance() == null && !pool.getUnitRestrictions().isEmpty()) {
+            pool = pool instanceof VirtualManaPool virtual ? new VirtualManaPool(virtual) : new ManaPool(pool);
+            manaSpendRules.openPayment(gameData, playerId, pool, new ManaPaidFor.Spell(card));
         }
         ManaCost ownManaCost = gameData.manaCostOf(card);
         if ((gameData.manaValueOf(card) >= 5
@@ -755,7 +740,8 @@ public class GameActionAvailabilityService {
             pool = pool instanceof VirtualManaPool virtual
                     ? new VirtualManaPool(virtual)
                     : new ManaPool(pool);
-            pool.promoteXSpellOnlyMana();
+            manaSpendRules.openPayment(gameData, playerId, pool,
+                    ManaPaidFor.Spell.kicked(card, gameData.kickerOf(card) != null));
         }
         boolean landPlayable = card.hasType(CardType.LAND)
                 && ctx.isActivePlayer()
@@ -963,17 +949,9 @@ public class GameActionAvailabilityService {
         }
 
         ManaPool paymentPool = pool;
-        boolean hasKickedOrInstantSorceryMana = pool.getKickedOrInstantSorceryOnlyManaTotal() > 0;
-        if ((isColoredSpellWithoutX(gameData, card) && pool.getColoredSpellWithoutXOnlyColorless() > 0)
-                || hasKickedOrInstantSorceryMana) {
+        if (isColoredSpellWithoutX(gameData, card) && pool.getColoredSpellWithoutXOnlyColorless() > 0) {
             paymentPool = new ManaPool(pool);
-            if (isColoredSpellWithoutX(gameData, card) && pool.getColoredSpellWithoutXOnlyColorless() > 0) {
-                paymentPool.promoteColoredSpellWithoutXOnlyMana();
-            }
-            if (hasKickedOrInstantSorceryMana) {
-                paymentPool.setKickedOrInstantSorceryOnlyManaUsableForInstantSorcery(false);
-                paymentPool.setKickedOrInstantSorceryOnlyManaUsableForKickedSpell(true);
-            }
+            paymentPool.promoteColoredSpellWithoutXOnlyMana();
         }
         if (isSeanceBoardSpell(gameData, playerId, card)
                 && paymentPool.getInstantSorceryOrSubtypeSpellOnlyManaTotal(SEANCE_BOARD_SUBTYPES) > 0) {
@@ -1007,7 +985,8 @@ public class GameActionAvailabilityService {
         boolean powerstoneContext = isArtifact && paymentPool.getPowerstoneOnlyColorless() > 0;
         boolean isMyr = gameQueryService.cardHasSubtype(card, CardSubtype.MYR, gameData, playerId);
         boolean hasRestrictedRedContext = isArtifact || card.hasType(CardType.CREATURE);
-        boolean kickedOnlyGreen = paymentPool.getKickedOnlyManaTotal() > 0;
+        boolean kickedOnlyGreen = paymentPool.getKickedOnlyManaTotal() > 0
+                || paymentPool.getKickedOrInstantSorceryOnlyManaTotal() > 0;
         boolean instantSorceryOnlyColorless = (card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY))
                 && (pool.getInstantSorceryOnlyColorless() > 0 || pool.getInstantSorceryOnlyColoredTotal() > 0);
         Set<CardSubtype> subtypeCreatureContext = card.hasType(CardType.CREATURE)
@@ -1263,9 +1242,11 @@ public class GameActionAvailabilityService {
         boolean hasRestrictedRedContext = isArtifact
                 || card.hasType(CardType.CREATURE);
         boolean hasKicker = gameData.kickerOf(card) != null;
-        boolean kickedOnlyGreen = hasKicker && pool.getKickedOnlyManaTotal() > 0;
+        boolean kickedOnlyGreen = hasKicker && (pool.getKickedOnlyManaTotal() > 0
+                || pool.getKickedOrInstantSorceryOnlyManaTotal() > 0);
         boolean instantSorceryOnlyColorless = (card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY))
-                && (pool.getInstantSorceryOnlyColorless() > 0 || pool.getInstantSorceryOnlyColoredTotal() > 0);
+                && (pool.getInstantSorceryOnlyColorless() > 0 || pool.getInstantSorceryOnlyColoredTotal() > 0
+                || pool.getKickedOrInstantSorceryOnlyManaTotal() > 0);
         Set<CardSubtype> subtypeCreatureContext = card.hasType(CardType.CREATURE) ? gameQueryService.getCardSubtypes(card, gameData, playerId) : Set.of();
         Set<CardSubtype> subtypeOrLegendaryCreatureContext = card.hasType(CardType.CREATURE)
                 ? (gameData.supertypesOf(card).contains(CardSupertype.LEGENDARY)

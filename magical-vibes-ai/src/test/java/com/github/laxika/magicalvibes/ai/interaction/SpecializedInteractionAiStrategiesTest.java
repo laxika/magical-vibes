@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.effect.BidLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -397,9 +398,10 @@ class SpecializedInteractionAiStrategiesTest {
     }
 
     @Test
+    @DisplayName("X value choice counts mana spendable only on costs with {X}")
     void xValueChoiceUsesXCostOnlyMana() throws Exception {
         ManaPool manaPool = new ManaPool();
-        manaPool.addXCostOnlyColorless(4);
+        new ManaRestriction.XCosts().applyTo(manaPool, ManaColor.COLORLESS, 4);
         gameData.playerManaPools.put(aiPlayerId, manaPool);
 
         new XValueChoiceAiStrategy().answer(

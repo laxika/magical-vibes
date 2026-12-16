@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * The payments mana carrying a restriction may be spent on (CR 106.6), as a predicate over what a payment pays for
@@ -21,6 +22,15 @@ public sealed interface ManaPaymentPredicate {
     /** Whether this accepts no payment of kind {@code purpose}, whatever it pays for. */
     boolean acceptsNone(Purpose purpose);
 
+    /**
+     * Whether this accepts any payment of a cost of {@code shape}, whatever it pays for. The cost being paid knows
+     * its shape, so the pool judges this part of the predicate; a predicate that isn't about the cost's shape
+     * returns {@code false}.
+     */
+    default boolean acceptsCost(ManaSpendContext.CostShape shape) {
+        return false;
+    }
+
     /** {@code purpose}, with a payment that doesn't say what it pays for judged as a spell. */
     private static Purpose judged(Purpose purpose) {
         return purpose == Purpose.OTHER ? Purpose.SPELL : purpose;
@@ -31,6 +41,19 @@ public sealed interface ManaPaymentPredicate {
         @Override
         public boolean acceptsEvery(Purpose purpose) {
             return judged(purpose) == Purpose.SPELL && spell == null;
+        }
+
+        @Override
+        public boolean acceptsNone(Purpose purpose) {
+            return judged(purpose) != Purpose.SPELL;
+        }
+    }
+
+    /** Casting a spell face down (CR 708.4). */
+    record FaceDownSpells() implements ManaPaymentPredicate {
+        @Override
+        public boolean acceptsEvery(Purpose purpose) {
+            return false;
         }
 
         @Override
@@ -81,6 +104,40 @@ public sealed interface ManaPaymentPredicate {
         }
     }
 
+    /**
+     * Turning a face-down permanent face up (CR 116.2b) by paying one of {@code costs} (any cost when {@code null}),
+     * when the permanent matches {@code permanent} (any permanent when {@code null}).
+     */
+    record TurnFaceUp(Set<ManaPaidFor.FaceUpCost> costs, PermanentPredicate permanent)
+            implements ManaPaymentPredicate {
+        public TurnFaceUp {
+            costs = costs == null ? null : Set.copyOf(costs);
+        }
+
+        @Override
+        public boolean acceptsEvery(Purpose purpose) {
+            return false;
+        }
+
+        @Override
+        public boolean acceptsNone(Purpose purpose) {
+            return purpose != Purpose.SPECIAL_ACTION;
+        }
+    }
+
+    /** Unlocking a Room's door (CR 709.5e). */
+    record UnlockDoors() implements ManaPaymentPredicate {
+        @Override
+        public boolean acceptsEvery(Purpose purpose) {
+            return false;
+        }
+
+        @Override
+        public boolean acceptsNone(Purpose purpose) {
+            return purpose != Purpose.SPECIAL_ACTION;
+        }
+    }
+
     /** Paying a cost while a spell or ability resolves. */
     record ResolutionCosts() implements ManaPaymentPredicate {
         @Override
@@ -91,6 +148,76 @@ public sealed interface ManaPaymentPredicate {
         @Override
         public boolean acceptsNone(Purpose purpose) {
             return purpose != Purpose.RESOLUTION_COST;
+        }
+    }
+
+    /** Any payment at all: the mana's restriction is on which symbols it pays, not on what it pays for. */
+    record AllPayments() implements ManaPaymentPredicate {
+        @Override
+        public boolean acceptsEvery(Purpose purpose) {
+            return true;
+        }
+
+        @Override
+        public boolean acceptsNone(Purpose purpose) {
+            return false;
+        }
+
+        @Override
+        public boolean acceptsCost(ManaSpendContext.CostShape shape) {
+            return true;
+        }
+    }
+
+    /** Casting a kicked spell (CR 702.33d). */
+    record KickedSpells() implements ManaPaymentPredicate {
+        @Override
+        public boolean acceptsEvery(Purpose purpose) {
+            return false;
+        }
+
+        @Override
+        public boolean acceptsNone(Purpose purpose) {
+            return judged(purpose) != Purpose.SPELL;
+        }
+    }
+
+    /**
+     * Paying a cost that contains {X}, of any kind: a spell's total cost, an activated ability's cost, a special
+     * action's cost or a cost paid while a spell or ability resolves (Rosheen Meanderer's rulings).
+     */
+    record CostsWithX() implements ManaPaymentPredicate {
+        @Override
+        public boolean acceptsEvery(Purpose purpose) {
+            return false;
+        }
+
+        @Override
+        public boolean acceptsNone(Purpose purpose) {
+            return false;
+        }
+
+        @Override
+        public boolean acceptsCost(ManaSpendContext.CostShape shape) {
+            return shape.hasX();
+        }
+    }
+
+    /** Paying a cumulative upkeep cost (CR 702.24a), which its trigger asks for as it resolves. */
+    record CumulativeUpkeepCosts() implements ManaPaymentPredicate {
+        @Override
+        public boolean acceptsEvery(Purpose purpose) {
+            return false;
+        }
+
+        @Override
+        public boolean acceptsNone(Purpose purpose) {
+            return purpose == Purpose.SPELL || purpose == Purpose.ABILITY || purpose == Purpose.SPECIAL_ACTION;
+        }
+
+        @Override
+        public boolean acceptsCost(ManaSpendContext.CostShape shape) {
+            return shape.cumulativeUpkeep();
         }
     }
 
@@ -109,9 +236,17 @@ public sealed interface ManaPaymentPredicate {
         public boolean acceptsNone(Purpose purpose) {
             return options.stream().allMatch(option -> option.acceptsNone(purpose));
         }
+
+        @Override
+        public boolean acceptsCost(ManaSpendContext.CostShape shape) {
+            return options.stream().anyMatch(option -> option.acceptsCost(shape));
+        }
     }
 
-    /** Any payment {@code negated} doesn't accept. */
+    /**
+     * Any payment {@code negated} doesn't accept. A cost's shape alone never shows that {@code negated} rejects a
+     * payment, so {@link #acceptsCost} stays {@code false}.
+     */
     record Not(ManaPaymentPredicate negated) implements ManaPaymentPredicate {
         @Override
         public boolean acceptsEvery(Purpose purpose) {

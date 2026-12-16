@@ -32,6 +32,7 @@ import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -68,6 +69,7 @@ import com.github.laxika.magicalvibes.networking.service.StackEntryViewFactory;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristicsService;
 import com.github.laxika.magicalvibes.service.effect.GrantedAbilityViewFactory;
 import com.github.laxika.magicalvibes.service.effect.GrantedAbilityViewFactory.GrantedAbilityText;
@@ -107,6 +109,7 @@ public class GameViewProjectionFactory {
     private final GameActionAvailabilityService actionAvailabilityService;
     private final SecretMissionService secretMissionService;
     private final CastCosts castCosts;
+    private final ManaSpendRules manaSpendRules;
 
     /**
      * The game state message of each of {@code recipientIds}, each with {@code newLogEntries} rendered for that
@@ -952,16 +955,9 @@ public class GameViewProjectionFactory {
                     cardPool = new ManaPool(cardPool);
                     cardPool.promoteCreatureOrEnchantmentSpellOnlyMana();
                 }
-                if (card.hasType(CardType.ENCHANTMENT)
-                        && cardPool.getEnchantmentOrRoomUnlockOrTurnFaceUpManaTotal() > 0) {
+                if (cardPool.getPaymentAcceptance() == null && !cardPool.getUnitRestrictions().isEmpty()) {
                     cardPool = new ManaPool(cardPool);
-                    cardPool.promoteEnchantmentOrRoomUnlockOrTurnFaceUpMana();
-                }
-                if (card.hasType(CardType.ENCHANTMENT)
-                        && card.getSubtypes().contains(CardSubtype.ROOM)
-                        && cardPool.getRoomSpellsOrUnlocksManaTotal() > 0) {
-                    cardPool = new ManaPool(cardPool);
-                    cardPool.promoteRoomSpellsOrUnlocksMana();
+                    manaSpendRules.openPayment(gameData, playerId, cardPool, new ManaPaidFor.Spell(card));
                 }
                 ExiledCardEntry exiledEntry = gameData.findExiledCard(card.getId());
                 boolean fromOutsideGame = exiledEntry == null
@@ -1344,7 +1340,7 @@ public class GameViewProjectionFactory {
             int faceDownCost = castingCostService.getCastCostModifierForFaceDownSpell(
                     gameData, playerId, faceDown, Zone.LIBRARY);
             ManaPool faceDownPool = new ManaPool(gameData.playerManaPools.get(playerId));
-            faceDownPool.promoteFaceDownSpellsOrTurnFaceUpMana();
+            manaSpendRules.openPayment(gameData, playerId, faceDownPool, ManaSpendRules.faceDownSpell(topCard));
             if (castingPermissionService.canCastFromTopOfLibraryNormally(gameData, playerId, faceDown)
                     && new ManaCost("{3}").canPay(faceDownPool, faceDownCost)) {
                 topCard = faceDown;
@@ -1481,7 +1477,8 @@ public class GameViewProjectionFactory {
             ManaPool cardPool = pool;
             if (castFaceDown) {
                 cardPool = new ManaPool(pool);
-                cardPool.promoteFaceDownSpellsOrTurnFaceUpMana();
+                manaSpendRules.openPayment(gameData, playerId, cardPool,
+                        ManaSpendRules.faceDownSpell(topCard));
             }
             if (!topCard.hasType(CardType.CREATURE) && pool.getNoncreatureSpellOnlyManaTotal() > 0) {
                 cardPool = new ManaPool(pool);

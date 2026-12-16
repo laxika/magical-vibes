@@ -10,8 +10,26 @@ public sealed interface ManaPaidFor {
     /** The kind of payment this is. */
     ManaSpendContext.Purpose purpose();
 
-    /** Casting {@code card}. */
-    record Spell(Card card) implements ManaPaidFor {
+    /**
+     * Casting {@code card}.
+     *
+     * @param card     the spell; for a spell cast face down, its face-down characteristics, the only ones a
+     *                 restriction sees (CR 708.4)
+     * @param faceDown whether the spell is cast face down
+     * @param kicked   whether the spell is kicked (CR 702.33d)
+     */
+    record Spell(Card card, boolean faceDown, boolean kicked) implements ManaPaidFor {
+
+        /** Casting {@code card} face up and unkicked. */
+        public Spell(Card card) {
+            this(card, false, false);
+        }
+
+        /** Casting {@code card} face up, kicked or not. */
+        public static Spell kicked(Card card, boolean kicked) {
+            return new Spell(card, false, kicked);
+        }
+
         @Override
         public ManaSpendContext.Purpose purpose() {
             return ManaSpendContext.Purpose.SPELL;
@@ -32,8 +50,19 @@ public sealed interface ManaPaidFor {
         }
     }
 
-    /** Taking a special action (CR 116.2), such as unlocking a Room or rolling the planar die. */
-    record SpecialAction() implements ManaPaidFor {
+    /**
+     * Taking a special action (CR 116.2), such as turning a face-down permanent face up or unlocking a Room's door.
+     *
+     * @param kind       which special action it is
+     * @param permanent  the permanent turned face up or the Room unlocked, otherwise {@code null}
+     * @param faceUpCost the cost paid to turn {@code permanent} face up, otherwise {@code null}
+     */
+    record SpecialAction(SpecialActionKind kind, Permanent permanent, FaceUpCost faceUpCost) implements ManaPaidFor {
+        /** A special action not listed in {@link SpecialActionKind}. */
+        public SpecialAction() {
+            this(SpecialActionKind.OTHER, null, null);
+        }
+
         @Override
         public ManaSpendContext.Purpose purpose() {
             return ManaSpendContext.Purpose.SPECIAL_ACTION;
@@ -56,6 +85,16 @@ public sealed interface ManaPaidFor {
         }
     }
 
+    /** Turning the face-down {@code permanent} face up by paying {@code cost} (CR 116.2b). */
+    static SpecialAction turnFaceUp(Permanent permanent, FaceUpCost cost) {
+        return new SpecialAction(SpecialActionKind.TURN_FACE_UP, permanent, cost);
+    }
+
+    /** Paying the unlock cost of one of {@code room}'s locked doors (CR 709.5e). */
+    static SpecialAction unlockDoor(Permanent room) {
+        return new SpecialAction(SpecialActionKind.UNLOCK_DOOR, room, null);
+    }
+
     /** Activating {@code permanent}'s ability, a power-up ability when {@code powerUp}. */
     static ManaPaidFor ability(Permanent permanent, boolean powerUp) {
         return new Ability(permanent.getCard(), permanent, powerUp ? AbilityKind.POWER_UP : AbilityKind.ACTIVATED);
@@ -67,5 +106,27 @@ public sealed interface ManaPaidFor {
         ACTIVATED,
         /** A power-up ability (CR 702.193). */
         POWER_UP
+    }
+
+    /** Which special action a payment is for. */
+    enum SpecialActionKind {
+        /** Any special action not listed below. */
+        OTHER,
+        /** Turning a face-down permanent face up (CR 116.2b). */
+        TURN_FACE_UP,
+        /** Unlocking a Room's door (CR 709.5e). */
+        UNLOCK_DOOR
+    }
+
+    /** The cost paid to turn a face-down permanent face up. */
+    enum FaceUpCost {
+        /** A morph or megamorph cost (CR 702.37e). */
+        MORPH,
+        /** A disguise cost (CR 702.168d). */
+        DISGUISE,
+        /** The mana cost of a manifested creature card (CR 701.40b). */
+        MANIFESTED_MANA_COST,
+        /** The mana cost of a cloaked creature card (CR 701.58b). */
+        CLOAKED_MANA_COST
     }
 }
