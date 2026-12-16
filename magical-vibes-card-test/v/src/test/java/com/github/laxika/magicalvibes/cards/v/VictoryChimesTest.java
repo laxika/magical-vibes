@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -14,6 +15,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({VictoryChimes.class, SolRing.class})
 class VictoryChimesTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("The chosen player's mana records that an artifact produced it")
+    void chosenPlayersManaRecordsAnArtifactSource() {
+        harness.addToBattlefield(player1, new VictoryChimes());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handlePermanentChosen(player1, player2.getId());
+
+        assertThat(gd.playerManaPools.get(player2.getId()).getSourceMana(ManaSourceTrait.ARTIFACT, ManaColor.COLORLESS))
+                .isEqualTo(1);
+    }
 
     @Test
     @DisplayName("Chosen player receives one colorless mana")

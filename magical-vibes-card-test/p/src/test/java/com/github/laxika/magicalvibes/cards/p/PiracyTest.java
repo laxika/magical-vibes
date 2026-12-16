@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.s.SnowCoveredForest;
+import com.github.laxika.magicalvibes.cards.m.Mossdog;
+import com.github.laxika.magicalvibes.cards.h.HarvestMage;
+import com.github.laxika.magicalvibes.cards.a.ArcticTreeline;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AncientTomb;
 import com.github.laxika.magicalvibes.cards.c.CityOfBrass;
@@ -28,13 +32,63 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Piracy.class, AncientTomb.class, CityOfBrass.class, CudgelTroll.class, DryadArbor.class, Forest.class, GrizzlyBears.class,
+@CardUsed({ArcticTreeline.class, HarvestMage.class, Mossdog.class, SnowCoveredForest.class, Piracy.class, AncientTomb.class, CityOfBrass.class, CudgelTroll.class, DryadArbor.class, Forest.class, GrizzlyBears.class,
         InfernalDarkness.class, ManaReflection.class, RealityTwist.class, Plains.class})
 class PiracyTest extends BaseCardTest {
 
     private void castPiracy() {
         harness.castFromHand(player1, new Piracy(), "{U}{U}");
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("Spell-only mana from an opponent's land that needs a color choice records that land's traits")
+    void foreignAnyColorLandManaRecordsItsSourceTraits() {
+        Permanent city = harness.addToBattlefieldAndReturn(player2, new CityOfBrass());
+        castPiracy();
+
+        harness.tapForeignLandForMana(player1, city.getId());
+        harness.handleListChoice(player1, "BLUE");
+
+        var pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getSourceMana(ManaSourceTrait.MULTICOLORED, ManaColor.BLUE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Spell-only mana from an opponent's snow dual land records that a snow source produced it")
+    void foreignSnowDualLandManaIsSnowMana() {
+        Permanent treeline = harness.addToBattlefieldAndReturn(player2, new ArcticTreeline());
+        castPiracy();
+
+        harness.tapForeignLandForMana(player1, treeline.getId());
+        harness.handleListChoice(player1, "GREEN");
+
+        var pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool.getSourceMana(ManaSourceTrait.SNOW, ManaColor.GREEN)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A snow land tapped through Piracy under Harvest Mage makes snow spell-only mana of the chosen color")
+    void foreignSnowLandUnderHarvestMageMakesSnowMana() {
+        Permanent mage = harness.addToBattlefieldAndReturn(player1, new HarvestMage());
+        mage.setSummoningSick(false);
+        Permanent forest = harness.addToBattlefieldAndReturn(player2, new SnowCoveredForest());
+        harness.setHand(player1, List.of(new Mossdog()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+        castPiracy();
+
+        harness.tapForeignLandForMana(player1, forest.getId());
+        harness.handleListChoice(player1, "BLUE");
+
+        var pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getSourceMana(ManaSourceTrait.SNOW, ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getSourceMana(ManaSourceTrait.BASIC_LAND, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test

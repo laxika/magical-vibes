@@ -289,43 +289,6 @@ of the cards involved. Don't commit.
 
 ---
 
-## 71. Mana colour choices still carry a creature flag instead of a provenance
-
-**Status:** open · **Found:** 2026-12-16, entry 70 (mana added with its riders, restriction and source)
-
-**Problem.** Entry 70 gave `ManaColorChoice`, `MulticoloredSpellManaColorChoice` and `EnchantedManaCostChoice` the
-`ManaProvenance` of their source, but other colour-choice contexts still carry only `fromCreature`, which
-`ChoiceHandlerService.creatureProvenance` turns into a provenance holding at most `CREATURE`:
-`SpellOnlyManaColorChoice` (a land tapped through Piracy whose mana needs a colour choice), `CommanderManaColorChoice`,
-`CreatureCounterManaColorChoice`, `NonHumanCreatureCounterManaColorChoice`, `ExiledSpellManaColorChoice`,
-`GraveyardManaColorChoice`, `OutsideStartingDeckSpellManaColorChoice`, `ChosenPlayerManaColorChoice`,
-`DevotionManaColorChoice`. `CommanderCounterManaColorChoice` adds Opal Palace's mana with no provenance at all, and
-`SubtypeSpellOrAbilityManaChoice` keeps snow, Cave and Desert booleans. A land-mana event that asks for its colour
-through a `RestrictedManaColorChoice` (a restricted land ability under a type-changing replacement) drops the event's
-riders; no printed card combines both yet.
-
-**Why it matters.** Mana from those choices can't pay what its source's other traits pay for: a snow land tapped
-through Piracy under Harvest Mage doesn't make snow mana, and Opal Palace's commander mana doesn't record that its
-source can make more than one colour.
-
-**Proposed direction.** Replace each context's `fromCreature` (and the subtype choice's booleans) with a `ManaProvenance`
-built by `ManaAbilityManaSupport.provenanceOf`, as `MulticoloredSpellManaColorChoice` now does, delete
-`creatureProvenance`, and give `RestrictedManaColorChoice` the event's `riders`.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 71. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the mana entries of
-agent-docs/architecture/casting-stack.md ("Mana is added with its source, riders and restriction"). Give every colour-choice
-context the entry lists a ManaProvenance from ManaAbilityManaSupport.provenanceOf in place of fromCreature (and
-SubtypeSpellOrAbilityManaChoice's snow/Cave/Desert booleans), delete ChoiceHandlerService.creatureProvenance, and let a
-RestrictedManaColorChoice carry a land-mana event's riders. Check each trait's readers before widening, add a test per
-context showing the traits it now records, and run only the touched test classes by FQCN plus the card tests of the
-producers changed. Don't commit.
-```
-
----
-
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

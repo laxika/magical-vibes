@@ -850,8 +850,8 @@ public class AbilityActivationService {
                     interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                             pending.playerId(), pending.permanentId(), pending.etbTargetId(),
                             new ChoiceContext.SpellOnlyManaColorChoice(colorChoice.playerId(),
-                                    colorChoice.provenance().has(ManaSourceTrait.CREATURE), colorChoice.amount(),
-                                    false),
+                                    colorChoice.provenance(), colorChoice.amount(), false)
+                                    .withRiders(colorChoice.riders()),
                             pending.keys(), "Choose a color of mana to add (spells only)."));
                 }
                 mutationCoordinator.invalidateAllPlayerViews(gameData);
@@ -876,7 +876,7 @@ public class AbilityActivationService {
             if (overriddenManaColors.size() > 1) {
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                         playerId, null, null,
-                        new ChoiceContext.SpellOnlyManaColorChoice(playerId, false, manaMultiplier, false),
+                        new ChoiceContext.SpellOnlyManaColorChoice(playerId, landProvenance, manaMultiplier, false),
                         overriddenManaColors.stream().map(Enum::name).toList(),
                         "Choose a color of mana to add (spells only)."));
             } else {
@@ -2001,7 +2001,7 @@ public class AbilityActivationService {
             } else if (effect instanceof AwardAnyColorManaEffect anyColor) {
                 int amount = amountEvaluationService.evaluate(gameData, anyColor.amount(), context);
                 AnyColorManaChoiceSupport.beginColorChoice(interactionHandlerRegistry, gameQueryService, gameData, playerId,
-                        anyColor, amount, false, null, card);
+                        anyColor, amount, null, card);
             }
         }
         mutationCoordinator.invalidateAllPlayerViews(gameData);

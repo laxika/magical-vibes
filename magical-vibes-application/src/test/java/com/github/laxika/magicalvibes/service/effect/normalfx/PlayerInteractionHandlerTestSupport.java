@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.networking.SessionManager;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
@@ -11,6 +13,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.EffectHandler;
 import com.github.laxika.magicalvibes.service.effect.EffectHandlerRegistry;
+import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -76,6 +79,11 @@ final class PlayerInteractionHandlerTestSupport {
             deps.put(com.github.laxika.magicalvibes.service.effect.normalfx.SchemeAbandonSupport.class,
                     org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.normalfx.SchemeAbandonSupport.class));
             deps.put(LibrarySearchSupport.class, org.mockito.Mockito.mock(LibrarySearchSupport.class));
+            ManaAbilityManaSupport manaAbilityManaSupport = org.mockito.Mockito.mock(ManaAbilityManaSupport.class);
+            org.mockito.Mockito.lenient().when(manaAbilityManaSupport.provenanceOf(
+                            org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(Permanent.class)))
+                    .thenReturn(ManaProvenance.NONE);
+            deps.put(ManaAbilityManaSupport.class, manaAbilityManaSupport);
             // Real amount evaluator on top of the mocked collaborators — Fixed amounts
             // evaluate without touching any mock.
             deps.put(com.github.laxika.magicalvibes.service.effect.AmountEvaluationService.class,

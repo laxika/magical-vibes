@@ -2191,12 +2191,19 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
-    /** A mana ability where the activating player chooses the recipient. */
-    record ManaAbilityAddToChosenPlayer(ManaColor color, int amount, boolean creatureSource,
+    /**
+     * A mana ability where the activating player chooses the recipient.
+     *
+     * @param provenance what the mana's source is (CR 106.3); never {@code null}
+     */
+    record ManaAbilityAddToChosenPlayer(ManaColor color, int amount, ManaProvenance provenance,
                                         String sourceCardName, boolean anyColor, UUID controllerId)
             implements PermanentChoiceContext {
 
-            }
+        public ManaAbilityAddToChosenPlayer {
+            provenance = provenance == null ? ManaProvenance.NONE : provenance;
+        }
+    }
 
     /** Bend or Break: a player chooses which opponent will choose one of their land piles. */
     record BendOrBreakOpponentChoice(UUID playerId) implements PermanentChoiceContext {}

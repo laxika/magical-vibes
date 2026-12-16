@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.cards.a.AdelizTheCinderWind;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaRider;
+import com.github.laxika.magicalvibes.model.ManaPool;
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.g.GoreclawTerrorOfQalSisma;
 import com.github.laxika.magicalvibes.cards.k.KozilekTheGreatDistortion;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -16,8 +21,26 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({OpalPalace.class, GoreclawTerrorOfQalSisma.class, KozilekTheGreatDistortion.class})
+@CardUsed({AdelizTheCinderWind.class, OpalPalace.class, GoreclawTerrorOfQalSisma.class, KozilekTheGreatDistortion.class})
 class OpalPalaceTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Its commander mana records that it can make more than one color under a two-color commander")
+    void commanderManaRecordsAMulticoloredSource() {
+        AdelizTheCinderWind commander = new AdelizTheCinderWind();
+        gd.format = DeckFormat.COMMANDER;
+        gd.makeCommander(player1.getId(), commander);
+        gd.playerCommandZones.put(player1.getId(), new ArrayList<>(List.of(commander)));
+        harness.addToBattlefield(player1, new OpalPalace());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.handleListChoice(player1, ManaColor.RED.name());
+
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.getRiderMana(new ManaRider.CommanderCounters(), ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.getSourceMana(ManaSourceTrait.MULTICOLORED, ManaColor.RED)).isEqualTo(1);
+    }
 
     @Test
     void addsColorlessMana() {

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -42,7 +43,7 @@ public class AwardManaOfTypeLandsCouldProduceEffectHandler implements ManaAbilit
 
     @Override
     public void resolve(GameData gameData, UUID playerId, Player player, Permanent permanent,
-                        CardEffect cardEffect, int manaMultiplier, boolean creatureSource) {
+                        CardEffect cardEffect, int manaMultiplier, ManaProvenance sourceProvenance) {
         var effect = (AwardManaOfTypeLandsCouldProduceEffect) cardEffect;
 
         int amount = Math.max(0, amountEvaluationService.evaluate(gameData, effect.amount(),

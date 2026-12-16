@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.cards.b.BowOfNylea;
 import com.github.laxika.magicalvibes.cards.d.DaxosOfMeletis;
 import com.github.laxika.magicalvibes.cards.v.VoyagingSatyr;
@@ -19,6 +20,20 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({NykthosShrineToNyx.class, BowOfNylea.class, VoyagingSatyr.class, DaxosOfMeletis.class})
 class NykthosShrineToNyxTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Its devotion mana records that a legendary source produced it")
+    void devotionManaRecordsALegendarySource() {
+        harness.addToBattlefield(player1, new NykthosShrineToNyx());
+        harness.addToBattlefield(player1, new BowOfNylea());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.handleListChoice(player1, "GREEN");
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceMana(ManaSourceTrait.LEGENDARY, ManaColor.GREEN))
+                .isEqualTo(2);
+    }
 
     @Test
     @DisplayName("The first ability adds one colorless mana")

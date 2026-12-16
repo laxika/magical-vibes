@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaPool;
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
@@ -16,6 +19,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({Biophagus.class, GrizzlyBears.class, FugitiveWizard.class, SolRing.class})
 class BiophagusTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Its counter-granting mana records that a creature able to make more than one color produced it")
+    void manaRecordsItsSourceTraits() {
+        addCreatureReady(player1, new Biophagus());
+
+        activateBiophagus(ManaColor.GREEN);
+
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.getSourceMana(ManaSourceTrait.CREATURE, ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool.getSourceMana(ManaSourceTrait.MULTICOLORED, ManaColor.GREEN)).isEqualTo(1);
+    }
 
     @Test
     void creatureSpellEntersWithAnAdditionalCounterWhenPaidWithItsMana() {

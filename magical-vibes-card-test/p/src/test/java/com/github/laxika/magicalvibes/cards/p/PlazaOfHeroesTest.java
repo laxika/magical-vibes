@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CardSupertype;
@@ -31,6 +32,17 @@ class PlazaOfHeroesTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         bears.setSupertypes(Set.of(CardSupertype.LEGENDARY));
         return bears;
+    }
+
+    @Test
+    @DisplayName("Its legendary-spell mana records that a source able to make more than one color produced it")
+    void legendarySpellManaRecordsAMulticoloredSource() {
+        harness.addToBattlefield(player1, new PlazaOfHeroes());
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.handleListChoice(player1, "GREEN");
+
+        assertThat(pool().getSourceMana(ManaSourceTrait.MULTICOLORED, ManaColor.GREEN)).isEqualTo(1);
     }
 
     @Test

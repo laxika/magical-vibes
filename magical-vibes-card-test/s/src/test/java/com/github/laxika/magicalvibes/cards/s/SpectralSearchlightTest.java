@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -14,6 +15,19 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed(SpectralSearchlight.class)
 class SpectralSearchlightTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("The chosen player's mana records that an artifact produced it")
+    void chosenPlayersManaRecordsAnArtifactSource() {
+        harness.addToBattlefield(player1, new SpectralSearchlight());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handleListChoice(player2, ManaColor.BLUE.name());
+
+        assertThat(gd.playerManaPools.get(player2.getId()).getSourceMana(ManaSourceTrait.ARTIFACT, ManaColor.BLUE))
+                .isEqualTo(1);
+    }
 
     @Test
     @DisplayName("Chosen player receives the chosen color of mana")

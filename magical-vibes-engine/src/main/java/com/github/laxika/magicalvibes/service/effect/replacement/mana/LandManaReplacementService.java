@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
-import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -258,9 +257,9 @@ public class LandManaReplacementService {
         List<String> colors = event.colors().stream().sorted().map(Enum::name).toList();
         if (event.restriction() != null) {
             ChoiceContext.RestrictedManaColorChoice restricted = new ChoiceContext.RestrictedManaColorChoice(
-                    event.playerId(), event.amount(), event.production().provenance().has(ManaSourceTrait.CREATURE),
+                    event.playerId(), event.amount(), provenanceOf(gameData, event),
                     event.colors().stream().sorted().toList(), event.restriction(), true)
-                    .withReplacementsApplied();
+                    .withReplacementsApplied().withRiders(event.riders());
             PendingInteraction.ColorChoice choice = new PendingInteraction.ColorChoice(
                     event.playerId(), null, null, restricted, colors,
                     "Choose a color of mana to add (" + event.restriction().description() + ").");
@@ -274,7 +273,7 @@ public class LandManaReplacementService {
         ChoiceContext context;
         if (event.spellOnly()) {
             context = new ChoiceContext.SpellOnlyManaColorChoice(event.playerId(),
-                    event.production().provenance().has(ManaSourceTrait.CREATURE), event.amount(), false)
+                    provenanceOf(gameData, event), event.amount(), false)
                     .withReplacementsApplied().withRiders(event.riders());
         } else {
             context = event.production().toBuilder()

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -21,6 +22,20 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({InterdimensionalWebWatch.class, Divination.class, Forest.class})
 class InterdimensionalWebWatchTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Each pick of its exile-only mana records that an artifact produced it")
+    void exileOnlyManaRecordsAnArtifactSource() {
+        harness.addToBattlefield(player1, new InterdimensionalWebWatch());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleListChoice(player1, "BLUE");
+        harness.handleListChoice(player1, "RED");
+
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.getSourceMana(ManaSourceTrait.ARTIFACT, ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getSourceMana(ManaSourceTrait.ARTIFACT, ManaColor.RED)).isEqualTo(1);
+    }
 
     @Test
     @DisplayName("Exiles the top two cards and lets you play them until the end of your next turn")

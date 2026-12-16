@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -24,6 +25,24 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({LeylineImmersion.class, IsamaruHoundOfKonda.class, GrizzlyBears.class,
         Shock.class, FountainOfYouth.class, ProdigalPyromancer.class})
 class LeylineImmersionTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Each pick of the enchanted creature's spell-only mana records that a legendary creature produced it")
+    void spellOnlyManaRecordsALegendaryCreatureSource() {
+        Permanent isamaru = addCreatureReady(player1, new IsamaruHoundOfKonda());
+        addAura(isamaru);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleListChoice(player1, "WHITE");
+        harness.handleListChoice(player1, "BLUE");
+        harness.handleListChoice(player1, "BLACK");
+        harness.handleListChoice(player1, "RED");
+        harness.handleListChoice(player1, "GREEN");
+
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.getSourceManaTotal(ManaSourceTrait.LEGENDARY)).isEqualTo(5);
+        assertThat(pool.getSourceManaTotal(ManaSourceTrait.CREATURE)).isEqualTo(5);
+    }
 
     @Test
     @DisplayName("Leyline Immersion can target a legendary creature")

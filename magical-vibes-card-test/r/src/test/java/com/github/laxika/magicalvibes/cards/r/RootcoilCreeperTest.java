@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
@@ -24,6 +26,19 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({RootcoilCreeper.class, GrizzlyBears.class, SqueeTheImmortal.class, RollingTemblor.class, HolyDay.class,
         OtherworldlyGaze.class})
 class RootcoilCreeperTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Its graveyard-only mana records that a creature able to make more than one color produced it")
+    void graveyardOnlyManaRecordsItsSourceTraits() {
+        addCreatureReady(player1, new RootcoilCreeper());
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.handleListChoice(player1, "RED");
+
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.getSourceMana(ManaSourceTrait.CREATURE, ManaColor.RED)).isEqualTo(2);
+        assertThat(pool.getSourceMana(ManaSourceTrait.MULTICOLORED, ManaColor.RED)).isEqualTo(2);
+    }
 
     @Test
     @DisplayName("The first ability adds one mana of the chosen color")

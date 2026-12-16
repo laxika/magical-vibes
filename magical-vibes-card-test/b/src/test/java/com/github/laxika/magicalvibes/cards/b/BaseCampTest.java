@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.s.SeaGateBanneret;
 import com.github.laxika.magicalvibes.cards.s.SeaGateColossus;
@@ -26,6 +27,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BaseCamp.class, SeaGateBanneret.class, SeaGateColossus.class})
 class BaseCampTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Its party mana records that a source able to make more than one color produced it")
+    void partyManaRecordsAMulticoloredSource() {
+        harness.addToBattlefield(player1, new BaseCamp());
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.handleListChoice(player1, "WHITE");
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceMana(ManaSourceTrait.MULTICOLORED, ManaColor.WHITE))
+                .isEqualTo(1);
+    }
 
     @Test
     void producedRestrictedManaCastsRealWarrior() {

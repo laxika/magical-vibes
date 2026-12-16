@@ -51,11 +51,11 @@ public class ManaAbilityManaSupport {
      * @param desert    the source is a Desert
      * @param basicLand the source is a basic land
      */
-    public record Source(boolean creature, boolean snow, boolean cave, boolean desert, boolean basicLand) {
+    private record Source(boolean creature, boolean snow, boolean cave, boolean desert, boolean basicLand) {
     }
 
     /** What {@code permanent}, a mana ability's source, is now. */
-    public Source sourceOf(GameData gameData, Permanent permanent) {
+    private Source sourceOf(GameData gameData, Permanent permanent) {
         return new Source(
                 gameQueryService.isCreature(gameData, permanent),
                 gameQueryService.hasEffectiveSupertype(gameData, permanent, CardSupertype.SNOW),

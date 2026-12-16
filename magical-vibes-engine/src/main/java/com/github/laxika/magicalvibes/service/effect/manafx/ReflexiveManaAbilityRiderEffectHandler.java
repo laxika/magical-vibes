@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.manafx;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -35,7 +36,7 @@ public class ReflexiveManaAbilityRiderEffectHandler implements ManaAbilityEffect
 
     @Override
     public void resolve(GameData gameData, UUID playerId, Player player, Permanent permanent,
-                        CardEffect effect, int manaMultiplier, boolean creatureSource) {
+                        CardEffect effect, int manaMultiplier, ManaProvenance sourceProvenance) {
         QueueReflexiveAbilityEffect reflexive = (QueueReflexiveAbilityEffect) effect;
         StackEntry ability = TriggeredAbilityStackService.madeAbility(permanent.getCard(), playerId,
                 FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability", List.of(reflexive.effect()),

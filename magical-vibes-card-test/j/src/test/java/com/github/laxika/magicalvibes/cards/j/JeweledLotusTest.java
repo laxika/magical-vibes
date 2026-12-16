@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.r.RishkarPeemaRenegade;
 import com.github.laxika.magicalvibes.model.DeckFormat;
@@ -17,6 +19,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({JeweledLotus.class, RishkarPeemaRenegade.class})
 class JeweledLotusTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Its commander-only mana records that an artifact produced it")
+    void commanderOnlyManaRecordsAnArtifactSource() {
+        harness.addToBattlefield(player1, new JeweledLotus());
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleListChoice(player1, ManaColor.GREEN.name());
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceMana(ManaSourceTrait.ARTIFACT, ManaColor.GREEN))
+                .isEqualTo(3);
+    }
 
     @Test
     void addsThreeCommanderOnlyManaOfChosenColor() {

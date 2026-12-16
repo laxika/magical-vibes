@@ -66,8 +66,8 @@ public class AwardRestrictedManaOfColorsEffectHandler implements NormalEffectHan
 
         List<String> colors = e.colors().stream().map(Enum::name).toList();
         ChoiceContext.RestrictedManaColorChoice choiceContext =
-                new ChoiceContext.RestrictedManaColorChoice(controllerId, false, picks,
-                        e.colors(), e.restriction());
+                new ChoiceContext.RestrictedManaColorChoice(controllerId, picks,
+                        manaAbilityManaSupport.provenanceOf(gameData, source), e.colors(), e.restriction());
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 controllerId, null, null, choiceContext, colors, "Choose a color of mana to add."));
     }

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
@@ -17,6 +19,23 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({TheMysticalArchive.class, GrizzlyBears.class})
 class TheMysticalArchiveTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Each pick of its restricted mana records that a source able to make more than one color produced it")
+    void restrictedManaRecordsAMulticoloredSource() {
+        Permanent archive = harness.addToBattlefieldAndReturn(player1, new TheMysticalArchive());
+        archive.setSummoningSick(false);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.handleListChoice(player1, ManaColor.GREEN.name());
+        harness.handleListChoice(player1, ManaColor.BLUE.name());
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceMana(ManaSourceTrait.MULTICOLORED, ManaColor.GREEN))
+                .isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceMana(ManaSourceTrait.MULTICOLORED, ManaColor.BLUE))
+                .isEqualTo(1);
+    }
 
     @Test
     void draftsFaceDownCardWithSourceAndReturnsItToHand() {

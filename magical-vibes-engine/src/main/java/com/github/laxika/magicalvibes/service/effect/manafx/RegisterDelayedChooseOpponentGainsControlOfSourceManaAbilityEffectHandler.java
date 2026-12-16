@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.manafx;
 
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -31,7 +32,7 @@ public class RegisterDelayedChooseOpponentGainsControlOfSourceManaAbilityEffectH
 
     @Override
     public void resolve(GameData gameData, UUID playerId, Player player, Permanent permanent,
-                        CardEffect effect, int manaMultiplier, boolean creatureSource) {
+                        CardEffect effect, int manaMultiplier, ManaProvenance sourceProvenance) {
         if (permanent == null) {
             return;
         }

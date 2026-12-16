@@ -1,7 +1,5 @@
 package com.github.laxika.magicalvibes.service.input;
 
-import com.github.laxika.magicalvibes.model.ManaSourceTrait;
-import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -304,7 +302,7 @@ public class PermanentChoiceBattlefieldHandlerService {
             ChoiceContext.ChosenPlayerManaColorChoice colorChoice =
                     new ChoiceContext.ChosenPlayerManaColorChoice(
                             chosenPlayerId, context.controllerId(), chosenPlayerId,
-                            context.creatureSource(), context.amount());
+                            context.provenance(), context.amount());
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                     chosenPlayerId, null, null, colorChoice,
                     ManaColor.COLORS.stream().map(Enum::name).toList(),
@@ -314,8 +312,7 @@ public class PermanentChoiceBattlefieldHandlerService {
 
         com.github.laxika.magicalvibes.model.ManaPool pool = gameData.playerManaPools.get(chosenPlayerId);
         if (pool != null && context.amount() > 0) {
-            pool.add(context.color(), context.amount(), context.creatureSource()
-                    ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE);
+            pool.add(context.color(), context.amount(), context.provenance());
         }
         String playerName = gameData.playerIdToName.get(chosenPlayerId);
         gameLogService.append(gameData, GameLog.text(playerName + " adds " + context.amount() + " "

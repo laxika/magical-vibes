@@ -1440,8 +1440,6 @@ public class ActivatedAbilityExecutionService {
     }
 
     private void doResolveManaAbility(GameData gameData, UUID playerId, Player player, Permanent permanent, List<CardEffect> snapshotEffects, int xValue, boolean tappedForMana) {
-        ManaAbilityManaSupport.Source manaSource = manaAbilityManaSupport.sourceOf(gameData, permanent);
-        boolean isCreatureSource = manaSource.creature();
         // Every mana the ability adds records its source as the ability resolves (CR 106.3).
         ManaProvenance sourceProvenance = manaAbilityManaSupport.provenanceOf(gameData, permanent);
 
@@ -1503,7 +1501,7 @@ public class ActivatedAbilityExecutionService {
             ManaAbilityEffectHandler manaAbilityEffectHandler = manaAbilityEffectHandlerRegistry.getHandler(effect);
             if (manaAbilityEffectHandler != null) {
                 manaAbilityEffectHandler.resolve(gameData, playerId, player, permanent, effect,
-                        manaMultiplier, isCreatureSource);
+                        manaMultiplier, sourceProvenance);
                 continue;
             }
             if (effect instanceof AwardManaEffect award) {
@@ -1531,7 +1529,7 @@ public class ActivatedAbilityExecutionService {
                 if (available > 0) {
                     ChoiceContext.RemoveCountersForManaChoice choiceContext =
                             new ChoiceContext.RemoveCountersForManaChoice(playerId, permanent.getId(),
-                                    rc.colors(), rc.counterType(), isCreatureSource, manaMultiplier);
+                                    rc.colors(), rc.counterType(), manaMultiplier);
                     List<String> options = java.util.stream.IntStream.rangeClosed(0, available)
                             .mapToObj(Integer::toString)
                             .toList();
@@ -1548,7 +1546,7 @@ public class ActivatedAbilityExecutionService {
                 List<UUID> validPlayerIds = new ArrayList<>(gameData.orderedPlayerIds);
                 PermanentChoiceContext.ManaAbilityAddToChosenPlayer context =
                         new PermanentChoiceContext.ManaAbilityAddToChosenPlayer(
-                                chosen.color(), chosen.amount() * manaMultiplier, isCreatureSource,
+                                chosen.color(), chosen.amount() * manaMultiplier, sourceProvenance,
                                 FaceDownVisibility.ref(gameData, permanent).renderPublic(), chosen.anyColor(),
                                 playerId);
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.PermanentChoice(
@@ -1600,7 +1598,7 @@ public class ActivatedAbilityExecutionService {
                 } else if (picks > 0) {
                     ChoiceContext.RestrictedManaColorChoice choiceContext =
                             new ChoiceContext.RestrictedManaColorChoice(
-                                    playerId, picks, isCreatureSource,
+                                    playerId, picks, sourceProvenance,
                                     restrictedOfColors.colors(), restrictedOfColors.restriction(),
                                     restrictedOfColors.sameColor());
                     List<String> colors = restrictedOfColors.colors().stream().map(Enum::name).toList();

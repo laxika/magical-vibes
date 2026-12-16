@@ -1,9 +1,9 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -29,7 +29,6 @@ public class ConditionalManaEffectHandler implements NormalEffectHandlerBean, Ma
     private final AmountEvaluationService amountEvaluationService;
     private final AwardManaEffectHandler awardManaEffectHandler;
     private final ConditionEvaluationService conditionEvaluationService;
-    private final ManaAbilityManaSupport manaAbilityManaSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -45,7 +44,7 @@ public class ConditionalManaEffectHandler implements NormalEffectHandlerBean, Ma
 
     @Override
     public void resolve(GameData gameData, UUID playerId, Player player, Permanent permanent,
-                        CardEffect effect, int manaMultiplier, boolean creatureSource) {
+                        CardEffect effect, int manaMultiplier, ManaProvenance sourceProvenance) {
         ConditionalManaEffect conditional = (ConditionalManaEffect) effect;
         int amount = calculateManaProduction(gameData, playerId, permanent, conditional, 0) * manaMultiplier;
         if (amount <= 0) {
@@ -55,7 +54,7 @@ public class ConditionalManaEffectHandler implements NormalEffectHandlerBean, Ma
         ManaColor color = selectedColor(gameData, conditional, ConditionContext.forPermanent(permanent, playerId));
         ManaColor effectiveColor = ManaProductionSupport.effectiveColor(gameData, playerId, color);
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        pool.add(effectiveColor, amount, manaAbilityManaSupport.provenanceOf(gameData, permanent));
+        pool.add(effectiveColor, amount, sourceProvenance);
     }
 
     @Override
