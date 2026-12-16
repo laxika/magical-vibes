@@ -226,8 +226,7 @@ class MyrSuperionTest extends BaseCardTest {
     @DisplayName("Creature mana tracking is cleared when mana pool is cleared")
     void creatureManaIsCleared() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.add(ManaColor.GREEN);
-        pool.recordSource(ManaColor.GREEN, 1, ManaSourceTrait.CREATURE);
+        pool.add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.CREATURE));
 
         pool.clear();
 
@@ -240,8 +239,8 @@ class MyrSuperionTest extends BaseCardTest {
     void spendingNonCreatureManaPreservesCreatureTracking() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         // 3 green total: 2 from creatures, 1 from land
-        pool.add(ManaColor.GREEN, 3);
-        pool.recordSource(ManaColor.GREEN, 2, ManaSourceTrait.CREATURE);
+        pool.add(ManaColor.GREEN, 1);
+        pool.add(ManaColor.GREEN, 2, ManaProvenance.of(ManaSourceTrait.CREATURE));
 
         // Spend 1 green — non-creature mana is spent first
         pool.remove(ManaColor.GREEN);
@@ -255,8 +254,7 @@ class MyrSuperionTest extends BaseCardTest {
     void spendingForcesCreatureManaReduction() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         // 2 green, all from creatures
-        pool.add(ManaColor.GREEN, 2);
-        pool.recordSource(ManaColor.GREEN, 2, ManaSourceTrait.CREATURE);
+        pool.add(ManaColor.GREEN, 2, ManaProvenance.of(ManaSourceTrait.CREATURE));
 
         // Spend 1 green — must reduce creature mana
         pool.remove(ManaColor.GREEN);

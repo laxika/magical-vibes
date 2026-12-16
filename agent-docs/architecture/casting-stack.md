@@ -116,6 +116,11 @@ A pool is a count per `ManaUnit(color, restriction, riders, provenance, expiry)`
 Owner: `ManaPool` (reads: `get`/`getTotal` unrestricted, `getRestrictedMana`, `getSourceMana`, `getRiderMana`, `count`), `ManaUnitStore`.
 Why: a bucket per restriction or rider needed its own add, drain, copy and payment code, and mixed mana had no single place.
 
+### Mana is added with its source (CR 106.3)
+A producer adds each unit with the `ManaProvenance` of the ability's source; nothing tags mana after it is in the pool. A `ChoiceContext.ManaColorChoice` names its source (`sourcePermanentId`) and keeps its `provenance` for when that permanent has left.
+Owner: `ManaAbilityManaSupport.provenanceOf`.
+Why: tagging the newest units of a color after a pool diff marked other mana when the pool held an older unit of the same kind.
+
 ### One exact solver checks and pays every mana cost (CR 601.2h)
 `ManaCost` hands its symbols and the pool's units to `ManaPaymentSolver`: a max flow says whether the cost can be paid, a min-cost flow picks the units, preferring riders that fire, narrower restrictions and soonest expiry.
 Owner: `ManaPaymentSolver`, `ManaCost`.

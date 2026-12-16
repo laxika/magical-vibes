@@ -46,7 +46,7 @@ class ColorChoiceInteractionHandlerTest {
 
     private PendingInteraction.ColorChoice manaColorChoice() {
         return new PendingInteraction.ColorChoice(
-                PLAYER1_ID, null, null, new ChoiceContext.ManaColorChoice(PLAYER1_ID, false),
+                PLAYER1_ID, null, null, ChoiceContext.ManaColorChoice.builder().playerId(PLAYER1_ID).amount(1).build(),
                 List.of("WHITE", "BLUE", "BLACK", "RED", "GREEN"), "Choose a color of mana to add.");
     }
 

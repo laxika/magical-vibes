@@ -398,7 +398,8 @@ class TapTriggersTest {
             Permanent aura = createPermanent("Mana Aura");
             Permanent forest = createLandPermanent("Forest", ManaColor.GREEN);
             var originalChoice = new PendingInteraction.ColorChoice(player1Id, null, null,
-                    new com.github.laxika.magicalvibes.model.ChoiceContext.ManaColorChoice(player1Id, false, 1),
+                    com.github.laxika.magicalvibes.model.ChoiceContext.ManaColorChoice.builder()
+                            .playerId(player1Id).amount(1).build(),
                     List.of("BLUE", "RED"), "Choose mana");
             gd.interaction.beginInteraction(originalChoice);
             beginAheadForReal();

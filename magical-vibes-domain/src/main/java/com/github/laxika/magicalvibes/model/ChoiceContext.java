@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
+import lombok.Builder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -971,536 +972,59 @@ public sealed interface ChoiceContext {
         }
     }
 
-    record ManaColorChoice(UUID playerId, boolean fromCreature, int amount, CardSubtype restrictedToCreatureSubtype,
-                           boolean flashbackOnly, boolean instantSorceryOnly, boolean spellOrAbilitySubtype,
-                           boolean creatureSourceSpellOrAbility,
-                           List<ManaColor> fixedColorOptions, boolean creatureSpellOnly,
-                           boolean artifactSpellOrAbilityOnly,
-                           boolean grantsUncounterable, boolean manaValueAtLeastFour,
-                           boolean creatureSpellOrAbilityOnly,
-                           UUID sourcePermanentId,
-                           Set<CardSubtype> restrictedToSpellOrAbilitySubtypes,
-                           boolean abilityOnly,
-                           UUID recipientPlayerId,
-                           boolean grantsAdditionalPlusOneCounter,
-                           boolean fromSnowSource,
-                           boolean fromCaveSource,
-                           boolean grantsRiot,
-                           ManaRestriction.SubtypeOrPlaneswalkerSpells restrictedToSubtypeSpell,
-                           boolean differentColors,
-                           boolean planeswalkerSpellOnly,
-                           boolean fromBasicLandSource,
-                           boolean creatureSpellManaValueAtLeastFourOrXOnly, boolean fromTreasureSource,
-                           boolean fromArtifactSource,
+    /**
+     * "Add mana of a color you choose" from a mana-producing ability: the pending choice and everything about the
+     * mana the chosen color is added as. Built with {@link #builder()} (every flag off, no colors fixed, no source);
+     * a later pick of a several-mana choice is {@code toBuilder()} with the remaining amount.
+     *
+     * @param playerId                                 the player who chooses the color
+     * @param amount                                   how much mana the choice adds; with
+     *                                                 {@code fixedColorOptions} or a per-mana restriction, how many
+     *                                                 picks remain
+     * @param provenance                               what the mana's source was when the choice was built (CR 106.3);
+     *                                                 the fallback when {@code sourcePermanentId} no longer names a
+     *                                                 permanent on the battlefield. Never {@code null}
+     * @param sourcePermanentId                        the permanent whose ability makes the mana, or {@code null}
+     * @param recipientPlayerId                        the player whose pool gets the mana, or {@code null} for
+     *                                                 {@code playerId}
+     * @param fixedColorOptions                        the colors each pick is made from ("Add {R}{R}, {R}{G}, or
+     *                                                 {G}{G}"), or {@code null} for one color for all the mana
+     * @param differentColors                          each pick must differ from the earlier ones
+     * @param restrictedToCreatureSubtype              spendable only on creature spells of this type
+     * @param grantsUncounterable                      the spell that mana is spent on can't be countered
+     * @param flashbackOnly                            spendable only on flashback spells from a graveyard
+     * @param instantSorceryOnly                       spendable only on instant and sorcery spells
+     * @param creatureSpellOnly                        spendable only on creature spells
+     * @param creatureSpellOrAbilityOnly               spendable only on creature spells or abilities of creatures
+     * @param artifactSpellOrAbilityOnly               spendable only on artifact spells or abilities of artifacts
+     * @param abilityOnly                              spendable only to activate abilities (of creatures, with
+     *                                                 {@code fixedColorOptions})
+     * @param planeswalkerSpellOnly                    spendable only on planeswalker spells
+     * @param manaValueAtLeastFour                     spendable only on spells with mana value 4 or greater
+     * @param creatureSpellManaValueAtLeastFourOrXOnly spendable only on creature spells with mana value 4 or greater
+     *                                                 or with {X} in their cost
+     * @param grantsAdditionalPlusOneCounter           a multicolored creature spell it is spent on enters with an
+     *                                                 additional +1/+1 counter
+     * @param grantsRiot                               a creature spell it is spent on gains riot
+     * @param tracksSourceForSpellCastTriggers         a spell-cast trigger of the source watches this mana
+     * @param replacementsApplied                      the mana's type is final: replacement effects that change it,
+     *                                                 such as "colored mana becomes white", were already applied
+     *                                                 (CR 616.1), so the chosen color is added as is
+     */
+    @Builder(toBuilder = true)
+    record ManaColorChoice(UUID playerId, int amount, ManaProvenance provenance, UUID sourcePermanentId,
+                           UUID recipientPlayerId, List<ManaColor> fixedColorOptions, boolean differentColors,
+                           CardSubtype restrictedToCreatureSubtype, boolean grantsUncounterable,
+                           boolean flashbackOnly, boolean instantSorceryOnly, boolean creatureSpellOnly,
+                           boolean creatureSpellOrAbilityOnly, boolean artifactSpellOrAbilityOnly,
+                           boolean abilityOnly, boolean planeswalkerSpellOnly, boolean manaValueAtLeastFour,
+                           boolean creatureSpellManaValueAtLeastFourOrXOnly,
+                           boolean grantsAdditionalPlusOneCounter, boolean grantsRiot,
                            boolean tracksSourceForSpellCastTriggers,
-                           boolean fromDesertSource,
                            boolean replacementsApplied) implements ChoiceContext {
-        public ManaColorChoice(UUID playerId, boolean fromCreature, int amount, CardSubtype restrictedToCreatureSubtype,
-                           boolean flashbackOnly, boolean instantSorceryOnly, boolean spellOrAbilitySubtype,
-                           boolean creatureSourceSpellOrAbility,
-                           List<ManaColor> fixedColorOptions, boolean creatureSpellOnly,
-                           boolean artifactSpellOrAbilityOnly,
-                           boolean grantsUncounterable, boolean manaValueAtLeastFour,
-                           boolean creatureSpellOrAbilityOnly,
-                           UUID sourcePermanentId,
-                           Set<CardSubtype> restrictedToSpellOrAbilitySubtypes,
-                           boolean abilityOnly,
-                           UUID recipientPlayerId,
-                           boolean grantsAdditionalPlusOneCounter,
-                           boolean fromSnowSource,
-                           boolean fromCaveSource,
-                           boolean grantsRiot,
-                           ManaRestriction.SubtypeOrPlaneswalkerSpells restrictedToSubtypeSpell,
-                           boolean differentColors,
-                           boolean planeswalkerSpellOnly,
-                           boolean fromBasicLandSource,
-                           boolean creatureSpellManaValueAtLeastFourOrXOnly, boolean fromTreasureSource,
-                           boolean fromArtifactSource) {
-            this(playerId, fromCreature, amount, restrictedToCreatureSubtype, flashbackOnly, instantSorceryOnly, spellOrAbilitySubtype, creatureSourceSpellOrAbility, fixedColorOptions, creatureSpellOnly, artifactSpellOrAbilityOnly, grantsUncounterable, manaValueAtLeastFour, creatureSpellOrAbilityOnly, sourcePermanentId, restrictedToSpellOrAbilitySubtypes, abilityOnly, recipientPlayerId, grantsAdditionalPlusOneCounter, fromSnowSource, fromCaveSource, grantsRiot, restrictedToSubtypeSpell, differentColors, planeswalkerSpellOnly, fromBasicLandSource, creatureSpellManaValueAtLeastFourOrXOnly, fromTreasureSource, fromArtifactSource, false, false, false);
-        }
-
-        public ManaColorChoice(UUID playerId, boolean fromCreature, int amount, CardSubtype restrictedToCreatureSubtype,
-                           boolean flashbackOnly, boolean instantSorceryOnly, boolean spellOrAbilitySubtype,
-                           boolean creatureSourceSpellOrAbility,
-                           List<ManaColor> fixedColorOptions, boolean creatureSpellOnly,
-                           boolean artifactSpellOrAbilityOnly,
-                           boolean grantsUncounterable, boolean manaValueAtLeastFour,
-                           boolean creatureSpellOrAbilityOnly,
-                           UUID sourcePermanentId,
-                           Set<CardSubtype> restrictedToSpellOrAbilitySubtypes,
-                           boolean abilityOnly,
-                           UUID recipientPlayerId,
-                           boolean grantsAdditionalPlusOneCounter,
-                           boolean fromSnowSource,
-                           boolean fromCaveSource,
-                           boolean grantsRiot,
-                           ManaRestriction.SubtypeOrPlaneswalkerSpells restrictedToSubtypeSpell,
-                           boolean differentColors,
-                           boolean planeswalkerSpellOnly,
-                           boolean fromBasicLandSource,
-                           boolean creatureSpellManaValueAtLeastFourOrXOnly) {
-            this(playerId, fromCreature, amount, restrictedToCreatureSubtype, flashbackOnly, instantSorceryOnly, spellOrAbilitySubtype, creatureSourceSpellOrAbility, fixedColorOptions, creatureSpellOnly, artifactSpellOrAbilityOnly, grantsUncounterable, manaValueAtLeastFour, creatureSpellOrAbilityOnly, sourcePermanentId, restrictedToSpellOrAbilitySubtypes, abilityOnly, recipientPlayerId, grantsAdditionalPlusOneCounter, fromSnowSource, fromCaveSource, grantsRiot, restrictedToSubtypeSpell, differentColors, planeswalkerSpellOnly, fromBasicLandSource, creatureSpellManaValueAtLeastFourOrXOnly, false, false);
-        }
-
-        public ManaColorChoice(UUID playerId, boolean fromCreature, int amount,
-                               CardSubtype restrictedToCreatureSubtype, boolean flashbackOnly,
-                               boolean instantSorceryOnly, boolean spellOrAbilitySubtype,
-                               boolean creatureSourceSpellOrAbility, List<ManaColor> fixedColorOptions,
-                               boolean creatureSpellOnly, boolean artifactSpellOrAbilityOnly,
-                               boolean grantsUncounterable, boolean manaValueAtLeastFour,
-                               boolean creatureSpellOrAbilityOnly, UUID sourcePermanentId,
-                               Set<CardSubtype> restrictedToSpellOrAbilitySubtypes,
-                               boolean abilityOnly, UUID recipientPlayerId,
-                               boolean grantsAdditionalPlusOneCounter, boolean fromSnowSource,
-                               boolean fromCaveSource, boolean grantsRiot,
-                               ManaRestriction.SubtypeOrPlaneswalkerSpells restrictedToSubtypeSpell,
-                               boolean differentColors, boolean planeswalkerSpellOnly) {
-            this(playerId, fromCreature, amount, restrictedToCreatureSubtype, flashbackOnly,
-                    instantSorceryOnly, spellOrAbilitySubtype, creatureSourceSpellOrAbility,
-                    fixedColorOptions, creatureSpellOnly, artifactSpellOrAbilityOnly,
-                    grantsUncounterable, manaValueAtLeastFour, creatureSpellOrAbilityOnly,
-                    sourcePermanentId, restrictedToSpellOrAbilitySubtypes, abilityOnly,
-                    recipientPlayerId, grantsAdditionalPlusOneCounter, fromSnowSource,
-                    fromCaveSource, grantsRiot, restrictedToSubtypeSpell, differentColors,
-                    planeswalkerSpellOnly, false, false, false, false);
-        }
-
-        public ManaColorChoice(UUID playerId, boolean fromCreature, int amount,
-                               CardSubtype restrictedToCreatureSubtype, boolean flashbackOnly,
-                               boolean instantSorceryOnly, boolean spellOrAbilitySubtype,
-                               boolean creatureSourceSpellOrAbility, List<ManaColor> fixedColorOptions,
-                               boolean creatureSpellOnly, boolean artifactSpellOrAbilityOnly,
-                               boolean grantsUncounterable, boolean manaValueAtLeastFour,
-                               boolean creatureSpellOrAbilityOnly, UUID sourcePermanentId,
-                               Set<CardSubtype> restrictedToSpellOrAbilitySubtypes, boolean abilityOnly,
-                               UUID recipientPlayerId, boolean grantsAdditionalPlusOneCounter,
-                               boolean fromSnowSource, boolean grantsRiot) {
-            this(playerId, fromCreature, amount, restrictedToCreatureSubtype, flashbackOnly,
-                    instantSorceryOnly, spellOrAbilitySubtype, creatureSourceSpellOrAbility,
-                    fixedColorOptions, creatureSpellOnly, artifactSpellOrAbilityOnly,
-                    grantsUncounterable, manaValueAtLeastFour, creatureSpellOrAbilityOnly,
-                     sourcePermanentId, restrictedToSpellOrAbilitySubtypes, abilityOnly,
-                     recipientPlayerId, grantsAdditionalPlusOneCounter, fromSnowSource, false, grantsRiot,
-                     null, false, false);
-         }
-
-        public ManaColorChoice(UUID playerId, boolean fromCreature, int amount,
-                               CardSubtype restrictedToCreatureSubtype, boolean flashbackOnly,
-                               boolean instantSorceryOnly, boolean spellOrAbilitySubtype,
-                               boolean creatureSourceSpellOrAbility, List<ManaColor> fixedColorOptions,
-                               boolean creatureSpellOnly, boolean artifactSpellOrAbilityOnly,
-                               boolean grantsUncounterable, boolean manaValueAtLeastFour,
-                               boolean creatureSpellOrAbilityOnly, UUID sourcePermanentId,
-                               Set<CardSubtype> restrictedToSpellOrAbilitySubtypes, boolean abilityOnly,
-                               UUID recipientPlayerId, boolean grantsAdditionalPlusOneCounter,
-                               boolean fromSnowSource) {
-            this(playerId, fromCreature, amount, restrictedToCreatureSubtype, flashbackOnly,
-                    instantSorceryOnly, spellOrAbilitySubtype, creatureSourceSpellOrAbility,
-                    fixedColorOptions, creatureSpellOnly, artifactSpellOrAbilityOnly,
-                    grantsUncounterable, manaValueAtLeastFour, creatureSpellOrAbilityOnly,
-                    sourcePermanentId, restrictedToSpellOrAbilitySubtypes, abilityOnly,
-                    recipientPlayerId, grantsAdditionalPlusOneCounter, fromSnowSource,
-                    false, false, null, false, false);
-        }
-
-        public ManaColorChoice(UUID playerId, boolean fromCreature, int amount,
-                               CardSubtype restrictedToCreatureSubtype, boolean flashbackOnly,
-                               boolean instantSorceryOnly, boolean spellOrAbilitySubtype,
-                               boolean creatureSourceSpellOrAbility, List<ManaColor> fixedColorOptions,
-                               boolean creatureSpellOnly, boolean artifactSpellOrAbilityOnly,
-                               boolean grantsUncounterable, boolean manaValueAtLeastFour,
-                               boolean creatureSpellOrAbilityOnly, UUID sourcePermanentId,
-                               Set<CardSubtype> restrictedToSpellOrAbilitySubtypes,
-                               boolean abilityOnly, UUID recipientPlayerId,
-                               boolean grantsAdditionalPlusOneCounter) {
-            this(playerId, fromCreature, amount, restrictedToCreatureSubtype, flashbackOnly,
-                    instantSorceryOnly, spellOrAbilitySubtype, creatureSourceSpellOrAbility,
-                    fixedColorOptions, creatureSpellOnly, artifactSpellOrAbilityOnly,
-                    grantsUncounterable, manaValueAtLeastFour, creatureSpellOrAbilityOnly,
-                    sourcePermanentId, restrictedToSpellOrAbilitySubtypes, abilityOnly,
-                    recipientPlayerId, grantsAdditionalPlusOneCounter, false,
-                    false, false, null, false, false);
-        }
-
-        /**
-         * Marks the mana's type as final: replacement effects that change it, such as "colored mana
-         * becomes white", were already applied (CR 616.1), so the chosen color is added as is.
-         */
-        public ManaColorChoice withReplacementsApplied() {
-            return new ManaColorChoice(playerId, fromCreature, amount, restrictedToCreatureSubtype,
-                    flashbackOnly, instantSorceryOnly, spellOrAbilitySubtype,
-                    creatureSourceSpellOrAbility, fixedColorOptions, creatureSpellOnly,
-                    artifactSpellOrAbilityOnly, grantsUncounterable, manaValueAtLeastFour,
-                    creatureSpellOrAbilityOnly, sourcePermanentId, restrictedToSpellOrAbilitySubtypes,
-                    abilityOnly, recipientPlayerId, grantsAdditionalPlusOneCounter, fromSnowSource,
-                    fromCaveSource, grantsRiot, restrictedToSubtypeSpell,
-                    differentColors, planeswalkerSpellOnly, fromBasicLandSource,
-                    creatureSpellManaValueAtLeastFourOrXOnly, fromTreasureSource, fromArtifactSource,
-                    tracksSourceForSpellCastTriggers, fromDesertSource, true);
-        }
-
-        public ManaColorChoice withAmount(int amount) {
-            return new ManaColorChoice(playerId, fromCreature, amount, restrictedToCreatureSubtype,
-                    flashbackOnly, instantSorceryOnly, spellOrAbilitySubtype,
-                    creatureSourceSpellOrAbility, fixedColorOptions, creatureSpellOnly,
-                    artifactSpellOrAbilityOnly, grantsUncounterable, manaValueAtLeastFour,
-                    creatureSpellOrAbilityOnly, sourcePermanentId, restrictedToSpellOrAbilitySubtypes,
-                    abilityOnly, recipientPlayerId, grantsAdditionalPlusOneCounter, fromSnowSource,
-                    fromCaveSource, grantsRiot, restrictedToSubtypeSpell,
-                    differentColors, planeswalkerSpellOnly, fromBasicLandSource,
-                    creatureSpellManaValueAtLeastFourOrXOnly, fromTreasureSource, fromArtifactSource,
-                    tracksSourceForSpellCastTriggers, fromDesertSource, replacementsApplied);
-        }
-
-        public ManaColorChoice withSnowSource(boolean fromSnowSource) {
-            return new ManaColorChoice(playerId, fromCreature, amount, restrictedToCreatureSubtype,
-                    flashbackOnly, instantSorceryOnly, spellOrAbilitySubtype,
-                    creatureSourceSpellOrAbility, fixedColorOptions, creatureSpellOnly,
-                    artifactSpellOrAbilityOnly, grantsUncounterable, manaValueAtLeastFour,
-                    creatureSpellOrAbilityOnly, sourcePermanentId, restrictedToSpellOrAbilitySubtypes,
-                    abilityOnly, recipientPlayerId, grantsAdditionalPlusOneCounter, fromSnowSource,
-                    fromCaveSource, grantsRiot, restrictedToSubtypeSpell,
-                    differentColors, planeswalkerSpellOnly, fromBasicLandSource,
-                    creatureSpellManaValueAtLeastFourOrXOnly, fromTreasureSource, fromArtifactSource, tracksSourceForSpellCastTriggers, fromDesertSource, replacementsApplied);
-        }
-
-        public ManaColorChoice withTreasureSource(boolean fromTreasureSource) {
-            return new ManaColorChoice(playerId, fromCreature, amount, restrictedToCreatureSubtype,
-                    flashbackOnly, instantSorceryOnly, spellOrAbilitySubtype,
-                    creatureSourceSpellOrAbility, fixedColorOptions, creatureSpellOnly,
-                    artifactSpellOrAbilityOnly, grantsUncounterable, manaValueAtLeastFour,
-                    creatureSpellOrAbilityOnly, sourcePermanentId, restrictedToSpellOrAbilitySubtypes,
-                    abilityOnly, recipientPlayerId, grantsAdditionalPlusOneCounter, fromSnowSource,
-                    fromCaveSource, grantsRiot, restrictedToSubtypeSpell,
-                    differentColors, planeswalkerSpellOnly, fromBasicLandSource,
-                    creatureSpellManaValueAtLeastFourOrXOnly, fromTreasureSource, fromArtifactSource, tracksSourceForSpellCastTriggers, fromDesertSource, replacementsApplied);
-        }
-
-        public ManaColorChoice withArtifactSource(boolean fromArtifactSource) {
-            return new ManaColorChoice(playerId, fromCreature, amount, restrictedToCreatureSubtype,
-                    flashbackOnly, instantSorceryOnly, spellOrAbilitySubtype,
-                    creatureSourceSpellOrAbility, fixedColorOptions, creatureSpellOnly,
-                    artifactSpellOrAbilityOnly, grantsUncounterable, manaValueAtLeastFour,
-                    creatureSpellOrAbilityOnly, sourcePermanentId, restrictedToSpellOrAbilitySubtypes,
-                    abilityOnly, recipientPlayerId, grantsAdditionalPlusOneCounter, fromSnowSource,
-                    fromCaveSource, grantsRiot, restrictedToSubtypeSpell,
-                    differentColors, planeswalkerSpellOnly, fromBasicLandSource,
-                    creatureSpellManaValueAtLeastFourOrXOnly, fromTreasureSource, fromArtifactSource, tracksSourceForSpellCastTriggers, fromDesertSource, replacementsApplied);
-        }
-
-        public ManaColorChoice withCaveSource(boolean fromCaveSource) {
-            return new ManaColorChoice(playerId, fromCreature, amount, restrictedToCreatureSubtype,
-                    flashbackOnly, instantSorceryOnly, spellOrAbilitySubtype,
-                    creatureSourceSpellOrAbility, fixedColorOptions, creatureSpellOnly,
-                    artifactSpellOrAbilityOnly, grantsUncounterable, manaValueAtLeastFour,
-                    creatureSpellOrAbilityOnly, sourcePermanentId, restrictedToSpellOrAbilitySubtypes,
-                    abilityOnly, recipientPlayerId, grantsAdditionalPlusOneCounter, fromSnowSource,
-                    fromCaveSource, grantsRiot, restrictedToSubtypeSpell,
-                    differentColors, planeswalkerSpellOnly, fromBasicLandSource,
-                    creatureSpellManaValueAtLeastFourOrXOnly, fromTreasureSource, fromArtifactSource, tracksSourceForSpellCastTriggers, fromDesertSource, replacementsApplied);
-        }
-
-        public ManaColorChoice withDesertSource(boolean fromDesertSource) {
-            return new ManaColorChoice(playerId, fromCreature, amount, restrictedToCreatureSubtype,
-                    flashbackOnly, instantSorceryOnly, spellOrAbilitySubtype,
-                    creatureSourceSpellOrAbility, fixedColorOptions, creatureSpellOnly,
-                    artifactSpellOrAbilityOnly, grantsUncounterable, manaValueAtLeastFour,
-                    creatureSpellOrAbilityOnly, sourcePermanentId, restrictedToSpellOrAbilitySubtypes,
-                    abilityOnly, recipientPlayerId, grantsAdditionalPlusOneCounter, fromSnowSource,
-                    fromCaveSource, grantsRiot, restrictedToSubtypeSpell,
-                    differentColors, planeswalkerSpellOnly, fromBasicLandSource,
-                    creatureSpellManaValueAtLeastFourOrXOnly, fromTreasureSource, fromArtifactSource,
-                    tracksSourceForSpellCastTriggers, fromDesertSource, replacementsApplied);
-        }
-
-        public ManaColorChoice(UUID playerId, boolean fromCreature, int amount, CardSubtype restrictedToCreatureSubtype,
-                               boolean flashbackOnly, boolean instantSorceryOnly, boolean spellOrAbilitySubtype,
-                               List<ManaColor> fixedColorOptions, boolean creatureSpellOnly,
-                               boolean artifactSpellOrAbilityOnly, boolean grantsUncounterable,
-                               boolean manaValueAtLeastFour, UUID sourcePermanentId,
-                               Set<CardSubtype> restrictedToSpellOrAbilitySubtypes, boolean abilityOnly) {
-            this(playerId, fromCreature, amount, restrictedToCreatureSubtype, flashbackOnly, instantSorceryOnly,
-                    spellOrAbilitySubtype, false, fixedColorOptions, creatureSpellOnly, artifactSpellOrAbilityOnly,
-                    grantsUncounterable, manaValueAtLeastFour, false, sourcePermanentId,
-                    restrictedToSpellOrAbilitySubtypes, abilityOnly, null, false);
-        }
-
-        public ManaColorChoice(UUID playerId, boolean fromCreature, int amount, CardSubtype restrictedToCreatureSubtype,
-                               boolean flashbackOnly, boolean instantSorceryOnly, boolean spellOrAbilitySubtype,
-                               List<ManaColor> fixedColorOptions, boolean creatureSpellOnly,
-                               boolean artifactSpellOrAbilityOnly, boolean grantsUncounterable,
-                               boolean manaValueAtLeastFour, UUID sourcePermanentId,
-                               Set<CardSubtype> restrictedToSpellOrAbilitySubtypes) {
-            this(playerId, fromCreature, amount, restrictedToCreatureSubtype, flashbackOnly, instantSorceryOnly,
-                    spellOrAbilitySubtype, false, fixedColorOptions, creatureSpellOnly, artifactSpellOrAbilityOnly,
-                    grantsUncounterable, manaValueAtLeastFour, false, sourcePermanentId,
-                    restrictedToSpellOrAbilitySubtypes, false, null, false);
-        }
-
-        public ManaColorChoice(UUID playerId, boolean fromCreature, int amount,
-                               CardSubtype restrictedToCreatureSubtype, boolean flashbackOnly,
-                               boolean instantSorceryOnly, boolean spellOrAbilitySubtype,
-                               boolean creatureSourceSpellOrAbility, List<ManaColor> fixedColorOptions,
-                               boolean creatureSpellOnly, boolean artifactSpellOrAbilityOnly,
-                               boolean grantsUncounterable, boolean manaValueAtLeastFour,
-                               boolean creatureSpellOrAbilityOnly, UUID sourcePermanentId,
-                               Set<CardSubtype> restrictedToSpellOrAbilitySubtypes,
-                               boolean grantsAdditionalPlusOneCounter) {
-            this(playerId, fromCreature, amount, restrictedToCreatureSubtype, flashbackOnly,
-                    instantSorceryOnly, spellOrAbilitySubtype, creatureSourceSpellOrAbility,
-                    fixedColorOptions, creatureSpellOnly, artifactSpellOrAbilityOnly,
-                    grantsUncounterable, manaValueAtLeastFour, creatureSpellOrAbilityOnly,
-                    sourcePermanentId, restrictedToSpellOrAbilitySubtypes, false, null,
-                    grantsAdditionalPlusOneCounter);
-        }
-
-        public ManaColorChoice(UUID playerId, boolean fromCreature, int amount,
-                               CardSubtype restrictedToCreatureSubtype, boolean flashbackOnly,
-                               boolean instantSorceryOnly, boolean spellOrAbilitySubtype,
-                               boolean creatureSourceSpellOrAbility, List<ManaColor> fixedColorOptions,
-                               boolean creatureSpellOnly, boolean artifactSpellOrAbilityOnly,
-                               boolean grantsUncounterable, boolean manaValueAtLeastFour,
-                               boolean creatureSpellOrAbilityOnly, UUID sourcePermanentId,
-                               Set<CardSubtype> restrictedToSpellOrAbilitySubtypes,
-                               boolean abilityOnly, UUID recipientPlayerId) {
-            this(playerId, fromCreature, amount, restrictedToCreatureSubtype, flashbackOnly,
-                    instantSorceryOnly, spellOrAbilitySubtype, creatureSourceSpellOrAbility,
-                    fixedColorOptions, creatureSpellOnly, artifactSpellOrAbilityOnly,
-                    grantsUncounterable, manaValueAtLeastFour, creatureSpellOrAbilityOnly,
-                    sourcePermanentId, restrictedToSpellOrAbilitySubtypes, abilityOnly,
-                    recipientPlayerId, false);
-        }
-
-        public ManaColorChoice(UUID playerId, boolean fromCreature, int amount, CardSubtype restrictedToCreatureSubtype,
-                               boolean flashbackOnly, boolean instantSorceryOnly, boolean spellOrAbilitySubtype,
-                               List<ManaColor> fixedColorOptions, boolean creatureSpellOnly,
-                               boolean artifactSpellOrAbilityOnly, boolean grantsUncounterable,
-                               boolean manaValueAtLeastFour, boolean creatureSpellOrAbilityOnly,
-                               UUID sourcePermanentId) {
-            this(playerId, fromCreature, amount, restrictedToCreatureSubtype, flashbackOnly, instantSorceryOnly,
-                    spellOrAbilitySubtype, false, fixedColorOptions, creatureSpellOnly,
-                    artifactSpellOrAbilityOnly, grantsUncounterable, manaValueAtLeastFour,
-                    creatureSpellOrAbilityOnly, sourcePermanentId, null, false);
-        }
-
-        public ManaColorChoice(UUID playerId, boolean fromCreature, int amount, CardSubtype restrictedToCreatureSubtype,
-                               boolean flashbackOnly, boolean instantSorceryOnly, boolean spellOrAbilitySubtype,
-                               List<ManaColor> fixedColorOptions, boolean creatureSpellOnly) {
-            this(playerId, fromCreature, amount, restrictedToCreatureSubtype, flashbackOnly, instantSorceryOnly,
-                    spellOrAbilitySubtype, false, fixedColorOptions, creatureSpellOnly,
-                    false, false, false, false, null, null, false);
-        }
-
-        public ManaColorChoice(UUID playerId, boolean fromCreature, int amount, CardSubtype restrictedToCreatureSubtype,
-                               boolean flashbackOnly, boolean instantSorceryOnly, boolean spellOrAbilitySubtype) {
-            this(playerId, fromCreature, amount, restrictedToCreatureSubtype, flashbackOnly, instantSorceryOnly,
-                    spellOrAbilitySubtype, false, null, false, false, false, false, false, null, null, false);
-        }
-
-        public ManaColorChoice withSourcePermanentId(UUID sourcePermanentId) {
-            return new ManaColorChoice(playerId, fromCreature, amount, restrictedToCreatureSubtype,
-                    flashbackOnly, instantSorceryOnly, spellOrAbilitySubtype, creatureSourceSpellOrAbility,
-                    fixedColorOptions,
-                    creatureSpellOnly, artifactSpellOrAbilityOnly, grantsUncounterable,
-                    manaValueAtLeastFour, creatureSpellOrAbilityOnly, sourcePermanentId,
-                    restrictedToSpellOrAbilitySubtypes, abilityOnly, recipientPlayerId,
-                    grantsAdditionalPlusOneCounter, fromSnowSource, fromCaveSource, grantsRiot,
-                    restrictedToSubtypeSpell, differentColors, planeswalkerSpellOnly,
-                    fromBasicLandSource, creatureSpellManaValueAtLeastFourOrXOnly, fromTreasureSource, fromArtifactSource, tracksSourceForSpellCastTriggers, fromDesertSource, replacementsApplied);
-        }
-
-        public ManaColorChoice withSourceTracking() {
-            return new ManaColorChoice(playerId, fromCreature, amount, restrictedToCreatureSubtype,
-                    flashbackOnly, instantSorceryOnly, spellOrAbilitySubtype, creatureSourceSpellOrAbility,
-                    fixedColorOptions, creatureSpellOnly, artifactSpellOrAbilityOnly, grantsUncounterable,
-                    manaValueAtLeastFour, creatureSpellOrAbilityOnly, sourcePermanentId,
-                    restrictedToSpellOrAbilitySubtypes, abilityOnly, recipientPlayerId,
-                    grantsAdditionalPlusOneCounter, fromSnowSource, fromCaveSource, grantsRiot,
-                    restrictedToSubtypeSpell, differentColors, planeswalkerSpellOnly, fromBasicLandSource,
-                    creatureSpellManaValueAtLeastFourOrXOnly, fromTreasureSource, fromArtifactSource, true, fromDesertSource, replacementsApplied);
-        }
-
-        public ManaColorChoice withAdditionalPlusOneCounter() {
-            return new ManaColorChoice(playerId, fromCreature, amount, restrictedToCreatureSubtype,
-                    flashbackOnly, instantSorceryOnly, spellOrAbilitySubtype, creatureSourceSpellOrAbility,
-                    fixedColorOptions, creatureSpellOnly, artifactSpellOrAbilityOnly, grantsUncounterable,
-                    manaValueAtLeastFour, creatureSpellOrAbilityOnly, sourcePermanentId,
-                    restrictedToSpellOrAbilitySubtypes, abilityOnly, recipientPlayerId, true,
-                    fromSnowSource, fromCaveSource, grantsRiot, restrictedToSubtypeSpell,
-                    differentColors, planeswalkerSpellOnly, fromBasicLandSource,
-                    creatureSpellManaValueAtLeastFourOrXOnly, fromTreasureSource, fromArtifactSource, tracksSourceForSpellCastTriggers, fromDesertSource, replacementsApplied);
-        }
-
-        public ManaColorChoice withRiot() {
-            return new ManaColorChoice(playerId, fromCreature, amount, restrictedToCreatureSubtype,
-                    flashbackOnly, instantSorceryOnly, spellOrAbilitySubtype, creatureSourceSpellOrAbility,
-                    fixedColorOptions, creatureSpellOnly, artifactSpellOrAbilityOnly, grantsUncounterable,
-                    manaValueAtLeastFour, creatureSpellOrAbilityOnly, sourcePermanentId,
-                    restrictedToSpellOrAbilitySubtypes, abilityOnly, recipientPlayerId,
-                    grantsAdditionalPlusOneCounter, fromSnowSource, fromCaveSource, true,
-                    restrictedToSubtypeSpell, differentColors, planeswalkerSpellOnly,
-                    fromBasicLandSource, creatureSpellManaValueAtLeastFourOrXOnly, fromTreasureSource, fromArtifactSource, tracksSourceForSpellCastTriggers, fromDesertSource, replacementsApplied);
-        }
-
-        public ManaColorChoice withRecipientPlayerId(UUID recipientPlayerId) {
-            return new ManaColorChoice(playerId, fromCreature, amount, restrictedToCreatureSubtype,
-                    flashbackOnly, instantSorceryOnly, spellOrAbilitySubtype, creatureSourceSpellOrAbility,
-                    fixedColorOptions,
-                    creatureSpellOnly, artifactSpellOrAbilityOnly, grantsUncounterable,
-                    manaValueAtLeastFour, creatureSpellOrAbilityOnly, sourcePermanentId,
-                    restrictedToSpellOrAbilitySubtypes, abilityOnly, recipientPlayerId,
-                    grantsAdditionalPlusOneCounter, fromSnowSource, fromCaveSource, grantsRiot,
-                    restrictedToSubtypeSpell, differentColors, planeswalkerSpellOnly,
-                    fromBasicLandSource, creatureSpellManaValueAtLeastFourOrXOnly, fromTreasureSource, fromArtifactSource, tracksSourceForSpellCastTriggers, fromDesertSource, replacementsApplied);
-        }
-
-        public ManaColorChoice withPlaneswalkerSpellOnly() {
-            return new ManaColorChoice(playerId, fromCreature, amount, restrictedToCreatureSubtype,
-                    flashbackOnly, instantSorceryOnly, spellOrAbilitySubtype, creatureSourceSpellOrAbility,
-                    fixedColorOptions, creatureSpellOnly, artifactSpellOrAbilityOnly, grantsUncounterable,
-                    manaValueAtLeastFour, creatureSpellOrAbilityOnly, sourcePermanentId,
-                    restrictedToSpellOrAbilitySubtypes, abilityOnly, recipientPlayerId,
-                    grantsAdditionalPlusOneCounter, fromSnowSource, fromCaveSource, grantsRiot,
-                    restrictedToSubtypeSpell, differentColors, true, fromBasicLandSource,
-                    creatureSpellManaValueAtLeastFourOrXOnly, fromTreasureSource, fromArtifactSource, tracksSourceForSpellCastTriggers, fromDesertSource, replacementsApplied);
-        }
-
-        public ManaColorChoice withBasicLandSource(boolean fromBasicLandSource) {
-            return new ManaColorChoice(playerId, fromCreature, amount, restrictedToCreatureSubtype,
-                    flashbackOnly, instantSorceryOnly, spellOrAbilitySubtype, creatureSourceSpellOrAbility,
-                    fixedColorOptions, creatureSpellOnly, artifactSpellOrAbilityOnly, grantsUncounterable,
-                    manaValueAtLeastFour, creatureSpellOrAbilityOnly, sourcePermanentId,
-                    restrictedToSpellOrAbilitySubtypes, abilityOnly, recipientPlayerId,
-                    grantsAdditionalPlusOneCounter, fromSnowSource, fromCaveSource, grantsRiot,
-                    restrictedToSubtypeSpell, differentColors, planeswalkerSpellOnly,
-                    fromBasicLandSource, creatureSpellManaValueAtLeastFourOrXOnly, fromTreasureSource, fromArtifactSource, tracksSourceForSpellCastTriggers, fromDesertSource, replacementsApplied);
-        }
-
-        public ManaColorChoice(UUID playerId, boolean fromCreature) {
-            this(playerId, fromCreature, 1, null, false, false, false);
-        }
-
-        public ManaColorChoice(UUID playerId, boolean fromCreature, int amount) {
-            this(playerId, fromCreature, amount, null, false, false, false);
-        }
-
-        public ManaColorChoice(UUID playerId, boolean fromCreature, int amount, CardSubtype restrictedToCreatureSubtype) {
-            this(playerId, fromCreature, amount, restrictedToCreatureSubtype, false, false, false);
-        }
-
-        public ManaColorChoice(UUID playerId, boolean fromCreature, int amount, CardSubtype restrictedToCreatureSubtype, boolean flashbackOnly) {
-            this(playerId, fromCreature, amount, restrictedToCreatureSubtype, flashbackOnly, false, false);
-        }
-
-        public ManaColorChoice(UUID playerId, boolean fromCreature, int amount, CardSubtype restrictedToCreatureSubtype, boolean flashbackOnly, boolean instantSorceryOnly) {
-            this(playerId, fromCreature, amount, restrictedToCreatureSubtype, flashbackOnly, instantSorceryOnly, false);
-        }
-
-        /** "Add N mana of any one color, spendable only to cast instant/sorcery spells" (e.g. Resonating Lute). */
-        public static ManaColorChoice instantSorceryOnly(UUID playerId, int amount) {
-            return new ManaColorChoice(playerId, false, amount, null, false, true, false);
-        }
-
-        /**
-         * "Add N mana, each chosen individually from a fixed list of colors" (filter lands such as
-         * Fire-Lit Thicket's "Add {R}{R}, {R}{G}, or {G}{G}"). Each mana's color is picked separately
-         * from {@code colors}, re-prompting until all {@code amount} have been chosen.
-         */
-        public static ManaColorChoice fixedColorCombination(UUID playerId, boolean fromCreature, int amount, List<ManaColor> colors) {
-            return new ManaColorChoice(playerId, fromCreature, amount, null, false, false, false, colors, false);
-        }
-
-        /** "Add N mana in any combination of colors", spendable only to cast creature spells. */
-        public static ManaColorChoice creatureSpellOnlyColorCombination(UUID playerId, boolean fromCreature,
-                                                                         int amount, List<ManaColor> colors) {
-            return new ManaColorChoice(
-                    playerId, fromCreature, amount, null, false, false, false, false, colors,
-                    true, false, false, false, false, null, null, false, null, false,
-                    false, false, false, null, false, false);
-        }
-
-        public static ManaColorChoice riotColorCombination(UUID playerId, boolean fromCreature,
-                                                            int amount, List<ManaColor> colors) {
-            return fixedColorCombination(playerId, fromCreature, amount, colors).withRiot();
-        }
-
-        /** "Add N mana of different colors." Each subsequent pick excludes previous picks. */
-        public static ManaColorChoice differentColors(UUID playerId, boolean fromCreature, int amount,
-                                                       List<ManaColor> colors) {
-            return new ManaColorChoice(playerId, fromCreature, amount, null, false, false, false,
-                    false, colors, false, false, false, false, false, null, null, false, null,
-                    false, false, false, false, null, true, false);
-        }
-
-        /** "Add N mana of different colors, spendable only to cast planeswalker spells." */
-        public static ManaColorChoice planeswalkerSpellOnly(UUID playerId, int amount) {
-            return new ManaColorChoice(playerId, false, amount).withPlaneswalkerSpellOnly();
-        }
-
-        /**
-         * "Add N mana of any one color, spendable only to cast a creature spell of any type"
-         * (Ancient Ziggurat). The color is chosen at activation; the mana routes to the pool's
-         * creature-spell-only bucket.
-         */
-        public static ManaColorChoice creatureSpellOnly(UUID playerId, boolean fromCreature, int amount) {
-            return new ManaColorChoice(playerId, fromCreature, amount, null, false, false, false, null, true);
-        }
-
-        /** "Add N mana of any one color, spendable only to cast creature spells or activate abilities of creature sources" (Gwenna, Eyes of Gaea). */
-        public static ManaColorChoice creatureSpellOrAbilityOnly(UUID playerId, int amount) {
-            return creatureSpellOrAbilityOnly(playerId, false, amount);
-        }
-
-        public static ManaColorChoice creatureSpellOrAbilityOnly(UUID playerId, boolean fromCreature, int amount) {
-            return new ManaColorChoice(
-                    playerId, fromCreature, amount, null, false, false, false, false, null,
-                    false, false, false, false, true, null, null, false, null);
-        }
-
-        /** "Add one mana of any of this creature's colors, spendable only to activate creature abilities." */
-        public static ManaColorChoice creatureAbilityOnly(UUID playerId, boolean fromCreature, int amount,
-                                                          List<ManaColor> colors) {
-            return new ManaColorChoice(
-                    playerId, fromCreature, amount, null, false, false, false, false, colors,
-                    false, false, false, false, false, null, null, true, null);
-        }
-
-        /** "Add N mana of any one color, spendable only to activate abilities." */
-        public static ManaColorChoice abilityOnly(UUID playerId, int amount) {
-            return new ManaColorChoice(playerId, false, amount, null, false, false, false, false,
-                    null, false, false, false, false, false, null, null, true, null);
-        }
-
-        /** "Add N mana of any one color, spendable only to cast artifact spells or activate abilities of artifacts". */
-        public static ManaColorChoice artifactSpellOrAbilityOnly(UUID playerId, int amount) {
-            return new ManaColorChoice(
-                    playerId, false, amount, null, false, false, false, false, null,
-                    false, true, false, false, false, null, null, false);
-        }
-
-        /**
-         * "Add one mana of any color, spendable only to cast a creature spell of the chosen type, and
-         * that spell can't be countered" (Cavern of Souls). The mana routes to the pool's
-         * subtype-creature bucket and is additionally marked as uncounterable-granting.
-         */
-        public static ManaColorChoice chosenSubtypeCreatureUncounterable(UUID playerId, int amount, CardSubtype subtype) {
-            return new ManaColorChoice(
-                    playerId, false, amount, subtype, false, false, false, false, null,
-                    false, false, true, false, false, null, null, false);
-        }
-
-        /** "Add N mana of any one color, spendable only to cast spells with mana value 4 or greater." */
-        public static ManaColorChoice manaValueAtLeastFour(UUID playerId, int amount) {
-            return new ManaColorChoice(
-                    playerId, false, amount, null, false, false, false, false, null,
-                    false, false, false, true, false, null, null, false);
-        }
-
-        public static ManaColorChoice creatureSpellManaValueAtLeastFourOrXOnly(UUID playerId, int amount) {
-            return new ManaColorChoice(
-                    playerId, false, amount, null, false, false, false, false, null,
-                    false, false, false, false, false, null, null, false, null, false,
-                    false, false, false, null, false, false, false, true, false, false);
+        public ManaColorChoice {
+            provenance = provenance == null ? ManaProvenance.NONE : provenance;
+            fixedColorOptions = fixedColorOptions == null ? null : List.copyOf(fixedColorOptions);
         }
     }
 

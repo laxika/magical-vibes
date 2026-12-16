@@ -613,33 +613,6 @@ class ManaPoolTest {
         }
 
         @Test
-        @DisplayName("Recording a source on added mana marks only as many units as asked, newest first")
-        void tagsNewestUnitsOnly() {
-            ManaPool pool = new ManaPool();
-            pool.addPersistentMana(ManaColor.RED, 1);
-            pool.add(ManaColor.RED, 1);
-
-            pool.recordSource(ManaColor.RED, 1, ManaSourceTrait.CREATURE);
-            pool.recordSource(ManaColor.BLUE, 1, ManaSourceTrait.CREATURE);
-
-            assertThat(pool.getUnits()).containsExactly(
-                    Map.entry(new ManaUnit(ManaColor.RED, ManaExpiry.END_OF_TURN), 1),
-                    Map.entry(ManaUnit.of(ManaColor.RED, ManaProvenance.of(ManaSourceTrait.CREATURE)), 1));
-            assertThat(pool.getSourceManaTotal(ManaSourceTrait.CREATURE)).isEqualTo(1);
-        }
-
-        @Test
-        @DisplayName("Recording a source leaves restricted mana alone")
-        void recordingASourceSkipsRestrictedMana() {
-            ManaPool pool = new ManaPool();
-            new ManaRestriction.Spells().applyTo(pool, ManaColor.RED, 1);
-
-            pool.recordSource(ManaColor.RED, 1, ManaSourceTrait.SNOW);
-
-            assertThat(pool.getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
-        }
-
-        @Test
         @DisplayName("Mana from a source is read per color and in total, restricted mana included")
         void readsSourceManaPerColorAndInTotal() {
             ManaPool pool = new ManaPool();

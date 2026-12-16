@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.AwardHasteGrantingManaEffect;
@@ -44,11 +45,14 @@ public class LandManaReplacementService {
 
     private final ReplacementOrderService replacementOrderService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
+    private final ManaAbilityManaSupport manaAbilityManaSupport;
 
     public LandManaReplacementService(ReplacementOrderService replacementOrderService,
-                                      @Lazy InteractionHandlerRegistry interactionHandlerRegistry) {
+                                      @Lazy InteractionHandlerRegistry interactionHandlerRegistry,
+                                      @Lazy ManaAbilityManaSupport manaAbilityManaSupport) {
         this.replacementOrderService = replacementOrderService;
         this.interactionHandlerRegistry = interactionHandlerRegistry;
+        this.manaAbilityManaSupport = manaAbilityManaSupport;
     }
 
     /** What a land's tap for mana turns into once its replacement effects are applied. */
@@ -159,7 +163,7 @@ public class LandManaReplacementService {
     public Preview preview(GameData gameData, UUID playerId, Permanent land, Set<ManaColor> baseColors,
                            int baseAmount) {
         LandManaEvent event = new LandManaEvent(playerId, land.getId(), baseColors, Math.max(1, baseAmount),
-                new ChoiceContext.ManaColorChoice(playerId, false, 0), Set.of(), false);
+                ChoiceContext.ManaColorChoice.builder().playerId(playerId).build(), Set.of(), false);
         Set<LandManaEvent> outcomes = replacementOrderService.possibleOutcomes(gameData, event);
         Set<ManaColor> colors = EnumSet.noneOf(ManaColor.class);
         int amount = 0;
@@ -191,7 +195,7 @@ public class LandManaReplacementService {
             return null;
         }
         LandManaEvent event = new LandManaEvent(playerId, land.getId(), baseColors, baseAmount,
-                new ChoiceContext.ManaColorChoice(playerId, false, 0), Set.of(), false);
+                ChoiceContext.ManaColorChoice.builder().playerId(playerId).build(), Set.of(), false);
         Set<LandManaEvent> outcomes = replacementOrderService.possibleOutcomes(gameData, event);
         Set<ManaColor> colors = EnumSet.noneOf(ManaColor.class);
         int amount = baseAmount;
@@ -247,15 +251,17 @@ public class LandManaReplacementService {
         }
     }
 
-    /** What the mana {@code event}'s land adds records about the land that produced it. */
-    public static ManaProvenance provenanceOf(LandManaEvent event) {
-        ChoiceContext.ManaColorChoice production = event.production();
-        return ManaProvenance.NONE
-                .withIf(production.fromSnowSource(), ManaSourceTrait.SNOW)
-                .withIf(production.fromCaveSource(), ManaSourceTrait.CAVE)
-                .withIf(production.fromDesertSource(), ManaSourceTrait.DESERT)
-                .withIf(production.fromBasicLandSource(), ManaSourceTrait.BASIC_LAND)
-                .withIf(production.fromCreature(), ManaSourceTrait.CREATURE);
+    /**
+     * What the mana {@code event}'s land adds records about the land that produced it (CR 106.3): what
+     * {@link ManaAbilityManaSupport#provenanceOf} says of the land, or what the tap noted of it once it has left the
+     * battlefield.
+     */
+    public ManaProvenance provenanceOf(GameData gameData, LandManaEvent event) {
+        ManaProvenance land = manaAbilityManaSupport.provenanceOf(gameData, event.permanentId());
+        if (land != null) {
+            return land;
+        }
+        return event.production().provenance();
     }
 
     private void addOrAskForColor(GameData gameData, LandManaEvent event) {
@@ -267,7 +273,7 @@ public class LandManaReplacementService {
         ManaColor color = event.colors().iterator().next();
         int amount = event.amount();
         ManaPool pool = gameData.playerManaPools.get(event.playerId());
-        ManaProvenance provenance = provenanceOf(event);
+        ManaProvenance provenance = provenanceOf(gameData, event);
         if (event.restriction() != null) {
             event.restriction().applyTo(pool, color, amount, provenance);
             return;
@@ -295,7 +301,7 @@ public class LandManaReplacementService {
         List<String> colors = event.colors().stream().sorted().map(Enum::name).toList();
         if (event.restriction() != null) {
             ChoiceContext.RestrictedManaColorChoice restricted = new ChoiceContext.RestrictedManaColorChoice(
-                    event.playerId(), event.amount(), event.production().fromCreature(),
+                    event.playerId(), event.amount(), event.production().provenance().has(ManaSourceTrait.CREATURE),
                     event.colors().stream().sorted().toList(), event.restriction(), true)
                     .withReplacementsApplied();
             PendingInteraction.ColorChoice choice = new PendingInteraction.ColorChoice(
@@ -310,16 +316,17 @@ public class LandManaReplacementService {
         }
         ChoiceContext context;
         if (event.spellOnly()) {
-            context = new ChoiceContext.SpellOnlyManaColorChoice(event.playerId(), event.production().fromCreature(),
-                    event.amount(), false).withReplacementsApplied();
-        } else {
-            ChoiceContext.ManaColorChoice production = event.production().withAmount(event.amount())
+            context = new ChoiceContext.SpellOnlyManaColorChoice(event.playerId(),
+                    event.production().provenance().has(ManaSourceTrait.CREATURE), event.amount(), false)
                     .withReplacementsApplied();
+        } else {
+            ChoiceContext.ManaColorChoice.ManaColorChoiceBuilder production = event.production().toBuilder()
+                    .amount(event.amount()).replacementsApplied(true);
             if (!event.copyRiders().isEmpty() || !event.spendRiders().isEmpty()) {
-                production = production.withSourcePermanentId(event.permanentId());
+                production.sourcePermanentId(event.permanentId());
                 markPendingRiders(gameData, event);
             }
-            context = production;
+            context = production.build();
         }
         PendingInteraction.ColorChoice choice = new PendingInteraction.ColorChoice(
                 event.playerId(), null, null, context, colors,

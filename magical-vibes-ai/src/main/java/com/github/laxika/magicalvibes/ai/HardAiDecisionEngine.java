@@ -141,7 +141,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                                 TargetLegalityService targetLegalityService) {
         super(gameId, aiPlayer, gameRegistry, gameActions, gameQueryService, blockLegalityService, combatAttackService, actionAvailabilityService, castingCostService, castingPermissionService, targetValidationService, targetLegalityService);
         this.boardEvaluator = new BoardEvaluator(gameQueryService);
-        this.spellEvaluator = new SpellEvaluator(gameQueryService, boardEvaluator);
+        this.spellEvaluator = new SpellEvaluator(gameQueryService, boardEvaluator,
+                actionAvailabilityService.manaSpendRules());
         this.combatSimulator = new CombatSimulator(gameQueryService, blockLegalityService, boardEvaluator);
         this.gameSimulator = HeadlessSimulationContext.getSimulator();
         this.mctsEngine = new MCTSEngine(gameSimulator);
@@ -3374,7 +3375,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 ? new ManaCost(mayChoice.manaCost()) : null;
         if (cost != null) {
             ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
-            if (!cost.canPay(virtualPool, 0)) {
+            if (!cost.canPay(virtualPool, manaManager.contextFor(gameData, aiPlayer.getId(), virtualPool,
+                    mayCostPaidFor(gameData)), 0)) {
                 // Can't afford it — decline
                 log.info("AI (Hard): Declining may ability '{}' (can't afford mana cost {}) in game {}",
                         pending.description().renderPublic(), mayChoice.manaCost(), gameId);

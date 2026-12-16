@@ -140,7 +140,7 @@ public class AlternativeCostPaymentSupport {
         return switch (payment.kind()) {
             case POOL -> {
                 ManaCost cost = new ManaCost(payment.manaCost());
-                ManaSpendContext context = spellContext(gameData, casterId, pool, card);
+                ManaSpendContext context = spellContext(gameData, casterId, pool, card, payment);
                 if (!cost.canPay(pool, context, payment.xValue())) {
                     yield false;
                 }
@@ -149,15 +149,15 @@ public class AlternativeCostPaymentSupport {
             }
             case POOL_WITH_GENERIC -> {
                 ManaCost cost = new ManaCost(payment.manaCost());
-                ManaSpendContext context = spellContext(gameData, casterId, pool, card);
+                ManaSpendContext context = spellContext(gameData, casterId, pool, card, payment);
                 if (!cost.canPay(pool, context, payment.xValue(), payment.genericCost())) {
                     yield false;
                 }
                 cost.pay(pool, context, payment.xValue(), payment.genericCost());
                 yield true;
             }
-            case CONVOKE -> payWithConvoke(gameData, casterId, pool, spellContext(gameData, casterId, pool, card),
-                    payment, convokers);
+            case CONVOKE -> payWithConvoke(gameData, casterId, pool,
+                    spellContext(gameData, casterId, pool, card, payment), payment, convokers);
             case SPELL_COST -> {
                 Card paymentCard = card.createRuntimeCopy();
                 paymentCard.setManaCost(payment.manaCost());
@@ -212,8 +212,14 @@ public class AlternativeCostPaymentSupport {
         return true;
     }
 
-    /** {@code casterId}'s payment from {@code pool} for casting {@code card}. */
-    private ManaSpendContext spellContext(GameData gameData, UUID casterId, ManaPool pool, Card card) {
-        return ManaSpendRules.contextFor(manaSpendRules, gameData, casterId, pool, new ManaPaidFor.Spell(card));
+    /**
+     * {@code casterId}'s payment from {@code pool} for casting {@code card} as {@code payment} says: with its X, from
+     * its zone (exile for a madness cast, CR 702.35a).
+     */
+    private ManaSpendContext spellContext(GameData gameData, UUID casterId, ManaPool pool, Card card,
+                                          AlternativeCostPayment payment) {
+        return ManaSpendRules.contextFor(manaSpendRules, gameData, casterId, pool,
+                ManaPaidFor.Spell.of(card, false, payment.xValue())
+                        .withCast(ManaSpendRules.castFacts(gameData, casterId, payment.zone())));
     }
 }

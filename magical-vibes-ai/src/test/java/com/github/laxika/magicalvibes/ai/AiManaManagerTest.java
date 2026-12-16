@@ -814,8 +814,8 @@ class AiManaManagerTest {
         @Test
         @DisplayName("copies existing creature mana from current pool")
         void copiesExistingCreatureMana() {
-            gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 2);
-            gd.playerManaPools.get(player1Id).recordSource(ManaColor.GREEN, 1, ManaSourceTrait.CREATURE);
+            gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 1);
+            gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.CREATURE));
 
             ManaPool pool = manager.buildVirtualManaPool(gd, player1Id);
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(2);
@@ -2317,8 +2317,7 @@ class AiManaManagerTest {
         @Test
         @DisplayName("does not tap if creature mana already covers cost")
         void alreadyHasEnoughCreatureMana() {
-            gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 1);
-            gd.playerManaPools.get(player1Id).recordSource(ManaColor.GREEN, 1, ManaSourceTrait.CREATURE);
+            gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.CREATURE));
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
             manager.tapCreaturesForCost(gd, player1Id, "{G}", 0, action, CAST);

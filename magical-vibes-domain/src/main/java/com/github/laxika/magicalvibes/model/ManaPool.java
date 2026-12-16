@@ -74,19 +74,6 @@ public class ManaPool {
         units.add(ManaUnit.of(color, provenance), amount);
     }
 
-    /**
-     * Records that up to {@code amount} units of {@code color} mana already in this pool came from a source
-     * with {@code trait}, choosing the most recently added unrestricted units without it. For producers that add
-     * mana first and learn its source afterwards; adding the mana with its {@link ManaProvenance} is preferred.
-     */
-    public void recordSource(ManaColor color, int amount, ManaSourceTrait trait) {
-        if (color == null || amount <= 0) {
-            return;
-        }
-        units.rewriteNewest(unit -> unit.color() == color && unit.isUnrestricted() && !unit.has(trait),
-                unit -> unit.withProvenance(unit.provenance().with(trait)), amount);
-    }
-
     /** Spends one mana produced by a source that could produce two or more colors. */
     public void removeMulticoloredSourceMana() {
         if (getSourceManaTotal(ManaSourceTrait.MULTICOLORED) < 1) {

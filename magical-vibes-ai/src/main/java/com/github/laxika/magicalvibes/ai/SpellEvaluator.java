@@ -36,6 +36,9 @@ import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -131,12 +134,24 @@ public class SpellEvaluator {
     private final PredicateEvaluationService predicateEvaluationService;
     private final AmountEvaluationService amountEvaluationService;
     private final BoardEvaluator boardEvaluator;
+    private final ManaSpendRules manaSpendRules;
 
     public SpellEvaluator(GameQueryService gameQueryService, BoardEvaluator boardEvaluator) {
+        this(gameQueryService, boardEvaluator, null);
+    }
+
+    /**
+     * An evaluator that judges what the AI's mana may pay as the engine does, by {@code manaSpendRules}: restricted
+     * mana and spending permissions count where the payment they would be spent on allows them. Without rules, only a
+     * payment's kind is judged.
+     */
+    public SpellEvaluator(GameQueryService gameQueryService, BoardEvaluator boardEvaluator,
+                          ManaSpendRules manaSpendRules) {
         this.predicateEvaluationService = new PredicateEvaluationService(gameQueryService);
         this.amountEvaluationService = new AmountEvaluationService(predicateEvaluationService, gameQueryService);
         this.gameQueryService = gameQueryService;
         this.boardEvaluator = boardEvaluator;
+        this.manaSpendRules = manaSpendRules;
     }
 
     /**
@@ -1888,23 +1903,18 @@ public class SpellEvaluator {
     }
 
     /**
-     * Estimates the maximum X value the AI could afford for an X spell by building
-     * a virtual mana pool from the current pool + all untapped mana sources.
+     * Estimates the maximum X value the AI could afford for an X spell by building a virtual mana pool from the
+     * current pool, its restricted mana included, and all untapped mana sources, judged as a payment for casting
+     * {@code card}: restricted mana counts only where it may be spent on that spell, and the player's spending
+     * permissions apply.
      */
     private int estimateMaxX(GameData gameData, Card card, UUID playerId) {
         if (card == null || gameData.baseManaCostOf(card) == null) return 0;
         ManaCost cost = gameData.manaCostOf(card);
         if (!cost.hasX()) return 0;
 
-        ManaPool virtualPool = new ManaPool();
         ManaPool currentPool = gameData.playerManaPools.get(playerId);
-        if (currentPool != null) {
-            for (ManaColor color : ManaColor.values()) {
-                for (int i = 0; i < currentPool.get(color); i++) {
-                    virtualPool.add(color);
-                }
-            }
-        }
+        ManaPool virtualPool = currentPool == null ? new ManaPool() : new ManaPool(currentPool);
 
         List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
         for (Permanent perm : battlefield) {
@@ -1932,11 +1942,13 @@ public class SpellEvaluator {
             }
         }
 
+        ManaSpendContext context = ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, virtualPool,
+                new ManaPaidFor.Spell(card));
         int maxX;
         if (card.getXColorRestrictions() != null) {
-            maxX = cost.calculateMaxX(virtualPool, card.getXColorRestrictions(), 0);
+            maxX = cost.calculateMaxX(virtualPool, context, card.getXColorRestrictions(), 0);
         } else {
-            maxX = cost.calculateMaxX(virtualPool);
+            maxX = cost.calculateMaxX(virtualPool, context, 0);
         }
         if (card.getXValueCap() != null) {
             int cap = amountEvaluationService.evaluate(gameData, card.getXValueCap(),

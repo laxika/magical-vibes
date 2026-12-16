@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.cards.l.LodestoneGolem;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -140,7 +141,6 @@ class SecurityRhoxTest extends BaseCardTest {
 
     private void addTreasureMana(com.github.laxika.magicalvibes.model.Player player, ManaColor color) {
         ManaPool pool = gd.playerManaPools.get(player.getId());
-        pool.add(color);
-        pool.recordSource(color, 1, ManaSourceTrait.TREASURE);
+        pool.add(color, 1, ManaProvenance.of(ManaSourceTrait.TREASURE));
     }
 }

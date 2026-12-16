@@ -73,7 +73,8 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
                                   TargetLegalityService targetLegalityService) {
         super(gameId, aiPlayer, gameRegistry, gameActions, gameQueryService, blockLegalityService, combatAttackService, actionAvailabilityService, castingCostService, castingPermissionService, targetValidationService, targetLegalityService);
         this.boardEvaluator = new BoardEvaluator(gameQueryService);
-        this.spellEvaluator = new SpellEvaluator(gameQueryService, boardEvaluator);
+        this.spellEvaluator = new SpellEvaluator(gameQueryService, boardEvaluator,
+                actionAvailabilityService.manaSpendRules());
         this.combatSimulator = new CombatSimulator(gameQueryService, blockLegalityService, boardEvaluator);
     }
 

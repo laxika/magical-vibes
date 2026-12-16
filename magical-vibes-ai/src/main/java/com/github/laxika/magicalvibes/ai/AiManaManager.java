@@ -1267,20 +1267,8 @@ public class AiManaManager {
     }
 
     private void addCardManaToPool(Card card, ManaPool pool, boolean basic) {
-        boolean basicLandSource = card.hasType(CardType.LAND) && basic;
-        Map<ManaColor, Integer> before = new EnumMap<>(ManaColor.class);
-        for (ManaColor color : ManaColor.values()) {
-            before.put(color, pool.get(color));
-        }
-        potentialManaService.addActivatedManaAbilitiesToVirtualPool(card, pool, false, null, null, null);
-        if (basicLandSource) {
-            for (ManaColor color : ManaColor.values()) {
-                int added = pool.get(color) - before.get(color);
-                if (added > 0) {
-                    pool.recordSource(color, added, ManaSourceTrait.BASIC_LAND);
-                }
-            }
-        }
+        potentialManaService.addHypotheticalManaAbilitiesToVirtualPool(card, pool,
+                card.hasType(CardType.LAND) && basic);
     }
 
     /**

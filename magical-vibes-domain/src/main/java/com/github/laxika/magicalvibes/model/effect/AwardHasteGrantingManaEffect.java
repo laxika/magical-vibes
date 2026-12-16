@@ -2,10 +2,14 @@ package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaExpiry;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaRider;
+import com.github.laxika.magicalvibes.model.ManaUnit;
 
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Produces unrestricted mana that carries a rider for the spell it is spent on (CR 106.6): "if that mana is spent on a
@@ -60,8 +64,12 @@ public record AwardHasteGrantingManaEffect(ManaColor color, int amount, CardSubt
     }
 
     public void applyTo(ManaPool pool) {
-        pool.add(color, amount);
-        tagRider(pool, color, amount);
+        applyTo(pool, ManaProvenance.NONE);
+    }
+
+    /** Adds this mana, each unit carrying the rider, from a source with {@code provenance}. */
+    public void applyTo(ManaPool pool, ManaProvenance provenance) {
+        pool.add(new ManaUnit(color, null, Set.of(manaRider()), provenance, ManaExpiry.STEP), amount);
     }
 
     /**

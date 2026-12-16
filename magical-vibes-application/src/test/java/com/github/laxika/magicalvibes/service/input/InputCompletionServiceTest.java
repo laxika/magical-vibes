@@ -65,8 +65,8 @@ class InputCompletionServiceTest {
         InteractionHandlerRegistry registry = mock(InteractionHandlerRegistry.class);
         ReflectionTestUtils.setField(service, "interactionHandlerRegistry", registry);
         var choice = new PendingInteraction.ColorChoice(playerId, null, null,
-                com.github.laxika.magicalvibes.model.ChoiceContext.ManaColorChoice.fixedColorCombination(
-                        playerId, false, 1, List.of(com.github.laxika.magicalvibes.model.ManaColor.BLUE)),
+                com.github.laxika.magicalvibes.model.ChoiceContext.ManaColorChoice.builder()
+                        .playerId(playerId).amount(1).fixedColorOptions(List.of(com.github.laxika.magicalvibes.model.ManaColor.BLUE)).build(),
                 List.of("BLUE"), "Choose a color of mana");
         gameData.pendingInteractions.add(choice);
 
@@ -82,15 +82,15 @@ class InputCompletionServiceTest {
         InteractionHandlerRegistry registry = new InteractionHandlerRegistry(() -> coordinator);
         ReflectionTestUtils.setField(service, "interactionHandlerRegistry", registry);
         var outer = new PendingInteraction.ColorChoice(playerId, null, null,
-                com.github.laxika.magicalvibes.model.ChoiceContext.ManaColorChoice.fixedColorCombination(
-                        playerId, false, 1, List.of(com.github.laxika.magicalvibes.model.ManaColor.BLUE)),
+                com.github.laxika.magicalvibes.model.ChoiceContext.ManaColorChoice.builder()
+                        .playerId(playerId).amount(1).fixedColorOptions(List.of(com.github.laxika.magicalvibes.model.ManaColor.BLUE)).build(),
                 List.of("BLUE"), "Outer prompt");
         gameData.interaction.beginInteraction(outer);
         UUID outerDecision = gameData.interaction.activeDecisionId();
         gameData.interaction.openNestedPromptWindow();
         gameData.interaction.beginInteraction(new PendingInteraction.ColorChoice(playerId, null, null,
-                com.github.laxika.magicalvibes.model.ChoiceContext.ManaColorChoice.fixedColorCombination(
-                        playerId, false, 1, List.of(com.github.laxika.magicalvibes.model.ManaColor.RED)),
+                com.github.laxika.magicalvibes.model.ChoiceContext.ManaColorChoice.builder()
+                        .playerId(playerId).amount(1).fixedColorOptions(List.of(com.github.laxika.magicalvibes.model.ManaColor.RED)).build(),
                 List.of("RED"), "Nested prompt"));
         gameData.interaction.closeNestedPromptWindow();
         gameData.interaction.clearAwaitingInput();

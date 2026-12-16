@@ -246,10 +246,7 @@ public class PotentialManaService {
         for (EnumMap<ManaColor, Integer> option : options) {
             int optionTotal = 0;
             for (Map.Entry<ManaColor, Integer> e : option.entrySet()) {
-                addManaToVirtualPool(virtual, gameData, permanent, e.getKey(), e.getValue());
-                if (isCreature) {
-                    virtual.recordSource(e.getKey(), e.getValue(), ManaSourceTrait.CREATURE);
-                }
+                addManaToVirtualPool(virtual, gameData, permanent, e.getKey(), e.getValue(), isCreature);
                 totalByColor.merge(e.getKey(), e.getValue(), Integer::sum);
                 maxByColor.merge(e.getKey(), e.getValue(), Integer::max);
                 optionTotal += e.getValue();
@@ -314,16 +311,13 @@ public class PotentialManaService {
                     addTwistedManaToVirtualPool(virtual, new LinkedHashSet<>(overriddenColors), 1, isCreature,
                             isBasicLandSource(gameData, perm));
                 } else if (overriddenColor != null) {
-                    addManaToVirtualPool(virtual, gameData, perm, overriddenColor, 1);
-                    if (isCreature) {
-                        virtual.recordSource(overriddenColor, 1, ManaSourceTrait.CREATURE);
-                    }
+                    addManaToVirtualPool(virtual, gameData, perm, overriddenColor, 1, isCreature);
                 } else if (!gameQueryService.intrinsicBasicLandManaColors(gameData, perm).isEmpty()) {
                     addIntrinsicBasicLandManaToVirtualPool(virtual, gameData, perm, isCreature);
                 } else {
                     // Check activated mana abilities (dual lands, pain lands, utility lands)
                     addActivatedManaAbilitiesToVirtualPool(perm.getCard(), virtual, isCreature, perm, gameData, playerId,
-                            specialAction, checks);
+                            specialAction, checks, false);
                 }
             }
         }
@@ -372,7 +366,7 @@ public class PotentialManaService {
                     addTwistedManaToVirtualPool(virtual, new LinkedHashSet<>(overriddenColors), 1, false,
                             isBasicLandSource(gameData, perm));
                 } else if (overriddenColor != null) {
-                    addManaToVirtualPool(virtual, gameData, perm, overriddenColor, 1);
+                    addManaToVirtualPool(virtual, gameData, perm, overriddenColor, 1, false);
                 } else if (!gameQueryService.intrinsicBasicLandManaColors(gameData, perm).isEmpty()) {
                     addIntrinsicBasicLandManaToVirtualPool(virtual, gameData, perm, false);
                 } else {
@@ -507,10 +501,7 @@ public class PotentialManaService {
         Set<ManaColor> colors = preview.colors();
         if (colors.size() == 1) {
             ManaColor color = colors.iterator().next();
-            addManaToVirtualPool(virtual, gameData, land, color, preview.amount());
-            if (isCreature) {
-                virtual.recordSource(color, preview.amount(), ManaSourceTrait.CREATURE);
-            }
+            addManaToVirtualPool(virtual, gameData, land, color, preview.amount(), isCreature);
         } else if (colors.containsAll(ManaColor.COLORS)) {
             addAnyColorManaToVirtualPool(virtual, preview.amount(), isCreature, isBasicLandSource(gameData, land));
         } else {
@@ -581,10 +572,7 @@ public class PotentialManaService {
                 if (landPreview != null) {
                     addLandPreviewToVirtualPool(virtual, gameData, perm, landPreview, isCreature);
                 } else if (overriddenColor != null) {
-                    addManaToVirtualPool(virtual, gameData, perm, overriddenColor, 1);
-                    if (isCreature) {
-                        virtual.recordSource(overriddenColor, 1, ManaSourceTrait.CREATURE);
-                    }
+                    addManaToVirtualPool(virtual, gameData, perm, overriddenColor, 1, isCreature);
                 } else if (overriddenColors.size() > 1) {
                     // Multi-type land override prompts for a color — skip in the safe pool.
                 } else if (!gameQueryService.intrinsicBasicLandManaColors(gameData, perm).isEmpty()) {
@@ -612,12 +600,21 @@ public class PotentialManaService {
      */
     public void addActivatedManaAbilitiesToVirtualPool(Card card, ManaPool virtual, boolean isCreature, Permanent permanent,
                                                        GameData gameData, UUID playerId) {
-        addActivatedManaAbilitiesToVirtualPool(card, virtual, isCreature, permanent, gameData, playerId, false, null);
+        addActivatedManaAbilitiesToVirtualPool(card, virtual, isCreature, permanent, gameData, playerId, false, null,
+                false);
+    }
+
+    /**
+     * Adds the mana {@code card}'s activated mana abilities could produce were it an untapped permanent, for
+     * hypothetical card evaluation: as a basic land's mana when {@code basicLandSource}.
+     */
+    public void addHypotheticalManaAbilitiesToVirtualPool(Card card, ManaPool virtual, boolean basicLandSource) {
+        addActivatedManaAbilitiesToVirtualPool(card, virtual, false, null, null, null, false, null, basicLandSource);
     }
 
     private void addActivatedManaAbilitiesToVirtualPool(Card card, ManaPool virtual, boolean isCreature, Permanent permanent,
                                                         GameData gameData, UUID playerId, boolean specialAction,
-                                                        SourceChecks checks) {
+                                                        SourceChecks checks, boolean basicLandSource) {
         EnumMap<ManaColor, Integer> totalByColor = new EnumMap<>(ManaColor.class);
         EnumMap<ManaColor, Integer> maxPerAbilityByColor = new EnumMap<>(ManaColor.class);
         int totalAdded = 0;
@@ -638,10 +635,8 @@ public class PotentialManaService {
                 for (Map.Entry<ManaColor, Integer> e : abilityByColor.entrySet()) {
                     ManaColor color = e.getKey();
                     int amount = e.getValue();
-                    addManaToVirtualPool(virtual, gameData, permanent, color, amount);
-                    if (isCreature) {
-                        virtual.recordSource(color, amount, ManaSourceTrait.CREATURE);
-                    }
+                    addManaToVirtualPool(virtual, gameData, permanent, color, amount,
+                            virtualProvenance(isCreature, basicLandSource));
                     totalByColor.merge(color, amount, Integer::sum);
                     maxPerAbilityByColor.merge(color, amount, Integer::max);
                     abilityTotal += amount;
@@ -811,13 +806,7 @@ public class PotentialManaService {
             return;
         }
         for (ManaColor color : ManaColor.COLORS) {
-            virtual.add(color, amount);
-            if (basicLandSource) {
-                virtual.recordSource(color, amount, ManaSourceTrait.BASIC_LAND);
-            }
-            if (isCreature) {
-                virtual.recordSource(color, amount, ManaSourceTrait.CREATURE);
-            }
+            virtual.add(color, amount, virtualProvenance(isCreature, basicLandSource));
         }
         if (virtual instanceof VirtualManaPool vmp) {
             int overcount = amount * (ManaColor.COLORS.size() - 1);
@@ -828,17 +817,27 @@ public class PotentialManaService {
         }
     }
 
+    /**
+     * Adds {@code amount} mana of {@code color} {@code source} could produce, as the source makes it: snow mana from a
+     * snow source, basic-land mana from a basic one, creature mana when {@code isCreature}.
+     */
     private void addManaToVirtualPool(ManaPool virtual, GameData gameData, Permanent source,
-                                      ManaColor color, int amount) {
+                                      ManaColor color, int amount, boolean isCreature) {
+        addManaToVirtualPool(virtual, gameData, source, color, amount, virtualProvenance(isCreature, false));
+    }
+
+    /**
+     * As {@link #addManaToVirtualPool(ManaPool, GameData, Permanent, ManaColor, int, boolean)}, with the mana
+     * recording {@code traits} as well.
+     */
+    private void addManaToVirtualPool(ManaPool virtual, GameData gameData, Permanent source,
+                                      ManaColor color, int amount, ManaProvenance traits) {
         color = ManaProductionSupport.effectiveColor(gameData, null, source, color);
-        if (source != null && gameQueryService.hasEffectiveSupertype(gameData, source, CardSupertype.SNOW)) {
-            virtual.add(color, amount, ManaProvenance.of(ManaSourceTrait.SNOW));
-        } else {
-            virtual.add(color, amount);
-        }
-        if (source != null && gameQueryService.hasEffectiveSupertype(gameData, source, CardSupertype.BASIC)) {
-            virtual.recordSource(color, amount, ManaSourceTrait.BASIC_LAND);
-        }
+        virtual.add(color, amount, traits
+                .withIf(source != null && gameQueryService.hasEffectiveSupertype(gameData, source, CardSupertype.SNOW),
+                        ManaSourceTrait.SNOW)
+                .withIf(source != null && gameQueryService.hasEffectiveSupertype(gameData, source, CardSupertype.BASIC),
+                        ManaSourceTrait.BASIC_LAND));
     }
 
     /**
@@ -1078,6 +1077,13 @@ public class PotentialManaService {
         return 0;
     }
 
+    /** What mana a creature (when {@code isCreature}) or a basic land (when {@code basicLandSource}) adds records. */
+    private static ManaProvenance virtualProvenance(boolean isCreature, boolean basicLandSource) {
+        return ManaProvenance.NONE
+                .withIf(basicLandSource, ManaSourceTrait.BASIC_LAND)
+                .withIf(isCreature, ManaSourceTrait.CREATURE);
+    }
+
     /**
      * Reality Twist virtual-pool contribution: single remapped color is exact; multiple options
      * are recorded like dual lands (all colors + flexible overcount).
@@ -1092,23 +1098,11 @@ public class PotentialManaService {
                                                     boolean basicLandSource) {
         if (twisted.size() == 1) {
             ManaColor color = twisted.iterator().next();
-            virtual.add(color, amount);
-            if (basicLandSource) {
-                virtual.recordSource(color, amount, ManaSourceTrait.BASIC_LAND);
-            }
-            if (isCreature) {
-                virtual.recordSource(color, amount, ManaSourceTrait.CREATURE);
-            }
+            virtual.add(color, amount, virtualProvenance(isCreature, basicLandSource));
             return;
         }
         for (ManaColor color : twisted) {
-            virtual.add(color, amount);
-            if (basicLandSource) {
-                virtual.recordSource(color, amount, ManaSourceTrait.BASIC_LAND);
-            }
-            if (isCreature) {
-                virtual.recordSource(color, amount, ManaSourceTrait.CREATURE);
-            }
+            virtual.add(color, amount, virtualProvenance(isCreature, basicLandSource));
         }
         if (virtual instanceof VirtualManaPool vmp && twisted.size() > 1) {
             // Only the total is inflated. Each colour is offered by exactly one of the mutually
@@ -1130,10 +1124,7 @@ public class PotentialManaService {
     private void addIntrinsicBasicLandManaToVirtualPool(VirtualManaPool virtual, GameData gameData,
                                                          Permanent permanent, boolean isCreature) {
         for (ManaColor color : gameQueryService.intrinsicBasicLandManaColors(gameData, permanent)) {
-            addManaToVirtualPool(virtual, gameData, permanent, color, 1);
-            if (isCreature) {
-                virtual.recordSource(color, 1, ManaSourceTrait.CREATURE);
-            }
+            addManaToVirtualPool(virtual, gameData, permanent, color, 1, isCreature);
         }
     }
 

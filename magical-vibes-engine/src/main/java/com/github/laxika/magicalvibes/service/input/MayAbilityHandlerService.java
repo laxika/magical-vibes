@@ -3,6 +3,19 @@ package com.github.laxika.magicalvibes.service.input;
 import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
+import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.MayCastForMadnessCostEffect;
+import com.github.laxika.magicalvibes.model.effect.MayCastForMiracleCostEffect;
+import com.github.laxika.magicalvibes.model.effect.MayPayKickerForFreeCastEffect;
+import com.github.laxika.magicalvibes.model.effect.MayPayModeManaForFreeCastEffect;
+import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
+import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.CardPileDisposition;
@@ -406,5 +419,51 @@ public class MayAbilityHandlerService {
             }
         }
         return null;
+    }
+
+    /**
+     * What {@code payerId}'s mana pays for when they accept {@code ability}, a question with a mana cost, as its
+     * handler pays it: casting its card for a madness cost from exile or a miracle cost from hand (CR 702.35a,
+     * 702.94a) or a free cast's mana (the modes', its cost increases', a graveyard cast's from the graveyard), the
+     * kicked spell for a free cast's kicker, and otherwise a cost paid while a spell or ability resolves.
+     */
+    public static ManaPaidFor paidFor(GameData gameData, UUID payerId, PendingMayAbility ability) {
+        Card card = ability.sourceCard();
+        for (CardEffect effect : ability.effects()) {
+            switch (effect) {
+                case MayCastForMadnessCostEffect ignored -> {
+                    return new ManaPaidFor.Spell(card)
+                            .withCast(ManaSpendRules.castFacts(gameData, payerId, Zone.EXILE));
+                }
+                case MayCastForMiracleCostEffect ignored -> {
+                    return new ManaPaidFor.Spell(card)
+                            .withCast(ManaSpendRules.castFacts(gameData, payerId, Zone.HAND));
+                }
+                case MayPayModeManaForFreeCastEffect ignored -> {
+                    return new ManaPaidFor.Spell(card);
+                }
+                case MayPayKickerForFreeCastEffect kicker -> {
+                    return FreeCastCostIncreaseSupport.freeCast(gameData, payerId, card, true, 0, kicker.zone());
+                }
+                case PayFreeCastCostIncreaseEffect increase -> {
+                    return increase.paused() instanceof PayFreeCastCostIncreaseEffect.GraveyardCastMana castMana
+                            ? FreeCastCostIncreaseSupport.freeCast(gameData, payerId, card,
+                            gameData.freeCastKickedIds.contains(increase.cardId()), castMana.entry().getXValue(),
+                            Zone.GRAVEYARD)
+                            : FreeCastCostIncreaseSupport.freeCast(gameData, payerId, card, false, 0, increase.zone());
+                }
+                default -> {
+                }
+            }
+        }
+        return new ManaPaidFor.ResolutionCost();
+    }
+
+    /**
+     * Whether {@code cost}, a question's mana cost, can be paid from {@code pool} by the payment {@code context}
+     * describes: a cost with {X} for at least X = 1.
+     */
+    public static boolean mayCostPayable(ManaCost cost, ManaPool pool, ManaSpendContext context) {
+        return cost.hasX() ? cost.calculateMaxX(pool, context, 0) > 0 : cost.canPay(pool, context, 0);
     }
 }

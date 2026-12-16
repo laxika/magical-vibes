@@ -3,17 +3,23 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.a.AvenTrooper;
 import com.github.laxika.magicalvibes.cards.u.Unhinge;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaExpiry;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({FieryTemper.class, AvenTrooper.class, Unhinge.class})
 class FieryTemperTest extends BaseCardTest {
@@ -171,5 +177,54 @@ class FieryTemperTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .noneMatch(c -> c.getId().equals(temper.getId()));
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Madness cast can be paid with mana spendable only on spells cast from exile")
+    void madnessPaidWithExileSpellMana() {
+        harness.setLife(player2, 20);
+        discardViaUnhinge();
+        addRestrictedRed(new ManaRestriction.ExiledSpells());
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 17);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("Madness cast can be paid with mana that can't be spent on spells cast from hand")
+    void madnessPaidWithNonHandSpellMana() {
+        harness.setLife(player2, 20);
+        discardViaUnhinge();
+        addRestrictedRed(new ManaRestriction.NonHandSpells());
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 17);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("Mana spendable only on spells cast from exile can't cast it from hand")
+    void exileSpellManaCannotCastFromHand() {
+        harness.setHand(player1, List.of(new FieryTemper()));
+        addRestrictedRed(new ManaRestriction.ExiledSpells());
+        addRestrictedRed(new ManaRestriction.ExiledSpells());
+        addRestrictedRed(new ManaRestriction.ExiledSpells());
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0, player2.getId()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    private void addRestrictedRed(ManaRestriction restriction) {
+        gd.playerManaPools.get(player1.getId()).add(
+                new ManaUnit(ManaColor.RED, restriction, Set.of(), ManaProvenance.NONE, ManaExpiry.STEP), 1);
     }
 }

@@ -33,6 +33,7 @@ import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
+import com.github.laxika.magicalvibes.service.input.MayAbilityHandlerService;
 import com.github.laxika.magicalvibes.service.input.ChoiceHandlerService;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -475,10 +476,11 @@ public class InteractionPromptProjectionRegistry {
         if (interaction.manaCost() != null) {
             ManaCost cost = new ManaCost(interaction.manaCost());
             ManaPool pool = gameData.playerManaPools.get(interaction.playerId());
-            com.github.laxika.magicalvibes.model.ManaSpendContext context = ManaSpendRules.contextFor(manaSpendRules,
-                    gameData, interaction.playerId(), pool, new ManaPaidFor.ResolutionCost());
-            canPay = cost.hasX() ? cost.calculateMaxX(pool, context, 0) > 0
-                    : cost.canPayResolutionCost(pool, context);
+            ManaPaidFor paidFor = gameData.pendingMayAbilities.isEmpty() ? new ManaPaidFor.ResolutionCost()
+                    : MayAbilityHandlerService.paidFor(gameData, interaction.playerId(),
+                    gameData.pendingMayAbilities.getFirst());
+            canPay = MayAbilityHandlerService.mayCostPayable(cost, pool, ManaSpendRules.contextFor(manaSpendRules,
+                    gameData, interaction.playerId(), pool, paidFor));
         }
         return InteractionPromptMessage.acceptDecline(
                 interaction.description().renderFor(recipientId), canPay, interaction.manaCost());

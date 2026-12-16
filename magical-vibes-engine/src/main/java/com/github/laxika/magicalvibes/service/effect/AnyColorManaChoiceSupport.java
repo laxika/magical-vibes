@@ -116,28 +116,27 @@ public final class AnyColorManaChoiceSupport {
         if (choiceContext == null) {
             return false;
         }
-        if (isNonTreasureArtifactSource(sourceCard)
-                && choiceContext instanceof ChoiceContext.ManaColorChoice manaColorChoice) {
-            choiceContext = manaColorChoice.withArtifactSource(true);
+        ManaProvenance sourceProvenance = ManaProvenance.NONE
+                .withIf(fromSnowSource, ManaSourceTrait.SNOW)
+                .withIf(fromCaveSource, ManaSourceTrait.CAVE)
+                .withIf(fromDesertSource, ManaSourceTrait.DESERT)
+                .withIf(fromCreature, ManaSourceTrait.CREATURE)
+                .withIf(isNonTreasureArtifactSource(sourceCard), ManaSourceTrait.ARTIFACT)
+                .withIf(fromTreasureSource, ManaSourceTrait.TREASURE);
+        if (choiceContext instanceof ChoiceContext.ManaColorChoice manaColorChoice) {
+            choiceContext = manaColorChoice.toBuilder()
+                    .provenance(sourceProvenance)
+                    .sourcePermanentId(sourcePermanentId)
+                    .recipientPlayerId(recipientPlayerId)
+                    .tracksSourceForSpellCastTriggers(effect.tracksProducingSourceForSpellCastTriggers())
+                    .build();
         }
-        if (sourcePermanentId != null) {
-            if (choiceContext instanceof ChoiceContext.ManaColorChoice manaColorChoice) {
-                choiceContext = manaColorChoice.withSourcePermanentId(sourcePermanentId);
-            } else if (choiceContext instanceof ChoiceContext.SubtypeSpellOrAbilityManaChoice subtypeChoice) {
-                choiceContext = subtypeChoice.withSourcePermanentId(sourcePermanentId);
-            }
-        }
-        if (effect.sourceBecomesProducedColorUntilEndOfTurn()) {
-            if (choiceContext instanceof ChoiceContext.ManaColorChoice manaColorChoice) {
-                choiceContext = manaColorChoice.withSourcePermanentId(sourcePermanentId);
-            } else if (choiceContext instanceof ChoiceContext.SubtypeSpellOrAbilityManaChoice subtypeChoice) {
-                choiceContext = subtypeChoice.withSourcePermanentId(sourcePermanentId);
-            }
+        if (sourcePermanentId != null
+                && choiceContext instanceof ChoiceContext.SubtypeSpellOrAbilityManaChoice subtypeChoice) {
+            choiceContext = subtypeChoice.withSourcePermanentId(sourcePermanentId);
         }
         if (recipientPlayerId != null) {
-            if (choiceContext instanceof ChoiceContext.ManaColorChoice manaColorChoice) {
-                choiceContext = manaColorChoice.withRecipientPlayerId(recipientPlayerId);
-            } else if (choiceContext instanceof ChoiceContext.SubtypeSpellOrAbilityManaChoice subtypeChoice) {
+            if (choiceContext instanceof ChoiceContext.SubtypeSpellOrAbilityManaChoice subtypeChoice) {
                 choiceContext = subtypeChoice.withRecipientPlayerId(recipientPlayerId);
             } else if (choiceContext instanceof ChoiceContext.CreatureAbilityManaColorChoice creatureAbilityChoice) {
                 choiceContext = creatureAbilityChoice.withRecipientPlayerId(recipientPlayerId);
@@ -149,52 +148,32 @@ public final class AnyColorManaChoiceSupport {
                 choiceContext = commanderChoice.withRecipientPlayerId(recipientPlayerId);
             }
         }
-        if (fromSnowSource && choiceContext instanceof ChoiceContext.ManaColorChoice manaColorChoice) {
-            choiceContext = manaColorChoice.withSnowSource(true);
-        } else if (fromSnowSource
+        if (fromSnowSource
                 && choiceContext instanceof ChoiceContext.SubtypeSpellOrAbilityManaChoice subtypeChoice) {
             choiceContext = subtypeChoice.withSnowSource(true);
         } else if (fromSnowSource
                 && choiceContext instanceof ChoiceContext.MulticoloredSpellManaColorChoice multicoloredChoice) {
             choiceContext = multicoloredChoice.withSnowSource(true);
         }
-        if (fromTreasureSource && choiceContext instanceof ChoiceContext.ManaColorChoice manaColorChoice) {
-            choiceContext = manaColorChoice.withTreasureSource(true);
-        }
-        if (fromCaveSource && choiceContext instanceof ChoiceContext.ManaColorChoice manaColorChoice) {
-            choiceContext = manaColorChoice.withCaveSource(true);
-        } else if (fromCaveSource
+        if (fromCaveSource
                 && choiceContext instanceof ChoiceContext.SubtypeSpellOrAbilityManaChoice subtypeChoice) {
             choiceContext = subtypeChoice.withCaveSource(true);
         } else if (fromCaveSource
                     && choiceContext instanceof ChoiceContext.MulticoloredSpellManaColorChoice multicoloredChoice) {
             choiceContext = multicoloredChoice.withCaveSource(true);
         }
-        ManaProvenance sourceProvenance = ManaProvenance.NONE
-                .withIf(fromSnowSource, ManaSourceTrait.SNOW)
-                .withIf(fromCaveSource, ManaSourceTrait.CAVE)
-                .withIf(fromDesertSource, ManaSourceTrait.DESERT)
-                .withIf(fromCreature, ManaSourceTrait.CREATURE)
-                .withIf(isNonTreasureArtifactSource(sourceCard), ManaSourceTrait.ARTIFACT)
-                .withIf(fromTreasureSource, ManaSourceTrait.TREASURE);
         if (choiceContext instanceof ChoiceContext.KickedSpellManaColorChoice kickedChoice) {
             choiceContext = new ChoiceContext.KickedSpellManaColorChoice(kickedChoice.playerId(),
                     kickedChoice.amount(), sourceProvenance);
         } else if (choiceContext instanceof ChoiceContext.CreatureAbilityManaColorChoice creatureAbilityChoice) {
             choiceContext = creatureAbilityChoice.withProvenance(sourceProvenance);
         }
-        if (fromDesertSource && choiceContext instanceof ChoiceContext.ManaColorChoice manaColorChoice) {
-            choiceContext = manaColorChoice.withDesertSource(true);
-        } else if (fromDesertSource
+        if (fromDesertSource
                 && choiceContext instanceof ChoiceContext.SubtypeSpellOrAbilityManaChoice subtypeChoice) {
             choiceContext = subtypeChoice.withDesertSource(true);
         } else if (fromDesertSource
                 && choiceContext instanceof ChoiceContext.MulticoloredSpellManaColorChoice multicoloredChoice) {
             choiceContext = multicoloredChoice.withDesertSource(true);
-        }
-        if (effect.tracksProducingSourceForSpellCastTriggers()
-                && choiceContext instanceof ChoiceContext.ManaColorChoice manaColorChoice) {
-            choiceContext = manaColorChoice.withSourceTracking();
         }
         List<ManaColor> allowedColors = switch (effect.restriction()) {
             case IMPRINTED_CARD_COLORS, EXILED_CARD_COLORS, SOURCE_PERMANENT_COLORS, GRAVEYARD_CARD_COLORS ->
@@ -220,13 +199,7 @@ public final class AnyColorManaChoiceSupport {
             UUID manaRecipientId = recipientPlayerId != null ? recipientPlayerId : playerId;
             ManaPool manaPool = gameData.playerManaPools.get(manaRecipientId);
             ManaColor effectiveColor = ManaProductionSupport.effectiveColor(gameData, playerId, allowedColors.get(0));
-            ManaProvenance provenance = ManaProvenance.NONE
-                    .withIf(fromSnowSource, ManaSourceTrait.SNOW)
-                    .withIf(fromCaveSource, ManaSourceTrait.CAVE)
-                    .withIf(fromDesertSource, ManaSourceTrait.DESERT)
-                    .withIf(fromCreature, ManaSourceTrait.CREATURE)
-                    .withIf(isNonTreasureArtifactSource(sourceCard), ManaSourceTrait.ARTIFACT)
-                    .withIf(fromTreasureSource, ManaSourceTrait.TREASURE);
+            ManaProvenance provenance = sourceProvenance;
             if (effect.tracksProducingSourceForSpellCastTriggers() && sourcePermanentId != null) {
                 provenance = provenance.withSpellCastTriggerSource(sourcePermanentId);
             }
@@ -313,13 +286,13 @@ public final class AnyColorManaChoiceSupport {
         if (effect.grantsCommanderCounter()) {
             return new ChoiceContext.CommanderCounterManaColorChoice(playerId, amount);
         }
+        ChoiceContext.ManaColorChoice.ManaColorChoiceBuilder manaChoice = ChoiceContext.ManaColorChoice.builder()
+                .playerId(playerId).amount(amount)
+                .grantsAdditionalPlusOneCounter(effect.grantsAdditionalPlusOneCounter());
         if (effect.differentColors()) {
-            ChoiceContext.ManaColorChoice choice = ChoiceContext.ManaColorChoice.differentColors(
-                    playerId, fromCreature, amount, effect.allowedColors());
-            if (effect.restriction() == ManaSpendRestriction.PLANESWALKER_SPELLS) {
-                choice = choice.withPlaneswalkerSpellOnly();
-            }
-            return effect.grantsAdditionalPlusOneCounter() ? choice.withAdditionalPlusOneCounter() : choice;
+            return manaChoice.fixedColorOptions(effect.allowedColors()).differentColors(true)
+                    .planeswalkerSpellOnly(effect.restriction() == ManaSpendRestriction.PLANESWALKER_SPELLS)
+                    .build();
         }
         if (effect.anyColorCombination()) {
             if (effect.restriction() == ManaSpendRestriction.SUBTYPE_SPELL
@@ -332,8 +305,7 @@ public final class AnyColorManaChoiceSupport {
                         subtypeSpellOrAbilityRestriction(effect, effect.subtype()), fromCreature);
             }
             if (effect.restriction() == ManaSpendRestriction.CREATURE_SPELL_ONLY) {
-                return ChoiceContext.ManaColorChoice.creatureSpellOnlyColorCombination(
-                        playerId, fromCreature, amount, effect.allowedColors());
+                return manaChoice.fixedColorOptions(effect.allowedColors()).creatureSpellOnly(true).build();
             }
             if (effect.restriction() == ManaSpendRestriction.SPELL_ONLY) {
                 return new ChoiceContext.SpellOnlyManaColorChoice(
@@ -347,12 +319,9 @@ public final class AnyColorManaChoiceSupport {
                 return new ChoiceContext.MulticoloredSpellManaColorChoice(
                         playerId, fromCreature, amount, true);
             }
-            ChoiceContext.ManaColorChoice choice = ChoiceContext.ManaColorChoice.fixedColorCombination(
-                    playerId, fromCreature, amount, effect.allowedColors());
-            if (effect.restriction() == ManaSpendRestriction.PLANESWALKER_SPELLS) {
-                choice = choice.withPlaneswalkerSpellOnly();
-            }
-            return effect.grantsAdditionalPlusOneCounter() ? choice.withAdditionalPlusOneCounter() : choice;
+            return manaChoice.fixedColorOptions(effect.allowedColors())
+                    .planeswalkerSpellOnly(effect.restriction() == ManaSpendRestriction.PLANESWALKER_SPELLS)
+                    .build();
         }
 
         if (effect.restriction() == ManaSpendRestriction.COMMANDER_COLOR_IDENTITY_WITH_ENTRY_COUNTERS) {
@@ -360,16 +329,15 @@ public final class AnyColorManaChoiceSupport {
                     playerId, amount, ManaProductionSupport.commanderColorIdentity(gameData, playerId));
         }
 
-        ChoiceContext choice = switch (effect.restriction()) {
+        return switch (effect.restriction()) {
             case NONE, INSTANT_SORCERY_COPY -> effect.restriction() == ManaSpendRestriction.NONE
                     && sourceCard != null
                     && sourceCard.getSubtypes().contains(CardSubtype.TREASURE)
                     ? new ChoiceContext.TreasureManaColorChoice(playerId, amount)
-                    : new ChoiceContext.ManaColorChoice(playerId, fromCreature, amount);
+                    : manaChoice.build();
             case COMMANDER_ONLY -> new ChoiceContext.CommanderManaColorChoice(playerId, fromCreature, amount);
-            case COMMANDER_COLOR_IDENTITY -> ChoiceContext.ManaColorChoice.fixedColorCombination(
-                    playerId, fromCreature, amount,
-                    ManaProductionSupport.commanderColorIdentity(gameData, playerId));
+            case COMMANDER_COLOR_IDENTITY -> manaChoice
+                    .fixedColorOptions(ManaProductionSupport.commanderColorIdentity(gameData, playerId)).build();
             case COMMANDER_COLOR_IDENTITY_WITH_ENTRY_COUNTERS ->
                     new ChoiceContext.CommanderIdentityManaColorChoice(
                             playerId, amount, ManaProductionSupport.commanderColorIdentity(gameData, playerId));
@@ -380,21 +348,15 @@ public final class AnyColorManaChoiceSupport {
                             playerId, fromCreature, amount, false);
             case MULTICOLORED_SPELLS ->
                     new ChoiceContext.MulticoloredSpellManaColorChoice(playerId, fromCreature, amount, false);
-            case ABILITIES -> ChoiceContext.ManaColorChoice.abilityOnly(playerId, amount);
+            case ABILITIES -> manaChoice.abilityOnly(true).build();
             case IMPRINTED_CARD_COLORS, EXILED_CARD_COLORS, SOURCE_PERMANENT_COLORS, GRAVEYARD_CARD_COLORS -> {
                 List<ManaColor> colors = objectColors(gameQueryService, gameData, playerId, effect.restriction(),
                         sourceCard, sourcePermanentId, sourceColors);
-                yield colors.isEmpty()
-                        ? null
-                        : ChoiceContext.ManaColorChoice.fixedColorCombination(
-                                playerId, fromCreature, amount, colors);
+                yield colors.isEmpty() ? null : manaChoice.fixedColorOptions(colors).build();
             }
             case CHOSEN_COLORS -> {
                 List<ManaColor> colors = chosenPermanentColors(gameData, sourcePermanentId);
-                yield colors.isEmpty()
-                        ? null
-                        : ChoiceContext.ManaColorChoice.fixedColorCombination(
-                                playerId, fromCreature, amount, colors);
+                yield colors.isEmpty() ? null : manaChoice.fixedColorOptions(colors).build();
             }
             case LEGENDARY_SPELLS ->
                     new ChoiceContext.RestrictedManaColorChoice(playerId, amount, fromCreature,
@@ -402,15 +364,15 @@ public final class AnyColorManaChoiceSupport {
             case LEGENDARY_SPELLS_UNCOUNTERABLE ->
                     new ChoiceContext.RestrictedManaColorChoice(playerId, amount, fromCreature,
                             effect.allowedColors(), new ManaRestriction.LegendarySpellsUncounterable());
-            case INSTANT_SORCERY_ONLY -> ChoiceContext.ManaColorChoice.instantSorceryOnly(playerId, amount);
+            case INSTANT_SORCERY_ONLY -> manaChoice.instantSorceryOnly(true).build();
             case INSTANT_SORCERY_OR_SUBTYPES ->
                     new ChoiceContext.RestrictedManaColorChoice(playerId, amount, fromCreature,
                             effect.allowedColors(), new ManaRestriction.InstantSorceryOrSubtypes(
                             Set.of(CardSubtype.DEMON, CardSubtype.SPIRIT)), true);
             case ARTIFACT_SPELLS_OR_ABILITIES ->
-                    ChoiceContext.ManaColorChoice.artifactSpellOrAbilityOnly(playerId, amount);
+                    manaChoice.artifactSpellOrAbilityOnly(true).build();
             case FLASHBACK_ONLY ->
-                    new ChoiceContext.ManaColorChoice(playerId, fromCreature, amount, null, true);
+                    manaChoice.flashbackOnly(true).build();
             case EXILED_SPELL_ONLY ->
                     new ChoiceContext.ExiledSpellManaColorChoice(playerId, fromCreature, amount);
             case GRAVEYARD_SPELL_ONLY ->
@@ -418,35 +380,34 @@ public final class AnyColorManaChoiceSupport {
             case DEVOID_SPELL ->
                     new ChoiceContext.RestrictedManaColorChoice(playerId, amount, fromCreature,
                             effect.allowedColors(), new ManaRestriction.DevoidSpells());
-            case CREATURE_SPELL_ONLY -> ChoiceContext.ManaColorChoice.creatureSpellOnly(playerId, fromCreature, amount);
+            case CREATURE_SPELL_ONLY -> manaChoice.creatureSpellOnly(true).build();
             case CREATURE_OR_ENCHANTMENT_SPELL_ONLY ->
                     throw new IllegalArgumentException("Use the two-color mana effect for this restriction");
             case SUBTYPE_CREATURE_SPELL ->
-                    new ChoiceContext.ManaColorChoice(playerId, fromCreature, amount, effect.subtype());
+                    manaChoice.restrictedToCreatureSubtype(effect.subtype()).build();
             case CREATURE_SPELLS_OR_ABILITIES ->
-                    ChoiceContext.ManaColorChoice.creatureSpellOrAbilityOnly(playerId, amount);
+                    manaChoice.creatureSpellOrAbilityOnly(true).build();
             case CREATURE_COLORS_ABILITIES ->
-                    ChoiceContext.ManaColorChoice.creatureAbilityOnly(
-                            playerId, fromCreature, amount, sourcePermanentColors(sourceColors));
+                    manaChoice.fixedColorOptions(sourcePermanentColors(sourceColors)).abilityOnly(true).build();
             case CREATURE_ABILITIES ->
                     new ChoiceContext.CreatureAbilityManaColorChoice(playerId, amount, effect.allowedColors());
             case MOUNT_OR_VEHICLE_SPELL ->
                     new ChoiceContext.ManaColorSpellChoice(
                             playerId, amount, Set.of(CardSubtype.MOUNT, CardSubtype.VEHICLE));
             case PLANESWALKER_SPELLS ->
-                    ChoiceContext.ManaColorChoice.planeswalkerSpellOnly(playerId, amount);
+                    manaChoice.planeswalkerSpellOnly(true).build();
             case SUBTYPE_SPELL -> effect.spellOnlySubtypes().isEmpty()
                     ? new ChoiceContext.ManaColorSpellChoice(playerId, amount, Set.of(effect.subtype()))
                     : new ChoiceContext.ManaColorSpellChoice(playerId, amount, effect.spellOnlySubtypes());
             case CHOSEN_SUBTYPE_CREATURE -> chosenSubtype == null
                     ? null
-                    : new ChoiceContext.ManaColorChoice(playerId, fromCreature, amount, chosenSubtype);
+                    : manaChoice.restrictedToCreatureSubtype(chosenSubtype).build();
             case CHOSEN_SUBTYPE_SPELL -> chosenSubtype == null
                     ? null
                     : new ChoiceContext.ManaColorSpellChoice(playerId, amount, Set.of(chosenSubtype));
             case CHOSEN_SUBTYPE_CREATURE_UNCOUNTERABLE -> chosenSubtype == null
                     ? null
-                    : ChoiceContext.ManaColorChoice.chosenSubtypeCreatureUncounterable(playerId, amount, chosenSubtype);
+                    : manaChoice.restrictedToCreatureSubtype(chosenSubtype).grantsUncounterable(true).build();
             case CHOSEN_SUBTYPE_SPELL_OR_ABILITY -> chosenSubtype == null
                     ? null
                     : ChoiceContext.SubtypeSpellOrAbilityManaChoice.anyCombination(playerId, amount,
@@ -462,16 +423,14 @@ public final class AnyColorManaChoiceSupport {
                             : ChoiceContext.SubtypeSpellOrAbilityManaChoice.anyCombination(playerId, amount,
                             subtypeSpellOrAbilityRestriction(effect, effect.subtype()), fromCreature);
             case MANA_VALUE_AT_LEAST_FOUR ->
-                    ChoiceContext.ManaColorChoice.manaValueAtLeastFour(playerId, amount);
+                    manaChoice.manaValueAtLeastFour(true).build();
             case CREATURE_SPELL_MANA_VALUE_AT_LEAST_FOUR_OR_X ->
-                    ChoiceContext.ManaColorChoice.creatureSpellManaValueAtLeastFourOrXOnly(playerId, amount);
+                    manaChoice.creatureSpellManaValueAtLeastFourOrXOnly(true).build();
             case PARTY_SPELL_OR_ABILITY -> ChoiceContext.SubtypeSpellOrAbilityManaChoice.anyCombination(playerId,
                     amount, new ManaRestriction.SubtypeSpellsOrAbilities(Set.of(CardSubtype.CLERIC, CardSubtype.ROGUE,
                             CardSubtype.WARRIOR, CardSubtype.WIZARD), false), fromCreature);
             case KICKED_SPELLS -> new ChoiceContext.KickedSpellManaColorChoice(playerId, amount);
         };
-        return effect.grantsAdditionalPlusOneCounter() && choice instanceof ChoiceContext.ManaColorChoice manaChoice
-                ? manaChoice.withAdditionalPlusOneCounter() : choice;
     }
 
     /**

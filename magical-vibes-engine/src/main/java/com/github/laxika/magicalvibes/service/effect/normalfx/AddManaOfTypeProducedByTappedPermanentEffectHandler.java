@@ -73,7 +73,8 @@ public class AddManaOfTypeProducedByTappedPermanentEffectHandler implements Norm
         List<ManaColor> choices = entry.getProducedManaColors().stream().sorted().toList();
         AnyColorManaChoiceSupport.beginTriggeredManaChoice(interactionHandlerRegistry, gameData,
                 new PendingInteraction.ColorChoice(recipientId, null, null,
-                        ChoiceContext.ManaColorChoice.fixedColorCombination(recipientId, false, 1, choices),
+                        ChoiceContext.ManaColorChoice.builder()
+                                .playerId(recipientId).amount(1).fixedColorOptions(choices).build(),
                         choices.stream().map(Enum::name).toList(),
                         "Choose a type of mana the permanent produced."));
         log.info("Game {} - {} awaits a choice of mana type the permanent produced", gameData.id,

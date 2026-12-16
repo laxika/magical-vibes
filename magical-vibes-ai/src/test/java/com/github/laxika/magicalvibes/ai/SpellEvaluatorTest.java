@@ -58,6 +58,11 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.cards.b.Blaze;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayMatchingCardsFromGraveyardThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -2036,5 +2041,37 @@ class SpellEvaluatorTest {
         double fourLands = spellEvaluator.estimateSpellValue(gd, new CrystallineArmor(), player1.getId());
 
         assertThat(fourLands).isGreaterThan(oneLand);
+    }
+
+    @Nested
+    @DisplayName("Estimated X")
+    class EstimatedX {
+
+        private SpellEvaluator rulesAwareEvaluator() {
+            return new SpellEvaluator(harness.getGameQueryService(), boardEvaluator,
+                    harness.getGameActionAvailabilityService().manaSpendRules());
+        }
+
+        @Test
+        @DisplayName("Floating mana spendable only on spells counts toward an X spell's X")
+        void countsRestrictedManaTheXSpellMaySpend() {
+            ManaPool pool = gd.playerManaPools.get(player1.getId());
+            pool.add(ManaColor.RED);
+            new ManaRestriction.Spells().applyTo(pool, ManaColor.RED, 3);
+
+            assertThat(rulesAwareEvaluator().estimateDamageAmount(gd, new Blaze(), new XValue(), player1.getId()))
+                    .isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("Floating mana spendable only on creature spells doesn't count toward a sorcery's X")
+        void ignoresRestrictedManaTheXSpellMayNotSpend() {
+            ManaPool pool = gd.playerManaPools.get(player1.getId());
+            pool.add(ManaColor.RED);
+            new ManaRestriction.CreatureSpells().applyTo(pool, ManaColor.RED, 3);
+
+            assertThat(rulesAwareEvaluator().estimateDamageAmount(gd, new Blaze(), new XValue(), player1.getId()))
+                    .isZero();
+        }
     }
 }

@@ -180,7 +180,8 @@ public class GameSimulator {
         this.manaManager = new AiManaManager(gameQueryService, actionAvailabilityService.potentialManaService(),
                 actionAvailabilityService.manaSpendRules());
         this.boardEvaluator = new BoardEvaluator(gameQueryService);
-        this.spellEvaluator = new SpellEvaluator(gameQueryService, boardEvaluator);
+        this.spellEvaluator = new SpellEvaluator(gameQueryService, boardEvaluator,
+                actionAvailabilityService.manaSpendRules());
         this.combatSimulator = new CombatSimulator(gameQueryService, blockLegalityService, boardEvaluator);
         this.amountEvaluationService = new AmountEvaluationService(predicateEvaluationService, gameQueryService);
         this.polarityClassifier = new TargetPolarityClassifier(amountEvaluationService);

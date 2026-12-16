@@ -94,7 +94,7 @@ class ColorChoiceAiStrategyTest {
     @DisplayName("Replacement order for a land tapped for mana applies next the effect that can lead to the most mana")
     void replacementOrderPicksMostMana() {
         LandManaEvent event = new LandManaEvent(aiPlayerId, UUID.randomUUID(), Set.of(ManaColor.GREEN), 2,
-                new ChoiceContext.ManaColorChoice(aiPlayerId, false, 0), Set.of(), false);
+                ChoiceContext.ManaColorChoice.builder().playerId(aiPlayerId).build(), Set.of(), false);
         String answer = answerReplacementOrder(event, List.of(
                 new ReplacementOptionPreview("LandExcessManaColorless:1", 1, 2),
                 new ReplacementOptionPreview("ManaProductionMultiplier:2", 1, 4)));

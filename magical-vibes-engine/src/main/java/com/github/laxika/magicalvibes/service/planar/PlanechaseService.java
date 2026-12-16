@@ -36,6 +36,10 @@ public class PlanechaseService {
 
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
+    private com.github.laxika.magicalvibes.service.cast.ManaSpendRules manaSpendRules;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @Lazy
     private AscendEffectHandler ascendEffectHandler;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -107,7 +111,17 @@ public class PlanechaseService {
     }
 
     public boolean canRoll(GameData game, UUID playerId, ManaPool pool) {
-        return canRollAtThisTime(game, playerId) && rollManaCost(game, playerId).canPayForSpecialAction(pool);
+        return canRollAtThisTime(game, playerId)
+                && rollManaCost(game, playerId).canPayForSpecialAction(pool, rollContext(game, playerId, pool));
+    }
+
+    /**
+     * {@code playerId}'s payment from {@code pool} for rolling the planar die, a special action (CR 116.2i, 901.9):
+     * restricted mana and spending permissions are judged against it.
+     */
+    private ManaSpendContext rollContext(GameData game, UUID playerId, ManaPool pool) {
+        return com.github.laxika.magicalvibes.service.cast.ManaSpendRules.contextFor(manaSpendRules, game, playerId,
+                pool, new ManaPaidFor.SpecialAction());
     }
 
     public boolean canOfferRoll(GameData game, UUID playerId) {
@@ -135,7 +149,7 @@ public class PlanechaseService {
         if (pool == null || !canRoll(game, playerId, pool)) {
             throw new IllegalStateException("You cannot roll the planar die now");
         }
-        rollManaCost(game, playerId).payForSpecialAction(pool);
+        rollManaCost(game, playerId).payForSpecialAction(pool, rollContext(game, playerId, pool));
         game.planechase.recordSpecialAction(playerId, game.turnNumber);
         game.revertableManaActivations.clear();
         game.priorityPassedBy.clear();

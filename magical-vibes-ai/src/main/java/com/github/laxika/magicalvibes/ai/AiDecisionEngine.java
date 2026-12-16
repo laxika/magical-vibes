@@ -73,6 +73,8 @@ import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
+import com.github.laxika.magicalvibes.service.input.MayAbilityHandlerService;
+import com.github.laxika.magicalvibes.service.input.MayCastHandlerService;
 import com.github.laxika.magicalvibes.model.ManaPaymentIntent;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
@@ -563,10 +565,14 @@ public abstract class AiDecisionEngine {
         choiceHandler.handleActiveInteraction(gameData);
     }
 
-    /** Casting the card {@code choice} announces X for, or a cost paid during resolution when it can't be found. */
+    /**
+     * Casting the card {@code choice} announces X for from the zone its alternative cost casts it from, or a cost paid
+     * during resolution when it can't be found.
+     */
     private ManaPaidFor alternateCastPaidFor(GameData gameData, PendingInteraction.AlternateCastXValueChoice choice) {
         Card card = gameQueryService.findCardById(gameData, choice.cardId());
-        return card != null ? new ManaPaidFor.Spell(card) : RESOLUTION_COST;
+        return card != null ? MayCastHandlerService.alternateCastPaidFor(gameData, aiPlayer.getId(), card,
+                choice.costLabel()) : RESOLUTION_COST;
     }
 
     /** Floats the full variable face-up cost before the strategy chooses a payable X. */
@@ -602,18 +608,29 @@ public abstract class AiDecisionEngine {
             return true;
         }
         ManaCost cost = new ManaCost(mayChoice.manaCost());
+        ManaPaidFor paidFor = mayCostPaidFor(gameData);
         if (cost.hasX()) {
             int spare = spareManaForPayment(gameData);
             if (spare > 0) {
                 manaManager.tapLandsForCost(gameData, aiPlayer.getId(), "{" + spare + "}", 0,
-                        manaTapAction(), true, RESOLUTION_COST);
+                        manaTapAction(), true, paidFor);
             }
             return gameData.playerManaPools.get(aiPlayer.getId()).getTotal() > 0;
         }
         manaManager.tapLandsForCost(gameData, aiPlayer.getId(), mayChoice.manaCost(), 0,
-                manaTapAction(), true, RESOLUTION_COST);
-        return cost.canPayResolutionCost(gameData.playerManaPools.get(aiPlayer.getId()),
-                manaManager.contextFor(gameData, aiPlayer.getId(), RESOLUTION_COST));
+                manaTapAction(), true, paidFor);
+        return cost.canPay(gameData.playerManaPools.get(aiPlayer.getId()),
+                manaManager.contextFor(gameData, aiPlayer.getId(), paidFor), 0);
+    }
+
+    /**
+     * What this AI's mana pays for when it accepts the may-pay question it is asked, as the engine pays it
+     * ({@link MayAbilityHandlerService#paidFor}): a cast for a madness or miracle cost, a free cast's mana, or a cost
+     * paid while a spell or ability resolves.
+     */
+    protected ManaPaidFor mayCostPaidFor(GameData gameData) {
+        return gameData.pendingMayAbilities.isEmpty() ? RESOLUTION_COST
+                : MayAbilityHandlerService.paidFor(gameData, aiPlayer.getId(), gameData.pendingMayAbilities.getFirst());
     }
 
     /**

@@ -1554,6 +1554,35 @@ class PlayerInputServiceTest {
         }
 
         @Test
+        @DisplayName("A madness offer can be paid with mana spendable only to cast spells")
+        void madnessOfferPayableWithSpellOnlyMana() {
+            Card card = createCreature("Source");
+            gd.pendingMayAbilities.add(new PendingMayAbility(card, PLAYER1_ID,
+                    List.of(new com.github.laxika.magicalvibes.model.effect.MayCastForMadnessCostEffect()),
+                    GameText.plain("Cast for its madness cost?"), null, "{1}"));
+            new com.github.laxika.magicalvibes.model.effect.ManaRestriction.Spells()
+                    .applyTo(gd.playerManaPools.get(PLAYER1_ID), ManaColor.RED, 1);
+
+            svc.processNextMayAbility(gd);
+
+            assertThat(projectedPrompt().canPay()).isTrue();
+        }
+
+        @Test
+        @DisplayName("A resolution-time payment can't be paid with mana spendable only to cast spells")
+        void resolutionPaymentNotPayableWithSpellOnlyMana() {
+            Card card = createCreature("Source");
+            gd.pendingMayAbilities.add(new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("Pay {1}"),
+                    null, "{1}"));
+            new com.github.laxika.magicalvibes.model.effect.ManaRestriction.Spells()
+                    .applyTo(gd.playerManaPools.get(PLAYER1_ID), ManaColor.RED, 1);
+
+            svc.processNextMayAbility(gd);
+
+            assertThat(projectedPrompt().canPay()).isFalse();
+        }
+
+        @Test
         @DisplayName("A miracle offer shows its cost less the cost reductions a cast from hand gets")
         void miracleOfferShowsReducedCost() {
             Card card = createCreature("Source");

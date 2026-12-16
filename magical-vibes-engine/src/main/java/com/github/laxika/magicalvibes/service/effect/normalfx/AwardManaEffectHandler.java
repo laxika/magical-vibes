@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
-import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
@@ -26,10 +25,10 @@ import org.springframework.stereotype.Component;
  * mana, e.g. Koth of the Hammer's {@code -2} or Molten-Core Maestro's Opus trigger), mirroring
  * the mana-ability path in {@code ActivatedAbilityExecutionService}. The mana quantity is a
  * {@link com.github.laxika.magicalvibes.model.amount.DynamicAmount} evaluated against the source
- * permanent (per-permanent counts, charge counters, source power, …); creature-sourced mana is
- * tracked as creature mana. In a mana ability resolving through steps ({@link StackEntry#isManaAbility()}: "add {G}
- * for each card revealed this way") the mana is added as the mana ability's own ({@link ManaAbilityManaSupport}),
- * multiplied as tapping its source for mana makes it.
+ * permanent (per-permanent counts, charge counters, source power, …); the mana records what its source is
+ * ({@link ManaAbilityManaSupport#provenanceOf}, CR 106.3). In a mana ability resolving through steps
+ * ({@link StackEntry#isManaAbility()}: "add {G} for each card revealed this way") the mana is added as the mana
+ * ability's own ({@link ManaAbilityManaSupport}), multiplied as tapping its source for mana makes it.
  */
 @Slf4j
 @Component
@@ -71,18 +70,9 @@ public class AwardManaEffectHandler implements NormalEffectHandlerBean {
         UUID controllerId = entry.getControllerId();
         ManaPool pool = gameData.playerManaPools.get(controllerId);
         ManaColor effectiveColor = ManaProductionSupport.effectiveColor(gameData, controllerId, e.color());
-        ManaProvenance provenance = ManaProvenance.NONE;
-        if (source != null) {
-            provenance = provenance
-                    .withIf(gameQueryService.hasEffectiveSupertype(
-                            gameData, source, com.github.laxika.magicalvibes.model.CardSupertype.LEGENDARY),
-                            ManaSourceTrait.LEGENDARY)
-                    .withIf(gameQueryService.isArtifact(gameData, source) && !GameQueryService.permanentHasSubtype(
-                            source, com.github.laxika.magicalvibes.model.CardSubtype.TREASURE), ManaSourceTrait.ARTIFACT)
-                    .withIf(gameQueryService.isCreature(gameData, source), ManaSourceTrait.CREATURE);
-            if (e.tracksProducingSourceForSpellCastTriggers()) {
-                provenance = provenance.withSpellCastTriggerSource(source.getId());
-            }
+        ManaProvenance provenance = manaAbilityManaSupport.provenanceOf(gameData, source);
+        if (source != null && e.tracksProducingSourceForSpellCastTriggers()) {
+            provenance = provenance.withSpellCastTriggerSource(source.getId());
         }
         pool.add(effectiveColor, amount, provenance);
 
@@ -92,21 +82,10 @@ public class AwardManaEffectHandler implements NormalEffectHandlerBean {
         log.info("Game {} - {} adds {} {}", gameData.id, playerName, amount, e.color());
     }
 
-    /**
-     * A mana ability resolving through steps adds its mana as the ability's own, as one resolving at once does; mana
-     * a non-Treasure artifact makes is noted as an artifact's here, since the ability may have finished after a
-     * question, past the point where its activation notes it.
-     */
+    /** A mana ability resolving through steps adds its mana as the ability's own, as one resolving at once does. */
     private void addManaAbilityMana(GameData gameData, StackEntry entry, Permanent source, AwardManaEffect award,
                                     int amount) {
-        UUID controllerId = entry.getControllerId();
-        manaAbilityManaSupport.addAwardedMana(gameData, controllerId, source,
-                manaAbilityManaSupport.sourceOf(gameData, source), award, amount);
-        if (amount > 0 && gameQueryService.isArtifact(gameData, source)
-                && !GameQueryService.permanentHasSubtype(source, com.github.laxika.magicalvibes.model.CardSubtype.TREASURE)) {
-            gameData.playerManaPools.get(controllerId).recordSource(
-                    ManaProductionSupport.effectiveColor(gameData, controllerId, source, award.color()), amount,
-                    ManaSourceTrait.ARTIFACT);
-        }
+        manaAbilityManaSupport.addAwardedMana(gameData, entry.getControllerId(), source,
+                manaAbilityManaSupport.provenanceOf(gameData, source), award, amount);
     }
 }

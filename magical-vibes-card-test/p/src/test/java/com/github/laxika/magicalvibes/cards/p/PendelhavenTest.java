@@ -4,6 +4,9 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.FlyingMen;
 import com.github.laxika.magicalvibes.cards.s.SpittingSlug;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -30,6 +33,23 @@ class PendelhavenTest extends BaseCardTest {
         assertThat(pendelhaven.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Its mana is legendary mana, and green mana already in the pool stays as it was")
+    void addsLegendaryManaWithoutMarkingOtherGreenMana() {
+        addPendelhavenReady(player1);
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        pool.add(ManaColor.GREEN, 1);
+        pool.add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.CREATURE));
+
+        harness.activateAbility(player1, 0, null, null);
+
+        assertThat(pool.get(ManaColor.GREEN)).isEqualTo(3);
+        assertThat(pool.getSourceMana(ManaSourceTrait.LEGENDARY, ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool.count(unit -> unit.has(ManaSourceTrait.LEGENDARY) && unit.has(ManaSourceTrait.CREATURE)))
+                .isZero();
+        assertThat(pool.getSourceMana(ManaSourceTrait.CREATURE, ManaColor.GREEN)).isEqualTo(1);
     }
 
     @Test

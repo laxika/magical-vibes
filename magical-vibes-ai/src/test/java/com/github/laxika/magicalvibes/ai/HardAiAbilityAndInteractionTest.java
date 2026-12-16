@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.ai.simulation.MCTSEngine;
 import com.github.laxika.magicalvibes.ai.simulation.SimulationAction;
 import com.github.laxika.magicalvibes.cards.t.TragedyFeaster;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
+import com.github.laxika.magicalvibes.cards.a.ArrogantWurm;
+import com.github.laxika.magicalvibes.cards.u.Unhinge;
 import com.github.laxika.magicalvibes.cards.b.BenalishKnight;
 import com.github.laxika.magicalvibes.cards.b.BloodthroneVampire;
 import com.github.laxika.magicalvibes.cards.d.DoomBlade;
@@ -38,6 +40,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -1473,6 +1476,51 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
 
             // The may ability should have been declined (pending list consumed but effect not applied)
             assertThat(gd.pendingMayAbilities).isEmpty();
+        }
+
+        /** Player 2 makes the AI discard Arrogant Wurm with Unhinge, and the madness offer is asked of the AI. */
+        private ArrogantWurm offerMadnessCast() {
+            ArrogantWurm wurm = new ArrogantWurm();
+            harness.setHand(player1, List.of(wurm));
+            harness.setHand(player2, List.of(new Unhinge()));
+            harness.addMana(player2, ManaColor.BLACK, 1);
+            harness.addMana(player2, ManaColor.COLORLESS, 2);
+            harness.forceActivePlayer(player2);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.castAndResolveSorcery(player2, 0, player1.getId());
+            harness.handleCardChosen(player1, 0);
+            harness.passBothPriorities();
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+            return wurm;
+        }
+
+        @Test
+        @DisplayName("Hard AI casts a creature for its madness cost with mana spendable only on creature spells")
+        void acceptsMadnessCastPayableOnlyWithCreatureSpellMana() {
+            HardAiDecisionEngine ai = createHardAi(player1);
+            ArrogantWurm wurm = offerMadnessCast();
+            new ManaRestriction.CreatureSpells().applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.GREEN, 3);
+
+            ai.handleEvent(AiDecisionKind.INTERACTION);
+
+            assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(wurm.getId()));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("Hard AI declines a madness cast it could pay only with mana it can't spend on creature spells")
+        void declinesMadnessCastPayableOnlyWithNoncreatureSpellMana() {
+            HardAiDecisionEngine ai = createHardAi(player1);
+            ArrogantWurm wurm = offerMadnessCast();
+            new ManaRestriction.NoncreatureSpells().applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.GREEN,
+                    3);
+
+            ai.handleEvent(AiDecisionKind.INTERACTION);
+
+            assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(wurm.getId()));
+            assertThat(gd.playerGraveyards.get(player1.getId()))
+                    .anyMatch(card -> card.getId().equals(wurm.getId()));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(3);
         }
     }
 

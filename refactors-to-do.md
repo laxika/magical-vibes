@@ -289,39 +289,46 @@ of the cards involved. Don't commit.
 
 ---
 
-## 69. Mana payments and producers that still say too little about their mana
+## 70. Mana still described after it is in the pool
 
-**Status:** open · **Found:** 2026-12-16, finishing the mana-unit pool
+**Status:** open · **Found:** 2026-12-16, entry 69 (producers add mana with its provenance)
 
-**Problem.** A few payments build a plain or purpose-only `ManaSpendContext` instead of one from what they pay for
-(`ManaSpendRules.contextFor` with a full `ManaPaidFor`): `HardAi`'s may-ability affordability, `SpellEvaluator`'s
-estimated X, the planechase roll, and the free-cast kicker and cost-increase checks
-(`FreeCastCostAnnouncementSupport`, `FreeCastCostIncreaseSupport`: `new ManaPaidFor.Spell(null)`). Several producers
-still add mana first and record its source afterwards by diffing the pool (`ManaPool.recordSource` in
-`AbilityActivationService`, `ActivatedAbilityExecutionService`, `PotentialManaService`, `AiManaManager`) rather than
-adding it with its `ManaProvenance`. `ChoiceContext.ManaColorChoice` is a 32-component record with many positional
-constructors and `with...` copies, several components of which no reader uses any more.
+**Problem.** Entry 69 made every producer add its mana with its `ManaProvenance` and deleted `ManaPool.recordSource`,
+but two pool methods still describe mana after it has been added:
+- `ManaPool.addRider` puts a rider on the newest unrestricted units of a colour (`ManaUnitStore.rewriteNewest`):
+  `ActivatedAbilityExecutionService.tagCopyGrantingMana` (by pool diff), the Riot rider there and in
+  `AwardManaOfColorsEffectHandler`, the `CommanderCounters` rider in `ChoiceHandlerService` and
+  `AnyColorManaChoiceSupport`, the copy riders `LandManaReplacementService` adds, `AwardHasteGrantingManaEffect.tagRider`.
+- `ManaPool.restrictAddedSince` (Piracy's spell-only mana, `LandManaReplacementService`, `AbilityActivationService`)
+  restricts every unrestricted unit added since a snapshot.
 
-**Why it matters.** A plain context accepts no restricted mana and applies none of the payer's spending permissions,
-so the AI and these checks can judge a payable cost unpayable (or the reverse). A diff-based source tag marks the
-newest units of a color, which is wrong when a payment or a replacement changed the pool in between. The wide record
-makes every new mana choice flag a change to dozens of call sites.
+Some producers still build a partial provenance by hand rather than `ManaAbilityManaSupport.provenanceOf`:
+`AwardManaOfColorsEffectHandler`, `AwardManaOfChosenColorEffectHandler`, `ConditionalManaEffectHandler`,
+`AddManaEqualToEnchantedPermanentManaCostEffectHandler`, `AbilityActivationService.addForeignLandMana`, and the
+stack-resolved and triggered colour choices that have no source permanent id (`AwardManaOfColorsEffect` on the stack,
+`LookAtTopCardMayRevealForManaAndPutIntoHandHandler`, enchanted-land mana). `ChoiceContext.MulticoloredSpellManaColorChoice`
+still carries snow, Cave and Desert booleans instead of a `ManaProvenance`.
 
-**Proposed direction.** Pass the spell (card, kicked, X, cast facts) or ability to each of those contexts. Make the
-producers build a `ManaProvenance` for what they add and delete `recordSource`. Give `ManaColorChoice` a builder,
-then drop the components nothing reads.
+**Why it matters.** A rider or restriction put on after the fact lands on another producer's mana of the same kind
+when the pool already held some (a copy rider on mana that wasn't the Goggles', Piracy's restriction on mana another
+ability made in between), and undercounts when same-kind units were spent in between. A partial provenance leaves out
+traits the source has (legendary, multicolored, basic land), so that mana can't pay what those traits pay for.
+
+**Proposed direction.** Add each unit with its riders and restriction in one `ManaUnit` as it is produced (a
+`ManaProduction` or the unit itself carried through the land-mana replacement path), then delete `addRider`,
+`restrictAddedSince` and `rewriteNewest`. Move the remaining producers to `provenanceOf`, passing the source permanent
+where a colour choice has one, and fold `MulticoloredSpellManaColorChoice`'s booleans into a `ManaProvenance`.
 
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 69. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the mana entries of
-agent-docs/architecture/casting-stack.md. 1) Replace the plain or purpose-only ManaSpendContexts in HardAi
-(may-ability affordability), SpellEvaluator (estimated X), the planechase roll and FreeCastCostAnnouncementSupport /
-FreeCastCostIncreaseSupport (ManaPaidFor.Spell(null)) with ManaSpendRules.contextFor for what they really pay for, with
-tests showing restricted mana and spending permissions are honoured. 2) Make every ManaPool.recordSource caller add
-its mana with its ManaProvenance and delete recordSource. 3) Give ChoiceContext.ManaColorChoice a builder, move its
-callers to it and delete the components no reader uses. Run only the touched test classes by FQCN plus the card tests
-of the producers changed. Don't commit.
+Do refactors-to-do.md entry 70. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the mana entries of
+agent-docs/architecture/casting-stack.md ("Mana is added with its source"). 1) Make every ManaPool.addRider and
+restrictAddedSince caller add its mana with its riders and restriction as it is produced, with a test per caller kind
+showing mana already in the pool is left alone, then delete addRider, restrictAddedSince and ManaUnitStore.rewriteNewest.
+2) Move the producers listed in the entry to ManaAbilityManaSupport.provenanceOf, checking each trait's readers before
+widening. 3) Give MulticoloredSpellManaColorChoice a ManaProvenance in place of its source booleans. Run only the touched
+test classes by FQCN plus the card tests of the producers changed. Don't commit.
 ```
 
 ---

@@ -20,7 +20,10 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -124,6 +127,7 @@ class AbilityActivationServiceTest {
     @Mock private GameMutationCoordinator mutationCoordinator;
     @Mock private com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
     @Mock private LandManaReplacementService landManaReplacementService;
+    @Mock private ManaAbilityManaSupport manaAbilityManaSupport;
     @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport permanentCounterSupport;
     @Mock private com.github.laxika.magicalvibes.service.state.StateBasedActionService stateBasedActionService;
 
@@ -152,6 +156,8 @@ class AbilityActivationServiceTest {
         lenient().when(gameQueryService.removableCounterKinds(any(), any(), anyInt())).thenCallRealMethod();
         lenient().when(gameQueryService.removableCounterTotal(any(), any())).thenCallRealMethod();
         lenient().when(gameQueryService.hasCountersToRemove(any(), any(), any(), anyInt())).thenCallRealMethod();
+        lenient().when(manaAbilityManaSupport.provenanceOf(any(), any(Permanent.class)))
+                .thenReturn(ManaProvenance.NONE);
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
         player1 = new Player(player1Id, "Player1");
@@ -268,6 +274,24 @@ class AbilityActivationServiceTest {
                     Set.of(ManaColor.BLUE)));
             assertThat(rulesEvents(gameData)).contains(new TapEvent.BecameTapped(perm, null, true));
             verify(mutationCoordinator).invalidateAllPlayerViews(gameData);
+        }
+
+        @Test
+        @DisplayName("Tapping a land adds its mana recording what its source is")
+        void tappingLandAddsManaWithItsSourcesProvenance() {
+            Card island = createLandWithManaAbility("Island", ManaColor.BLUE);
+            Permanent perm = addReadyPermanent(player1Id, island);
+            when(gameQueryService.isLand(gameData, perm)).thenReturn(true);
+            when(gameQueryService.intrinsicBasicLandManaColors(gameData, perm)).thenReturn(Set.of(ManaColor.BLUE));
+            when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
+            when(manaAbilityManaSupport.provenanceOf(gameData, perm)).thenReturn(
+                    ManaProvenance.of(ManaSourceTrait.LEGENDARY, ManaSourceTrait.BASIC_LAND));
+
+            service.tapPermanent(gameData, player1, 0);
+
+            ManaPool pool = gameData.playerManaPools.get(player1Id);
+            assertThat(pool.getSourceMana(ManaSourceTrait.LEGENDARY, ManaColor.BLUE)).isEqualTo(1);
+            assertThat(pool.getSourceMana(ManaSourceTrait.BASIC_LAND, ManaColor.BLUE)).isEqualTo(1);
         }
 
         @Test

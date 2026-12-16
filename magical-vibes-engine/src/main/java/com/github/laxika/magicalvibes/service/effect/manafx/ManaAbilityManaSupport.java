@@ -24,9 +24,11 @@ import org.springframework.stereotype.Component;
 import java.util.UUID;
 
 /**
- * Adds the mana of a mana ability's {@link AwardManaEffect} as that ability's own: the mana a snow source makes is
- * snow mana, and the pool notes what kind of source made it (a creature, a Cave, a Desert, a basic land, an artifact,
+ * Describes the source of mana an ability produces ({@link #provenanceOf}) and adds the mana of a mana ability's
+ * {@link AwardManaEffect} as that ability's own: the mana a snow source makes is snow mana, and the pool notes what
+ * kind of source made it (a creature, a Cave, a Desert, a basic land, a legendary source, an artifact or a Treasure,
  * a source that could make more than one colour) for the spells and abilities that ask how their mana was produced.
+ * Every producer adds its mana with that provenance as it adds it.
  * Shared by the mana ability resolving at once in {@code ActivatedAbilityExecutionService} and by the
  * {@code AwardManaEffectHandler} of a mana ability resolving through steps ({@code StackEntry.isManaAbility()}), so
  * both add the same mana.
@@ -93,25 +95,27 @@ public class ManaAbilityManaSupport {
     }
 
     /**
-     * Adds {@code amount} mana of {@code award}'s colour (as an effect changing mana types makes it) to
-     * {@code playerId}'s pool from {@code permanent}; nothing when {@code amount} isn't positive. A counted amount is
-     * logged with the number it came to.
+     * {@link #provenanceOf(GameData, Permanent)} for the permanent {@code permanentId} on the battlefield, or
+     * {@code null} when it isn't there.
      */
-    public void addAwardedMana(GameData gameData, UUID playerId, Permanent permanent, Source source,
+    public ManaProvenance provenanceOf(GameData gameData, UUID permanentId) {
+        Permanent source = permanentId == null ? null : gameQueryService.findPermanentById(gameData, permanentId);
+        return source == null ? null : provenanceOf(gameData, source);
+    }
+
+    /**
+     * Adds {@code amount} mana of {@code award}'s colour (as an effect changing mana types makes it) to
+     * {@code playerId}'s pool from {@code permanent}, with {@code provenance}, what {@link #provenanceOf} says of
+     * {@code permanent}; nothing when {@code amount} isn't positive. A counted amount is logged with the number it
+     * came to.
+     */
+    public void addAwardedMana(GameData gameData, UUID playerId, Permanent permanent, ManaProvenance provenance,
                                AwardManaEffect award, int amount) {
         if (amount <= 0) {
             return;
         }
         ManaPool pool = gameData.playerManaPools.get(playerId);
         ManaColor effectiveColor = ManaProductionSupport.effectiveColor(gameData, playerId, permanent, award.color());
-        ManaProvenance provenance = ManaProvenance.NONE
-                .withIf(source.snow(), ManaSourceTrait.SNOW)
-                .withIf(manaSourceColorSupport.canProduceMultipleColors(gameData, permanent),
-                        ManaSourceTrait.MULTICOLORED)
-                .withIf(source.cave(), ManaSourceTrait.CAVE)
-                .withIf(source.desert(), ManaSourceTrait.DESERT)
-                .withIf(source.basicLand(), ManaSourceTrait.BASIC_LAND)
-                .withIf(source.creature(), ManaSourceTrait.CREATURE);
         if (award.tracksProducingSourceForSpellCastTriggers() || gameQueryService.isArtifact(gameData, permanent)) {
             provenance = provenance.withSpellCastTriggerSource(permanent.getId());
         }

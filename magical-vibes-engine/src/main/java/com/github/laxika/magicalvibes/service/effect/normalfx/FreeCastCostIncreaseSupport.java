@@ -221,9 +221,13 @@ public class FreeCastCostIncreaseSupport {
         ManaCost cost = graveyardCastManaCost(gameData, gct, spellCard);
         boolean anyManaType = gct.anyManaType()
                 || castingPermissionService.canSpendAnyManaTypeToCast(gameData, gct.controllerId(), spellCard);
-        if (!manaPayableWithManaAbilities(gameData, gct.controllerId(), cost, AnyManaSpending.of(anyManaType, false))
+        ManaPaidFor.Spell spell = freeCast(gameData, gct.controllerId(), spellCard,
+                gameData.freeCastKickedIds.contains(gct.cardToCast().getId()), gct.xValue(), Zone.GRAVEYARD);
+        if (!manaPayableWithManaAbilities(gameData, gct.controllerId(), spell, cost,
+                AnyManaSpending.of(anyManaType, false))
                 && !(gameQueryService.canPayBlackManaWithLife(gameData, gct.controllerId())
-                && manaPayableWithManaAbilities(gameData, gct.controllerId(), cost.withBlackManaAsPhyrexian()))) {
+                && manaPayableWithManaAbilities(gameData, gct.controllerId(), spell,
+                cost.withBlackManaAsPhyrexian()))) {
             return false;
         }
         String manaCost = cost.toManaCostString();
@@ -334,8 +338,9 @@ public class FreeCastCostIncreaseSupport {
             return true;
         }
         int total = totalCost(gameData, casterId, card, zone, baseGenericCost, targetIds);
-        return new ManaCost("{0}").canPayWithAdditionalGenericCost(
-                potentialManaService.buildManaWindowPool(gameData, casterId), 0, total);
+        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, casterId);
+        return new ManaCost("{0}").canPay(potential, spellContext(gameData, casterId, potential,
+                freeCast(gameData, casterId, card, false, 0, zone)), 0, total);
     }
 
     /**
@@ -350,46 +355,58 @@ public class FreeCastCostIncreaseSupport {
     }
 
     /**
-     * Whether the caster can pay {@code cost}, an optional mana cost offered during a free cast (a kicker), from the
-     * pool or with the mana their untapped sources could make while the offer is asked (CR 601.2g).
+     * Whether the caster can pay {@code cost}, mana for {@code spell}, the spell they are casting (a kicker's, a
+     * mode's), from the pool or with the mana their untapped sources could make while it is asked (CR 601.2g).
      */
-    public boolean manaPayableWithManaAbilities(GameData gameData, UUID casterId, ManaCost cost) {
-        return manaPayableWithManaAbilities(gameData, casterId, cost,
-                AnyManaSpending.NONE);
+    public boolean manaPayableWithManaAbilities(GameData gameData, UUID casterId, ManaPaidFor.Spell spell,
+                                                ManaCost cost) {
+        return manaPayableWithManaAbilities(gameData, casterId, spell, cost, AnyManaSpending.NONE);
     }
 
     /**
-     * As {@link #manaPayableWithManaAbilities(GameData, UUID, ManaCost)}, with the mana spent as {@code spending}
-     * lets it ("mana of any type can be spent", CR 118.14).
+     * As {@link #manaPayableWithManaAbilities(GameData, UUID, ManaPaidFor.Spell, ManaCost)}, with the mana spent as
+     * {@code spending} lets it ("mana of any type can be spent", CR 118.14).
      */
-    public boolean manaPayableWithManaAbilities(GameData gameData, UUID casterId, ManaCost cost,
-                                                AnyManaSpending spending) {
+    public boolean manaPayableWithManaAbilities(GameData gameData, UUID casterId, ManaPaidFor.Spell spell,
+                                                ManaCost cost, AnyManaSpending spending) {
         ManaPool pool = gameData.playerManaPools.get(casterId);
-        if (pool != null && cost.canPayWithSpending(pool, spellContext(gameData, casterId, pool), 0, spending)) {
+        if (pool != null && cost.canPayWithSpending(pool, spellContext(gameData, casterId, pool, spell), 0,
+                spending)) {
             return true;
         }
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, casterId);
-        return cost.canPayWithSpending(potential, spellContext(gameData, casterId, potential), 0, spending);
+        return cost.canPayWithSpending(potential, spellContext(gameData, casterId, potential, spell), 0, spending);
     }
 
     /**
-     * The greatest X for which the caster can pay {@code cost}, a mana cost with {X} offered during a free cast (a
-     * kicker with {X}), from the pool or with the mana their untapped sources could make (CR 601.2g); below 0 when
-     * not even X = 0 can be paid.
+     * The greatest X for which the caster can pay {@code cost}, mana with {X} for {@code spell}, the spell they are
+     * casting (a kicker with {X}), from the pool or with the mana their untapped sources could make (CR 601.2g);
+     * below 0 when not even X = 0 can be paid.
      */
-    public int maxXPayableWithManaAbilities(GameData gameData, UUID casterId, ManaCost cost) {
+    public int maxXPayableWithManaAbilities(GameData gameData, UUID casterId, ManaPaidFor.Spell spell,
+                                            ManaCost cost) {
         ManaPool pool = gameData.playerManaPools.get(casterId);
-        int fromPool = pool == null ? -1 : maxXPayable(cost, pool, spellContext(gameData, casterId, pool));
+        int fromPool = pool == null ? -1 : maxXPayable(cost, pool, spellContext(gameData, casterId, pool, spell));
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, casterId);
-        return Math.max(fromPool, maxXPayable(cost, potential, spellContext(gameData, casterId, potential)));
+        return Math.max(fromPool, maxXPayable(cost, potential, spellContext(gameData, casterId, potential, spell)));
     }
 
     private static int maxXPayable(ManaCost cost, ManaPool pool, ManaSpendContext context) {
         return cost.canPay(pool, context, 0) ? cost.calculateMaxX(pool, context, 0) : -1;
     }
 
-    /** {@code casterId}'s payment from {@code pool} for the spell they are casting. */
-    private ManaSpendContext spellContext(GameData gameData, UUID casterId, ManaPool pool) {
-        return ManaSpendRules.contextFor(manaSpendRules, gameData, casterId, pool, new ManaPaidFor.Spell(null));
+    /**
+     * {@code casterId}'s free cast of {@code card} (the face or half being cast) from {@code zone}, kicked or not,
+     * with {@code xValue} announced for its X, as restricted mana judges a payment for it: from the zone of a cast in
+     * progress when one is recorded ({@link ManaSpendRules#castFacts}).
+     */
+    public static ManaPaidFor.Spell freeCast(GameData gameData, UUID casterId, Card card, boolean kicked, int xValue,
+                                             Zone zone) {
+        return ManaPaidFor.Spell.of(card, kicked, xValue).withCast(ManaSpendRules.castFacts(gameData, casterId, zone));
+    }
+
+    /** {@code casterId}'s payment from {@code pool} for {@code spell}. */
+    private ManaSpendContext spellContext(GameData gameData, UUID casterId, ManaPool pool, ManaPaidFor.Spell spell) {
+        return ManaSpendRules.contextFor(manaSpendRules, gameData, casterId, pool, spell);
     }
 }

@@ -10740,7 +10740,7 @@ public class SpellCastingService {
         try {
             int additionalCost = freeCastCostIncrease(gameData, playerId, card, sourceZone, baseGenericCost,
                     targetIds);
-            payFreeCastManaPortion(gameData, playerId, card, 0, additionalCost, "", true);
+            payFreeCastManaPortion(gameData, playerId, card, sourceZone, additionalCost, true);
             if (additionalCost > 0) {
                 notifyTaxPayment(gameData, playerId, card, 0, sourceZone, false, false, targetIds);
             }
@@ -10766,7 +10766,7 @@ public class SpellCastingService {
                                                int baseGenericCost, List<UUID> targetIds) {
         int additionalCost = freeCastCostIncrease(gameData, playerId, card, sourceZone, baseGenericCost, targetIds);
         try {
-            payFreeCastManaPortion(gameData, playerId, card, 0, additionalCost, "", false);
+            payFreeCastManaPortion(gameData, playerId, card, sourceZone, additionalCost, false);
             return true;
         } catch (IllegalStateException unpayable) {
             return false;
@@ -10786,12 +10786,28 @@ public class SpellCastingService {
 
     private void payFreeCastManaPortion(GameData gameData, UUID playerId, Card card, int effectiveXValue,
                                        int additionalCost, String manaSuffix, boolean pay) {
+        payFreeCastManaPortion(gameData, playerId, ManaPaidFor.Spell.of(card, false, effectiveXValue),
+                additionalCost, manaSuffix, pay);
+    }
+
+    /**
+     * As {@link #payFreeCastManaPortion(GameData, UUID, Card, int, int, String, boolean)}, with no X and no extra
+     * mana, for {@code card} cast from {@code sourceZone}: restricted mana judges the cast from there.
+     */
+    private void payFreeCastManaPortion(GameData gameData, UUID playerId, Card card, Zone sourceZone,
+                                       int additionalCost, boolean pay) {
+        payFreeCastManaPortion(gameData, playerId, ManaPaidFor.Spell.of(card, false, 0)
+                .withCast(ManaSpendRules.castFacts(gameData, playerId, sourceZone)), additionalCost, "", pay);
+    }
+
+    private void payFreeCastManaPortion(GameData gameData, UUID playerId, ManaPaidFor.Spell spell,
+                                       int additionalCost, String manaSuffix, boolean pay) {
         if (additionalCost <= 0 && manaSuffix.isEmpty()) return;
 
+        Card card = spell.card();
         ManaPool pool = gameData.playerManaPools.get(playerId);
         ManaCost freeCost = new ManaCost("{0}" + manaSuffix);
-        ManaSpendContext spendContext = spellContext(gameData, playerId, ManaPaidFor.Spell.of(card, false,
-                effectiveXValue));
+        ManaSpendContext spendContext = spellContext(gameData, playerId, spell);
         if (!freeCost.canPay(pool, spendContext, 0, additionalCost)) {
             throw new IllegalStateException("Not enough mana to pay spell cost increase");
         }

@@ -81,11 +81,10 @@ public class AwardManaOfColorsEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        ChoiceContext.ManaColorChoice choiceContext = ChoiceContext.ManaColorChoice
-                .fixedColorCombination(controllerId, fromCreature, picks, e.colors());
-        if (e.grantsRiot()) {
-            choiceContext = choiceContext.withRiot();
-        }
+        ChoiceContext.ManaColorChoice choiceContext = ChoiceContext.ManaColorChoice.builder()
+                .playerId(controllerId).amount(picks).fixedColorOptions(e.colors())
+                .provenance(fromCreature ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE)
+                .grantsRiot(e.grantsRiot()).build();
         List<String> colors = e.colors().stream().map(Enum::name).toList();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 controllerId, null, null, choiceContext, colors, "Choose a color of mana to add."));

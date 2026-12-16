@@ -1795,7 +1795,8 @@ class ActivatedAbilityExecutionServiceTest {
             verify(interactionHandlerRegistry).begin(eq(gameData), argThat(interaction ->
                     interaction instanceof com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice choice
                             && choice.context() instanceof com.github.laxika.magicalvibes.model.ChoiceContext.ManaColorChoice context
-                            && context.fromCreature() && context.amount() == 1
+                            && context.provenance().has(ManaSourceTrait.CREATURE) && context.amount() == 1
+                            && context.sourcePermanentId() != null
                             && choice.options().equals(List.of("BLACK", "BLUE"))));
             assertThat(gameData.playerManaPools.get(player1Id).getTotalAllMana()).isZero();
         }

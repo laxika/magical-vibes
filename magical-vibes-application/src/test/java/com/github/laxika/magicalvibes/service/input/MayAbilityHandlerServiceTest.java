@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.effect.AddRestrictedManaWhenLandTapp
 import com.github.laxika.magicalvibes.model.effect.AllowCastTargetCardFromGraveyardThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
@@ -40,6 +41,13 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.BendOrBreakEffectH
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RagingRiverEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SeparateIntoPilesEffectHandler;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.MayCastForMadnessCostEffect;
+import com.github.laxika.magicalvibes.model.effect.MayCastForMiracleCostEffect;
+import com.github.laxika.magicalvibes.model.effect.MayPayKickerForFreeCastEffect;
+import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -106,6 +114,56 @@ class MayAbilityHandlerServiceTest {
         gd.playerIdToName.put(PLAYER2_ID, "Bob");
         gd.playerBattlefields.put(PLAYER1_ID, new ArrayList<>());
         gd.playerBattlefields.put(PLAYER2_ID, new ArrayList<>());
+    }
+
+    @Nested
+    @DisplayName("What accepting a question's mana pays for")
+    class PaidFor {
+
+        @Test
+        @DisplayName("A madness offer's mana casts its card from exile")
+        void madnessOfferCastsItsCardFromExile() {
+            Card card = new Card();
+            PendingMayAbility offer = new PendingMayAbility(card, PLAYER1_ID,
+                    List.of(new MayCastForMadnessCostEffect()), GameText.plain("Cast it for its madness cost?"));
+
+            assertThat(MayAbilityHandlerService.paidFor(gd, PLAYER1_ID, offer))
+                    .isEqualTo(new ManaPaidFor.Spell(card).withCast(ManaPaidFor.CastFacts.from(Zone.EXILE)));
+        }
+
+        @Test
+        @DisplayName("A miracle offer's mana casts its card from hand")
+        void miracleOfferCastsItsCardFromHand() {
+            Card card = new Card();
+            PendingMayAbility offer = new PendingMayAbility(card, PLAYER1_ID,
+                    List.of(new MayCastForMiracleCostEffect()), GameText.plain("Cast it for its miracle cost?"));
+
+            assertThat(MayAbilityHandlerService.paidFor(gd, PLAYER1_ID, offer))
+                    .isEqualTo(new ManaPaidFor.Spell(card).withCast(ManaPaidFor.CastFacts.HAND));
+        }
+
+        @Test
+        @DisplayName("A free cast's kicker offer pays for the kicked spell cast from the offer's zone")
+        void kickerOfferPaysForTheKickedSpellFromItsZone() {
+            Card card = new Card();
+            PendingMayAbility offer = new PendingMayAbility(card, PLAYER1_ID,
+                    List.of(new MayPayKickerForFreeCastEffect(Zone.GRAVEYARD,
+                            new PayFreeCastCostIncreaseEffect.QueueCast())),
+                    GameText.plain("Pay the kicker cost?"));
+
+            assertThat(MayAbilityHandlerService.paidFor(gd, PLAYER1_ID, offer)).isEqualTo(new ManaPaidFor.Spell(
+                    card, false, true, 0, ManaPaidFor.CastFacts.from(Zone.GRAVEYARD)));
+        }
+
+        @Test
+        @DisplayName("Any other question's mana is a cost paid while a spell or ability resolves")
+        void otherQuestionsPayAResolutionCost() {
+            PendingMayAbility question = new PendingMayAbility(new Card(), PLAYER1_ID,
+                    List.of(new DrawCardEffect(1)), GameText.plain("Pay {1} to draw a card?"));
+
+            assertThat(MayAbilityHandlerService.paidFor(gd, PLAYER1_ID, question))
+                    .isEqualTo(new ManaPaidFor.ResolutionCost());
+        }
     }
 
     @Test

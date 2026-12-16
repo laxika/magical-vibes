@@ -1,11 +1,8 @@
 package com.github.laxika.magicalvibes.service.effect.manafx;
 
-import com.github.laxika.magicalvibes.model.ManaSourceTrait;
-import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -36,6 +33,7 @@ public class AwardManaOfTypeLandsCouldProduceEffectHandler implements ManaAbilit
     private final LandManaTypeSupport landManaTypeSupport;
     private final PredicateEvaluationService predicateEvaluationService;
     private final GameQueryService gameQueryService;
+    private final ManaAbilityManaSupport manaAbilityManaSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -61,13 +59,16 @@ public class AwardManaOfTypeLandsCouldProduceEffectHandler implements ManaAbilit
         }
 
         if (availableTypes.size() == 1) {
-            addMana(gameData.playerManaPools.get(playerId), ManaProductionSupport.effectiveColor(gameData, playerId,
-                    permanent, availableTypes.iterator().next()), amount, creatureSource);
+            gameData.playerManaPools.get(playerId).add(ManaProductionSupport.effectiveColor(gameData, playerId,
+                    permanent, availableTypes.iterator().next()), amount,
+                    manaAbilityManaSupport.provenanceOf(gameData, permanent));
             return;
         }
 
-        ChoiceContext.ManaColorChoice context = new ChoiceContext.ManaColorChoice(
-                playerId, creatureSource, amount);
+        ChoiceContext.ManaColorChoice context = ChoiceContext.ManaColorChoice.builder()
+                .playerId(playerId).amount(amount)
+                .provenance(manaAbilityManaSupport.provenanceOf(gameData, permanent))
+                .sourcePermanentId(permanent.getId()).build();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 playerId, null, null, context,
                 availableTypes.stream().map(Enum::name).sorted().toList(),
@@ -133,9 +134,5 @@ public class AwardManaOfTypeLandsCouldProduceEffectHandler implements ManaAbilit
         }
         UUID untappedLandId = effect.untappedLandId();
         return untappedLandId == null ? null : gameQueryService.findPermanentById(gameData, untappedLandId);
-    }
-
-    private static void addMana(ManaPool pool, ManaColor color, int amount, boolean creatureSource) {
-        pool.add(color, amount, creatureSource ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE);
     }
 }

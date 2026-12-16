@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -29,7 +28,6 @@ import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
-import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingManaActivation;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -115,7 +113,6 @@ import com.github.laxika.magicalvibes.service.effect.AnyColorManaChoiceSupport;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
-import com.github.laxika.magicalvibes.service.effect.ManaSourceColorSupport;
 import com.github.laxika.magicalvibes.service.effect.MaroGoneNutsSupport;
 import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityEffectHandler;
@@ -198,7 +195,6 @@ public class ActivatedAbilityExecutionService {
     private final LifeSupport lifeSupport;
     private final EquipSupport equipSupport;
     private final LandManaTypeSupport landManaTypeSupport;
-    private final ManaSourceColorSupport manaSourceColorSupport;
     private final GameMutationCoordinator mutationCoordinator;
     private final LandManaReplacementService landManaReplacementService;
 
@@ -1025,7 +1021,6 @@ public class ActivatedAbilityExecutionService {
             boolean manaTypeChoicePending = AbilityActivationService.isAwaitingOwnManaColorChoice(
                     gameData, playerId);
             if (!manaTypeChoicePending) {
-                tagLegendarySourceMana(gameData, permanent, pool, manaTypesBefore);
                 tagCopyGrantingMana(snapshotEffects, pool, regularManaBefore);
                 int stackBeforeManaResolutionTriggers = gameData.stack.size();
                 int manaProduced = pool.getTotalAllMana() - totalManaBefore;
@@ -1244,17 +1239,6 @@ public class ActivatedAbilityExecutionService {
         return produced;
     }
 
-    private void tagLegendarySourceMana(GameData gameData, Permanent source, ManaPool pool,
-                                        Map<ManaColor, Integer> before) {
-        if (!gameQueryService.hasEffectiveSupertype(gameData, source, CardSupertype.LEGENDARY)) {
-            return;
-        }
-        for (ManaColor color : ManaColor.values()) {
-            int produced = Math.max(0, pool.get(color) - before.getOrDefault(color, 0));
-            pool.recordSource(color, produced, ManaSourceTrait.LEGENDARY);
-        }
-    }
-
     /**
      * The spending restriction every mana-producing effect of the ability puts on its mana, or
      * {@code null} when its mana is unrestricted or its effects disagree.
@@ -1389,16 +1373,6 @@ public class ActivatedAbilityExecutionService {
         return snapshotEffects;
     }
 
-    /** What restricted mana carried as mana units records about the source that produced it. */
-    private static ManaProvenance restrictedManaProvenance(boolean snowSource, boolean caveSource,
-                                                           boolean desertSource, boolean creatureSource) {
-        return ManaProvenance.NONE
-                .withIf(snowSource, ManaSourceTrait.SNOW)
-                .withIf(caveSource, ManaSourceTrait.CAVE)
-                .withIf(desertSource, ManaSourceTrait.DESERT)
-                .withIf(creatureSource, ManaSourceTrait.CREATURE);
-    }
-
     /**
      * Freezes conditions that ask how many times this particular ability had been activated when
      * the activation was announced. Each activation keeps its own result even when several copies
@@ -1473,14 +1447,8 @@ public class ActivatedAbilityExecutionService {
         boolean snowSource = manaSource.snow();
         boolean caveSource = manaSource.cave();
         boolean desertSource = manaSource.desert();
-        boolean nonTreasureArtifactSource = gameQueryService.isArtifact(gameData, permanent)
-                && !GameQueryService.permanentHasSubtype(permanent, CardSubtype.TREASURE);
-        boolean basicLandSource = manaSource.basicLand();
-        ManaPool manaPool = gameData.playerManaPools.get(playerId);
-        Map<ManaColor, Integer> artifactManaBefore = nonTreasureArtifactSource
-                ? regularManaTotals(manaPool) : null;
-        Map<ManaColor, Integer> artifactSourceTagsBefore = nonTreasureArtifactSource
-                ? manaPool.getSourceManaByColor(ManaSourceTrait.ARTIFACT) : null;
+        // Every mana the ability adds records its source as the ability resolves (CR 106.3).
+        ManaProvenance sourceProvenance = manaAbilityManaSupport.provenanceOf(gameData, permanent);
 
         // Mana-production replacement effects ("if you tap a permanent for mana") apply only to a
         // mana ability whose cost includes {T}.
@@ -1493,18 +1461,12 @@ public class ActivatedAbilityExecutionService {
                     effect instanceof AwardAnyColorManaEffect anyColor
                             && anyColor.restriction() == ManaSpendRestriction.CREATURE_SPELL_ONLY
                             && !anyColor.anyColorCombination());
-            ChoiceContext.ManaColorChoice productionContext = creatureSpellOnlyMana
-                    ? ChoiceContext.ManaColorChoice.creatureSpellOnly(playerId, isCreatureSource, 0)
-                    : new ChoiceContext.ManaColorChoice(playerId, isCreatureSource, 0);
+            ChoiceContext.ManaColorChoice productionContext = ChoiceContext.ManaColorChoice.builder()
+                    .playerId(playerId).provenance(sourceProvenance).creatureSpellOnly(creatureSpellOnlyMana).build();
             LandManaReplacementService.Resolution resolution = landManaReplacementService.produce(gameData, playerId,
                     permanent, baseManaColors(snapshotEffects),
                     calculateTotalManaProduction(gameData, playerId, permanent, snapshotEffects, xValue),
-                    productionContext
-                            .withSnowSource(snowSource)
-                            .withCaveSource(caveSource)
-                            .withDesertSource(desertSource)
-                            .withBasicLandSource(basicLandSource)
-                            .withArtifactSource(nonTreasureArtifactSource),
+                    productionContext,
                     false, sharedManaRestriction(snapshotEffects), manaCopyRiders(snapshotEffects),
                     manaSpendRiders(snapshotEffects));
             landManaReplaced = !(resolution instanceof LandManaReplacementService.Resolution.Unchanged);
@@ -1550,7 +1512,7 @@ public class ActivatedAbilityExecutionService {
                 continue;
             }
             if (effect instanceof AwardManaEffect award) {
-                manaAbilityManaSupport.addAwardedMana(gameData, playerId, permanent, manaSource, award,
+                manaAbilityManaSupport.addAwardedMana(gameData, playerId, permanent, sourceProvenance, award,
                         amountEvaluationService.evaluate(gameData, award.amount(),
                                 AmountContext.forManaAbility(permanent, playerId, xValue)) * manaMultiplier);
             } else if (effect instanceof RemoveCountersEffect remove) {
@@ -1604,7 +1566,7 @@ public class ActivatedAbilityExecutionService {
                 for (ManaColor color : ManaColor.values()) {
                     int current = manaBeforeDoubling.getOrDefault(color, 0);
                     for (int i = 1; i < multiplier; i++) {
-                        pool.add(color, current * manaMultiplier);
+                        pool.add(color, current * manaMultiplier, sourceProvenance);
                     }
                 }
             } else if (effect instanceof AwardAnyColorManaEffect anyColor) {
@@ -1641,7 +1603,7 @@ public class ActivatedAbilityExecutionService {
                     ManaColor manaColor = ManaProductionSupport.effectiveColor(gameData, playerId,
                             restrictedOfColors.colors().getFirst());
                     restrictedOfColors.restriction().applyTo(gameData.playerManaPools.get(playerId), manaColor,
-                            picks, restrictedManaProvenance(snowSource, caveSource, desertSource, isCreatureSource));
+                            picks, sourceProvenance);
                 } else if (picks > 0) {
                     ChoiceContext.RestrictedManaColorChoice choiceContext =
                             new ChoiceContext.RestrictedManaColorChoice(
@@ -1666,13 +1628,7 @@ public class ActivatedAbilityExecutionService {
                     ManaColor manaColor = ManaProductionSupport.effectiveColor(gameData, playerId,
                             permanent, ofColors.colors().get(0));
                     ManaPool pool = gameData.playerManaPools.get(playerId);
-                    ManaProvenance provenance = ManaProvenance.NONE
-                            .withIf(snowSource, ManaSourceTrait.SNOW)
-                            .withIf(manaSourceColorSupport.canProduceMultipleColors(gameData, permanent),
-                                    ManaSourceTrait.MULTICOLORED)
-                            .withIf(caveSource, ManaSourceTrait.CAVE)
-                            .withIf(desertSource, ManaSourceTrait.DESERT)
-                            .withIf(isCreatureSource, ManaSourceTrait.CREATURE);
+                    ManaProvenance provenance = sourceProvenance;
                     if (gameQueryService.isArtifact(gameData, permanent)) {
                         provenance = provenance.withSpellCastTriggerSource(permanent.getId());
                     }
@@ -1683,16 +1639,10 @@ public class ActivatedAbilityExecutionService {
                 } else {
                     // Each of the `picks` mana is chosen individually from the fixed color list; the
                     // color-choice handler re-prompts per pick (filter lands: "{R}{R}, {R}{G}, or {G}{G}").
-                    ChoiceContext.ManaColorChoice choiceContext = ChoiceContext.ManaColorChoice
-                            .fixedColorCombination(playerId, isCreatureSource, picks, ofColors.colors())
-                            .withSnowSource(snowSource)
-                            .withCaveSource(caveSource)
-                            .withDesertSource(desertSource)
-                            .withArtifactSource(nonTreasureArtifactSource)
-                            .withSourcePermanentId(permanent.getId());
-                    if (ofColors.grantsRiot()) {
-                        choiceContext = choiceContext.withRiot();
-                    }
+                    ChoiceContext.ManaColorChoice choiceContext = ChoiceContext.ManaColorChoice.builder()
+                            .playerId(playerId).amount(picks).fixedColorOptions(ofColors.colors())
+                            .provenance(sourceProvenance).sourcePermanentId(permanent.getId())
+                            .grantsRiot(ofColors.grantsRiot()).build();
                     List<String> colors = ofColors.colors().stream().map(Enum::name).toList();
                     interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                             playerId, null, null, choiceContext, colors, "Choose a color of mana to add."));
@@ -1702,27 +1652,17 @@ public class ActivatedAbilityExecutionService {
                 int amount = amountEvaluationService.evaluate(gameData, arm.amount(),
                         AmountContext.forManaAbility(permanent, playerId, xValue)) * manaMultiplier;
                 if (amount > 0) {
-                    ManaPool pool = gameData.playerManaPools.get(playerId);
-                    int unrestrictedBefore = pool.get(arm.color());
-                    arm.restriction().applyTo(pool, arm.color(), amount,
-                            restrictedManaProvenance(snowSource, caveSource, desertSource, isCreatureSource),
-                            permanent.getChosenSubtype());
-                    // Mana a restriction adds as unrestricted units takes its source here; restricted units have it.
-                    int addedUnits = Math.max(0, pool.get(arm.color()) - unrestrictedBefore);
-                    if (caveSource) {
-                        pool.recordSource(arm.color(), addedUnits, ManaSourceTrait.CAVE);
-                    }
-                    if (desertSource) {
-                        pool.recordSource(arm.color(), addedUnits, ManaSourceTrait.DESERT);
-                    }
+                    arm.restriction().applyTo(gameData.playerManaPools.get(playerId), arm.color(), amount,
+                            sourceProvenance, permanent.getChosenSubtype());
                 }
             } else if (effect instanceof AwardHasteGrantingManaEffect ahg) {
                 ahg.withMana(ManaProductionSupport.effectiveColor(gameData, playerId, permanent, ahg.color()),
-                        ahg.amount() * manaMultiplier).applyTo(gameData.playerManaPools.get(playerId));
+                        ahg.amount() * manaMultiplier)
+                        .applyTo(gameData.playerManaPools.get(playerId), sourceProvenance);
             } else if (effect instanceof AddNotedManaForLastExiledCardEffect) {
                 addNotedManaForLastExiledCard(gameData, player, permanent);
             } else if (effect instanceof AddNotedManaEffect) {
-                addNotedMana(gameData, player, permanent, manaMultiplier);
+                addNotedMana(gameData, player, permanent, manaMultiplier, sourceProvenance);
             } else if (effect instanceof AwardManaOfColorsAmongControlledEffect manaAmong) {
                 Set<CardColor> availableColors = collectColorsAmongControlled(gameData, playerId, manaAmong.predicate());
                 if (availableColors.isEmpty()) {
@@ -1738,21 +1678,16 @@ public class ActivatedAbilityExecutionService {
                     for (CardColor color : availableColors) {
                         ManaColor manaColor = ManaProductionSupport.effectiveColor(gameData, playerId,
                                 permanent, ManaColor.valueOf(color.name()));
-                        pool.add(manaColor, manaMultiplier, ManaProvenance.NONE
-                                .withIf(caveSource, ManaSourceTrait.CAVE)
-                                .withIf(desertSource, ManaSourceTrait.DESERT)
-                                .withIf(isCreatureSource, ManaSourceTrait.CREATURE));
+                        pool.add(manaColor, manaMultiplier, sourceProvenance);
                     }
                     gameLogService.append(gameData, GameLog.builder()
                             .text(player.getUsername() + " adds " + availableColors.stream().sorted()
                                     .map(c -> "{" + c.getCode() + "}").reduce("", String::concat) + " from ")
                             .card(permanent.getCard()).text(".").build());
                 } else {
-                    ChoiceContext.ManaColorChoice choiceContext = new ChoiceContext.ManaColorChoice(
-                            playerId, isCreatureSource, manaMultiplier)
-                            .withCaveSource(caveSource)
-                            .withDesertSource(desertSource)
-                            .withArtifactSource(nonTreasureArtifactSource);
+                    ChoiceContext.ManaColorChoice choiceContext = ChoiceContext.ManaColorChoice.builder()
+                            .playerId(playerId).amount(manaMultiplier)
+                            .provenance(sourceProvenance).sourcePermanentId(permanent.getId()).build();
                     List<String> colors = availableColors.stream()
                             .map(Enum::name)
                             .sorted()
@@ -1768,16 +1703,13 @@ public class ActivatedAbilityExecutionService {
                     ManaColor onlyColor = availableColors.iterator().next();
                     ManaColor manaColor = ManaProductionSupport.effectiveColor(gameData, playerId,
                             permanent, onlyColor);
-                    gameData.playerManaPools.get(playerId).add(manaColor, manaMultiplier, ManaProvenance.NONE
-                            .withIf(isCreatureSource, ManaSourceTrait.CREATURE)
-                            .withIf(caveSource, ManaSourceTrait.CAVE)
-                            .withIf(desertSource, ManaSourceTrait.DESERT));
+                    gameData.playerManaPools.get(playerId).add(manaColor, manaMultiplier, sourceProvenance);
 
                     gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " adds {" + onlyColor.getCode() + "} from " , permanent.getCard(), "."));
                 } else if (availableColors.size() > 1) {
-                    ChoiceContext.ManaColorChoice choiceContext = new ChoiceContext.ManaColorChoice(
-                            playerId, isCreatureSource, manaMultiplier)
-                            .withArtifactSource(nonTreasureArtifactSource);
+                    ChoiceContext.ManaColorChoice choiceContext = ChoiceContext.ManaColorChoice.builder()
+                            .playerId(playerId).amount(manaMultiplier)
+                            .provenance(sourceProvenance).sourcePermanentId(permanent.getId()).build();
                     List<String> colors = availableColors.stream()
                             .map(Enum::name)
                             .sorted()
@@ -1896,9 +1828,6 @@ public class ActivatedAbilityExecutionService {
                 permanentRemovalService.removeOrphanedAuras(gameData);
             }
         }
-        if (nonTreasureArtifactSource) {
-            recordArtifactManaProduced(manaPool, artifactManaBefore, artifactSourceTagsBefore);
-        }
         stateBasedActionService.performStateBasedActions(gameData);
         // CR 605.3b: Do NOT clear priorityPassedBy here — mana abilities don't affect priority.
         // Priority clearing is handled by the caller when deferred triggers are pushed onto the stack.
@@ -1909,28 +1838,6 @@ public class ActivatedAbilityExecutionService {
             playerInputService.processNextMayAbility(gameData);
         }
         mutationCoordinator.invalidateAllPlayerViews(gameData);
-    }
-
-    private void recordArtifactManaProduced(ManaPool manaPool,
-                                             Map<ManaColor, Integer> manaBefore,
-                                             Map<ManaColor, Integer> artifactSourceTagsBefore) {
-        Map<ManaColor, Integer> manaAfter = regularManaTotals(manaPool);
-        Map<ManaColor, Integer> artifactSourceTagsAfter = manaPool.getSourceManaByColor(ManaSourceTrait.ARTIFACT);
-        for (ManaColor color : ManaColor.values()) {
-            int produced = Math.max(0, manaAfter.getOrDefault(color, 0)
-                    - manaBefore.getOrDefault(color, 0));
-            int alreadyTagged = Math.max(0, artifactSourceTagsAfter.getOrDefault(color, 0)
-                    - artifactSourceTagsBefore.getOrDefault(color, 0));
-            manaPool.recordSource(color, Math.max(0, produced - alreadyTagged), ManaSourceTrait.ARTIFACT);
-        }
-    }
-
-    private Map<ManaColor, Integer> regularManaTotals(ManaPool manaPool) {
-        Map<ManaColor, Integer> totals = new HashMap<>();
-        for (ManaColor color : ManaColor.values()) {
-            totals.put(color, manaPool.get(color));
-        }
-        return totals;
     }
 
     /**
@@ -2067,7 +1974,8 @@ public class ActivatedAbilityExecutionService {
      * restriction on how it may be spent. The noted map holds the mana spent to pay the noting
      * activation cost, which for Jeweled Amulet is exactly one mana.
      */
-    private void addNotedMana(GameData gameData, Player player, Permanent permanent, int manaMultiplier) {
+    private void addNotedMana(GameData gameData, Player player, Permanent permanent, int manaMultiplier,
+                              ManaProvenance provenance) {
         Map<ManaColor, Integer> noted = notedManaOf(gameData, permanent);
         ManaColor notedColor = noted.entrySet().stream()
                 .filter(entry -> entry.getValue() > 0)
@@ -2079,8 +1987,9 @@ public class ActivatedAbilityExecutionService {
             return;
         }
 
-        ManaProductionSupport.add(gameData, player.getId(), permanent,
-                gameData.playerManaPools.get(player.getId()), notedColor, manaMultiplier);
+        gameData.playerManaPools.get(player.getId()).add(
+                ManaProductionSupport.effectiveColor(gameData, player.getId(), permanent, notedColor), manaMultiplier,
+                provenance);
         gameLogService.append(gameData, GameLog.textCardText(
                 player.getUsername() + " adds " + ("{" + notedColor.getCode() + "}").repeat(manaMultiplier) + " from ",
                 permanent.getCard(), "."));

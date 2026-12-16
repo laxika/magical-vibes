@@ -156,7 +156,6 @@ public class ManaChoiceNarrowingService {
         return manaChoice.restrictedToCreatureSubtype() == null
                 && !manaChoice.flashbackOnly()
                 && !manaChoice.instantSorceryOnly()
-                && !manaChoice.spellOrAbilitySubtype()
                 && !manaChoice.creatureSpellOnly()
                 && !manaChoice.creatureSpellOrAbilityOnly()
                 && !manaChoice.artifactSpellOrAbilityOnly()

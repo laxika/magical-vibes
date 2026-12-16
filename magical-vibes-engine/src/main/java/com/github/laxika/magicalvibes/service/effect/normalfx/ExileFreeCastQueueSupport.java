@@ -734,7 +734,7 @@ public class ExileFreeCastQueueSupport {
             String trialMana = modeCostMana(card.getCastingCosts(), trial);
             if (!spellCastingService.canPayFreeCastAdditionalMana(gameData, controllerId, card, trialMana)
                     && !freeCastCostIncreaseSupport.manaPayableWithManaAbilities(gameData, controllerId,
-                    new com.github.laxika.magicalvibes.model.ManaCost(trialMana))) {
+                    new ManaPaidFor.Spell(card), new com.github.laxika.magicalvibes.model.ManaCost(trialMana))) {
                 continue;
             }
             if (trial.size() < modal.choicesRequired() || selectionAllowed.test(trial)) {
@@ -1664,7 +1664,7 @@ public class ExileFreeCastQueueSupport {
         if (cost.manaCost() != null) {
             return spellCastingService.canPayFreeCastEscalateMana(gameData, playerId, card, cost, modes)
                     || freeCastCostIncreaseSupport.manaPayableWithManaAbilities(gameData, playerId,
-                    new com.github.laxika.magicalvibes.model.ManaCost(
+                    new ManaPaidFor.Spell(card), new com.github.laxika.magicalvibes.model.ManaCost(
                             additionalSpellCostService.escalateManaSuffix(card, cost, modes)));
         }
         return escalatePermanentCandidates(gameData, playerId, cost).size()

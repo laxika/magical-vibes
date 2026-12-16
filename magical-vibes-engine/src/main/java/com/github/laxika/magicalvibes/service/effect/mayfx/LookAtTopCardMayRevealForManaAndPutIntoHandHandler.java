@@ -81,8 +81,10 @@ public class LookAtTopCardMayRevealForManaAndPutIntoHandHandler implements MayEf
             return;
         }
 
-        ChoiceContext.ManaColorChoice choiceContext = ChoiceContext.ManaColorChoice
-                .fixedColorCombination(controllerId, fromCreature, 3, effect.colors());
+        ChoiceContext.ManaColorChoice choiceContext = ChoiceContext.ManaColorChoice.builder()
+                .playerId(controllerId).amount(3).fixedColorOptions(effect.colors())
+                .provenance(fromCreature ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE)
+                .build();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 controllerId,
                 null,

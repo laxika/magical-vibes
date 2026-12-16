@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.b.BurstLightning;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.f.FallingTimber;
@@ -15,6 +16,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -58,6 +60,83 @@ class TorrentialGearhulkTest extends BaseCardTest {
         assertThat(timber.getTargetIds()).containsExactly(firstBears.getId(), secondBears.getId());
         assertThat(timber.isKicked()).isTrue();
         harness.assertInGraveyard(player1, "Meteor Crater");
+    }
+
+    @Test
+    @CardUsed(BurstLightning.class)
+    @DisplayName("The kicker of the instant it casts may be paid with mana spendable only on kicked spells")
+    void kickerPaidWithManaForKickedSpells() {
+        BurstLightning burstLightning = new BurstLightning();
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setGraveyard(player1, List.of(burstLightning));
+        harness.setHand(player1, List.of(new TorrentialGearhulk()));
+        harness.addMana(player1, ManaColor.BLUE, 6);
+        new ManaRestriction.KickedCosts().applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.COLORLESS, 4);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(burstLightning.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(harness.promptText(player1)).contains("kicker");
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        StackEntry cast = gd.stack.getLast();
+        assertThat(cast.getCard().getId()).isEqualTo(burstLightning.getId());
+        assertThat(cast.isKicked()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @CardUsed(BurstLightning.class)
+    @DisplayName("The kicker of the instant it casts isn't offered for mana spendable only on creature spells")
+    void kickerNotOfferedForManaItCantSpend() {
+        BurstLightning burstLightning = new BurstLightning();
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setGraveyard(player1, List.of(burstLightning));
+        harness.setHand(player1, List.of(new TorrentialGearhulk()));
+        harness.addMana(player1, ManaColor.BLUE, 6);
+
+        harness.castCreature(player1, 0);
+        new ManaRestriction.CreatureSpells().applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.COLORLESS,
+                4);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(burstLightning.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        StackEntry cast = gd.stack.getLast();
+        assertThat(cast.getCard().getId()).isEqualTo(burstLightning.getId());
+        assertThat(cast.isKicked()).isFalse();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(4);
+    }
+
+    @Test
+    @CardUsed({NoxiousRevival.class, ThaliaGuardianOfThraben.class})
+    @DisplayName("The tax on the instant it casts may be paid with mana spendable only on spells cast from a graveyard")
+    void taxPaidWithManaForGraveyardSpells() {
+        NoxiousRevival revival = new NoxiousRevival();
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(revival, bears));
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.setHand(player1, List.of(new TorrentialGearhulk()));
+        harness.addMana(player1, ManaColor.BLUE, 6);
+        new ManaRestriction.GraveyardSpells().applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.COLORLESS,
+                1);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(revival.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        StackEntry cast = gd.stack.getLast();
+        assertThat(cast.getCard().getId()).isEqualTo(revival.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }
 
     @Test
